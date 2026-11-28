@@ -1,4 +1,5 @@
 import { Double } from "./Double.js";
+import { exactLiteralValue, roundToBinary32 } from "./_FloatingDecimal.js";
 
 /** Java float helpers. Every returned float value is rounded to IEEE-754 binary32. */
 export class Float {
@@ -14,9 +15,41 @@ export class Float {
     public static valueOf(value: number | string): number {
         return typeof value === "number" ? Math.fround(value) : Float.parseFloat(value);
     }
+    /**
+    Java's `Float.parseFloat`: the exact value of the literal rounded once to
+    binary32. The binary64 parse followed by `Math.fround` rounds twice, which
+    differs only when the binary64 result is exactly the midpoint between two
+    adjacent floats; that case is rounded exactly.
+    */
     public static parseFloat(text: string): number {
-        return Math.fround(Double.parseDouble(text));
+        // Validation, whitespace trimming and the Java exception messages
+        const value = Double.parseDouble(text);
+        const rounded = Math.fround(value);
+        if (rounded === value || Number.isNaN(value)) return rounded;
+        const magnitude = Math.abs(value);
+        let below = Math.fround(magnitude);
+        if (below > magnitude) below = Float.adjacentFloat(below, -1);
+        const above = below === Float.MAX_VALUE ? 2 ** 128 : Float.adjacentFloat(below, 1);
+        if (magnitude !== (below + above) / 2) return rounded;
+        const exact = exactLiteralValue(Float.javaTrim(text));
+        return exact === null ? rounded : roundToBinary32(exact.negative, exact.numerator, exact.denominator);
     }
+
+    /** The positive float `steps` binary32 units away from `value` (a positive float). */
+    private static adjacentFloat(value: number, steps: number): number {
+        Float.conversionFloat[0] = value;
+        Float.conversionBits[0] = Float.conversionBits[0]! + steps;
+        return Float.conversionFloat[0]!;
+    }
+
+    /** `String.trim`: Java removes the code points up to U+0020 at both ends. */
+    private static javaTrim(text: string): string {
+        // eslint-disable-next-line no-control-regex
+        return text.replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, "");
+    }
+
+    private static readonly conversionFloat = new Float32Array(1);
+    private static readonly conversionBits = new Uint32Array(Float.conversionFloat.buffer);
     public static isNaN(value: number): boolean {
         return Number.isNaN(value);
     }

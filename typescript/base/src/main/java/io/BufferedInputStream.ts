@@ -1,3 +1,4 @@
+import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { InputStream } from "./InputStream.js";
 
 /** Buffered implementation of Java's InputStream contract. */
@@ -14,7 +15,7 @@ export class BufferedInputStream extends InputStream {
         bufferSize = 8_192,
     ) {
         super();
-        if (!Number.isInteger(bufferSize) || bufferSize <= 0) throw new RangeError("Buffer size must be positive");
+        if (!Number.isInteger(bufferSize) || bufferSize <= 0) throw new IllegalArgumentException("Buffer size <= 0");
         this.buffer = new Uint8Array(bufferSize);
     }
 

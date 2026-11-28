@@ -1,3 +1,4 @@
+import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
 /** Java-compatible synchronous byte output stream. */
 export abstract class OutputStream {
     public abstract write(value: number): void;
@@ -25,7 +26,10 @@ export abstract class OutputStream {
             length < 0 ||
             offset > buffer.length - length
         ) {
-            throw new RangeError("Invalid byte-buffer range");
+            // Java's Objects.checkFromIndexSize
+            throw new IndexOutOfBoundsException(
+                "Range [" + offset + ", " + offset + " + " + length + ") out of bounds for length " + buffer.length,
+            );
         }
     }
 }

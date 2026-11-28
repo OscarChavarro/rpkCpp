@@ -1,3 +1,4 @@
+import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
 /**
  * Synchronous counterpart of Java's InputStream. Java byte streams return an
  * unsigned byte (0..255) or -1 at EOF.
@@ -83,7 +84,10 @@ export abstract class InputStream {
             length < 0 ||
             offset > buffer.length - length
         ) {
-            throw new RangeError("Invalid byte-buffer range");
+            // Java's Objects.checkFromIndexSize
+            throw new IndexOutOfBoundsException(
+                "Range [" + offset + ", " + offset + " + " + length + ") out of bounds for length " + buffer.length,
+            );
         }
     }
 }

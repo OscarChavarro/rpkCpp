@@ -1,6 +1,7 @@
 import { Throwable } from "../../../../java/lang/Throwable.js";
 import { Exception } from "../../../../java/lang/Exception.js";
 import { VSDKFatalException } from "../VSDKFatalException.js";
+import { entityJavaClassName } from "../_EntityJavaClassNames.js";
 import {
     getWithFatalExceptions,
     getWithSystemExit,
@@ -70,8 +71,17 @@ export class Logger {
         const type =
             origin === null || origin === undefined
                 ? " - An exception has been thrown from a static context\n"
-                : ` - An exception has been thrown in the "${(origin as { constructor?: { name?: string } }).constructor?.name ?? typeof origin}" class\n`;
+                : ` - An exception has been thrown in the "${Logger.className(origin)}" class\n`;
         return `===========================================================================\n= VSDK Exception report                                                   =\n${type} - Exception located at method ${method}\n - ${detail}\n`;
+    }
+    /**
+    Java's `getClass().getName()`: the qualified name for the entity classes
+    of the Java core, the TypeScript class name otherwise.
+    */
+    private static className(origin: unknown): string {
+        if (typeof origin !== "object" && typeof origin !== "function") return typeof origin;
+        if ((origin as { constructor?: unknown }).constructor === undefined) return typeof origin;
+        return entityJavaClassName(origin as object);
     }
     private static footer(level: number): string {
         return `===========================================================================\n${level === Logger.FATAL_ERROR ? "Program excecution suspended!\n" : ""}`;
@@ -92,8 +102,8 @@ export class Logger {
     }
 
     private static processFatalError(method: string | null, message: string | null, cause: Error | null): void {
-        // Java's System.exit(1) stops a JVM. A shared web library reports the
-        // failure to its host as an exception when system exit is requested.
+        // As in Java, a fatal error never terminates the process: it is
+        // thrown as a VSDKFatalException for the calling application.
         if (!getWithSystemExit() && !getWithFatalExceptions()) return;
         let text = method === null || method.length === 0 ? "VSDK fatal error" : `VSDK fatal error at ${method}`;
         if (message !== null && message.length > 0) text += ": " + message;

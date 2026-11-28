@@ -1,6 +1,9 @@
 import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { IllegalStateException } from "../lang/IllegalStateException.js";
 import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
+import { NullPointerException } from "../lang/NullPointerException.js";
+import { ConcurrentModificationException } from "./ConcurrentModificationException.js";
+import { NoSuchElementException } from "./NoSuchElementException.js";
 import { type Iterator } from "./Iterator.js";
 
 /** Array-backed Java List with index checks and fail-fast iterators. */
@@ -11,7 +14,7 @@ export class ArrayList<T> implements Iterable<T> {
     public constructor(initialCapacityOrValues: number | Iterable<T> = 10) {
         if (typeof initialCapacityOrValues === "number") {
             if (!Number.isInteger(initialCapacityOrValues) || initialCapacityOrValues < 0)
-                throw new IllegalArgumentException("Illegal Capacity");
+                throw new IllegalArgumentException("Illegal Capacity: " + initialCapacityOrValues);
             this.elements = [];
         } else this.elements = Array.from(initialCapacityOrValues);
     }
@@ -57,7 +60,8 @@ export class ArrayList<T> implements Iterable<T> {
         const index = typeof indexOrValues === "number" ? indexOrValues : this.size();
         const source = typeof indexOrValues === "number" ? values : indexOrValues;
         this.requirePositionIndex(index);
-        if (source === undefined) throw new IllegalArgumentException("Collection must not be undefined");
+        // Java's `c.toArray()` on a null collection
+        if (source === undefined || source === null) throw new NullPointerException();
         const additions = Array.from(source);
         if (additions.length === 0) return false;
         this.elements.splice(index, 0, ...additions);
@@ -105,25 +109,25 @@ export class ArrayList<T> implements Iterable<T> {
         let cursor = 0;
         let lastReturned = -1;
         let expectedModificationCount = this.modificationCount;
+        // JDK 17 ArrayList.Itr: hasNext() compares the cursor with the size
+        // only; next() and remove() check for comodification first.
         const check = (): void => {
-            if (list.modificationCount !== expectedModificationCount)
-                throw new IllegalStateException("Collection modified during iteration");
+            if (list.modificationCount !== expectedModificationCount) throw new ConcurrentModificationException();
         };
         return {
             hasNext: (): boolean => {
-                check();
-                return cursor < list.size();
+                return cursor !== list.size();
             },
             next: (): T => {
                 check();
-                if (cursor >= list.size()) throw new IndexOutOfBoundsException("No more elements");
+                if (cursor >= list.size()) throw new NoSuchElementException();
                 lastReturned = cursor;
                 cursor++;
                 return list.get(lastReturned);
             },
             remove: (): void => {
+                if (lastReturned < 0) throw new IllegalStateException();
                 check();
-                if (lastReturned < 0) throw new IllegalStateException("next has not been called");
                 list.removeAt(lastReturned);
                 cursor = lastReturned;
                 lastReturned = -1;
@@ -137,13 +141,15 @@ export class ArrayList<T> implements Iterable<T> {
         while (iterator.hasNext()) yield iterator.next();
     }
 
+    /** JDK 17 `Objects.checkIndex`, used by get, set and remove(int). */
     private requireElementIndex(index: number): void {
         if (!Number.isInteger(index) || index < 0 || index >= this.elements.length)
-            throw new IndexOutOfBoundsException(`Index ${index}, size ${this.elements.length}`);
+            throw new IndexOutOfBoundsException(`Index ${index} out of bounds for length ${this.elements.length}`);
     }
+    /** JDK 17 `ArrayList.rangeCheckForAdd`, used by add(int, E) and addAll(int, c). */
     private requirePositionIndex(index: number): void {
         if (!Number.isInteger(index) || index < 0 || index > this.elements.length)
-            throw new IndexOutOfBoundsException(`Index ${index}, size ${this.elements.length}`);
+            throw new IndexOutOfBoundsException(`Index: ${index}, Size: ${this.elements.length}`);
     }
     private static javaEquals(left: unknown, right: unknown): boolean {
         if (
