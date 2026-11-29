@@ -157,29 +157,29 @@ GalerkinRadianceMethod::writeVertexColors(Element *element) {
     ColorRgb vertexRadiosity[4];
     int i;
 
-    if ( galerkinElement->patch->getNumberOfVertices() == 3 ) {
-        vertexRadiosity[0] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->radiance, 0.0, 0.0);
-        vertexRadiosity[1] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->radiance, 1.0, 0.0);
-        vertexRadiosity[2] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->radiance, 0.0, 1.0);
+    if ( galerkinElement->getPatch()->getNumberOfVertices() == 3 ) {
+        vertexRadiosity[0] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 0.0);
+        vertexRadiosity[1] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 1.0, 0.0);
+        vertexRadiosity[2] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 1.0);
     } else {
-        vertexRadiosity[0] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->radiance, 0.0, 0.0);
-        vertexRadiosity[1] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->radiance, 1.0, 0.0);
-        vertexRadiosity[2] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->radiance, 1.0, 1.0);
-        vertexRadiosity[3] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->radiance, 0.0, 1.0);
+        vertexRadiosity[0] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 0.0);
+        vertexRadiosity[1] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 1.0, 0.0);
+        vertexRadiosity[2] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 1.0, 1.0);
+        vertexRadiosity[3] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 1.0);
     }
 
     if ( GalerkinRadianceMethod::galerkinState.useAmbientRadiance ) {
-        const ColorRgb &reflectivity = galerkinElement->galerkinState->topLevelElement(galerkinElement->patch)->Rd;
+        const ColorRgb &reflectivity = galerkinElement->getGalerkinState()->topLevelElement(galerkinElement->getPatch())->getRd();
         const ColorRgb &ambientRadiance = GalerkinRadianceMethod::galerkinState.ambientRadiance;
         const ColorRgb ambient(reflectivity.getR() * ambientRadiance.getR(),
                                reflectivity.getG() * ambientRadiance.getG(),
                                reflectivity.getB() * ambientRadiance.getB());
-        for ( i = 0; i < galerkinElement->patch->getNumberOfVertices(); i++ ) {
+        for ( i = 0; i < galerkinElement->getPatch()->getNumberOfVertices(); i++ ) {
             vertexRadiosity[i] = vertexRadiosity[i].add(ambient);
         }
     }
 
-    for ( i = 0; i < galerkinElement->patch->getNumberOfVertices(); i++ ) {
+    for ( i = 0; i < galerkinElement->getPatch()->getNumberOfVertices(); i++ ) {
         const ColorRgb col = ToneMap::radianceToRgb(vertexRadiosity[i], *GalerkinRadianceMethod::galerkinState.toneMapOptions);
         writeVertexColor(col);
     }
@@ -215,7 +215,7 @@ GalerkinRadianceMethod::writeCoordIndex(int index) {
 void
 GalerkinRadianceMethod::writeCoordIndices(Element *element) {
     const GalerkinElement *galerkinElement = static_cast<GalerkinElement *>(element);
-    for ( int i = 0; i < galerkinElement->patch->getNumberOfVertices(); i++ ) {
+    for ( int i = 0; i < galerkinElement->getPatch()->getNumberOfVertices(); i++ ) {
         writeCoordIndex(vertexId);
         vertexId++;
     }
@@ -266,13 +266,13 @@ GalerkinRadianceMethod::patchInit(Patch *patch, const DirectPotentialTable *dire
         // See Neumann et-al, "The Constant Radiosity Step", Euro-graphics Rendering Workshop
         // '95, Dublin, Ireland, June 1995, p 336-344
         if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL ) {
-            galerkinState.topLevelElement(patch)->unShotRadiance[0] =
+            galerkinState.topLevelElement(patch)->getUnShotRadiance()[0] =
                 galerkinGetRadiance(patch).subtract(galerkinState.constantRadiance);
         }
     } else {
-        galerkinSetRadiance(patch, galerkinState.topLevelElement(patch)->Ed);
+        galerkinSetRadiance(patch, galerkinState.topLevelElement(patch)->getEd());
         if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL ) {
-            galerkinState.topLevelElement(patch)->unShotRadiance[0] = galerkinGetRadiance(patch);
+            galerkinState.topLevelElement(patch)->getUnShotRadiance()[0] = galerkinGetRadiance(patch);
         }
     }
 
@@ -300,7 +300,7 @@ Recomputes the color of a patch using ambient radiance term, ... if requested fo
 */
 void
 GalerkinRadianceMethod::recomputePatchColor(Patch *patch, FaceColorTable *faceColors) {
-    const ColorRgb reflectivity = galerkinState.topLevelElement(patch)->Rd;
+    const ColorRgb reflectivity = galerkinState.topLevelElement(patch)->getRd();
 
     // Compute the patches color based on its radiance + ambient radiance if desired
     if ( galerkinState.useAmbientRadiance ) {
@@ -344,6 +344,7 @@ GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpti
     galerkinState.cpuSeconds = 0.0;
 
     GalerkinElement::initializeBasis();
+    galerkinState.prepareLinks();
 
     galerkinState.constantRadiance = Statistics::instance().radiance.estimatedAverageRadiance;
     if ( galerkinState.useConstantRadiance ) {
@@ -405,8 +406,8 @@ GalerkinRadianceMethod::galerkinDestroyClusterHierarchy(GalerkinElement *cluster
         return;
     }
 
-    for ( int i = 0; clusterElement->irregularSubElements != nullptr && i < clusterElement->irregularSubElements->size(); i++ ) {
-        GalerkinRadianceMethod::galerkinDestroyClusterHierarchy(static_cast<GalerkinElement *>(clusterElement->irregularSubElements->get(i)));
+    for ( int i = 0; clusterElement->getIrregularSubElements() != nullptr && i < clusterElement->getIrregularSubElements()->size(); i++ ) {
+        GalerkinRadianceMethod::galerkinDestroyClusterHierarchy(static_cast<GalerkinElement *>(clusterElement->getIrregularSubElements()->get(i)));
     }
     delete clusterElement;
 }
@@ -417,8 +418,8 @@ GalerkinRadianceMethod::terminate(java::ArrayList<Patch *> */*scenePatches*/) {
         ScratchVisibilityStrategy::scratchTerminate(&galerkinState);
     }
     if ( galerkinState.topCluster != nullptr ) {
+        // Deletes the whole hierarchy, the top cluster included
         GalerkinRadianceMethod::galerkinDestroyClusterHierarchy(galerkinState.topCluster);
-        delete galerkinState.topCluster;
         galerkinState.topCluster = nullptr;
     }
 }
@@ -435,11 +436,11 @@ GalerkinRadianceMethod::computePatchRadiance(const Patch *patch, double u, doubl
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(&galerkinState, patch);
     leaf = topLevelElement->regularLeafAtPoint(&u, &v);
 
-    const ColorRgb rad = GalerkinBasis::radianceAtPoint(leaf, leaf->radiance, u, v);
+    const ColorRgb rad = GalerkinBasis::radianceAtPoint(leaf, leaf->getRadiance(), u, v);
 
     if ( galerkinState.useAmbientRadiance ) {
         // Add ambient radiance
-        const ColorRgb &reflectivity = galerkinState.topLevelElement(patch)->Rd;
+        const ColorRgb &reflectivity = galerkinState.topLevelElement(patch)->getRd();
         const ColorRgb &ambient = galerkinState.ambientRadiance;
         return ColorRgb(rad.getR() + reflectivity.getR() * ambient.getR(),
                         rad.getG() + reflectivity.getG() * ambient.getG(),

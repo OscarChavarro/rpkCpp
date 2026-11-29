@@ -177,7 +177,7 @@ void QuadMesh::calculateNormals()
     }
 }
 
-double* QuadMesh::calculateMinMaxPositions()
+double* QuadMesh::calculateMinMaxPositions() const
 {
     double* minMax = new double[6];
     if (getNumVertices() == 0) {
@@ -206,12 +206,12 @@ double* QuadMesh::calculateMinMaxPositions()
     return minMax;
 }
 
-double* QuadMesh::getMinMax()
+double* QuadMesh::getMinMax() const
 {
     return calculateMinMaxPositions();
 }
 
-TriangleMeshGroup* QuadMesh::exportToTriangleMeshGroup()
+TriangleMeshGroup* QuadMesh::exportToTriangleMeshGroup() const
 {
     TriangleMesh mesh;
     mesh.setName(name);
@@ -241,7 +241,7 @@ TriangleMeshGroup* QuadMesh::exportToTriangleMeshGroup()
     return g;
 }
 
-Ray* QuadMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* QuadMesh::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     TriangleMeshGroup* g = exportToTriangleMeshGroup();
     Ray* out = g->doIntersectionFirstHit(inOut_Ray);
@@ -249,7 +249,7 @@ Ray* QuadMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
     return out;
 }
 
-bool QuadMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool QuadMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     TriangleMeshGroup* g = exportToTriangleMeshGroup();
     bool out = g->doIntersectionFirstHit(inRay, outHit);
@@ -257,7 +257,7 @@ bool QuadMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     return out;
 }
 
-void QuadMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void QuadMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     TriangleMeshGroup* g = exportToTriangleMeshGroup();
     g->doExtraInformation(inRay, inT, outData);

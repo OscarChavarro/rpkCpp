@@ -91,10 +91,10 @@ public:
     int getMaxFaceId() const;
     void setMaxFaceId(int maxFaceId);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) override;
-    virtual double* getMinMax() override;
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    virtual double* getMinMax() const override;
 
     bool isValid() const;
     void setValidationState(bool flag);

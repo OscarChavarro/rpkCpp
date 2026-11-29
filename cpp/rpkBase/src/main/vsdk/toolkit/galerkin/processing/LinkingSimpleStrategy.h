@@ -12,11 +12,6 @@
 
 class LinkingSimpleStrategy {
   private:
-    static MemoryPool<double> interactionCoefficientsPool;
-    static bool interactionCoefficientsPoolInitialized;
-
-    static void ensureInteractionCoefficientsPool();
-
     static void
     createInitialLink(
         const Scene *scene,

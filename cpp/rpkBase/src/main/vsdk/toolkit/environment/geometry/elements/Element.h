@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/ElementTypes.h"
 
 class Element {
-  public:
+  private:
     int id; // Unique ID number for the element
     ColorRgb Ed; // Diffuse emittance radiance
     ColorRgb Rd; // Reflectance
@@ -30,8 +30,43 @@ class Element {
         // of the same point on the parent surface element. It is nullptr if the element is a
         // toplevel element for a patch or a cluster element. If non-null it is a sub-element on a patch
 
+  public:
+    /*
+    The accessors marked virtual are those of the data that a GalerkinElement
+    keeps in the GalerkinElementTable of its solve instead of in these fields
+    (step 11.1d of doc/typeScriptSharedMemoryAllocationPlan.md); the fields
+    are the storage of the other element types
+    */
     Element();
     virtual ~Element();
+
+    int getId() const { return id; }
+    void setId(int value) { id = value; }
+    virtual const ColorRgb &getEd() const { return Ed; }
+    virtual void setEd(const ColorRgb &value) { Ed = value; }
+    virtual const ColorRgb &getRd() const { return Rd; }
+    virtual void setRd(const ColorRgb &value) { Rd = value; }
+    virtual ColorRgb *getRadiance() const { return radiance; }
+    virtual void setRadiance(ColorRgb *value) { radiance = value; }
+    virtual ColorRgb *getReceivedRadiance() const { return receivedRadiance; }
+    virtual void setReceivedRadiance(ColorRgb *value) { receivedRadiance = value; }
+    virtual ColorRgb *getUnShotRadiance() const { return unShotRadiance; }
+    virtual void setUnShotRadiance(ColorRgb *value) { unShotRadiance = value; }
+    virtual double getArea() const { return area; }
+    virtual void setArea(double value) { area = value; }
+    ElementTypes getClassName() const { return className; }
+    void setClassName(ElementTypes value) { className = value; }
+    virtual unsigned char getFlags() const { return flags; }
+    virtual void setFlags(unsigned char value) { flags = value; }
+    Element *getParent() const { return parent; }
+    virtual void setParent(Element *value) { parent = value; }
+    Element **getRegularSubElements() const { return regularSubElements; }
+    virtual void setRegularSubElements(Element **value) { regularSubElements = value; }
+    java::ArrayList<Element *> *getIrregularSubElements() const { return irregularSubElements; }
+    void setIrregularSubElements(java::ArrayList<Element *> *value) { irregularSubElements = value; }
+    const Matrix2x2 *getTransformToParent() const { return transformToParent; }
+    void setTransformToParent(const Matrix2x2 *value) { transformToParent = value; }
+
 
     bool isCluster() const;
     Matrix2x2 *topTransform(Matrix2x2 *transform) const;
@@ -52,7 +87,7 @@ Element::~Element() {
 
 inline bool
 Element::isCluster() const {
-    return flags & IS_CLUSTER_MASK;
+    return getFlags() & IS_CLUSTER_MASK;
 }
 
 #endif

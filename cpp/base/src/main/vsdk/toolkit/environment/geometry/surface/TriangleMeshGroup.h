@@ -6,25 +6,25 @@
 #include "vsdk/toolkit/environment/geometry/surface/Surface.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
+class ArrayAllocator;
 class Ray;
 class RayHit;
 
 class TriangleMeshGroup : public Surface {
 private:
     java::ArrayList<TriangleMesh> meshes;
-    int intersectionMeshIndex;
-    int intersectionTriangleIndex;
 
     // Top level ray acceleration over the meshes (the TLAS role of the
     // Vulkan raytracer), see prepareAccelerationStructures. Valid while
     // preparedMeshCount == meshes.size(); -1 when there is none.
     BinnedSahHierarchy meshHierarchy;
+    // Allocates the arrays of the mesh hierarchy (not owned)
+    ArrayAllocator *arrayAllocator;
     long int preparedMeshCount;
     double preparedBounds[6];
 
-    double* computeMinMaxPositions();
+    double* computeMinMaxPositions() const;
     void buildMeshHierarchy();
-    void setIntersectionIndexes(int mesh, int triangle);
 
 public:
     TriangleMeshGroup();
@@ -36,14 +36,14 @@ public:
     void addMesh(const TriangleMesh& mesh);
     TriangleMesh& getMeshAt(int index);
 
-    virtual double* getMinMax();
-    void calculateMinMaxPositions();
+    virtual double* getMinMax() const;
+    void calculateMinMaxPositions() const;
 
-    Ray* doIntersectionFirstHit(const Ray& inOut_Ray);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
-
-    int* doIntersectionInformation();
+    Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
 
     /**
     `TriangleMesh::prepareAccelerationStructure` on every mesh and, unless
@@ -54,6 +54,18 @@ public:
     `setMeshes` / `addMesh` drop the top level; changes made to the meshes
     through `getMeshes` / `getMeshAt` require calling this method again.
     */
+    /** The allocator of the arrays of the mesh hierarchy built from now on
+    (each mesh has its own, `TriangleMesh::setArrayAllocator`; not owned) */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator of the group, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the group: its meshes, the hierarchy over them and its fixed
+    fields
+    @return size in bytes
+    */
+    virtual int getSizeInBytes() const override;
+
     void prepareAccelerationStructures(TriangleMeshAccelerationMethod method);
     /** `getMinMax` from the prepared structures, when every mesh has one */
     bool getPreparedMinMax(double* outMinMax) const;

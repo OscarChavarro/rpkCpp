@@ -3,6 +3,7 @@
 #include "java/lang/Boolean.h"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/common/statistics/RaytraceCounters.h"
 
 namespace {
 
@@ -118,6 +119,53 @@ void RaytraceStatistics::recordPrimitiveLevelTraversal(long int nodeVisits, long
     primitiveLevelTraversals.incrementAndGet();
     if ( nodeVisits != 0 ) primitiveLevelNodeVisits.addAndGet(nodeVisits);
     if ( primitiveTests != 0 ) primitiveLevelPrimitiveTests.addAndGet(primitiveTests);
+}
+
+void RaytraceStatistics::recordInstanceLevelTraversal(RaytraceCounters *counters,
+    long int nodeVisits, long int entryTests)
+{
+    if ( counters != nullptr ) {
+        counters->recordInstanceLevelTraversal(nodeVisits, entryTests);
+    } else {
+        recordInstanceLevelTraversal(nodeVisits, entryTests);
+    }
+}
+
+void RaytraceStatistics::recordPrimitiveLevelTraversal(RaytraceCounters *counters,
+    long int nodeVisits, long int primitiveTests)
+{
+    if ( counters != nullptr ) {
+        counters->recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
+    } else {
+        recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
+    }
+}
+
+namespace {
+
+void addTo(java::AtomicLong &total, long long value)
+{
+    if ( value != 0 ) total.addAndGet(value);
+}
+
+}
+
+void RaytraceStatistics::merge(RaytraceCounters &counters)
+{
+    if ( isEnabled() ) {
+        addTo(primaryRays, counters.getPrimaryRays());
+        addTo(shadowRays, counters.getShadowRays());
+        addTo(reflectionRays, counters.getReflectionRays());
+        addTo(sceneTraversals, counters.getSceneTraversals());
+        addTo(objectIntersectionTests, counters.getObjectIntersectionTests());
+        addTo(instanceLevelTraversals, counters.getInstanceLevelTraversals());
+        addTo(instanceLevelNodeVisits, counters.getInstanceLevelNodeVisits());
+        addTo(instanceLevelEntryTests, counters.getInstanceLevelEntryTests());
+        addTo(primitiveLevelTraversals, counters.getPrimitiveLevelTraversals());
+        addTo(primitiveLevelNodeVisits, counters.getPrimitiveLevelNodeVisits());
+        addTo(primitiveLevelPrimitiveTests, counters.getPrimitiveLevelPrimitiveTests());
+    }
+    counters.clear();
 }
 
 long long RaytraceStatistics::getPrimaryRays() { return primaryRays.get(); }

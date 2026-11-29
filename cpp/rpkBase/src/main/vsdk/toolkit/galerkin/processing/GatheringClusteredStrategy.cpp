@@ -18,13 +18,13 @@ a potential change in directly received potential
 */
 void
 GatheringClusteredStrategy::updateClusterDirectPotential(GalerkinElement *element, double potential_increment) {
-    if ( element->regularSubElements != nullptr ) {
+    if ( element->getRegularSubElements() != nullptr ) {
         for ( int i = 0; i < 4; i++ ) {
-            GatheringClusteredStrategy::updateClusterDirectPotential(static_cast<GalerkinElement *>(element->regularSubElements[i]), potential_increment);
+            GatheringClusteredStrategy::updateClusterDirectPotential(static_cast<GalerkinElement *>(element->getRegularSubElements()[i]), potential_increment);
         }
     }
-    element->directPotential += potential_increment;
-    element->potential += potential_increment;
+    element->setDirectPotential(element->getDirectPotential() + (potential_increment));
+    element->setPotential(element->getPotential() + (potential_increment));
 }
 
 /**
@@ -33,15 +33,15 @@ potential of the contained patches
 */
 double
 GatheringClusteredStrategy::updatePotential(GalerkinElement *cluster) {
-    if ( cluster->flags & ElementFlags::IS_CLUSTER_MASK ) {
-        cluster->potential = 0.0;
-        for ( int i = 0; cluster->irregularSubElements != nullptr && i < cluster->irregularSubElements->size(); i++ ) {
-            GalerkinElement *subCluster = static_cast<GalerkinElement *>(cluster->irregularSubElements->get(i));
-            cluster->potential += subCluster->area * GatheringClusteredStrategy::updatePotential(subCluster);
+    if ( cluster->getFlags() & ElementFlags::IS_CLUSTER_MASK ) {
+        cluster->setPotential(0.0);
+        for ( int i = 0; cluster->getIrregularSubElements() != nullptr && i < cluster->getIrregularSubElements()->size(); i++ ) {
+            GalerkinElement *subCluster = static_cast<GalerkinElement *>(cluster->getIrregularSubElements()->get(i));
+            cluster->setPotential(cluster->getPotential() + (subCluster->getArea() * GatheringClusteredStrategy::updatePotential(subCluster)));
         }
-        cluster->potential /= cluster->area;
+        cluster->setPotential(cluster->getPotential() / (cluster->getArea()));
     }
-    return cluster->potential;
+    return cluster->getPotential();
 }
 
 /**
@@ -55,7 +55,7 @@ GatheringClusteredStrategy::doGatheringIteration(const Scene *scene, GalerkinSta
         for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
             Patch *patch = scene->patchList->get(i);
             GalerkinElement *top = galerkinState->topLevelElement(patch);
-            double potentialIncrement = scene->getDirectPotentials()->get(patch->getFaceIndex()) - top->directPotential;
+            double potentialIncrement = scene->getDirectPotentials()->get(patch->getFaceIndex()) - top->getDirectPotential();
             GatheringClusteredStrategy::updateClusterDirectPotential(top, potentialIncrement);
         }
         GatheringClusteredStrategy::updatePotential(galerkinState->topCluster);

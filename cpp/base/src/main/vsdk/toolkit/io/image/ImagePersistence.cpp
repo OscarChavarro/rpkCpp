@@ -833,6 +833,14 @@ bool ImagePersistence::exportJPEG(const java::File& fd, Image* img, int quality)
 #endif
 }
 
+bool ImagePersistence::isPngExportAvailable() {
+#if defined(VITRAL_WITH_PNG) && !defined(VITRAL_PNG_READ_ONLY)
+    return true;
+#else
+    return false;
+#endif
+}
+
 bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
 #if defined(VITRAL_PNG_READ_ONLY)
     (void)fd;

@@ -15,7 +15,7 @@ ScratchRendererVisitor::visit(
     GalerkinElement *galerkinElement,
     const GalerkinState * /*galerkinState*/)
 {
-    const Patch *patch = galerkinElement->patch;
+    const Patch *patch = galerkinElement->getPatch();
     Vector3Dd v[4];
 
     // Backface culling test: only render the element if it is turned towards

@@ -157,7 +157,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityScalarReflectance(const Patch *P) {
 RandomWalkRadianceMethod::randomWalkRadiosityGetSelfEmittedRadiance(const StochasticRadiosityElement *elem) {
     static ColorRgb Ed[StochasticRadiosityBasis::MAX_BASIS_SIZE];
     Coefficientsmcrad::stochasticRadiosityClearCoefficients(Ed, elem->basis);
-    Ed[0] = McradP::topLevelStochasticRadiosityElement(elem->patch)->Ed; // Emittance
+    Ed[0] = McradP::topLevelStochasticRadiosityElement(elem->patch)->getEd(); // Emittance
     return Ed;
 }
 
@@ -172,7 +172,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityReduceSource(const java::ArrayList<
         ColorRgb rho(0.0, 0.0, 0.0);
 
         newSourceRadiance = ColorRgb(1.0, 1.0, 1.0);
-        rho = McradP::topLevelStochasticRadiosityElement(patch)->Rd; // Reflectance
+        rho = McradP::topLevelStochasticRadiosityElement(patch)->getRd(); // Reflectance
         newSourceRadiance = newSourceRadiance.subtract(rho); // 1 - rho
         newSourceRadiance = newSourceRadiance.multiply(StochasticRelaxation::activeState().controlRadiance); // (1-rho) * beta
         newSourceRadiance = McradP::topLevelStochasticRadiosityElement(patch)->sourceRad.subtract(newSourceRadiance); // E - (1-rho) * beta
@@ -242,7 +242,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityShootingScore(const Path *path, lon
         double r = 1.0;
         double w;
         const Patch *P = node.patch;
-        ColorRgb Rd = McradP::topLevelStochasticRadiosityElement(P)->Rd;
+        ColorRgb Rd = McradP::topLevelStochasticRadiosityElement(P)->getRd();
         accumPow = accumPow.multiply(Rd);
 
         P->uniformUv(&node.inPoint, &uin, &vin);
@@ -352,7 +352,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityDetermineGatheringControlRadiosity(
         const Patch *patch = scenePatches->get(i);
 
         absorb = ColorRgb(1.0, 1.0, 1.0);
-        rho = McradP::topLevelStochasticRadiosityElement(patch)->Rd;
+        rho = McradP::topLevelStochasticRadiosityElement(patch)->getRd();
         absorb = absorb.subtract(rho); // 1-rho
 
         Ed = McradP::topLevelStochasticRadiosityElement(patch)->sourceRad;
@@ -384,7 +384,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityCollisionGatheringScore(const Path 
         double vOut = 0.0;
         double r = 1.0;
         const Patch *P = node.patch;
-        ColorRgb Rd = McradP::topLevelStochasticRadiosityElement(P)->Rd;
+        ColorRgb Rd = McradP::topLevelStochasticRadiosityElement(P)->getRd();
         accumRad = accumRad.multiply(Rd);
 
         P->uniformUv(&node.outpoint, &uOut, &vOut);
@@ -430,7 +430,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityGatheringUpdate(const Patch *P, dou
         // Add constant control radiosity value
         ColorRgb cr = StochasticRelaxation::activeState().controlRadiance;
         if ( StochasticRelaxation::activeState().indirectOnly ) {
-            ColorRgb Rd = McradP::topLevelStochasticRadiosityElement(P)->Rd;
+            ColorRgb Rd = McradP::topLevelStochasticRadiosityElement(P)->getRd();
             cr = Rd.multiply(StochasticRelaxation::activeState().controlRadiance);
         }
         McradP::getTopLevelPatchRad(P)[0] = McradP::getTopLevelPatchRad(P)[0].add(cr);
@@ -481,10 +481,10 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoGatheringIteration(
 
  void
 RandomWalkRadianceMethod::randomWalkRadiosityUpdateSourceIllumination(StochasticRadiosityElement *elem, double /*w*/) {
-    Coefficientsmcrad::stochasticRadiosityCopyCoefficients(elem->radiance, elem->receivedRadiance, elem->basis);
-    elem->sourceRad = elem->receivedRadiance[0];
-    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->unShotRadiance, elem->basis);
-    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stochasticRadiosityCopyCoefficients(elem->getRadiance(), elem->getReceivedRadiance(), elem->basis);
+    elem->sourceRad = elem->getReceivedRadiance()[0];
+    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getUnShotRadiance(), elem->basis);
+    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getReceivedRadiance(), elem->basis);
 }
 
  void

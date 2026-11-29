@@ -43,7 +43,7 @@ namespace {
 const double ROOT_VALIDATION_TOLERANCE = 1.0e-6;
 }
 
-Ray* Torus::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Torus::doIntersectionFirstHit(const Ray& inOutRay) const {
     Vector3Dd origin = inOutRay.getOrigin();
 
     Ray ray = inOutRay.withDirection(inOutRay.getDirection().normalized());
@@ -190,7 +190,7 @@ bool Torus::isOnSurface(const Vector3Dd& origin, const Vector3Dd& direction,
     return std::fabs(distanceToCircle - minorRadius) <= tolerance;
 }
 
-bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == nullptr) return false;
 
@@ -203,7 +203,7 @@ bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
     return true;
 }
 
-void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) {
+void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const {
     if (outHit == nullptr) return;
 
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
@@ -301,7 +301,7 @@ PolyhedralBoundedSolid* Torus::buildPolyhedralBoundedSolid(
     return solid;
 }
 
-double* Torus::getMinMax() {
+double* Torus::getMinMax() const {
     double* m = new double[6];
     double ext = majorRadius + minorRadius;
     m[0] = -ext; m[1] = -ext; m[2] = -minorRadius;

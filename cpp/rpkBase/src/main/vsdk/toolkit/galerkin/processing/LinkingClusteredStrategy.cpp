@@ -53,7 +53,7 @@ LinkingClusteredStrategy::createInitialLinks(
     bool deltaFromPool = false;
     ensureLinkingClusteredPool();
 
-    if ( receiverElement->basisSize * sourceElement->basisSize == 1 ) {
+    if ( receiverElement->getBasisSize() * sourceElement->getBasisSize() == 1 ) {
         K = linkingClusteredPool.allocate(1);
         if ( K == nullptr ) {
             if ( linkingClusteredPool.expand(1024) ) {
@@ -79,7 +79,7 @@ LinkingClusteredStrategy::createInitialLinks(
         } else {
             K = new double[KSize];
         }
-        for ( int i = 0; i < receiverElement->basisSize * sourceElement->basisSize; i++ ) {
+        for ( int i = 0; i < receiverElement->getBasisSize() * sourceElement->getBasisSize(); i++ ) {
             K[i] = 0.0;
         }
     }
@@ -96,19 +96,20 @@ LinkingClusteredStrategy::createInitialLinks(
     }
     deltaK[0] = java::Double::MAX_VALUE; // Huge value error on the form factor
 
-    Interaction *newLink = new Interaction(
+    Interaction *newLink = Interaction::create(
+        galerkinState,
         receiverElement,
         sourceElement,
         K,
         deltaK[0],
-        receiverElement->basisSize,
-        sourceElement->basisSize,
+        receiverElement->getBasisSize(),
+        sourceElement->getBasisSize(),
         1,
         128
     );
 
     if ( kFromPool ) {
-        if ( receiverElement->basisSize * sourceElement->basisSize == 1 ) {
+        if ( receiverElement->getBasisSize() * sourceElement->getBasisSize() == 1 ) {
             linkingClusteredPool.free(1);
         } else {
             linkingClusteredPool.free(GalerkinBasis::MAX_BASIS_SIZE * GalerkinBasis::MAX_BASIS_SIZE);
@@ -125,8 +126,8 @@ LinkingClusteredStrategy::createInitialLinks(
     // Store interactions with the source patch for the progressive radiosity method
     // and with the receiving patch for gathering methods
     if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
-        sourceElement->interactions->add(newLink);
+        sourceElement->addInteraction(newLink);
     } else {
-        receiverElement->interactions->add(newLink);
+        receiverElement->addInteraction(newLink);
     }
 }

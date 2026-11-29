@@ -19,7 +19,7 @@ public:
     void addVertex(double x, double y);
     void pushVertex(double x, double y);
 
-    double* getMinMax();
+    double* getMinMax() const;
     double calcMinMaxArea(bool modifyState);
 
     _Polygon2DContour* getExteriorContour();

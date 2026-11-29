@@ -4,8 +4,10 @@
 //=     Graphics 21(4), 1987, pp. 119-128.                                  =
 //=     PDF: doc/references/[SNYD1987]_*.pdf                                =
 
+#include "vsdk/toolkit/common/Entity.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.txx"
@@ -100,7 +102,7 @@ GridTriangleHierarchy::buildIndex()
     for ( int i = 0; i < triangleCount; i++ ) {
         tree.addPrimitive(0, i);
     }
-    index = new GridSpatialIndex(tree);
+    index = new GridSpatialIndex(tree, getArrayAllocator());
 }
 
 void
@@ -126,21 +128,26 @@ GridTriangleHierarchy::build(const java::ArrayList<double> &positions,
 bool
 GridTriangleHierarchy::firstHit(const Ray &ray,
     const java::ArrayList<double> &positions, const java::ArrayList<int> &indexes,
-    double &outT, double &outU, double &outV, int &outTriangle) const
+    double &outT, double &outU, double &outV, int &outTriangle,
+    RayQueryWorkspace *queryWorkspace) const
 {
     if ( builtTriangleCount <= 0 || index == nullptr ) {
         return false;
     }
     GridTriangleRayTest test(ray, positions, indexes);
-    // No mailbox: nothing to allocate per query (see the class comment).
-    SpatialIndexWorkspace workspace(0);
+    // No mailbox: nothing grows with the mesh (see the class comment).
+    GridTraversalWorkspace temporary;
+    SpatialIndexWorkspace &workspace = queryWorkspace != nullptr ?
+        queryWorkspace->getGrid().getIndexWorkspace() : temporary.getIndexWorkspace();
+    workspace.clearCounters();
     // Same initial bound as the brute force loop; Triangle::intersectRay
     // accepts only parameters above VSDK::EPSILON, so 0 loses no hit.
     // queryWith: the final test class is inlined into the cell loop
     const SpatialQueryResult result = index->queryWith(ray, 0.0, 1e308,
         SpatialQueryMode::CLOSEST_HIT, test, workspace);
-    RaytraceStatistics::recordPrimitiveLevelTraversal(workspace.getNodeVisits(),
-        workspace.getPrimitiveTests());
+    RaytraceStatistics::recordPrimitiveLevelTraversal(
+        queryWorkspace != nullptr ? &queryWorkspace->getStatistics() : nullptr,
+        workspace.getNodeVisits(), workspace.getPrimitiveTests());
     if ( !result.hasHit() ) {
         return false;
     }
@@ -173,4 +180,13 @@ int
 GridTriangleHierarchy::getResolution() const
 {
     return index == nullptr ? 0 : index->getResolution(0);
+}
+
+int
+GridTriangleHierarchy::getSizeInBytes() const
+{
+    return TriangleAccelerationStructure::getSizeInBytes() +
+        (int)triangleBoxes.size() * Entity::DOUBLE_SIZE_IN_BYTES +
+        (index != nullptr ? index->getSizeInBytes() : 0) +
+        2 * Entity::POINTER_SIZE_IN_BYTES;
 }

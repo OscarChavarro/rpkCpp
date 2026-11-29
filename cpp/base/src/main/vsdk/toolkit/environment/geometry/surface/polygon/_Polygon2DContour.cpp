@@ -7,7 +7,7 @@ void _Polygon2DContour::addVertex(double x, double y, double r, double g, double
 void _Polygon2DContour::addVertex(double x, double y) { vertices.add(Vertex2D(x, y)); }
 void _Polygon2DContour::pushVertex(double x, double y) { vertices.add(0L, Vertex2D(x, y)); }
 
-double* _Polygon2DContour::getMinMax()
+double* _Polygon2DContour::getMinMax() const
 {
     double* minMax = new double[6];
     int size = (int)vertices.size();

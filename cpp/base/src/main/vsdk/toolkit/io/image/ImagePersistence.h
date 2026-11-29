@@ -107,6 +107,14 @@ public:
     static bool exportJPEG(const java::File& fd, Image* img, int quality = 85);
 
     /**
+    Tells whether `exportPNG` can write PNG images: true when the library was
+    compiled with PNG support (-DWITH_PNG=ON), false when `exportPNG` would
+    only report that it is not compiled in.
+    @return true if PNG export is available
+    */
+    static bool isPngExportAvailable();
+
+    /**
     This method writes the contents of the specified image to a file in
     PNG format. Returns true if everything works fine, false if something fails.
     PNG support must be compiled with -DWITH_PNG=ON.

@@ -51,12 +51,16 @@ class QueryVisitor final : public BinnedSahStoppingLeafVisitor {
 BinnedSahSpatialIndex::BinnedSahSpatialIndex(
     const java::ArrayList<double> &boxes,
     const java::ArrayList<int> &inUnboundedPrimitives,
-    const int maximumLeafSize) :
+    const int maximumLeafSize,
+    ArrayAllocator *inArrayAllocator) :
     hierarchy(),
     unboundedPrimitives(),
     unbounded(),
     numberOfPrimitives(static_cast<int>(boxes.size() / 6))
 {
+    if ( inArrayAllocator != nullptr ) {
+        hierarchy.setArrayAllocator(inArrayAllocator);
+    }
     for ( int i = 0; i < numberOfPrimitives; i++ ) {
         unbounded.add(0);
     }
@@ -121,7 +125,8 @@ BinnedSahSpatialIndex::query(
     if ( !stopped ) {
         long int nodeVisits = 0;
         long int entryTests = 0;
-        if ( !hierarchy.traverse(ray, visitor, bestT, nodeVisits, entryTests) ) {
+        if ( !hierarchy.traverse(ray, visitor, bestT, nodeVisits, entryTests,
+                 &workspace.getTraversal(), BinnedSahTraversalWorkspace::INSTANCE_LEVEL) ) {
             // Stack overflow (not reachable while MAXIMUM_DEPTH < STACK_SIZE):
             // the bounded primitives are tested linearly instead
             for ( int primitive = 0; primitive < numberOfPrimitives; primitive++ ) {

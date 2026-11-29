@@ -35,9 +35,9 @@ ClusterTraversalStrategy::traverseAllLeafElements(
         leafVisitor->visit(parentElement, galerkinState);
     } else {
         for ( int i = 0;
-            parentElement->irregularSubElements != nullptr && i < parentElement->irregularSubElements->size();
+            parentElement->getIrregularSubElements() != nullptr && i < parentElement->getIrregularSubElements()->size();
             i++ ) {
-            GalerkinElement *childCluster = static_cast<GalerkinElement *>(parentElement->irregularSubElements->get(i));
+            GalerkinElement *childCluster = static_cast<GalerkinElement *>(parentElement->getIrregularSubElements()->get(i));
             ClusterTraversalStrategy::traverseAllLeafElements(
                 leafVisitor, childCluster, galerkinState);
         }
@@ -58,7 +58,7 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
 {
     switch ( galerkinState->clusteringStrategy ) {
         case GalerkinClusteringStrategy::ISOTROPIC:
-            return sourceElement->radiance[0];
+            return sourceElement->getRadiance()[0];
 
         case GalerkinClusteringStrategy::ORIENTED: {
             // Accumulate the power emitted by the patches in the source cluster
@@ -72,12 +72,12 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
 
             // Divide by the source area used for computing the form factor:
             // sourceElement->area / 4.0 (average projected area)
-            return sourceRadiance.multiply(4.0 / sourceElement->area);
+            return sourceRadiance.multiply(4.0 / sourceElement->getArea());
         }
 
         case GalerkinClusteringStrategy::Z_VISIBILITY:
-            if ( !sourceElement->isCluster() || !sourceElement->geometry->boundingBox.outOfBounds(&samplePoint) ) {
-                return sourceElement->radiance[0];
+            if ( !sourceElement->isCluster() || !sourceElement->getGeometry()->boundingBox.outOfBounds(&samplePoint) ) {
+                return sourceElement->getRadiance()[0];
             } else {
                 double areaFactor;
 
@@ -91,7 +91,7 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
 
                 // Area factor = area of virtual screen / source cluster area used for
                 // form factor computation
-                areaFactor = (boundingBox.dx() * boundingBox.dy()) / (0.25 * sourceElement->area);
+                areaFactor = (boundingBox.dx() * boundingBox.dy()) / (0.25 * sourceElement->getArea());
                 return sourceRadiance.multiply(static_cast<double>(areaFactor));
             }
 
@@ -108,8 +108,8 @@ receiver in the link. The source should be a cluster
 */
 ColorRgb
 ClusterTraversalStrategy::sourceClusterRadiance(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState) {
-    GalerkinElement *sourceElement = link->sourceElement;
-    const GalerkinElement *receiverElement = link->receiverElement;
+    GalerkinElement *sourceElement = link->getSourceElement();
+    const GalerkinElement *receiverElement = link->getReceiverElement();
 
     if ( !sourceElement->isCluster() || sourceElement == receiverElement ) {
         Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "sourceClusterRadiance", "Source and receiver are the same or receiver is not a cluster");
@@ -131,19 +131,19 @@ ClusterTraversalStrategy::surfaceProjectedAreaToSamplePoint(const GalerkinElemen
     Vector3Dd dir;
     Vector3Dd samplePoint;
 
-    dir = samplePoint.subtract(receiverElement->patch->midPoint());
+    dir = samplePoint.subtract(receiverElement->getPatch()->midPoint());
     distance = dir.length();
     if ( distance < VSDK::EPSILON ) {
         rcvCos = 1.0;
     } else {
-        rcvCos = dir.dotProduct(receiverElement->patch->getNormal()) / distance;
+        rcvCos = dir.dotProduct(receiverElement->getPatch()->getNormal()) / distance;
     }
     if ( rcvCos <= 0.0 ) {
         // Sample point is behind the receiverElement
         return 0.0;
     }
 
-    return rcvCos * receiverElement->area;
+    return rcvCos * receiverElement->getArea();
 }
 
 /**
@@ -152,18 +152,18 @@ ignoring intra-receiver visibility
 */
 double
 ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState) {
-    const GalerkinElement *sourceElement = link->sourceElement;
-    GalerkinElement *receiverElement = link->receiverElement;
+    const GalerkinElement *sourceElement = link->getSourceElement();
+    GalerkinElement *receiverElement = link->getReceiverElement();
     Vector3Dd samplePoint;
     double projectedArea;
 
     if ( !receiverElement->isCluster() || sourceElement == receiverElement ) {
-        return receiverElement->area;
+        return receiverElement->getArea();
     }
 
     switch ( galerkinState->clusteringStrategy ) {
         case GalerkinClusteringStrategy::ISOTROPIC:
-            return receiverElement->area;
+            return receiverElement->getArea();
 
         case GalerkinClusteringStrategy::ORIENTED: {
             samplePoint = sourceElement->midPoint();
@@ -178,8 +178,8 @@ ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorks
 
         case GalerkinClusteringStrategy::Z_VISIBILITY:
             samplePoint = sourceElement->midPoint();
-            if ( !receiverElement->geometry->boundingBox.outOfBounds(&samplePoint) ) {
-                return receiverElement->area;
+            if ( !receiverElement->getGeometry()->boundingBox.outOfBounds(&samplePoint) ) {
+                return receiverElement->getArea();
             } else {
                 const RpkAxisAlignedBoundingBox boundingBox =
                     ScratchVisibilityStrategy::scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState);
@@ -213,16 +213,16 @@ ClusterTraversalStrategy::isotropicGatherRadiance(
     const Interaction *link,
     const ColorRgb *sourceRadiance)
 {
-    ColorRgb *rcvRad = rcv->receivedRadiance;
+    ColorRgb *rcvRad = rcv->getReceivedRadiance();
 
-    if ( link->numberOfBasisFunctionsOnReceiver == 1 && link->numberOfBasisFunctionsOnSource == 1 ) {
-        rcvRad[0] = rcvRad[0].addScaled(static_cast<double>(areaFactor * link->K[0]), sourceRadiance[0]);
+    if ( link->getNumberOfBasisFunctionsOnReceiver() == 1 && link->getNumberOfBasisFunctionsOnSource() == 1 ) {
+        rcvRad[0] = rcvRad[0].addScaled(static_cast<double>(areaFactor * link->getK()[0]), sourceRadiance[0]);
     } else {
-        int a = java::Math::min(link->numberOfBasisFunctionsOnReceiver, rcv->basisSize);
-        int b = java::Math::min(link->numberOfBasisFunctionsOnSource, link->sourceElement->basisSize);
+        int a = java::Math::min(link->getNumberOfBasisFunctionsOnReceiver(), rcv->getBasisSize());
+        int b = java::Math::min(link->getNumberOfBasisFunctionsOnSource(), link->getSourceElement()->getBasisSize());
         for ( int alpha = 0; alpha < a; alpha++ ) {
             for ( int beta = 0; beta < b; beta++ ) {
-                rcvRad[alpha] = rcvRad[alpha].addScaled(static_cast<double>(areaFactor * link->K[alpha * link->numberOfBasisFunctionsOnSource + beta]), sourceRadiance[beta]);
+                rcvRad[alpha] = rcvRad[alpha].addScaled(static_cast<double>(areaFactor * link->getK()[alpha * link->getNumberOfBasisFunctionsOnSource() + beta]), sourceRadiance[beta]);
             }
         }
     }
@@ -234,8 +234,8 @@ receiver cluster
 */
 void
 ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgb *srcRad, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState) {
-    const GalerkinElement *sourceElement = link->sourceElement;
-    GalerkinElement *receiverElement = link->receiverElement;
+    const GalerkinElement *sourceElement = link->getSourceElement();
+    GalerkinElement *receiverElement = link->getReceiverElement();
 
     if ( !receiverElement->isCluster() || sourceElement == receiverElement ) {
         Logger::reportMessage("ClusterTraversalStrategy", Logger::FATAL_ERROR, "gatherRadiance", "Source and receiver are the same or receiver is not a cluster");
@@ -287,9 +287,9 @@ ClusterTraversalStrategy::receiverSamples(
     GalerkinState *galerkinState,
     double *pixelArea)
 {
-    GalerkinElement *receiverElement = link->receiverElement;
-    Vector3Dd samplePoint = link->sourceElement->midPoint();
-    if ( !receiverElement->geometry->boundingBox.outOfBounds(&samplePoint) ) {
+    GalerkinElement *receiverElement = link->getReceiverElement();
+    Vector3Dd samplePoint = link->getSourceElement()->midPoint();
+    if ( !receiverElement->getGeometry()->boundingBox.outOfBounds(&samplePoint) ) {
         return false;
     }
 
@@ -322,7 +322,7 @@ ClusterTraversalStrategy::gatherRadianceFromSamples(
 {
     for ( long int i = 0; i < numberOfVisibleElements; i++ ) {
         const ElementSamples &visible = visibleElements[i];
-        double areaFactor = pixelArea * static_cast<double>(visible.getSamples()) / (0.25 * link->receiverElement->area);
+        double areaFactor = pixelArea * static_cast<double>(visible.getSamples()) / (0.25 * link->getReceiverElement()->getArea());
         ClusterTraversalStrategy::isotropicGatherRadiance(visible.getElement(), areaFactor, link, srcRad);
     }
 }

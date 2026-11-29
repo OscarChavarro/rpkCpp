@@ -40,22 +40,22 @@ class GalerkinRadianceMethod final : public RadianceMethod {
 
     static inline ColorRgb
     galerkinGetRadiance(Patch *patch) {
-        return galerkinState.topLevelElement(patch)->radiance[0];
+        return galerkinState.topLevelElement(patch)->getRadiance()[0];
     }
 
     static inline void
     galerkinSetRadiance(Patch *patch, const ColorRgb &value) {
-        galerkinState.topLevelElement(patch)->radiance[0] = value;
+        galerkinState.topLevelElement(patch)->getRadiance()[0] = value;
     }
 
     static inline void
     galerkinSetPotential(Patch *patch, double value) {
-        galerkinState.topLevelElement(patch)->potential = value;
+        galerkinState.topLevelElement(patch)->setPotential(value);
     }
 
     static inline void
     galerkinSetUnShotPotential(Patch *patch, double value) {
-        galerkinState.topLevelElement(patch)->unShotPotential = value;
+        galerkinState.topLevelElement(patch)->setUnShotPotential(value);
     }
 
     static void galerkinDestroyClusterHierarchy(GalerkinElement *clusterElement);

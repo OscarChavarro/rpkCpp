@@ -55,7 +55,7 @@ void Polygon2D::invert()
     }
 }
 
-double* Polygon2D::getMinMax()
+double* Polygon2D::getMinMax() const
 {
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308;
@@ -90,7 +90,7 @@ static bool pointInLoop(const _Polygon2DContour* loop, double x, double y)
     return inside;
 }
 
-Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray)
+Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray) const
 {
     RayHit hit;
     if (doIntersectionFirstHit(inOut_ray, &hit) && hit.getRay() != nullptr) {
@@ -99,7 +99,7 @@ Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray)
     return nullptr;
 }
 
-bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     if (std::abs(inRay.getDirection().z()) < VSDK::EPSILON) return false;
     double t = -inRay.getOrigin().z() / inRay.getDirection().z();
@@ -124,7 +124,7 @@ bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     return true;
 }
 
-void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outData)
+void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const
 {
     if (outData == nullptr) return;
     outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(intT));

@@ -55,7 +55,7 @@ Hierarchy::subdivideReceiverCallBack(
     if ( rcv->isCluster() ) {
         rcv = static_cast<StochasticRadiosityElement *>(rcv->childContainingElement(rcvtop));
     } else {
-        if ( !rcv->regularSubElements ) {
+        if ( !rcv->getRegularSubElements() ) {
             StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions);
         }
         rcv = StochasticRadiosityElement::stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr);
@@ -82,7 +82,7 @@ Hierarchy::subdivideSourceCallBack(
     if ( src->isCluster() ) {
         src = static_cast<StochasticRadiosityElement *>(src->childContainingElement(srcTop));
     } else {
-        if ( !src->regularSubElements ) {
+        if ( !src->getRegularSubElements() ) {
             StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(src, renderOptions);
         }
         src = StochasticRadiosityElement::stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs);
@@ -106,7 +106,7 @@ Hierarchy::formFactorEstimate(const StochasticRadiosityElement *rcv, const Stoch
     D = src->midPoint.subtract(rcv->midPoint);
 
     double d = D.length();
-    double f = src->area / (M_PI * d * d + src->area);
+    double f = src->getArea() / (M_PI * d * d + src->getArea());
     double f2 = 2.0 * f;
     double c1 = rcv->isCluster() ? 1.0 /*0.25*/ : java::Math::abs(D.dotProduct(rcv->patch->getNormal())) / d;
     if ( c1 < f2 ) {
@@ -132,11 +132,11 @@ Hierarchy::lowPowerLink(
 
     // Compute receiver reflectance times source radiosity
     const double scale = static_cast<double>(M_PI);
-    double rhoR = scale * src->radiance[0].getR();
-    double rhoG = scale * src->radiance[0].getG();
-    double rhoB = scale * src->radiance[0].getB();
+    double rhoR = scale * src->getRadiance()[0].getR();
+    double rhoG = scale * src->getRadiance()[0].getG();
+    double rhoB = scale * src->getRadiance()[0].getB();
     if ( !rcv->isCluster() ) {
-        const auto &reflectance = McradP::topLevelStochasticRadiosityElement(rcv->patch)->Rd;
+        const auto &reflectance = McradP::topLevelStochasticRadiosityElement(rcv->patch)->getRd();
         rhoR *= reflectance.getR();
         rhoG *= reflectance.getG();
         rhoB *= reflectance.getB();
@@ -144,7 +144,7 @@ Hierarchy::lowPowerLink(
     const ColorRgb rhoSrcRad(rhoR, rhoG, rhoB);
 
     threshold = ElementHierarchyState::activeState().epsilon * statistics->radiance.maxSelfEmittedPower.maximumComponent();
-    propagatedPower = rcv->area * ff * rhoSrcRad.maximumComponent();
+    propagatedPower = rcv->getArea() * ff * rhoSrcRad.maximumComponent();
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         propagatedPower *= rcv->importance;
         if ( !rcv->isCluster() ) {
@@ -159,10 +159,10 @@ REFINE_ACTION
 Hierarchy::subDivideLargest(const Link *link) {
     const StochasticRadiosityElement *rcv = link->rcv;
     const StochasticRadiosityElement *src = link->src;
-    if ( rcv->area < ElementHierarchyState::activeState().minimumArea && src->area < ElementHierarchyState::activeState().minimumArea ) {
+    if ( rcv->getArea() < ElementHierarchyState::activeState().minimumArea && src->getArea() < ElementHierarchyState::activeState().minimumArea ) {
         return static_cast<REFINE_ACTION>(Hierarchy::dontRefineCallBack);
     } else {
-        return (rcv->area > src->area) ? Hierarchy::subdivideReceiverCallBack : Hierarchy::subdivideSourceCallBack;
+        return (rcv->getArea() > src->getArea()) ? Hierarchy::subdivideReceiverCallBack : Hierarchy::subdivideSourceCallBack;
     }
 }
 

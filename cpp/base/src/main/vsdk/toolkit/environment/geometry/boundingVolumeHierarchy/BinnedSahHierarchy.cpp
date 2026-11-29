@@ -3,9 +3,12 @@
 //=     Volume Hierarchies". Proceedings of the 2007 IEEE Symposium on      =
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
+#include "vsdk/toolkit/common/Entity.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 
 /**
 Axis aligned box of the build. The default box is the "negative box"
@@ -80,11 +83,49 @@ class _BinnedSahBuildTask {
 };
 
 static void
-setNodeBounds(BinnedSahHierarchyNode &node, const _BinnedSahBox &box)
+setNodeBounds(java::ArrayList<double> &nodeBounds, int node, const _BinnedSahBox &box)
 {
     for (int a = 0; a < 3; a++) {
-        node.minimum[a] = box.minimum[a];
-        node.maximum[a] = box.maximum[a];
+        nodeBounds[6 * node + a] = box.minimum[a];
+        nodeBounds[6 * node + 3 + a] = box.maximum[a];
+    }
+}
+
+static void
+setNodeLinks(java::ArrayList<int> &nodeLinks, int node, int leftOrFirst, int count)
+{
+    nodeLinks[2 * node] = leftOrFirst;
+    nodeLinks[2 * node + 1] = count;
+}
+
+/** Appends a node with an empty box and no links; returns its index */
+static int
+addEmptyNode(java::ArrayList<double> &nodeBounds, java::ArrayList<int> &nodeLinks)
+{
+    const int node = (int)(nodeLinks.size() / 2);
+    for (int k = 0; k < 6; k++) {
+        nodeBounds.add(0.0);
+    }
+    nodeLinks.add(0);
+    nodeLinks.add(0);
+    setNodeBounds(nodeBounds, node, _BinnedSahBox());
+    return node;
+}
+
+/** The built nodes, from the scratch to arrays of the allocator of the exact
+size: the arrays are the stored hierarchy, not a buffer */
+static void
+freezeNodes(ArrayAllocator *allocator,
+    const java::ArrayList<double> &scratchBounds, const java::ArrayList<int> &scratchLinks,
+    java::ArrayList<double> &nodeBounds, java::ArrayList<int> &nodeLinks)
+{
+    allocator->allocateFloat64(nodeBounds, scratchBounds.size());
+    for (long int i = 0; i < scratchBounds.size(); i++) {
+        nodeBounds[i] = scratchBounds[i];
+    }
+    allocator->allocateInt32(nodeLinks, scratchLinks.size());
+    for (long int k = 0; k < scratchLinks.size(); k++) {
+        nodeLinks[k] = scratchLinks[k];
     }
 }
 
@@ -184,8 +225,29 @@ BinnedSahStoppingLeafVisitor::~BinnedSahStoppingLeafVisitor()
 {
 }
 
-BinnedSahHierarchy::BinnedSahHierarchy()
+BinnedSahHierarchy::BinnedSahHierarchy() :
+    arrayAllocator(HeapArrayAllocator::getInstance())
 {
+}
+
+void
+BinnedSahHierarchy::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+}
+
+ArrayAllocator *
+BinnedSahHierarchy::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int
+BinnedSahHierarchy::getSizeInBytes() const
+{
+    return (int)nodeBounds.size() * Entity::DOUBLE_SIZE_IN_BYTES +
+        (int)(nodeLinks.size() + primitiveOrder.size()) * Entity::INT_SIZE_IN_BYTES +
+        Entity::INT_SIZE_IN_BYTES + 4 * Entity::POINTER_SIZE_IN_BYTES;
 }
 
 void
@@ -211,21 +273,22 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
 
     // [WALD2007].3.6 Nodes and primitive ids in two arrays, at most
     // 2N - 1 nodes, ids initialized to 0, 1, 2, ...
-    nodes.clear();
-    primitiveOrder.clear();
-    primitiveOrder.reserve(primitiveCount > 0 ? primitiveCount : 1);
+    arrayAllocator->allocateInt32(primitiveOrder, primitiveCount);
     for (int i = 0; i < primitiveCount; i++) {
-        primitiveOrder.add(i);
+        primitiveOrder[i] = i;
     }
 
-    BinnedSahHierarchyNode root;
-    setNodeBounds(root, _BinnedSahBox());
-    root.leftOrFirst = 0;
-    root.count = 0;
-    nodes.reserve(primitiveCount > 0 ? 2 * primitiveCount : 1);
-    nodes.add(root);
+    // Built in heap scratch; `freezeNodes` moves the nodes to arrays of the
+    // allocator, of the exact size.
+    java::ArrayList<double> scratchBounds;
+    java::ArrayList<int> scratchLinks;
+    const int maximumNodes = primitiveCount > 0 ? 2 * primitiveCount - 1 : 1;
+    scratchBounds.reserve(6 * maximumNodes);
+    scratchLinks.reserve(2 * maximumNodes);
+    addEmptyNode(scratchBounds, scratchLinks);
     if (primitiveCount == 0) {
         // One empty leaf: its negative box never passes the slab test.
+        freezeNodes(arrayAllocator, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
         return;
     }
 
@@ -255,9 +318,8 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
             }
             centroidBox.enclosePoint(c);
         }
-        setNodeBounds(nodes[task.node], bounds);
-        nodes[task.node].leftOrFirst = task.first;
-        nodes[task.node].count = task.count;
+        setNodeBounds(scratchBounds, task.node, bounds);
+        setNodeLinks(scratchLinks, task.node, task.first, task.count);
 
         // [WALD2007].3.8 Termination a): few primitives. The depth cap is
         // not in [WALD2007]: it bounds the traversal stack.
@@ -303,15 +365,9 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
             leftCount = task.count / 2;
         }
 
-        const int left = (int)nodes.size();
-        BinnedSahHierarchyNode child;
-        setNodeBounds(child, _BinnedSahBox());
-        child.leftOrFirst = 0;
-        child.count = 0;
-        nodes.add(child);
-        nodes.add(child);
-        nodes[task.node].leftOrFirst = left;
-        nodes[task.node].count = 0;
+        const int left = addEmptyNode(scratchBounds, scratchLinks);
+        addEmptyNode(scratchBounds, scratchLinks);
+        setNodeLinks(scratchLinks, task.node, left, 0);
 
         // Right first, so the left subtree is flattened first (depth first).
         _BinnedSahBuildTask rightTask;
@@ -327,7 +383,7 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
         leftTask.depth = task.depth + 1;
         stack.add(leftTask);
     }
-
+    freezeNodes(arrayAllocator, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
 }
 
 namespace {
@@ -345,42 +401,31 @@ class NeverStoppingVisitor {
     }
 };
 
-/** Adapts a stopping visitor to the shared loop */
-class StoppingVisitor {
-  private:
-    BinnedSahStoppingLeafVisitor &visitor;
-  public:
-    explicit StoppingVisitor(BinnedSahStoppingLeafVisitor &inVisitor) : visitor(inVisitor) {}
-    bool visit(int primitive, double &inOutBestT)
-    {
-        return visitor.visit(primitive, inOutBestT);
-    }
-};
-
 /**
 The traversal loop shared by traverseClosest and traverse, on a non empty
 hierarchy: a stack, nearest child first, nodes farther than the closest hit
 skipped. Counts node visits and leaf entries locally; returns false on stack
-overflow.
+overflow. The stacks are those of one level of the workspace.
 */
 template <class Visitor>
 bool
 traverseNodes(
-    const BinnedSahHierarchyNode *nodeArray,
-    const java::ArrayList<int> &primitiveOrder,
+    const double *bounds,
+    const int *links,
+    const int *order,
     const Ray &ray,
     Visitor &visitor,
     double &inOutBestT,
     long int &nodeVisits,
-    long int &entryTests)
+    long int &entryTests,
+    int *nodeStack,
+    double *distanceStack)
 {
     const BinnedSahHierarchy::RaySlab slab(ray);
-    const double rootDistance = slab.entry(nodeArray[0], inOutBestT);
+    const double rootDistance = slab.entry(bounds, 0, inOutBestT);
     if (rootDistance < 0.0) {
         return true;
     }
-    int nodeStack[BinnedSahHierarchy::STACK_SIZE];
-    double distanceStack[BinnedSahHierarchy::STACK_SIZE];
     int sp = 0;
     nodeStack[sp] = 0;
     distanceStack[sp] = rootDistance;
@@ -390,22 +435,24 @@ traverseNodes(
         if (distanceStack[sp] > inOutBestT) {
             continue;
         }
-        const BinnedSahHierarchyNode &node = nodeArray[nodeStack[sp]];
+        const int node = nodeStack[sp];
+        const int leftOrFirst = links[2 * node];
+        const int count = links[2 * node + 1];
         nodeVisits++;
-        if (node.count > 0) {
-            for (int i = node.leftOrFirst; i < node.leftOrFirst + node.count; i++) {
-                if (visitor.visit(primitiveOrder[i], inOutBestT)) {
-                    entryTests += i - node.leftOrFirst + 1;
+        if (count > 0) {
+            for (int i = leftOrFirst; i < leftOrFirst + count; i++) {
+                if (visitor.visit(order[i], inOutBestT)) {
+                    entryTests += i - leftOrFirst + 1;
                     return true;
                 }
             }
-            entryTests += node.count;
+            entryTests += count;
             continue;
         }
-        int left = node.leftOrFirst;
+        int left = leftOrFirst;
         int right = left + 1;
-        double dl = slab.entry(nodeArray[left], inOutBestT);
-        double dr = slab.entry(nodeArray[right], inOutBestT);
+        double dl = slab.entry(bounds, left, inOutBestT);
+        double dr = slab.entry(bounds, right, inOutBestT);
         // Push the farther child first, so the nearer one is visited first.
         if (dl >= 0.0 && dr >= 0.0 && dl < dr) {
             const int swapNode = left;
@@ -438,16 +485,29 @@ bool
 BinnedSahHierarchy::traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visitor,
     double &inOutBestT) const
 {
-    if (nodes.size() == 0 || primitiveOrder.size() == 0) {
+    return traverseClosest(ray, visitor, inOutBestT, nullptr,
+        BinnedSahTraversalWorkspace::INSTANCE_LEVEL);
+}
+
+bool
+BinnedSahHierarchy::traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visitor,
+    double &inOutBestT, BinnedSahTraversalWorkspace *workspace, int level) const
+{
+    if (nodeLinks.size() == 0 || primitiveOrder.size() == 0) {
         return true;
     }
+    BinnedSahTraversalWorkspace temporary;
+    BinnedSahTraversalWorkspace &scratch = workspace != nullptr ? *workspace : temporary;
     // Counted locally, reported once: no shared write per node.
     long int nodeVisits = 0;
     long int entryTests = 0;
     NeverStoppingVisitor loopVisitor(visitor);
-    const bool completed = traverseNodes(nodes.data(), primitiveOrder, ray,
-        loopVisitor, inOutBestT, nodeVisits, entryTests);
-    RaytraceStatistics::recordInstanceLevelTraversal(nodeVisits, entryTests);
+    const bool completed = traverseNodes(nodeBounds.data(), nodeLinks.data(),
+        primitiveOrder.data(), ray,
+        loopVisitor, inOutBestT, nodeVisits, entryTests,
+        scratch.getNodeStack(level), scratch.getDistanceStack(level));
+    RaytraceStatistics::recordInstanceLevelTraversal(scratch.getStatistics(),
+        nodeVisits, entryTests);
     return completed;
 }
 
@@ -455,18 +515,36 @@ bool
 BinnedSahHierarchy::traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visitor,
     double &inOutBestT, long int &nodeVisits, long int &entryTests) const
 {
-    if (nodes.size() == 0 || primitiveOrder.size() == 0) {
-        return true;
-    }
-    StoppingVisitor loopVisitor(visitor);
-    return traverseNodes(nodes.data(), primitiveOrder, ray, loopVisitor,
-        inOutBestT, nodeVisits, entryTests);
+    return traverse(ray, visitor, inOutBestT, nodeVisits, entryTests, nullptr,
+        BinnedSahTraversalWorkspace::INSTANCE_LEVEL);
 }
 
-const java::ArrayList<BinnedSahHierarchyNode> &
-BinnedSahHierarchy::getNodes() const
+bool
+BinnedSahHierarchy::traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visitor,
+    double &inOutBestT, long int &nodeVisits, long int &entryTests,
+    BinnedSahTraversalWorkspace *workspace, int level) const
 {
-    return nodes;
+    if (nodeLinks.size() == 0 || primitiveOrder.size() == 0) {
+        return true;
+    }
+    BinnedSahTraversalWorkspace temporary;
+    BinnedSahTraversalWorkspace &scratch = workspace != nullptr ? *workspace : temporary;
+    return traverseNodes(nodeBounds.data(), nodeLinks.data(),
+        primitiveOrder.data(), ray, visitor,
+        inOutBestT, nodeVisits, entryTests,
+        scratch.getNodeStack(level), scratch.getDistanceStack(level));
+}
+
+const java::ArrayList<double> &
+BinnedSahHierarchy::getNodeBounds() const
+{
+    return nodeBounds;
+}
+
+const java::ArrayList<int> &
+BinnedSahHierarchy::getNodeLinks() const
+{
+    return nodeLinks;
 }
 
 const java::ArrayList<int> &
@@ -475,16 +553,28 @@ BinnedSahHierarchy::getPrimitiveOrder() const
     return primitiveOrder;
 }
 
+int
+BinnedSahHierarchy::getLeftOrFirst(int node) const
+{
+    return nodeLinks[2 * node];
+}
+
+int
+BinnedSahHierarchy::getCount(int node) const
+{
+    return nodeLinks[2 * node + 1];
+}
+
 long int
 BinnedSahHierarchy::getNodeCount() const
 {
-    return nodes.size();
+    return nodeLinks.size() / 2;
 }
 
 int
 BinnedSahHierarchy::getDepth() const
 {
-    if (nodes.size() == 0) {
+    if (nodeLinks.size() == 0) {
         return 0;
     }
     java::ArrayList<int> pendingNodes;
@@ -502,10 +592,10 @@ BinnedSahHierarchy::getDepth() const
             maximum = d;
         }
         // Only the root of an empty hierarchy is a leaf without primitives.
-        if (nodes[node].count == 0 && nodes.size() > 1) {
-            pendingNodes.add(nodes[node].leftOrFirst);
+        if (getCount(node) == 0 && getNodeCount() > 1) {
+            pendingNodes.add(getLeftOrFirst(node));
             pendingDepths.add(d + 1);
-            pendingNodes.add(nodes[node].leftOrFirst + 1);
+            pendingNodes.add(getLeftOrFirst(node) + 1);
             pendingDepths.add(d + 1);
         }
     }

@@ -107,7 +107,7 @@ RayFirstHitStatus InfinitePlane::queryFirstHit(const Ray& ray, const RayCrossing
     if (result) {
         result->setHitDistance(depth);
         if (result->shouldStoreRay()) result->setRay(ray.withT(depth));
-        if (result->needsAnySurfaceData()) const_cast<InfinitePlane*>(this)->doExtraInformation(ray, depth, result);
+        if (result->needsAnySurfaceData()) doExtraInformation(ray, depth, result);
     }
     return RayFirstHitStatus::Hit;
 }
@@ -123,7 +123,7 @@ RayFirstHitStatus InfinitePlane::querySurfaceDetail(const Ray& ray, const RayBou
     if (status != RayFirstHitStatus::Hit) return status;
     hit->setHitDistance(boundary.t);
     if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.t));
-    const_cast<InfinitePlane*>(this)->doExtraInformation(ray, boundary.t, hit);
+    doExtraInformation(ray, boundary.t, hit);
     if (boundary.normalReversed && hit->needsNormal() &&
         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
         hit->normal = hit->normal.multiply(-1);
@@ -138,7 +138,7 @@ Vector3Dd InfinitePlane::surfaceNormal() const
     return normal.normalized();
 }
 
-Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo)
+Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo) const
 {
     double denominator = a*inout_rayo.getDirection().x() + b*inout_rayo.getDirection().y() + c*inout_rayo.getDirection().z();
     if (std::abs(denominator) < VSDK::EPSILON) return nullptr;
@@ -147,7 +147,7 @@ Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo)
     return new Ray(inout_rayo.withT(t));
 }
 
-bool InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == nullptr) return false;
@@ -194,7 +194,7 @@ int InfinitePlane::doContainmentTest(const Vector3Dd& p, double distanceToleranc
     return op;
 }
 
-void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == nullptr) return;
     outData->beginDetailEvaluation();
@@ -207,7 +207,7 @@ void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* out
     if (outData->needsNormal()) outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
 }
 
-double* InfinitePlane::getMinMax()
+double* InfinitePlane::getMinMax() const
 {
     double* minmax = new double[6];
     for (int i = 0; i < 3; i++) minmax[i] = -1e308;

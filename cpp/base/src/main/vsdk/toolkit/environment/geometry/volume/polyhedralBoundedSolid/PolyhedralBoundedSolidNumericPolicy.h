@@ -49,9 +49,9 @@ public:
 
     static ToleranceContext defaultContext();
     static ToleranceContext fromScale(double modelScale);
-    static ToleranceContext forSolid(PolyhedralBoundedSolid* solid);
-    static ToleranceContext forSolids(PolyhedralBoundedSolid* a,
-                                      PolyhedralBoundedSolid* b);
+    static ToleranceContext forSolid(const PolyhedralBoundedSolid* solid);
+    static ToleranceContext forSolids(const PolyhedralBoundedSolid* a,
+                                      const PolyhedralBoundedSolid* b);
     static ToleranceContext forFace(_PolyhedralBoundedSolidFace* face);
     static ToleranceContext forPoints(const java::ArrayList<Vector3Dd>& points);
 
@@ -84,7 +84,7 @@ private:
     static double sanitizeScale(double modelScale);
     static double diagonalSize(double minX, double minY, double minZ,
         double maxX, double maxY, double maxZ);
-    static double estimateSolidScale(PolyhedralBoundedSolid* solid);
+    static double estimateSolidScale(const PolyhedralBoundedSolid* solid);
     static double estimateFaceScale(_PolyhedralBoundedSolidFace* face);
     static double estimatePointsScale(const java::ArrayList<Vector3Dd>& points);
     static double clamp(double value, double min, double max);

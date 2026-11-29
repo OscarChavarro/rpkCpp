@@ -9,26 +9,8 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 
-/**
-One node of a `BinnedSahHierarchy`, an element of the flat binary tree
-contract of `doc/flatBinaryTreeContract.md` (the Vulkan 1.4 compute path
-copies it into its single precision `VulkanBvhNode`, `CasNode` of
-`computeAccelerationStructure.glsl`):
-
-- inner node (`count == 0`): children at `leftOrFirst` and `leftOrFirst + 1`;
-- leaf (`count > 0`): entries `leftOrFirst` .. `leftOrFirst + count - 1`
-  of the primitive order.
-
-As in [WALD2007].3.6: the child pair of an inner node is stored next to
-each other, a leaf refers to one contiguous block of the primitive ids.
-*/
-class BinnedSahHierarchyNode {
-  public:
-    double minimum[3];
-    int leftOrFirst;
-    double maximum[3];
-    int count;
-};
+class ArrayAllocator;
+class BinnedSahTraversalWorkspace;
 
 /**
 Leaf test of `BinnedSahHierarchy::traverseClosest`: tests one primitive and
@@ -60,7 +42,8 @@ a mesh (`BinnedSahTriangleHierarchy`, bottom level), the meshes of a
 `BinnedSahInstanceHierarchy` (top level), and the Vulkan 1.4 raytracer
 uploads its result to the GPU for the compute path without
 `VK_KHR_acceleration_structure`. The output follows the flat binary tree
-contract of `doc/flatBinaryTreeContract.md`. Its traversal is the one of
+contract of `doc/flatBinaryTreeContract.md`, and is stored in its flat
+form: primitive arrays of node bounds, node links and primitive ids. Its traversal is the one of
 `casTraverseBlas` in `computeAccelerationStructure.glsl`: a stack, nearest
 child first, nodes farther than the closest hit skipped.
 
@@ -97,11 +80,27 @@ class BinnedSahHierarchy {
     static const int STACK_SIZE = 64;
 
   private:
-    java::ArrayList<BinnedSahHierarchyNode> nodes;
+    // The flat binary tree of doc/flatBinaryTreeContract.md, as primitive
+    // arrays: six bounds per node (lo x, y, z, hi x, y, z), two links per node
+    // (leftOrFirst, count) and the primitive ids in leaf order.
+    java::ArrayList<double> nodeBounds;
+    java::ArrayList<int> nodeLinks;
     java::ArrayList<int> primitiveOrder;
+    // Allocates the arrays above (not owned)
+    ArrayAllocator *arrayAllocator;
 
   public:
     BinnedSahHierarchy();
+
+    /** The allocator of the arrays of the next `build` (not owned) */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the hierarchy, for memory accounting (`Entity::getSizeInBytes`):
+    its node and primitive arrays and its fixed fields
+    @return size in bytes
+    */
+    int getSizeInBytes() const;
 
     /**
     @param boxes six values per primitive: lo x, y, z, hi x, y, z. Callers
@@ -129,6 +128,17 @@ class BinnedSahHierarchy {
         double &inOutBestT) const;
 
     /**
+    `traverseClosest` with the stacks of one level of a caller-owned
+    workspace (a temporary one when it is nullptr).
+    @param workspace scratch of the calling thread, or nullptr
+    @param level nesting level of the traversal in the query
+    (`BinnedSahTraversalWorkspace::INSTANCE_LEVEL`, `MESH_LEVEL`...)
+    */
+    bool traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visitor,
+        double &inOutBestT, BinnedSahTraversalWorkspace *workspace,
+        int level) const;
+
+    /**
     The traversal of `traverseClosest` for callers that keep their own
     statistics and may stop early: the visitor ends the traversal by
     returning true, and node visits and leaf entries are added to the given
@@ -140,9 +150,27 @@ class BinnedSahHierarchy {
     */
     bool traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visitor,
         double &inOutBestT, long int &nodeVisits, long int &entryTests) const;
-    const java::ArrayList<BinnedSahHierarchyNode> &getNodes() const;
+
+    /**
+    `traverse` with the stacks of one level of a caller-owned workspace (a
+    temporary one when it is nullptr).
+    @param workspace scratch of the calling thread, or nullptr
+    @param level nesting level of the traversal in the query
+    */
+    bool traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visitor,
+        double &inOutBestT, long int &nodeVisits, long int &entryTests,
+        BinnedSahTraversalWorkspace *workspace, int level) const;
+    /** Node boxes, six values per node: lo x, y, z, hi x, y, z */
+    const java::ArrayList<double> &getNodeBounds() const;
+    /** Node links, two values per node: leftOrFirst, count */
+    const java::ArrayList<int> &getNodeLinks() const;
     /** Primitive ids in leaf order */
     const java::ArrayList<int> &getPrimitiveOrder() const;
+    /** First child (inner node) or first position in the primitive order
+    (leaf) of a node */
+    int getLeftOrFirst(int node) const;
+    /** Number of primitives of a leaf, 0 for an inner node */
+    int getCount(int node) const;
     long int getNodeCount() const;
     /** Depth of the hierarchy (a single leaf has depth 1) */
     int getDepth() const;
@@ -154,9 +182,11 @@ class BinnedSahHierarchy {
         double inverse[3];
         bool parallel[3];
         explicit RaySlab(const Ray &ray);
-        /** Entry parameter of the ray in the node box clipped to [0, tMax],
-        or -1 on a miss or an empty box (`casSlab`) */
-        double entry(const BinnedSahHierarchyNode &node, double tMax) const;
+        /** Entry parameter of the ray in the box of a node clipped to
+        [0, tMax], or -1 on a miss or an empty box (`casSlab`)
+        @param bounds node boxes, six values per node (`getNodeBounds`)
+        @param node index of the node */
+        double entry(const double *bounds, int node, double tMax) const;
     };
 };
 
@@ -175,24 +205,27 @@ inline BinnedSahHierarchy::RaySlab::RaySlab(const Ray &ray)
 }
 
 inline double
-BinnedSahHierarchy::RaySlab::entry(const BinnedSahHierarchyNode &node, double tMax) const
+BinnedSahHierarchy::RaySlab::entry(const double *bounds, int node, double tMax) const
 {
     double tNear = 0.0;
     double tFar = tMax;
+    const int base = 6 * node;
     for (int a = 0; a < 3; a++) {
+        const double minimum = bounds[base + a];
+        const double maximum = bounds[base + 3 + a];
         // Empty box (the negative box of an empty instance or mesh): the
         // swap below would otherwise turn it into a box that is entered.
-        if (node.minimum[a] > node.maximum[a]) {
+        if (minimum > maximum) {
             return -1.0;
         }
         if (parallel[a]) {
-            if (origin[a] < node.minimum[a] || origin[a] > node.maximum[a]) {
+            if (origin[a] < minimum || origin[a] > maximum) {
                 return -1.0;
             }
             continue;
         }
-        double t0 = (node.minimum[a] - origin[a]) * inverse[a];
-        double t1 = (node.maximum[a] - origin[a]) * inverse[a];
+        double t0 = (minimum - origin[a]) * inverse[a];
+        double t1 = (maximum - origin[a]) * inverse[a];
         if (t0 > t1) {
             const double swap = t0;
             t0 = t1;

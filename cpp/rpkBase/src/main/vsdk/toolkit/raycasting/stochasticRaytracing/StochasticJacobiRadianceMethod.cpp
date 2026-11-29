@@ -185,7 +185,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityQualityFactor(const
 
 ColorRgb *
 StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityElementUnShotRadiance(const StochasticRadiosityElement *elem) {
-    return elem->unShotRadiance;
+    return elem->getUnShotRadiance();
 }
 
 void
@@ -203,14 +203,14 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityElementIncrementRad
         elem->quality = static_cast<double>(stochasticRelaxationRadiosityQualityFactor(elem, w));
     }
 
-    Coefficientsmcrad::stochasticRadiosityAddCoefficients(elem->radiance, elem->receivedRadiance, elem->basis);
-    Coefficientsmcrad::stochasticRadiosityCopyCoefficients(elem->unShotRadiance, elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stochasticRadiosityAddCoefficients(elem->getRadiance(), elem->getReceivedRadiance(), elem->basis);
+    Coefficientsmcrad::stochasticRadiosityCopyCoefficients(elem->getUnShotRadiance(), elem->getReceivedRadiance(), elem->basis);
     if ( StochasticRelaxation::activeState().setSource ) {
         // Copy direct illumination and forget self emitted illumination
-        elem->sourceRad = elem->receivedRadiance[0];
-        elem->radiance[0] = elem->sourceRad;
+        elem->sourceRad = elem->getReceivedRadiance()[0];
+        elem->getRadiance()[0] = elem->sourceRad;
     }
-    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getReceivedRadiance(), elem->basis);
 }
 
 void
@@ -370,7 +370,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalImport
 
 ColorRgb *
 StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityElementRadiance(const StochasticRadiosityElement *elem) {
-    return elem->radiance;
+    return elem->getRadiance();
 }
 
 void
@@ -397,19 +397,19 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityElementUpdateRadian
     }
 
     // Subtract source radiosity
-    elem->radiance[0] = elem->radiance[0].subtract(elem->sourceRad);
+    elem->getRadiance()[0] = elem->getRadiance()[0].subtract(elem->sourceRad);
 
     // Combine with previous results
-    Coefficientsmcrad::stochasticRadiosityScaleCoefficients(static_cast<double>(k), elem->radiance, elem->basis);
-    Coefficientsmcrad::stochasticRadiosityScaleCoefficients((1.0 - static_cast<double>(k)), elem->receivedRadiance, elem->basis);
-    Coefficientsmcrad::stochasticRadiosityAddCoefficients(elem->radiance, elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stochasticRadiosityScaleCoefficients(static_cast<double>(k), elem->getRadiance(), elem->basis);
+    Coefficientsmcrad::stochasticRadiosityScaleCoefficients((1.0 - static_cast<double>(k)), elem->getReceivedRadiance(), elem->basis);
+    Coefficientsmcrad::stochasticRadiosityAddCoefficients(elem->getRadiance(), elem->getReceivedRadiance(), elem->basis);
 
     // Re-add source radiosity
-    elem->radiance[0] = elem->radiance[0].add(elem->sourceRad);
+    elem->getRadiance()[0] = elem->getRadiance()[0].add(elem->sourceRad);
 
     // Clear un-shot and received radiance
-    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->unShotRadiance, elem->basis);
-    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getUnShotRadiance(), elem->basis);
+    Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getReceivedRadiance(), elem->basis);
 }
 
 void

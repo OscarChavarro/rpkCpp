@@ -1,9 +1,12 @@
+#include "vsdk/toolkit/common/Entity.h"
 #include <cstring>
 
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.h"
@@ -57,8 +60,28 @@ TriangleMeshAccelerationMethodUtil::fromName(const char *text,
     return false;
 }
 
+void
+TriangleAccelerationStructure::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+}
+
+ArrayAllocator *
+TriangleAccelerationStructure::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int
+TriangleAccelerationStructure::getSizeInBytes() const
+{
+    return 2 * Entity::INT_SIZE_IN_BYTES + 6 * Entity::DOUBLE_SIZE_IN_BYTES +
+        2 * Entity::POINTER_SIZE_IN_BYTES;
+}
+
 TriangleAccelerationStructure::TriangleAccelerationStructure() :
-    builtVertexCount(-1), builtTriangleCount(-1)
+    builtVertexCount(-1), builtTriangleCount(-1),
+    arrayAllocator(HeapArrayAllocator::getInstance())
 {
     for (int a = 0; a < 3; a++) {
         vertexBounds[a] = 1e308;
@@ -95,6 +118,15 @@ TriangleAccelerationStructure::getVertexBounds(double *outMinMax) const
 
 TriangleAccelerationStructure::~TriangleAccelerationStructure()
 {
+}
+
+bool
+TriangleAccelerationStructure::firstHit(const Ray &ray,
+    const java::ArrayList<double> &positions, const java::ArrayList<int> &indexes,
+    double &outT, double &outU, double &outV, int &outTriangle) const
+{
+    return firstHit(ray, positions, indexes, outT, outU, outV, outTriangle,
+        nullptr);
 }
 
 bool
@@ -159,9 +191,20 @@ TriangleAccelerationStructure::firstHitBruteForce(const Ray &ray,
     const java::ArrayList<double> &positions, const java::ArrayList<int> &indexes,
     double &outT, double &outU, double &outV, int &outTriangle)
 {
+    return firstHitBruteForce(ray, positions, indexes, outT, outU, outV,
+        outTriangle, nullptr);
+}
+
+bool
+TriangleAccelerationStructure::firstHitBruteForce(const Ray &ray,
+    const java::ArrayList<double> &positions, const java::ArrayList<int> &indexes,
+    double &outT, double &outU, double &outV, int &outTriangle,
+    RayQueryWorkspace *workspace)
+{
     const int triangleCount = (int)(indexes.size() / 3);
     // No nodes: every triangle is a primitive test.
-    RaytraceStatistics::recordPrimitiveLevelTraversal(0, triangleCount);
+    RaytraceStatistics::recordPrimitiveLevelTraversal(
+        workspace != nullptr ? &workspace->getStatistics() : nullptr, 0, triangleCount);
     double bestT = 1e308;
     double bestU = 0;
     double bestV = 0;

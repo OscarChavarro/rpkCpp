@@ -42,18 +42,18 @@ public:
 
     virtual ~Sphere() {}
 
-    Ray* doIntersectionFirstHit(const Ray& inoutRay);
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
+    Ray* doIntersectionFirstHit(const Ray& inoutRay) const;
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     // Explicit inclusive interval; the legacy overload queries [0,+infinity).
     bool doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
-        RayHit* outHit);
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) override;
+        RayHit* outHit) const;
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
     GeometryContainment classifyPoint(const Vector3Dd& p, double distanceTolerance) const override;
     GeometryContainment classifyPointCertified(const Vector3Dd& p, double distanceTolerance) const override;
     GeometryContainment classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const override;
     int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
     void getBounds(GeometryBounds& result) const override;
-    double* getMinMax() override;
+    double* getMinMax() const override;
 
     double getRadius() const;
     // Borrowed reference to this object's intrinsic radius; valid while it lives.

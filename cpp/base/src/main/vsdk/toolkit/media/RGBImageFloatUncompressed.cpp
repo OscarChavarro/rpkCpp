@@ -1,20 +1,29 @@
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 
 RGBImageFloatUncompressed::RGBImageFloatUncompressed() :
-    data(nullptr), xSize(0), ySize(0) {
+    data(), xSize(0), ySize(0) {
 }
 
 RGBImageFloatUncompressed::~RGBImageFloatUncompressed() {
-    if (data != nullptr) {
-        delete[] data;
-        data = nullptr;
-    }
 }
 
 int RGBImageFloatUncompressed::getSizeInBytes() const {
     return xSize * ySize * COMPONENTS_PER_PIXEL * (int)sizeof(double)
         + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
+}
+
+void RGBImageFloatUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    Image::setArrayAllocator(inArrayAllocator);
+    java::ArrayList<double> moved;
+    getArrayAllocator()->allocateFloat64(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
 }
 
 bool RGBImageFloatUncompressed::init(int width, int height) {
@@ -31,17 +40,15 @@ bool RGBImageFloatUncompressed::initNoFill(int width, int height) {
     if (width <= 0 || height <= 0) {
         return false;
     }
-    if (data != nullptr && width == xSize && height == ySize) {
+    if (data.size() > 0 && width == xSize && height == ySize) {
         return true;
     }
 
     try {
-        if (data != nullptr) {
-            delete[] data;
-        }
-        data = new double[width * height * COMPONENTS_PER_PIXEL];
+        data = java::ArrayList<double>();
+        getArrayAllocator()->allocateFloat64(data, width * height * COMPONENTS_PER_PIXEL);
     } catch (...) {
-        data = nullptr;
+        data = java::ArrayList<double>();
         xSize = 0;
         ySize = 0;
         return false;

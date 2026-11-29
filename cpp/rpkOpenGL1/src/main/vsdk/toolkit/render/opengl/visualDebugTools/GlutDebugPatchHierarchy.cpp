@@ -76,7 +76,7 @@ GlutDebugPatchHierarchy::selectedPatchRoot(const Scene *scene, int patchIndex) {
     if ( patch == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr ) {
         return nullptr;
     }
-    if ( GalerkinRadianceMethod::galerkinState.boundElement(patch)->className != ElementTypes::ELEMENT_GALERKIN ) {
+    if ( GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
         return nullptr;
     }
 
@@ -85,13 +85,13 @@ GlutDebugPatchHierarchy::selectedPatchRoot(const Scene *scene, int patchIndex) {
 
 int
 GlutDebugPatchHierarchy::maxLevelFromElement(const GalerkinElement *element) {
-    if ( element == nullptr || element->regularSubElements == nullptr ) {
+    if ( element == nullptr || element->getRegularSubElements() == nullptr ) {
         return 0;
     }
 
     int maxDepth = 0;
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->regularSubElements[i]);
+        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
         if ( child == nullptr ) {
             continue;
         }
@@ -112,7 +112,7 @@ GlutDebugPatchHierarchy::renderElementGray(
         return;
     }
     const ToneMappingContext *toneMapOptions =
-        element->galerkinState == nullptr ? nullptr : element->galerkinState->toneMapOptions;
+        element->getGalerkinState() == nullptr ? nullptr : element->getGalerkinState()->toneMapOptions;
     if ( toneMapOptions == nullptr ) {
         return;
     }
@@ -130,17 +130,17 @@ GlutDebugPatchHierarchy::renderElementGray(
 
     if ( renderOptions->isDrawSurfaces() ) {
         ColorRgb radianceSample{};
-        if ( element->radiance != nullptr ) {
-            radianceSample = static_cast<ColorRgb>(element->radiance[0]);
+        if ( element->getRadiance() != nullptr ) {
+            radianceSample = static_cast<ColorRgb>(element->getRadiance()[0]);
         }
 
-        if ( element->galerkinState != nullptr
-             && element->galerkinState->useAmbientRadiance
-             && element->patch != nullptr
-             && GalerkinRadianceMethod::galerkinState.boundElement(element->patch) != nullptr ) {
+        if ( element->getGalerkinState() != nullptr
+             && element->getGalerkinState()->useAmbientRadiance
+             && element->getPatch() != nullptr
+             && GalerkinRadianceMethod::galerkinState.boundElement(element->getPatch()) != nullptr ) {
             const ColorRgb &reflectance =
-                GalerkinRadianceMethod::galerkinState.boundElement(element->patch)->Rd;
-            const ColorRgb &ambient = element->galerkinState->ambientRadiance;
+                GalerkinRadianceMethod::galerkinState.boundElement(element->getPatch())->getRd();
+            const ColorRgb &ambient = element->getGalerkinState()->ambientRadiance;
             radianceSample = ColorRgb(
                 radianceSample.getR() + reflectance.getR() * ambient.getR(),
                 radianceSample.getG() + reflectance.getG() * ambient.getG(),
@@ -200,7 +200,7 @@ GlutDebugPatchHierarchy::renderNonSelectedPatchesGray(
         if ( patch == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr ) {
             continue;
         }
-        if ( GalerkinRadianceMethod::galerkinState.boundElement(patch)->className != ElementTypes::ELEMENT_GALERKIN ) {
+        if ( GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
             continue;
         }
 
@@ -213,9 +213,9 @@ GlutDebugPatchHierarchy::renderNonSelectedPatchesGray(
                 }
 
                 const Patch *sourcePatch =
-                    interaction->sourceElement == nullptr ? nullptr : interaction->sourceElement->patch;
+                    interaction->getSourceElement() == nullptr ? nullptr : interaction->getSourceElement()->getPatch();
                 const Patch *receiverPatch =
-                    interaction->receiverElement == nullptr ? nullptr : interaction->receiverElement->patch;
+                    interaction->getReceiverElement() == nullptr ? nullptr : interaction->getReceiverElement()->getPatch();
 
                 const bool isPrimaryInteraction =
                     sourcePatch == primaryPatch || receiverPatch == primaryPatch;
@@ -247,13 +247,13 @@ GlutDebugPatchHierarchy::renderElementAtLevel(
         return;
     }
 
-    if ( hierarchyLevel <= 0 || element->regularSubElements == nullptr ) {
+    if ( hierarchyLevel <= 0 || element->getRegularSubElements() == nullptr ) {
         GalerkinOpenGLRenderer::drawElement(element, GalerkinElement::renderMode(renderOptions), renderOptions);
         return;
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->regularSubElements[i]);
+        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
         if ( child != nullptr ) {
             renderElementAtLevel(child, hierarchyLevel - 1, renderOptions);
         }
@@ -324,8 +324,8 @@ GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
     }
 
     Vector3Dd normal;
-    if ( topLevelElement->patch != nullptr ) {
-        normal = topLevelElement->patch->getNormal();
+    if ( topLevelElement->getPatch() != nullptr ) {
+        normal = topLevelElement->getPatch()->getNormal();
     } else {
         Vector3Dd edgeA;
         Vector3Dd edgeB;
@@ -394,14 +394,14 @@ GlutDebugPatchHierarchy::drawInteractions(
     for ( int i = 0; i < interactionsToRender->size(); i++ ) {
         const Interaction *interaction = interactionsToRender->get(i);
         if ( interaction == nullptr
-             || interaction->sourceElement == nullptr
-             || interaction->receiverElement == nullptr ) {
+             || interaction->getSourceElement() == nullptr
+             || interaction->getReceiverElement() == nullptr ) {
             continue;
         }
 
         GlutDebugPatchHierarchy::drawGradientLine(
-            interaction->sourceElement->midPoint(),
-            interaction->receiverElement->midPoint());
+            interaction->getSourceElement()->midPoint(),
+            interaction->getReceiverElement()->midPoint());
     }
 
     glLineWidth(static_cast<GLfloat>(previousLineWidth)); // OpenGL has no double line width
@@ -457,9 +457,9 @@ GlutDebugPatchHierarchy::renderInteractingPatchesAtLevelIfNoSecondary(
         }
 
         const Patch *sourcePatch =
-            interaction->sourceElement == nullptr ? nullptr : interaction->sourceElement->patch;
+            interaction->getSourceElement() == nullptr ? nullptr : interaction->getSourceElement()->getPatch();
         const Patch *receiverPatch =
-            interaction->receiverElement == nullptr ? nullptr : interaction->receiverElement->patch;
+            interaction->getReceiverElement() == nullptr ? nullptr : interaction->getReceiverElement()->getPatch();
 
         if ( sourcePatch != primaryPatch ) {
             GlutDebugPatchHierarchy::addPatchIfNotPresent(&interactingPatches, sourcePatch);

@@ -40,8 +40,8 @@ public:
         double parallelTolerance, double minT, double maxT, bool checkArithmetic,
         double& depth);
 
-    Ray* doIntersectionFirstHit(const Ray& inout_rayo);
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
+    Ray* doIntersectionFirstHit(const Ray& inout_rayo) const;
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
 
     Ray* doIntersectionWithNegative(const Ray& inout_rayo);
 
@@ -51,8 +51,8 @@ public:
     int doContainmentTestHalfSpace(const Vector3Dd& p, double distanceTolerance);
     int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
 
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) override;
-    double* getMinMax() override;
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    double* getMinMax() const override;
 
     /**
     A finite part of the plane, to present it: a square of side `size`

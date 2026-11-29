@@ -16,6 +16,7 @@ every query tests first, in list order. Candidates of the hierarchy come in
 traversal order, so with hits at equal parameters the accepted one depends on
 the caller's tie rule; ANY_HIT stops at the first accepted candidate.
 */
+class ArrayAllocator;
 class BinnedSahSpatialIndex final : public SpatialIndex {
   private:
     BinnedSahHierarchy hierarchy;
@@ -29,11 +30,14 @@ class BinnedSahSpatialIndex final : public SpatialIndex {
     the caller; the box of an unbounded primitive is ignored
     @param inUnboundedPrimitives ids of the primitives without a box
     @param maximumLeafSize as in `BinnedSahHierarchy::build`
+    @param inArrayAllocator allocator of the arrays of the hierarchy, or
+    nullptr for the heap (Java: a second constructor)
     */
     BinnedSahSpatialIndex(
         const java::ArrayList<double> &boxes,
         const java::ArrayList<int> &inUnboundedPrimitives,
-        int maximumLeafSize = BinnedSahHierarchy::DEFAULT_MAXIMUM_LEAF_SIZE);
+        int maximumLeafSize = BinnedSahHierarchy::DEFAULT_MAXIMUM_LEAF_SIZE,
+        ArrayAllocator *inArrayAllocator = nullptr);
     ~BinnedSahSpatialIndex() final;
 
     int getNumberOfPrimitives() const final;

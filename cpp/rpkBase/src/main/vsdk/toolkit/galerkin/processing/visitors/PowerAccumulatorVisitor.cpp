@@ -38,12 +38,12 @@ PowerAccumulatorVisitor::visit(
     double dist;
     Vector3Dd dir;
 
-    dir = samplePoint.subtract(galerkinElement->patch->midPoint());
+    dir = samplePoint.subtract(galerkinElement->getPatch()->midPoint());
     dist = dir.length();
     if ( dist < VSDK::EPSILON ) {
         srcOs = 1.0;
     } else {
-        srcOs = dir.dotProduct(galerkinElement->patch->getNormal()) / dist;
+        srcOs = dir.dotProduct(galerkinElement->getPatch()->getNormal()) / dist;
     }
     if ( srcOs <= 0.0 ) {
         // Receiver point is behind the src
@@ -53,9 +53,9 @@ PowerAccumulatorVisitor::visit(
     const auto *source =
         galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ||
         galerkinState->isJacobi()
-        ? &galerkinElement->radiance[0]
-        : &galerkinElement->unShotRadiance[0];
-    const double scale = srcOs * galerkinElement->area;
+        ? &galerkinElement->getRadiance()[0]
+        : &galerkinElement->getUnShotRadiance()[0];
+    const double scale = srcOs * galerkinElement->getArea();
     accumulatedRadiance[0] = sourceRadiance[0] + scale * source->getR();
     accumulatedRadiance[1] = sourceRadiance[1] + scale * source->getG();
     accumulatedRadiance[2] = sourceRadiance[2] + scale * source->getB();

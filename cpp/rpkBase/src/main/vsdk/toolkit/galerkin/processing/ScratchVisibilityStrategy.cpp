@@ -66,14 +66,14 @@ ScratchVisibilityStrategy::scratchRenderElements(
 
     const Matrix4x4d lookAt = Camera::lookAtMatrix(eye, center, up);
 
-    Camera::transformBoundingBox(cluster->geometry->getBoundingBox(), lookAt, &boundingBox);
+    Camera::transformBoundingBox(cluster->getGeometry()->getBoundingBox(), lookAt, &boundingBox);
 
     ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
     const Matrix4x4d projection = Camera::projectionMatrixFromBoundingBox(boundingBox);
     scratch.setTransform(projection.multiply(lookAt));
 
     // Choose a viewport based on the smallest surface element in the cluster.
-    int viewportSize = static_cast<int>((boundingBox.dx() * boundingBox.dy()) / cluster->minimumArea);
+    int viewportSize = static_cast<int>((boundingBox.dx() * boundingBox.dy()) / cluster->getMinimumArea());
     if ( viewportSize < 32 ) {
         viewportSize = 32;
     }
@@ -107,13 +107,13 @@ ScratchVisibilityStrategy::scratchRadiance(const ScratchVisibilityWorkspace *scr
             if ( element != nullptr ) {
                 if ( galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ||
                      galerkinState->isJacobi() ) {
-                    rad[0] += element->radiance[0].getR();
-                    rad[1] += element->radiance[0].getG();
-                    rad[2] += element->radiance[0].getB();
+                    rad[0] += element->getRadiance()[0].getR();
+                    rad[1] += element->getRadiance()[0].getG();
+                    rad[2] += element->getRadiance()[0].getB();
                 } else {
-                    rad[0] += element->unShotRadiance[0].getR();
-                    rad[1] += element->unShotRadiance[0].getG();
-                    rad[2] += element->unShotRadiance[0].getB();
+                    rad[0] += element->getUnShotRadiance()[0].getR();
+                    rad[1] += element->getUnShotRadiance()[0].getG();
+                    rad[2] += element->getUnShotRadiance()[0].getB();
                 }
                 nonBackground++;
             }
@@ -186,8 +186,8 @@ ScratchVisibilityStrategy::addSamples(
         return;
     }
     // Cluster leaves are the same top-level elements bound to the scene faces.
-    GalerkinElement *topLevel = galerkinState->topLevelElement(element->patch);
-    scratchWorkspace->addSamples(topLevel, topLevel->id, samples);
+    GalerkinElement *topLevel = galerkinState->topLevelElement(element->getPatch());
+    scratchWorkspace->addSamples(topLevel, topLevel->getId(), samples);
 }
 
 /** Area of the virtual screen that one sample of the last rendering covers */

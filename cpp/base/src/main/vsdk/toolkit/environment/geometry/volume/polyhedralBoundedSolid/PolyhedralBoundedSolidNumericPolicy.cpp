@@ -53,7 +53,7 @@ double PolyhedralBoundedSolidNumericPolicy::clamp(double value, double min,
 }
 
 double PolyhedralBoundedSolidNumericPolicy::estimateSolidScale(
-    PolyhedralBoundedSolid* solid)
+    const PolyhedralBoundedSolid* solid)
 {
     if ( solid == nullptr ) {
         return DEFAULT_SCALE;
@@ -185,14 +185,14 @@ PolyhedralBoundedSolidNumericPolicy::fromScale(double modelScale)
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext
-PolyhedralBoundedSolidNumericPolicy::forSolid(PolyhedralBoundedSolid* solid)
+PolyhedralBoundedSolidNumericPolicy::forSolid(const PolyhedralBoundedSolid* solid)
 {
     return fromScale(estimateSolidScale(solid));
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext
-PolyhedralBoundedSolidNumericPolicy::forSolids(PolyhedralBoundedSolid* a,
-                                               PolyhedralBoundedSolid* b)
+PolyhedralBoundedSolidNumericPolicy::forSolids(const PolyhedralBoundedSolid* a,
+                                               const PolyhedralBoundedSolid* b)
 {
     return fromScale(java::Math::max(estimateSolidScale(a), estimateSolidScale(b)));
 }

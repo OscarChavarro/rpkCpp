@@ -346,7 +346,7 @@ GlutDebugToolsMouseControl::pickPatchAtMousePosition(
         if ( patch == nullptr ) {
             continue;
         }
-        if ( GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch)->className != ElementTypes::ELEMENT_GALERKIN ) {
+        if ( GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
             continue;
         }
 

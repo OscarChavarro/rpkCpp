@@ -20,9 +20,9 @@ private:
     static double sq(double v);
     static bool approxEq(double a, double b);
 
-    Ray* doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo);
-    Ray* doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo);
-    Ray* doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo);
+    Ray* doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
+    Ray* doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
+    Ray* doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
 
     static void closeTopFaceToApex(PolyhedralBoundedSolid* solid, double apexZ);
 
@@ -54,11 +54,11 @@ public:
     void setTopRadius(double value);
     void setHeight(double value);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) override;
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
-    virtual double* getMinMax() override;
+    virtual double* getMinMax() const override;
     // Finite solid bounds: |x|,|y| <= max radius and 0 <= z <= height.
     void getBounds(GeometryBounds& result) const override;
 

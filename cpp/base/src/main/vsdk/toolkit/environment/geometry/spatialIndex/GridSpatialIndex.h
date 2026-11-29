@@ -61,6 +61,9 @@ Shared, read-only after construction: the index keeps its own copy of the
 tree data it needs, and a query writes only to the workspace and the test
 it is given.
 */
+class ArrayAllocator;
+class _GridSpatialIndexBuild;
+
 class GridSpatialIndex final : public SpatialIndex {
   public:
     static const int MINIMUM_ITEMS_FOR_SUB_GRID = 10;
@@ -72,7 +75,11 @@ class GridSpatialIndex final : public SpatialIndex {
     static const int GRID_ITEM = 2;
 
     int numberOfPrimitives;
+    // Allocator of the frozen arrays below (not owned)
+    ArrayAllocator *arrayAllocator;
 
+    // Read-only arrays, frozen at the end of the constructor from the lists
+    // of a _GridSpatialIndexBuild.
     // Items, dense ids: kind and the primitive, group or grid they refer to
     java::ArrayList<int> itemKind;
     java::ArrayList<int> itemReference;
@@ -96,11 +103,11 @@ class GridSpatialIndex final : public SpatialIndex {
     static void enlargedBox(const double *box, double *out);
     static int cellCoordinate(double p, double lo, double size, int resolution);
 
-    int newItem(int kind, int reference);
-    int buildGrid(const SpatialGroupTree &tree, int group);
-    void insert(const SpatialGroupTree &tree, int grid, java::ArrayList<int> **cells, int group);
-    void insertItem(int grid, java::ArrayList<int> **cells, int item, const double *box) const;
-    bool fitsInCell(const SpatialGroupTree &tree, int grid, int group) const;
+    static int newItem(_GridSpatialIndexBuild &build, int kind, int reference);
+    static int buildGrid(_GridSpatialIndexBuild &build, const SpatialGroupTree &tree, int group);
+    static void insert(_GridSpatialIndexBuild &build, const SpatialGroupTree &tree, int grid, java::ArrayList<int> **cells, int group);
+    static void insertItem(const _GridSpatialIndexBuild &build, int grid, java::ArrayList<int> **cells, int item, const double *box);
+    static bool fitsInCell(const _GridSpatialIndexBuild &build, const SpatialGroupTree &tree, int grid, int group);
 
     bool segmentEntry(const double *box, const Ray &ray, double minimumT, double maximumT, double *entryT) const;
     // Query steps, templates over the exact test (GridSpatialIndex.txx)
@@ -120,8 +127,18 @@ class GridSpatialIndex final : public SpatialIndex {
     @param tree the groups and the primitive boxes, unpadded (the index
     pads them by DELTA_BOUND_FACTOR); its root group must have a box, and
     only the primitives that are members of a group are indexed
+    @param inArrayAllocator allocator of the frozen arrays, or nullptr for
+    the heap (Java: a second constructor)
     */
-    explicit GridSpatialIndex(const SpatialGroupTree &tree);
+    explicit GridSpatialIndex(const SpatialGroupTree &tree,
+        ArrayAllocator *inArrayAllocator = nullptr);
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the index, for memory accounting (`Entity::getSizeInBytes`): its
+    frozen arrays and its fixed fields
+    @return size in bytes
+    */
+    int getSizeInBytes() const;
     ~GridSpatialIndex() final;
 
     int getNumberOfPrimitives() const final;

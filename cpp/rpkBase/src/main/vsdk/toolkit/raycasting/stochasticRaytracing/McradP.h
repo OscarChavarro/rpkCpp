@@ -22,15 +22,15 @@ class McradP final {
     }
 
     static inline ColorRgb *getTopLevelPatchRad(const Patch *patch) {
-        return topLevelStochasticRadiosityElement(patch)->radiance;
+        return topLevelStochasticRadiosityElement(patch)->getRadiance();
     }
 
     static inline ColorRgb *getTopLevelPatchUnShotRad(const Patch *patch) {
-        return topLevelStochasticRadiosityElement(patch)->unShotRadiance;
+        return topLevelStochasticRadiosityElement(patch)->getUnShotRadiance();
     }
 
     static inline ColorRgb *getTopLevelPatchReceivedRad(const Patch *patch) {
-        return topLevelStochasticRadiosityElement(patch)->receivedRadiance;
+        return topLevelStochasticRadiosityElement(patch)->getReceivedRadiance();
     }
 
     static inline StochasticRadiosityBasis *getTopLevelPatchBasis(const Patch *patch) {

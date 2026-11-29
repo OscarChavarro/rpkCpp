@@ -1,39 +1,43 @@
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 RGBImageUncompressed::RGBImageUncompressed() :
-    data(nullptr), xSize(0), ySize(0), rowStride(0) {
+    data(), xSize(0), ySize(0), rowStride(0) {
 }
 
 RGBImageUncompressed::~RGBImageUncompressed() {
-    if (data != nullptr) {
-        delete[] data;
-        data = nullptr;
-    }
 }
 
 void RGBImageUncompressed::detach() {
-    if (data != nullptr) {
-        delete[] data;
-        data = nullptr;
-    }
+    data = java::ArrayList<char>();
 }
 
 int RGBImageUncompressed::getSizeInBytes() const {
     return xSize * ySize * 3 + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
 }
 
+void RGBImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    Image::setArrayAllocator(inArrayAllocator);
+    java::ArrayList<char> moved;
+    getArrayAllocator()->allocateUint8Buffer(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
+}
+
 bool RGBImageUncompressed::init(int width, int height) {
     try {
-        if (data != nullptr) {
-            delete[] data;
-        }
-        data = new char[width * height * BYTES_PER_PIXEL];
+        data = java::ArrayList<char>();
+        getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
         for (int i = 0; i < width * height * BYTES_PER_PIXEL; i++) {
             data[i] = 0;
         }
     } catch (...) {
-        data = nullptr;
+        data = java::ArrayList<char>();
         return false;
     }
     xSize = width;
@@ -43,17 +47,15 @@ bool RGBImageUncompressed::init(int width, int height) {
 }
 
 bool RGBImageUncompressed::initNoFill(int width, int height) {
-    if (data != nullptr && width == xSize && height == ySize) {
+    if (data.size() > 0 && width == xSize && height == ySize) {
         return true;
     }
 
     try {
-        if (data != nullptr) {
-            delete[] data;
-        }
-        data = new char[width * height * BYTES_PER_PIXEL];
+        data = java::ArrayList<char>();
+        getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
     } catch (...) {
-        data = nullptr;
+        data = java::ArrayList<char>();
         return false;
     }
     xSize = width;
@@ -121,7 +123,7 @@ int RGBImageUncompressed::getYSize() const {
 }
 
 char* RGBImageUncompressed::getRawImage() const {
-    if (data == nullptr) {
+    if (data.size() == 0) {
         return nullptr;
     }
     char* copy = new char[xSize * ySize * BYTES_PER_PIXEL];
@@ -132,7 +134,7 @@ char* RGBImageUncompressed::getRawImage() const {
 }
 
 char* RGBImageUncompressed::getRawImageDirectBuffer() {
-    return data;
+    return data.size() > 0 ? data.data() : nullptr;
 }
 
 void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
@@ -140,17 +142,15 @@ void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
     ySize = height;
     rowStride = width * BYTES_PER_PIXEL;
 
-    if (data != nullptr) {
-        delete[] data;
-    }
+    data = java::ArrayList<char>();
     if (imageData != nullptr) {
         int size = width * height * BYTES_PER_PIXEL;
-        data = new char[size];
+        getArrayAllocator()->allocateUint8Buffer(data, size);
         for (int i = 0; i < size; i++) {
             data[i] = imageData[i];
         }
     } else {
-        data = nullptr;
+        data = java::ArrayList<char>();
     }
 }
 

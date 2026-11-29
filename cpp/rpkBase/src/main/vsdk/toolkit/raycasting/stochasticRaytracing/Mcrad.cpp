@@ -105,7 +105,7 @@ Initialises patch data
 */
  void
 Mcrad::monteCarloRadiosityInitPatch(const Patch *patch) {
-    const ColorRgb Ed = McradP::topLevelStochasticRadiosityElement(patch)->Ed;
+    const ColorRgb Ed = McradP::topLevelStochasticRadiosityElement(patch)->getEd();
 
     Coefficientsmcrad::reAllocCoefficients(McradP::topLevelStochasticRadiosityElement(patch));
     Coefficientsmcrad::stochasticRadiosityClearCoefficients(McradP::getTopLevelPatchRad(patch), McradP::getTopLevelPatchBasis(patch));
@@ -131,7 +131,7 @@ Routines below update/re-initialise importance after a viewing change
  void
 Mcrad::monteCarloRadiosityPullImportances(Element *element) {
     StochasticRadiosityElement *child = static_cast<StochasticRadiosityElement *>(element);
-    StochasticRadiosityElement *parent = static_cast<StochasticRadiosityElement *>(child->parent);
+    StochasticRadiosityElement *parent = static_cast<StochasticRadiosityElement *>(child->getParent());
     StochasticRadiosityElement::stochasticRadiosityElementPullImportance(parent, child, &parent->importance, &child->importance);
     StochasticRadiosityElement::stochasticRadiosityElementPullImportance(parent, child, &parent->sourceImportance, &child->sourceImportance);
     StochasticRadiosityElement::stochasticRadiosityElementPullImportance(parent, child, &parent->unShotImportance, &child->unShotImportance);
@@ -139,9 +139,9 @@ Mcrad::monteCarloRadiosityPullImportances(Element *element) {
 
  void
 Mcrad::monteCarloRadiosityAccumulateImportances(const StochasticRadiosityElement *elem) {
-    StochasticRelaxation::activeState().totalYmp += elem->area * elem->importance;
-    StochasticRelaxation::activeState().sourceYmp += elem->area * elem->sourceImportance;
-    StochasticRelaxation::activeState().unShotYmp += elem->area * java::Math::abs(elem->unShotImportance);
+    StochasticRelaxation::activeState().totalYmp += elem->getArea() * elem->importance;
+    StochasticRelaxation::activeState().sourceYmp += elem->getArea() * elem->sourceImportance;
+    StochasticRelaxation::activeState().unShotYmp += elem->getArea() * java::Math::abs(elem->unShotImportance);
 }
 
 /**
@@ -156,15 +156,15 @@ Mcrad::monteCarloRadiosityVisitChildren(
     const FaceVisibilityTable *faceVisibility)
 {
     if ( element->isCluster() ) {
-        for ( int i = 0; element->irregularSubElements != nullptr && i < element->irregularSubElements->size(); i++ ) {
-            visit(element->irregularSubElements->get(i), faceVisibility);
+        for ( int i = 0; element->getIrregularSubElements() != nullptr && i < element->getIrregularSubElements()->size(); i++ ) {
+            visit(element->getIrregularSubElements()->get(i), faceVisibility);
         }
         return true;
     }
-    if ( element->regularSubElements != nullptr ) {
+    if ( element->getRegularSubElements() != nullptr ) {
         for ( int i = 0; i < 4; i++ ) {
-            if ( element->regularSubElements[i] != nullptr ) {
-                visit(element->regularSubElements[i], faceVisibility);
+            if ( element->getRegularSubElements()[i] != nullptr ) {
+                visit(element->getRegularSubElements()[i], faceVisibility);
             }
         }
         return true;
@@ -420,14 +420,14 @@ Mcrad::vertexReflectance(const RpkVertex *v) {
 
     for ( int i = 0; v->radianceData != nullptr && i < v->radianceData->size(); i++ ) {
         Element *genericElement = v->radianceData->get(i);
-        if ( genericElement->className != ElementTypes::ELEMENT_STOCHASTIC_RADIOSITY ) {
+        if ( genericElement->getClassName() != ElementTypes::ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
         const StochasticRadiosityElement *element = static_cast<StochasticRadiosityElement *>(genericElement);
-        if ( !element->regularSubElements ) {
-            rd[0] += element->Rd.getR();
-            rd[1] += element->Rd.getG();
-            rd[2] += element->Rd.getB();
+        if ( !element->getRegularSubElements() ) {
+            rd[0] += element->getRd().getR();
+            rd[1] += element->getRd().getG();
+            rd[2] += element->getRd().getB();
             count++;
         }
     }
@@ -500,7 +500,7 @@ Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Ve
         McradP::topLevelStochasticRadiosityElement(patch), &u, &v);
     const ColorRgb usedRd = renderOptions->isSmoothShading()
         ? monteCarloRadiosityInterpolatedReflectanceAtPoint(leaf, u, v)
-        : leaf->Rd;
+        : leaf->getRd();
     const ColorRgb displayRadiance = StochasticRadiosityElement::stochasticRadiosityElementDisplayRadianceAtPoint(leaf, u, v, renderOptions);
     double radiance[3] = {displayRadiance.getR(), displayRadiance.getG(), displayRadiance.getB()};
     const double reflectivity[3] = {trueRd.getR(), trueRd.getG(), trueRd.getB()};
@@ -518,9 +518,9 @@ Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Ve
         }
         if ( StochasticRelaxation::activeState().indirectOnly || StochasticRelaxation::activeState().doNonDiffuseFirstShot ) {
             // Subtract self-emitted radiance
-            source[0] += leaf->Ed.getR();
-            source[1] += leaf->Ed.getG();
-            source[2] += leaf->Ed.getB();
+            source[0] += leaf->getEd().getR();
+            source[1] += leaf->getEd().getG();
+            source[2] += leaf->getEd().getB();
         }
     }
     for ( int i = 0; i < 3; i++ ) {

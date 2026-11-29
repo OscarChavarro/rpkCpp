@@ -23,8 +23,14 @@ box was entered before the closest hit); an entry / primitive test is one
 leaf element handed to its test.
 
 Counters are atomic, so parallel tracing gives exact totals; traversals add
-their counts once per query, not once per node.
+their counts once per query, not once per node. The ray and traversal counts
+of a query with a `RayQueryWorkspace` go to the `RaytraceCounters` of the
+workspace instead (nothing shared is written per ray) and reach these totals
+through `merge`; the static `record` calls remain for the callers without a
+workspace (cold callers, and the `RayHit` and geometry detail counters).
 */
+class RaytraceCounters;
+
 class RaytraceStatistics {
 public:
     static bool isEnabled();
@@ -46,6 +52,18 @@ public:
     static void recordInstanceLevelTraversal(long int nodeVisits, long int entryTests);
     /** One query of a primitive level hierarchy (or brute force loop) */
     static void recordPrimitiveLevelTraversal(long int nodeVisits, long int primitiveTests);
+
+    /** `recordInstanceLevelTraversal` into the counters of a workspace, or
+    into the totals when there are none (a temporary workspace) */
+    static void recordInstanceLevelTraversal(RaytraceCounters *counters,
+        long int nodeVisits, long int entryTests);
+    /** `recordPrimitiveLevelTraversal` into the counters of a workspace, or
+    into the totals when there are none (a temporary workspace) */
+    static void recordPrimitiveLevelTraversal(RaytraceCounters *counters,
+        long int nodeVisits, long int primitiveTests);
+    /** Adds the counters of a thread to the totals and clears them: one
+    write per counter, when the work of the thread ends */
+    static void merge(RaytraceCounters &counters);
 
     static long long getPrimaryRays();
     static long long getShadowRays();

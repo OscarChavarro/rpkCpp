@@ -27,11 +27,11 @@ GalerkinOpenGLRenderer::renderElementHierarchy(const GalerkinElement *element, c
         return;
     }
 
-    if ( element->regularSubElements == nullptr ) {
+    if ( element->getRegularSubElements() == nullptr ) {
         GalerkinOpenGLRenderer::drawElement(element, GalerkinElement::renderMode(renderOptions), renderOptions);
     } else {
         for ( int i = 0; i < 4; i++ ) {
-            const GalerkinElement *child = static_cast<const GalerkinElement *>(element->regularSubElements[i]);
+            const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
             GalerkinOpenGLRenderer::renderElementHierarchy(child, renderOptions);
         }
     }
@@ -45,7 +45,7 @@ GalerkinOpenGLRenderer::drawElement(const GalerkinElement *element, int mode, co
 
     if ( element->isCluster() ) {
         if ( mode & GalerkinElementRenderMode::OUTLINE ) {
-            RenderOpenGL::renderBoundingBox(element->geometry->getBoundingBox());
+            RenderOpenGL::renderBoundingBox(element->getGeometry()->getBoundingBox());
         }
         return;
     }
@@ -56,24 +56,24 @@ GalerkinOpenGLRenderer::drawElement(const GalerkinElement *element, int mode, co
     // Draw surfaces
     if ( renderOptions->isDrawSurfaces() ) {
         const ToneMappingContext *toneMapOptions =
-            element->galerkinState == nullptr ? nullptr : element->galerkinState->toneMapOptions;
+            element->getGalerkinState() == nullptr ? nullptr : element->getGalerkinState()->toneMapOptions;
         if ( toneMapOptions == nullptr ) {
             return;
         }
 
         if ( mode & GalerkinElementRenderMode::FLAT ) {
             ColorRgb color{};
-            const ColorRgb &rho = element->galerkinState->topLevelElement(element->patch)->Rd;
+            const ColorRgb &rho = element->getGalerkinState()->topLevelElement(element->getPatch())->getRd();
 
-            if ( element->galerkinState->useAmbientRadiance ) {
-                const ColorRgb &ambient = element->galerkinState->ambientRadiance;
-                const ColorRgb radiance = static_cast<ColorRgb>(element->radiance[0]);
+            if ( element->getGalerkinState()->useAmbientRadiance ) {
+                const ColorRgb &ambient = element->getGalerkinState()->ambientRadiance;
+                const ColorRgb radiance = static_cast<ColorRgb>(element->getRadiance()[0]);
                 const ColorRgb radVis(rho.getR() * ambient.getR() + radiance.getR(),
                                       rho.getG() * ambient.getG() + radiance.getG(),
                                       rho.getB() * ambient.getB() + radiance.getB());
                 color = ToneMap::radianceToRgb(radVis, *toneMapOptions);
             } else {
-                color = ToneMap::radianceToRgb(static_cast<ColorRgb>(element->radiance[0]), *toneMapOptions);
+                color = ToneMap::radianceToRgb(static_cast<ColorRgb>(element->getRadiance()[0]), *toneMapOptions);
             }
             Opengl::openGlRenderSetColor(&color, renderOptions);
             Opengl::openGlRenderPolygonFlat(numberOfVertices, p);
@@ -81,19 +81,19 @@ GalerkinOpenGLRenderer::drawElement(const GalerkinElement *element, int mode, co
             ColorRgb vertRadiosity[4];
 
             if ( numberOfVertices == 3 ) {
-                vertRadiosity[0] = GalerkinBasis::radianceAtPoint(element, element->radiance, 0.0, 0.0);
-                vertRadiosity[1] = GalerkinBasis::radianceAtPoint(element, element->radiance, 1.0, 0.0);
-                vertRadiosity[2] = GalerkinBasis::radianceAtPoint(element, element->radiance, 0.0, 1.0);
+                vertRadiosity[0] = GalerkinBasis::radianceAtPoint(element, element->getRadiance(), 0.0, 0.0);
+                vertRadiosity[1] = GalerkinBasis::radianceAtPoint(element, element->getRadiance(), 1.0, 0.0);
+                vertRadiosity[2] = GalerkinBasis::radianceAtPoint(element, element->getRadiance(), 0.0, 1.0);
             } else {
-                vertRadiosity[0] = GalerkinBasis::radianceAtPoint(element, element->radiance, 0.0, 0.0);
-                vertRadiosity[1] = GalerkinBasis::radianceAtPoint(element, element->radiance, 1.0, 0.0);
-                vertRadiosity[2] = GalerkinBasis::radianceAtPoint(element, element->radiance, 1.0, 1.0);
-                vertRadiosity[3] = GalerkinBasis::radianceAtPoint(element, element->radiance, 0.0, 1.0);
+                vertRadiosity[0] = GalerkinBasis::radianceAtPoint(element, element->getRadiance(), 0.0, 0.0);
+                vertRadiosity[1] = GalerkinBasis::radianceAtPoint(element, element->getRadiance(), 1.0, 0.0);
+                vertRadiosity[2] = GalerkinBasis::radianceAtPoint(element, element->getRadiance(), 1.0, 1.0);
+                vertRadiosity[3] = GalerkinBasis::radianceAtPoint(element, element->getRadiance(), 0.0, 1.0);
             }
 
-            if ( element->galerkinState->useAmbientRadiance ) {
-                const ColorRgb &reflectivity = element->galerkinState->topLevelElement(element->patch)->Rd;
-                const ColorRgb &ambientRadiance = element->galerkinState->ambientRadiance;
+            if ( element->getGalerkinState()->useAmbientRadiance ) {
+                const ColorRgb &reflectivity = element->getGalerkinState()->topLevelElement(element->getPatch())->getRd();
+                const ColorRgb &ambientRadiance = element->getGalerkinState()->ambientRadiance;
                 const ColorRgb ambient(reflectivity.getR() * ambientRadiance.getR(),
                                        reflectivity.getG() * ambientRadiance.getG(),
                                        reflectivity.getB() * ambientRadiance.getB());

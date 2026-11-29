@@ -32,14 +32,17 @@ class BinnedSahTriangleHierarchy : public TriangleAccelerationStructure {
     TriangleMeshAccelerationMethod getMethod() const;
     void build(const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes);
+    using TriangleAccelerationStructure::firstHit;
     bool firstHit(const Ray &ray, const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes,
-        double &outT, double &outU, double &outV, int &outTriangle) const;
+        double &outT, double &outU, double &outV, int &outTriangle,
+        RayQueryWorkspace *workspace) const;
     TriangleAccelerationStructure *copy() const;
     long int getNodeCount() const;
     int getDepth() const;
 
     const BinnedSahHierarchy &getHierarchy() const;
+    virtual int getSizeInBytes() const override;
 };
 
 #endif

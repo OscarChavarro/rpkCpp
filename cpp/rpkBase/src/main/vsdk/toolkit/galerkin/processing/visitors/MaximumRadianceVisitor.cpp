@@ -18,8 +18,8 @@ MaximumRadianceVisitor::visit(
     const auto *sourceRadiance =
         galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ||
         galerkinState->isJacobi()
-        ? &galerkinElement->radiance[0]
-        : &galerkinElement->unShotRadiance[0];
+        ? &galerkinElement->getRadiance()[0]
+        : &galerkinElement->getUnShotRadiance()[0];
     const double sample[3] = {
         sourceRadiance->getR(), sourceRadiance->getG(), sourceRadiance->getB()};
     for ( int i = 0; i < 3; i++ ) {

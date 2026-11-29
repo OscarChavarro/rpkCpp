@@ -15,7 +15,9 @@ RayHit::RayHit(int requiredDetailMask, bool storeRay)
       requiredDetailMask(requiredDetailMask),
       storeRay(storeRay),
       hitDistance(0),
-      hitDistanceKnown(false)
+      hitDistanceKnown(false),
+      meshIndex(-1),
+      triangleIndex(-1)
 {
     clear();
     RaytraceStatistics::recordRayHitInstance();
@@ -30,7 +32,9 @@ RayHit::RayHit(const RayHit& other)
       requiredDetailMask(other.requiredDetailMask),
       storeRay(other.storeRay),
       hitDistance(0),
-      hitDistanceKnown(false)
+      hitDistanceKnown(false),
+      meshIndex(-1),
+      triangleIndex(-1)
 {
     clone(other);
 }
@@ -54,6 +58,8 @@ void RayHit::clear()
     detailAvailabilityKnown = false;
     hitDistance = 0;
     hitDistanceKnown = false;
+    meshIndex = -1;
+    triangleIndex = -1;
 }
 
 void RayHit::reset(int newRequiredDetailMask)
@@ -70,6 +76,8 @@ void RayHit::resetForDistanceOnly()
     detailAvailabilityKnown = false;
     hitDistance = 0;
     hitDistanceKnown = false;
+    meshIndex = -1;
+    triangleIndex = -1;
 }
 
 void RayHit::clone(const RayHit& other)
@@ -81,6 +89,8 @@ void RayHit::clone(const RayHit& other)
     detailAvailabilityKnown = other.detailAvailabilityKnown;
     hitDistance = other.hitDistance;
     hitDistanceKnown = other.hitDistanceKnown;
+    meshIndex = other.meshIndex;
+    triangleIndex = other.triangleIndex;
     point = other.point;
     normal = other.normal;
     tangent = other.tangent;
@@ -181,3 +191,23 @@ bool RayHit::isDetailAvailabilityKnown() const { return detailAvailabilityKnown;
 int RayHit::getAvailableDetailMask() const { return availableDetailMask; }
 void RayHit::beginDetailEvaluation() { availableDetailMask = DETAIL_NONE; detailAvailabilityKnown = true; }
 void RayHit::markDetailAvailable(int mask) { availableDetailMask |= mask & DETAIL_ALL; }
+
+int RayHit::getMeshIndex() const
+{
+    return meshIndex;
+}
+
+void RayHit::setMeshIndex(int value)
+{
+    meshIndex = value;
+}
+
+int RayHit::getTriangleIndex() const
+{
+    return triangleIndex;
+}
+
+void RayHit::setTriangleIndex(int value)
+{
+    triangleIndex = value;
+}

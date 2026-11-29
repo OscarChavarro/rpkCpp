@@ -9,7 +9,11 @@ constexpr int Geometry::INSIDE;
 constexpr int Geometry::LIMIT;
 constexpr int Geometry::OUTSIDE;
 
-void Geometry::doExtraInformation(const Ray&, double, RayHit*) {}
+void Geometry::doExtraInformation(const Ray&, double, RayHit*) const {}
+bool Geometry::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, RayQueryWorkspace*) const
+{
+    return doIntersectionFirstHit(inRay, outHit);
+}
 int Geometry::computeQuantitativeInvisibility(const Vector3Dd&, const Vector3Dd&) { return 0; }
 int Geometry::doContainmentTest(const Vector3Dd&, double) { return OUTSIDE; }
 

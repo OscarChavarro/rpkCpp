@@ -13,32 +13,32 @@ Makes the representation of potential consistent after an iteration
 */
 double
 GatheringStrategy::pushPullPotential(GalerkinElement *element, double down, const DirectPotentialTable *directPotentials) {
-    down += element->receivedPotential / element->area;
-    element->receivedPotential = 0.0;
+    down += element->getReceivedPotential() / element->getArea();
+    element->setReceivedPotential(0.0);
 
     double up = 0.0;
 
-    if ( element->regularSubElements == nullptr && element->irregularSubElements == nullptr ) {
-        up = down + directPotentials->get(element->patch->getFaceIndex());
+    if ( element->getRegularSubElements() == nullptr && element->getIrregularSubElements() == nullptr ) {
+        up = down + directPotentials->get(element->getPatch()->getFaceIndex());
     }
 
-    if ( element->regularSubElements != nullptr ) {
+    if ( element->getRegularSubElements() != nullptr ) {
         for ( int i = 0; i < 4; i++ ) {
-            up += 0.25 * GatheringStrategy::pushPullPotential(static_cast<GalerkinElement *>(element->regularSubElements[i]), down, directPotentials);
+            up += 0.25 * GatheringStrategy::pushPullPotential(static_cast<GalerkinElement *>(element->getRegularSubElements()[i]), down, directPotentials);
         }
     }
 
-    if ( element->irregularSubElements != nullptr ) {
-        for ( int i = 0; element->irregularSubElements != nullptr && i < element->irregularSubElements->size(); i++ ) {
-            GalerkinElement *subElement = static_cast<GalerkinElement *>(element->irregularSubElements->get(i));
+    if ( element->getIrregularSubElements() != nullptr ) {
+        for ( int i = 0; element->getIrregularSubElements() != nullptr && i < element->getIrregularSubElements()->size(); i++ ) {
+            GalerkinElement *subElement = static_cast<GalerkinElement *>(element->getIrregularSubElements()->get(i));
             if ( !element->isCluster() ) {
                 // Don't push to irregular surface sub-elements
                 down = 0.0;
             }
-            up += subElement->area / element->area * GatheringStrategy::pushPullPotential(subElement, down, directPotentials);
+            up += subElement->getArea() / element->getArea() * GatheringStrategy::pushPullPotential(subElement, down, directPotentials);
         }
     }
 
-    element->potential = up;
-    return element->potential;
+    element->setPotential(up);
+    return element->getPotential();
 }

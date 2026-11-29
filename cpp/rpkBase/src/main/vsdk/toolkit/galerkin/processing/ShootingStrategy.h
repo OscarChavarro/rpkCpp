@@ -18,12 +18,12 @@ class ShootingStrategy {
   private:
     static inline double
     galerkinGetPotential(const GalerkinState *galerkinState, const Patch *patch) {
-        return galerkinState->topLevelElement(patch)->potential;
+        return galerkinState->topLevelElement(patch)->getPotential();
     }
 
     static inline double
     galerkinGetUnShotPotential(const GalerkinState *galerkinState, const Patch *patch) {
-        return galerkinState->topLevelElement(patch)->unShotPotential;
+        return galerkinState->topLevelElement(patch)->getUnShotPotential();
     }
 
     static Patch *

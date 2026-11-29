@@ -24,13 +24,13 @@
 
 int
 GlutDebugTools::maxHierarchyLevelFromElement(const GalerkinElement *element) {
-    if ( element == nullptr || element->regularSubElements == nullptr ) {
+    if ( element == nullptr || element->getRegularSubElements() == nullptr ) {
         return 0;
     }
 
     int maxDepth = 0;
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->regularSubElements[i]);
+        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
         if ( child == nullptr ) {
             continue;
         }
@@ -53,12 +53,12 @@ GlutDebugTools::isElementInHierarchy(
     if ( hierarchyRoot == candidateElement ) {
         return true;
     }
-    if ( hierarchyRoot->regularSubElements == nullptr ) {
+    if ( hierarchyRoot->getRegularSubElements() == nullptr ) {
         return false;
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(hierarchyRoot->regularSubElements[i]);
+        const GalerkinElement *child = static_cast<const GalerkinElement *>(hierarchyRoot->getRegularSubElements()[i]);
         if ( child != nullptr && GlutDebugTools::isElementInHierarchy(child, candidateElement) ) {
             return true;
         }
@@ -76,10 +76,10 @@ GlutDebugTools::addInteractionsFromElementLevel(
         return;
     }
 
-    if ( hierarchyLevel <= 0 || element->regularSubElements == nullptr ) {
-        for ( int i = 0; element->interactions != nullptr && i < element->interactions->size(); i++ ) {
-            Interaction *interaction = element->interactions->get(i);
-            if ( interaction != nullptr && interaction->receiverElement == element ) {
+    if ( hierarchyLevel <= 0 || element->getRegularSubElements() == nullptr ) {
+        for ( int i = 0; i < element->getNumberOfInteractions(); i++ ) {
+            Interaction *interaction = element->getInteraction(i);
+            if ( interaction != nullptr && interaction->getReceiverElement() == element ) {
                 GlutDebugTools::addInteractionIfNotPresent(interactions, interaction);
             }
         }
@@ -87,7 +87,7 @@ GlutDebugTools::addInteractionsFromElementLevel(
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->regularSubElements[i]);
+        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
         if ( child != nullptr ) {
             GlutDebugTools::addInteractionsFromElementLevel(child, hierarchyLevel - 1, interactions);
         }
@@ -207,7 +207,7 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
     if ( patch == nullptr ) {
         return interactions;
     }
-    if ( GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch)->className != ElementTypes::ELEMENT_GALERKIN ) {
+    if ( GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
         return interactions;
     }
 
@@ -230,7 +230,7 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
         return interactions;
     }
     if ( GalerkinRadianceMethod::galerkinState.boundElement(secondaryPatch) == nullptr
-         || GalerkinRadianceMethod::galerkinState.boundElement(secondaryPatch)->className != ElementTypes::ELEMENT_GALERKIN ) {
+         || GalerkinRadianceMethod::galerkinState.boundElement(secondaryPatch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
         delete interactions;
         interactions = new java::ArrayList<Interaction *>();
         return interactions;
@@ -250,8 +250,8 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
             continue;
         }
 
-        if ( GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction->sourceElement)
-             || GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction->receiverElement) ) {
+        if ( GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction->getSourceElement())
+             || GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction->getReceiverElement()) ) {
             GlutDebugTools::addInteractionIfNotPresent(filteredInteractions, interaction);
         }
     }
@@ -373,17 +373,14 @@ GlutDebugTools::printElementHierarchy(const GalerkinElement *element, int level)
             java::System::out.printf("-> ");
             break;
     }
-    const auto *sourceRadiance = element->radiance;
+    const auto *sourceRadiance = element->getRadiance();
     const bool hasRadiance = sourceRadiance != nullptr;
     const ColorRgb radiance = hasRadiance
         ? ColorRgb(sourceRadiance->getR(), sourceRadiance->getG(), sourceRadiance->getB())
         : ColorRgb(0.0, 0.0, 0.0);
-    long int numberOfInteractions = 0;
-    if ( element->interactions != nullptr ) {
-        numberOfInteractions = element->interactions->size();
-    }
+    const long int numberOfInteractions = element->getNumberOfInteractions();
 
-    if ( element->regularSubElements == nullptr ) {
+    if ( element->getRegularSubElements() == nullptr ) {
         if ( !hasRadiance ) {
             java::System::out.printf("Child element no radiance\n");
         } else {
@@ -398,7 +395,7 @@ GlutDebugTools::printElementHierarchy(const GalerkinElement *element, int level)
                radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
         }
         for ( int i = 0; i < 4; i++ ) {
-            const GalerkinElement *child = static_cast<GalerkinElement *>(element->regularSubElements[i]);
+            const GalerkinElement *child = static_cast<GalerkinElement *>(element->getRegularSubElements()[i]);
             if ( child != nullptr ) {
                 printElementHierarchy(child, level + 1);
             }

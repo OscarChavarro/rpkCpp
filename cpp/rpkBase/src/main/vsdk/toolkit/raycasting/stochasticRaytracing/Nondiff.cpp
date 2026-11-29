@@ -120,14 +120,14 @@ Nondiff::sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWor
         const double scale = static_cast<double>(outCos / (M_PI * hit->getPatch()->getArea() * pdf * numberOfSamples));
         double receivedRadiosity[3] = {
             scale * rad.getR(), scale * rad.getG(), scale * rad.getB()};
-        const auto &reflectance = McradP::topLevelStochasticRadiosityElement(hit->getPatch())->Rd;
+        const auto &reflectance = McradP::topLevelStochasticRadiosityElement(hit->getPatch())->getRd();
         receivedRadiosity[0] *= reflectance.getR();
         receivedRadiosity[1] *= reflectance.getG();
         receivedRadiosity[2] *= reflectance.getB();
         const ColorRgb contribution(receivedRadiosity[0], receivedRadiosity[1], receivedRadiosity[2]);
         StochasticRadiosityElement *element = McradP::topLevelStochasticRadiosityElement(hit->getPatch());
-        element->radiance[0] = element->radiance[0].add(contribution);
-        element->unShotRadiance[0] = element->unShotRadiance[0].add(contribution);
+        element->getRadiance()[0] = element->getRadiance()[0].add(contribution);
+        element->getUnShotRadiance()[0] = element->getUnShotRadiance()[0].add(contribution);
         element->sourceRad = element->sourceRad.add(contribution);
     }
 }

@@ -5,6 +5,7 @@
 #include "java/lang/Double.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/media/Image.h"
@@ -36,7 +37,8 @@ This class does not ensure nor impose data integrity, and this will be the
 sole responsability of the cooperating utilities and applications.
 */
 
-TriangleMesh::TriangleMesh() : name("default"), ownsMaterials(false) {}
+TriangleMesh::TriangleMesh() : name("default"), ownsMaterials(false),
+    arrayAllocator(HeapArrayAllocator::getInstance()) {}
 
 TriangleMesh::TriangleMesh(const TriangleMesh& o)
     : name(o.name), vertexPositions(o.vertexPositions), vertexNormals(o.vertexNormals),
@@ -46,8 +48,8 @@ TriangleMesh::TriangleMesh(const TriangleMesh& o)
       triangleIndexes(o.triangleIndexes), triangleNormals(o.triangleNormals),
       materials(o.materials), textures(o.textures),
       textureRanges(o.textureRanges), materialRanges(o.materialRanges),
-      intersectionTriangleIndex(o.intersectionTriangleIndex),
-      ownsMaterials(false), accelerationStructure(o.accelerationStructure)
+      ownsMaterials(false), accelerationStructure(o.accelerationStructure),
+      arrayAllocator(o.arrayAllocator)
 {
 }
 
@@ -89,40 +91,34 @@ void TriangleMesh::getVertexAt(int i, Vertex& vertex) const
 void TriangleMesh::initVertexPositionsArray(int n)
 {
     accelerationStructure.reset(0);
-    vertexPositions.clear(); vertexPositions.reserve((long int)n*3);
-    for (long int i = 0; i < (long int)n*3; i++) vertexPositions.add(0.0);
+    arrayAllocator->allocateFloat64(vertexPositions, (long int)n*3);
     vertexSelections.clear(); vertexSelections.reserve((long int)n);
     for (long int i = 0; i < (long int)n; i++) vertexSelections.add(false);
 }
 void TriangleMesh::initVertexNormalsArray()
 {
     long int nn = (long int)getNumVertices()*3;
-    vertexNormals.clear(); vertexNormals.reserve(nn);
-    for (long int i = 0; i < nn; i++) vertexNormals.add(0.0);
+    arrayAllocator->allocateFloat64(vertexNormals, nn);
 }
 void TriangleMesh::initVertexBinormalsArray()
 {
     long int nn = (long int)getNumVertices()*3;
-    vertexBinormals.clear(); vertexBinormals.reserve(nn);
-    for (long int i = 0; i < nn; i++) vertexBinormals.add(0.0);
+    arrayAllocator->allocateFloat64(vertexBinormals, nn);
 }
 void TriangleMesh::initVertexTangentsArray()
 {
     long int nn = (long int)getNumVertices()*3;
-    vertexTangents.clear(); vertexTangents.reserve(nn);
-    for (long int i = 0; i < nn; i++) vertexTangents.add(0.0);
+    arrayAllocator->allocateFloat64(vertexTangents, nn);
 }
 void TriangleMesh::initVertexColorsArray()
 {
     long int nn = (long int)getNumVertices()*3;
-    vertexColors.clear(); vertexColors.reserve(nn);
-    for (long int i = 0; i < nn; i++) vertexColors.add(0.0);
+    arrayAllocator->allocateFloat64(vertexColors, nn);
 }
 void TriangleMesh::initVertexUvsArray()
 {
     long int nn = (long int)getNumVertices()*2;
-    vertexUvs.clear(); vertexUvs.reserve(nn);
-    for (long int i = 0; i < nn; i++) vertexUvs.add(0.0);
+    arrayAllocator->allocateFloat64(vertexUvs, nn);
 }
 void TriangleMesh::initIncidentTrianglesPerVertexArray()
 {
@@ -158,10 +154,8 @@ void TriangleMesh::setVertexes(const java::ArrayList<Vertex>& vertexes, bool wit
 void TriangleMesh::initTriangleArrays(int n)
 {
     accelerationStructure.reset(0);
-    triangleIndexes.clear(); triangleIndexes.reserve((long int)n*3);
-    for (long int i = 0; i < (long int)n*3; i++) triangleIndexes.add(0);
-    triangleNormals.clear(); triangleNormals.reserve((long int)n*3);
-    for (long int i = 0; i < (long int)n*3; i++) triangleNormals.add(0.0);
+    arrayAllocator->allocateInt32(triangleIndexes, (long int)n*3);
+    arrayAllocator->allocateFloat64(triangleNormals, (long int)n*3);
 }
 
 /*
@@ -305,6 +299,30 @@ void TriangleMesh::calculateNormals()
     }
 }
 
+/*
+Normal of a triangle: the one `calculateNormals` stored, or, on a mesh whose
+normals were not computed (not prepared), the same expression evaluated
+here, so that a query never completes the shared mesh.
+*/
+Vector3Dd TriangleMesh::faceNormal(int tri) const
+{
+    if ((int)triangleNormals.size() >= getNumTriangles()*3) {
+        return Vector3Dd(triangleNormals[tri*3], triangleNormals[tri*3+1], triangleNormals[tri*3+2]);
+    }
+    int i0 = triangleIndexes[tri*3], i1 = triangleIndexes[tri*3+1], i2 = triangleIndexes[tri*3+2];
+    Vector3Dd v0(vertexPositions[i0*3], vertexPositions[i0*3+1], vertexPositions[i0*3+2]);
+    Vector3Dd v1(vertexPositions[i1*3], vertexPositions[i1*3+1], vertexPositions[i1*3+2]);
+    Vector3Dd v2(vertexPositions[i2*3], vertexPositions[i2*3+1], vertexPositions[i2*3+2]);
+    return v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
+}
+
+bool TriangleMesh::isPrepared() const
+{
+    if ((int)triangleNormals.size() < getNumTriangles()*3) return false;
+    const TriangleAccelerationStructure* structure = accelerationStructure.get();
+    return structure == 0 || structure->matches(getNumVertices(), getNumTriangles());
+}
+
 void TriangleMesh::reorientateNormals()
 {
     for (long int i = 0; i < vertexNormals.size(); i++) vertexNormals[i] = -vertexNormals[i];
@@ -315,7 +333,7 @@ void TriangleMesh::reorientateNormals()
     }
 }
 
-double* TriangleMesh::calculateMinMaxPositions()
+double* TriangleMesh::calculateMinMaxPositions() const
 {
     double* m = new double[6];
     double minX=1e308,minY=1e308,minZ=1e308,maxX=-1e308,maxY=-1e308,maxZ=-1e308;
@@ -499,8 +517,6 @@ RayCrossingSupport TriangleMesh::emitRayCrossings(const Ray& ray, const RayCross
     return RayCrossingSupport::Supported;
 }
 
-int TriangleMesh::doIntersectionInformation() const { return (int)intersectionTriangleIndex.get(); }
-
 void TriangleMesh::prepareAccelerationStructure(TriangleMeshAccelerationMethod method)
 {
     // Done here, single threaded, instead of lazily from the tracing threads.
@@ -513,11 +529,67 @@ void TriangleMesh::prepareAccelerationStructure(TriangleMeshAccelerationMethod m
     if (current != 0 && current->getMethod() == method &&
         current->matches(getNumVertices(), getNumTriangles())) return;
     TriangleAccelerationStructure* structure = TriangleAccelerationStructure::create(method);
-    if (structure != 0) structure->build(vertexPositions, triangleIndexes);
+    if (structure != 0) {
+        structure->setArrayAllocator(arrayAllocator);
+        structure->build(vertexPositions, triangleIndexes);
+    }
     accelerationStructure.reset(structure);
 }
 
 void TriangleMesh::releaseAccelerationStructure() { accelerationStructure.reset(0); }
+
+static void moveDoubles(ArrayAllocator *allocator, java::ArrayList<double> &values)
+{
+    java::ArrayList<double> moved;
+    allocator->allocateFloat64(moved, values.size());
+    for (long int i = 0; i < values.size(); i++) {
+        moved[i] = values[i];
+    }
+    values = moved;
+}
+
+void TriangleMesh::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+    moveDoubles(arrayAllocator, vertexPositions);
+    moveDoubles(arrayAllocator, vertexNormals);
+    moveDoubles(arrayAllocator, vertexBinormals);
+    moveDoubles(arrayAllocator, vertexTangents);
+    moveDoubles(arrayAllocator, vertexColors);
+    moveDoubles(arrayAllocator, vertexUvs);
+    moveDoubles(arrayAllocator, triangleNormals);
+    java::ArrayList<int> movedIndexes;
+    arrayAllocator->allocateInt32(movedIndexes, triangleIndexes.size());
+    for (long int i = 0; i < triangleIndexes.size(); i++) {
+        movedIndexes[i] = triangleIndexes[i];
+    }
+    triangleIndexes = movedIndexes;
+}
+
+ArrayAllocator *TriangleMesh::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+static int sizeOf(const java::ArrayList<double> &values)
+{
+    return (int)values.size() * Entity::DOUBLE_SIZE_IN_BYTES;
+}
+
+int TriangleMesh::getSizeInBytes() const
+{
+    int size = 17 * POINTER_SIZE_IN_BYTES + BYTE_SIZE_IN_BYTES;
+    size += sizeOf(vertexPositions) + sizeOf(vertexNormals) +
+        sizeOf(vertexBinormals) + sizeOf(vertexTangents) +
+        sizeOf(vertexColors) + sizeOf(vertexUvs) + sizeOf(triangleNormals);
+    size += (int)triangleIndexes.size() * INT_SIZE_IN_BYTES;
+    size += (int)vertexSelections.size() * BYTE_SIZE_IN_BYTES;
+    const TriangleAccelerationStructure *structure = accelerationStructure.get();
+    if ( structure != nullptr ) {
+        size += structure->getSizeInBytes();
+    }
+    return size;
+}
 
 const TriangleAccelerationStructure* TriangleMesh::getAccelerationStructure() const
 {
@@ -532,14 +604,14 @@ bool TriangleMesh::getPreparedMinMax(double* outMinMax) const
     return true;
 }
 
-Ray* TriangleMesh::doIntersectionFirstHit(const Ray& inOut_Ray)
+Ray* TriangleMesh::doIntersectionFirstHit(const Ray& inOut_Ray) const
 {
     RayHit hit;
     if (doIntersectionFirstHit(inOut_Ray, &hit) && hit.getRay() != 0) return new Ray(*hit.getRay());
     return 0;
 }
 
-void TriangleMesh::interpolateTriangleData(int tri, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection)
+void TriangleMesh::interpolateTriangleData(int tri, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection) const
 {
     if (outHit == 0) return;
     int i0 = triangleIndexes[tri*3], i1 = triangleIndexes[tri*3+1], i2 = triangleIndexes[tri*3+2];
@@ -554,8 +626,7 @@ void TriangleMesh::interpolateTriangleData(int tri, double u, double v, RayHit* 
             outHit->normal = n.normalized();
         }
         else {
-            Vector3Dd n(triangleNormals[tri*3], triangleNormals[tri*3+1], triangleNormals[tri*3+2]);
-            outHit->normal = n.normalized();
+            outHit->normal = faceNormal(tri).normalized();
         }
         if (outHit->normal.dotProduct(rayDirection) >= 0) outHit->normal = outHit->normal.multiply(-1);
     }
@@ -566,7 +637,7 @@ void TriangleMesh::interpolateTriangleData(int tri, double u, double v, RayHit* 
     }
 }
 
-void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit)
+void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit) const
 {
     if (outHit == 0) return;
     if (materials.size() != 0) outHit->material = materials[0];
@@ -595,14 +666,14 @@ void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit)
     }
 }
 
-bool TriangleMesh::doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex)
+bool TriangleMesh::doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
+    RayQueryWorkspace* workspace) const
 {
     if (getNumTriangles() == 0) {
-        intersectionTriangleIndex.set(-1);
+        if (outHit != 0) outHit->setTriangleIndex(-1);
         if (outTriangleIndex != 0) *outTriangleIndex = -1;
         return false;
     }
-    if ((int)triangleNormals.size() < getNumTriangles()*3) calculateNormals();
 
     double bestT = 1e308;
     int bestTri = -1;
@@ -612,49 +683,80 @@ bool TriangleMesh::doIntersectionInternal(const Ray& inRay, RayHit* outHit, int*
     const TriangleAccelerationStructure* structure = accelerationStructure.get();
     if (structure != 0 && structure->matches(getNumVertices(), getNumTriangles())) {
         found = structure->firstHit(inRay, vertexPositions, triangleIndexes,
-            bestT, bestU, bestV, bestTri);
+            bestT, bestU, bestV, bestTri, workspace);
     }
     else {
         found = TriangleAccelerationStructure::firstHitBruteForce(inRay,
-            vertexPositions, triangleIndexes, bestT, bestU, bestV, bestTri);
+            vertexPositions, triangleIndexes, bestT, bestU, bestV, bestTri,
+            workspace);
     }
 
     if (!found) {
-        intersectionTriangleIndex.set(-1);
+        if (outHit != 0) outHit->setTriangleIndex(-1);
         if (outTriangleIndex != 0) *outTriangleIndex = -1;
         return false;
     }
-    intersectionTriangleIndex.set(bestTri);
     if (outTriangleIndex != 0) *outTriangleIndex = bestTri;
-
-    if (outHit != 0) {
-        outHit->setRay(inRay.withT(bestT));
-        outHit->point = inRay.getOrigin().add(inRay.getDirection().multiply(bestT));
-        outHit->normal = Vector3Dd(triangleNormals[bestTri*3], triangleNormals[bestTri*3+1], triangleNormals[bestTri*3+2]).normalized();
-        outHit->tangent = Vector3Dd();
-        outHit->u = 0;
-        outHit->v = 0;
-        interpolateTriangleData(bestTri, bestU, bestV, outHit, inRay.getDirection());
-        fillMaterialAndTexture(bestTri, outHit);
-    }
+    if (outHit != 0) fillTriangleHit(inRay, bestTri, bestT, bestU, bestV, outHit);
     return true;
 }
 
-bool TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+/*
+Surface data of a hit on a known triangle, at distance t and barycentric
+coordinates (u, v) along inRay.
+*/
+void TriangleMesh::fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit) const
 {
-    return doIntersectionInternal(inRay, outHit, 0);
+    outHit->setTriangleIndex(triangle);
+    outHit->setRay(inRay.withT(t));
+    outHit->point = inRay.getOrigin().add(inRay.getDirection().multiply(t));
+    outHit->normal = faceNormal(triangle).normalized();
+    outHit->tangent = Vector3Dd();
+    outHit->u = 0;
+    outHit->v = 0;
+    interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
+    fillMaterialAndTexture(triangle, outHit);
 }
 
-bool TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex)
+bool TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
-    return doIntersectionInternal(inRay, outHit, outTriangleIndex);
+    return doIntersectionInternal(inRay, outHit, 0, nullptr);
 }
 
-void TriangleMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+bool TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
+    RayQueryWorkspace* workspace) const
+{
+    return doIntersectionInternal(inRay, outHit, 0, workspace);
+}
+
+bool TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
+    RayQueryWorkspace* workspace) const
+{
+    return doIntersectionInternal(inRay, outHit, outTriangleIndex, workspace);
+}
+
+/*
+Check the general interface contract in superclass method
+Geometry.doExtraInformation. When outData carries the triangle of the
+first-hit query (RayHit::getTriangleIndex) only that triangle is tested;
+otherwise, or if the ray misses it, the first-hit query runs again. The
+triangle test is the one of every acceleration structure
+(Triangle::intersectRay), so both ways give the same data.
+*/
+void TriangleMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == 0) return;
+    const Ray ray = inRay.withT(inT);
     RayHit hit;
-    if (doIntersectionFirstHit(inRay.withT(inT), &hit)) outData->clone(hit);
+    const int triangle = outData->getTriangleIndex();
+    double t, u, v;
+    if (triangle >= 0 && triangle < getNumTriangles() &&
+        TriangleAccelerationStructure::testTriangle(ray, vertexPositions, triangleIndexes, triangle, t, u, v)) {
+        fillTriangleHit(ray, triangle, t, u, v, &hit);
+        outData->clone(hit);
+        return;
+    }
+    if (doIntersectionFirstHit(ray, &hit)) outData->clone(hit);
 }
 
 int TriangleMesh::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
@@ -669,7 +771,7 @@ int TriangleMesh::doContainmentTest(const Vector3Dd& p, double distanceTolerance
     return OUTSIDE;
 }
 
-double* TriangleMesh::getMinMax() { return calculateMinMaxPositions(); }
+double* TriangleMesh::getMinMax() const { return calculateMinMaxPositions(); }
 
 TriangleMeshGroup* TriangleMesh::exportToTriangleMeshGroup()
 {

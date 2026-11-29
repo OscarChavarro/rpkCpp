@@ -175,15 +175,15 @@ public:
     @return a new ray with the distance to the hit (owned by the caller), or
     null if the ray does not hit current Tube
     */
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) override;
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
 
     /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
     void doExtraInformation(const Ray& inRay, double inT,
-        RayHit* outData) override;
+        RayHit* outData) const override;
 
     RayCrossingSupport emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const override;
@@ -220,7 +220,7 @@ public:
 
     /** Finite bounds: |x|,|y| <= externalRadius and 0 <= z <= height. */
     void getBounds(GeometryBounds& result) const override;
-    double* getMinMax() override;
+    double* getMinMax() const override;
 
     /**
     @return a new boundary representation of the tube with the default

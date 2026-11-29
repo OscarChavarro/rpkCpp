@@ -20,8 +20,8 @@ FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(
     const CubatureRule *cubatureRuleSrc,
     double Gxy[CubatureRule::MAXIMUM_NODES][CubatureRule::MAXIMUM_NODES])
 {
-    const GalerkinElement *receiverElement = link->receiverElement;
-    const GalerkinElement *sourceElement = link->sourceElement;
+    const GalerkinElement *receiverElement = link->getReceiverElement();
+    const GalerkinElement *sourceElement = link->getSourceElement();
     double Gx;
     double G = 0.0;
     double gMin = Numeric::HUGE_DOUBLE_VALUE;
@@ -32,7 +32,7 @@ FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(
         for ( int l = 0; l < cubatureRuleSrc->numberOfNodes; l++ ) {
             Gx += cubatureRuleSrc->w[l] * Gxy[k][l];
         }
-        Gx *= sourceElement->area;
+        Gx *= sourceElement->getArea();
 
         G += cubatureRuleRcv->w[k] * Gx;
 
@@ -54,14 +54,14 @@ FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(
         G = 1.0;
     }
 
-    link->K[0] = static_cast<double>(receiverElement->area * G);
+    link->getK()[0] = static_cast<double>(receiverElement->getArea() * G);
 
-    link->deltaK = static_cast<double>(G - gMin);
-    if ( gMax - G > link->deltaK ) {
-        link->deltaK = static_cast<double>(gMax - G);
+    link->setDeltaK(static_cast<double>(G - gMin));
+    if ( gMax - G > link->getDeltaK() ) {
+        link->setDeltaK(static_cast<double>(gMax - G));
     }
 
-    link->numberOfReceiverCubaturePositions = 1;
+    link->setNumberOfReceiverCubaturePositions(1);
 }
 
 /**
@@ -143,7 +143,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
         if ( cluster ) {
             // Compute feature size using equivalent blocker size of the occluder
             double t = (tMinimum + tMaximum) / 2.0; // Put the centre of the equivalent blocker halfway tMinimum and tMaximum
-            fSize = srcSize + rcvDist / t * (cluster->blockerSize - srcSize);
+            fSize = srcSize + rcvDist / t * (cluster->getBlockerSize() - srcSize);
         }
     }
 
@@ -156,7 +156,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
                 (boundingBox->dz() + VSDK::EPSILON);
 
         if ( cluster != nullptr ) {
-            kappa = cluster->area / (4.0 * vol);
+            kappa = cluster->getArea() / (4.0 * vol);
         }
         return java::Math::exp(-kappa * (tMaximum - tMinimum));
     } else {

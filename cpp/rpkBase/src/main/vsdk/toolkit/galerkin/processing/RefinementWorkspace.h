@@ -329,7 +329,7 @@ Mutable scratch of one thread of hierarchical refinement. The serial solver
 uses the scene's query workspace, the solver's form factor and scratch
 visibility workspaces and no record: light transport and interaction storage
 are done at once. A parallel Jacobi worker has its own query, form factor,
-scratch visibility (Z-visibility clustering only) and coefficient scratch, a record
+scratch visibility (Z-visibility clustering only) workspaces, a record
 receiving what is to be done later in the serial order, the lock shared
 by the workers for regular subdivision and the scheduler of their tasks.
 Nothing is owned.
@@ -340,14 +340,12 @@ class RefinementWorkspace {
         SceneQueryWorkspace *inSceneQueryWorkspace,
         FormFactorWorkspace *inFormFactorWorkspace,
         ScratchVisibilityWorkspace *inScratchVisibilityWorkspace,
-        MemoryPool<double> *inCoefficientsPool,
         RefinementRecord *inRecord,
         java::ReentrantLock *inSubdivisionLock,
         RefinementScheduler *inScheduler):
         sceneQueryWorkspace(inSceneQueryWorkspace),
         formFactorWorkspace(inFormFactorWorkspace),
         scratchVisibilityWorkspace(inScratchVisibilityWorkspace),
-        coefficientsPool(inCoefficientsPool),
         record(inRecord),
         subdivisionLock(inSubdivisionLock),
         scheduler(inScheduler) {}
@@ -357,7 +355,6 @@ class RefinementWorkspace {
 
     /** nullptr unless the clustering strategy is Z-visibility */
     ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const { return scratchVisibilityWorkspace; }
-    MemoryPool<double> *getCoefficientsPool() const { return coefficientsPool; }
 
     /** nullptr for the serial solver */
     RefinementRecord *getRecord() const { return record; }
@@ -372,7 +369,6 @@ class RefinementWorkspace {
     SceneQueryWorkspace *sceneQueryWorkspace;
     FormFactorWorkspace *formFactorWorkspace;
     ScratchVisibilityWorkspace *scratchVisibilityWorkspace;
-    MemoryPool<double> *coefficientsPool;
     RefinementRecord *record;
     java::ReentrantLock *subdivisionLock;
     RefinementScheduler *scheduler;

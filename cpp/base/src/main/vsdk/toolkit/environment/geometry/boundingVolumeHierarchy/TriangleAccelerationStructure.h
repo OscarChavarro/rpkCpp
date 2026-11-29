@@ -5,6 +5,8 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.h"
 
+class RayQueryWorkspace;
+
 /**
 Ray acceleration structure over the triangles of an indexed triangle mesh
 (`TriangleMesh` arrays: three coordinates per vertex, three vertex indexes
@@ -18,11 +20,14 @@ from several threads. The structure is a snapshot of the mesh: it must be
 rebuilt when the vertices or triangles change (`TriangleMesh` releases it
 from its own mutators and checks the counts before using it).
 */
+class ArrayAllocator;
 class TriangleAccelerationStructure {
   protected:
     int builtVertexCount;
     int builtTriangleCount;
     double vertexBounds[6];
+    // Allocates the arrays of `build` (those of the mesh, given by it; not owned)
+    ArrayAllocator *arrayAllocator;
 
     /** Stores the sizes and the vertex bounds; every `build` calls it */
     void recordBuiltMesh(const java::ArrayList<double> &positions,
@@ -32,6 +37,17 @@ class TriangleAccelerationStructure {
     TriangleAccelerationStructure();
     virtual ~TriangleAccelerationStructure();
 
+    /** The allocator of the arrays of the next `build` (not owned) */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the structure, for the memory accounting of the mesh
+    (`Entity::getSizeInBytes`): its fixed fields; the subclasses add their
+    arrays
+    @return size in bytes
+    */
+    virtual int getSizeInBytes() const;
+
     virtual TriangleMeshAccelerationMethod getMethod() const = 0;
 
     virtual void build(const java::ArrayList<double> &positions,
@@ -39,12 +55,25 @@ class TriangleAccelerationStructure {
 
     /**
     Closest hit of the ray against the triangles given to `build` (the same
-    arrays must be passed). Returns false on a miss.
+    arrays must be passed). Returns false on a miss. Uses temporary scratch:
+    for cold callers.
+    */
+    bool firstHit(const Ray &ray,
+        const java::ArrayList<double> &positions,
+        const java::ArrayList<int> &indexes,
+        double &outT, double &outU, double &outV, int &outTriangle) const;
+
+    /**
+    `firstHit` with the scratch of the calling thread; the structure is only
+    read, so threads with their own workspaces query it concurrently.
+    @param workspace scratch of the calling thread, or nullptr for a
+    temporary one
     */
     virtual bool firstHit(const Ray &ray,
         const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes,
-        double &outT, double &outU, double &outV, int &outTriangle) const = 0;
+        double &outT, double &outU, double &outV, int &outTriangle,
+        RayQueryWorkspace *workspace) const = 0;
 
     /** Caller owns the returned copy */
     virtual TriangleAccelerationStructure *copy() const = 0;
@@ -86,6 +115,14 @@ class TriangleAccelerationStructure {
         const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes,
         double &outT, double &outU, double &outV, int &outTriangle);
+
+    /** `firstHitBruteForce` counting into the statistics of the calling
+    thread (`RaytraceStatistics` when the workspace is null) */
+    static bool firstHitBruteForce(const Ray &ray,
+        const java::ArrayList<double> &positions,
+        const java::ArrayList<int> &indexes,
+        double &outT, double &outU, double &outV, int &outTriangle,
+        RayQueryWorkspace *workspace);
 
     /** New, unbuilt structure for the method; null for `BRUTE_FORCE` */
     static TriangleAccelerationStructure *create(TriangleMeshAccelerationMethod method);

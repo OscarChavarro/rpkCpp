@@ -329,7 +329,7 @@ void PolyhedralBoundedSolid::setMaxVertexId(int v) { maxVertexId = v; }
 int PolyhedralBoundedSolid::getMaxFaceId() const { return maxFaceId; }
 void PolyhedralBoundedSolid::setMaxFaceId(int v) { maxFaceId = v; }
 
-Ray* PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inOutRay)
+Ray* PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inOutRay) const
 {
     RayHit hit(RayHit::DETAIL_NONE, true);
     if (doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != 0) {
@@ -338,7 +338,7 @@ Ray* PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inOutRay)
     return 0;
 }
 
-bool PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+bool PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     double minT = DBL_MAX;
     RayHit bestInfo;
@@ -389,7 +389,7 @@ bool PolyhedralBoundedSolid::doIntersectionFirstHit(const Ray& inRay, RayHit* ou
 void PolyhedralBoundedSolid::doExtraInformation(
     const Ray& inRay,
     double inT,
-    RayHit* outData)
+    RayHit* outData) const
 {
     if (outData == 0) {
         return;
@@ -397,7 +397,7 @@ void PolyhedralBoundedSolid::doExtraInformation(
     doIntersectionFirstHit(inRay.withT(inT), outData);
 }
 
-double* PolyhedralBoundedSolid::getMinMax()
+double* PolyhedralBoundedSolid::getMinMax() const
 {
     double* minMax = new double[6];
     double minX = DBL_MAX;

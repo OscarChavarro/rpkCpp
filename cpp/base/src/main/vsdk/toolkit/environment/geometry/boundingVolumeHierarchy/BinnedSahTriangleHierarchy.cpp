@@ -3,10 +3,13 @@
 //=     Volume Hierarchies". Proceedings of the 2007 IEEE Symposium on      =
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
+#include "vsdk/toolkit/common/Entity.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
+#include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.h"
 
 BinnedSahTriangleHierarchy::BinnedSahTriangleHierarchy()
@@ -39,19 +42,19 @@ BinnedSahTriangleHierarchy::build(const java::ArrayList<double> &positions,
             boxes.add(hi[a]);
         }
     }
+    hierarchy.setArrayAllocator(getArrayAllocator());
     hierarchy.build(boxes);
 
     // Triangle vertices in leaf order, as the triangle buffer of the shader.
     const java::ArrayList<int> &order = hierarchy.getPrimitiveOrder();
-    leafVertices.clear();
-    leafVertices.reserve(9L * (primitiveCount > 0 ? primitiveCount : 1));
+    getArrayAllocator()->allocateFloat64(leafVertices, 9L * primitiveCount);
     for (int i = 0; i < primitiveCount; i++) {
         const int triangle = order[i];
         for (int k = 0; k < 3; k++) {
             const int vertex = indexes[triangle * 3 + k];
-            leafVertices.add(positions[vertex * 3]);
-            leafVertices.add(positions[vertex * 3 + 1]);
-            leafVertices.add(positions[vertex * 3 + 2]);
+            leafVertices[9L * i + 3 * k] = positions[vertex * 3];
+            leafVertices[9L * i + 3 * k + 1] = positions[vertex * 3 + 1];
+            leafVertices[9L * i + 3 * k + 2] = positions[vertex * 3 + 2];
         }
     }
 }
@@ -59,14 +62,17 @@ BinnedSahTriangleHierarchy::build(const java::ArrayList<double> &positions,
 bool
 BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
     const java::ArrayList<double> &positions, const java::ArrayList<int> &indexes,
-    double &outT, double &outU, double &outV, int &outTriangle) const
+    double &outT, double &outU, double &outV, int &outTriangle,
+    RayQueryWorkspace *workspace) const
 {
-    const java::ArrayList<BinnedSahHierarchyNode> &nodes = hierarchy.getNodes();
-    if (builtTriangleCount <= 0 || nodes.size() == 0) {
+    if (builtTriangleCount <= 0 || hierarchy.getNodeCount() == 0) {
         return false;
     }
+    RaytraceCounters *statistics =
+        workspace != nullptr ? &workspace->getStatistics() : nullptr;
     const BinnedSahHierarchy::RaySlab slab(ray);
-    const BinnedSahHierarchyNode *nodeArray = nodes.data();
+    const double *bounds = hierarchy.getNodeBounds().data();
+    const int *links = hierarchy.getNodeLinks().data();
     const double *vertexArray = leafVertices.data();
     const int *orderArray = hierarchy.getPrimitiveOrder().data();
 
@@ -76,9 +82,9 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
     double bestV = 0;
     int best = -1;
 
-    const double rootDistance = slab.entry(nodeArray[0], bestT);
+    const double rootDistance = slab.entry(bounds, 0, bestT);
     if (rootDistance < 0.0) {
-        RaytraceStatistics::recordPrimitiveLevelTraversal(0, 0);
+        RaytraceStatistics::recordPrimitiveLevelTraversal(statistics, 0, 0);
         return false;
     }
     // Counted locally, reported once: no shared write per node.
@@ -86,8 +92,11 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
     long int triangleTests = 0;
     // Traversal of casTraverseBlas (computeAccelerationStructure.glsl),
     // specialized for triangles: no virtual call per leaf entry.
-    int nodeStack[BinnedSahHierarchy::STACK_SIZE];
-    double distanceStack[BinnedSahHierarchy::STACK_SIZE];
+    BinnedSahTraversalWorkspace temporary;
+    BinnedSahTraversalWorkspace &scratch =
+        workspace != nullptr ? workspace->getBinnedSah() : temporary;
+    int *nodeStack = scratch.getNodeStack(BinnedSahTraversalWorkspace::TRIANGLE_LEVEL);
+    double *distanceStack = scratch.getDistanceStack(BinnedSahTraversalWorkspace::TRIANGLE_LEVEL);
     int sp = 0;
     nodeStack[sp] = 0;
     distanceStack[sp] = rootDistance;
@@ -100,11 +109,13 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
         if (distanceStack[sp] > bestT) {
             continue;
         }
-        const BinnedSahHierarchyNode &node = nodeArray[nodeStack[sp]];
+        const int node = nodeStack[sp];
+        const int leftOrFirst = links[2 * node];
+        const int count = links[2 * node + 1];
         nodeVisits++;
-        if (node.count > 0) {
-            triangleTests += node.count;
-            for (int i = node.leftOrFirst; i < node.leftOrFirst + node.count; i++) {
+        if (count > 0) {
+            triangleTests += count;
+            for (int i = leftOrFirst; i < leftOrFirst + count; i++) {
                 const double *p = vertexArray + 9 * i;
                 const Vector3Dd v0(p[0], p[1], p[2]);
                 const Vector3Dd v1(p[3], p[4], p[5]);
@@ -123,10 +134,10 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
             }
             continue;
         }
-        int left = node.leftOrFirst;
+        int left = leftOrFirst;
         int right = left + 1;
-        double dl = slab.entry(nodeArray[left], bestT);
-        double dr = slab.entry(nodeArray[right], bestT);
+        double dl = slab.entry(bounds, left, bestT);
+        double dr = slab.entry(bounds, right, bestT);
         // Push the farther child first, so the nearer one is visited first.
         if (dl >= 0.0 && dr >= 0.0 && dl < dr) {
             const int swapNode = left;
@@ -139,8 +150,10 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
         if (sp + 2 > BinnedSahHierarchy::STACK_SIZE) {
             // Unreachable with MAXIMUM_DEPTH < STACK_SIZE; never give a
             // wrong answer if it happens.
-            RaytraceStatistics::recordPrimitiveLevelTraversal(nodeVisits, triangleTests);
-            return firstHitBruteForce(ray, positions, indexes, outT, outU, outV, outTriangle);
+            RaytraceStatistics::recordPrimitiveLevelTraversal(statistics,
+                nodeVisits, triangleTests);
+            return firstHitBruteForce(ray, positions, indexes, outT, outU, outV,
+                outTriangle, workspace);
         }
         if (dl >= 0.0) {
             nodeStack[sp] = left;
@@ -153,7 +166,8 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
             sp++;
         }
     }
-    RaytraceStatistics::recordPrimitiveLevelTraversal(nodeVisits, triangleTests);
+    RaytraceStatistics::recordPrimitiveLevelTraversal(statistics,
+        nodeVisits, triangleTests);
     if (best < 0) {
         return false;
     }
@@ -186,4 +200,12 @@ const BinnedSahHierarchy &
 BinnedSahTriangleHierarchy::getHierarchy() const
 {
     return hierarchy;
+}
+
+int
+BinnedSahTriangleHierarchy::getSizeInBytes() const
+{
+    return TriangleAccelerationStructure::getSizeInBytes() + hierarchy.getSizeInBytes() +
+        (int)leafVertices.size() * Entity::DOUBLE_SIZE_IN_BYTES +
+        2 * Entity::POINTER_SIZE_IN_BYTES;
 }

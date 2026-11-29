@@ -544,7 +544,7 @@ Prism::firstSurfaceHit(const Ray& ray, double minT, int& surface,
 //= Classic ray intersection interface ===================================
 
 Ray*
-Prism::doIntersectionFirstHit(const Ray& inOutRay)
+Prism::doIntersectionFirstHit(const Ray& inOutRay) const
 {
     RayHit hit;
     if ( doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != nullptr ) {
@@ -554,7 +554,7 @@ Prism::doIntersectionFirstHit(const Ray& inOutRay)
 }
 
 bool
-Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit)
+Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
 {
     if ( !hasValidParameters() ) {
         return false;
@@ -581,7 +581,7 @@ Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit)
 }
 
 void
-Prism::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+Prism::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if ( outData == nullptr ) {
         return;
@@ -936,7 +936,7 @@ Prism::getBounds(GeometryBounds& result) const
 }
 
 double*
-Prism::getMinMax()
+Prism::getMinMax() const
 {
     double* minmax = new double[6];
 

@@ -1,6 +1,7 @@
 #ifndef __RGB_IMAGE_UNCOMPRESSED__
 #define __RGB_IMAGE_UNCOMPRESSED__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/media/Image.h"
 class RGBPixel;
 class RGBAImageUncompressed;
@@ -16,7 +17,7 @@ class RGBImageUncompressed : public Image {
 private:
     static const int BYTES_PER_PIXEL = 3;
 
-    char* data;
+    java::ArrayList<char> data;
     int xSize;
     int ySize;
     int rowStride;
@@ -30,6 +31,8 @@ public:
     void detach();
 
     virtual int getSizeInBytes() const override;
+    /** Also moves the pixels the image holds to the new allocator */
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator) override;
 
     virtual bool init(int width, int height) override;
 

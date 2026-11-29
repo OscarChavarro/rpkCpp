@@ -1,5 +1,6 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/Interaction.h"
+#include "vsdk/toolkit/galerkin/GalerkinState.h"
 
 int Interaction::totalInteractions = 0;
 int Interaction::ccInteractions = 0;
@@ -7,22 +8,22 @@ int Interaction::csInteractions = 0;
 int Interaction::scInteractions = 0;
 int Interaction::ssInteractions = 0;
 
-Interaction::Interaction():
-    receiverElement(),
-    sourceElement(),
-    K(),
-    k0(),
-    deltaK(),
-    ownsK(),
-    numberOfBasisFunctionsOnReceiver(),
-    numberOfBasisFunctionsOnSource(),
-    numberOfReceiverCubaturePositions(),
-    visibility()
-{
-    ownsK = true;
+Interaction::Interaction(): table(nullptr), row(-1) {
 }
 
-Interaction::Interaction(
+void
+Interaction::setReceiverElement(GalerkinElement *element) {
+    table->setReceiver(row, element == nullptr ? -1 : element->getNumber());
+}
+
+void
+Interaction::setSourceElement(GalerkinElement *element) {
+    table->setSource(row, element == nullptr ? -1 : element->getNumber());
+}
+
+Interaction *
+Interaction::create(
+    const GalerkinState *galerkinState,
     GalerkinElement *inReceiverElement,
     GalerkinElement *inSourceElement,
     const double *inK,
@@ -30,33 +31,45 @@ Interaction::Interaction(
     unsigned char inNumberOfBasisFunctionsOnReceiver,
     unsigned char inNumberOfBasisFunctionsOnSource,
     unsigned char inNumberOfReceiverCubaturePositions,
-    unsigned char inVisibility
-): K(), k0(), deltaK() {
-    this->receiverElement = inReceiverElement;
-    this->sourceElement = inSourceElement;
-    this->numberOfBasisFunctionsOnReceiver = inNumberOfBasisFunctionsOnReceiver;
-    this->numberOfBasisFunctionsOnSource = inNumberOfBasisFunctionsOnSource;
-    this->numberOfReceiverCubaturePositions = inNumberOfReceiverCubaturePositions;
-    this->visibility = inVisibility;
-
-    if ( inNumberOfBasisFunctionsOnReceiver == 1 && inNumberOfBasisFunctionsOnSource == 1 ) {
-        this->k0 = *inK;
-        this->K = &this->k0;
-        this->ownsK = false;
-    } else {
-        this->K = new double[inNumberOfBasisFunctionsOnReceiver * inNumberOfBasisFunctionsOnSource];
-        for ( int i = 0; i < inNumberOfBasisFunctionsOnReceiver * inNumberOfBasisFunctionsOnSource; i++ ) {
-            K[i] = inK[i];
-        }
-        this->ownsK = true;
+    unsigned char inVisibility)
+{
+    GalerkinLinkTable *links = galerkinState->getLinks();
+    const int size = inNumberOfBasisFunctionsOnReceiver * inNumberOfBasisFunctionsOnSource;
+    if ( size > links->getCoefficientsPerLink() ) {
+        Logger::reportMessage("Interaction", Logger::FATAL_ERROR, "create", "More coupling coefficients than the link table holds");
     }
-
     if ( inNumberOfReceiverCubaturePositions > 1 ) {
         Logger::reportMessage("Interaction", Logger::FATAL_ERROR, "interactionCreate", "Not yet implemented for higher order approximations");
     }
-    deltaK = inDeltaK;
+    Interaction *newInteraction = links->allocate();
+    newInteraction->setReceiverElement(inReceiverElement);
+    newInteraction->setSourceElement(inSourceElement);
+    newInteraction->setNumberOfBasisFunctionsOnReceiver(inNumberOfBasisFunctionsOnReceiver);
+    newInteraction->setNumberOfBasisFunctionsOnSource(inNumberOfBasisFunctionsOnSource);
+    newInteraction->setNumberOfReceiverCubaturePositions(inNumberOfReceiverCubaturePositions);
+    newInteraction->setVisibility(inVisibility);
+    double *K = newInteraction->getK();
+    for ( int i = 0; i < size; i++ ) {
+        K[i] = inK[i];
+    }
+    newInteraction->setDeltaK(inDeltaK);
+    countCreated(newInteraction);
+    return newInteraction;
+}
 
-    countCreated(this);
+Interaction *
+Interaction::createWork(const GalerkinState *galerkinState) {
+    return galerkinState->getLinks()->allocate();
+}
+
+void
+Interaction::releaseWork(Interaction *interaction) {
+    interaction->table->release(interaction);
+}
+
+void
+Interaction::release(Interaction *interaction) {
+    interaction->table->release(interaction);
 }
 
 /**
@@ -65,14 +78,14 @@ Adds the interaction to the interaction counters
 void
 Interaction::countCreated(const Interaction *interaction) {
     totalInteractions++;
-    if ( interaction->receiverElement->isCluster() ) {
-        if ( interaction->sourceElement->isCluster() ) {
+    if ( interaction->getReceiverElement()->isCluster() ) {
+        if ( interaction->getSourceElement()->isCluster() ) {
             ccInteractions++;
         } else {
             scInteractions++;
         }
     } else {
-        if ( interaction->sourceElement->isCluster() ) {
+        if ( interaction->getSourceElement()->isCluster() ) {
             csInteractions++;
         } else {
             ssInteractions++;
@@ -81,42 +94,38 @@ Interaction::countCreated(const Interaction *interaction) {
 }
 
 /**
+A new row of the table of the interaction with the same data
+*/
+Interaction *
+Interaction::allocateLike(const Interaction *interaction) {
+    if ( interaction->getNumberOfReceiverCubaturePositions() > 1 ) {
+        Logger::reportMessage("Interaction", Logger::FATAL_ERROR, "interactionCreate", "Not yet implemented for higher order approximations");
+    }
+    Interaction *newInteraction = interaction->table->allocate();
+    GalerkinLinkTable *links = interaction->table;
+    links->setReceiver(newInteraction->row, links->getReceiver(interaction->row));
+    links->setSource(newInteraction->row, links->getSource(interaction->row));
+    newInteraction->setNumberOfBasisFunctionsOnReceiver(interaction->getNumberOfBasisFunctionsOnReceiver());
+    newInteraction->setNumberOfBasisFunctionsOnSource(interaction->getNumberOfBasisFunctionsOnSource());
+    newInteraction->setNumberOfReceiverCubaturePositions(interaction->getNumberOfReceiverCubaturePositions());
+    newInteraction->setVisibility(interaction->getVisibility());
+    const int size = interaction->getNumberOfBasisFunctionsOnReceiver() * interaction->getNumberOfBasisFunctionsOnSource();
+    const double *K = interaction->getK();
+    double *newK = newInteraction->getK();
+    for ( int i = 0; i < size; i++ ) {
+        newK[i] = K[i];
+    }
+    newInteraction->setDeltaK(interaction->getDeltaK());
+    return newInteraction;
+}
+
+/**
 Same as interactionDuplicate, but the copy is not counted: for threads that
 create interactions which a single thread counts later (countCreated)
 */
 Interaction *
 Interaction::uncountedDuplicate(const Interaction *interaction) {
-    Interaction *newInteraction = new Interaction();
-    newInteraction->receiverElement = interaction->receiverElement;
-    newInteraction->sourceElement = interaction->sourceElement;
-    newInteraction->numberOfBasisFunctionsOnReceiver = interaction->numberOfBasisFunctionsOnReceiver;
-    newInteraction->numberOfBasisFunctionsOnSource = interaction->numberOfBasisFunctionsOnSource;
-    newInteraction->numberOfReceiverCubaturePositions = interaction->numberOfReceiverCubaturePositions;
-    newInteraction->visibility = interaction->visibility;
-    if ( interaction->numberOfBasisFunctionsOnReceiver == 1 && interaction->numberOfBasisFunctionsOnSource == 1 ) {
-        newInteraction->k0 = *interaction->K;
-        newInteraction->K = &newInteraction->k0;
-        newInteraction->ownsK = false;
-    } else {
-        const int size = interaction->numberOfBasisFunctionsOnReceiver * interaction->numberOfBasisFunctionsOnSource;
-        newInteraction->K = new double[size];
-        for ( int i = 0; i < size; i++ ) {
-            newInteraction->K[i] = interaction->K[i];
-        }
-        newInteraction->ownsK = true;
-    }
-    if ( interaction->numberOfReceiverCubaturePositions > 1 ) {
-        Logger::reportMessage("Interaction", Logger::FATAL_ERROR, "interactionCreate", "Not yet implemented for higher order approximations");
-    }
-    newInteraction->deltaK = interaction->deltaK;
-    return newInteraction;
-}
-
-Interaction::~Interaction() {
-    if ( ownsK && K != nullptr ) {
-        delete[] K;
-        K = nullptr;
-    }
+    return allocateLike(interaction);
 }
 
 int
@@ -145,43 +154,27 @@ Interaction::getNumberOfSurfaceToSurfaceInteractions() {
 }
 
 Interaction *
-Interaction::interactionDuplicate(Interaction *interaction) {
-    Interaction *newInteraction = new Interaction(
-        interaction->receiverElement,
-        interaction->sourceElement,
-        interaction->K,
-        interaction->deltaK,
-        interaction->numberOfBasisFunctionsOnReceiver,
-        interaction->numberOfBasisFunctionsOnSource,
-        interaction->numberOfReceiverCubaturePositions,
-        interaction->visibility
-    );
+Interaction::interactionDuplicate(const Interaction *interaction) {
+    Interaction *newInteraction = allocateLike(interaction);
+    countCreated(newInteraction);
     return newInteraction;
 }
 
 void
 Interaction::interactionDestroy(Interaction *interaction) {
     Interaction::totalInteractions--;
-    if ( interaction->receiverElement->isCluster() ) {
-        if ( interaction->sourceElement->isCluster() ) {
+    if ( interaction->getReceiverElement()->isCluster() ) {
+        if ( interaction->getSourceElement()->isCluster() ) {
             Interaction::ccInteractions--;
         } else {
             Interaction::scInteractions--;
         }
     } else {
-        if ( interaction->sourceElement->isCluster() ) {
+        if ( interaction->getSourceElement()->isCluster() ) {
             Interaction::csInteractions--;
         } else {
             Interaction::ssInteractions--;
         }
     }
-
-    if ( interaction->ownsK
-      && interaction->K != nullptr
-      && (interaction->numberOfBasisFunctionsOnReceiver > 1 || interaction->numberOfBasisFunctionsOnSource > 1) ) {
-        delete[] interaction->K;
-        interaction->K = nullptr;
-    }
-
-    delete interaction;
+    interaction->table->release(interaction);
 }

@@ -1,8 +1,11 @@
 #ifndef __SPATIAL_INDEX_WORKSPACE__
 #define __SPATIAL_INDEX_WORKSPACE__
 
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
+
 /**
-Per-query scratch of a `SpatialIndex`: the traversal counters and, for
+Per-query scratch of a `SpatialIndex`: the traversal counters, the
+traversal stacks of the hierarchies (`BinnedSahSpatialIndex`) and, for
 indexes whose cells may list one primitive several times (grids), a mailbox
 that records the last query that tested each primitive.
 
@@ -18,6 +21,7 @@ class SpatialIndexWorkspace {
     unsigned int *lastQueryByPrimitive;
     int numberOfPrimitives;
     unsigned int queryCount;
+    BinnedSahTraversalWorkspace traversal;
 
   public:
     /**
@@ -35,6 +39,9 @@ class SpatialIndexWorkspace {
     void addPrimitiveTests(long int count);
     void clearCounters();
 
+    /** @return the traversal stacks of the hierarchy queries */
+    BinnedSahTraversalWorkspace &getTraversal();
+
     int getNumberOfPrimitives() const;
 
     /** Starts a query that uses the mailbox */
@@ -48,6 +55,12 @@ class SpatialIndexWorkspace {
     */
     bool firstVisit(int primitive);
 };
+
+inline BinnedSahTraversalWorkspace &
+SpatialIndexWorkspace::getTraversal()
+{
+    return traversal;
+}
 
 inline long int
 SpatialIndexWorkspace::getNodeVisits() const

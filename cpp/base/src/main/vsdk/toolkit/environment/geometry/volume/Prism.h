@@ -181,10 +181,10 @@ public:
     int triangulateBase(java::ArrayList<int>& outTriangles) const;
 
     //= Classic ray intersection interface ==============================
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) override;
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     void doExtraInformation(const Ray& inRay, double inT,
-        RayHit* outData) override;
+        RayHit* outData) const override;
 
     //= Ray crossing and classification interface ======================
     RayCrossingSupport emitRayCrossings(const Ray& ray,
@@ -218,7 +218,7 @@ public:
 
     /** Finite bounds: the box of the base, and 0 <= z <= height. */
     void getBounds(GeometryBounds& result) const override;
-    double* getMinMax() override;
+    double* getMinMax() const override;
 
     //= Boundary representation =========================================
     /**

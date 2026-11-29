@@ -17,11 +17,6 @@ Shaft culling stuff for hierarchical refinement
 */
 class HierarchicalRefinementStrategy {
   private:
-    static MemoryPool<double> hierarchicalCoefficientsPool;
-    static bool hierarchicalCoefficientsPoolInitialized;
-
-    static void ensureHierarchicalCoefficientsPool();
-
     static void prepareRefinementIterationState(GalerkinState *galerkinState);
 
     static void

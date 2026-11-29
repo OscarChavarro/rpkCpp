@@ -1,3 +1,5 @@
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
@@ -5,7 +7,7 @@
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 IndexedColorImageUncompressed::IndexedColorImageUncompressed(RGBColorPalette* colorTable_) :
-    data(nullptr), xSize(0), ySize(0), staticColor(nullptr) {
+    data(), xSize(0), ySize(0), staticColor(nullptr) {
     if (colorTable_ != nullptr) {
         colorTable = colorTable_;
     } else {
@@ -14,10 +16,6 @@ IndexedColorImageUncompressed::IndexedColorImageUncompressed(RGBColorPalette* co
 }
 
 IndexedColorImageUncompressed::~IndexedColorImageUncompressed() {
-    if (data != nullptr) {
-        delete[] data;
-        data = nullptr;
-    }
     if (colorTable != nullptr) {
         delete colorTable;
         colorTable = nullptr;
@@ -32,17 +30,26 @@ int IndexedColorImageUncompressed::getSizeInBytes() const {
     return xSize * ySize + 3 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
 }
 
+void IndexedColorImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    Image::setArrayAllocator(inArrayAllocator);
+    java::ArrayList<char> moved;
+    getArrayAllocator()->allocateUint8(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
+}
+
 bool IndexedColorImageUncompressed::init(int width, int height) {
     try {
-        if (data != nullptr) {
-            delete[] data;
-        }
-        data = new char[width * height];
+        data = java::ArrayList<char>();
+        getArrayAllocator()->allocateUint8(data, width * height);
         for (int i = 0; i < width * height; i++) {
             data[i] = 0;
         }
     } catch (...) {
-        data = nullptr;
+        data = java::ArrayList<char>();
         return false;
     }
     xSize = width;
@@ -52,12 +59,10 @@ bool IndexedColorImageUncompressed::init(int width, int height) {
 
 bool IndexedColorImageUncompressed::initNoFill(int width, int height) {
     try {
-        if (data != nullptr) {
-            delete[] data;
-        }
-        data = new char[width * height];
+        data = java::ArrayList<char>();
+        getArrayAllocator()->allocateUint8(data, width * height);
     } catch (...) {
-        data = nullptr;
+        data = java::ArrayList<char>();
         return false;
     }
     xSize = width;
@@ -148,7 +153,7 @@ void IndexedColorImageUncompressed::setColorTable(RGBColorPalette* colorTable_) 
 }
 
 char* IndexedColorImageUncompressed::getRawImage() const {
-    if (data == nullptr) {
+    if (data.size() == 0) {
         return nullptr;
     }
     char* copy = new char[xSize * ySize];
@@ -162,17 +167,15 @@ void IndexedColorImageUncompressed::setRawImage(int width, int height, char* ima
     xSize = width;
     ySize = height;
 
-    if (data != nullptr) {
-        delete[] data;
-    }
+    data = java::ArrayList<char>();
     if (imageData != nullptr) {
         int size = width * height;
-        data = new char[size];
+        getArrayAllocator()->allocateUint8(data, size);
         for (int i = 0; i < size; i++) {
             data[i] = imageData[i];
         }
     } else {
-        data = nullptr;
+        data = java::ArrayList<char>();
     }
 }
 

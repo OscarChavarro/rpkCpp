@@ -11,6 +11,7 @@
 #include "vsdk/toolkit/environment/geometry/element/RayFirstHitStatus.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryContainment.h"
 class GeometryBounds;
+class RayQueryWorkspace;
 class RayBoundary;
 class RaySolidClassification;
 class Ray;
@@ -45,12 +46,19 @@ public:
     // Hit means evaluated; unsupported and numerical failures remain explicit.
     virtual RayFirstHitStatus querySurfaceDetail(const Ray&, const RayBoundary&, RayHit*) const;
 
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) = 0;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit);
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const = 0;
+    // doIntersectionFirstHit with the scratch of the calling thread: a
+    // geometry whose query needs working storage (traversal stacks) takes it
+    // from the workspace, so concurrent queries over one geometry only read
+    // it. The default ignores the workspace; nullptr means temporary scratch
+    // (cold callers).
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
     virtual int computeQuantitativeInvisibility(const Vector3Dd& origin, const Vector3Dd& p);
     // Unsupported is explicit; legacy getMinMax remains available.
     virtual void getBounds(GeometryBounds& result) const;
-    virtual double* getMinMax() = 0;
+    virtual double* getMinMax() const = 0;
     // Typed containment; unsupported is explicit here.
     virtual GeometryContainment classifyPoint(const Vector3Dd&, double distanceTolerance) const;
     // Certified local-space classification of the closed ball of radius

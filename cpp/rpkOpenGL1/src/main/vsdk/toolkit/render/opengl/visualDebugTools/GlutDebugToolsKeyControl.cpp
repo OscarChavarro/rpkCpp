@@ -30,7 +30,7 @@ GlutDebugToolsKeyControl::isGalerkinPatchIndex(const Scene *scene, int patchInde
         return false;
     }
 
-    return GalerkinRadianceMethod::galerkinState.boundElement(patch)->className == ElementTypes::ELEMENT_GALERKIN;
+    return GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() == ElementTypes::ELEMENT_GALERKIN;
 }
 
 void

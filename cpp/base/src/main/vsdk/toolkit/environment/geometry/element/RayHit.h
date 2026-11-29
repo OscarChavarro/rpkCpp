@@ -48,6 +48,12 @@ private:
     bool storeRay;
     double hitDistance;
     bool hitDistanceKnown;
+    // Identity of the hit primitive, -1 when unknown or not applicable: the
+    // mesh of a TriangleMeshGroup and the triangle of that mesh (or of a
+    // TriangleMesh). It belongs to the query, not to the geometry, so
+    // threads sharing one geometry do not overwrite each other's result.
+    int meshIndex;
+    int triangleIndex;
 
 public:
     RayHit();
@@ -87,6 +93,11 @@ public:
     bool hasHitDistance() const;
     double getHitDistance() const;
     void setHitDistance(double value);
+
+    int getMeshIndex() const;
+    void setMeshIndex(int value);
+    int getTriangleIndex() const;
+    void setTriangleIndex(int value);
 
 };
 
