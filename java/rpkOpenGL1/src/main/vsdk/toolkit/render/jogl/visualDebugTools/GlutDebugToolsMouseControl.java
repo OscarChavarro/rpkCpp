@@ -293,7 +293,7 @@ public final class GlutDebugToolsMouseControl {
             if ( patch == null || GalerkinRadianceMethod.galerkinState.boundElement(patch) == null ) {
                 continue;
             }
-            if ( GalerkinRadianceMethod.galerkinState.boundElement(patch).className != ElementTypes.ELEMENT_GALERKIN ) {
+            if ( GalerkinRadianceMethod.galerkinState.boundElement(patch).getClassName() != ElementTypes.ELEMENT_GALERKIN ) {
                 continue;
             }
 

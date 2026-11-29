@@ -207,7 +207,7 @@ distribution
     }
 
     private static ColorRgb[] stochasticRelaxationRadiosityElementUnShotRadiance(StochasticRadiosityElement elem) {
-        return elem.unShotRadiance;
+        return elem.getUnShotRadiance();
     }
 
     private static void stochasticRelaxationRadiosityElementIncrementRadiance(StochasticRadiosityElement elem, double w) {
@@ -223,14 +223,14 @@ distribution
             elem.quality = (double)stochasticRelaxationRadiosityQualityFactor(elem, w);
         }
 
-        Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.radiance, elem.receivedRadiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.unShotRadiance, elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getUnShotRadiance(), elem.getReceivedRadiance(), elem.basis);
         if ( StochasticRelaxation.activeState().setSource != 0 ) {
             // Copy direct illumination and forget self emitted illumination
-            elem.radiance[0] = new ColorRgb(elem.receivedRadiance[0].getR(), elem.receivedRadiance[0].getG(), elem.receivedRadiance[0].getB());
-            elem.sourceRad = new ColorRgb(elem.receivedRadiance[0].getR(), elem.receivedRadiance[0].getG(), elem.receivedRadiance[0].getB());
+            elem.getRadiance()[0] = new ColorRgb(elem.getReceivedRadiance()[0].getR(), elem.getReceivedRadiance()[0].getG(), elem.getReceivedRadiance()[0].getB());
+            elem.sourceRad = new ColorRgb(elem.getReceivedRadiance()[0].getR(), elem.getReceivedRadiance()[0].getG(), elem.getReceivedRadiance()[0].getB());
         }
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
     }
 
     private static void stochasticRelaxationRadiosityPrintIncrementalRadianceStats() {
@@ -397,7 +397,7 @@ distribution
     }
 
     private static ColorRgb[] stochasticRelaxationRadiosityElementRadiance(StochasticRadiosityElement elem) {
-        return elem.radiance;
+        return elem.getRadiance();
     }
 
     private static void stochasticRelaxationRadiosityElementUpdateRadiance(StochasticRadiosityElement elem, double w) {
@@ -422,19 +422,19 @@ distribution
         }
 
         // Subtract source radiosity
-        elem.radiance[0] = elem.radiance[0].subtract(elem.sourceRad);
+        elem.getRadiance()[0] = elem.getRadiance()[0].subtract(elem.sourceRad);
 
         // Combine with previous results
-        Coefficientsmcrad.stochasticRadiosityScaleCoefficients((double)k, elem.radiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityScaleCoefficients((1.0 - (double)k), elem.receivedRadiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.radiance, elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityScaleCoefficients((double)k, elem.getRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityScaleCoefficients((1.0 - (double)k), elem.getReceivedRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
 
         // Re-add source radiosity
-        elem.radiance[0] = elem.radiance[0].add(elem.sourceRad);
+        elem.getRadiance()[0] = elem.getRadiance()[0].add(elem.sourceRad);
 
         // Clear un-shot and received radiance
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.unShotRadiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
     }
 
     private static void stochasticRelaxationRadiosityPrintRegularStats() {

@@ -6,9 +6,12 @@
 
 package vsdk.toolkit.environment.geometry.spatialIndex;
 
+import vsdk.toolkit.common.Entity;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.environment.geometry.element.Ray;
 
 /**
@@ -85,26 +88,28 @@ public final class GridSpatialIndex extends SpatialIndex {
     private static final double NO_BOUNDARY = 1e300;
 
     private final int numberOfPrimitives;
+    // Allocator of the frozen arrays below
+    private final ArrayAllocator arrayAllocator;
 
     // Items, dense ids: kind and the primitive, group or grid they refer to
-    private final ArrayList<Integer> itemKind = new ArrayList<>();
-    private final ArrayList<Integer> itemReference = new ArrayList<>();
+    private final int[] itemKind;
+    private final int[] itemReference;
 
     // Grids: padded box (6 values), cells per axis, cell size (3 values),
     // first entry of the grid in cellStart (cells + 1 entries per grid)
-    private final ArrayList<Double> gridBoxes = new ArrayList<>();
-    private final ArrayList<Integer> gridResolution = new ArrayList<>();
-    private final ArrayList<Double> gridCellSizes = new ArrayList<>();
-    private final ArrayList<Integer> gridFirstCell = new ArrayList<>();
-    private final ArrayList<Integer> cellStart = new ArrayList<>();
-    private final ArrayList<Integer> cellItems = new ArrayList<>();
+    private final double[] gridBoxes;
+    private final int[] gridResolution;
+    private final double[] gridCellSizes;
+    private final int[] gridFirstCell;
+    private final int[] cellStart;
+    private final int[] cellItems;
 
     // Groups used as items: padded box (6 values), bounded flag, members
     // (as in SpatialGroupTree.getMember) from groupFirstMember
-    private final ArrayList<Double> groupBoxes = new ArrayList<>();
-    private final ArrayList<Boolean> groupBounded = new ArrayList<>();
-    private final ArrayList<Integer> groupFirstMember = new ArrayList<>();
-    private final ArrayList<Integer> groupMembers = new ArrayList<>();
+    private final double[] groupBoxes;
+    private final byte[] groupBounded;  // 1 when the group has a box (cpp char)
+    private final int[] groupFirstMember;
+    private final int[] groupMembers;
 
     /**
     @param tree the groups and the primitive boxes, unpadded (the index
@@ -113,7 +118,19 @@ public final class GridSpatialIndex extends SpatialIndex {
     */
     public GridSpatialIndex(SpatialGroupTree tree)
     {
+        this(tree, HeapArrayAllocator.getInstance());
+    }
+
+    /**
+    The index with its arrays allocated by the given allocator.
+    @param tree as in `GridSpatialIndex(tree)`
+    @param inArrayAllocator allocator of the frozen arrays
+    */
+    public GridSpatialIndex(SpatialGroupTree tree, ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
         numberOfPrimitives = tree.getNumberOfPrimitives();
+        _GridSpatialIndexBuild build = new _GridSpatialIndexBuild();
         for ( int g = 0; g < tree.getNumberOfGroups(); g++ ) {
             double[] box = new double[6];
             for ( int k = 0; k < 6; k++ ) {
@@ -122,17 +139,58 @@ public final class GridSpatialIndex extends SpatialIndex {
             double[] padded = new double[6];
             enlargedBox(box, padded);
             for ( int k = 0; k < 6; k++ ) {
-                groupBoxes.add(padded[k]);
+                build.groupBoxes.add(padded[k]);
             }
-            groupBounded.add(tree.isBounded(g));
-            groupFirstMember.add(groupMembers.size());
+            build.groupBounded.add(tree.isBounded(g));
+            build.groupFirstMember.add(build.groupMembers.size());
             for ( int i = 0; i < tree.getNumberOfMembers(g); i++ ) {
-                groupMembers.add(tree.getMember(g, i));
+                build.groupMembers.add(tree.getMember(g, i));
             }
         }
-        groupFirstMember.add(groupMembers.size());
+        build.groupFirstMember.add(build.groupMembers.size());
 
-        buildGrid(tree, 0);
+        buildGrid(build, tree, 0);
+
+        // Frozen: the queries only read primitive arrays
+        itemKind = toIntArray(arrayAllocator, build.itemKind);
+        itemReference = toIntArray(arrayAllocator, build.itemReference);
+        gridBoxes = toDoubleArray(arrayAllocator, build.gridBoxes);
+        gridResolution = toIntArray(arrayAllocator, build.gridResolution);
+        gridCellSizes = toDoubleArray(arrayAllocator, build.gridCellSizes);
+        gridFirstCell = toIntArray(arrayAllocator, build.gridFirstCell);
+        cellStart = toIntArray(arrayAllocator, build.cellStart);
+        cellItems = toIntArray(arrayAllocator, build.cellItems);
+        groupBoxes = toDoubleArray(arrayAllocator, build.groupBoxes);
+        groupBounded = toUint8Array(arrayAllocator, build.groupBounded);
+        groupFirstMember = toIntArray(arrayAllocator, build.groupFirstMember);
+        groupMembers = toIntArray(arrayAllocator, build.groupMembers);
+    }
+
+    private static int[] toIntArray(ArrayAllocator allocator, ArrayList<Integer> values)
+    {
+        int[] array = allocator.allocateInt32(values.size());
+        for ( int i = 0; i < array.length; i++ ) {
+            array[i] = values.get(i);
+        }
+        return array;
+    }
+
+    private static double[] toDoubleArray(ArrayAllocator allocator, ArrayList<Double> values)
+    {
+        double[] array = allocator.allocateFloat64(values.size());
+        for ( int i = 0; i < array.length; i++ ) {
+            array[i] = values.get(i);
+        }
+        return array;
+    }
+
+    private static byte[] toUint8Array(ArrayAllocator allocator, ArrayList<Boolean> values)
+    {
+        byte[] array = allocator.allocateUint8(values.size());
+        for ( int i = 0; i < array.length; i++ ) {
+            array[i] = (byte)(values.get(i) ? 1 : 0);
+        }
+        return array;
     }
 
     private static double component(Vector3Dd v, int k)
@@ -179,14 +237,14 @@ public final class GridSpatialIndex extends SpatialIndex {
         return v;
     }
 
-    private int newItem(int kind, int reference)
+    private static int newItem(_GridSpatialIndexBuild build, int kind, int reference)
     {
-        itemKind.add(kind);
-        itemReference.add(reference);
-        return itemKind.size() - 1;
+        build.itemKind.add(kind);
+        build.itemReference.add(reference);
+        return build.itemKind.size() - 1;
     }
 
-    private double[] primitiveBox(SpatialGroupTree tree, int member)
+    private static double[] primitiveBox(SpatialGroupTree tree, int member)
     {
         double[] box = new double[6];
         for ( int k = 0; k < 6; k++ ) {
@@ -199,20 +257,20 @@ public final class GridSpatialIndex extends SpatialIndex {
     Builds the grid over a group (and, recursively, its sub grids) and returns
     its id
     */
-    private int buildGrid(SpatialGroupTree tree, int group)
+    private static int buildGrid(_GridSpatialIndexBuild build, SpatialGroupTree tree, int group)
     {
-        final int grid = gridResolution.size();
+        final int grid = build.gridResolution.size();
         final int count = tree.getPrimitiveCount(group);
         final int resolution = (int)(Math.floor(Math.pow((double)count, 0.33333) + 1.0));
 
         for ( int k = 0; k < 6; k++ ) {
-            gridBoxes.add(groupBoxes.get(6 * group + k));
+            build.gridBoxes.add(build.groupBoxes.get(6 * group + k));
         }
-        gridResolution.add(resolution);
+        build.gridResolution.add(resolution);
         for ( int k = 0; k < 3; k++ ) {
-            gridCellSizes.add((gridBoxes.get(6 * grid + 3 + k) - gridBoxes.get(6 * grid + k)) / resolution);
+            build.gridCellSizes.add((build.gridBoxes.get(6 * grid + 3 + k) - build.gridBoxes.get(6 * grid + k)) / resolution);
         }
-        gridFirstCell.add(0);
+        build.gridFirstCell.add(0);
 
         final int numberOfCells = resolution * resolution * resolution;
         @SuppressWarnings("unchecked")
@@ -222,7 +280,7 @@ public final class GridSpatialIndex extends SpatialIndex {
         }
 
         if ( resolution == 1 ) {
-            insert(tree, grid, cells, group);
+            insert(build, tree, grid, cells, group);
         }
         else {
             // The group of a grid never fits in one of its cells (unless its box
@@ -230,35 +288,35 @@ public final class GridSpatialIndex extends SpatialIndex {
             for ( int i = 0; i < tree.getNumberOfMembers(group); i++ ) {
                 final int member = tree.getMember(group, i);
                 if ( SpatialGroupTree.isGroupMember(member) ) {
-                    insert(tree, grid, cells, SpatialGroupTree.memberGroup(member));
+                    insert(build, tree, grid, cells, SpatialGroupTree.memberGroup(member));
                 }
                 else {
-                    insertItem(grid, cells, newItem(PRIMITIVE_ITEM, member), primitiveBox(tree, member));
+                    insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), primitiveBox(tree, member));
                 }
             }
         }
 
-        gridFirstCell.set(grid, cellStart.size());
+        build.gridFirstCell.set(grid, build.cellStart.size());
         for ( int c = 0; c < numberOfCells; c++ ) {
-            cellStart.add(cellItems.size());
+            build.cellStart.add(build.cellItems.size());
             if ( cells[c] != null ) {
                 for ( int i = 0; i < cells[c].size(); i++ ) {
-                    cellItems.add(cells[c].get(i));
+                    build.cellItems.add(cells[c].get(i));
                 }
                 cells[c] = null;
             }
         }
-        cellStart.add(cellItems.size());
+        build.cellStart.add(build.cellItems.size());
         return grid;
     }
 
-    private boolean fitsInCell(SpatialGroupTree tree, int grid, int group)
+    private static boolean fitsInCell(_GridSpatialIndexBuild build, SpatialGroupTree tree, int grid, int group)
     {
         if ( !tree.isBounded(group) ) {
             return false;
         }
         for ( int k = 0; k < 3; k++ ) {
-            if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > gridCellSizes.get(3 * grid + k) ) {
+            if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > build.gridCellSizes.get(3 * grid + k) ) {
                 return false;
             }
         }
@@ -269,23 +327,23 @@ public final class GridSpatialIndex extends SpatialIndex {
     Puts a member group into a grid: as one item when it fits in a cell (a sub
     grid when it is large enough), otherwise member by member
     */
-    private void insert(SpatialGroupTree tree, int grid, ArrayList<Integer>[] cells, int group)
+    private static void insert(_GridSpatialIndexBuild build, SpatialGroupTree tree, int grid, ArrayList<Integer>[] cells, int group)
     {
-        if ( fitsInCell(tree, grid, group) ) {
+        if ( fitsInCell(build, tree, grid, group) ) {
             if ( tree.getPrimitiveCount(group) >= MINIMUM_ITEMS_FOR_SUB_GRID ) {
-                final int subGrid = buildGrid(tree, group);
+                final int subGrid = buildGrid(build, tree, group);
                 double[] box = new double[6];
                 for ( int k = 0; k < 6; k++ ) {
-                    box[k] = gridBoxes.get(6 * subGrid + k);
+                    box[k] = build.gridBoxes.get(6 * subGrid + k);
                 }
-                insertItem(grid, cells, newItem(GRID_ITEM, subGrid), box);
+                insertItem(build, grid, cells, newItem(build, GRID_ITEM, subGrid), box);
             }
             else {
                 double[] box = new double[6];
                 for ( int k = 0; k < 6; k++ ) {
                     box[k] = tree.getGroupBox(group, k);
                 }
-                insertItem(grid, cells, newItem(GROUP_ITEM, group), box);
+                insertItem(build, grid, cells, newItem(build, GROUP_ITEM, group), box);
             }
             return;
         }
@@ -293,25 +351,25 @@ public final class GridSpatialIndex extends SpatialIndex {
         for ( int i = 0; i < tree.getNumberOfMembers(group); i++ ) {
             final int member = tree.getMember(group, i);
             if ( SpatialGroupTree.isGroupMember(member) ) {
-                insert(tree, grid, cells, SpatialGroupTree.memberGroup(member));
+                insert(build, tree, grid, cells, SpatialGroupTree.memberGroup(member));
             }
             else {
-                insertItem(grid, cells, newItem(PRIMITIVE_ITEM, member), primitiveBox(tree, member));
+                insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), primitiveBox(tree, member));
             }
         }
     }
 
     /** Lists an item in every cell its enlarged box overlaps */
-    private void insertItem(int grid, ArrayList<Integer>[] cells, int item, double[] box)
+    private static void insertItem(_GridSpatialIndexBuild build, int grid, ArrayList<Integer>[] cells, int item, double[] box)
     {
         double[] padded = new double[6];
         enlargedBox(box, padded);
-        final int resolution = gridResolution.get(grid);
+        final int resolution = build.gridResolution.get(grid);
         int[] lo = new int[3];
         int[] hi = new int[3];
         for ( int k = 0; k < 3; k++ ) {
-            lo[k] = cellCoordinate(padded[k], gridBoxes.get(6 * grid + k), gridCellSizes.get(3 * grid + k), resolution);
-            hi[k] = cellCoordinate(padded[3 + k], gridBoxes.get(6 * grid + k), gridCellSizes.get(3 * grid + k), resolution);
+            lo[k] = cellCoordinate(padded[k], build.gridBoxes.get(6 * grid + k), build.gridCellSizes.get(3 * grid + k), resolution);
+            hi[k] = cellCoordinate(padded[3 + k], build.gridBoxes.get(6 * grid + k), build.gridCellSizes.get(3 * grid + k), resolution);
         }
         for ( int a = lo[0]; a <= hi[0]; a++ ) {
             for ( int b = lo[1]; b <= hi[1]; b++ ) {
@@ -324,6 +382,26 @@ public final class GridSpatialIndex extends SpatialIndex {
                 }
             }
         }
+    }
+
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator;
+    }
+
+    /**
+    Bytes of the index, for memory accounting (`Entity.getSizeInBytes`): its
+    frozen arrays and its fixed fields
+    @return size in bytes
+    */
+    public int getSizeInBytes()
+    {
+        return (itemKind.length + itemReference.length + gridResolution.length +
+            gridFirstCell.length + cellStart.length + cellItems.length +
+            groupFirstMember.length + groupMembers.length) * Entity.INT_SIZE_IN_BYTES +
+            (gridBoxes.length + gridCellSizes.length + groupBoxes.length) * Entity.DOUBLE_SIZE_IN_BYTES +
+            groupBounded.length * Entity.BYTE_SIZE_IN_BYTES +
+            Entity.INT_SIZE_IN_BYTES + 13 * Entity.POINTER_SIZE_IN_BYTES;
     }
 
     @Override
@@ -340,18 +418,18 @@ public final class GridSpatialIndex extends SpatialIndex {
 
     public int getNumberOfGrids()
     {
-        return gridResolution.size();
+        return gridResolution.length;
     }
 
     public int getNumberOfItems()
     {
-        return itemKind.size();
+        return itemKind.length;
     }
 
     /** Cells per axis of a grid; grid 0 is the top level grid */
     public int getResolution(int grid)
     {
-        return gridResolution.get(grid);
+        return gridResolution[grid];
     }
 
     /**
@@ -408,11 +486,11 @@ public final class GridSpatialIndex extends SpatialIndex {
     }
 
     /** Six values of a box list from `6 * index` */
-    private static double[] boxAt(ArrayList<Double> boxes, int index)
+    private static double[] boxAt(double[] boxes, int index)
     {
         double[] box = new double[6];
         for ( int k = 0; k < 6; k++ ) {
-            box[k] = boxes.get(6 * index + k);
+            box[k] = boxes[6 * index + k];
         }
         return box;
     }
@@ -433,7 +511,7 @@ public final class GridSpatialIndex extends SpatialIndex {
         T test,
         QueryState state)
     {
-        if ( groupBounded.get(group) ) {
+        if ( groupBounded[group] != 0 ) {
             final double[] box = boxAt(groupBoxes, group);
             double[] p = new double[3];
             for ( int k = 0; k < 3; k++ ) {
@@ -446,8 +524,8 @@ public final class GridSpatialIndex extends SpatialIndex {
         }
 
         boolean accepted = false;
-        for ( int i = groupFirstMember.get(group); i < groupFirstMember.get(group + 1); i++ ) {
-            final int member = groupMembers.get(i);
+        for ( int i = groupFirstMember[group]; i < groupFirstMember[group + 1]; i++ ) {
+            final int member = groupMembers[i];
             boolean hit;
             if ( SpatialGroupTree.isGroupMember(member) ) {
                 hit = testGroup(SpatialGroupTree.memberGroup(member), ray, minimumT, anyHit, test, state);
@@ -479,8 +557,8 @@ public final class GridSpatialIndex extends SpatialIndex {
         SpatialIndexWorkspace workspace,
         QueryState state)
     {
-        final int reference = itemReference.get(item);
-        if ( itemKind.get(item) == PRIMITIVE_ITEM ) {
+        final int reference = itemReference[item];
+        if ( itemKind[item] == PRIMITIVE_ITEM ) {
             state.tests++;
             if ( test.test(reference, minimumT, state.bestT, state.hitT) ) {
                 state.bestT = state.hitT[0];
@@ -489,7 +567,7 @@ public final class GridSpatialIndex extends SpatialIndex {
             }
             return false;
         }
-        if ( itemKind.get(item) == GROUP_ITEM ) {
+        if ( itemKind[item] == GROUP_ITEM ) {
             return testGroup(reference, ray, minimumT, anyHit, test, state);
         }
         long[] visits = {0};
@@ -515,10 +593,10 @@ public final class GridSpatialIndex extends SpatialIndex {
         long[] visits)
     {
         final double[] box = boxAt(gridBoxes, grid);
-        final int resolution = gridResolution.get(grid);
+        final int resolution = gridResolution[grid];
         final double[] cellSize = new double[3];
         for ( int k = 0; k < 3; k++ ) {
-            cellSize[k] = gridCellSizes.get(3 * grid + k);
+            cellSize[k] = gridCellSizes[3 * grid + k];
         }
         final boolean mailbox = workspace.getNumberOfPrimitives() >= getNumberOfItems();
 
@@ -570,14 +648,14 @@ public final class GridSpatialIndex extends SpatialIndex {
             }
         }
 
-        final int firstCell = gridFirstCell.get(grid);
+        final int firstCell = gridFirstCell[grid];
         boolean accepted = false;
         boolean inGrid;
         do {
             visits[0]++;
             final int cell = firstCell + (g[0] * resolution + g[1]) * resolution + g[2];
-            for ( int i = cellStart.get(cell); i < cellStart.get(cell + 1); i++ ) {
-                final int item = cellItems.get(i);
+            for ( int i = cellStart[cell]; i < cellStart[cell + 1]; i++ ) {
+                final int item = cellItems[i];
                 if ( !mailbox || workspace.firstVisit(item) ) {
                     if ( testItem(item, ray, minimumT, anyHit, test, workspace, state) ) {
                         accepted = true;
@@ -640,5 +718,22 @@ public final class GridSpatialIndex extends SpatialIndex {
         workspace.addNodeVisits(visits[0]);
         workspace.addPrimitiveTests(state.tests);
         return state.result;
+    }
+
+    /** Lists grown by the constructor, frozen into the arrays of the index
+    at its end (cpp: the same lists) */
+    private static final class _GridSpatialIndexBuild {
+        final ArrayList<Integer> itemKind = new ArrayList<>();
+        final ArrayList<Integer> itemReference = new ArrayList<>();
+        final ArrayList<Double> gridBoxes = new ArrayList<>();
+        final ArrayList<Integer> gridResolution = new ArrayList<>();
+        final ArrayList<Double> gridCellSizes = new ArrayList<>();
+        final ArrayList<Integer> gridFirstCell = new ArrayList<>();
+        final ArrayList<Integer> cellStart = new ArrayList<>();
+        final ArrayList<Integer> cellItems = new ArrayList<>();
+        final ArrayList<Double> groupBoxes = new ArrayList<>();
+        final ArrayList<Boolean> groupBounded = new ArrayList<>();
+        final ArrayList<Integer> groupFirstMember = new ArrayList<>();
+        final ArrayList<Integer> groupMembers = new ArrayList<>();
     }
 }

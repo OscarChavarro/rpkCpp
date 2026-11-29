@@ -53,6 +53,12 @@ public class RayHit extends FundamentalEntity {
     private boolean storeRay;
     private double hitDistance;
     private boolean hitDistanceKnown;
+    // Identity of the hit primitive, -1 when unknown or not applicable: the
+    // mesh of a TriangleMeshGroup and the triangle of that mesh (or of a
+    // TriangleMesh). It belongs to the query, not to the geometry, so
+    // threads sharing one geometry do not overwrite each other's result.
+    private int meshIndex;
+    private int triangleIndex;
 
     public RayHit()
     {
@@ -93,6 +99,8 @@ public class RayHit extends FundamentalEntity {
         detailAvailabilityKnown = false;
         hitDistance = 0;
         hitDistanceKnown = false;
+        meshIndex = -1;
+        triangleIndex = -1;
     }
 
     public final void reset(int newRequiredDetailMask)
@@ -109,6 +117,8 @@ public class RayHit extends FundamentalEntity {
         detailAvailabilityKnown = false;
         hitDistance = 0;
         hitDistanceKnown = false;
+        meshIndex = -1;
+        triangleIndex = -1;
     }
 
     public final void clone(RayHit other)
@@ -120,6 +130,8 @@ public class RayHit extends FundamentalEntity {
         this.detailAvailabilityKnown = other.detailAvailabilityKnown;
         this.hitDistance = other.hitDistance;
         this.hitDistanceKnown = other.hitDistanceKnown;
+        this.meshIndex = other.meshIndex;
+        this.triangleIndex = other.triangleIndex;
         this.point = other.point;
         this.normal = other.normal;
         this.tangent = other.tangent;
@@ -216,5 +228,25 @@ public class RayHit extends FundamentalEntity {
     {
         this.hitDistance = hitDistance;
         this.hitDistanceKnown = true;
+    }
+
+    public int getMeshIndex()
+    {
+        return meshIndex;
+    }
+
+    public void setMeshIndex(int meshIndex)
+    {
+        this.meshIndex = meshIndex;
+    }
+
+    public int getTriangleIndex()
+    {
+        return triangleIndex;
+    }
+
+    public void setTriangleIndex(int triangleIndex)
+    {
+        this.triangleIndex = triangleIndex;
     }
 }

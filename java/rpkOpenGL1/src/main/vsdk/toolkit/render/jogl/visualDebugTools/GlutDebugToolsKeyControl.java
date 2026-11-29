@@ -23,7 +23,7 @@ public final class GlutDebugToolsKeyControl {
         if ( patch == null || GalerkinRadianceMethod.galerkinState.boundElement(patch) == null ) {
             return false;
         }
-        return GalerkinRadianceMethod.galerkinState.boundElement(patch).className == ElementTypes.ELEMENT_GALERKIN;
+        return GalerkinRadianceMethod.galerkinState.boundElement(patch).getClassName() == ElementTypes.ELEMENT_GALERKIN;
     }
 
     private static void stepSelectedPatchIndex(int[] selectedPatchIndex, int delta, Scene scene) {

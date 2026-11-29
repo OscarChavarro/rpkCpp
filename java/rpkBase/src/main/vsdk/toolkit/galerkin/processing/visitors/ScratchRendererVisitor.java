@@ -21,10 +21,7 @@ public final class ScratchRendererVisitor implements ClusterLeafVisitor {
         GalerkinElement galerkinElement,
         GalerkinState galerkinState)
     {
-        Patch patch = galerkinElement.patch;
-        if ( patch == null ) {
-            return;
-        }
+        Patch patch = galerkinElement.getPatch();
         Vector3Dd[] v = new Vector3Dd[4];
 
         // Backface culling test: only render the element if it is turned towards
@@ -34,12 +31,7 @@ public final class ScratchRendererVisitor implements ClusterLeafVisitor {
         }
 
         for ( int i = 0; i < patch.getNumberOfVertices(); i++ ) {
-            if ( patch.getVertices()[i] != null && patch.getVertices()[i].point != null ) {
-                v[i] = new Vector3Dd(patch.getVertices()[i].point.x(), patch.getVertices()[i].point.y(), patch.getVertices()[i].point.z());
-            }
-            else {
-                v[i] = new Vector3Dd();
-            }
+            v[i] = new Vector3Dd(patch.getVertices()[i].point.x(), patch.getVertices()[i].point.y(), patch.getVertices()[i].point.z());
         }
 
         target.drawPolygon(patch.getNumberOfVertices(), v, galerkinElement);

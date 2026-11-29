@@ -1,4 +1,5 @@
 package vsdk.toolkit.media;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
 
 import vsdk.toolkit.common.VSDK;
@@ -48,10 +49,28 @@ public class IndexedColorImageUncompressed extends Image
     }
 
     @Override
+    public int getSizeInBytes()
+    {
+        return xSize * ySize + 3 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
+    }
+
+    /** Also moves the pixels the image holds to the new allocator */
+    @Override
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        super.setArrayAllocator(inArrayAllocator);
+        if ( data != null ) {
+            byte[] moved = getArrayAllocator().allocateUint8(data.length);
+            System.arraycopy(data, 0, moved, 0, data.length);
+            data = moved;
+        }
+    }
+
+    @Override
     public boolean init(int width, int height)
     {
         try {
-          data = new byte[width * height];
+          data = getArrayAllocator().allocateUint8(width * height);
           for ( int i = 0; i < width*height; i++ ) {
               data[i] = 0;
           }
@@ -69,7 +88,7 @@ public class IndexedColorImageUncompressed extends Image
     public boolean initNoFill(int width, int height)
     {
         try {
-          data = new byte[width * height];
+          data = getArrayAllocator().allocateUint8(width * height);
           for ( int i = 0; i < width*height; i++ ) {
               data[i] = 0;
           }

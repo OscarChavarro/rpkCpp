@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
-import vsdk.toolkit.common.memoryManagement.MemoryPool;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.Interaction;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
@@ -404,7 +403,7 @@ Mutable scratch of one thread of hierarchical refinement. The serial solver
 uses the scene's query workspace, the solver's form factor and scratch
 visibility workspaces and no record: light transport and interaction storage
 are done at once. A parallel Jacobi worker has its own query, form factor,
-scratch visibility (Z-visibility clustering only) and coefficient scratch, a record
+scratch visibility (Z-visibility clustering only) workspaces, a record
 receiving what is to be done later in the serial order, the lock shared
 by the workers for regular subdivision and the scheduler of their tasks.
 Nothing is owned.
@@ -413,7 +412,6 @@ public final class RefinementWorkspace {
     private final SceneQueryWorkspace sceneQueryWorkspace;
     private final FormFactorWorkspace formFactorWorkspace;
     private final ScratchVisibilityWorkspace scratchVisibilityWorkspace;
-    private final MemoryPool<double[]> coefficientsPool;
     private final RefinementRecord record;
     private final ReentrantLock subdivisionLock;
     private final RefinementScheduler scheduler;
@@ -422,7 +420,6 @@ public final class RefinementWorkspace {
         SceneQueryWorkspace inSceneQueryWorkspace,
         FormFactorWorkspace inFormFactorWorkspace,
         ScratchVisibilityWorkspace inScratchVisibilityWorkspace,
-        MemoryPool<double[]> inCoefficientsPool,
         RefinementRecord inRecord,
         ReentrantLock inSubdivisionLock,
         RefinementScheduler inScheduler)
@@ -430,7 +427,6 @@ public final class RefinementWorkspace {
         sceneQueryWorkspace = inSceneQueryWorkspace;
         formFactorWorkspace = inFormFactorWorkspace;
         scratchVisibilityWorkspace = inScratchVisibilityWorkspace;
-        coefficientsPool = inCoefficientsPool;
         record = inRecord;
         subdivisionLock = inSubdivisionLock;
         scheduler = inScheduler;
@@ -447,10 +443,6 @@ public final class RefinementWorkspace {
     /** null unless the clustering strategy is Z-visibility */
     ScratchVisibilityWorkspace getScratchVisibilityWorkspace() {
         return scratchVisibilityWorkspace;
-    }
-
-    MemoryPool<double[]> getCoefficientsPool() {
-        return coefficientsPool;
     }
 
     /** null for the serial solver */

@@ -36,10 +36,10 @@ public final class GatheringSimpleStrategy extends GatheringStrategy {
     {
         GalerkinElement topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
 
-        if ( !topLevelElement.radiance[0].isBlack()
-             && (topLevelElement.flags & ElementFlags.INTERACTIONS_CREATED_MASK) == 0 ) {
+        if ( !topLevelElement.getRadiance()[0].isBlack()
+             && (topLevelElement.getFlags() & ElementFlags.INTERACTIONS_CREATED_MASK) == 0 ) {
             LinkingSimpleStrategy.createInitialLinks( scene, galerkinState, GalerkinRole.SOURCE, topLevelElement);
-            topLevelElement.flags |= ElementFlags.INTERACTIONS_CREATED_MASK;
+            topLevelElement.setFlags(topLevelElement.getFlags() | (ElementFlags.INTERACTIONS_CREATED_MASK));
         }
     }
 
@@ -53,16 +53,16 @@ public final class GatheringSimpleStrategy extends GatheringStrategy {
         // Don't gather to patches without importance. This optimisation can not
         // be combined with lazy linking based on radiance
         if ( galerkinState.importanceDriven != 0
-             && topLevelElement.potential < Statistics.instance().potential.maxDirectPotential * VSDK.EPSILON ) {
+             && topLevelElement.getPotential() < Statistics.instance().potential.maxDirectPotential * VSDK.EPSILON ) {
             return;
         }
 
         if ( (galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL
               || galerkinState.lazyLinking == 0
               || galerkinState.importanceDriven != 0)
-             && (topLevelElement.flags & ElementFlags.INTERACTIONS_CREATED_MASK) == 0 ) {
+             && (topLevelElement.getFlags() & ElementFlags.INTERACTIONS_CREATED_MASK) == 0 ) {
             LinkingSimpleStrategy.createInitialLinks( scene, galerkinState, GalerkinRole.RECEIVER, topLevelElement);
-            topLevelElement.flags |= ElementFlags.INTERACTIONS_CREATED_MASK;
+            topLevelElement.setFlags(topLevelElement.getFlags() | (ElementFlags.INTERACTIONS_CREATED_MASK));
         }
 
         // Refine the interactions and compute light transport at the leaves

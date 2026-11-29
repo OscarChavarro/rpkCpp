@@ -1,7 +1,10 @@
 package vsdk.toolkit.environment.geometry.spatialIndex;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahTraversalWorkspace;
+
 /**
-Per-query scratch of a `SpatialIndex`: the traversal counters and, for
+Per-query scratch of a `SpatialIndex`: the traversal counters, the
+traversal stacks of the hierarchies (`BinnedSahSpatialIndex`) and, for
 indexes whose cells may list one primitive several times (grids), a mailbox
 that records the last query that tested each primitive.
 
@@ -19,6 +22,7 @@ public final class SpatialIndexWorkspace {
     private final int[] lastQueryByPrimitive;
     private final int numberOfPrimitives;
     private int queryCount;
+    private final BinnedSahTraversalWorkspace traversal;
 
     /** `SpatialIndexWorkspace(0)` (cpp default argument) */
     public SpatialIndexWorkspace()
@@ -36,6 +40,7 @@ public final class SpatialIndexWorkspace {
         primitiveTests = 0;
         numberOfPrimitives = inNumberOfPrimitives > 0 ? inNumberOfPrimitives : 0;
         queryCount = 0;
+        traversal = new BinnedSahTraversalWorkspace();
         if ( numberOfPrimitives > 0 ) {
             lastQueryByPrimitive = new int[numberOfPrimitives];
             for ( int i = 0; i < numberOfPrimitives; i++ ) {
@@ -71,6 +76,12 @@ public final class SpatialIndexWorkspace {
     {
         nodeVisits = 0;
         primitiveTests = 0;
+    }
+
+    /** @return the traversal stacks of the hierarchy queries */
+    public BinnedSahTraversalWorkspace getTraversal()
+    {
+        return traversal;
     }
 
     public int getNumberOfPrimitives()

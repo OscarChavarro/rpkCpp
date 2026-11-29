@@ -174,6 +174,21 @@ public abstract class Geometry extends Entity {
     public abstract boolean doIntersectionFirstHit(Ray inRay, RayHit outHit);
 
     /**
+    `doIntersectionFirstHit` with the scratch of the calling thread: a
+    geometry whose query needs working storage (traversal stacks, visitors)
+    takes it from the workspace instead of creating it, so concurrent
+    queries over one geometry only read it. The default ignores the
+    workspace.
+    @param workspace scratch of the calling thread, or null for a temporary
+    one (cold callers)
+    */
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit,
+        RayQueryWorkspace workspace)
+    {
+        return doIntersectionFirstHit(inRay, outHit);
+    }
+
+    /**
     Rebuilds additional surface information for a ray/parameter pair already
     known to intersect this geometry.
 

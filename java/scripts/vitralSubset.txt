@@ -30,7 +30,7 @@
 # (cpp/scripts/vitralSubset.txt) also lists the java/* emulation classes and
 # AlgebraPrimitives.cpp, which have no Java file; this list adds the Java-only
 # classes the subset depends on (Entity, EntityEvent, EntityListener,
-# FundamentalEntity, ModelElement, BinnedSahHierarchyNode, BinnedSahLeafVisitor,
+# FundamentalEntity, ModelElement, BinnedSahLeafVisitor,
 # BinnedSahStoppingLeafVisitor, _BinnedSahBox, _BinnedSahBuildTask,
 # ScatteringArithmetic).
 #
@@ -86,20 +86,30 @@ vsdk/toolkit/common/linealAlgebra/Vector4Dd.java
 vsdk/toolkit/common/linealAlgebra/Vector4Df.java
 vsdk/toolkit/common/logging/Logger.java
 vsdk/toolkit/common/memoryManagement/MemoryPool.java
+vsdk/toolkit/common/memoryManagement/ArrayAllocator.java
+vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.java
 vsdk/toolkit/common/numerics/FloatingInterval.java
 vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.java
+vsdk/toolkit/common/statistics/RaytraceCounters.java
 vsdk/toolkit/common/statistics/RaytraceStatistics.java
 vsdk/toolkit/environment/geometry/Geometry.java
+vsdk/toolkit/environment/geometry/RayQueryWorkspace.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.java
-vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchyNode.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceVisitor.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahLeafVisitor.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahStoppingLeafVisitor.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBox.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBuildTask.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahInstanceAdapter.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahNeverStoppingVisitor.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_GridTriangleRayTest.java
 vsdk/toolkit/environment/geometry/element/GeometryBounds.java
 vsdk/toolkit/environment/geometry/element/GeometryContainment.java
 vsdk/toolkit/environment/geometry/element/GeometryDistanceStatus.java
@@ -142,8 +152,7 @@ vsdk/toolkit/environment/geometry/surface/QuadMesh.java
 vsdk/toolkit/environment/geometry/surface/Surface.java
 vsdk/toolkit/environment/geometry/surface/TriangleMesh.java
 vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.java
-vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.java
-vsdk/toolkit/environment/geometry/surface/_TriangleMeshGroupClosestHit.java
+vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupClosestHit.java
 vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.java
 vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.java
 vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistance.java

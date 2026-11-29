@@ -1,6 +1,6 @@
 package vsdk.toolkit.galerkin.processing.visitors;
 
-import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinState;
 import vsdk.toolkit.galerkin.Interaction;
@@ -8,9 +8,9 @@ import vsdk.toolkit.galerkin.processing.ClusterTraversalStrategy;
 
 public final class OrientedGathererVisitor implements ClusterLeafVisitor {
     private Interaction link;
-    private ColorRgb[] sourceRadiance;
+    private ColorRgbCell[] sourceRadiance;
 
-    public OrientedGathererVisitor(Interaction inLink, ColorRgb[] inSourceRadiance) {
+    public OrientedGathererVisitor(Interaction inLink, ColorRgbCell[] inSourceRadiance) {
         link = inLink;
         sourceRadiance = inSourceRadiance;
     }
@@ -28,7 +28,7 @@ cluster
         GalerkinState galerkinState)
     {
         double areaFactor = ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement) /
-                            (0.25 * link.receiverElement.area);
+                            (0.25 * link.getReceiverElement().getArea());
 
         ClusterTraversalStrategy.isotropicGatherRadiance(galerkinElement, areaFactor, link, sourceRadiance);
     }

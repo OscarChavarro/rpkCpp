@@ -1,4 +1,5 @@
 package vsdk.toolkit.media;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
 
 // Note that on (old or incomplete) Java implementations as such those found
@@ -90,6 +91,21 @@ public class RGBImageUncompressed extends Image implements Cloneable
         return xSize*ySize*3 + 2*INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
     }
 
+    /** Also moves the pixels the image holds to the new allocator */
+    @Override
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        super.setArrayAllocator(inArrayAllocator);
+        if ( data != null ) {
+            ByteBuffer source = data.duplicate();
+            ByteBuffer moved = getArrayAllocator().allocateUint8Buffer(source.capacity());
+            source.clear();
+            moved.put(source);
+            moved.rewind();
+            data = moved;
+        }
+    }
+
     /**
     Image initialize with black background fill.
 
@@ -113,7 +129,7 @@ public class RGBImageUncompressed extends Image implements Cloneable
 //#ifdef WITH_JAVA_DIRECT_BUFFERS
           //byte arr[] = new byte[width * height * 3];
           //data = ByteBuffer.wrap(arr);
-          data = ByteBuffer.allocateDirect(width * height * BYTES_PER_PIXEL);
+          data = getArrayAllocator().allocateUint8Buffer(width * height * BYTES_PER_PIXEL);
           data.rewind();
           for ( int i = 0; i < width*height*BYTES_PER_PIXEL; i++ ) {
               data.put((byte)0);
@@ -157,7 +173,7 @@ public class RGBImageUncompressed extends Image implements Cloneable
 //#ifdef WITH_JAVA_DIRECT_BUFFERS
           //byte arr[] = new byte[width * height * 3];
           //data = ByteBuffer.wrap(arr);
-          data = ByteBuffer.allocateDirect(width * height * BYTES_PER_PIXEL);
+          data = getArrayAllocator().allocateUint8Buffer(width * height * BYTES_PER_PIXEL);
           data.rewind();
 //#endif
 

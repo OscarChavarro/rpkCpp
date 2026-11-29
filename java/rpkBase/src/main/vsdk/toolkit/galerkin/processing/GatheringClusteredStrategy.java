@@ -16,30 +16,25 @@ import vsdk.toolkit.environment.geometry.elements.Patch;
 
 public final class GatheringClusteredStrategy extends GatheringStrategy {
     private static double updatePotential(GalerkinElement cluster) {
-        if ( (cluster.flags & ElementFlags.IS_CLUSTER_MASK) != 0 ) {
-            cluster.potential = 0.0;
-            for ( int i = 0; cluster.irregularSubElements != null && i < cluster.irregularSubElements.size(); i++ ) {
-                if ( !(cluster.irregularSubElements.get(i) instanceof GalerkinElement) ) {
-                    continue;
-                }
-                GalerkinElement subCluster = (GalerkinElement)cluster.irregularSubElements.get(i);
-                cluster.potential += subCluster.area * GatheringClusteredStrategy.updatePotential(subCluster);
+        if ( (cluster.getFlags() & ElementFlags.IS_CLUSTER_MASK) != 0 ) {
+            cluster.setPotential(0.0);
+            for ( int i = 0; cluster.getIrregularSubElements() != null && i < cluster.getIrregularSubElements().size(); i++ ) {
+                GalerkinElement subCluster = (GalerkinElement)cluster.getIrregularSubElements().get(i);
+                cluster.setPotential(cluster.getPotential() + (subCluster.getArea() * GatheringClusteredStrategy.updatePotential(subCluster)));
             }
-            cluster.potential /= cluster.area;
+            cluster.setPotential(cluster.getPotential() / (cluster.getArea()));
         }
-        return cluster.potential;
+        return cluster.getPotential();
     }
 
     private static void updateClusterDirectPotential(GalerkinElement element, double potentialIncrement) {
-        if ( element.regularSubElements != null ) {
+        if ( element.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                if ( element.regularSubElements[i] instanceof GalerkinElement ) {
-                    GatheringClusteredStrategy.updateClusterDirectPotential( (GalerkinElement)element.regularSubElements[i], potentialIncrement);
-                }
+                GatheringClusteredStrategy.updateClusterDirectPotential((GalerkinElement)element.getRegularSubElements()[i], potentialIncrement);
             }
         }
-        element.directPotential += potentialIncrement;
-        element.potential += potentialIncrement;
+        element.setDirectPotential(element.getDirectPotential() + (potentialIncrement));
+        element.setPotential(element.getPotential() + (potentialIncrement));
     }
 
     public GatheringClusteredStrategy() {
@@ -53,7 +48,7 @@ public final class GatheringClusteredStrategy extends GatheringStrategy {
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                 Patch patch = scene.patchList.get(i);
                 GalerkinElement top = galerkinState.topLevelElement(patch);
-                double potentialIncrement = scene.getDirectPotentials().get(patch.getFaceIndex()) - top.directPotential;
+                double potentialIncrement = scene.getDirectPotentials().get(patch.getFaceIndex()) - top.getDirectPotential();
                 GatheringClusteredStrategy.updateClusterDirectPotential(top, potentialIncrement);
             }
             GatheringClusteredStrategy.updatePotential(galerkinState.topCluster);

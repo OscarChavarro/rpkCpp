@@ -6,6 +6,7 @@ package vsdk.toolkit.galerkin;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
@@ -36,81 +37,68 @@ public class GalerkinBasis {
 
     public static ColorRgb radianceAtPoint(
         GalerkinElement element,
-        ColorRgb[] coefficients,
+        ColorRgbCell[] coefficients,
         double u,
         double v)
     {
-        ColorRgb c = new ColorRgb();
-        if ( element == null || coefficients == null ) {
-            return c;
+        GalerkinBasis basis = GalerkinBasis.basisForVertexCount(element.getPatch().getNumberOfVertices());
+
+        double radR = 0.0;
+        double radG = 0.0;
+        double radB = 0.0;
+        if ( coefficients == null ) {
+            return new ColorRgb(0.0, 0.0, 0.0);
         }
 
-        GalerkinBasis basis = mutableBasisForVertexCount(
-            element.patch != null ? element.patch.getNumberOfVertices() : 4);
-        if ( basis == null ) {
-            return c;
+        for ( int i = 0; i < element.getBasisSize(); i++ ) {
+            double evaluatedTerm = (double)basis.function[i].evaluate(u, v);
+            radR += evaluatedTerm * coefficients[i].getR();
+            radG += evaluatedTerm * coefficients[i].getG();
+            radB += evaluatedTerm * coefficients[i].getB();
         }
-
-        int n = Math.min(element.basisUsed, Math.min(basis.size, coefficients.length));
-        for ( int i = 0; i < n; i++ ) {
-            double f = (double)basis.function[i].evaluate(u, v);
-            c = c.addScaled(f, coefficients[i]);
-        }
-        return c;
+        return new ColorRgb(radR, radG, radB);
     }
 
     public static void push(
         GalerkinElement element,
-        ColorRgb[] parentCoefficients,
+        ColorRgbCell[] parentCoefficients,
         GalerkinElement child,
-        ColorRgb[] childCoefficients)
+        ColorRgbCell[] childCoefficients)
     {
-        if ( element == null || child == null || parentCoefficients == null || childCoefficients == null ) {
-            return;
-        }
+        int sigma = child.getChildNumber() & 0xFF;
 
-        int sigma = child.childNumber;
         if ( element.isCluster() ) {
-            ColorRgbMath.arrayClear(childCoefficients, child.basisSize);
-            childCoefficients[0] = new ColorRgb(parentCoefficients[0].getR(), parentCoefficients[0].getG(), parentCoefficients[0].getB());
+            // Clusters have only irregular sub-elements and a constant
+            // approximation is used on them
+            ColorRgbMath.arrayClear(childCoefficients, child.getBasisSize());
+            childCoefficients[0].set(parentCoefficients[0]);
             return;
         }
 
         if ( sigma < 0 || sigma > 3 ) {
-            Logger.reportMessage(null, Logger.ERROR, "GalerkinBasis::push", "Not yet implemented for non-regular subdivision");
-            ColorRgbMath.arrayClear(childCoefficients, child.basisSize);
-            childCoefficients[0] = new ColorRgb(parentCoefficients[0].getR(), parentCoefficients[0].getG(), parentCoefficients[0].getB());
+            Logger.reportMessage(null, Logger.ERROR, "stochasticJacobiPush", "Not yet implemented for non-regular subdivision");
+            ColorRgbMath.arrayClear(childCoefficients, child.getBasisSize());
+            childCoefficients[0].set(parentCoefficients[0]);
             return;
         }
 
-        GalerkinBasis basis = basisForVertexCount(child.patch != null ? child.patch.getNumberOfVertices() : 4);
-        if ( basis == null ) {
-            return;
-        }
-
-        int a = Math.min(child.basisSize, childCoefficients.length);
-        int b = Math.min(element.basisSize, parentCoefficients.length);
-        for ( int beta = 0; beta < a; beta++ ) {
-            childCoefficients[beta] = new ColorRgb(0.0, 0.0, 0.0);
-            for ( int alpha = 0; alpha < b; alpha++ ) {
+        // Parent and child basis should be the same
+        GalerkinBasis basis = GalerkinBasis.basisForVertexCount(child.getPatch().getNumberOfVertices());
+        for ( int beta = 0; beta < child.getBasisSize(); beta++ ) {
+            childCoefficients[beta].clear();
+            for ( int alpha = 0; alpha < element.getBasisSize(); alpha++ ) {
                 double f = basis.regularFilter[sigma][alpha][beta];
                 if ( f < -VSDK.EPSILON || f > VSDK.EPSILON ) {
-                    childCoefficients[beta] = childCoefficients[beta].addScaled((double)f, parentCoefficients[alpha]);
+                    childCoefficients[beta].set(childCoefficients[beta].addScaled((double)f, parentCoefficients[alpha]));
                 }
             }
         }
     }
 
     public static void pushPullRadiance(GalerkinElement top, GalerkinState galerkinState) {
-        if ( top == null || galerkinState == null ) {
-            return;
-        }
-        ColorRgb[] bdown = new ColorRgb[MAX_BASIS_SIZE];
-        ColorRgb[] bup = new ColorRgb[MAX_BASIS_SIZE];
-        for ( int i = 0; i < MAX_BASIS_SIZE; i++ ) {
-            bdown[i] = new ColorRgb();
-            bup[i] = new ColorRgb();
-        }
+        ColorRgbCell[] bdown = ColorRgbCell.newArray(MAX_BASIS_SIZE);
+        ColorRgbCell[] bup = ColorRgbCell.newArray(MAX_BASIS_SIZE);
+        ColorRgbMath.arrayClear(bdown, top.getBasisSize());
         pushPullRadianceRecursive(top, bdown, bup, galerkinState);
     }
 
@@ -119,9 +107,6 @@ public class GalerkinBasis {
         Matrix2x2[] upTransform,
         CubatureRule cubaRule)
     {
-        if ( basis == null || upTransform == null || cubaRule == null ) {
-            return;
-        }
         for ( int sigma = 0; sigma < 4; sigma++ ) {
             computeFilterCoefficients(
                 basis,
@@ -147,117 +132,130 @@ public class GalerkinBasis {
 
     private static void pull(
         GalerkinElement parent,
-        ColorRgb[] parentCoefficients,
+        ColorRgbCell[] parentCoefficients,
         GalerkinElement child,
-        ColorRgb[] childCoefficients)
+        ColorRgbCell[] childCoefficients)
     {
-        if ( parent == null || parentCoefficients == null || child == null || childCoefficients == null ) {
-            return;
-        }
+        int sigma = child.getChildNumber() & 0xFF;
 
-        int sigma = child.childNumber;
         if ( parent.isCluster() ) {
-            ColorRgbMath.arrayClear(parentCoefficients, parent.basisSize);
-            parentCoefficients[0] = childCoefficients[0].multiply(parent.area > 0.0 ? child.area / parent.area : 0.0);
+            // Clusters only have irregular sub-elements and a constant
+            // radiance approximation is used on them
+            ColorRgbMath.arrayClear(parentCoefficients, parent.getBasisSize());
+            parentCoefficients[0].set(childCoefficients[0].multiply(child.getArea() / parent.getArea()));
             return;
         }
 
         if ( sigma < 0 || sigma > 3 ) {
             Logger.reportMessage(null, Logger.ERROR, "stochasticJacobiPull", "Not yet implemented for non-regular subdivision");
-            ColorRgbMath.arrayClear(parentCoefficients, parent.basisSize);
-            parentCoefficients[0] = new ColorRgb(childCoefficients[0].getR(), childCoefficients[0].getG(), childCoefficients[0].getB());
+            ColorRgbMath.arrayClear(parentCoefficients, parent.getBasisSize());
+            parentCoefficients[0].set(childCoefficients[0]);
             return;
         }
 
-        GalerkinBasis basis = GalerkinBasis.basisForVertexCount(child.patch != null ? child.patch.getNumberOfVertices() : 4);
-        for ( int alpha = 0; alpha < parent.basisSize; alpha++ ) {
-            parentCoefficients[alpha] = new ColorRgb(0.0, 0.0, 0.0);
-            for ( int beta = 0; beta < child.basisSize; beta++ ) {
+        // Parent and child basis should be the same
+        GalerkinBasis basis = GalerkinBasis.basisForVertexCount(child.getPatch().getNumberOfVertices());
+        for ( int alpha = 0; alpha < parent.getBasisSize(); alpha++ ) {
+            parentCoefficients[alpha].clear();
+            for ( int beta = 0; beta < child.getBasisSize(); beta++ ) {
                 double f = basis.regularFilter[sigma][alpha][beta];
                 if ( f < -VSDK.EPSILON || f > VSDK.EPSILON ) {
-                    parentCoefficients[alpha] = parentCoefficients[alpha].addScaled((double)f, childCoefficients[beta]);
+                    parentCoefficients[alpha].set(parentCoefficients[alpha].addScaled((double)f, childCoefficients[beta]));
                 }
             }
-            parentCoefficients[alpha] = parentCoefficients[alpha].multiply(0.25);
+            parentCoefficients[alpha].set(parentCoefficients[alpha].multiply(0.25));
         }
     }
 
     private static void pushPullRadianceRecursive(
         GalerkinElement element,
-        ColorRgb[] bdown,
-        ColorRgb[] bup,
+        ColorRgbCell[] bdown,
+        ColorRgbCell[] bup,
         GalerkinState galerkinState)
     {
-        if ( element == null ) {
-            return;
+        // Re-normalize the received radiance at this level and add to Bdown
+        for ( int i = 0; i < element.getBasisSize(); i++ ) {
+            bdown[i].set(bdown[i].addScaled(1.0 / element.getArea(), element.getReceivedRadiance()[i]));
+            element.getReceivedRadiance()[i].clear();
         }
 
-        int n = Math.min(element.basisSize, bdown.length);
-        for ( int i = 0; i < n; i++ ) {
-            bdown[i] = bdown[i].addScaled(element.area > 0.0 ? 1.0 / element.area : 0.0, element.receivedRadiance[i]);
-            element.receivedRadiance[i] = new ColorRgb(0.0, 0.0, 0.0);
-            bup[i] = new ColorRgb(0.0, 0.0, 0.0);
-        }
+        ColorRgbMath.arrayClear(bup, element.getBasisSize());
 
-        if ( element.regularSubElements == null && element.irregularSubElements == null && element.patch != null ) {
+        if ( element.getRegularSubElements() == null && element.getIrregularSubElements() == null ) {
             // Leaf-element, multiply with reflectivity at the lowest level
-            ColorRgb rho = element.galerkinState.topLevelElement(element.patch).Rd;
-            for ( int i = 0; i < n; i++ ) {
-                bup[i] = rho.multiply(bdown[i]);
+            ColorRgb rho = element.getGalerkinState().topLevelElement(element.getPatch()).getRd().toColorRgb();
+            for ( int i = 0; i < element.getBasisSize(); i++ ) {
+                bup[i].set(rho.multiply(bdown[i].toColorRgb()));
             }
 
             if ( galerkinState.isJacobi()
                 || galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ) {
-                // Add self-emitted radiance
-                ColorRgb Ed = element.galerkinState.topLevelElement(element.patch).Ed;
-                bup[0] = bup[0].add(Ed);
+                // Add self-emitted radiance. Bup is a new approximation of the total radiance
+                // add this leaf element
+                ColorRgb Ed = element.getGalerkinState().topLevelElement(element.getPatch()).getEd().toColorRgb();
+                bup[0].set(bup[0].add(Ed));
             }
         }
 
-        if ( element.regularSubElements != null ) {
+        if ( element.getRegularSubElements() != null ) {
+            // Regularly subdivided surface element
             for ( int i = 0; i < 4; i++ ) {
-                if ( !(element.regularSubElements[i] instanceof GalerkinElement) ) {
-                    continue;
-                }
-                GalerkinElement child = (GalerkinElement)element.regularSubElements[i];
-                ColorRgb[] btmp = freshColorArray();
-                ColorRgb[] bdown2 = freshColorArray();
-                ColorRgb[] bup2 = freshColorArray();
+                GalerkinElement child = (GalerkinElement)element.getRegularSubElements()[i];
+                ColorRgbCell[] btmp = freshColorArray();
+                ColorRgbCell[] bdown2 = freshColorArray();
+                ColorRgbCell[] bup2 = freshColorArray();
+
+                // 1. Push B-down to the i-th sub-element
                 push(element, bdown, child, bdown2);
+
+                // 2. Recursive call the push-pull for the sub-element
                 pushPullRadianceRecursive(child, bdown2, btmp, galerkinState);
+
+                // 3. Pull the radiance of the sub-element up to this level again
                 pull(element, bup2, child, btmp);
-                ColorRgbMath.arrayAdd(bup, bup2, n);
+
+                // 4. Add to Bup
+                ColorRgbMath.arrayAdd(bup, bup2, element.getBasisSize());
             }
         }
 
-        if ( element.irregularSubElements != null ) {
-            for ( int i = 0; i < element.irregularSubElements.size(); i++ ) {
-                if ( !(element.irregularSubElements.get(i) instanceof GalerkinElement) ) {
-                    continue;
-                }
-                GalerkinElement subElement = (GalerkinElement)element.irregularSubElements.get(i);
-                ColorRgb[] btmp = freshColorArray();
-                ColorRgb[] bdown2 = freshColorArray();
-                ColorRgb[] bup2 = freshColorArray();
+        if ( element.getIrregularSubElements() != null ) {
+            // A cluster or irregularly subdivided surface element
+            for ( int i = 0; element.getIrregularSubElements() != null && i < element.getIrregularSubElements().size(); i++ ) {
+                GalerkinElement subElement = (GalerkinElement)element.getIrregularSubElements().get(i);
+                ColorRgbCell[] btmp = freshColorArray();
+                ColorRgbCell[] bdown2 = freshColorArray();
+                ColorRgbCell[] bup2 = freshColorArray();
+
+                // 1. Push Bdown to the sub-element if a cluster (don't push to irregular
+                // surface sub-elements)
                 if ( element.isCluster() ) {
                     push(element, bdown, subElement, bdown2);
                 }
                 else {
-                    ColorRgbMath.arrayClear(bdown2, n);
+                    ColorRgbMath.arrayClear(bdown2, element.getBasisSize());
                 }
+
+                // 2. Recursive call the push-pull for the sub-element
                 pushPullRadianceRecursive(subElement, bdown2, btmp, galerkinState);
+
+                // 3. Pull the radiance of the sub-element up to this level again
                 pull(element, bup2, subElement, btmp);
-                ColorRgbMath.arrayAdd(bup, bup2, n);
+
+                // 4. Add to Bup
+                ColorRgbMath.arrayAdd(bup, bup2, element.getBasisSize());
             }
         }
 
         if ( galerkinState.isJacobi()
             || galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ) {
-            ColorRgbMath.arrayCopy(element.radiance, bup, n);
+            // Gathering method: Bup is new approximation of the total radiance at this level of detail
+            ColorRgbMath.arrayCopy(element.getRadiance(), bup, element.getBasisSize());
         }
         else {
-            ColorRgbMath.arrayAdd(element.radiance, bup, n);
-            ColorRgbMath.arrayAdd(element.unShotRadiance, bup, n);
+            // Shooting: add Bup to the total and un-shot radiance at this level
+            ColorRgbMath.arrayAdd(element.getRadiance(), bup, element.getBasisSize());
+            ColorRgbMath.arrayAdd(element.getUnShotRadiance(), bup, element.getBasisSize());
         }
     }
 
@@ -285,11 +283,7 @@ public class GalerkinBasis {
         }
     }
 
-    private static ColorRgb[] freshColorArray() {
-        ColorRgb[] c = new ColorRgb[MAX_BASIS_SIZE];
-        for ( int i = 0; i < MAX_BASIS_SIZE; i++ ) {
-            c[i] = new ColorRgb();
-        }
-        return c;
+    private static ColorRgbCell[] freshColorArray() {
+        return ColorRgbCell.newArray(MAX_BASIS_SIZE);
     }
 }

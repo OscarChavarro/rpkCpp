@@ -35,14 +35,14 @@ and ignores intra-cluster visibility.
         GalerkinState galerkinState)
     {
         Vector3Dd dir = new Vector3Dd();
-        dir = samplePoint.subtract(galerkinElement.patch.midPoint());
+        dir = samplePoint.subtract(galerkinElement.getPatch().midPoint());
         double dist = dir.length();
         double srcOs;
         if ( dist < VSDK.EPSILON ) {
             srcOs = 1.0;
         }
         else {
-            srcOs = dir.dotProduct(galerkinElement.patch.getNormal()) / dist;
+            srcOs = dir.dotProduct(galerkinElement.getPatch().getNormal()) / dist;
         }
         if ( srcOs <= 0.0 ) {
             return;
@@ -51,12 +51,12 @@ and ignores intra-cluster visibility.
         ColorRgb rad;
         if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ||
              galerkinState.isJacobi() ) {
-            rad = galerkinElement.radiance[0];
+            rad = galerkinElement.getRadiance()[0].toColorRgb();
         }
         else {
-            rad = galerkinElement.unShotRadiance[0];
+            rad = galerkinElement.getUnShotRadiance()[0].toColorRgb();
         }
 
-        accumulatedRadiance = sourceRadiance.addScaled(srcOs * galerkinElement.area, rad);
+        accumulatedRadiance = sourceRadiance.addScaled(srcOs * galerkinElement.getArea(), rad);
     }
 }

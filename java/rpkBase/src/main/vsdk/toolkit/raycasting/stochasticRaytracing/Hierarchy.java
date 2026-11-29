@@ -126,7 +126,7 @@ Refinement action 2: subdivide the receiver using regular quadtree subdivision
         if ( rcv.isCluster() ) {
             rcv = (StochasticRadiosityElement)rcv.childContainingElement(rcvtop);
         } else {
-            if ( rcv.regularSubElements == null ) {
+            if ( rcv.getRegularSubElements() == null ) {
                 StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions);
             }
             rcv = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr);
@@ -152,7 +152,7 @@ Refinement action 3: subdivide the source using regular quadtree subdivision
         if ( src.isCluster() ) {
             src = (StochasticRadiosityElement)src.childContainingElement(srcTop);
         } else {
-            if ( src.regularSubElements == null ) {
+            if ( src.getRegularSubElements() == null ) {
                 StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions);
             }
             src = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs);
@@ -174,7 +174,7 @@ as in Hanrahan SIGGRAPH'91
         D = src.midPoint.subtract(rcv.midPoint);
 
         double d = D.length();
-        double f = src.area / (Math.PI * d * d + src.area);
+        double f = src.getArea() / (Math.PI * d * d + src.getArea());
         double f2 = 2.0 * f;
         double c1 = rcv.isCluster() ? 1.0 : Math.abs(D.dotProduct(rcv.patch.getNormal())) / d;
         if ( c1 < f2 ) {
@@ -196,14 +196,14 @@ as in Hanrahan SIGGRAPH'91
         double propagatedPower;
 
         // Compute receiver reflectance times source radiosity
-        rhoSrcRad = src.radiance[0].multiply((double)Math.PI);
+        rhoSrcRad = src.getRadiance()[0].multiply((double)Math.PI);
         if ( !rcv.isCluster() ) {
-            ColorRgb rd = McradP.topLevelStochasticRadiosityElement(rcv.patch).Rd;
+            ColorRgb rd = McradP.topLevelStochasticRadiosityElement(rcv.patch).getRd();
             rhoSrcRad = rhoSrcRad.multiply(rd);
         }
 
         threshold = (double)(ElementHierarchyState.activeState().epsilon * statistics.radiance.maxSelfEmittedPower.maximumComponent());
-        propagatedPower = (double)(rcv.area * ff * rhoSrcRad.maximumComponent());
+        propagatedPower = (double)(rcv.getArea() * ff * rhoSrcRad.maximumComponent());
         if ( StochasticRelaxation.activeState().importanceDriven != 0 ) {
             propagatedPower *= rcv.importance;
             if ( !rcv.isCluster() ) {
@@ -217,10 +217,10 @@ as in Hanrahan SIGGRAPH'91
     static REFINE_ACTION subDivideLargest(Link link) {
         StochasticRadiosityElement rcv = link.rcv;
         StochasticRadiosityElement src = link.src;
-        if ( rcv.area < ElementHierarchyState.activeState().minimumArea && src.area < ElementHierarchyState.activeState().minimumArea ) {
+        if ( rcv.getArea() < ElementHierarchyState.activeState().minimumArea && src.getArea() < ElementHierarchyState.activeState().minimumArea ) {
             return DONT_REFINE_ACTION;
         } else {
-            return (rcv.area > src.area) ? Hierarchy::subdivideReceiverCallBack : Hierarchy::subdivideSourceCallBack;
+            return (rcv.getArea() > src.getArea()) ? Hierarchy::subdivideReceiverCallBack : Hierarchy::subdivideSourceCallBack;
         }
     }
 

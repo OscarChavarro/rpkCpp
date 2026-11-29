@@ -627,6 +627,23 @@ public class ImagePersistence extends PersistenceElement
             "Helper class not available, not saving PNG image");
     }
 
+    /**
+    Tells whether `exportPNG` can write PNG images: true when a helper
+    supports PNG export (`pngExportSupported`), false when `exportPNG` would
+    only report that no helper is available.
+    @return true if PNG export is available
+    */
+    public static boolean isPngExportAvailable()
+    {
+        int i;
+        for ( i = 0; i < helpers.size(); i++ ) {
+            if ( helpers.get(i).pngExportSupported() ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void exportPNG(File fd, Image img)
     {
         try {

@@ -1,6 +1,12 @@
 package vsdk.toolkit.galerkin.processing;
 
 import java.util.ArrayList;
+import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
+import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
+import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
 import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -17,8 +23,8 @@ public class FormFactorClusteredStrategy {
         CubatureRule cubatureRuleSrc,
         double[][] Gxy)
     {
-        GalerkinElement receiverElement = link.receiverElement;
-        GalerkinElement sourceElement = link.sourceElement;
+        GalerkinElement receiverElement = link.getReceiverElement();
+        GalerkinElement sourceElement = link.getSourceElement();
         double Gx;
         double G = 0.0;
         double gMin = Numeric.HUGE_DOUBLE_VALUE;
@@ -29,7 +35,7 @@ public class FormFactorClusteredStrategy {
             for ( int l = 0; l < cubatureRuleSrc.numberOfNodes; l++ ) {
                 Gx += cubatureRuleSrc.w[l] * Gxy[k][l];
             }
-            Gx *= sourceElement.area;
+            Gx *= sourceElement.getArea();
 
             G += cubatureRuleRcv.w[k] * Gx;
 
@@ -51,13 +57,13 @@ public class FormFactorClusteredStrategy {
             G = 1.0;
         }
 
-        link.K[0] = (double)(receiverElement.area * G);
+        link.setK(0, (double)(receiverElement.getArea() * G));
 
-        link.deltaK = (double)(G - gMin);
-        if ( gMax - G > link.deltaK ) {
-            link.deltaK = (double)(gMax - G);
+        link.setDeltaK((double)(G - gMin));
+        if ( gMax - G > link.getDeltaK() ) {
+            link.setDeltaK((double)(gMax - G));
         }
-        link.numberOfReceiverCubaturePositions = 1;
+        link.setNumberOfReceiverCubaturePositions((byte)1);
     }
 
     public static double geomListMultiResolutionVisibility(
@@ -69,7 +75,17 @@ public class FormFactorClusteredStrategy {
         double minimumFeatureSize,
         RayExclusionSet exclusions)
     {
-        return 1.0;
+        double vis = 1.0;
+        for ( int i = 0; geometryOccluderList != null && i < geometryOccluderList.size(); i++ ) {
+            double v = FormFactorClusteredStrategy.geometryMultiResolutionVisibility(
+                shadowCache, geometryOccluderList.get(i), ray, rcvDist, srcSize, minimumFeatureSize, exclusions);
+            if ( v < VSDK.EPSILON ) {
+                return 0.0;
+            } else {
+                vis *= v;
+            }
+        }
+        return vis;
     }
 
     public static double geometryMultiResolutionVisibility(
@@ -81,6 +97,66 @@ public class FormFactorClusteredStrategy {
         double minimumFeatureSize,
         RayExclusionSet exclusions)
     {
-        return 1.0;
+        if ( exclusions.excludesGeometry(geometry) ) {
+            return 1.0;
+        }
+
+        if ( !geometry.bounded ) {
+            Logger.reportMessage(null, Logger.FATAL_ERROR, "geometryMultiResolutionVisibility", "Don't know what to do with unbounded geoms");
+        }
+
+        double fSize = Double.MAX_VALUE;
+        // Java: one-cell arrays for the C++ in-out pointers of intersectingSegment
+        double[] tMinimum = {rcvDist * Numeric.EPSILON};
+        double[] tMaximum = {rcvDist};
+        final RpkAxisAlignedBoundingBox boundingBox = geometry.boundingBox;
+        Vector3Dd vectorTmp;
+        final GalerkinElement cluster = (GalerkinElement)geometry.radianceData;
+
+        vectorTmp = ray.getOrigin().add(ray.getDirection().multiply((double)tMinimum[0]));
+        if ( boundingBox.outOfBounds(vectorTmp) ) {
+            if ( !boundingBox.intersectingSegment(ray, tMinimum, tMaximum) ) {
+                return 1.0;
+            }
+            if ( cluster != null ) {
+                double t = (tMinimum[0] + tMaximum[0]) / 2.0; // Put the centre of the equivalent blocker halfway tMinimum and tMaximum
+                fSize = srcSize + rcvDist / t * (cluster.getBlockerSize() - srcSize);
+            }
+        }
+
+        if ( fSize < minimumFeatureSize ) {
+            double kappa = 0.0;
+            double vol =
+                    (boundingBox.dx() + VSDK.EPSILON) *
+                    (boundingBox.dy() + VSDK.EPSILON) *
+                    (boundingBox.dz() + VSDK.EPSILON);
+            if ( cluster != null ) {
+                kappa = cluster.getArea() / (4.0 * vol);
+            }
+            return Math.exp(-kappa * (tMaximum[0] - tMinimum[0]));
+        } else {
+            if ( geometry.isCompound() ) {
+                ArrayList<RpkGeometry> geometryList = RpkGeometry.primitiveListCopy(geometry);
+                return FormFactorClusteredStrategy.geomListMultiResolutionVisibility(
+                    geometryList, shadowCache, ray, rcvDist, srcSize, minimumFeatureSize, exclusions);
+            } else {
+                RpkRayHit hitStore = new RpkRayHit();
+                double[] maximumDistance = {rcvDist};
+                RpkRayHit hit = RpkGeometry.patchListIntersect(
+                        RpkGeometry.patchListReference(geometry),
+                        ray,
+                        rcvDist * Numeric.EPSILON,
+                        maximumDistance,
+                        RayHitFlag.FRONT | RayHitFlag.ANY,
+                        hitStore,
+                        exclusions);
+                if ( hit != null ) {
+                    shadowCache.addToShadowCache(hit.getPatch());
+                    return 0.0;
+                } else {
+                    return 1.0;
+                }
+            }
+        }
     }
 }

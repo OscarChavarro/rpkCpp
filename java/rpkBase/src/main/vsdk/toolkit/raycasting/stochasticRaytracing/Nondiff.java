@@ -112,7 +112,7 @@ public final class Nondiff {
             double pdf = lightSelectionPdf * pointSelectionPdf[0] * dirSelectionPdf[0];
             double outCos = ray.getDirection().dotProduct(light.patch.getNormal());
             ColorRgb receivedRadiosity = new ColorRgb();
-            ColorRgb rd = McradP.topLevelStochasticRadiosityElement(hit.getPatch()).Rd;
+            ColorRgb rd = McradP.topLevelStochasticRadiosityElement(hit.getPatch()).getRd();
             receivedRadiosity = rad.multiply((double)(outCos / (Math.PI * hit.getPatch().getArea() * pdf * numberOfSamples)));
             receivedRadiosity = receivedRadiosity.multiply(rd);
             McradP.getTopLevelPatchRad(hit.getPatch())[0] = (McradP.getTopLevelPatchRad(hit.getPatch())[0]).add(receivedRadiosity);

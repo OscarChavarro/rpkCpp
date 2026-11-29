@@ -4,8 +4,8 @@ Galerkin finite elements: one structure for both surface and cluster elements
 
 package vsdk.toolkit.galerkin;
 
-import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
@@ -37,23 +37,27 @@ public class GalerkinElement extends Element {
     private static int numberOfElements = 0;
     private static int numberOfClusters = 0;
 
-    public Patch patch;
-    public RpkGeometry geometry;
-    public double potential; // Total potential of the element
-    public double receivedPotential; // Potential received during the last iteration
-    public double unShotPotential; // Un-shot potential (progressive refinement radiosity)
-    public double directPotential;
-    public ArrayList<Object> interactions; // Links with other patches: when using
-                                           // a shooting algorithm, the links are kept with the source element. When doing gathering,
-                                           // the links are kept with the receiver element
-    public double minimumArea; // Equal to area for a surface element or the area
-                              // of the smallest surface element in a cluster
-    public double blockerSize; // Equivalent blocker size for multi-resolution visibility
-    public int numberOfPatches; // Number of patches in a cluster
-    public int childNumber; // Rang nr of regular sub-element in parent
-    public byte basisSize; // Number of coefficients to represent radiance
-    public byte basisUsed; // Number of coefficients effectively used (<=basis_size)
-    public GalerkinState galerkinState;
+    // What stays in the handle: references and variable-length data, which
+    // cannot be columns of a flat (shareable) table yet
+    private Patch patch; // The patch of a surface element (scene object)
+    private RpkGeometry geometry; // The geometry of a cluster element (scene object)
+    private final GalerkinState galerkinState;
+    private final GalerkinElementTable table; // The element table of galerkinState, where the row lives
+    private final int number; // The row of the element in the table
+    // The rows, in the link table of the state, of the links with other
+    // elements are kept in the link list table of the state (getLinkLists),
+    // under the number of the element: when using a shooting algorithm, the
+    // links are kept with the source element. When doing gathering, the links
+    // are kept with the receiver element.
+    private final GalerkinLinkListTable linkLists;
+    // Views of the colour cells of the row in the table, made once (the Java
+    // counterpart of the ColorRgb objects that C++ places over the columns):
+    // getCoefficientsPerElement coefficients each, as the rows of the table
+    private final ColorRgbCell[] radianceViews;
+    private final ColorRgbCell[] receivedRadianceViews;
+    private ColorRgbCell[] unShotRadianceViews; // Made when the row first has un-shot radiance
+    private final ColorRgbCell edView;
+    private final ColorRgbCell rdView;
 
     private static final Matrix2x2[] quadToParentTransformMatrix = buildQuadTransforms();
     private static final Matrix2x2[] triangleToParentTransformMatrix = buildTriangleTransforms();
@@ -76,58 +80,120 @@ public class GalerkinElement extends Element {
         };
     }
 
-    private GalerkinElement(GalerkinState inGalerkinState) {
+    /**
+    Private inner constructor; the row (number) is reserved in the element
+    table of the state by the caller
+    */
+    private GalerkinElement(GalerkinState inGalerkinState, int inNumber) {
         super();
-        numberOfElements++;
-        id = numberOfElements;
-        className = ElementTypes.ELEMENT_GALERKIN;
+        galerkinState = inGalerkinState;
+        table = inGalerkinState.getElements();
+        number = inNumber;
+        linkLists = inGalerkinState.getLinkLists();
+        radianceViews = makeViews(table.getRadianceCells(number));
+        receivedRadianceViews = makeViews(table.getReceivedRadianceCells(number));
+        unShotRadianceViews = null;
+        edView = new ColorRgbCell(table.getEdCells(number), table.getColorOffset(number));
+        rdView = new ColorRgbCell(table.getRdCells(number), table.getColorOffset(number));
+        setClassName(ElementTypes.ELEMENT_GALERKIN);
+
+        linkLists.prepare(number);
+        table.attach(number, this);
+
+        setId(numberOfElements + 1); // Let the IDs start from 1, not 0
+        setPotential(0.0);
+        setReceivedPotential(0.0);
+        setUnShotPotential(0.0);
+        setDirectPotential(0.0);
         patch = null;
         geometry = null;
-        potential = 0.0;
-        receivedPotential = 0.0;
-        unShotPotential = 0.0;
-        directPotential = 0.0;
-        interactions = new ArrayList<>();
-        minimumArea = 0.0;
-        blockerSize = 0.0;
-        numberOfPatches = 0;
-        childNumber = 0;
-        basisSize = 0;
-        basisUsed = 0;
-        galerkinState = inGalerkinState;
+        setParent(null);
+        setRegularSubElements(null);
+        setIrregularSubElements(null);
+        setTransformToParent(null);
+        setArea(0.0);
+        setChildNumber(GalerkinElementRenderMode.NOT_A_REGULAR_SUB_ELEMENT.value);
+        setBasisSize((byte)0);
+        setBasisUsed((byte)0);
+        setNumberOfPatches(1); // Correct for surface elements, it will be computed later for clusters
+        setMinimumArea(Double.MAX_VALUE);
+        setBlockerSize(0.0); // Correct eq. blocker size will be computer later on
+
+        numberOfElements++;
+    }
+
+    /** The views of the coefficients of the row in a colour column */
+    private ColorRgbCell[] makeViews(double[] cells) {
+        final int coefficients = table.getCoefficientsPerElement();
+        final int first = table.getCoefficientOffset(number);
+        ColorRgbCell[] views = new ColorRgbCell[coefficients];
+        for ( int i = 0; i < coefficients; i++ ) {
+            views[i] = new ColorRgbCell(cells, first + 3 * i);
+        }
+        return views;
     }
 
     public GalerkinElement(Patch inPatch, GalerkinState inGalerkinState) {
-        this(inGalerkinState);
+        this(inGalerkinState, inGalerkinState.prepareElements().reserve(1));
         patch = inPatch;
-        geometry = null;
-        flags &= ~ElementFlags.IS_CLUSTER_MASK;
-        area = inPatch == null ? 0.0 : inPatch.getArea();
-        minimumArea = area;
-        blockerSize = 2.0 * (double)Math.sqrt(area / Math.PI);
-        numberOfPatches = inPatch == null ? 0 : 1;
-        directPotential = 0.0; // Every face starts without direct potential (DirectPotentialTable)
+        setArea(patch.getArea());
+        setMinimumArea(getArea());
+        setBlockerSize(2.0 * (double)Math.sqrt(getArea() / Math.PI));
+        setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
-        if ( inPatch != null ) {
-            Rd = PatchVisitor.averageNormalAlbedo(inPatch, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
-            if ( inPatch.getMaterial() != null && inPatch.getMaterial().getEdf() != null ) {
-                flags |= ElementFlags.IS_LIGHT_SOURCE_MASK;
-                Ed = PatchVisitor.averageEmittance(inPatch, XxdfComponentFlag.DIFFUSE_COMPONENT);
-                Ed = Ed.scaleInverse(Math.PI);
-            }
+        setRd(PatchVisitor.averageNormalAlbedo(patch, BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+        if ( patch.getMaterial() != null && patch.getMaterial().getEdf() != null ) {
+            setFlags(getFlags() | (ElementFlags.IS_LIGHT_SOURCE_MASK));
+            setEd(PatchVisitor.averageEmittance(patch, XxdfComponentFlag.DIFFUSE_COMPONENT));
+            setEd(getEd().scaleInverse(Math.PI));
         }
 
         reAllocCoefficients();
     }
 
     public GalerkinElement(RpkGeometry inGeometry, GalerkinState inGalerkinState) {
-        this(inGalerkinState);
+        this(inGalerkinState, inGalerkinState.prepareElements().reserve(1));
         geometry = inGeometry;
-        patch = null;
-        flags |= ElementFlags.IS_CLUSTER_MASK;
-        Rd = new ColorRgb(1.0, 1.0, 1.0);
+        setArea(0.0); // Needs to be computed after the whole cluster hierarchy has been constructed
+        setFlags(getFlags() | (ElementFlags.IS_CLUSTER_MASK));
         reAllocCoefficients();
+
+        setRd(new ColorRgb(1.0, 1.0, 1.0));
+
+        // Whether the cluster contains light sources or not is also determined after the hierarchy is constructed
         numberOfClusters++;
+    }
+
+    /**
+    Java counterpart of the C++ destructor: gives back the link table rows of
+    the interactions of the element and then its link list, destroys its
+    regular sub-elements,
+    releases its row of the element table and takes the element out of the
+    element counters. Java: a handle whose row was already released (a second
+    call, which in C++ would be a double delete) is left alone.
+    */
+    public void destroy() {
+        if ( table.getElement(number) != this ) {
+            return;
+        }
+        for ( int i = 0; i < getNumberOfInteractions(); i++ ) {
+            Interaction.release(getInteraction(i));
+        }
+        linkLists.release(number);
+
+        Element[] children = getRegularSubElements();
+        if ( children != null ) {
+            for ( int i = 0; i < 4; i++ ) {
+                ((GalerkinElement)children[i]).destroy();
+            }
+        }
+
+        final boolean cluster = isCluster();
+        table.release(number);
+        numberOfElements--;
+        if ( cluster ) {
+            numberOfClusters--;
+        }
     }
 
     public static int getNumberOfElements() {
@@ -147,11 +213,20 @@ public class GalerkinElement extends Element {
     no Galerkin element
     */
     public static GalerkinElement fromPatch(GalerkinState galerkinState, Patch patch) {
-        Element element = galerkinState.boundElement(patch);
-        if ( !(element instanceof GalerkinElement) ) {
-            return null;
+        if ( patch == null ) {
+            System.err.printf("Fatal: Trying to access as GalerkinElement on a null Patch\n");
+            System.exit(1);
         }
-        return (GalerkinElement)element;
+        final Element element = galerkinState.getRadianceElements().get(patch.getFaceIndex());
+        if ( element == null ) {
+            System.err.printf("Fatal: Trying to access as GalerkinElement on a Patch with null radianceData\n");
+            System.exit(1);
+        }
+        if ( element.getClassName() != ElementTypes.ELEMENT_GALERKIN ) {
+            System.err.printf("Fatal: Trying to access as GalerkinElement a different type of element\n");
+            System.exit(1);
+        }
+        return galerkinState.topLevelElement(patch);
     }
 
     public static void initializeBasis() {
@@ -186,63 +261,66 @@ public class GalerkinElement extends Element {
 
     public void regularSubDivide() {
         if ( isCluster() ) {
-            return;
+            Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementRegularSubDivide", "Cannot regularly subdivide cluster elements");
         }
-        if ( regularSubElements != null || patch == null ) {
+
+        if ( getRegularSubElements() != null ) {
             return;
         }
 
         Element[] children = new Element[4];
+        // The four children have consecutive numbers
+        final int firstChildNumber = table.reserve(4);
         for ( int i = 0; i < 4; i++ ) {
-            GalerkinElement child = new GalerkinElement(galerkinState);
+            GalerkinElement child = new GalerkinElement(galerkinState, firstChildNumber + i);
             child.patch = patch;
-            child.parent = this;
-            child.transformToParent = (patch.getNumberOfVertices() == 3)
+            child.setParent(this);
+            child.setTransformToParent((patch.getNumberOfVertices() == 3)
                 ? triangleToParentTransformMatrix[i]
-                : quadToParentTransformMatrix[i];
-            child.area = 0.25 * area;
-            child.blockerSize = 2.0 * (double)Math.sqrt(child.area / Math.PI);
-            child.childNumber = i;
+                : quadToParentTransformMatrix[i]);
+            child.setArea(0.25 * getArea());
+            child.setBlockerSize(2.0 * (double)Math.sqrt(child.getArea() / Math.PI));
+            child.setChildNumber(i);
             child.reAllocCoefficients();
-            GalerkinBasis.push(this, radiance, child, child.radiance);
-            child.potential = potential;
-            child.directPotential = directPotential;
+            GalerkinBasis.push(this, getRadiance(), child, child.getRadiance());
+            child.setPotential(getPotential());
+            child.setDirectPotential(getDirectPotential());
             if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
-                GalerkinBasis.push(this, unShotRadiance, child, child.unShotRadiance);
-                child.unShotPotential = unShotPotential;
+                GalerkinBasis.push(this, getUnShotRadiance(), child, child.getUnShotRadiance());
+                child.setUnShotPotential(getUnShotPotential());
             }
-            child.flags |= (flags & ElementFlags.IS_LIGHT_SOURCE_MASK);
-            child.Rd = Rd;
-            child.Ed = Ed;
+            child.setFlags(child.getFlags() | ((getFlags() & ElementFlags.IS_LIGHT_SOURCE_MASK)));
+            child.setRd(getRd());
+            child.setEd(getEd());
             children[i] = child;
         }
-        regularSubElements = children;
+        setRegularSubElements(children);
     }
 
     private GalerkinElement regularSubElementAtPoint(double[] u, double[] v) {
-        if ( isCluster() || regularSubElements == null || patch == null || u == null || v == null ) {
+        if ( isCluster() || getRegularSubElements() == null ) {
             return this;
         }
 
-        Element childElement;
+        Element childElement = null;
         double uu = u[0];
         double vv = v[0];
         switch ( patch.getNumberOfVertices() ) {
             case 3:
                 if ( uu + vv <= 0.5 ) {
-                    childElement = regularSubElements[0];
+                    childElement = getRegularSubElements()[0];
                     u[0] = uu * 2.0;
                     v[0] = vv * 2.0;
                 } else if ( uu > 0.5 ) {
-                    childElement = regularSubElements[1];
+                    childElement = getRegularSubElements()[1];
                     u[0] = (uu - 0.5) * 2.0;
                     v[0] = vv * 2.0;
                 } else if ( vv > 0.5 ) {
-                    childElement = regularSubElements[2];
+                    childElement = getRegularSubElements()[2];
                     u[0] = uu * 2.0;
                     v[0] = (vv - 0.5) * 2.0;
                 } else {
-                    childElement = regularSubElements[3];
+                    childElement = getRegularSubElements()[3];
                     u[0] = (0.5 - uu) * 2.0;
                     v[0] = (0.5 - vv) * 2.0;
                 }
@@ -250,47 +328,39 @@ public class GalerkinElement extends Element {
             case 4:
                 if ( vv <= 0.5 ) {
                     if ( uu < 0.5 ) {
-                        childElement = regularSubElements[0];
+                        childElement = getRegularSubElements()[0];
                         u[0] = uu * 2.0;
                     } else {
-                        childElement = regularSubElements[1];
+                        childElement = getRegularSubElements()[1];
                         u[0] = (uu - 0.5) * 2.0;
                     }
                     v[0] = vv * 2.0;
                 } else {
                     if ( uu < 0.5 ) {
-                        childElement = regularSubElements[2];
+                        childElement = getRegularSubElements()[2];
                         u[0] = uu * 2.0;
                     } else {
-                        childElement = regularSubElements[3];
+                        childElement = getRegularSubElements()[3];
                         u[0] = (uu - 0.5) * 2.0;
                     }
                     v[0] = (vv - 0.5) * 2.0;
                 }
                 break;
             default:
-                return this;
+                Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementRegularSubElementAtPoint", "Can handle only triangular or quadrilateral elements");
         }
-
-        if ( childElement instanceof GalerkinElement ) {
-            return (GalerkinElement)childElement;
-        }
-        return this;
+        return (GalerkinElement)childElement;
     }
 
     public GalerkinElement regularLeafAtPoint(double[] u, double[] v) {
         GalerkinElement leaf = this;
-        while ( leaf.regularSubElements != null ) {
+        while ( leaf.getRegularSubElements() != null ) {
             leaf = leaf.regularSubElementAtPoint(u, v);
         }
         return leaf;
     }
 
     public int vertices(Vector3Dd[] p) {
-        if ( p == null ) {
-            return 0;
-        }
-
         if ( isCluster() ) {
             RpkAxisAlignedBoundingBox boundingBox = new RpkAxisAlignedBoundingBox();
             bounds(boundingBox);
@@ -298,51 +368,41 @@ public class GalerkinElement extends Element {
             return 8;
         }
 
-        if ( patch == null ) {
-            return 0;
-        }
-
         Matrix2x2 topTrans = null;
         Vector2Dd uv;
-        if ( transformToParent != null ) {
+        if ( getTransformToParent() != null ) {
             topTrans = topTransform();
         }
 
         uv = new Vector2Dd(0.0, 0.0);
-        if ( transformToParent != null ) uv = topTrans.transformPoint(uv);
+        if ( getTransformToParent() != null ) uv = topTrans.transformPoint(uv);
         p[0] = patch.uniformPoint(uv.x(), uv.y());
 
         uv = new Vector2Dd(1.0, 0.0);
-        if ( transformToParent != null ) uv = topTrans.transformPoint(uv);
+        if ( getTransformToParent() != null ) uv = topTrans.transformPoint(uv);
         p[1] = patch.uniformPoint(uv.x(), uv.y());
 
         if ( patch.getNumberOfVertices() == 4 ) {
             uv = new Vector2Dd(1.0, 1.0);
-            if ( transformToParent != null ) uv = topTrans.transformPoint(uv);
+            if ( getTransformToParent() != null ) uv = topTrans.transformPoint(uv);
             p[2] = patch.uniformPoint(uv.x(), uv.y());
 
             uv = new Vector2Dd(0.0, 1.0);
-            if ( transformToParent != null ) uv = topTrans.transformPoint(uv);
+            if ( getTransformToParent() != null ) uv = topTrans.transformPoint(uv);
             p[3] = patch.uniformPoint(uv.x(), uv.y());
         }
         else {
             uv = new Vector2Dd(0.0, 1.0);
-            if ( transformToParent != null ) uv = topTrans.transformPoint(uv);
+            if ( getTransformToParent() != null ) uv = topTrans.transformPoint(uv);
             p[2] = patch.uniformPoint(uv.x(), uv.y());
-            if ( p.length > 3 ) {
-                p[3] = new Vector3Dd(0.0, 0.0, 0.0);
-            }
+            p[3] = new Vector3Dd(0.0, 0.0, 0.0);
         }
 
         return patch.getNumberOfVertices();
     }
 
     public RpkAxisAlignedBoundingBox bounds(RpkAxisAlignedBoundingBox boundingBox) {
-        if ( boundingBox == null ) {
-            return null;
-        }
-
-        if ( isCluster() && geometry != null ) {
+        if ( isCluster() ) {
             boundingBox.copyFrom(geometry.boundingBox);
             return boundingBox;
         }
@@ -357,7 +417,7 @@ public class GalerkinElement extends Element {
 
     public Vector3Dd midPoint() {
         if ( isCluster() ) {
-            return geometry != null ? geometry.boundingBox.center() : new Vector3Dd();
+            return geometry.getBoundingBox().center();
         }
 
         Vector3Dd[] p = new Vector3Dd[] {new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()};
@@ -366,26 +426,17 @@ public class GalerkinElement extends Element {
         for ( int i = 0; i < numberOfVertices; i++ ) {
             c = c.add(p[i]);
         }
-        if ( numberOfVertices > 0 ) {
-            c = c.multiply((double)(1.0 / numberOfVertices));
-        }
+        c = c.multiply(1.0 / (double)numberOfVertices);
         return c;
     }
 
     public void initPolygon(ConvexPolygon polygon) {
-        if ( polygon == null ) {
-            return;
-        }
         if ( isCluster() ) {
-            Logger.reportMessage(this, Logger.FATAL_ERROR, "galerkinElementPolygon", "Cannot use this function for cluster elements");
-            return;
+            Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementPolygon", "Cannot use this function for cluster elements");
         }
-        if ( patch == null ) {
-            return;
-        }
-
         polygon.normal = new Vector3Dd(patch.getNormal().x(), patch.getNormal().y(), patch.getNormal().z());
         polygon.planeConstant = patch.getPlaneConstant();
+        polygon.index = (byte)patch.getDominantAxisIndex();
         polygon.numberOfVertices = vertices(polygon.vertex);
         polygon.bounds = new RpkAxisAlignedBoundingBox();
         for ( int i = 0; i < polygon.numberOfVertices; i++ ) {
@@ -394,9 +445,10 @@ public class GalerkinElement extends Element {
     }
 
     public void reAllocCoefficients() {
-        byte localBasisSize;
+        byte localBasisSize = 0;
 
         if ( isCluster() ) {
+            // We always use a constant basis on cluster elements
             localBasisSize = 1;
         }
         else {
@@ -414,38 +466,280 @@ public class GalerkinElement extends Element {
                     localBasisSize = 10;
                     break;
                 default:
-                    localBasisSize = 1;
+                    Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementReAllocCoefficients", String.format("Invalid basis type %s", galerkinState.basisType));
                     break;
             }
         }
 
-        ColorRgb[] defaultRadiance = new ColorRgb[localBasisSize];
-        ColorRgb[] defaultReceivedRadiance = new ColorRgb[localBasisSize];
-        ColorRgb[] defaultUnShotRadiance = new ColorRgb[localBasisSize];
-        for ( int i = 0; i < localBasisSize; i++ ) {
-            defaultRadiance[i] = new ColorRgb();
-            defaultReceivedRadiance[i] = new ColorRgb();
-            defaultUnShotRadiance[i] = new ColorRgb();
-        }
-        ColorRgbMath.arrayClear(defaultRadiance, localBasisSize);
-        ColorRgbMath.arrayClear(defaultReceivedRadiance, localBasisSize);
-        ColorRgbMath.arrayClear(defaultUnShotRadiance, localBasisSize);
-
-        if ( radiance != null ) {
-            ColorRgbMath.arrayCopy(defaultRadiance, radiance, Math.min(basisSize, localBasisSize));
-        }
-        if ( receivedRadiance != null ) {
-            ColorRgbMath.arrayCopy(defaultReceivedRadiance, receivedRadiance, Math.min(basisSize, localBasisSize));
-        }
-        if ( unShotRadiance != null ) {
-            ColorRgbMath.arrayCopy(defaultUnShotRadiance, unShotRadiance, Math.min(basisSize, localBasisSize));
+        if ( localBasisSize > table.getCoefficientsPerElement() ) {
+            Logger.reportMessage(this, Logger.FATAL_ERROR, "reAllocCoefficients", "More radiance coefficients than the element table holds");
         }
 
-        radiance = defaultRadiance;
-        receivedRadiance = defaultReceivedRadiance;
-        unShotRadiance = defaultUnShotRadiance;
-        basisSize = localBasisSize;
-        basisUsed = localBasisSize;
+        // In place, as C++: the coefficients of the previous size are kept,
+        // the new ones are cleared
+        final int keptBasisSize = Math.min(getBasisSize(), localBasisSize);
+
+        ColorRgbMath.arrayClear(getRadiance(), keptBasisSize, localBasisSize - keptBasisSize);
+        ColorRgbMath.arrayClear(getReceivedRadiance(), keptBasisSize, localBasisSize - keptBasisSize);
+
+        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
+            if ( isCluster() ) {
+                // A new cleared array, as the previous one was replaced by a cleared one
+                table.setHasUnShotRadiance(number, false);
+                table.setHasUnShotRadiance(number, true);
+            }
+            else if ( getUnShotRadiance() != null ) {
+                ColorRgbMath.arrayClear(getUnShotRadiance(), keptBasisSize, localBasisSize - keptBasisSize);
+            }
+            else {
+                table.setHasUnShotRadiance(number, true);
+                if ( patch.getMaterial() != null ) {
+                    // While a top-level element is being constructed it is not in the
+                    // scene's element table yet, and it is its face's top-level element
+                    final GalerkinElement topLevelElement = getParent() == null ? this : galerkinState.topLevelElement(patch);
+                    getUnShotRadiance()[0].set(topLevelElement.getEd());
+                }
+            }
+        }
+        else {
+            table.setHasUnShotRadiance(number, false);
+        }
+
+        setBasisSize(localBasisSize);
+        if ( getBasisUsed() > getBasisSize() ) {
+            setBasisUsed(getBasisSize());
+        }
+    }
+
+    /** Number (row) of the element in the GalerkinElementTable of its state */
+    public int getNumber() {
+        return number;
+    }
+
+    // Element data kept in the table. Java: Element does not declare the
+    // colour accessors (see Element), so these do not override
+    /** The view of the Ed cells of the row (C++ returns a reference to them) */
+    public ColorRgbCell getEd() {
+        return edView;
+    }
+
+    /** Copies the colour into the Ed cells of the row */
+    public void setEd(ColorRgb value) {
+        edView.set(value);
+    }
+
+    public void setEd(ColorRgbCell value) {
+        edView.set(value);
+    }
+
+    /** The view of the Rd cells of the row (C++ returns a reference to them) */
+    public ColorRgbCell getRd() {
+        return rdView;
+    }
+
+    /** Copies the colour into the Rd cells of the row */
+    public void setRd(ColorRgb value) {
+        rdView.set(value);
+    }
+
+    public void setRd(ColorRgbCell value) {
+        rdView.set(value);
+    }
+
+    /**
+    Radiance coefficients, in the table: views of the getCoefficientsPerElement
+    coefficients of the row (the basis size of the element are used)
+    */
+    public ColorRgbCell[] getRadiance() {
+        return radianceViews;
+    }
+
+    public ColorRgbCell[] getReceivedRadiance() {
+        return receivedRadianceViews;
+    }
+
+    /** Un-shot radiance coefficients, or null when the iteration method has none */
+    public ColorRgbCell[] getUnShotRadiance() {
+        final double[] cells = table.getUnShotRadianceCells(number);
+        if ( cells == null ) {
+            return null;
+        }
+        if ( unShotRadianceViews == null ) {
+            unShotRadianceViews = makeViews(cells);
+        }
+        return unShotRadianceViews;
+    }
+
+    @Override
+    public double getArea() {
+        return table.getArea(number);
+    }
+
+    @Override
+    public void setArea(double value) {
+        table.setArea(number, value);
+    }
+
+    @Override
+    public int getFlags() {
+        return table.getFlags(number);
+    }
+
+    @Override
+    public void setFlags(int value) {
+        table.setFlags(number, value);
+    }
+
+    @Override
+    public boolean isCluster() {
+        return (table.getFlags(number) & ElementFlags.IS_CLUSTER_MASK) != 0;
+    }
+
+    /** Sets the parent reference and the parent number column */
+    @Override
+    public void setParent(Element value) {
+        super.setParent(value);
+        table.setParent(number, value == null ? -1 : ((GalerkinElement)value).getNumber());
+    }
+
+    /** Sets the children references and the first regular child number column */
+    @Override
+    public void setRegularSubElements(Element[] value) {
+        super.setRegularSubElements(value);
+        table.setFirstRegularChild(number, value == null ? -1 : ((GalerkinElement)value[0]).getNumber());
+    }
+
+    /** Number of the parent, or -1 */
+    public int getParentNumber() {
+        return table.getParent(number);
+    }
+
+    /** Number of the first of the four (consecutive) regular children, or -1 */
+    public int getFirstRegularChildNumber() {
+        return table.getFirstRegularChild(number);
+    }
+
+    // Galerkin data kept in the table
+    public double getPotential() {
+        return table.getPotential(number);
+    }
+
+    public void setPotential(double value) {
+        table.setPotential(number, value);
+    }
+
+    public double getReceivedPotential() {
+        return table.getReceivedPotential(number);
+    }
+
+    public void setReceivedPotential(double value) {
+        table.setReceivedPotential(number, value);
+    }
+
+    public double getUnShotPotential() {
+        return table.getUnShotPotential(number);
+    }
+
+    public void setUnShotPotential(double value) {
+        table.setUnShotPotential(number, value);
+    }
+
+    public double getDirectPotential() {
+        return table.getDirectPotential(number);
+    }
+
+    public void setDirectPotential(double value) {
+        table.setDirectPotential(number, value);
+    }
+
+    /** Equal to area for a surface element or the area of the smallest surface element in a cluster */
+    public double getMinimumArea() {
+        return table.getMinimumArea(number);
+    }
+
+    public void setMinimumArea(double value) {
+        table.setMinimumArea(number, value);
+    }
+
+    /** Equivalent blocker size for multi-resolution visibility */
+    public double getBlockerSize() {
+        return table.getBlockerSize(number);
+    }
+
+    public void setBlockerSize(double value) {
+        table.setBlockerSize(number, value);
+    }
+
+    /** Number of patches in a cluster */
+    public int getNumberOfPatches() {
+        return table.getNumberOfPatches(number);
+    }
+
+    public void setNumberOfPatches(int value) {
+        table.setNumberOfPatches(number, value);
+    }
+
+    /** Rang nr of regular sub-element in parent */
+    public int getChildNumber() {
+        return table.getChildNumber(number);
+    }
+
+    public void setChildNumber(int value) {
+        table.setChildNumber(number, value);
+    }
+
+    /** Number of coefficients to represent radiance */
+    public byte getBasisSize() {
+        return table.getBasisSize(number);
+    }
+
+    public void setBasisSize(byte value) {
+        table.setBasisSize(number, value);
+    }
+
+    /** Number of coefficients effectively used (<=basis_size) */
+    public byte getBasisUsed() {
+        return table.getBasisUsed(number);
+    }
+
+    public void setBasisUsed(byte value) {
+        table.setBasisUsed(number, value);
+    }
+
+    // The links of the element, kept as rows of the link table of the state
+    public int getNumberOfInteractions() {
+        return linkLists.getSize(number);
+    }
+
+    public Interaction getInteraction(int index) {
+        return galerkinState.getLinks().getLink(linkLists.get(number, index));
+    }
+
+    /** Appends the link to the list */
+    public void addInteraction(Interaction link) {
+        linkLists.add(number, link.getRow());
+    }
+
+    /** Replaces the link at the index */
+    public void setInteraction(int index, Interaction link) {
+        linkLists.set(number, index, link.getRow());
+    }
+
+    /** Removes the links from the index on */
+    public void truncateInteractions(int size) {
+        linkLists.truncate(number, size);
+    }
+
+    public RpkGeometry getGeometry() {
+        return geometry;
+    }
+
+    public void setGeometry(RpkGeometry value) {
+        geometry = value;
+    }
+
+    public GalerkinState getGalerkinState() {
+        return galerkinState;
     }
 
     public Patch getPatch() {

@@ -1,6 +1,6 @@
 package vsdk.toolkit.galerkin.processing;
 
-import java.util.ArrayList;
+import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.memoryManagement.MemoryPool;
 import vsdk.toolkit.galerkin.GalerkinBasis;
 import vsdk.toolkit.galerkin.GalerkinElement;
@@ -31,8 +31,8 @@ public class LinkingClusteredStrategy {
         GalerkinRole role,
         GalerkinState galerkinState)
     {
-        GalerkinElement receiverElement;
-        GalerkinElement sourceElement;
+        GalerkinElement receiverElement = null;
+        GalerkinElement sourceElement = null;
 
         switch ( role ) {
             case RECEIVER:
@@ -44,7 +44,7 @@ public class LinkingClusteredStrategy {
                 receiverElement = galerkinState.topCluster;
                 break;
             default:
-                return;
+                Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLinkWithTopCluster", "Invalid role");
         }
 
         if ( receiverElement == null || sourceElement == null ) {
@@ -53,7 +53,7 @@ public class LinkingClusteredStrategy {
 
         ensurePoolsInitialized();
         // Assume no light transport (overlapping receiver and source)
-        int n = receiverElement.basisSize * sourceElement.basisSize;
+        int n = receiverElement.getBasisSize() * sourceElement.getBasisSize();
         double[] K;
         boolean kFromPool = false;
         if ( n == 1 ) {
@@ -83,45 +83,37 @@ public class LinkingClusteredStrategy {
             else {
                 K = new double[K_SIZE];
             }
-            if ( n <= 0 ) {
-                n = 1;
-            }
             for ( int i = 0; i < n; i++ ) {
                 K[i] = 0.0;
             }
         }
-        Interaction newLink = new Interaction(
+        Interaction newLink = Interaction.create(
+            galerkinState,
             receiverElement,
             sourceElement,
             K,
             Double.MAX_VALUE, // Huge value error on the form factor
-            (byte)receiverElement.basisSize,
-            (byte)sourceElement.basisSize,
+            (byte)receiverElement.getBasisSize(),
+            (byte)sourceElement.getBasisSize(),
             (byte)1,
             (byte)128
         );
 
-        // Store interactions with the source patch for the progressive radiosity method
-        // and with the receiving patch for gathering methods
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
-            if ( sourceElement.interactions == null ) {
-                sourceElement.interactions = new ArrayList<>();
-            }
-            sourceElement.interactions.add(newLink);
-        } else {
-            if ( receiverElement.interactions == null ) {
-                receiverElement.interactions = new ArrayList<>();
-            }
-            receiverElement.interactions.add(newLink);
-        }
-
-        if (kFromPool) {
-            if (receiverElement.basisSize * sourceElement.basisSize == 1) {
+        if ( kFromPool ) {
+            if ( receiverElement.getBasisSize() * sourceElement.getBasisSize() == 1 ) {
                 scalarPool.free(1);
             }
             else {
                 matrixPool.free(K_SIZE);
             }
+        }
+
+        // Store interactions with the source patch for the progressive radiosity method
+        // and with the receiving patch for gathering methods
+        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
+            sourceElement.addInteraction(newLink);
+        } else {
+            receiverElement.addInteraction(newLink);
         }
     }
 }

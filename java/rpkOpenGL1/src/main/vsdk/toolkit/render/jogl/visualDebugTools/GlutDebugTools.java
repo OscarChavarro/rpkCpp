@@ -176,10 +176,10 @@ public class GlutDebugTools implements GLEventListener {
                 break;
         }
 
-        ColorRgb c = element.radiance == null || element.radiance.length == 0 ? null : element.radiance[0];
-        long numberOfInteractions = element.interactions == null ? 0 : element.interactions.size();
+        ColorRgb c = element.getRadiance() == null ? null : element.getRadiance()[0].toColorRgb();
+        long numberOfInteractions = element.getNumberOfInteractions();
 
-        if ( element.regularSubElements == null ) {
+        if ( element.getRegularSubElements() == null ) {
             if ( c == null ) {
                 System.out.printf("Child element no radiance\n");
             }
@@ -199,8 +199,8 @@ public class GlutDebugTools implements GLEventListener {
                     c.getR(), c.getG(), c.getB(), numberOfInteractions);
             }
             for ( int i = 0; i < 4; i++ ) {
-                if ( element.regularSubElements[i] instanceof GalerkinElement ) {
-                    printElementHierarchy((GalerkinElement)element.regularSubElements[i], level + 1);
+                if ( element.getRegularSubElements()[i] instanceof GalerkinElement ) {
+                    printElementHierarchy((GalerkinElement)element.getRegularSubElements()[i], level + 1);
                 }
             }
         }

@@ -59,7 +59,7 @@ public final class GlutDebugPatchHierarchy {
         if ( patch == null || GalerkinRadianceMethod.galerkinState.boundElement(patch) == null ) {
             return null;
         }
-        if ( GalerkinRadianceMethod.galerkinState.boundElement(patch).className != ElementTypes.ELEMENT_GALERKIN ) {
+        if ( GalerkinRadianceMethod.galerkinState.boundElement(patch).getClassName() != ElementTypes.ELEMENT_GALERKIN ) {
             return null;
         }
 
@@ -67,16 +67,16 @@ public final class GlutDebugPatchHierarchy {
     }
 
     private static int maxLevelFromElement(GalerkinElement element) {
-        if ( element == null || element.regularSubElements == null ) {
+        if ( element == null || element.getRegularSubElements() == null ) {
             return 0;
         }
 
         int maxDepth = 0;
         for ( int i = 0; i < 4; i++ ) {
-            if ( !(element.regularSubElements[i] instanceof GalerkinElement) ) {
+            if ( !(element.getRegularSubElements()[i] instanceof GalerkinElement) ) {
                 continue;
             }
-            int childDepth = 1 + maxLevelFromElement((GalerkinElement)element.regularSubElements[i]);
+            int childDepth = 1 + maxLevelFromElement((GalerkinElement)element.getRegularSubElements()[i]);
             if ( childDepth > maxDepth ) {
                 maxDepth = childDepth;
             }
@@ -89,7 +89,7 @@ public final class GlutDebugPatchHierarchy {
             return;
         }
 
-        ToneMappingContext toneMapOptions = element.galerkinState == null ? null : element.galerkinState.toneMapOptions;
+        ToneMappingContext toneMapOptions = element.getGalerkinState() == null ? null : element.getGalerkinState().toneMapOptions;
         if ( toneMapOptions == null || element.isCluster() ) {
             return;
         }
@@ -107,16 +107,16 @@ public final class GlutDebugPatchHierarchy {
 
         if ( renderOptions.drawSurfaces ) {
             ColorRgb radianceSample = new ColorRgb();
-            if ( element.radiance != null && element.radiance.length > 0 ) {
-                radianceSample = new ColorRgb(element.radiance[0].getR(), element.radiance[0].getG(), element.radiance[0].getB());
+            if ( element.getRadiance() != null && element.getRadiance().length > 0 ) {
+                radianceSample = new ColorRgb(element.getRadiance()[0].getR(), element.getRadiance()[0].getG(), element.getRadiance()[0].getB());
             }
 
-            if ( element.galerkinState != null
-                 && element.galerkinState.useAmbientRadiance != 0
-                 && element.patch != null
-                 && element.galerkinState.boundElement(element.patch) != null ) {
+            if ( element.getGalerkinState() != null
+                 && element.getGalerkinState().useAmbientRadiance != 0
+                 && element.getPatch() != null
+                 && element.getGalerkinState().boundElement(element.getPatch()) != null ) {
                 ColorRgb ambient = new ColorRgb();
-                ambient = element.galerkinState.topLevelElement(element.patch).Rd.multiply(element.galerkinState.ambientRadiance);
+                ambient = element.getGalerkinState().topLevelElement(element.getPatch()).getRd().multiply(element.getGalerkinState().ambientRadiance);
                 radianceSample = radianceSample.add(ambient);
             }
 
@@ -163,7 +163,7 @@ public final class GlutDebugPatchHierarchy {
             if ( patch == null || GalerkinRadianceMethod.galerkinState.boundElement(patch) == null ) {
                 continue;
             }
-            if ( GalerkinRadianceMethod.galerkinState.boundElement(patch).className != ElementTypes.ELEMENT_GALERKIN ) {
+            if ( GalerkinRadianceMethod.galerkinState.boundElement(patch).getClassName() != ElementTypes.ELEMENT_GALERKIN ) {
                 continue;
             }
 
@@ -176,14 +176,14 @@ public final class GlutDebugPatchHierarchy {
             return;
         }
 
-        if ( hierarchyLevel <= 0 || element.regularSubElements == null ) {
+        if ( hierarchyLevel <= 0 || element.getRegularSubElements() == null ) {
             GalerkinOpenGLRenderer.drawElement(element, GalerkinElement.renderMode(renderOptions), renderOptions);
             return;
         }
 
         for ( int i = 0; i < 4; i++ ) {
-            if ( element.regularSubElements[i] instanceof GalerkinElement ) {
-                renderElementAtLevel((GalerkinElement)element.regularSubElements[i], hierarchyLevel - 1, renderOptions);
+            if ( element.getRegularSubElements()[i] instanceof GalerkinElement ) {
+                renderElementAtLevel((GalerkinElement)element.getRegularSubElements()[i], hierarchyLevel - 1, renderOptions);
             }
         }
     }
@@ -215,8 +215,8 @@ public final class GlutDebugPatchHierarchy {
         }
 
         Vector3Dd normal = new Vector3Dd();
-        if ( topLevelElement.patch != null ) {
-            normal = topLevelElement.patch.getNormal();
+        if ( topLevelElement.getPatch() != null ) {
+            normal = topLevelElement.getPatch().getNormal();
         }
         else {
             Vector3Dd edgeA = new Vector3Dd();

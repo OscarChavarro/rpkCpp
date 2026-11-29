@@ -12,6 +12,7 @@ package vsdk.toolkit.galerkin.processing;
 import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.galerkin.GalerkinClusteringStrategy;
@@ -39,20 +40,15 @@ Executes func for every surface element in the cluster
         GalerkinElement parentElement,
         GalerkinState galerkinState)
     {
-        if ( parentElement == null ) {
-            return;
-        }
         if ( !parentElement.isCluster() && leafVisitor != null ) {
             leafVisitor.visit(parentElement, galerkinState);
         }
         else {
             for ( int i = 0;
-                parentElement.irregularSubElements != null && i < parentElement.irregularSubElements.size();
+                parentElement.getIrregularSubElements() != null && i < parentElement.getIrregularSubElements().size();
                 i++ ) {
-                if ( parentElement.irregularSubElements.get(i) instanceof GalerkinElement ) {
-                    GalerkinElement childCluster = (GalerkinElement)parentElement.irregularSubElements.get(i);
-                    traverseAllLeafElements(leafVisitor, childCluster, galerkinState);
-                }
+                GalerkinElement childCluster = (GalerkinElement)parentElement.getIrregularSubElements().get(i);
+                traverseAllLeafElements(leafVisitor, childCluster, galerkinState);
             }
         }
     }
@@ -68,24 +64,24 @@ towards the samplePoint point
         ScratchVisibilityWorkspace scratch,
         GalerkinState galerkinState)
     {
-        if ( sourceElement == null || galerkinState == null ) {
-            return new ColorRgb();
-        }
         switch ( galerkinState.clusteringStrategy ) {
             case ISOTROPIC:
-                return sourceElement.radiance[0];
+                // A copy of the cells, as the C++ return by value
+                return sourceElement.getRadiance()[0].toColorRgb();
             case ORIENTED: {
-                ColorRgb sourceRadiance = new ColorRgb();
-                sourceRadiance = new ColorRgb(0.0, 0.0, 0.0);
-                PowerAccumulatorVisitor leafVisitor = new PowerAccumulatorVisitor(sourceRadiance, samplePoint);
+                // Accumulate the power emitted by the patches in the source cluster
+                // towards the samplePoint point
+                PowerAccumulatorVisitor leafVisitor = new PowerAccumulatorVisitor(new ColorRgb(0.0, 0.0, 0.0), samplePoint);
                 traverseAllLeafElements(leafVisitor, sourceElement, galerkinState);
-                sourceRadiance = leafVisitor.getAccumulatedRadiance();
-                sourceRadiance = sourceRadiance.multiply(sourceElement.area > 0.0 ? (4.0 / sourceElement.area) : 0.0);
-                return sourceRadiance;
+                final ColorRgb sourceRadiance = leafVisitor.getAccumulatedRadiance();
+
+                // Divide by the source area used for computing the form factor:
+                // sourceElement.area / 4.0 (average projected area)
+                return sourceRadiance.multiply(4.0 / sourceElement.getArea());
             }
             case Z_VISIBILITY:
-                if ( !sourceElement.isCluster() || !sourceElement.geometry.boundingBox.outOfBounds(samplePoint) ) {
-                    return sourceElement.radiance[0];
+                if ( !sourceElement.isCluster() || !sourceElement.getGeometry().boundingBox.outOfBounds(samplePoint) ) {
+                    return sourceElement.getRadiance()[0].toColorRgb();
                 } else {
                     double areaFactor;
 
@@ -99,13 +95,13 @@ towards the samplePoint point
 
                     // Area factor = area of virtual screen / source cluster area used for
                     // form factor computation
-                    areaFactor = (boundingBox.dx() * boundingBox.dy()) / (0.25 * sourceElement.area);
+                    areaFactor = (boundingBox.dx() * boundingBox.dy()) / (0.25 * sourceElement.getArea());
                     sourceRadiance = sourceRadiance.multiply((double)areaFactor);
                     return sourceRadiance;
                 }
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "clusterRadianceToSamplePoint", String.format("Invalid clustering strategy %s\n", galerkinState.clusteringStrategy));
-                return new ColorRgb();
+                return new ColorRgb(0.0, 0.0, 0.0); // Not reached: a FATAL_ERROR report throws
         }
     }
 
@@ -115,9 +111,9 @@ the iteration method) emitted by the source cluster towards the
 receiver in the link. The source should be a cluster
 */
     public static ColorRgb sourceClusterRadiance(Interaction link, ScratchVisibilityWorkspace scratch, GalerkinState galerkinState) {
-        GalerkinElement sourceElement = link.sourceElement;
-        GalerkinElement receiverElement = link.receiverElement;
-        if ( sourceElement == null || receiverElement == null || !sourceElement.isCluster() || sourceElement == receiverElement ) {
+        GalerkinElement sourceElement = link.getSourceElement();
+        GalerkinElement receiverElement = link.getReceiverElement();
+        if ( !sourceElement.isCluster() || sourceElement == receiverElement ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "sourceClusterRadiance", "Source and receiver are the same or receiver is not a cluster");
         }
         return clusterRadianceToSamplePoint(sourceElement, receiverElement.midPoint(), scratch, galerkinState);
@@ -128,25 +124,24 @@ Computes projected area of receiver surface element towards the sample point.
 Ignores intra cluster visibility
 */
     public static double surfaceProjectedAreaToSamplePoint(GalerkinElement receiverElement) {
-        if ( receiverElement == null || receiverElement.patch == null ) {
-            return 0.0;
-        }
         double rcvCos;
         Vector3Dd dir = new Vector3Dd();
         Vector3Dd samplePoint = new Vector3Dd();
 
-        dir = samplePoint.subtract(receiverElement.patch.midPoint());
+        dir = samplePoint.subtract(receiverElement.getPatch().midPoint());
         double distance = dir.length();
         if ( distance < VSDK.EPSILON ) {
             rcvCos = 1.0;
         }
         else {
-            rcvCos = dir.dotProduct(receiverElement.patch.getNormal()) / distance;
+            rcvCos = dir.dotProduct(receiverElement.getPatch().getNormal()) / distance;
         }
         if ( rcvCos <= 0.0 ) {
+            // Sample point is behind the receiverElement
             return 0.0;
         }
-        return rcvCos * receiverElement.area;
+
+        return rcvCos * receiverElement.getArea();
     }
 
     /**
@@ -154,18 +149,15 @@ Computes projected area of receiver cluster as seen from the midpoint of the sou
 ignoring intra-receiver visibility
 */
     public static double receiverArea(Interaction link, ScratchVisibilityWorkspace scratch, GalerkinState galerkinState) {
-        GalerkinElement sourceElement = link.sourceElement;
-        GalerkinElement receiverElement = link.receiverElement;
-        if ( receiverElement == null || sourceElement == null ) {
-            return 0.0;
-        }
+        GalerkinElement sourceElement = link.getSourceElement();
+        GalerkinElement receiverElement = link.getReceiverElement();
         if ( !receiverElement.isCluster() || sourceElement == receiverElement ) {
-            return receiverElement.area;
+            return receiverElement.getArea();
         }
 
         switch ( galerkinState.clusteringStrategy ) {
             case ISOTROPIC:
-                return receiverElement.area;
+                return receiverElement.getArea();
             case ORIENTED: {
                 ProjectedAreaAccumulatorVisitor leafVisitor = new ProjectedAreaAccumulatorVisitor();
                 traverseAllLeafElements(leafVisitor, receiverElement, galerkinState);
@@ -173,8 +165,8 @@ ignoring intra-receiver visibility
             }
             case Z_VISIBILITY: {
                 Vector3Dd samplePoint = sourceElement.midPoint();
-                if ( !receiverElement.geometry.boundingBox.outOfBounds(samplePoint) ) {
-                    return receiverElement.area;
+                if ( !receiverElement.getGeometry().boundingBox.outOfBounds(samplePoint) ) {
+                    return receiverElement.getArea();
                 } else {
                     final RpkAxisAlignedBoundingBox boundingBox =
                         ScratchVisibilityStrategy.scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState);
@@ -190,7 +182,7 @@ ignoring intra-receiver visibility
             }
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "receiverArea", String.format("Invalid clustering strategy %s", galerkinState.clusteringStrategy));
-                return receiverElement.area;
+                return 0.0; // Not reached: a FATAL_ERROR report throws
         }
     }
 
@@ -205,19 +197,19 @@ radiance is explicit given
         GalerkinElement rcv,
         double areaFactor,
         Interaction link,
-        ColorRgb[] sourceRadiance)
+        ColorRgbCell[] sourceRadiance)
     {
-        ColorRgb[] rcvRad = rcv.receivedRadiance;
+        ColorRgbCell[] rcvRad = rcv.getReceivedRadiance();
 
-        if ( link.numberOfBasisFunctionsOnReceiver == 1 && link.numberOfBasisFunctionsOnSource == 1 ) {
-            rcvRad[0] = rcvRad[0].addScaled((double)(areaFactor * link.K[0]), sourceRadiance[0]);
+        if ( link.getNumberOfBasisFunctionsOnReceiver() == 1 && link.getNumberOfBasisFunctionsOnSource() == 1 ) {
+            rcvRad[0].set(rcvRad[0].addScaled((double)(areaFactor * link.getK(0)), sourceRadiance[0]));
         }
         else {
-            int a = Math.min(link.numberOfBasisFunctionsOnReceiver, rcv.basisSize);
-            int b = Math.min(link.numberOfBasisFunctionsOnSource, link.sourceElement.basisSize);
+            int a = Math.min(link.getNumberOfBasisFunctionsOnReceiver(), rcv.getBasisSize());
+            int b = Math.min(link.getNumberOfBasisFunctionsOnSource(), link.getSourceElement().getBasisSize());
             for ( int alpha = 0; alpha < a; alpha++ ) {
                 for ( int beta = 0; beta < b; beta++ ) {
-                    rcvRad[alpha] = rcvRad[alpha].addScaled((double)(areaFactor * link.K[alpha * link.numberOfBasisFunctionsOnSource + beta]), sourceRadiance[beta]);
+                    rcvRad[alpha].set(rcvRad[alpha].addScaled((double)(areaFactor * link.getK(alpha * link.getNumberOfBasisFunctionsOnSource() + beta)), sourceRadiance[beta]));
                 }
             }
         }
@@ -227,9 +219,9 @@ radiance is explicit given
 Distributes the source radiance to the surface elements in the
 receiver cluster
 */
-    public static void gatherRadiance(Interaction link, ColorRgb[] srcRad, ScratchVisibilityWorkspace scratch, GalerkinState galerkinState) {
-        GalerkinElement sourceElement = link.sourceElement;
-        GalerkinElement receiverElement = link.receiverElement;
+    public static void gatherRadiance(Interaction link, ColorRgbCell[] srcRad, ScratchVisibilityWorkspace scratch, GalerkinState galerkinState) {
+        GalerkinElement sourceElement = link.getSourceElement();
+        GalerkinElement receiverElement = link.getReceiverElement();
         if ( !receiverElement.isCluster() || sourceElement == receiverElement ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "gatherRadiance", "Source and receiver are the same or receiver is not a cluster");
         }
@@ -272,9 +264,9 @@ samples each one covers. Returns false, rendering nothing, otherwise.
         GalerkinState galerkinState,
         double[] pixelArea)
     {
-        GalerkinElement receiverElement = link.receiverElement;
-        Vector3Dd samplePoint = link.sourceElement.midPoint();
-        if ( !receiverElement.geometry.boundingBox.outOfBounds(samplePoint) ) {
+        GalerkinElement receiverElement = link.getReceiverElement();
+        Vector3Dd samplePoint = link.getSourceElement().midPoint();
+        if ( !receiverElement.getGeometry().boundingBox.outOfBounds(samplePoint) ) {
             return false;
         }
 
@@ -301,7 +293,7 @@ here it is the list holding them and the index of the first
 */
     public static void gatherRadianceFromSamples(
         Interaction link,
-        ColorRgb[] srcRad,
+        ColorRgbCell[] srcRad,
         double pixelArea,
         ArrayList<ElementSamples> visibleElements,
         int firstVisibleElement,
@@ -309,7 +301,7 @@ here it is the list holding them and the index of the first
     {
         for ( int i = 0; i < numberOfVisibleElements; i++ ) {
             final ElementSamples visible = visibleElements.get(firstVisibleElement + i);
-            double areaFactor = pixelArea * (double)visible.getSamples() / (0.25 * link.receiverElement.area);
+            double areaFactor = pixelArea * (double)visible.getSamples() / (0.25 * link.getReceiverElement().getArea());
             isotropicGatherRadiance(visible.getElement(), areaFactor, link, srcRad);
         }
     }

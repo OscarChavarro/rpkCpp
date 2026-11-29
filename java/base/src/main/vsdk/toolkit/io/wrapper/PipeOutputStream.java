@@ -95,7 +95,7 @@ public class PipeOutputStream extends OutputStream {
         pipeOutput = null;
 
         if (processHandle != null) {
-            processHandle.destroy();
+            // Closing the pipe signals end of input; let the command finish
             try {
                 processHandle.waitFor();
             }

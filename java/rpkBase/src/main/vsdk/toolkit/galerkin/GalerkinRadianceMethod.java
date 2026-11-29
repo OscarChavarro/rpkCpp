@@ -69,17 +69,17 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
     */
     public static void recomputePatchColor(Patch patch, FaceColorTable faceColors) {
         GalerkinElement element = galerkinState.topLevelElement(patch);
-        ColorRgb reflectivity = element.Rd;
+        ColorRgb reflectivity = element.getRd().toColorRgb();
         ColorRgb radVis = new ColorRgb();
 
         // Compute the patches color based on its radiance + ambient radiance if desired
         if ( galerkinState.useAmbientRadiance != 0 ) {
             radVis = reflectivity.multiply(galerkinState.ambientRadiance);
-            radVis = radVis.add(element.radiance[0]);
+            radVis = radVis.add(element.getRadiance()[0].toColorRgb());
             faceColors.set(patch.getFaceIndex(), ToneMap.radianceToRgb(radVis, galerkinState.toneMapOptions));
         }
         else {
-            faceColors.set(patch.getFaceIndex(), ToneMap.radianceToRgb(element.radiance[0], galerkinState.toneMapOptions));
+            faceColors.set(patch.getFaceIndex(), ToneMap.radianceToRgb(element.getRadiance()[0].toColorRgb(), galerkinState.toneMapOptions));
         }
         patch.computeVertexColors(faceColors);
     }
@@ -95,7 +95,6 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     public void setStrategy() {
-        gatheringStrategy = null;
         if ( galerkinState.clustered != 0 ) {
             gatheringStrategy = new GatheringClusteredStrategy();
         }
@@ -112,23 +111,18 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     private static void patchInit(Patch patch, DirectPotentialTable directPotentials, FaceColorTable faceColors) {
-        GalerkinElement element = galerkinState.topLevelElement(patch);
-        ColorRgb reflectivity = element.Rd;
-        ColorRgb selfEmittanceRadiance = element.Ed;
-
         if ( galerkinState.useConstantRadiance != 0 ) {
             // See Neumann et-al, "The Constant Radiosity Step", Euro-graphics Rendering Workshop
             // '95, Dublin, Ireland, June 1995, p 336-344
-            element.radiance[0] = reflectivity.multiply(galerkinState.constantRadiance);
-            element.radiance[0] = element.radiance[0].add(selfEmittanceRadiance);
             if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
-                element.unShotRadiance[0] = element.radiance[0].subtract(galerkinState.constantRadiance);
+                galerkinState.topLevelElement(patch).getUnShotRadiance()[0].set(
+                    galerkinState.topLevelElement(patch).getRadiance()[0].subtract(galerkinState.constantRadiance));
             }
         }
         else {
-            element.radiance[0] = new ColorRgb(selfEmittanceRadiance.getR(), selfEmittanceRadiance.getG(), selfEmittanceRadiance.getB());
+            galerkinState.topLevelElement(patch).getRadiance()[0].set(galerkinState.topLevelElement(patch).getEd());
             if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
-                element.unShotRadiance[0] = new ColorRgb(element.radiance[0].getR(), element.radiance[0].getG(), element.radiance[0].getB());
+                galerkinState.topLevelElement(patch).getUnShotRadiance()[0].set(galerkinState.topLevelElement(patch).getRadiance()[0]);
             }
         }
 
@@ -137,11 +131,11 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
                 case GAUSS_SEIDEL:
                 case JACOBI:
                 case PARALLEL_JACOBI:
-                    element.potential = directPotentials.get(patch.getFaceIndex());
+                    galerkinState.topLevelElement(patch).setPotential(directPotentials.get(patch.getFaceIndex()));
                     break;
                 case SOUTH_WELL:
-                    element.potential = directPotentials.get(patch.getFaceIndex());
-                    element.unShotPotential = directPotentials.get(patch.getFaceIndex());
+                    galerkinState.topLevelElement(patch).setPotential(directPotentials.get(patch.getFaceIndex()));
+                    galerkinState.topLevelElement(patch).setUnShotPotential(directPotentials.get(patch.getFaceIndex()));
                     break;
                 default:
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "patchInit", "Invalid iteration method");
@@ -163,13 +157,17 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
         galerkinState.cpuSeconds = 0.0;
 
         GalerkinElement.initializeBasis();
+        galerkinState.prepareLinks();
 
-        galerkinState.constantRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+        // Copies by value, as C++ (Java ColorRgb is immutable, so a copy is
+        // only explicit here: later updates replace the state's colours)
+        final ColorRgb estimatedAverageRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+        galerkinState.constantRadiance = new ColorRgb(estimatedAverageRadiance.getR(), estimatedAverageRadiance.getG(), estimatedAverageRadiance.getB());
         if ( galerkinState.useConstantRadiance != 0 ) {
             galerkinState.ambientRadiance = new ColorRgb(0.0, 0.0, 0.0);
         }
         else {
-            galerkinState.ambientRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+            galerkinState.ambientRadiance = new ColorRgb(estimatedAverageRadiance.getR(), estimatedAverageRadiance.getG(), estimatedAverageRadiance.getB());
         }
 
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
@@ -203,9 +201,6 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
             case JACOBI:
             case PARALLEL_JACOBI:
             case GAUSS_SEIDEL:
-                if ( gatheringStrategy == null ) {
-                    setStrategy();
-                }
                 done = gatheringStrategy.doGatheringIteration(scene, galerkinState, renderOptions);
                 break;
             case SOUTH_WELL:
@@ -230,29 +225,11 @@ Disposes of the cluster hierarchy
         }
 
         for ( int i = 0;
-              clusterElement.irregularSubElements != null && i < clusterElement.irregularSubElements.size();
+              clusterElement.getIrregularSubElements() != null && i < clusterElement.getIrregularSubElements().size();
               i++ ) {
-            Element child = clusterElement.irregularSubElements.get(i);
-            if ( child instanceof GalerkinElement ) {
-                galerkinDestroyClusterHierarchy((GalerkinElement)child);
-            }
+            galerkinDestroyClusterHierarchy((GalerkinElement)clusterElement.getIrregularSubElements().get(i));
         }
-    }
-
-    private static int regularSubdivisionDepth(GalerkinElement element) {
-        if ( element == null || element.regularSubElements == null ) {
-            return 0;
-        }
-        int maxChildDepth = 0;
-        for ( int i = 0; i < 4; i++ ) {
-            if ( element.regularSubElements[i] instanceof GalerkinElement ) {
-                int childDepth = regularSubdivisionDepth((GalerkinElement)element.regularSubElements[i]);
-                if ( childDepth > maxChildDepth ) {
-                    maxChildDepth = childDepth;
-                }
-            }
-        }
-        return 1 + maxChildDepth;
+        clusterElement.destroy();
     }
 
     @Override
@@ -265,7 +242,6 @@ Disposes of the cluster hierarchy
             galerkinDestroyClusterHierarchy(galerkinState.topCluster);
             galerkinState.topCluster = null;
         }
-        galerkinState.iterationNumber = -1;
     }
 
     private static void updateCpuSecs() {
@@ -275,12 +251,6 @@ Disposes of the cluster hierarchy
     }
 
     private ColorRgb computePatchRadiance(Patch patch, double u, double v) {
-        if ( patch == null ) {
-            ColorRgb black = new ColorRgb();
-            black = new ColorRgb(0.0, 0.0, 0.0);
-            return black;
-        }
-
         if ( patch.getFace().hasJacobian() ) {
             double[] uu = new double[] {u};
             double[] vv = new double[] {v};
@@ -290,19 +260,14 @@ Disposes of the cluster hierarchy
         }
 
         GalerkinElement topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
-        if ( topLevelElement == null ) {
-            ColorRgb black = new ColorRgb();
-            black = new ColorRgb(0.0, 0.0, 0.0);
-            return black;
-        }
         double[] uu = new double[] {u};
         double[] vv = new double[] {v};
         GalerkinElement leaf = topLevelElement.regularLeafAtPoint(uu, vv);
-        ColorRgb rad = vsdk.toolkit.galerkin.GalerkinBasis.radianceAtPoint(leaf, leaf.radiance, uu[0], vv[0]);
+        ColorRgb rad = vsdk.toolkit.galerkin.GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0], vv[0]);
 
         if ( galerkinState.useAmbientRadiance != 0 ) {
             // Add ambient radiance
-            ColorRgb reflectivity = galerkinState.topLevelElement(patch).Rd;
+            ColorRgb reflectivity = galerkinState.topLevelElement(patch).getRd().toColorRgb();
             ColorRgb ambientRadiance = new ColorRgb();
             ambientRadiance = reflectivity.multiply(galerkinState.ambientRadiance);
             rad = rad.add(ambientRadiance);
@@ -333,7 +298,18 @@ Disposes of the cluster hierarchy
 
     @Override
     public void destroyPatchData(Patch patch) {
-        // Java: the garbage collector disposes of the element once the table drops it
+        // Java: the garbage collector disposes of the element once the table
+        // drops it; destroy gives back its link rows and leaves the registry
+        if ( patch == null ) {
+            return;
+        }
+        if ( galerkinState.getRadianceElements() != null ) {
+            // C++ deletes the element (deleting a null pointer does nothing)
+            final Element element = galerkinState.getRadianceElements().get(patch.getFaceIndex());
+            if ( element != null ) {
+                ((GalerkinElement)element).destroy();
+            }
+        }
     }
 
     @Override
@@ -363,7 +339,7 @@ Disposes of the cluster hierarchy
         OutputStream outputStream,
         RendererConfiguration renderOptions)
     {
-        if ( camera == null || outputStream == null || renderOptions == null ) {
+        if ( outputStream == null ) {
             return;
         }
 
@@ -394,9 +370,6 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeVertexCoord(Vector3Dd p) {
-        if ( p == null ) {
-            return;
-        }
         if ( numberOfWrites > 0 ) {
             writeFormatted("%s", ", ");
         }
@@ -409,9 +382,6 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeVertexCoords(Element element) {
-        if ( !(element instanceof GalerkinElement) ) {
-            return;
-        }
         GalerkinElement galerkinElement = (GalerkinElement)element;
         Vector3Dd[] v = new Vector3Dd[] {
             new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(),
@@ -424,9 +394,6 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeCoords() {
-        if ( galerkinState.topCluster == null ) {
-            return;
-        }
         numberOfWrites = 0;
         vertexId = 0;
         writeFormatted("%s", "\tcoord Coordinate {\n\t  point [ ");
@@ -436,9 +403,6 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeVertexColor(ColorRgb color) {
-        if ( color == null ) {
-            return;
-        }
         if ( numberOfWrites > 0 ) {
             writeFormatted("%s", ", ");
         }
@@ -451,34 +415,29 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeVertexColors(Element element) {
-        if ( !(element instanceof GalerkinElement) ) {
-            return;
-        }
         GalerkinElement galerkinElement = (GalerkinElement)element;
-        if ( galerkinElement.patch == null ) {
-            return;
-        }
-
         ColorRgb[] vertexRadiosity = new ColorRgb[] {
             new ColorRgb(), new ColorRgb(), new ColorRgb(), new ColorRgb()
         };
-        int numberOfVertices = galerkinElement.patch.getNumberOfVertices();
+        int numberOfVertices = galerkinElement.getPatch().getNumberOfVertices();
         if ( numberOfVertices == 3 ) {
-            vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 0.0);
-            vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 1.0, 0.0);
-            vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 1.0);
+            vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
+            vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
+            vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
         }
         else {
-            vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 0.0);
-            vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 1.0, 0.0);
-            vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 1.0, 1.0);
-            vertexRadiosity[3] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 1.0);
+            vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
+            vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
+            vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 1.0);
+            vertexRadiosity[3] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
         }
 
         if ( galerkinState.useAmbientRadiance != 0 ) {
-            ColorRgb reflectivity = galerkinElement.galerkinState.topLevelElement(galerkinElement.patch).Rd;
-            ColorRgb ambient = new ColorRgb();
-            ambient = reflectivity.multiply(galerkinState.ambientRadiance);
+            ColorRgb reflectivity = galerkinElement.getGalerkinState().topLevelElement(galerkinElement.getPatch()).getRd().toColorRgb();
+            final ColorRgb ambientRadiance = galerkinState.ambientRadiance;
+            final ColorRgb ambient = new ColorRgb(reflectivity.getR() * ambientRadiance.getR(),
+                                                  reflectivity.getG() * ambientRadiance.getG(),
+                                                  reflectivity.getB() * ambientRadiance.getB());
             for ( int i = 0; i < numberOfVertices; i++ ) {
                 vertexRadiosity[i] = vertexRadiosity[i].add(ambient);
             }
@@ -492,9 +451,6 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeVertexColorsTopCluster() {
-        if ( galerkinState.topCluster == null ) {
-            return;
-        }
         vertexId = 0;
         numberOfWrites = 0;
         writeFormatted("%s", "\tcolor Color {\n\t  color [ ");
@@ -504,9 +460,6 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeColors(RendererConfiguration renderOptions) {
-        if ( renderOptions == null ) {
-            return;
-        }
         if ( !renderOptions.smoothShading ) {
             Logger.reportMessage(null, Logger.WARNING, "", "I assume you want a smooth shaded model ...");
         }
@@ -523,14 +476,8 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeCoordIndices(Element element) {
-        if ( !(element instanceof GalerkinElement) ) {
-            return;
-        }
         GalerkinElement galerkinElement = (GalerkinElement)element;
-        if ( galerkinElement.patch == null ) {
-            return;
-        }
-        for ( int i = 0; i < galerkinElement.patch.getNumberOfVertices(); i++ ) {
+        for ( int i = 0; i < galerkinElement.getPatch().getNumberOfVertices(); i++ ) {
             writeCoordIndex(vertexId);
             vertexId++;
         }
@@ -538,9 +485,6 @@ Disposes of the cluster hierarchy
     }
 
     private static void writeCoordIndicesTopCluster() {
-        if ( galerkinState.topCluster == null ) {
-            return;
-        }
         vertexId = 0;
         numberOfWrites = 0;
         writeFormatted("%s", "\tcoordIndex [ ");

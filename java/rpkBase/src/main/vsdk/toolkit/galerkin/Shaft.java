@@ -142,9 +142,6 @@ public class Shaft {
     it overlaps or is inside the shaft
     */
     public void setShaftOmit(Patch patch) {
-        if (patch == null || numberOfGeometriesToOmit >= MAX_SKIP_ELEMENTS) {
-            return;
-        }
         patchIdsToOmit[numberOfGeometriesToOmit++] = patch.getId();
     }
 
@@ -152,9 +149,6 @@ public class Shaft {
     Marks a geometry as one not to be opened during shaft culling.
     */
     public void setShaftDontOpen(RpkGeometry geometry) {
-        if (geometry == null || numberOfGeometriesToAvoidOpen >= MAX_SKIP_ELEMENTS) {
-            return;
-        }
         geometryIdsToAvoidOpening[numberOfGeometriesToAvoidOpen++] = geometry.id;
     }
 
@@ -169,11 +163,6 @@ public class Shaft {
         // 1. Obtain the bounding boxes for the reference items [HAIN1991]
         referenceItem1 = boundingBox1;
         referenceItem2 = boundingBox2;
-        if (referenceItem1 == null || referenceItem2 == null) {
-            numberOfPlanesInSet = 0;
-            return;
-        }
-
         // Midpoints of the reference boxes define a line that is guaranteed to lay within the shaft
         center1 = boundingBox1.center();
         center2 = boundingBox2.center();
@@ -785,10 +774,6 @@ public class Shaft {
     Adds geometry to candidate list, duplicating if it was created during previous shaft culling.
     */
     private void keep(RpkGeometry geometry, ArrayList<RpkGeometry> candidateList) {
-        if (geometry == null || candidateList == null) {
-            return;
-        }
-
         if (geometry.shaftCullGeometry && geometry.className == GeometryClassId.PATCH_SET) {
             PatchSet oldPatchSet = (PatchSet)geometry;
             RpkGeometry newGeometry = createPatchSetWithPool(oldPatchSet.getPatchList());
@@ -805,10 +790,6 @@ public class Shaft {
     Breaks geometry into components and does shaft culling on components.
     */
     private void shaftCullOpen(RpkGeometry geometry, ArrayList<RpkGeometry> candidateList, ShaftCullStrategy strategy) {
-        if (geometry == null || candidateList == null) {
-            return;
-        }
-
         if (geometry.isCompound()) {
             Compound compound = (Compound)geometry;
             doCulling(compound.children, candidateList, strategy);
@@ -833,10 +814,6 @@ public class Shaft {
     copied as-is or opened depending on shaft culling strategy.
     */
     public void cullGeometry(RpkGeometry geometry, ArrayList<RpkGeometry> candidateList, ShaftCullStrategy strategy) {
-        if (geometry == null || candidateList == null) {
-            return;
-        }
-
         // The omit set holds patch ids and is honoured for patches by cullPatches;
         // reading a patch id from a geometry (the former C++ reinterpret_cast) was
         // undefined behaviour
@@ -868,9 +845,6 @@ public class Shaft {
     Adds all objects from world that overlap or lie inside the shaft to candidate list.
     */
     public void doCulling(ArrayList<RpkGeometry> world, ArrayList<RpkGeometry> candidateList, ShaftCullStrategy strategy) {
-        if (candidateList == null) {
-            return;
-        }
         for (int i = 0; world != null && i < world.size() && !cut; i++) {
             cullGeometry(world.get(i), candidateList, strategy);
         }

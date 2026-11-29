@@ -51,11 +51,23 @@ public final class StochasticRadiosityElement extends Element {
     public byte childNumber; // -1 for clusters or toplevel surface elements, 0..3 for regular surface sub-elements
     public byte numberOfVertices; // Number of surface element vertices
 
+    // The colour data that C++ keeps in Element (see Element)
+    private ColorRgb Ed; // Diffuse emittance radiance
+    private ColorRgb Rd; // Reflectance
+    private ColorRgb[] radiance; // Total radiance on the element as computed so far
+    private ColorRgb[] receivedRadiance; // Radiance received during iteration
+    private ColorRgb[] unShotRadiance; // For progressive refinement radiosity
+
     private static int coefficientPoolsInitialized = 0;
     private static long nextId = 1;
 
     public StochasticRadiosityElement() {
         super();
+        Ed = new ColorRgb(0.0, 0.0, 0.0);
+        Rd = new ColorRgb(0.0, 0.0, 0.0);
+        radiance = null;
+        receivedRadiance = null;
+        unShotRadiance = null;
         patch = null;
         geometry = null;
         rayIndex = 0L;
@@ -73,7 +85,47 @@ public final class StochasticRadiosityElement extends Element {
         vertices = new RpkVertex[4];
         childNumber = -1;
         numberOfVertices = 0;
-        className = ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY;
+        setClassName(ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY);
+    }
+
+    public ColorRgb getEd() {
+        return Ed;
+    }
+
+    public void setEd(ColorRgb value) {
+        Ed = value;
+    }
+
+    public ColorRgb getRd() {
+        return Rd;
+    }
+
+    public void setRd(ColorRgb value) {
+        Rd = value;
+    }
+
+    public ColorRgb[] getRadiance() {
+        return radiance;
+    }
+
+    public void setRadiance(ColorRgb[] value) {
+        radiance = value;
+    }
+
+    public ColorRgb[] getReceivedRadiance() {
+        return receivedRadiance;
+    }
+
+    public void setReceivedRadiance(ColorRgb[] value) {
+        receivedRadiance = value;
+    }
+
+    public ColorRgb[] getUnShotRadiance() {
+        return unShotRadiance;
+    }
+
+    public void setUnShotRadiance(ColorRgb[] value) {
+        unShotRadiance = value;
     }
 
     public void destroy() {
@@ -88,7 +140,7 @@ public final class StochasticRadiosityElement extends Element {
     }
 
     private static void vertexAttachElement(RpkVertex v, StochasticRadiosityElement elem) {
-        elem.className = ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY;
+        elem.setClassName(ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY);
         if ( v.radianceData == null ) {
             v.radianceData = new ArrayList<>();
         }
@@ -100,14 +152,14 @@ public final class StochasticRadiosityElement extends Element {
 
         elem.patch = null;
         elem.geometry = null;
-        elem.id = (int)nextId;
+        elem.setId((int)nextId);
         nextId++;
-        elem.area = 0.0;
+        elem.setArea(0.0);
         Coefficientsmcrad.initCoefficients(elem); // Allocation of the coefficients is left until just before the first iteration
         // in Mcrad::monteCarloRadiosityReInit()
 
-        elem.Ed = new ColorRgb(0.0, 0.0, 0.0);
-        elem.Rd = new ColorRgb(0.0, 0.0, 0.0);
+        elem.setEd(new ColorRgb(0.0, 0.0, 0.0));
+        elem.setRd(new ColorRgb(0.0, 0.0, 0.0));
 
         elem.rayIndex = 0L;
         elem.quality = 0;
@@ -120,13 +172,13 @@ public final class StochasticRadiosityElement extends Element {
 
         elem.midPoint = new Vector3Dd(0.0, 0.0, 0.0);
         elem.vertices[0] = elem.vertices[1] = elem.vertices[2] = elem.vertices[3] = null;
-        elem.parent = null;
-        elem.regularSubElements = null;
-        elem.irregularSubElements = null;
-        elem.transformToParent = null;
+        elem.setParent(null);
+        elem.setRegularSubElements(null);
+        elem.setIrregularSubElements(null);
+        elem.setTransformToParent(null);
         elem.childNumber = -1;
         elem.numberOfVertices = 0;
-        elem.flags = 0x00;
+        elem.setFlags(0x00);
 
         ElementHierarchyState.activeState().nr_elements++;
 
@@ -136,8 +188,8 @@ public final class StochasticRadiosityElement extends Element {
     public static StochasticRadiosityElement stochasticRadiosityElementCreateFromPatch(Patch patch) {
         StochasticRadiosityElement elem = createElement();
         elem.patch = patch;
-        elem.flags = 0x00;
-        elem.area = patch.getArea();
+        elem.setFlags(0x00);
+        elem.setArea(patch.getArea());
         elem.midPoint = patch.midPoint();
         elem.numberOfVertices = (byte)patch.getNumberOfVertices();
         for ( int i = 0; i < elem.numberOfVertices; i++ ) {
@@ -146,13 +198,13 @@ public final class StochasticRadiosityElement extends Element {
         }
 
         Coefficientsmcrad.allocCoefficients(elem); // May need reallocation before the start of the computations
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.radiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.unShotRadiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
 
-        elem.Ed = PatchVisitor.averageEmittance(patch, XxdfComponentFlag.DIFFUSE_COMPONENT);
-        elem.Ed = elem.Ed.scaleInverse((double)Math.PI);
-        elem.Rd = PatchVisitor.averageNormalAlbedo(patch, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+        elem.setEd(PatchVisitor.averageEmittance(patch, XxdfComponentFlag.DIFFUSE_COMPONENT));
+        elem.setEd(elem.getEd().scaleInverse((double)Math.PI));
+        elem.setRd(PatchVisitor.averageNormalAlbedo(patch, BsdfComponent.BRDF_DIFFUSE_COMPONENT));
 
         return elem;
     }
@@ -161,18 +213,18 @@ public final class StochasticRadiosityElement extends Element {
         StochasticRadiosityElement elem = createElement();
 
         elem.geometry = geometry;
-        elem.flags = ElementFlags.IS_CLUSTER_MASK;
+        elem.setFlags(ElementFlags.IS_CLUSTER_MASK);
 
-        elem.Rd = new ColorRgb(1.0, 1.0, 1.0);
-        elem.Ed = new ColorRgb(0.0, 0.0, 0.0);
+        elem.setRd(new ColorRgb(1.0, 1.0, 1.0));
+        elem.setEd(new ColorRgb(0.0, 0.0, 0.0));
 
         // elem->area will be computed from the sub-elements in the cluster later
         elem.midPoint = geometry.boundingBox.center();
 
         Coefficientsmcrad.allocCoefficients(elem); // Always constant approx. so no need to delay allocating the coefficients
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.radiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.unShotRadiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
         elem.importance = 0.0;
         elem.unShotImportance = 0.0;
         elem.receivedImportance = 0.0;
@@ -184,40 +236,40 @@ public final class StochasticRadiosityElement extends Element {
 
     private static void monteCarloRadiosityCreateSurfaceElementChild(Patch patch, StochasticRadiosityElement parent) {
         StochasticRadiosityElement elem = McradP.topLevelStochasticRadiosityElement(patch); // Created before
-        elem.parent = parent;
+        elem.setParent(parent);
 
-        elem.className = ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY;
-        if ( parent.irregularSubElements == null ) {
-            parent.irregularSubElements = new ArrayList<>();
+        elem.setClassName(ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY);
+        if ( parent.getIrregularSubElements() == null ) {
+            parent.setIrregularSubElements(new ArrayList<>());
         }
-        parent.irregularSubElements.add(elem);
+        parent.getIrregularSubElements().add(elem);
     }
 
     private static void monteCarloRadiosityCreateClusterChild(RpkGeometry geometry, StochasticRadiosityElement parent) {
         StochasticRadiosityElement subCluster = monteCarloRadiosityCreateClusterHierarchyRecursive(geometry);
-        subCluster.parent = parent;
-        subCluster.className = ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY;
-        if ( parent.irregularSubElements == null ) {
-            parent.irregularSubElements = new ArrayList<>();
+        subCluster.setParent(parent);
+        subCluster.setClassName(ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY);
+        if ( parent.getIrregularSubElements() == null ) {
+            parent.setIrregularSubElements(new ArrayList<>());
         }
-        parent.irregularSubElements.add(subCluster);
+        parent.getIrregularSubElements().add(subCluster);
     }
 
     /**
 Initialises parent cluster radiance/importance/area for child voxelData
 */
     private static void monteCarloRadiosityInitClusterPull(StochasticRadiosityElement parent, StochasticRadiosityElement child) {
-        parent.area += child.area;
-        StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.radiance, child.radiance);
-        StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.unShotRadiance, child.unShotRadiance);
-        StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.receivedRadiance, child.receivedRadiance);
-        parent.importance += child.area / parent.area * child.importance;
-        parent.unShotImportance += child.area / parent.area * child.unShotImportance;
-        parent.receivedImportance += child.area / parent.area * child.receivedImportance;
+        parent.setArea(parent.getArea() + (child.getArea()));
+        StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.getRadiance(), child.getRadiance());
+        StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.getUnShotRadiance(), child.getUnShotRadiance());
+        StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.getReceivedRadiance(), child.getReceivedRadiance());
+        parent.importance += child.getArea() / parent.getArea() * child.importance;
+        parent.unShotImportance += child.getArea() / parent.getArea() * child.unShotImportance;
+        parent.receivedImportance += child.getArea() / parent.getArea() * child.receivedImportance;
 
         // Needs division by parent->area once it is known after monteCarloRadiosityInitClusterPull for
         // all children elements
-        parent.Ed = parent.Ed.addScaled(child.area, child.Ed);
+        parent.setEd(parent.getEd().addScaled(child.getArea(), child.getEd()));
     }
 
     private static void monteCarloRadiosityCreateClusterChildren(StochasticRadiosityElement parent) {
@@ -235,10 +287,10 @@ Initialises parent cluster radiance/importance/area for child voxelData
             }
         }
 
-        for ( int i = 0; parent.irregularSubElements != null && i < parent.irregularSubElements.size(); i++ ) {
-            monteCarloRadiosityInitClusterPull(parent, (StochasticRadiosityElement)parent.irregularSubElements.get(i));
+        for ( int i = 0; parent.getIrregularSubElements() != null && i < parent.getIrregularSubElements().size(); i++ ) {
+            monteCarloRadiosityInitClusterPull(parent, (StochasticRadiosityElement)parent.getIrregularSubElements().get(i));
         }
-        parent.Ed = parent.Ed.scaleInverse(parent.area);
+        parent.setEd(parent.getEd().scaleInverse(parent.getArea()));
     }
 
     private static StochasticRadiosityElement monteCarloRadiosityCreateClusterHierarchyRecursive(RpkGeometry world) {
@@ -282,7 +334,7 @@ does this
             nb++;
             b1 = (b1 << 1) | (long) (elem.childNumber & 1);
             b2 = (b2 >>> 1) | ((long) (elem.childNumber & 2) << (Niederreiter.NBITS - 2));
-            elem = (StochasticRadiosityElement)elem.parent;
+            elem = (StochasticRadiosityElement)elem.getParent();
         }
 
         numberOfBits[0] = nb;
@@ -304,7 +356,7 @@ The point is transformed to the corresponding point on the sub-element
         double _u = u[0];
         double _v = v[0];
 
-        if ( parent.isCluster() || parent.regularSubElements == null ) {
+        if ( parent.isCluster() || parent.getRegularSubElements() == null ) {
             return null;
         }
 
@@ -312,19 +364,19 @@ The point is transformed to the corresponding point on the sub-element
         switch ( parent.numberOfVertices ) {
             case 3:
                 if ( _u + _v <= 0.5 ) {
-                    child = (StochasticRadiosityElement)parent.regularSubElements[0];
+                    child = (StochasticRadiosityElement)parent.getRegularSubElements()[0];
                     u[0] = _u * 2.0;
                     v[0] = _v * 2.0;
                 } else if ( _u > 0.5 ) {
-                    child = (StochasticRadiosityElement)parent.regularSubElements[1];
+                    child = (StochasticRadiosityElement)parent.getRegularSubElements()[1];
                     u[0] = (_u - 0.5) * 2.0;
                     v[0] = _v * 2.0;
                 } else if ( _v > 0.5 ) {
-                    child = (StochasticRadiosityElement)parent.regularSubElements[2];
+                    child = (StochasticRadiosityElement)parent.getRegularSubElements()[2];
                     u[0] = _u * 2.0;
                     v[0] = (_v - 0.5) * 2.0;
                 } else {
-                    child = (StochasticRadiosityElement)parent.regularSubElements[3];
+                    child = (StochasticRadiosityElement)parent.getRegularSubElements()[3];
                     u[0] = (0.5 - _u) * 2.0;
                     v[0] = (0.5 - _v) * 2.0;
                 }
@@ -332,19 +384,19 @@ The point is transformed to the corresponding point on the sub-element
             case 4:
                 if ( _v <= 0.5 ) {
                     if ( _u < 0.5 ) {
-                        child = (StochasticRadiosityElement)parent.regularSubElements[0];
+                        child = (StochasticRadiosityElement)parent.getRegularSubElements()[0];
                         u[0] = _u * 2.0;
                     } else {
-                        child = (StochasticRadiosityElement)parent.regularSubElements[1];
+                        child = (StochasticRadiosityElement)parent.getRegularSubElements()[1];
                         u[0] = (_u - 0.5) * 2.0;
                     }
                     v[0] = _v * 2.0;
                 } else {
                     if ( _u < 0.5 ) {
-                        child = (StochasticRadiosityElement)parent.regularSubElements[2];
+                        child = (StochasticRadiosityElement)parent.getRegularSubElements()[2];
                         u[0] = _u * 2.0;
                     } else {
-                        child = (StochasticRadiosityElement)parent.regularSubElements[3];
+                        child = (StochasticRadiosityElement)parent.getRegularSubElements()[3];
                         u[0] = (_u - 0.5) * 2.0;
                     }
                     v[0] = (_v - 0.5) * 2.0;
@@ -367,7 +419,7 @@ point on the leaf element. 'top' is a surface element, not a cluster
 
         // Find leaf element of 'top' at (u,v)
         leaf = top;
-        while ( leaf.regularSubElements != null ) {
+        while ( leaf.getRegularSubElements() != null ) {
             leaf = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(leaf, u, v);
         }
 
@@ -443,7 +495,7 @@ found.
 
         for ( int i = 0; to.radianceData != null && i < to.radianceData.size(); i++ ) {
             Element element = to.radianceData.get(i);
-            if ( element.className != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
+            if ( element.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }
             StochasticRadiosityElement e = (StochasticRadiosityElement)element;
@@ -469,7 +521,7 @@ found.
         RpkVertex to = elem.vertices[(edgeNumber + 1) % elem.numberOfVertices];
         StochasticRadiosityElement neighbour = monteCarloRadiosityElementNeighbour(elem, edgeNumber);
 
-        if ( neighbour != null && neighbour.regularSubElements != null ) {
+        if ( neighbour != null && neighbour.getRegularSubElements() != null ) {
             int index;
 
             if ( to == neighbour.vertices[0] ) {
@@ -488,14 +540,14 @@ found.
                 case 3:
                     switch ( index ) {
                         case 0:
-                            v = ((StochasticRadiosityElement)neighbour.regularSubElements[0]).vertices[1];
+                            v = ((StochasticRadiosityElement)neighbour.getRegularSubElements()[0]).vertices[1];
                             break;
                         case 1:
-                            v = ((StochasticRadiosityElement)neighbour.regularSubElements[1]).vertices[2];
+                            v = ((StochasticRadiosityElement)neighbour.getRegularSubElements()[1]).vertices[2];
                             break;
 
                         case 2:
-                            v = ((StochasticRadiosityElement)neighbour.regularSubElements[2]).vertices[0];
+                            v = ((StochasticRadiosityElement)neighbour.getRegularSubElements()[2]).vertices[0];
                             break;
                         default:
                             Logger.reportMessage(null, Logger.ERROR, "EdgeMidpointVertex", String.format("Invalid vertex index %d", index));
@@ -504,16 +556,16 @@ found.
                 case 4:
                     switch ( index ) {
                         case 0:
-                            v = ((StochasticRadiosityElement)neighbour.regularSubElements[0]).vertices[1];
+                            v = ((StochasticRadiosityElement)neighbour.getRegularSubElements()[0]).vertices[1];
                             break;
                         case 1:
-                            v = ((StochasticRadiosityElement)neighbour.regularSubElements[1]).vertices[2];
+                            v = ((StochasticRadiosityElement)neighbour.getRegularSubElements()[1]).vertices[2];
                             break;
                         case 2:
-                            v = ((StochasticRadiosityElement)neighbour.regularSubElements[3]).vertices[3];
+                            v = ((StochasticRadiosityElement)neighbour.getRegularSubElements()[3]).vertices[3];
                             break;
                         case 3:
-                            v = ((StochasticRadiosityElement)neighbour.regularSubElements[2]).vertices[0];
+                            v = ((StochasticRadiosityElement)neighbour.getRegularSubElements()[2]).vertices[0];
                             break;
                         default:
                             Logger.reportMessage(null, Logger.ERROR, "EdgeMidpointVertex", String.format("Invalid vertex index %d", index));
@@ -571,7 +623,7 @@ Uses elem->Rd for surface elements
             return 1.0;
         }
 
-        rd = (double)elem.Rd.maximumComponent();
+        rd = (double)elem.getRd().maximumComponent();
         if ( rd < VSDK.EPSILON ) {
             // Avoid divisions by zero
             rd = Numeric.EPSILON;
@@ -615,8 +667,8 @@ Computes average reflectance and emittance of a surface sub-element
                 emittance = emittance.add(sample);
             }
         }
-        elem.Rd = albedo.scaleInverse(numberOfSamples);
-        elem.Ed = emittance.scaleInverse(numberOfSamples);
+        elem.setRd(albedo.scaleInverse(numberOfSamples));
+        elem.setEd(emittance.scaleInverse(numberOfSamples));
     }
 
     /**
@@ -624,8 +676,8 @@ Initial push operation for surface sub-elements
 */
     private static void monteCarloRadiosityInitSurfacePush(StochasticRadiosityElement parent, StochasticRadiosityElement child) {
         child.sourceRad = new ColorRgb(parent.sourceRad.getR(), parent.sourceRad.getG(), parent.sourceRad.getB());
-        StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.radiance, child.radiance);
-        StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.unShotRadiance, child.unShotRadiance);
+        StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getRadiance(), child.getRadiance());
+        StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getUnShotRadiance(), child.getUnShotRadiance());
 
         double[] parentImportance = new double[] {parent.importance};
         double[] childImportance = new double[] {child.importance};
@@ -644,10 +696,10 @@ Initial push operation for surface sub-elements
 
         child.rayIndex = parent.rayIndex;
         child.quality = parent.quality;
-        child.samplingProbability = parent.samplingProbability * child.area / parent.area;
+        child.samplingProbability = parent.samplingProbability * child.getArea() / parent.getArea();
 
-        child.Rd = new ColorRgb(parent.Rd.getR(), parent.Rd.getG(), parent.Rd.getB());
-        child.Ed = new ColorRgb(parent.Ed.getR(), parent.Ed.getG(), parent.Ed.getB());
+        child.setRd(new ColorRgb(parent.getRd().getR(), parent.getRd().getG(), parent.getRd().getB()));
+        child.setEd(new ColorRgb(parent.getEd().getR(), parent.getEd().getG(), parent.getEd().getB()));
         monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(child);
     }
 
@@ -666,7 +718,7 @@ process of triangle subdivision.
     {
         StochasticRadiosityBasisState basisState = StochasticRadiosityBasisState.activeState();
         StochasticRadiosityElement elem = createElement();
-        parent.regularSubElements[childNumber] = elem;
+        parent.getRegularSubElements()[childNumber] = elem;
 
         elem.patch = parent.patch;
         elem.numberOfVertices = parent.numberOfVertices;
@@ -678,19 +730,19 @@ process of triangle subdivision.
             vertexAttachElement(elem.vertices[i], elem);
         }
 
-        elem.area = 0.25 * parent.area; // Regular elements, regular subdivision
+        elem.setArea(0.25 * parent.getArea()); // Regular elements, regular subdivision
         elem.midPoint = galerkinElementMidpoint(elem);
 
-        elem.parent = parent;
+        elem.setParent(parent);
         elem.childNumber = (byte)childNumber;
-        elem.transformToParent = elem.numberOfVertices == 3
+        elem.setTransformToParent(elem.numberOfVertices == 3
             ? basisState.triangleUpTransform[childNumber]
-            : basisState.quadUpTransform[childNumber];
+            : basisState.quadUpTransform[childNumber]);
 
         Coefficientsmcrad.allocCoefficients(elem);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.radiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.unShotRadiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
         elem.importance = elem.unShotImportance = elem.receivedImportance = 0.0;
         monteCarloRadiosityInitSurfacePush(parent, elem);
 
@@ -713,7 +765,7 @@ Create sub-elements: regular subdivision, see drawings above
         monteCarloRadiosityCreateSurfaceSubElement(element, 2, m2, m1, v2, null);
         monteCarloRadiosityCreateSurfaceSubElement(element, 3, m1, m2, m0, null);
 
-        return castElementArray(element.regularSubElements);
+        return castElementArray(element.getRegularSubElements());
     }
 
     private static StochasticRadiosityElement[] monteCarloRadiosityRegularSubdivideQuad(StochasticRadiosityElement element, RendererConfiguration renderOptions) {
@@ -732,7 +784,7 @@ Create sub-elements: regular subdivision, see drawings above
         monteCarloRadiosityCreateSurfaceSubElement(element, 2, m3, mm, m2, v3);
         monteCarloRadiosityCreateSurfaceSubElement(element, 3, mm, m1, v2, m2);
 
-        return castElementArray(element.regularSubElements);
+        return castElementArray(element.getRegularSubElements());
     }
 
     /**
@@ -743,8 +795,8 @@ done so before. Returns the list of created sub-elements
         StochasticRadiosityElement element,
         RendererConfiguration renderOptions)
     {
-        if ( element.regularSubElements != null ) {
-            return castElementArray(element.regularSubElements);
+        if ( element.getRegularSubElements() != null ) {
+            return castElementArray(element.getRegularSubElements());
         }
 
         if ( element.isCluster() ) {
@@ -757,7 +809,7 @@ done so before. Returns the list of created sub-elements
         }
 
         // Create the sub-elements
-        element.regularSubElements = new Element[4];
+        element.setRegularSubElements(new Element[4]);
         switch ( element.numberOfVertices ) {
             case 3:
                 monteCarloRadiosityRegularSubdivideTriangle(element, renderOptions);
@@ -768,7 +820,7 @@ done so before. Returns the list of created sub-elements
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");
         }
-        return castElementArray(element.regularSubElements);
+        return castElementArray(element.getRegularSubElements());
     }
 
     private static void monteCarloRadiosityDestroyElement(StochasticRadiosityElement elem) {
@@ -780,13 +832,13 @@ done so before. Returns the list of created sub-elements
         }
         ElementHierarchyState.activeState().nr_elements--;
 
-        if ( elem.irregularSubElements != null ) {
-            elem.irregularSubElements.clear();
-            elem.irregularSubElements = null;
+        if ( elem.getIrregularSubElements() != null ) {
+            elem.getIrregularSubElements().clear();
+            elem.setIrregularSubElements(null);
         }
 
-        if ( elem.regularSubElements != null ) {
-            elem.regularSubElements = null;
+        if ( elem.getRegularSubElements() != null ) {
+            elem.setRegularSubElements(null);
         }
 
         Coefficientsmcrad.disposeCoefficients(elem);
@@ -796,9 +848,9 @@ done so before. Returns the list of created sub-elements
         if ( elem == null ) {
             return;
         }
-        if ( elem.regularSubElements != null ) {
+        if ( elem.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                monteCarloRadiosityDestroySurfaceElement((StochasticRadiosityElement)elem.regularSubElements[i]);
+                monteCarloRadiosityDestroySurfaceElement((StochasticRadiosityElement)elem.getRegularSubElements()[i]);
             }
         }
         monteCarloRadiosityDestroyElement(elem);
@@ -812,8 +864,8 @@ done so before. Returns the list of created sub-elements
         if ( top == null || !top.isCluster() ) {
             return;
         }
-        for ( int i = 0; top.irregularSubElements != null && i < top.irregularSubElements.size(); i++ ) {
-            StochasticRadiosityElement element = (StochasticRadiosityElement)top.irregularSubElements.get(i);
+        for ( int i = 0; top.getIrregularSubElements() != null && i < top.getIrregularSubElements().size(); i++ ) {
+            StochasticRadiosityElement element = (StochasticRadiosityElement)top.getIrregularSubElements().get(i);
             if ( element.isCluster() ) {
                 StochasticRadiosityElement.stochasticRadiosityElementDestroyClusterHierarchy(element);
             }
@@ -851,7 +903,7 @@ done so before. Returns the list of created sub-elements
         ColorRgb[] parentRad,
         ColorRgb[] childRad)
     {
-        double areaFactor = child.area / parent.area;
+        double areaFactor = child.getArea() / parent.getArea();
         if ( parent.isCluster() || child.basis.size == 1 ) {
             parentRad[0] = parentRad[0].addScaled(areaFactor, childRad[0]);
         } else if ( regularChild(child) && child.basis == parent.basis ) {
@@ -863,7 +915,7 @@ done so before. Returns the list of created sub-elements
     }
 
     public static void stochasticRadiosityElementPullImportance(StochasticRadiosityElement parent, StochasticRadiosityElement child, double[] parentImportance, double[] childImportance) {
-        parentImportance[0] += child.area / parent.area * childImportance[0];
+        parentImportance[0] += child.getArea() / parent.getArea() * childImportance[0];
     }
 
     public static ColorRgb stochasticRadiosityElementColor(StochasticRadiosityElement element) {
@@ -902,11 +954,11 @@ done so before. Returns the list of created sub-elements
         radiance = new ColorRgb(0.0, 0.0, 0.0);
         for ( int i = 0; v.radianceData != null && i < v.radianceData.size(); i++ ) {
             Element element = v.radianceData.get(i);
-            if ( element.className != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
+            if ( element.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }
             StochasticRadiosityElement elem = (StochasticRadiosityElement)element;
-            if ( elem.regularSubElements == null ) {
+            if ( elem.getRegularSubElements() == null ) {
                 ColorRgb elementRadiosity = StochasticRadiosityElement.stochasticRadiosityElementDisplayRadiance(elem);
                 radiance = radiance.add(elementRadiosity);
                 count++;
@@ -929,11 +981,11 @@ Same as above but for importance
 
         for ( int i = 0; v.radianceData != null && i < v.radianceData.size(); i++ ) {
             Element genericElement = v.radianceData.get(i);
-            if ( genericElement.className != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
+            if ( genericElement.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }
             StochasticRadiosityElement element = (StochasticRadiosityElement)genericElement;
-            if ( element.regularSubElements == null ) {
+            if ( element.getRegularSubElements() == null ) {
                 imp += element.importance;
                 count++;
             }
@@ -1011,7 +1063,7 @@ Compute new vertex colors
 
     public static ColorRgb stochasticRadiosityElementDisplayRadiance(StochasticRadiosityElement elem) {
         ColorRgb radiance = new ColorRgb();
-        radiance = elem.radiance[0].subtract(elem.sourceRad);
+        radiance = elem.getRadiance()[0].subtract(elem.sourceRad);
 
         if ( StochasticRelaxation.activeState().show != WhatToShow.SHOW_INDIRECT_RADIANCE ) {
             // sourceRad is self-emitted radiance when indirect-only is disabled.
@@ -1019,7 +1071,7 @@ Compute new vertex colors
             radiance = radiance.add(elem.sourceRad);
             if ( StochasticRelaxation.activeState().indirectOnly != 0 || StochasticRelaxation.activeState().doNonDiffuseFirstShot != 0 ) {
                 // Add self-emitted radiance
-                radiance = radiance.add(elem.Ed);
+                radiance = radiance.add(elem.getEd());
             }
         }
         return radiance;
@@ -1066,7 +1118,7 @@ Compute new vertex colors
             }
         } else {
             // Higher order approximations
-            radiance = Basismcrad.colorAtUv(elem.basis, elem.radiance, u, v);
+            radiance = Basismcrad.colorAtUv(elem.basis, elem.getRadiance(), u, v);
             if ( StochasticRelaxation.activeState().show == WhatToShow.SHOW_INDIRECT_RADIANCE ) {
                 radiance = radiance.subtract(elem.sourceRad);
             }

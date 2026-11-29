@@ -2,8 +2,6 @@ package vsdk.toolkit.galerkin.processing;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.memoryManagement.MemoryPool;
-import vsdk.toolkit.galerkin.GalerkinBasis;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinIterationMethod;
 import vsdk.toolkit.galerkin.GalerkinRole;
@@ -19,18 +17,6 @@ import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
 public class LinkingSimpleStrategy {
-    private static final int K_SIZE = GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE;
-    private static final MemoryPool<double[]> interactionCoefficientsPool =
-        new MemoryPool<>(() -> new double[K_SIZE]);
-    private static boolean interactionCoefficientsPoolInitialized = false;
-
-    private static void ensureInteractionCoefficientsPool() {
-        if (!interactionCoefficientsPoolInitialized) {
-            interactionCoefficientsPool.init(8L * 1024L * 1024L);
-            interactionCoefficientsPoolInitialized = true;
-        }
-    }
-
     private static void createInitialLink(
         Scene scene,
         GalerkinState galerkinState,
@@ -40,17 +26,13 @@ public class LinkingSimpleStrategy {
         RpkAxisAlignedBoundingBox topLevelBoundingBox,
         Patch patch)
     {
-        if ( scene == null || galerkinState == null || candidateList == null || candidateList.length == 0
-             || topElement == null || patch == null || topElement.patch == null ) {
+
+        if ( !patch.facing(topElement.getPatch()) ) {
             return;
         }
 
-        if ( !patch.facing(topElement.patch) ) {
-            return;
-        }
-
-        GalerkinElement receiverElement;
-        GalerkinElement sourceElement;
+        GalerkinElement receiverElement = null;
+        GalerkinElement sourceElement = null;
         GalerkinElement topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
 
         switch ( role ) {
@@ -64,7 +46,6 @@ public class LinkingSimpleStrategy {
                 break;
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLink", "Impossible element role");
-                return;
         }
 
         ArrayList<RpkGeometry> oldCandidateList = candidateList[0];
@@ -88,7 +69,7 @@ public class LinkingSimpleStrategy {
                 shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
             }
 
-            shaft.setShaftOmit(topElement.patch);
+            shaft.setShaftOmit(topElement.getPatch());
             shaft.setShaftOmit(patch);
             ArrayList<RpkGeometry> arr = new ArrayList<>();
             shaft.doCulling(oldCandidateList, arr, galerkinState.shaftCullStrategy);
@@ -101,29 +82,16 @@ public class LinkingSimpleStrategy {
             }
         }
 
-        Interaction link = new Interaction();
-        ensureInteractionCoefficientsPool();
-        boolean usingPool = true;
-        link.K = interactionCoefficientsPool.allocate(K_SIZE);
-        if (link.K == null) {
-            if (interactionCoefficientsPool.expand(K_SIZE * 128)) {
-                link.K = interactionCoefficientsPool.allocate(K_SIZE);
-            }
-            if (link.K == null) {
-                usingPool = false;
-                link.K = new double[K_SIZE];
-            }
-        }
-        link.ownsK = !usingPool;
-        link.receiverElement = receiverElement;
-        link.sourceElement = sourceElement;
+        Interaction link = Interaction.createWork(galerkinState);
+        link.setReceiverElement(receiverElement);
+        link.setSourceElement(sourceElement);
 
         if ( receiverElement != null ) {
-            link.numberOfBasisFunctionsOnReceiver = receiverElement.basisSize;
+            link.setNumberOfBasisFunctionsOnReceiver(receiverElement.getBasisSize());
         }
 
         if ( sourceElement != null ) {
-            link.numberOfBasisFunctionsOnSource = sourceElement.basisSize;
+            link.setNumberOfBasisFunctionsOnSource(sourceElement.getBasisSize());
         }
 
         boolean isSceneGeometry = candidateList[0] == scene.geometryList;
@@ -147,34 +115,22 @@ public class LinkingSimpleStrategy {
             candidateList[0] = oldCandidateList;
         }
 
-        if ( (link.visibility & 0xFF) > 0 ) {
+        if ( (link.getVisibility() & 0xFF) > 0 ) {
             Interaction newLink = Interaction.interactionDuplicate(link);
-            if ( newLink == null ) {
-                return;
-            }
 
             // Store interactions with the source patch for the progressive radiosity
             // method and with the receiving patch for gathering methods.
             if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
                 if ( sourceElement != null ) {
-                    if ( sourceElement.interactions == null ) {
-                        sourceElement.interactions = new ArrayList<>();
-                    }
-                    sourceElement.interactions.add(newLink);
+                    sourceElement.addInteraction(newLink);
                 }
             }
             else if ( receiverElement != null ) {
-                if ( receiverElement.interactions == null ) {
-                    receiverElement.interactions = new ArrayList<>();
-                }
-                receiverElement.interactions.add(newLink);
+                receiverElement.addInteraction(newLink);
             }
         }
 
-        if (usingPool) {
-            link.K = null;
-            interactionCoefficientsPool.free(K_SIZE);
-        }
+        Interaction.releaseWork(link);
     }
 
     private static void geometryLink(
@@ -186,15 +142,11 @@ public class LinkingSimpleStrategy {
         RpkAxisAlignedBoundingBox topLevelBoundingBox,
         RpkGeometry geometry)
     {
-        if ( scene == null || galerkinState == null || candidateList == null || candidateList.length == 0
-             || topElement == null || topElement.patch == null || geometry == null ) {
-            return;
-        }
 
         // Immediately return if the geometry is bounded and behind the plane
         // of the patch for which interactions are created.
         if ( geometry.bounded
-             && geometry.getBoundingBox().behindPlane(topElement.patch.getNormal(), topElement.patch.getPlaneConstant()) ) {
+             && geometry.getBoundingBox().behindPlane(topElement.getPatch().getNormal(), topElement.getPatch().getPlaneConstant()) ) {
             return;
         }
 
@@ -205,7 +157,7 @@ public class LinkingSimpleStrategy {
             Shaft shaft = new Shaft(scene.getFaceBounds());
             RpkAxisAlignedBoundingBox boundingBox = geometry.getBoundingBox();
             shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
-            shaft.setShaftOmit(topElement.patch);
+            shaft.setShaftOmit(topElement.getPatch());
             ArrayList<RpkGeometry> arr = new ArrayList<>();
             shaft.doCulling(oldCandidateList, arr, galerkinState.shaftCullStrategy);
             candidateList[0] = arr;
@@ -252,20 +204,13 @@ public class LinkingSimpleStrategy {
         GalerkinRole role,
         GalerkinElement topElement)
     {
-        if ( scene == null || galerkinState == null || topElement == null ) {
-            return;
-        }
 
-        if ( (topElement.flags & ElementFlags.IS_CLUSTER_MASK) != 0 ) {
+        if ( (topElement.getFlags() & ElementFlags.IS_CLUSTER_MASK) != 0 ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLinks", "cannot use this routine for cluster elements");
-            return;
-        }
-        if ( topElement.patch == null ) {
-            return;
         }
 
         RpkAxisAlignedBoundingBox topLevelBoundingBox = new RpkAxisAlignedBoundingBox();
-        topLevelBoundingBox.copyFrom(scene.getFaceBounds().get(topElement.patch.getFaceIndex()));
+        topLevelBoundingBox.copyFrom(scene.getFaceBounds().get(topElement.getPatch().getFaceIndex()));
 
         @SuppressWarnings("unchecked")
         ArrayList<RpkGeometry>[] candidateList = (ArrayList<RpkGeometry>[])new ArrayList<?>[1];

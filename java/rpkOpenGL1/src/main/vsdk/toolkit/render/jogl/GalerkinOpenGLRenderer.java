@@ -30,14 +30,14 @@ public final class GalerkinOpenGLRenderer {
             return;
         }
 
-        if ( element.regularSubElements == null ) {
+        if ( element.getRegularSubElements() == null ) {
             drawElement(element, GalerkinElement.renderMode(renderOptions), renderOptions);
             return;
         }
 
         for ( int i = 0; i < 4; i++ ) {
-            if ( element.regularSubElements[i] instanceof GalerkinElement ) {
-                renderElementHierarchy((GalerkinElement)element.regularSubElements[i], renderOptions);
+            if ( element.getRegularSubElements()[i] instanceof GalerkinElement ) {
+                renderElementHierarchy((GalerkinElement)element.getRegularSubElements()[i], renderOptions);
             }
         }
     }
@@ -49,7 +49,7 @@ public final class GalerkinOpenGLRenderer {
 
         if ( element.isCluster() ) {
             if ( (mode & GalerkinElementRenderMode.OUTLINE.value) != 0 ) {
-                RenderOpenGL.renderBoundingBox(element.geometry.getBoundingBox());
+                RenderOpenGL.renderBoundingBox(element.getGeometry().getBoundingBox());
             }
             return;
         }
@@ -62,23 +62,23 @@ public final class GalerkinOpenGLRenderer {
 
         if ( renderOptions.drawSurfaces ) {
             ToneMappingContext toneMapOptions =
-                element.galerkinState == null ? null : element.galerkinState.toneMapOptions;
+                element.getGalerkinState() == null ? null : element.getGalerkinState().toneMapOptions;
             if ( toneMapOptions == null ) {
                 return;
             }
 
             if ( (mode & GalerkinElementRenderMode.GOURAUD.value) == 0 ) {
                 ColorRgb color = new ColorRgb();
-                ColorRgb rho = element.galerkinState.topLevelElement(element.patch).Rd;
+                ColorRgb rho = element.getGalerkinState().topLevelElement(element.getPatch()).getRd().toColorRgb();
 
-                if ( element.galerkinState != null && element.galerkinState.useAmbientRadiance != 0 ) {
+                if ( element.getGalerkinState() != null && element.getGalerkinState().useAmbientRadiance != 0 ) {
                     ColorRgb radVis = new ColorRgb();
-                    radVis = rho.multiply(element.galerkinState.ambientRadiance);
-                    radVis = radVis.add(element.radiance[0]);
+                    radVis = rho.multiply(element.getGalerkinState().ambientRadiance);
+                    radVis = radVis.add(element.getRadiance()[0].toColorRgb());
                     color = ToneMap.radianceToRgb(radVis, toneMapOptions);
                 }
                 else {
-                    color = ToneMap.radianceToRgb(element.radiance[0], toneMapOptions);
+                    color = ToneMap.radianceToRgb(element.getRadiance()[0].toColorRgb(), toneMapOptions);
                 }
 
                 Opengl.openGlRenderSetColor(color, renderOptions);
@@ -90,21 +90,21 @@ public final class GalerkinOpenGLRenderer {
                 };
 
                 if ( numberOfVertices == 3 ) {
-                    vertexRadiance[0] = GalerkinBasis.radianceAtPoint(element, element.radiance, 0.0, 0.0);
-                    vertexRadiance[1] = GalerkinBasis.radianceAtPoint(element, element.radiance, 1.0, 0.0);
-                    vertexRadiance[2] = GalerkinBasis.radianceAtPoint(element, element.radiance, 0.0, 1.0);
+                    vertexRadiance[0] = GalerkinBasis.radianceAtPoint(element, element.getRadiance(), 0.0, 0.0);
+                    vertexRadiance[1] = GalerkinBasis.radianceAtPoint(element, element.getRadiance(), 1.0, 0.0);
+                    vertexRadiance[2] = GalerkinBasis.radianceAtPoint(element, element.getRadiance(), 0.0, 1.0);
                 }
                 else {
-                    vertexRadiance[0] = GalerkinBasis.radianceAtPoint(element, element.radiance, 0.0, 0.0);
-                    vertexRadiance[1] = GalerkinBasis.radianceAtPoint(element, element.radiance, 1.0, 0.0);
-                    vertexRadiance[2] = GalerkinBasis.radianceAtPoint(element, element.radiance, 1.0, 1.0);
-                    vertexRadiance[3] = GalerkinBasis.radianceAtPoint(element, element.radiance, 0.0, 1.0);
+                    vertexRadiance[0] = GalerkinBasis.radianceAtPoint(element, element.getRadiance(), 0.0, 0.0);
+                    vertexRadiance[1] = GalerkinBasis.radianceAtPoint(element, element.getRadiance(), 1.0, 0.0);
+                    vertexRadiance[2] = GalerkinBasis.radianceAtPoint(element, element.getRadiance(), 1.0, 1.0);
+                    vertexRadiance[3] = GalerkinBasis.radianceAtPoint(element, element.getRadiance(), 0.0, 1.0);
                 }
 
-                if ( element.galerkinState != null && element.galerkinState.useAmbientRadiance != 0 ) {
-                    ColorRgb reflectivity = element.galerkinState.topLevelElement(element.patch).Rd;
+                if ( element.getGalerkinState() != null && element.getGalerkinState().useAmbientRadiance != 0 ) {
+                    ColorRgb reflectivity = element.getGalerkinState().topLevelElement(element.getPatch()).getRd().toColorRgb();
                     ColorRgb ambient = new ColorRgb();
-                    ambient = reflectivity.multiply(element.galerkinState.ambientRadiance);
+                    ambient = reflectivity.multiply(element.getGalerkinState().ambientRadiance);
                     for ( int i = 0; i < numberOfVertices; i++ ) {
                         vertexRadiance[i] = vertexRadiance[i].add(ambient);
                     }

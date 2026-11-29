@@ -173,7 +173,7 @@ a survival stochasticJacobiProbability function
 
     private static ColorRgb[] randomWalkRadiosityGetSelfEmittedRadiance(StochasticRadiosityElement elem) {
         Coefficientsmcrad.stochasticRadiosityClearCoefficients(selfEmittedRadiance, elem.basis);
-        ColorRgb ed = McradP.topLevelStochasticRadiosityElement(elem.patch).Ed; // Emittance
+        ColorRgb ed = McradP.topLevelStochasticRadiosityElement(elem.patch).getEd(); // Emittance
         selfEmittedRadiance[0] = new ColorRgb(ed.getR(), ed.getG(), ed.getB());
         return selfEmittedRadiance;
     }
@@ -185,7 +185,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
         for ( int i = 0; scenePatches != null && i < scenePatches.size(); i++ ) {
             Patch patch = scenePatches.get(i);
             ColorRgb newSourceRadiance = new ColorRgb();
-            ColorRgb rho = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+            ColorRgb rho = McradP.topLevelStochasticRadiosityElement(patch).getRd();
 
             newSourceRadiance = new ColorRgb(1.0, 1.0, 1.0);
             newSourceRadiance = newSourceRadiance.subtract(rho); // 1 - rho
@@ -263,7 +263,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
             double[] vOut = new double[] {0.0};
             double r = 1.0;
             Patch patch = node.patch;
-            ColorRgb Rd = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+            ColorRgb Rd = McradP.topLevelStochasticRadiosityElement(patch).getRd();
             accumPow = accumPow.multiply(Rd);
 
             patch.uniformUv(node.inPoint, uin, vin);
@@ -350,7 +350,7 @@ Determines control radiosity value for collision gathering estimator
         for ( int i = 0; scenePatches != null && i < scenePatches.size(); i++ ) {
             Patch patch = scenePatches.get(i);
             ColorRgb absorb = new ColorRgb();
-            ColorRgb rho = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+            ColorRgb rho = McradP.topLevelStochasticRadiosityElement(patch).getRd();
             ColorRgb Ed = McradP.topLevelStochasticRadiosityElement(patch).sourceRad;
             ColorRgb num = new ColorRgb();
             ColorRgb denominator = new ColorRgb();
@@ -395,7 +395,7 @@ Determines control radiosity value for collision gathering estimator
             double[] vOut = new double[] {0.0};
             double r = 1.0;
             Patch patch = node.patch;
-            ColorRgb Rd = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+            ColorRgb Rd = McradP.topLevelStochasticRadiosityElement(patch).getRd();
             accumRad = accumRad.multiply(Rd);
 
             patch.uniformUv(node.outpoint, uOut, vOut);
@@ -447,7 +447,7 @@ Determines control radiosity value for collision gathering estimator
                 StochasticRelaxation.activeState().controlRadiance.getG(),
                 StochasticRelaxation.activeState().controlRadiance.getB());
             if ( StochasticRelaxation.activeState().indirectOnly != 0 ) {
-                ColorRgb Rd = McradP.topLevelStochasticRadiosityElement(patch).Rd;
+                ColorRgb Rd = McradP.topLevelStochasticRadiosityElement(patch).getRd();
                 cr = Rd.multiply(StochasticRelaxation.activeState().controlRadiance);
             }
             McradP.getTopLevelPatchRad(patch)[0] = (McradP.getTopLevelPatchRad(patch)[0]).add(cr);
@@ -488,10 +488,10 @@ Determines control radiosity value for collision gathering estimator
         if ( w < -1 ) {
             // Keep C++ signature.
         }
-        Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.radiance, elem.receivedRadiance, elem.basis);
-        elem.sourceRad = new ColorRgb(elem.receivedRadiance[0].getR(), elem.receivedRadiance[0].getG(), elem.receivedRadiance[0].getB());
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.unShotRadiance, elem.basis);
-        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+        Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
+        elem.sourceRad = new ColorRgb(elem.getReceivedRadiance()[0].getR(), elem.getReceivedRadiance()[0].getG(), elem.getReceivedRadiance()[0].getB());
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
+        Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
     }
 
     private static void randomWalkRadiosityDoFirstShot(

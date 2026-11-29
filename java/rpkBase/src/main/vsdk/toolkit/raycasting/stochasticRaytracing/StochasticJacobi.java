@@ -110,7 +110,7 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
             if ( StochasticRelaxation.activeState().constantControlVariate != 0 ) {
                 radiance = radiance.subtract(StochasticRelaxation.activeState().controlRadiance);
             }
-            prob = elem.area * radiance.sumAbsComponents();
+            prob = elem.getArea() * radiance.sumAbsComponents();
             if ( StochasticRelaxation.activeState().importanceDriven != 0 ) {
                 // Weight with received importance
                 double w = elem.importance - elem.sourceImportance;
@@ -119,13 +119,13 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
         }
 
         if ( getImportanceCallback != null && StochasticRelaxation.activeState().importanceDriven != 0 ) {
-            double prob2 = elem.area * Math.abs(getImportanceCallback.apply(elem)) *
+            double prob2 = elem.getArea() * Math.abs(getImportanceCallback.apply(elem)) *
                 StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(elem);
 
             if ( StochasticRelaxation.activeState().radianceDriven != 0 ) {
                 // Received-radiance weighted importance transport
                 ColorRgb receivedRadiance = new ColorRgb();
-                receivedRadiance = elem.radiance[0].subtract(elem.sourceRad);
+                receivedRadiance = elem.getRadiance()[0].subtract(elem.sourceRad);
                 prob2 *= receivedRadiance.sumAbsComponents();
             }
 
@@ -144,7 +144,7 @@ clear accumulators of all kinds of sample weights and contributions
 */
     private static void stochasticJacobiElementClearAccumulators(StochasticRadiosityElement elem) {
         if ( getRadianceCallback != null ) {
-            Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+            Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
         }
         if ( getImportanceCallback != null ) {
             elem.receivedImportance = 0.0;
@@ -169,10 +169,10 @@ sampling probabilities at leaf elements
             stochasticRadiosityElement.samplingProbability = (double)stochasticJacobiProbability(stochasticRadiosityElement);
             sumOfProbabilities += stochasticRadiosityElement.samplingProbability;
         }
-        if ( stochasticRadiosityElement.parent != null ) {
+        if ( stochasticRadiosityElement.getParent() != null ) {
             // The probability of sampling a non-leaf element is the sum of the
             // probabilities of sampling the sub-elements
-            ((StochasticRadiosityElement)stochasticRadiosityElement.parent).samplingProbability +=
+            ((StochasticRadiosityElement)stochasticRadiosityElement.getParent()).samplingProbability +=
                 stochasticRadiosityElement.samplingProbability;
         }
 
@@ -220,9 +220,9 @@ Returns radiance to be propagated from the given location of the element
             // Keep parameters used in C++ signature.
         }
         for ( int i = 0; i < rcv.basis.size; i++ ) {
-            double dual = rcv.basis.dualFunction[i].eval(ur, vr) / rcv.area;
+            double dual = rcv.basis.dualFunction[i].eval(ur, vr) / rcv.getArea();
             double w = dual * fraction / (double)numberOfRaysToShoot;
-            rcv.receivedRadiance[i] = rcv.receivedRadiance[i].addScaled((double)w, rayPower);
+            rcv.getReceivedRadiance()[i] = rcv.getReceivedRadiance()[i].addScaled((double)w, rayPower);
         }
     }
 
@@ -236,8 +236,8 @@ Returns radiance to be propagated from the given location of the element
         if ( src == null || weight < 0 ) {
             // Keep parameters used in C++ signature.
         }
-        double w = fraction / cluster.area / (double)numberOfRaysToShoot;
-        cluster.receivedRadiance[0] = cluster.receivedRadiance[0].addScaled((double)w, rayPower);
+        double w = fraction / cluster.getArea() / (double)numberOfRaysToShoot;
+        cluster.getReceivedRadiance()[0] = cluster.getReceivedRadiance()[0].addScaled((double)w, rayPower);
     }
 
     /**
@@ -255,19 +255,19 @@ Note: Not considering the MAX_HIERARCHY_DEPTH limit.
             // Trivial case
             double c = -dir * currentElement.patch.getNormal().dotProduct(ray.getDirection());
             if ( c > 0.0 ) {
-                double aFraction = fraction * (c * currentElement.area / projectedArea);
-                double w = aFraction / currentElement.area / (double)numberOfRaysToShoot;
-                currentElement.receivedRadiance[0] = currentElement.receivedRadiance[0].addScaled((double)w, rayPower);
+                double aFraction = fraction * (c * currentElement.getArea() / projectedArea);
+                double w = aFraction / currentElement.getArea() / (double)numberOfRaysToShoot;
+                currentElement.getReceivedRadiance()[0] = currentElement.getReceivedRadiance()[0].addScaled((double)w, rayPower);
             }
         } else {
             // Recursive case
             for ( int i = 0;
                   currentElement != null
-                      && currentElement.irregularSubElements != null
-                      && i < currentElement.irregularSubElements.size();
+                      && currentElement.getIrregularSubElements() != null
+                      && i < currentElement.getIrregularSubElements().size();
                   i++ ) {
                 stochasticJacobiPropagateRadianceClusterRecursive(
-                    (StochasticRadiosityElement)currentElement.irregularSubElements.get(i),
+                    (StochasticRadiosityElement)currentElement.getIrregularSubElements().get(i),
                     rayPower,
                     ray,
                     dir,
@@ -306,17 +306,17 @@ Note: Not considering the MAX_HIERARCHY_DEPTH limit.
             // Trivial case
             double c = -dir * currentElement.patch.getNormal().dotProduct(ray.getDirection());
             if ( c > 0.0 ) {
-                area[0] += c * currentElement.area;
+                area[0] += c * currentElement.getArea();
             }
         } else {
             // Recursive case
             for ( int i = 0;
                   currentElement != null
-                      && currentElement.irregularSubElements != null
-                      && i < currentElement.irregularSubElements.size();
+                      && currentElement.getIrregularSubElements() != null
+                      && i < currentElement.getIrregularSubElements().size();
                   i++ ) {
                 stochasticJacobiReceiverProjectedAreaRecursive(
-                    (StochasticRadiosityElement)currentElement.irregularSubElements.get(i),
+                    (StochasticRadiosityElement)currentElement.getIrregularSubElements().get(i),
                     ray,
                     dir,
                     area);
@@ -412,7 +412,7 @@ Idem but for importance
         if ( ray == null || us < -1 || vs < -1 || ur < -1 || vr < -1 || dir < -2 ) {
             // Keep parameters used in C++ signature.
         }
-        double w = sumOfProbabilities / (srcProb + rcvProb) / rcv.area / (double)numberOfRaysToShoot;
+        double w = sumOfProbabilities / (srcProb + rcvProb) / rcv.getArea() / (double)numberOfRaysToShoot;
         rcv.receivedImportance += (double)(
             w * StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(src) * getImportanceCallback.apply(src));
 
@@ -493,7 +493,7 @@ bi-directionality if requested
         double[] vs = new double[] {vp};
         StochasticRadiosityElement src =
             StochasticRadiosityElement.stochasticRadiosityElementRegularLeafElementAtPoint(P, us, vs);
-        srcProb = (double)src.samplingProbability / (double)src.area;
+        srcProb = (double)src.samplingProbability / (double)src.getArea();
 
         if ( StochasticRelaxation.activeState().bidirectionalTransfers != 0 ) {
             double rcvProb;
@@ -501,7 +501,7 @@ bi-directionality if requested
             double[] vr = new double[] {vq};
             StochasticRadiosityElement rcv =
                 StochasticRadiosityElement.stochasticRadiosityElementRegularLeafElementAtPoint(Q, ur, vr);
-            rcvProb = (double)rcv.samplingProbability / (double)rcv.area;
+            rcvProb = (double)rcv.samplingProbability / (double)rcv.getArea();
 
             if ( getRadianceCallback != null ) {
                 stochasticJacobiRefineAndPropagateRadiance(
@@ -634,7 +634,7 @@ hit patch (and back for bidirectional transfers)
         if ( stochasticRadiosityElement == null ) {
             return;
         }
-        StochasticRadiosityElement parent = (StochasticRadiosityElement)stochasticRadiosityElement.parent;
+        StochasticRadiosityElement parent = (StochasticRadiosityElement)stochasticRadiosityElement.getParent();
         if ( parent != null ) {
             stochasticRadiosityElement.rayIndex = parent.rayIndex;
             stochasticRadiosityElement.importanceRayIndex = parent.importanceRayIndex;
@@ -680,7 +680,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
         double[] cumulative,
         RendererConfiguration renderOptions)
     {
-        if ( element.regularSubElements == null ) {
+        if ( element.getRegularSubElements() == null ) {
             // Trivial case
             double p = element.samplingProbability / sumOfProbabilities;
             long raysThisLeaf =
@@ -698,7 +698,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
                 stochasticJacobiShootRaysRecursive(
                     sceneQuery,
                     sceneWorldSceneQueryWorkspace,
-                    (StochasticRadiosityElement)element.regularSubElements[i],
+                    (StochasticRadiosityElement)element.getRegularSubElements()[i],
                     rnd,
                     rayCount,
                     cumulative,
@@ -743,19 +743,19 @@ approximation of total and un-shot radiance and importance
         if ( getRadianceCallback != null ) {
             if ( useControlVariate != 0 ) {
                 // Add constant radiosity contribution to received flux
-                elem.receivedRadiance[0] = elem.receivedRadiance[0].add(StochasticRelaxation.activeState().controlRadiance);
+                elem.getReceivedRadiance()[0] = elem.getReceivedRadiance()[0].add(StochasticRelaxation.activeState().controlRadiance);
             }
             // Multiply with reflectivity on leaf elements only
-            Coefficientsmcrad.stochasticRadiosityMultiplyCoefficients(elem.Rd, elem.receivedRadiance, elem.basis);
+            Coefficientsmcrad.stochasticRadiosityMultiplyCoefficients(elem.getRd(), elem.getReceivedRadiance(), elem.basis);
         }
 
         reflectCallback.apply(elem, (double)numberOfRaysToShoot / sumOfProbabilities);
 
-        StochasticRelaxation.activeState().unShotFlux = (StochasticRelaxation.activeState().unShotFlux).addScaled((double)Math.PI * elem.area, elem.unShotRadiance[0]);
-        StochasticRelaxation.activeState().totalFlux = (StochasticRelaxation.activeState().totalFlux).addScaled((double)Math.PI * elem.area, elem.radiance[0]);
-        StochasticRelaxation.activeState().indirectImportanceWeightedUnShotFlux = (StochasticRelaxation.activeState().indirectImportanceWeightedUnShotFlux).addScaled((double)(Math.PI * elem.area * (elem.importance - elem.sourceImportance)), elem.unShotRadiance[0]);
-        StochasticRelaxation.activeState().unShotYmp += (double)(elem.area * Math.abs(elem.unShotImportance));
-        StochasticRelaxation.activeState().totalYmp += elem.area * elem.importance;
+        StochasticRelaxation.activeState().unShotFlux = (StochasticRelaxation.activeState().unShotFlux).addScaled((double)Math.PI * elem.getArea(), elem.getUnShotRadiance()[0]);
+        StochasticRelaxation.activeState().totalFlux = (StochasticRelaxation.activeState().totalFlux).addScaled((double)Math.PI * elem.getArea(), elem.getRadiance()[0]);
+        StochasticRelaxation.activeState().indirectImportanceWeightedUnShotFlux = (StochasticRelaxation.activeState().indirectImportanceWeightedUnShotFlux).addScaled((double)(Math.PI * elem.getArea() * (elem.importance - elem.sourceImportance)), elem.getUnShotRadiance()[0]);
+        StochasticRelaxation.activeState().unShotYmp += (double)(elem.getArea() * Math.abs(elem.unShotImportance));
+        StochasticRelaxation.activeState().totalYmp += elem.getArea() * elem.importance;
     }
 
     private static void stochasticJacobiPush(StochasticRadiosityElement parent, StochasticRadiosityElement child) {
@@ -763,12 +763,12 @@ approximation of total and un-shot radiance and importance
             if ( parent.isCluster() && !child.isCluster() ) {
                 // Multiply with reflectance (See PropagateRadianceToClusterIsotropic() above)
                 ColorRgb rad = new ColorRgb(
-                    parent.receivedRadiance[0].getR(), parent.receivedRadiance[0].getG(), parent.receivedRadiance[0].getB());
-                ColorRgb Rd = child.Rd;
+                    parent.getReceivedRadiance()[0].getR(), parent.getReceivedRadiance()[0].getG(), parent.getReceivedRadiance()[0].getB());
+                ColorRgb Rd = child.getRd();
                 rad = rad.multiply(Rd);
-                StochasticRadiosityElement.stochasticRadiosityElementPushRadiance( parent, child, new ColorRgb[] {rad}, child.receivedRadiance);
+                StochasticRadiosityElement.stochasticRadiosityElementPushRadiance( parent, child, new ColorRgb[] {rad}, child.getReceivedRadiance());
             } else {
-                StochasticRadiosityElement.stochasticRadiosityElementPushRadiance( parent, child, parent.receivedRadiance, child.receivedRadiance);
+                StochasticRadiosityElement.stochasticRadiosityElementPushRadiance( parent, child, parent.getReceivedRadiance(), child.getReceivedRadiance());
             }
         }
 
@@ -782,8 +782,8 @@ approximation of total and un-shot radiance and importance
 
     private static void stochasticJacobiPull(StochasticRadiosityElement parent, StochasticRadiosityElement child) {
         if ( getRadianceCallback != null ) {
-            StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.radiance, child.radiance);
-            StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.unShotRadiance, child.unShotRadiance);
+            StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.getRadiance(), child.getRadiance());
+            StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.getUnShotRadiance(), child.getUnShotRadiance());
         }
         if ( getImportanceCallback != null ) {
             double[] parentImportance = new double[] {parent.importance};
@@ -803,8 +803,8 @@ Clears everything to be pulled from children elements to zero
 */
     private static void stochasticJacobiClearElement(StochasticRadiosityElement parent) {
         if ( getRadianceCallback != null ) {
-            Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.radiance, parent.basis);
-            Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.unShotRadiance, parent.basis);
+            Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.getRadiance(), parent.basis);
+            Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.getUnShotRadiance(), parent.basis);
         }
         if ( getImportanceCallback != null ) {
             parent.importance = parent.unShotImportance = 0.0;
@@ -813,7 +813,7 @@ Clears everything to be pulled from children elements to zero
 
     private static void stochasticJacobiPushUpdatePullChild(Element element) {
         StochasticRadiosityElement child = (StochasticRadiosityElement)element;
-        StochasticRadiosityElement parent = (StochasticRadiosityElement)child.parent;
+        StochasticRadiosityElement parent = (StochasticRadiosityElement)child.getParent();
         stochasticJacobiPush(parent, child);
         stochasticJacobiPushUpdatePull(child);
         stochasticJacobiPull(parent, child);
@@ -832,14 +832,14 @@ Clears everything to be pulled from children elements to zero
 
     private static void stochasticJacobiPullRdEdFromChild(Element element) {
         StochasticRadiosityElement child = (StochasticRadiosityElement)element;
-        StochasticRadiosityElement parent = (StochasticRadiosityElement)child.parent;
+        StochasticRadiosityElement parent = (StochasticRadiosityElement)child.getParent();
 
         stochasticJacobiPullRdEd(child);
 
-        parent.Ed = parent.Ed.addScaled(child.area / parent.area, child.Ed);
-        parent.Rd = parent.Rd.addScaled(child.area / parent.area, child.Rd);
+        parent.setEd(parent.getEd().addScaled(child.getArea() / parent.getArea(), child.getEd()));
+        parent.setRd(parent.getRd().addScaled(child.getArea() / parent.getArea(), child.getRd()));
         if ( parent.isCluster() ) {
-            parent.Rd = new ColorRgb(1.0, 1.0, 1.0);
+            parent.setRd(new ColorRgb(1.0, 1.0, 1.0));
         }
     }
 
@@ -850,8 +850,8 @@ Clears everything to be pulled from children elements to zero
             return;
         }
 
-        element.Ed = new ColorRgb(0.0, 0.0, 0.0);
-        element.Rd = new ColorRgb(0.0, 0.0, 0.0);
+        element.setEd(new ColorRgb(0.0, 0.0, 0.0));
+        element.setRd(new ColorRgb(0.0, 0.0, 0.0));
         element.traverseAllChildren(StochasticJacobi::stochasticJacobiPullRdEdFromChild);
     }
 

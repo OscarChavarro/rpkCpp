@@ -3,11 +3,16 @@ import java.io.Serial;
 
 import java.util.ArrayList;
 
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
+import vsdk.toolkit.common.statistics.RaytraceStatistics;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.RayHit;
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahHierarchy;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahTraversalWorkspace;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAccelerationStructure;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
 
@@ -16,13 +21,12 @@ public class TriangleMeshGroup extends Surface {
 
     private ArrayList<TriangleMesh> meshes;
 
-    private final ThreadLocal<int[]> intersectionInformation =
-        ThreadLocal.withInitial(() -> new int[] {-1, -1});
-
     // Top level ray acceleration over the meshes (the TLAS role of the
     // Vulkan raytracer), see prepareAccelerationStructures. Valid while
     // preparedMeshCount == meshes.size(); -1 when there is none.
     private BinnedSahHierarchy meshHierarchy;
+    // Allocates the arrays of the mesh hierarchy (null: the heap)
+    private transient ArrayAllocator arrayAllocator;
     private long preparedMeshCount;
     private final double[] preparedBounds = new double[6];
 
@@ -41,6 +45,7 @@ public class TriangleMeshGroup extends Surface {
     public TriangleMeshGroup(TriangleMeshGroup group) {
         this.meshes = group.getMeshes();
         meshHierarchy = new BinnedSahHierarchy(group.meshHierarchy);
+        arrayAllocator = group.arrayAllocator;
         preparedMeshCount = group.preparedMeshCount;
         for ( int i = 0; i < 6; i++ ) preparedBounds[i] = group.preparedBounds[i];
     }
@@ -59,6 +64,35 @@ public class TriangleMeshGroup extends Surface {
     through `getMeshes` / `getMeshAt` require calling this method again.
     @param method acceleration method to use
     */
+    /** The allocator of the arrays of the mesh hierarchy built from now on
+    (each mesh has its own, `TriangleMesh.setArrayAllocator`) */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
+    }
+
+    /** @return the allocator of the group, `HeapArrayAllocator` by default */
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the group: its meshes, the hierarchy over them and its fixed
+    fields
+    @return size in bytes
+    */
+    @Override
+    public int getSizeInBytes()
+    {
+        int size = meshHierarchy.getSizeInBytes() + LONG_SIZE_IN_BYTES +
+            6 * DOUBLE_SIZE_IN_BYTES + 4 * POINTER_SIZE_IN_BYTES;
+        for ( int i = 0; i < meshes.size(); i++ ) {
+            size += POINTER_SIZE_IN_BYTES + meshes.get(i).getSizeInBytes();
+        }
+        return size;
+    }
+
     public void prepareAccelerationStructures(TriangleMeshAccelerationMethod method)
     {
         boolean changed = false;
@@ -92,6 +126,7 @@ public class TriangleMeshGroup extends Surface {
             for ( int k = 0; k < 3; k++ ) boxes.add(lo[k]);
             for ( int k = 0; k < 3; k++ ) boxes.add(hi[k]);
         }
+        meshHierarchy.setArrayAllocator(getArrayAllocator());
         meshHierarchy.build(boxes);
         for ( int k = 0; k < 6; k++ ) preparedBounds[k] = bounds[k];
         preparedMeshCount = meshes.size();
@@ -263,52 +298,67 @@ public class TriangleMeshGroup extends Surface {
         if ( outData == null ) {
             return;
         }
+        // The mesh of the first-hit query, when outData carries it: only that
+        // mesh is asked (TriangleMesh.doExtraInformation then tests only the
+        // triangle), as the closest hit visitor would have filled it
+        int mesh = outData.getMeshIndex();
+        if ( mesh >= 0 && mesh < meshes.size() ) {
+            RayHit meshHit = new RayHit();
+            meshHit.setTriangleIndex(outData.getTriangleIndex());
+            meshes.get(mesh).doExtraInformation(inRay, inT, meshHit);
+            if ( meshHit.getRay() != null && meshHit.getTriangleIndex() >= 0 ) {
+                outData.clone(meshHit);
+                outData.setMeshIndex(mesh);
+                return;
+            }
+        }
         doIntersectionFirstHit(inRay.withT(inT), outData);
-    }
-
-    private void setIntersectionIndexes(int mesh, int triangle)
-    {
-        // Legacy last-hit state written by every ray: skip writes that change
-        // nothing.
-        int[] info = intersectionInformation.get();
-        if ( info[0] != mesh ) info[0] = mesh;
-        if ( info[1] != triangle ) info[1] = triangle;
     }
 
     @Override
     public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
     {
-        _TriangleMeshGroupClosestHit closest =
-            new _TriangleMeshGroupClosestHit(meshes, inRay);
+        return doIntersectionFirstHit(inRay, outHit, null);
+    }
+
+    @Override
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit,
+        RayQueryWorkspace workspace)
+    {
+        final RayQueryWorkspace scratch =
+            workspace != null ? workspace : new RayQueryWorkspace();
+        TriangleMeshGroupClosestHit closest = scratch.getMeshGroupClosestHit();
+        closest.reset(meshes, inRay, scratch);
         double[] minT = {1e308};
         boolean traversed = false;
         if ( preparedMeshCount >= 0 && preparedMeshCount == meshes.size() ) {
-            traversed = meshHierarchy.traverseClosest(inRay, closest, minT);
-            if ( !traversed ) closest.reset();  // stack overflow: linear loop below
+            traversed = meshHierarchy.traverseClosest(inRay, closest, minT,
+                scratch.getBinnedSah(), BinnedSahTraversalWorkspace.MESH_LEVEL);
+            if ( !traversed ) closest.clearBest();  // stack overflow: linear loop below
         }
         if ( !traversed ) {
             minT[0] = 1e308;
             for ( int i = 0; i < meshes.size(); i++ ) closest.visit(i, minT);
         }
+        if ( workspace == null ) {
+            // The counts of a temporary workspace reach the totals now
+            RaytraceStatistics.merge(scratch.getStatistics());
+        }
 
-        if ( !closest.hasBestHit ) {
-            setIntersectionIndexes(-1, -1);
+        if ( !closest.hasBestHit() ) {
+            if ( outHit != null ) {
+                outHit.setMeshIndex(-1);
+                outHit.setTriangleIndex(-1);
+            }
             return false;
         }
 
-        setIntersectionIndexes(closest.bestMesh, closest.bestTriangle);
-        RayHit bestHit = closest.bestHit;
-
         if ( outHit != null ) {
-            outHit.clone(bestHit);
+            outHit.clone(closest.getBestHit());
+            outHit.setMeshIndex(closest.getBestMesh());
+            outHit.setTriangleIndex(closest.getBestTriangle());
         }
         return true;
-    }
-
-    public int[] doIntersectionInformation()
-    {
-        int[] info = intersectionInformation.get();
-        return new int[] {info[0], info[1]};
     }
 
     /**

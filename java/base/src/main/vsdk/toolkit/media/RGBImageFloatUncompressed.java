@@ -1,5 +1,6 @@
 package vsdk.toolkit.media;
 
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
 
 import vsdk.toolkit.common.color.ColorRgb;
@@ -42,6 +43,18 @@ public class RGBImageFloatUncompressed extends Image
             + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
     }
 
+    /** Also moves the pixels the image holds to the new allocator */
+    @Override
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        super.setArrayAllocator(inArrayAllocator);
+        if ( data != null ) {
+            double[] moved = getArrayAllocator().allocateFloat64(data.length);
+            System.arraycopy(data, 0, moved, 0, data.length);
+            data = moved;
+        }
+    }
+
     /**
     Allocates the image with all of its components set to zero
     */
@@ -68,7 +81,7 @@ public class RGBImageFloatUncompressed extends Image
         }
 
         try {
-            data = new double[width * height * COMPONENTS_PER_PIXEL];
+            data = getArrayAllocator().allocateFloat64(width * height * COMPONENTS_PER_PIXEL);
         }
         catch ( OutOfMemoryError e ) {
             data = null;

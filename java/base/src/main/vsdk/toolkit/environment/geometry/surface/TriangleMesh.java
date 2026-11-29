@@ -12,6 +12,8 @@ import java.io.Serial;
 import java.util.ArrayList;
 
 // VitralSDK classes
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.dataStructures.ArrayListOfInts;
 import vsdk.toolkit.common.dataStructures.ArrayListOfDoubles;
 import vsdk.toolkit.environment.geometry.element.Triangle;
@@ -19,6 +21,7 @@ import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleAcceler
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
 import vsdk.toolkit.environment.geometry.element.Intersection;
 import vsdk.toolkit.environment.geometry.Geometry;
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayBoundary;
@@ -136,10 +139,11 @@ public class TriangleMesh extends Surface implements Cloneable {
 
     // Auxiliary data structures for storage of parcial results and 
     // preprocessing
-    private final TriangleMeshIntersectionIndex intersectionTriangleIndex =
-        new TriangleMeshIntersectionIndex();
     // Optional ray acceleration structure, see prepareAccelerationStructure
     private TriangleAccelerationStructure accelerationStructure;
+    // Allocates the vertex and triangle arrays and, through the structures
+    // built by `prepareAccelerationStructure`, their arrays (null: the heap)
+    private transient ArrayAllocator arrayAllocator;
 
 //= Basic class management methods ==========================================
 
@@ -170,7 +174,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         double[] out = null;
 
         if ( in != null ) {
-            out = new double[in.length];
+            out = getArrayAllocator().allocateFloat64(in.length);
             int i;
             for ( i = 0; i < in.length; i++ ) {
                 out[i] = in[i];
@@ -200,7 +204,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         int[] out = null;
 
         if ( in != null ) {
-            out = new int[in.length];
+            out = getArrayAllocator().allocateInt32(in.length);
             int i;
             for ( i = 0; i < in.length; i++ ) {
                 out[i] = in[i];
@@ -499,7 +503,7 @@ public class TriangleMesh extends Surface implements Cloneable {
     public void initVertexPositionsArray(int n)
     {
         accelerationStructure = null;
-        vertexPositions = new double[n*3];
+        vertexPositions = getArrayAllocator().allocateFloat64(n*3);
     }
 
     public void initVertexNormalsArray()
@@ -507,7 +511,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         int n = vertexPositions.length / 3;
         if ( vertexNormals == null ||
              vertexNormals.length != vertexPositions.length ) {
-            vertexNormals = new double[n*3];
+            vertexNormals = getArrayAllocator().allocateFloat64(n*3);
         }
     }
 
@@ -516,7 +520,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         int n = vertexPositions.length / 3;
         if ( vertexBinormals == null ||
              vertexBinormals.length != vertexPositions.length ) {
-            vertexBinormals = new double[n*3];
+            vertexBinormals = getArrayAllocator().allocateFloat64(n*3);
         }
     }
 
@@ -525,7 +529,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         int n = vertexPositions.length / 3;
         if ( vertexTangents == null ||
              vertexTangents.length != vertexPositions.length ) {
-            vertexTangents = new double[n*3];
+            vertexTangents = getArrayAllocator().allocateFloat64(n*3);
         }
     }
 
@@ -534,7 +538,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         int n = vertexPositions.length / 3;
         if ( vertexColors == null ||
              vertexColors.length != vertexPositions.length ) {
-            vertexColors = new double[n*3];
+            vertexColors = getArrayAllocator().allocateFloat64(n*3);
         }
     }
 
@@ -543,7 +547,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         int n = vertexPositions.length / 3;
         if ( vertexUvs == null ||
              vertexUvs.length/2 != vertexPositions.length/3 ) {
-            vertexUvs = new double[n*2];
+            vertexUvs = getArrayAllocator().allocateFloat64(n*2);
         }
     }
 
@@ -626,8 +630,8 @@ public class TriangleMesh extends Surface implements Cloneable {
     public void initTriangleArrays(int n)
     {
         accelerationStructure = null;
-        triangleIndexes = new int[n*3];
-        triangleNormals = new double [n*3];
+        triangleIndexes = getArrayAllocator().allocateInt32(n*3);
+        triangleNormals = getArrayAllocator().allocateFloat64(n*3);
     }
 
     /**
@@ -981,16 +985,6 @@ public class TriangleMesh extends Surface implements Cloneable {
     }
 
     /**
-    This method is supposed to be a friend of TriangleMesh related objects.
-    The method is used to query the last intersected triangle, after a
-    positive called to the doIntersectionFirstHit method.
-    @return selected triangle
-    */
-    public int doIntersectionInformation() {
-        return intersectionTriangleIndex.get();
-    }
-
-    /**
     Makes `doIntersectionFirstHit` use the given method: builds its
     acceleration structure (single threaded) unless one of the same method
     is already built for the current sizes; `BRUTE_FORCE` releases it. Call
@@ -1014,13 +1008,100 @@ public class TriangleMesh extends Surface implements Cloneable {
         if ( current != null && current.getMethod() == method &&
              current.matches(getNumVertices(), getNumTriangles()) ) return;
         TriangleAccelerationStructure structure = TriangleAccelerationStructure.create(method);
-        if ( structure != null ) structure.build(vertexPositions, triangleIndexes);
+        if ( structure != null ) {
+            structure.setArrayAllocator(getArrayAllocator());
+            structure.build(vertexPositions, triangleIndexes);
+        }
         accelerationStructure = structure;
+    }
+
+    /**
+    The allocator of the arrays of the mesh: the vertex and triangle arrays it
+    holds move to arrays of the given allocator now (as `ZBuffer` and
+    `HeightFieldSolid` do), and the ones it creates from now on (vertex and
+    triangle arrays, copies, and the arrays of the acceleration structures it
+    builds) use it too. An acceleration structure already built keeps its
+    arrays: set the allocator before preparing the mesh. Vertex selections are
+    not numeric arrays, and stay where they are.
+    */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
+        vertexPositions = moveDoubles(vertexPositions);
+        vertexNormals = moveDoubles(vertexNormals);
+        vertexBinormals = moveDoubles(vertexBinormals);
+        vertexTangents = moveDoubles(vertexTangents);
+        vertexColors = moveDoubles(vertexColors);
+        vertexUvs = moveDoubles(vertexUvs);
+        triangleNormals = moveDoubles(triangleNormals);
+        if ( triangleIndexes != null ) {
+            int[] moved = getArrayAllocator().allocateInt32(triangleIndexes.length);
+            System.arraycopy(triangleIndexes, 0, moved, 0, triangleIndexes.length);
+            triangleIndexes = moved;
+        }
+    }
+
+    private double[] moveDoubles(double[] values)
+    {
+        if ( values == null ) {
+            return null;
+        }
+        double[] moved = getArrayAllocator().allocateFloat64(values.length);
+        System.arraycopy(values, 0, moved, 0, values.length);
+        return moved;
+    }
+
+    /** @return the allocator of the mesh, `HeapArrayAllocator` by default */
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the mesh: its vertex and triangle arrays and its acceleration
+    structure; materials, textures and ranges count as references only
+    @return size in bytes
+    */
+    @Override
+    public int getSizeInBytes()
+    {
+        int size = 17 * POINTER_SIZE_IN_BYTES + BYTE_SIZE_IN_BYTES;
+        size += sizeOf(vertexPositions) + sizeOf(vertexNormals) +
+            sizeOf(vertexBinormals) + sizeOf(vertexTangents) +
+            sizeOf(vertexColors) + sizeOf(vertexUvs) + sizeOf(triangleNormals);
+        size += triangleIndexes != null ? triangleIndexes.length * INT_SIZE_IN_BYTES : 0;
+        size += vertexSelections != null ? vertexSelections.length * BYTE_SIZE_IN_BYTES : 0;
+        final TriangleAccelerationStructure structure = accelerationStructure;
+        if ( structure != null ) {
+            size += structure.getSizeInBytes();
+        }
+        return size;
+    }
+
+    private static int sizeOf(double[] values)
+    {
+        return values != null ? values.length * DOUBLE_SIZE_IN_BYTES : 0;
     }
 
     public void releaseAccelerationStructure()
     {
         accelerationStructure = null;
+    }
+
+    /**
+    True when the triangle normals are computed and the acceleration
+    structure, if any, matches the current sizes: the queries then only
+    read prepared data. An unprepared mesh still answers (brute force loop,
+    normals evaluated per hit), and its queries never complete it.
+    @return true when the mesh is prepared
+    */
+    public boolean isPrepared()
+    {
+        if ( triangleNormals == null ||
+             triangleNormals.length < getNumTriangles()*3 ) return false;
+        final TriangleAccelerationStructure structure = accelerationStructure;
+        return structure == null ||
+            structure.matches(getNumVertices(), getNumTriangles());
     }
 
     /**
@@ -1123,18 +1204,27 @@ public class TriangleMesh extends Surface implements Cloneable {
     @Override
     public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
     {
-        return doIntersectionInternal(inRay, outHit, null);
+        return doIntersectionInternal(inRay, outHit, null, null);
     }
 
-    boolean doIntersectionFirstHit(Ray inRay, RayHit outHit, int[] outTriangleIndex)
+    @Override
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit,
+        RayQueryWorkspace workspace)
     {
-        return doIntersectionInternal(inRay, outHit, outTriangleIndex);
+        return doIntersectionInternal(inRay, outHit, null, workspace);
+    }
+
+    boolean doIntersectionFirstHit(Ray inRay, RayHit outHit, int[] outTriangleIndex,
+        RayQueryWorkspace workspace)
+    {
+        return doIntersectionInternal(inRay, outHit, outTriangleIndex, workspace);
     }
 
     private boolean doIntersectionInternal(
         Ray inRay,
         RayHit outHit,
-        int[] outTriangleIndex)
+        int[] outTriangleIndex,
+        RayQueryWorkspace workspace)
     {
         Ray ray = new Ray(inRay);
         double[] bestT = {1e308};
@@ -1146,63 +1236,73 @@ public class TriangleMesh extends Surface implements Cloneable {
         final TriangleAccelerationStructure structure = accelerationStructure;
         if ( structure != null && structure.matches(getNumVertices(), getNumTriangles()) ) {
             found = structure.firstHit(ray, vertexPositions, triangleIndexes,
-                bestT, bestU, bestV, bestTri);
+                bestT, bestU, bestV, bestTri, workspace);
         }
         else {
             found = TriangleAccelerationStructure.firstHitBruteForce(ray,
-                vertexPositions, triangleIndexes, bestT, bestU, bestV, bestTri);
+                vertexPositions, triangleIndexes, bestT, bestU, bestV, bestTri,
+                workspace);
         }
         final int bestTriangle = bestTri[0];
-        Intersection bestHit = null;
-        if ( found ) {
-            // Same point and geometric normal of
-            // Triangle.doIntersectionWithTriangle, used before by this loop.
-            Vector3Dd v0 = new Vector3Dd(
-                vertexPositions[3*triangleIndexes[3*bestTriangle+0]+0],
-                vertexPositions[3*triangleIndexes[3*bestTriangle+0]+1],
-                vertexPositions[3*triangleIndexes[3*bestTriangle+0]+2]
-            );
-            Vector3Dd v1 = new Vector3Dd(
-                vertexPositions[3*triangleIndexes[3*bestTriangle+1]+0],
-                vertexPositions[3*triangleIndexes[3*bestTriangle+1]+1],
-                vertexPositions[3*triangleIndexes[3*bestTriangle+1]+2]
-            );
-            Vector3Dd v2 = new Vector3Dd(
-                vertexPositions[3*triangleIndexes[3*bestTriangle+2]+0],
-                vertexPositions[3*triangleIndexes[3*bestTriangle+2]+1],
-                vertexPositions[3*triangleIndexes[3*bestTriangle+2]+2]
-            );
-            bestHit = new Intersection(
-                bestT[0],
-                ray.getOrigin().add(ray.getDirection().multiply(bestT[0])),
-                v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized()
-            );
-        }
 
-        if ( bestHit == null ) {
-            intersectionTriangleIndex.set(-1);
+        if ( !found ) {
+            if ( outHit != null ) {
+                outHit.setTriangleIndex(-1);
+            }
             if ( outTriangleIndex != null && outTriangleIndex.length > 0 ) {
                 outTriangleIndex[0] = -1;
             }
             return false;
         }
-        intersectionTriangleIndex.set(bestTriangle);
         if ( outTriangleIndex != null && outTriangleIndex.length > 0 ) {
             outTriangleIndex[0] = bestTriangle;
         }
-
         if ( outHit != null ) {
-            outHit.setRay(inRay.withT(bestHit.getT()));
-            outHit.point = new Vector3Dd(bestHit.getPoint());
-            outHit.normal = new Vector3Dd(bestHit.getNormal()).normalized();
-            outHit.tangent = new Vector3Dd();
-            outHit.u = 0;
-            outHit.v = 0;
-
-            interpolateTriangleData(bestTriangle, outHit, inRay.getDirection());
-            fillMaterialAndTexture(bestTriangle, outHit);
+            fillTriangleHit(inRay, ray, bestTriangle, bestT[0], outHit);
         }
         return true;
+    }
+
+    /**
+    Surface data of a hit on a known triangle, at distance t along inRay.
+    @param inRay ray of the query
+    @param ray copy of inRay used by the triangle test
+    */
+    private void fillTriangleHit(Ray inRay, Ray ray, int triangle, double t, RayHit outHit)
+    {
+        // Same point and geometric normal of
+        // Triangle.doIntersectionWithTriangle, used before by this loop.
+        Vector3Dd v0 = new Vector3Dd(
+            vertexPositions[3*triangleIndexes[3*triangle+0]+0],
+            vertexPositions[3*triangleIndexes[3*triangle+0]+1],
+            vertexPositions[3*triangleIndexes[3*triangle+0]+2]
+        );
+        Vector3Dd v1 = new Vector3Dd(
+            vertexPositions[3*triangleIndexes[3*triangle+1]+0],
+            vertexPositions[3*triangleIndexes[3*triangle+1]+1],
+            vertexPositions[3*triangleIndexes[3*triangle+1]+2]
+        );
+        Vector3Dd v2 = new Vector3Dd(
+            vertexPositions[3*triangleIndexes[3*triangle+2]+0],
+            vertexPositions[3*triangleIndexes[3*triangle+2]+1],
+            vertexPositions[3*triangleIndexes[3*triangle+2]+2]
+        );
+        Intersection hit = new Intersection(
+            t,
+            ray.getOrigin().add(ray.getDirection().multiply(t)),
+            v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized()
+        );
+
+        outHit.setTriangleIndex(triangle);
+        outHit.setRay(inRay.withT(hit.getT()));
+        outHit.point = new Vector3Dd(hit.getPoint());
+        outHit.normal = new Vector3Dd(hit.getNormal()).normalized();
+        outHit.tangent = new Vector3Dd();
+        outHit.u = 0;
+        outHit.v = 0;
+
+        interpolateTriangleData(triangle, outHit, inRay.getDirection());
+        fillMaterialAndTexture(triangle, outHit);
     }
 
     private void interpolateTriangleData(int triangleIndex, RayHit outHit, Vector3Dd rayDirection)
@@ -1311,6 +1411,23 @@ public class TriangleMesh extends Surface implements Cloneable {
             return;
         }
         Ray queryRay = inRay.withT(inT);
+        // When outData carries the triangle of the first-hit query
+        // (RayHit.getTriangleIndex) only that triangle is tested; otherwise,
+        // or if the ray misses it, the first-hit query runs again. The
+        // triangle test is the one of every acceleration structure
+        // (Triangle.intersectRay), so both ways give the same data.
+        int triangle = outData.getTriangleIndex();
+        if ( triangle >= 0 && triangle < getNumTriangles() ) {
+            Ray ray = new Ray(queryRay);
+            double[] t = {0};
+            double[] u = {0};
+            double[] v = {0};
+            if ( TriangleAccelerationStructure.testTriangle(ray, vertexPositions,
+                     triangleIndexes, triangle, t, u, v) ) {
+                fillTriangleHit(queryRay, ray, triangle, t[0], outData);
+                return;
+            }
+        }
         doIntersectionFirstHit(queryRay, outData);
     }
 
@@ -1526,7 +1643,7 @@ public class TriangleMesh extends Surface implements Cloneable {
     private void appendVertices(ArrayListOfDoubles ev)
     {
         int i;
-        double newVertexPositions[] = new double[vertexPositions.length + ev.size()];
+        double newVertexPositions[] = getArrayAllocator().allocateFloat64(vertexPositions.length + ev.size());
 
         for ( i = 0; i < vertexPositions.length; i++ ) {
             newVertexPositions[i] = vertexPositions[i];
@@ -1541,7 +1658,7 @@ public class TriangleMesh extends Surface implements Cloneable {
     private void appendTriangles(ArrayListOfInts et)
     {
         int i;
-        int newTriangleIndices[] = new int[triangleIndexes.length + et.size()];
+        int newTriangleIndices[] = getArrayAllocator().allocateInt32(triangleIndexes.length + et.size());
 
         for ( i = 0; i < triangleIndexes.length; i++ ) {
             newTriangleIndices[i] = triangleIndexes[i];

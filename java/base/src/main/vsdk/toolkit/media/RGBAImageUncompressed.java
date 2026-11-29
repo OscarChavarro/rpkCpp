@@ -1,4 +1,5 @@
 package vsdk.toolkit.media;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
 
 import java.nio.ByteBuffer;
@@ -69,6 +70,21 @@ public class RGBAImageUncompressed extends Image implements Cloneable
         return xSize*ySize*4 + 2*INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
     }
 
+    /** Also moves the pixels the image holds to the new allocator */
+    @Override
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        super.setArrayAllocator(inArrayAllocator);
+        if ( data != null ) {
+            ByteBuffer source = data.duplicate();
+            ByteBuffer moved = getArrayAllocator().allocateUint8Buffer(source.capacity());
+            source.clear();
+            moved.put(source);
+            moved.rewind();
+            data = moved;
+        }
+    }
+
     /**
     Image initialize with black background fill.
 
@@ -82,7 +98,7 @@ public class RGBAImageUncompressed extends Image implements Cloneable
     public boolean init(int width, int height)
     {
         try {
-          data = ByteBuffer.allocateDirect(width * height * 4);
+          data = getArrayAllocator().allocateUint8Buffer(width * height * 4);
           data.rewind();
           for ( int i = 0; i < width*height*4; i++ ) {
               data.put((byte)0);
@@ -115,7 +131,7 @@ public class RGBAImageUncompressed extends Image implements Cloneable
         }
 
         try {
-          data = ByteBuffer.allocateDirect(width * height * 4);
+          data = getArrayAllocator().allocateUint8Buffer(width * height * 4);
           data.rewind();
         }
         catch (Exception e) {

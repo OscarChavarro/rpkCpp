@@ -105,7 +105,7 @@ are delayed to just before the first iteration step, see ReInit() below
 Initialises patch data
 */
     private static void monteCarloRadiosityInitPatch(Patch patch) {
-        ColorRgb Ed = McradP.topLevelStochasticRadiosityElement(patch).Ed;
+        ColorRgb Ed = McradP.topLevelStochasticRadiosityElement(patch).getEd();
 
         Coefficientsmcrad.reAllocCoefficients(McradP.topLevelStochasticRadiosityElement(patch));
         Coefficientsmcrad.stochasticRadiosityClearCoefficients(McradP.getTopLevelPatchRad(patch), McradP.getTopLevelPatchBasis(patch));
@@ -131,17 +131,17 @@ Routines below update/re-initialise importance after a viewing change
 */
     private static void monteCarloRadiosityPullImportances(Element element) {
         StochasticRadiosityElement child = (StochasticRadiosityElement)element;
-        StochasticRadiosityElement parent = (StochasticRadiosityElement)child.parent;
-        double scale = child.area / parent.area;
+        StochasticRadiosityElement parent = (StochasticRadiosityElement)child.getParent();
+        double scale = child.getArea() / parent.getArea();
         parent.importance += scale * child.importance;
         parent.sourceImportance += scale * child.sourceImportance;
         parent.unShotImportance += scale * child.unShotImportance;
     }
 
     private static void monteCarloRadiosityAccumulateImportances(StochasticRadiosityElement elem) {
-        StochasticRelaxation.activeState().totalYmp += elem.area * elem.importance;
-        StochasticRelaxation.activeState().sourceYmp += elem.area * elem.sourceImportance;
-        StochasticRelaxation.activeState().unShotYmp += elem.area * Math.abs(elem.unShotImportance);
+        StochasticRelaxation.activeState().totalYmp += elem.getArea() * elem.importance;
+        StochasticRelaxation.activeState().sourceYmp += elem.getArea() * elem.sourceImportance;
+        StochasticRelaxation.activeState().unShotYmp += elem.getArea() * Math.abs(elem.unShotImportance);
     }
 
     /**
@@ -155,15 +155,15 @@ false for a leaf element.
         FaceVisibilityTable faceVisibility)
     {
         if ( element.isCluster() ) {
-            for ( int i = 0; element.irregularSubElements != null && i < element.irregularSubElements.size(); i++ ) {
-                visit.accept(element.irregularSubElements.get(i), faceVisibility);
+            for ( int i = 0; element.getIrregularSubElements() != null && i < element.getIrregularSubElements().size(); i++ ) {
+                visit.accept(element.getIrregularSubElements().get(i), faceVisibility);
             }
             return true;
         }
-        if ( element.regularSubElements != null ) {
+        if ( element.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                if ( element.regularSubElements[i] != null ) {
-                    visit.accept(element.regularSubElements[i], faceVisibility);
+                if ( element.getRegularSubElements()[i] != null ) {
+                    visit.accept(element.getRegularSubElements()[i], faceVisibility);
                 }
             }
             return true;
@@ -389,12 +389,12 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
         rd = new ColorRgb(0.0, 0.0, 0.0);
         for ( int i = 0; v.radianceData != null && i < v.radianceData.size(); i++ ) {
             Element genericElement = v.radianceData.get(i);
-            if ( genericElement.className != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
+            if ( genericElement.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }
             StochasticRadiosityElement element = (StochasticRadiosityElement)genericElement;
-            if ( element.regularSubElements == null ) {
-                rd = rd.add(element.Rd);
+            if ( element.getRegularSubElements() == null ) {
+                rd = rd.add(element.getRd());
                 count++;
             }
         }
@@ -457,7 +457,7 @@ Returns the radiance emitted from the patch at the point with parameters
             McradP.topLevelStochasticRadiosityElement(patch), uu, vv);
         ColorRgb usedRdAtPoint = renderOptions.smoothShading
             ? monteCarloRadiosityInterpolatedReflectanceAtPoint(leaf, uu[0], vv[0])
-            : leaf.Rd;
+            : leaf.getRd();
         ColorRgb radianceAtPoint = StochasticRadiosityElement.stochasticRadiosityElementDisplayRadianceAtPoint(leaf, uu[0], vv[0], renderOptions);
         ColorRgb sourceRad = new ColorRgb();
         sourceRad = new ColorRgb(0.0, 0.0, 0.0);
@@ -471,7 +471,7 @@ Returns the radiance emitted from the patch at the point with parameters
             }
             if ( StochasticRelaxation.activeState().indirectOnly != 0 || StochasticRelaxation.activeState().doNonDiffuseFirstShot != 0 ) {
                 // Subtract self-emitted radiance
-                sourceRad = sourceRad.add(leaf.Ed);
+                sourceRad = sourceRad.add(leaf.getEd());
             }
         }
         radianceAtPoint = radianceAtPoint.subtract(sourceRad);

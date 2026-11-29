@@ -4,6 +4,8 @@ import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.scene.RadianceElementTable;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.galerkin.processing.FormFactorWorkspace;
 import vsdk.toolkit.galerkin.processing.ScratchVisibilityWorkspace;
@@ -184,6 +186,83 @@ public class GalerkinState {
         return radianceElements.get(patch.getFaceIndex());
     }
 
+    /**
+    Creates the element table of the solve, with the radiance coefficients
+    per element of the largest basis of the basis type, if it does not exist
+    yet; called before an element is created. A table of another basis is
+    replaced when it has no elements (with the link table), and is an error
+    otherwise
+    */
+    public GalerkinElementTable prepareElements() {
+        final int coefficients = basisSizeOf(basisType);
+        if ( elements != null && elements.getCoefficientsPerElement() == coefficients ) {
+            return elements;
+        }
+        if ( elements != null ) {
+            if ( elements.getNumberOfLiveElements() > 0 ) {
+                Logger.reportMessage(null, Logger.FATAL_ERROR, "prepareElements", "Basis type changed while Galerkin elements exist");
+            }
+            links = null;
+            linkLists = null;
+        }
+        elements = new GalerkinElementTable(coefficients, HeapArrayAllocator.getInstance());
+        linkLists = new GalerkinLinkListTable(HeapArrayAllocator.getInstance());
+        return elements;
+    }
+
+    /** The element table of the solve (see prepareElements) */
+    public GalerkinElementTable getElements() {
+        return elements;
+    }
+
+    /**
+    Creates the link table of the solve, with the coefficients per link of
+    the basis type, over the element table (prepareElements); called when the
+    method is initialized, before any link exists (a table of the same basis
+    over the same element table is kept)
+    */
+    public void prepareLinks() {
+        final GalerkinElementTable elementTable = prepareElements();
+        final int coefficients = coefficientsPerLink(basisType);
+        if ( links != null && links.getCoefficientsPerLink() == coefficients && links.getElements() == elementTable ) {
+            return;
+        }
+        links = new GalerkinLinkTable(coefficients, elementTable, HeapArrayAllocator.getInstance());
+    }
+
+    /** The link lists of the elements of the solve (created with the element table, see prepareElements) */
+    public GalerkinLinkListTable getLinkLists() {
+        return linkLists;
+    }
+
+    /** The link table of the solve (see prepareLinks) */
+    public GalerkinLinkTable getLinks() {
+        return links;
+    }
+
+    /** Coefficients of the largest basis of the type */
+    public static int basisSizeOf(GalerkinBasisType type) {
+        switch ( type ) {
+            case GALERKIN_LINEAR:
+                return 3;
+            case GALERKIN_QUADRATIC:
+                return 6;
+            case GALERKIN_CUBIC:
+                return 10;
+            default:
+                return 1;
+        }
+    }
+
+    /** Coefficients of a link between two elements of the largest basis of the type */
+    public static int coefficientsPerLink(GalerkinBasisType type) {
+        final int basisSize = basisSizeOf(type);
+        return basisSize * basisSize;
+    }
+
     // The scene's table of top-level elements, bound when the method is initialized
     private RadianceElementTable radianceElements = null;
+    private GalerkinElementTable elements = null;
+    private GalerkinLinkTable links = null;
+    private GalerkinLinkListTable linkLists = null;
 }

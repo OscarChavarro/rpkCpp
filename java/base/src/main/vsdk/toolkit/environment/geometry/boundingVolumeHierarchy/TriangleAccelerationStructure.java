@@ -1,7 +1,11 @@
 package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
+import vsdk.toolkit.common.Entity;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.Triangle;
 
@@ -31,6 +35,8 @@ public abstract class TriangleAccelerationStructure {
     protected int builtVertexCount;
     protected int builtTriangleCount;
     protected final double[] vertexBounds = new double[6];
+    // Allocates the arrays of `build` (those of the mesh, given by it)
+    private ArrayAllocator arrayAllocator = HeapArrayAllocator.getInstance();
 
     protected TriangleAccelerationStructure()
     {
@@ -46,11 +52,35 @@ public abstract class TriangleAccelerationStructure {
     constructor) */
     protected TriangleAccelerationStructure(TriangleAccelerationStructure other)
     {
+        arrayAllocator = other.arrayAllocator;
         builtVertexCount = other.builtVertexCount;
         builtTriangleCount = other.builtTriangleCount;
         for ( int i = 0; i < 6; i++ ) {
             vertexBounds[i] = other.vertexBounds[i];
         }
+    }
+
+    /** The allocator of the arrays of the next `build` */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
+    }
+
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator;
+    }
+
+    /**
+    Bytes of the structure, for the memory accounting of the mesh
+    (`Entity.getSizeInBytes`): its fixed fields; the subclasses add their
+    arrays
+    @return size in bytes
+    */
+    public int getSizeInBytes()
+    {
+        return 2 * Entity.INT_SIZE_IN_BYTES + 6 * Entity.DOUBLE_SIZE_IN_BYTES +
+            2 * Entity.POINTER_SIZE_IN_BYTES;
     }
 
     /** Stores the sizes and the vertex bounds; every `build` calls it */
@@ -87,10 +117,25 @@ public abstract class TriangleAccelerationStructure {
 
     /**
     Closest hit of the ray against the triangles given to `build` (the same
-    arrays must be passed). Returns false on a miss.
+    arrays must be passed). Returns false on a miss. Uses temporary scratch:
+    for cold callers.
+    */
+    public boolean firstHit(Ray ray, double[] positions, int[] indexes,
+        double[] outT, double[] outU, double[] outV, int[] outTriangle)
+    {
+        return firstHit(ray, positions, indexes, outT, outU, outV, outTriangle,
+            null);
+    }
+
+    /**
+    `firstHit` with the scratch of the calling thread; the structure is only
+    read, so threads with their own workspaces query it concurrently.
+    @param workspace scratch of the calling thread, or null for a temporary
+    one
     */
     public abstract boolean firstHit(Ray ray, double[] positions, int[] indexes,
-        double[] outT, double[] outU, double[] outV, int[] outTriangle);
+        double[] outT, double[] outU, double[] outV, int[] outTriangle,
+        RayQueryWorkspace workspace);
 
     /** New copy */
     public abstract TriangleAccelerationStructure copy();
@@ -175,9 +220,23 @@ public abstract class TriangleAccelerationStructure {
         int[] indexes, double[] outT, double[] outU, double[] outV,
         int[] outTriangle)
     {
+        return firstHitBruteForce(ray, positions, indexes, outT, outU, outV,
+            outTriangle, null);
+    }
+
+    /**
+    `firstHitBruteForce` counting into the statistics of the calling thread.
+    @param workspace scratch of the calling thread, or null (the count then
+    goes to `RaytraceStatistics`)
+    */
+    public static boolean firstHitBruteForce(Ray ray, double[] positions,
+        int[] indexes, double[] outT, double[] outU, double[] outV,
+        int[] outTriangle, RayQueryWorkspace workspace)
+    {
         final int triangleCount = indexes != null ? indexes.length / 3 : 0;
         // No nodes: every triangle is a primitive test.
-        RaytraceStatistics.recordPrimitiveLevelTraversal(0, triangleCount);
+        RaytraceStatistics.recordPrimitiveLevelTraversal(
+            workspace != null ? workspace.getStatistics() : null, 0, triangleCount);
         double bestT = 1e308;
         double bestU = 0;
         double bestV = 0;

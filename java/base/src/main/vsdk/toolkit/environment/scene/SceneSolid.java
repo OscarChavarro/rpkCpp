@@ -1,6 +1,7 @@
 package vsdk.toolkit.environment.scene;
 
 import vsdk.toolkit.common.Entity;
+import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.numerics.FloatingInterval;
@@ -356,6 +357,18 @@ public abstract class SceneSolid extends Entity {
 }
 
     public abstract boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit);
+
+    /**
+    `doIntersectionFirstHit` with the scratch of the calling thread (see
+    `Geometry.doIntersectionFirstHit(Ray, RayHit, RayQueryWorkspace)`). The
+    default ignores the workspace.
+    @param workspace scratch of the calling thread, or null
+    */
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit,
+        RayQueryWorkspace workspace)
+    {
+        return doIntersectionFirstHit(inOutRay, outHit);
+    }
 
     public abstract void doExtraInformation(Ray inRay, double inT, RayHit outData);
 

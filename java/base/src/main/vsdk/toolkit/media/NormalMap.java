@@ -5,9 +5,9 @@
 package vsdk.toolkit.media;
 import java.io.Serial;
 
-import java.util.ArrayList;
-
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 public class NormalMap extends MediaEntity
@@ -16,7 +16,10 @@ public class NormalMap extends MediaEntity
 
     private int xSize;
     private int ySize;
-    private ArrayList<Vector3Dd> data;
+    // Three values (x, y, z) per texel, row by row
+    private double[] data;
+    // Allocates `data` (null: the heap)
+    private transient ArrayAllocator arrayAllocator;
     // Scale used when converting a bump height map into derivative-like normals.
     // Stored to allow later reconstruction of Fu/Fv-style terms from the sampled
     // vector field.
@@ -33,10 +36,7 @@ public class NormalMap extends MediaEntity
     public boolean init(int width, int height)
     {
         try {
-            data = new ArrayList<Vector3Dd>();
-            for ( int i = 0; i < width*height; i++ ) {
-                data.add(new Vector3Dd());
-            }
+            data = getArrayAllocator().allocateFloat64(3 * width * height);
         }
         catch ( Exception e ) {
             data = null;
@@ -45,6 +45,33 @@ public class NormalMap extends MediaEntity
         xSize = width;
         ySize = height;
         return true;
+    }
+
+    /**
+    The allocator of the normal array: the normals the map holds move to an
+    array of the given allocator now, and the next `init` uses it too
+    */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
+        if ( data != null ) {
+            double[] moved = getArrayAllocator().allocateFloat64(data.length);
+            System.arraycopy(data, 0, moved, 0, data.length);
+            data = moved;
+        }
+    }
+
+    /** @return the allocator of the map, `HeapArrayAllocator` by default */
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    @Override
+    public int getSizeInBytes()
+    {
+        return 3 * xSize * ySize * DOUBLE_SIZE_IN_BYTES + 2 * INT_SIZE_IN_BYTES +
+            2 * POINTER_SIZE_IN_BYTES + VECTOR3D_SIZE_IN_BYTES;
     }
 
     public int getXSize()
@@ -66,14 +93,16 @@ public class NormalMap extends MediaEntity
     {
         if ( i < 0 || j < 0 || i >= xSize || j >= ySize ) return;
         int index = j * xSize + i;
-        data.set(index, Vector3Dd.copyOf(n));
+        data[3 * index] = n.x();
+        data[3 * index + 1] = n.y();
+        data[3 * index + 2] = n.z();
     }
 
     public Vector3Dd getNormal(int u, int v)
     {
         if ( u < 0 || v < 0 || u >= xSize || v >= ySize ) return null;
         int index = v * xSize + u;
-        return Vector3Dd.copyOf(data.get(index));
+        return new Vector3Dd(data[3 * index], data[3 * index + 1], data[3 * index + 2]);
     }
 
     /**

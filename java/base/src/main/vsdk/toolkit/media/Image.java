@@ -3,6 +3,8 @@
 //=          proceedings, 1978.                                             =
 
 package vsdk.toolkit.media;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
 
 import vsdk.toolkit.common.color.ColorRgb;
@@ -18,6 +20,25 @@ public abstract class Image extends MediaEntity
 {
     @SuppressWarnings("FieldNameHidesFieldInSuperclass")
     @Serial private static final long serialVersionUID = 20150218L;
+
+    // Allocates the pixel arrays (null: the heap)
+    private transient ArrayAllocator arrayAllocator;
+
+    /**
+    The allocator of the pixel arrays: the subclasses that hold their pixels
+    in an array move them to the given allocator now, and the arrays the image
+    creates from now on (`init`, `initNoFill`, `allocate`) use it too
+    */
+    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    {
+        arrayAllocator = inArrayAllocator;
+    }
+
+    /** @return the allocator of the image, `HeapArrayAllocator` by default */
+    public ArrayAllocator getArrayAllocator()
+    {
+        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+    }
 
     /**
     Given the width and height of the desired new size for this image, this

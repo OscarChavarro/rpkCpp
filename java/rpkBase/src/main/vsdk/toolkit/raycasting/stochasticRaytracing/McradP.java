@@ -17,15 +17,15 @@ public final class McradP {
     }
 
     public static ColorRgb[] getTopLevelPatchRad(Patch patch) {
-        return topLevelStochasticRadiosityElement(patch).radiance;
+        return topLevelStochasticRadiosityElement(patch).getRadiance();
     }
 
     public static ColorRgb[] getTopLevelPatchUnShotRad(Patch patch) {
-        return topLevelStochasticRadiosityElement(patch).unShotRadiance;
+        return topLevelStochasticRadiosityElement(patch).getUnShotRadiance();
     }
 
     public static ColorRgb[] getTopLevelPatchReceivedRad(Patch patch) {
-        return topLevelStochasticRadiosityElement(patch).receivedRadiance;
+        return topLevelStochasticRadiosityElement(patch).getReceivedRadiance();
     }
 
     public static StochasticRadiosityBasis getTopLevelPatchBasis(Patch patch) {

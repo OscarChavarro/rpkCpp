@@ -7,8 +7,11 @@ package vsdk.toolkit.environment.geometry.spatialIndex;
 
 import java.util.ArrayList;
 
+import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
+import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahHierarchy;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahStoppingLeafVisitor;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahTraversalWorkspace;
 import vsdk.toolkit.environment.geometry.element.Ray;
 
 /**
@@ -91,7 +94,27 @@ public final class BinnedSahSpatialIndex extends SpatialIndex {
         ArrayList<Integer> inUnboundedPrimitives,
         int maximumLeafSize)
     {
+        this(boxes, inUnboundedPrimitives, maximumLeafSize,
+            HeapArrayAllocator.getInstance());
+    }
+
+    /**
+    The index with the arrays of its hierarchy allocated by the given
+    allocator.
+    @param boxes as in `BinnedSahSpatialIndex(boxes, inUnboundedPrimitives,
+    maximumLeafSize)`
+    @param inUnboundedPrimitives ids of the primitives without a box
+    @param maximumLeafSize as in `BinnedSahHierarchy.build`
+    @param inArrayAllocator allocator of the arrays of the hierarchy
+    */
+    public BinnedSahSpatialIndex(
+        ArrayList<Double> boxes,
+        ArrayList<Integer> inUnboundedPrimitives,
+        int maximumLeafSize,
+        ArrayAllocator inArrayAllocator)
+    {
         hierarchy = new BinnedSahHierarchy();
+        hierarchy.setArrayAllocator(inArrayAllocator);
         unboundedPrimitives = new ArrayList<>();
         unbounded = new ArrayList<>();
         numberOfPrimitives = boxes.size() / 6;
@@ -155,7 +178,8 @@ public final class BinnedSahSpatialIndex extends SpatialIndex {
         if ( !stopped ) {
             long[] nodeVisits = {0};
             long[] entryTests = {0};
-            if ( !hierarchy.traverse(ray, visitor, bestT, nodeVisits, entryTests) ) {
+            if ( !hierarchy.traverse(ray, visitor, bestT, nodeVisits, entryTests,
+                    workspace.getTraversal(), BinnedSahTraversalWorkspace.INSTANCE_LEVEL) ) {
                 // Stack overflow (not reachable while MAXIMUM_DEPTH < STACK_SIZE):
                 // the bounded primitives are tested linearly instead
                 for ( int primitive = 0; primitive < numberOfPrimitives; primitive++ ) {

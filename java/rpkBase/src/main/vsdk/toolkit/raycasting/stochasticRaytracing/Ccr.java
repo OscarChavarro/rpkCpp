@@ -39,10 +39,10 @@ public final class Ccr {
         ColorRgb[] maxRadColor,
         double[] area)
     {
-        if ( element.regularSubElements == null ) {
+        if ( element.getRegularSubElements() == null ) {
             // Trivial case
             ColorRgb rad = getRadianceCallback.apply(element)[0];
-            double weightedArea = element.area;
+            double weightedArea = element.getArea();
             if ( StochasticRelaxation.activeState().importanceDriven != 0 &&
                  StochasticRelaxation.activeState().method != StochasticRaytracingMethod.RANDOM_WALK_RADIOSITY_METHOD ) {
                 weightedArea *= (element.importance - element.sourceImportance); // Multiply with received importance
@@ -55,7 +55,7 @@ public final class Ccr {
             // Recursive case
             for ( int i = 0; i < 4; i++ ) {
                 initialControlRadiosityRecursive(
-                    (StochasticRadiosityElement)element.regularSubElements[i],
+                    (StochasticRadiosityElement)element.getRegularSubElements()[i],
                     minRad,
                     maxRad,
                     fMin,
@@ -153,11 +153,11 @@ Initial guess for constant control radiance value
         ColorRgb[] rad,
         ColorRgb[] f)
     {
-        if ( element.regularSubElements == null ) {
+        if ( element.getRegularSubElements() == null ) {
             // Trivial case
             ColorRgb B = getRadianceCallback.apply(element)[0];
             ColorRgb s = getScalingCallback != null ? getScalingCallback.apply(element) : colorOne;
-            double weightedArea = element.area;
+            double weightedArea = element.getArea();
             if ( StochasticRelaxation.activeState().importanceDriven != 0 &&
                  StochasticRelaxation.activeState().method !=
                  StochasticRaytracingMethod.RANDOM_WALK_RADIOSITY_METHOD ) {
@@ -173,7 +173,7 @@ Initial guess for constant control radiance value
         } else {
             // Recursive case
             for ( int i = 0; i < 4; i++ ) {
-                refineControlRadiosityRecursive((StochasticRadiosityElement)element.regularSubElements[i], colorOne, rad, f);
+                refineControlRadiosityRecursive((StochasticRadiosityElement)element.getRegularSubElements()[i], colorOne, rad, f);
             }
         }
     }

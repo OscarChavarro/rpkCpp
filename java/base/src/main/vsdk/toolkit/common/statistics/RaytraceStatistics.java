@@ -23,7 +23,12 @@ box was entered before the closest hit); an entry / primitive test is one
 leaf element handed to its test.
 
 Counters are atomic, so parallel tracing gives exact totals; traversals add
-their counts once per query, not once per node.
+their counts once per query, not once per node. The ray and traversal counts
+of a query with a `RayQueryWorkspace` go to the `RaytraceCounters` of the
+workspace instead (nothing shared is written per ray) and reach these totals
+through `merge`; the static `record` calls remain for the callers without a
+workspace (cold callers, and the `Ray`, `RayHit` and geometry detail
+counters).
 */
 public final class RaytraceStatistics {
     private static volatile boolean enabled = Boolean.getBoolean("vsdk.raytrace.stats");
@@ -153,6 +158,61 @@ public final class RaytraceStatistics {
         }
         if (primitiveTests != 0) {
             primitiveLevelPrimitiveTests.add(primitiveTests);
+        }
+    }
+
+    /**
+    `recordInstanceLevelTraversal` into the counters of a workspace, or into
+    the totals when there are none (a temporary workspace).
+    @param counters counters of the calling thread, or null
+    */
+    public static void recordInstanceLevelTraversal(RaytraceCounters counters,
+        long nodeVisits, long entryTests) {
+        if (counters != null) {
+            counters.recordInstanceLevelTraversal(nodeVisits, entryTests);
+        } else {
+            recordInstanceLevelTraversal(nodeVisits, entryTests);
+        }
+    }
+
+    /**
+    `recordPrimitiveLevelTraversal` into the counters of a workspace, or into
+    the totals when there are none (a temporary workspace).
+    @param counters counters of the calling thread, or null
+    */
+    public static void recordPrimitiveLevelTraversal(RaytraceCounters counters,
+        long nodeVisits, long primitiveTests) {
+        if (counters != null) {
+            counters.recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
+        } else {
+            recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
+        }
+    }
+
+    /**
+    Adds the counters of a thread to the totals and clears them: one write
+    per counter, when the work of the thread ends.
+    */
+    public static void merge(RaytraceCounters counters) {
+        if (enabled) {
+            add(primaryRays, counters.getPrimaryRays());
+            add(shadowRays, counters.getShadowRays());
+            add(reflectionRays, counters.getReflectionRays());
+            add(sceneTraversals, counters.getSceneTraversals());
+            add(objectIntersectionTests, counters.getObjectIntersectionTests());
+            add(instanceLevelTraversals, counters.getInstanceLevelTraversals());
+            add(instanceLevelNodeVisits, counters.getInstanceLevelNodeVisits());
+            add(instanceLevelEntryTests, counters.getInstanceLevelEntryTests());
+            add(primitiveLevelTraversals, counters.getPrimitiveLevelTraversals());
+            add(primitiveLevelNodeVisits, counters.getPrimitiveLevelNodeVisits());
+            add(primitiveLevelPrimitiveTests, counters.getPrimitiveLevelPrimitiveTests());
+        }
+        counters.clear();
+    }
+
+    private static void add(LongAdder total, long value) {
+        if (value != 0) {
+            total.add(value);
         }
     }
 

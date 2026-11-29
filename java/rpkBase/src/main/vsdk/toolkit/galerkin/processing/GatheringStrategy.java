@@ -18,40 +18,33 @@ See [COHE1993] section 5.3.2.
 */
 public abstract class GatheringStrategy {
     protected static double pushPullPotential(GalerkinElement element, double down, DirectPotentialTable directPotentials) {
-        if ( element == null ) {
-            return 0.0;
-        }
-        down += element.area > 0.0 ? (element.receivedPotential / element.area) : 0.0;
-        element.receivedPotential = 0.0;
+        down += element.getReceivedPotential() / element.getArea();
+        element.setReceivedPotential(0.0);
+
         double up = 0.0;
 
-        if ( element.regularSubElements == null && element.irregularSubElements == null ) {
-            up = down + (element.patch != null ? directPotentials.get(element.patch.getFaceIndex()) : 0.0);
+        if ( element.getRegularSubElements() == null && element.getIrregularSubElements() == null ) {
+            up = down + directPotentials.get(element.getPatch().getFaceIndex());
         }
 
-        if ( element.regularSubElements != null ) {
+        if ( element.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                if ( element.regularSubElements[i] instanceof GalerkinElement ) {
-                    up += 0.25 * pushPullPotential((GalerkinElement)element.regularSubElements[i], down, directPotentials);
-                }
+                up += 0.25 * GatheringStrategy.pushPullPotential((GalerkinElement)element.getRegularSubElements()[i], down, directPotentials);
             }
         }
 
-        if ( element.irregularSubElements != null ) {
-            for ( int j = 0; j < element.irregularSubElements.size(); j++ ) {
-                if ( !(element.irregularSubElements.get(j) instanceof GalerkinElement) ) {
-                    continue;
+        if ( element.getIrregularSubElements() != null ) {
+            for ( int i = 0; element.getIrregularSubElements() != null && i < element.getIrregularSubElements().size(); i++ ) {
+                GalerkinElement subElement = (GalerkinElement)element.getIrregularSubElements().get(i);
+                if ( !element.isCluster() ) {
+                    down = 0.0;
                 }
-                GalerkinElement subElement = (GalerkinElement)element.irregularSubElements.get(j);
-                double localDown = element.isCluster() ? down : 0.0;
-                up += element.area > 0.0
-                    ? (subElement.area / element.area) * pushPullPotential(subElement, localDown, directPotentials)
-                    : 0.0;
+                up += subElement.getArea() / element.getArea() * GatheringStrategy.pushPullPotential(subElement, down, directPotentials);
             }
         }
 
-        element.potential = up;
-        return up;
+        element.setPotential(up);
+        return element.getPotential();
     }
 
     public GatheringStrategy() {

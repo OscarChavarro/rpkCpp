@@ -42,9 +42,6 @@ the calling thread, or null for the single threaded callers (Java adaptation)
         RayExclusionSet exclusions,
         PatchIntersectionWorkspace patchWorkspace) {
         for ( int i = 0; i < numberOfCachedPatches; i++ ) {
-            if ( patchCache[i] == null ) {
-                continue;
-            }
             RpkRayHit hit = patchWorkspace == null ?
                 patchCache[i].intersect(
                     ray,

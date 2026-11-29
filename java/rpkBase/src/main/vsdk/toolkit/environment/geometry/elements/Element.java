@@ -1,11 +1,20 @@
 package vsdk.toolkit.environment.geometry.elements;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 
+/**
+The data common to the element types of the radiance methods. Java deviation
+from C++: the colour data (Ed, Rd and the radiance coefficient arrays) is not
+declared here. C++ Element declares it with virtual accessors that
+GalerkinElement overrides with views of its element table; in Java the
+Galerkin views are ColorRgbCell objects (VITRAL's ColorRgb is final and
+immutable), and Java cannot override a method with a non-covariant return
+type, so StochasticRadiosityElement keeps its ColorRgb data and accessors and
+GalerkinElement has its own of the same names.
+*/
 public class Element {
     public interface ElementTraversalCallback {
         void apply(Element element);
@@ -15,34 +24,24 @@ public class Element {
         void apply(Element element, RendererConfiguration renderOptions);
     }
 
-    public int id; // Unique ID number for the element
-    public ColorRgb Ed; // Diffuse emittance radiance
-    public ColorRgb Rd; // Reflectance
-    public ColorRgb[] radiance; // Total radiance on the element as computed so far
-    public ColorRgb[] receivedRadiance; // Radiance received during iteration
-    public ColorRgb[] unShotRadiance; // For progressive refinement radiosity
-    public double area; // Area of all surfaces contained in the element
-    public int className;
-    public int flags;
+    private int id; // Unique ID number for the element
+    private double area; // Area of all surfaces contained in the element
+    private int className;
+    private int flags;
 
-    public Element parent; // Parent element in a hierarchy, or null pointer if there is no parent
-    public Element[] regularSubElements; // For surface elements with regular quadtree subdivision
+    private Element parent; // Parent element in a hierarchy, or null pointer if there is no parent
+    private Element[] regularSubElements; // For surface elements with regular quadtree subdivision
     // A null pointer if there are no regular sub-elements (child element in hierarchy), or a 4-sized
     // array containing with sub-elements. Note both triangles and quads are subdivided in 4.
-    public ArrayList<Element> irregularSubElements; // Hierarchy of clusters
+    private ArrayList<Element> irregularSubElements; // Hierarchy of clusters
     // Relates surface element (u, v) coordinates to patch (u, v) coordinates,
     // if non-null, transforms (u, v) coordinates on a sub-element to the (u, v) coordinates
     // of the same point on the parent surface element. It is null if the element is a
     // toplevel element for a patch or a cluster element. If non-null it is a sub-element on a patch
-    public Matrix2x2 transformToParent;
+    private Matrix2x2 transformToParent;
 
     public Element() {
         id = 0;
-        Ed = new ColorRgb();
-        Rd = new ColorRgb();
-        radiance = null;
-        receivedRadiance = null;
-        unShotRadiance = null;
         area = 0.0;
         className = 0;
         flags = 0x00;
@@ -51,13 +50,74 @@ public class Element {
         regularSubElements = null;
         irregularSubElements = null;
         transformToParent = null;
+    }
 
-        Ed = new ColorRgb(0.0, 0.0, 0.0);
-        Rd = new ColorRgb(0.0, 0.0, 0.0);
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int value) {
+        id = value;
+    }
+
+    public double getArea() {
+        return area;
+    }
+
+    public void setArea(double value) {
+        area = value;
+    }
+
+    public int getClassName() {
+        return className;
+    }
+
+    public void setClassName(int value) {
+        className = value;
+    }
+
+    public int getFlags() {
+        return flags;
+    }
+
+    public void setFlags(int value) {
+        flags = value;
+    }
+
+    public Element getParent() {
+        return parent;
+    }
+
+    public void setParent(Element value) {
+        parent = value;
+    }
+
+    public Element[] getRegularSubElements() {
+        return regularSubElements;
+    }
+
+    public void setRegularSubElements(Element[] value) {
+        regularSubElements = value;
+    }
+
+    public ArrayList<Element> getIrregularSubElements() {
+        return irregularSubElements;
+    }
+
+    public void setIrregularSubElements(ArrayList<Element> value) {
+        irregularSubElements = value;
+    }
+
+    public Matrix2x2 getTransformToParent() {
+        return transformToParent;
+    }
+
+    public void setTransformToParent(Matrix2x2 value) {
+        transformToParent = value;
     }
 
     public boolean isCluster() {
-        return (flags & ElementFlags.IS_CLUSTER_MASK) != 0;
+        return (getFlags() & ElementFlags.IS_CLUSTER_MASK) != 0;
     }
 
     /**
