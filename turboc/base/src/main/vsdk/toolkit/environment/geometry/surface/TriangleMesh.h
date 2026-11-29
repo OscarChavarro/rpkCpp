@@ -4,11 +4,11 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 #include "vsdk/toolkit/environment/geometry/surface/Surface.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex.h"
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
+class ArrayAllocator;
 class SimpleMaterial;
 class Image;
 class Ray;
@@ -39,20 +39,25 @@ private:
     ArrayList< ArrayList<int> > textureRanges;
     ArrayList< ArrayList<int> > materialRanges;
 
-    TriangleMeshIntersectionIndex intersectionTriangleIndex;
     BOOLEAN ownsMaterials;
     // Optional ray acceleration structure, see prepareAccelerationStructure
     TriangleAccelerationStructureSlot accelerationStructure;
+    // Allocates the vertex and triangle arrays and, through the structures
+    // built by prepareAccelerationStructure, their arrays (not owned)
+    ArrayAllocator *arrayAllocator;
 
-    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection);
-    void fillMaterialAndTexture(int triangleIndex, RayHit* outHit);
-    BOOLEAN doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex);
+    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection) const;
+    Vector3Dd faceNormal(int triangleIndex) const;
+    void fillMaterialAndTexture(int triangleIndex, RayHit* outHit) const;
+    BOOLEAN doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
+        RayQueryWorkspace* workspace) const;
+    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit) const;
     BOOLEAN getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
     void fillTypedDetail(const Ray& ray, double t, int face, double u, double v,
         const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2,
         BOOLEAN normalReversed, RayHit* hit) const;
 
-    double* calculateMinMaxPositions();
+    double* calculateMinMaxPositions() const;
 
     void appendVertices(const ArrayList<double>& ev);
     void appendTriangles(const ArrayList<int>& et);
@@ -147,8 +152,6 @@ public:
     void calculateNormals();
     void reorientateNormals();
 
-    int doIntersectionInformation() const;
-
     /**
     Makes `doIntersectionFirstHit` use the given method: builds its
     acceleration structure (single threaded) unless one of the same method
@@ -164,6 +167,30 @@ public:
     */
     void prepareAccelerationStructure(TriangleMeshAccelerationMethod::Value method);
     void releaseAccelerationStructure();
+
+    /**
+    The allocator of the arrays of the mesh (not owned): the vertex and
+    triangle arrays it holds move to arrays of the given allocator now (as
+    `ZBuffer` and `HeightFieldSolid` do), and the ones it creates from now on
+    (vertex and triangle arrays and the arrays of the acceleration structures
+    it builds) use it too. An acceleration structure already built keeps its
+    arrays: set the allocator before preparing the mesh. Vertex selections are
+    not numeric arrays, and stay where they are.
+    */
+    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator of the mesh, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
+    /**
+    Bytes of the mesh: its vertex and triangle arrays and its acceleration
+    structure; materials, textures and ranges count as references only
+    @return size in bytes
+    */
+    virtual int getSizeInBytes() const;
+    /** True when the triangle normals are computed and the acceleration
+    structure, if any, matches the current sizes: the queries then only
+    read prepared data. An unprepared mesh still answers (brute force loop,
+    normals evaluated per hit), and its queries never complete it. */
+    BOOLEAN isPrepared() const;
     /** Current structure, null when the brute force loop is used */
     const TriangleAccelerationStructure* getAccelerationStructure() const;
     /** When a structure built for the current sizes exists: writes what
@@ -171,14 +198,17 @@ public:
     true */
     BOOLEAN getPreparedMinMax(double* outMinMax) const;
 
-    Ray* doIntersectionFirstHit(const Ray& inOut_Ray);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
+        RayQueryWorkspace* workspace) const;
+    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
+        RayQueryWorkspace* workspace) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
 
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
     virtual void getBounds(GeometryBounds& result) const;
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
     TriangleMeshGroup* exportToTriangleMeshGroup();
 

@@ -118,7 +118,7 @@ Initialises patch data
 */
  void
 Mcrad::monteCarloRadiosityInitPatch(const Patch *patch) {
-    ColorRgb Ed(McradP::topLvlStochRadElem(patch)->Ed);
+    ColorRgb Ed(McradP::topLvlStochRadElem(patch)->getEd());
 
     Coefficientsmcrad::reAllocCoefficients(McradP::topLvlStochRadElem(patch));
     Coefficientsmcrad::stchsRadClearCoeff(McradP::getTopLevelPatchRad(patch), McradP::getTopLevelPatchBasis(patch));
@@ -143,7 +143,7 @@ Routines below update/re-initialise importance after a viewing change
  void
 Mcrad::mntCarloRadPullImps(Element *element) {
     StochasticRadiosityElement *child = ((StochasticRadiosityElement *)(element));
-    StochasticRadiosityElement *parent = ((StochasticRadiosityElement *)(child->parent));
+    StochasticRadiosityElement *parent = ((StochasticRadiosityElement *)(child->getParent()));
     StochasticRadiosityElement::stchsRadElemPullImp(parent, child, &parent->importance, &child->importance);
     StochasticRadiosityElement::stchsRadElemPullImp(parent, child, &parent->sourceImportance, &child->sourceImportance);
     StochasticRadiosityElement::stchsRadElemPullImp(parent, child, &parent->unShotImportance, &child->unShotImportance);
@@ -151,9 +151,9 @@ Mcrad::mntCarloRadPullImps(Element *element) {
 
  void
 Mcrad::mntCarloRadAccumImps(const StochasticRadiosityElement *elem) {
-    StochasticRelaxation::activeState().totalYmp += elem->area * elem->importance;
-    StochasticRelaxation::activeState().sourceYmp += elem->area * elem->sourceImportance;
-    StochasticRelaxation::activeState().unShotYmp += elem->area * Math::abs(elem->unShotImportance);
+    StochasticRelaxation::activeState().totalYmp += elem->getArea() * elem->importance;
+    StochasticRelaxation::activeState().sourceYmp += elem->getArea() * elem->sourceImportance;
+    StochasticRelaxation::activeState().unShotYmp += elem->getArea() * Math::abs(elem->unShotImportance);
 }
 
 /**
@@ -168,15 +168,15 @@ Mcrad::mntCarloRadVisitChildren(
     const FaceVisibilityTable *faceVisibility)
 {
     if ( element->isCluster() ) {
-        for ( int i = 0; element->irregularSubElements != NULL && i < element->irregularSubElements->size(); i++ ) {
-            visit(element->irregularSubElements->get(i), faceVisibility);
+        for ( int i = 0; element->getIrregularSubElements() != NULL && i < element->getIrregularSubElements()->size(); i++ ) {
+            visit(element->getIrregularSubElements()->get(i), faceVisibility);
         }
         return true;
     }
-    if ( element->regularSubElements != NULL ) {
+    if ( element->getRegularSubElements() != NULL ) {
         for ( int i = 0; i < 4; i++ ) {
-            if ( element->regularSubElements[i] != NULL ) {
-                visit(element->regularSubElements[i], faceVisibility);
+            if ( element->getRegularSubElements()[i] != NULL ) {
+                visit(element->getRegularSubElements()[i], faceVisibility);
             }
         }
         return true;
@@ -430,15 +430,15 @@ Mcrad::vertexReflectance(const RpkVertex *v) {
     rd = ColorRgb(0.0, 0.0, 0.0);
     for ( int i = 0; v->radianceData != NULL && i < v->radianceData->size(); i++ ) {
         Element *genericElement = v->radianceData->get(i);
-        if ( genericElement->className != ELEMENT_STOCHASTIC_RADIOSITY ) {
+        if ( genericElement->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
         const StochasticRadiosityElement *element = ((StochasticRadiosityElement *)(genericElement));
-        if ( !element->regularSubElements ) {
+        if ( !element->getRegularSubElements() ) {
             rd = ColorRgb(
-                rd.getR() + element->Rd.getR(),
-                rd.getG() + element->Rd.getG(),
-                rd.getB() + element->Rd.getB());
+                rd.getR() + element->getRd().getR(),
+                rd.getG() + element->getRd().getG(),
+                rd.getB() + element->getRd().getB());
             count++;
         }
     }
@@ -504,7 +504,7 @@ Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Ve
     ColorRgb TrueRdAtPoint = mntCarloRadDffsReflAPnt(patch, u, v);
     const StochasticRadiosityElement *leaf = StochasticRadiosityElement::stchsRadElemRegLeafElemAPnt(
         McradP::topLvlStochRadElem(patch), &u, &v);
-    ColorRgb UsedRdAtPoint = renderOptions->isSmoothShading() ? mntCarloRadInterpReflAPnt(leaf, u, v) : ColorRgb(leaf->Rd);
+    ColorRgb UsedRdAtPoint = renderOptions->isSmoothShading() ? mntCarloRadInterpReflAPnt(leaf, u, v) : ColorRgb(leaf->getRd());
     ColorRgb radianceAtPoint = StochasticRadiosityElement::stchsRadElemDispRadnAPnt(leaf, u, v, renderOptions);
     ColorRgb sourceRad;
     sourceRad = ColorRgb(0.0, 0.0, 0.0);
@@ -519,9 +519,9 @@ Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Ve
         if ( StochasticRelaxation::activeState().indirectOnly || StochasticRelaxation::activeState().doNonDiffuseFirstShot ) {
             // Subtract self-emitted radiance
             sourceRad = ColorRgb(
-                sourceRad.getR() + leaf->Ed.getR(),
-                sourceRad.getG() + leaf->Ed.getG(),
-                sourceRad.getB() + leaf->Ed.getB());
+                sourceRad.getR() + leaf->getEd().getR(),
+                sourceRad.getG() + leaf->getEd().getG(),
+                sourceRad.getB() + leaf->getEd().getB());
         }
     }
     radianceAtPoint = ColorRgb(

@@ -57,7 +57,7 @@ void Polygon2D::invert()
     }
 }
 
-double* Polygon2D::getMinMax()
+double* Polygon2D::getMinMax() const
 {
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308;
@@ -93,7 +93,7 @@ static BOOLEAN pointInLoop(const _Polygon2DContour* loop, double x, double y)
     return inside;
 }
 
-Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray)
+Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray) const
 {
     RayHit hit;
     if (doIntersectionFirstHit(inOut_ray, &hit) && hit.getRay() != NULL) {
@@ -102,7 +102,7 @@ Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray)
     return NULL;
 }
 
-BOOLEAN Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+BOOLEAN Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     if (Cpp98Support::abs(inRay.getDirection().z()) < VSDK::EPSILON) return FALSE;
     double t = -inRay.getOrigin().z() / inRay.getDirection().z();
@@ -127,7 +127,7 @@ BOOLEAN Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
     return TRUE;
 }
 
-void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outData)
+void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const
 {
     if (outData == NULL) return;
     outData->point = inRay.getOrigin().add(inRay.getDirection().multiply(intT));

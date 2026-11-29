@@ -26,10 +26,10 @@ Ccr::initCtrlRadRec(
     ColorRgb *maxRadColor,
     double *area)
 {
-    if ( element->regularSubElements == NULL ) {
+    if ( element->getRegularSubElements() == NULL ) {
         // Trivial case
         ColorRgb rad = ColorRgb(getRadianceCallback(element)[0]);
-        double weightedArea = element->area;
+        double weightedArea = element->getArea();
         if ( StochasticRelaxation::activeState().importanceDriven &&
              StochasticRelaxation::activeState().method != RANDOM_WALK_RADIOSITY_METHOD ) {
             weightedArea *= (element->importance - element->sourceImportance); // Multiply with received importance
@@ -53,7 +53,7 @@ Ccr::initCtrlRadRec(
         // Recursive case
         for ( int i = 0; i < 4; i++ ) {
             initCtrlRadRec(
-                ((StochasticRadiosityElement *)(element->regularSubElements[i])),
+                ((StochasticRadiosityElement *)(element->getRegularSubElements()[i])),
                 minRad,
                 maxRad,
                 fMin,
@@ -158,11 +158,11 @@ Ccr::refineControlRadiosityRecursive(
     ColorRgb rad[NUMBER_OF_INTERVALS + 1],
     ColorRgb f[NUMBER_OF_INTERVALS + 1])
 {
-    if ( element->regularSubElements == NULL ) {
+    if ( element->getRegularSubElements() == NULL ) {
         // Trivial case
         ColorRgb B = ColorRgb(getRadianceCallback(element)[0]);
         ColorRgb s = getScalingCallback ? getScalingCallback(element) : *colorOne;
-        double weightedArea = element->area;
+        double weightedArea = element->getArea();
         if ( StochasticRelaxation::activeState().importanceDriven &&
              StochasticRelaxation::activeState().method !=
              RANDOM_WALK_RADIOSITY_METHOD ) {
@@ -182,7 +182,7 @@ Ccr::refineControlRadiosityRecursive(
     } else {
         // Recursive case
         for ( int i = 0; i < 4; i++ ) {
-            refineControlRadiosityRecursive(((StochasticRadiosityElement *)(element->regularSubElements[i])), colorOne, rad, f);
+            refineControlRadiosityRecursive(((StochasticRadiosityElement *)(element->getRegularSubElements()[i])), colorOne, rad, f);
         }
     }
 }

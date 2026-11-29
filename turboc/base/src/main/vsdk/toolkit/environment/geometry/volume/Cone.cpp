@@ -44,7 +44,7 @@ void Cone::setBottomRadius(double value) { bottomRadius = value; }
 void Cone::setTopRadius(double value) { topRadius = value; }
 void Cone::setHeight(double value) { height = value; }
 
-Ray* Cone::doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) {
+Ray* Cone::doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const {
     double ox=inOutRay.getOrigin().x(), oy=inOutRay.getOrigin().y(), oz=inOutRay.getOrigin().z();
     double dx=inOutRay.getDirection().x(), dy=inOutRay.getDirection().y(), dz=inOutRay.getDirection().z();
     double A = sq(dx)+sq(dy); if (Cpp98Support::abs(A) <= VSDK::EPSILON) return NULL;
@@ -66,7 +66,7 @@ Ray* Cone::doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, R
     return NULL;
 }
 
-Ray* Cone::doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) {
+Ray* Cone::doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const {
     double ox=inOutRay.getOrigin().x(), oy=inOutRay.getOrigin().y(), oz=inOutRay.getOrigin().z();
     double dx=inOutRay.getDirection().x(), dy=inOutRay.getDirection().y(), dz=inOutRay.getDirection().z();
     if (inH <= VSDK::EPSILON) return NULL;
@@ -92,7 +92,7 @@ Ray* Cone::doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHi
     return NULL;
 }
 
-Ray* Cone::doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) {
+Ray* Cone::doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const {
     double dx=inOutRay.getDirection().x(), dy=inOutRay.getDirection().y(), dz=inOutRay.getDirection().z();
     double ox=inOutRay.getOrigin().x(), oy=inOutRay.getOrigin().y(), oz=inOutRay.getOrigin().z();
     if (Cpp98Support::abs(dz) > VSDK::EPSILON) {
@@ -112,7 +112,7 @@ Ray* Cone::doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit
     return NULL;
 }
 
-Ray* Cone::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Cone::doIntersectionFirstHit(const Ray& inOutRay) const {
     RayHit hit;
     if (doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != NULL) {
         return new Ray(*hit.getRay());
@@ -120,7 +120,7 @@ Ray* Cone::doIntersectionFirstHit(const Ray& inOutRay) {
     return NULL;
 }
 
-BOOLEAN Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) {
+BOOLEAN Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
     RayHit infoTap1, infoTap2, infoBody;
     Ray* bodyHit = NULL;
     Ray* tap1Hit = NULL;
@@ -182,7 +182,7 @@ BOOLEAN Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) {
     return TRUE;
 }
 
-void Cone::doExtraInformation(const Ray& inRay, double, RayHit* outData) {
+void Cone::doExtraInformation(const Ray& inRay, double, RayHit* outData) const {
     if (outData == NULL) return;
     RayHit hit;
     if (doIntersectionFirstHit(inRay.withT(1e308), &hit)) {
@@ -232,7 +232,7 @@ void Cone::getBounds(GeometryBounds& result) const {
     result.setFinite(Vector3Dd(-r,-r,0), Vector3Dd(r,r,height));
 }
 
-double* Cone::getMinMax() {
+double* Cone::getMinMax() const {
     double* m = new double[6];
     double r = (bottomRadius > topRadius) ? bottomRadius : topRadius;
     m[0]=-r; m[1]=-r; m[2]=0; m[3]=r; m[4]=r; m[5]=height;

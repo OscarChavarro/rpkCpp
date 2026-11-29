@@ -84,10 +84,10 @@ public:
     double getMinorRadius() const;
     void setMinorRadius(double rMinor);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit);
-    virtual double* getMinMax();
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
+    virtual double* getMinMax() const;
 
     /**
     @return a new boundary representation of the torus with the default

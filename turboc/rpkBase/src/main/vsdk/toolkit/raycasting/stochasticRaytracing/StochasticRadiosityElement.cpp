@@ -36,7 +36,7 @@ StochasticRadiosityElement::markCoefficientPoolsInitialized() {
 
 void
 StochasticRadiosityElement::vertexAttachElement(RpkVertex *v, StochasticRadiosityElement *elem) {
-    elem->className = ELEMENT_STOCHASTIC_RADIOSITY;
+    elem->setClassName(ELEMENT_STOCHASTIC_RADIOSITY);
     if ( v->radianceData == NULL ) {
         v->radianceData = new ArrayList<Element *>();
     }
@@ -52,9 +52,9 @@ Coefficientsmcrad::initCoefficients(StochasticRadiosityElement *elem) {
         StochasticRadiosityElement::markCoefficientPoolsInitialized();
     }
 
-    elem->radiance = NULL;
-    elem->unShotRadiance = NULL;
-    elem->receivedRadiance = NULL;
+    elem->setRadiance(NULL);
+    elem->setUnShotRadiance(NULL);
+    elem->setReceivedRadiance(NULL);
     elem->basis = &StochasticRadiosityBasisState::activeState().dummyBasis;
 }
 
@@ -75,7 +75,7 @@ StochasticRadiosityElement::StochasticRadiosityElement():
     childNumber(),
     numberOfVertices()
 {
-    className = ELEMENT_STOCHASTIC_RADIOSITY;
+    setClassName(ELEMENT_STOCHASTIC_RADIOSITY);
 }
 
 StochasticRadiosityElement *
@@ -85,14 +85,16 @@ StochasticRadiosityElement::createElement() {
 
     elem->patch = NULL;
     elem->geometry = NULL;
-    elem->id = ((int)(id));
+    elem->setId(((int)(id)));
     id++;
-    elem->area = 0.0;
+    elem->setArea(0.0);
     Coefficientsmcrad::initCoefficients(elem); // Allocation of the coefficients is left until just before the first iteration
     // in Mcrad::monteCarloRadiosityReInit()
 
-    elem->Ed.clear();
-    elem->Rd.clear();
+    ColorRgbMutable black = elem->getEd();
+    black.clear();
+    elem->setEd(black);
+    elem->setRd(black);
 
     elem->rayIndex = 0;
     elem->quality = 0;
@@ -105,13 +107,13 @@ StochasticRadiosityElement::createElement() {
 
     elem->midPoint = Vector3Dd(0.0, 0.0, 0.0);
     elem->vertices[0] = elem->vertices[1] = elem->vertices[2] = elem->vertices[3] = NULL;
-    elem->parent = NULL;
-    elem->regularSubElements = NULL;
-    elem->irregularSubElements = NULL;
-    elem->transformToParent = NULL;
+    elem->setParent(NULL);
+    elem->setRegularSubElements(NULL);
+    elem->setIrregularSubElements(NULL);
+    elem->setTransformToParent(NULL);
     elem->childNumber = -1;
     elem->numberOfVertices = 0;
-    elem->flags = 0x00;
+    elem->setFlags(0x00);
 
     ElementHierarchyState::activeState().nr_elements++;
 
@@ -122,8 +124,8 @@ StochasticRadiosityElement *
 StochasticRadiosityElement::stchsRadElemCreateFromPtch(Patch *patch) {
     StochasticRadiosityElement *elem = createElement();
     elem->patch = patch;
-    elem->flags = 0x00;
-    elem->area = patch->area;
+    elem->setFlags(0x00);
+    elem->setArea(patch->area);
     elem->midPoint = patch->midPoint;
     elem->numberOfVertices = patch->numberOfVertices;
     for ( int i = 0; i < elem->numberOfVertices; i++ ) {
@@ -132,13 +134,15 @@ StochasticRadiosityElement::stchsRadElemCreateFromPtch(Patch *patch) {
     }
 
     Coefficientsmcrad::allocCoefficients(elem); // May need reallocation before the start of the computations
-    Coefficientsmcrad::stchsRadClearCoeff(elem->radiance, elem->basis);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->unShotRadiance, elem->basis);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getRadiance(), elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getUnShotRadiance(), elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getReceivedRadiance(), elem->basis);
 
-    elem->Ed = PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT);
-    elem->Ed.scaleInverse(((double)(M_PI)), elem->Ed);
-    elem->Rd = PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT);
+    elem->setEd(PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT));
+    ColorRgbMutable emittance = elem->getEd();
+    emittance.scaleInverse(((double)(M_PI)), emittance);
+    elem->setEd(emittance);
+    elem->setRd(PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT));
 
     return elem;
 }
@@ -151,18 +155,18 @@ StochasticRadiosityElement::mntCarloRadCreateClust(RpkGeometry *geometry) {
     StochasticRadiosityElement *elem = createElement();
 
     elem->geometry = geometry;
-    elem->flags = IS_CLUSTER_MASK;
+    elem->setFlags(IS_CLUSTER_MASK);
 
-    elem->Rd = ColorRgbMutable(1.0, 1.0, 1.0);
-    elem->Ed = ColorRgbMutable(0.0, 0.0, 0.0);
+    elem->setRd(ColorRgbMutable(1.0, 1.0, 1.0));
+    elem->setEd(ColorRgbMutable(0.0, 0.0, 0.0));
 
     // elem->area will be computed from the sub-elements in the cluster later
     elem->midPoint = geometry->boundingBox.center();
 
     Coefficientsmcrad::allocCoefficients(elem); // Always constant approx. so no need to delay allocating the coefficients
-    Coefficientsmcrad::stchsRadClearCoeff(elem->radiance, elem->basis);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->unShotRadiance, elem->basis);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getRadiance(), elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getUnShotRadiance(), elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getReceivedRadiance(), elem->basis);
     elem->importance = 0.0;
     elem->unShotImportance = 0.0;
     elem->receivedImportance = 0.0;
@@ -175,24 +179,24 @@ StochasticRadiosityElement::mntCarloRadCreateClust(RpkGeometry *geometry) {
 void
 StochasticRadiosityElement::mntCarloRadCreateSurfElemChld(Patch *patch, StochasticRadiosityElement *parent) {
     StochasticRadiosityElement *elem = McradP::topLvlStochRadElem(patch); // Created before
-    elem->parent = parent;
+    elem->setParent(parent);
 
-    elem->className = ELEMENT_STOCHASTIC_RADIOSITY;
-    if ( parent->irregularSubElements == NULL ) {
-        parent->irregularSubElements = new ArrayList<Element *>();
+    elem->setClassName(ELEMENT_STOCHASTIC_RADIOSITY);
+    if ( parent->getIrregularSubElements() == NULL ) {
+        parent->setIrregularSubElements(new ArrayList<Element *>());
     }
-    parent->irregularSubElements->add(elem);
+    parent->getIrregularSubElements()->add(elem);
 }
 
 void
 StochasticRadiosityElement::mntCarloRadCreateClustChld(RpkGeometry *geom, StochasticRadiosityElement *parent) {
     StochasticRadiosityElement *subCluster = mntCarloRadCreateClustHierRec(geom);
-    subCluster->parent = parent;
-    subCluster->className = ELEMENT_STOCHASTIC_RADIOSITY;
-    if ( parent->irregularSubElements == NULL ) {
-        parent->irregularSubElements = new ArrayList<Element *>();
+    subCluster->setParent(parent);
+    subCluster->setClassName(ELEMENT_STOCHASTIC_RADIOSITY);
+    if ( parent->getIrregularSubElements() == NULL ) {
+        parent->setIrregularSubElements(new ArrayList<Element *>());
     }
-    parent->irregularSubElements->add(subCluster);
+    parent->getIrregularSubElements()->add(subCluster);
 }
 
 /**
@@ -200,17 +204,19 @@ Initialises parent cluster radiance/importance/area for child voxelData
 */
 void
 StochasticRadiosityElement::mntCarloRadInitClustPull(StochasticRadiosityElement *parent, const StochasticRadiosityElement *child) {
-    parent->area += child->area;
-    StochasticRadiosityElement::stchsRadElemPullRadn(parent, child, parent->radiance, child->radiance);
-    StochasticRadiosityElement::stchsRadElemPullRadn(parent, child, parent->unShotRadiance, child->unShotRadiance);
-    StochasticRadiosityElement::stchsRadElemPullRadn(parent, child, parent->receivedRadiance, child->receivedRadiance);
+    parent->setArea(parent->getArea() + (child->getArea()));
+    StochasticRadiosityElement::stchsRadElemPullRadn(parent, child, parent->getRadiance(), child->getRadiance());
+    StochasticRadiosityElement::stchsRadElemPullRadn(parent, child, parent->getUnShotRadiance(), child->getUnShotRadiance());
+    StochasticRadiosityElement::stchsRadElemPullRadn(parent, child, parent->getReceivedRadiance(), child->getReceivedRadiance());
     StochasticRadiosityElement::stchsRadElemPullImp(parent, child, &parent->importance, &child->importance);
     StochasticRadiosityElement::stchsRadElemPullImp(parent, child, &parent->unShotImportance, &child->unShotImportance);
     StochasticRadiosityElement::stchsRadElemPullImp(parent, child, &parent->receivedImportance, &child->receivedImportance);
 
     // Needs division by parent->area once it is known after mntCarloRadInitClustPull for
     // all children elements
-    parent->Ed.addScaled(parent->Ed, child->area, child->Ed);
+    ColorRgbMutable emittance = parent->getEd();
+    emittance.addScaled(emittance, child->getArea(), child->getEd());
+    parent->setEd(emittance);
 }
 
 void
@@ -230,10 +236,12 @@ StochasticRadiosityElement::mntCarloRadCreateClustChildren(StochasticRadiosityEl
         }
     }
 
-    for ( int i = 0; parent->irregularSubElements != NULL && i < parent->irregularSubElements->size(); i++ ) {
-        mntCarloRadInitClustPull(parent, ((StochasticRadiosityElement *)(parent->irregularSubElements->get(i))));
+    for ( int i = 0; parent->getIrregularSubElements() != NULL && i < parent->getIrregularSubElements()->size(); i++ ) {
+        mntCarloRadInitClustPull(parent, ((StochasticRadiosityElement *)(parent->getIrregularSubElements()->get(i))));
     }
-    parent->Ed.scaleInverse(parent->area, parent->Ed);
+    ColorRgbMutable emittance = parent->getEd();
+    emittance.scaleInverse(parent->getArea(), emittance);
+    parent->setEd(emittance);
 }
 
 StochasticRadiosityElement *
@@ -284,7 +292,7 @@ StochasticRadiosityElement::stochasticRadiosityElementRange(
         nb++;
         b1 = (b1 << 1) | ((unsigned long)(elem->childNumber & 1));
         b2 = (b2 >> 1) | (((unsigned long)(elem->childNumber & 2)) << (NBITS - 2));
-        elem = ((StochasticRadiosityElement *)(elem->parent));
+        elem = ((StochasticRadiosityElement *)(elem->getParent()));
     }
 
     *numberOfBits = nb;
@@ -307,7 +315,7 @@ StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(
     const double _u = *u;
     const double _v = *v;
 
-    if ( parent->isCluster() || !parent->regularSubElements ) {
+    if ( parent->isCluster() || !parent->getRegularSubElements() ) {
         return NULL;
     }
 
@@ -315,19 +323,19 @@ StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(
     switch ( parent->numberOfVertices ) {
         case 3:
             if ( _u + _v <= 0.5 ) {
-                child = ((StochasticRadiosityElement *)(parent->regularSubElements[0]));
+                child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[0]));
                 *u = _u * 2.0;
                 *v = _v * 2.0;
             } else if ( _u > 0.5 ) {
-                    child = ((StochasticRadiosityElement *)(parent->regularSubElements[1]));
+                    child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[1]));
                     *u = (_u - 0.5) * 2.0;
                     *v = _v * 2.0;
                 } else if ( _v > 0.5 ) {
-                        child = ((StochasticRadiosityElement *)(parent->regularSubElements[2]));
+                        child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[2]));
                         *u = _u * 2.0;
                         *v = (_v - 0.5) * 2.0;
                     } else {
-                        child = ((StochasticRadiosityElement *)(parent->regularSubElements[3]));
+                        child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[3]));
                         *u = (0.5 - _u) * 2.0;
                         *v = (0.5 - _v) * 2.0;
                     }
@@ -335,19 +343,19 @@ StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(
         case 4:
             if ( _v <= 0.5 ) {
                 if ( _u < 0.5 ) {
-                    child = ((StochasticRadiosityElement *)(parent->regularSubElements[0]));
+                    child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[0]));
                     *u = _u * 2.0;
                 } else {
-                    child = ((StochasticRadiosityElement *)(parent->regularSubElements[1]));
+                    child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[1]));
                     *u = (_u - 0.5) * 2.0;
                 }
                 *v = _v * 2.0;
             } else {
                 if ( _u < 0.5 ) {
-                    child = ((StochasticRadiosityElement *)(parent->regularSubElements[2]));
+                    child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[2]));
                     *u = _u * 2.0;
                 } else {
-                    child = ((StochasticRadiosityElement *)(parent->regularSubElements[3]));
+                    child = ((StochasticRadiosityElement *)(parent->getRegularSubElements()[3]));
                     *u = (_u - 0.5) * 2.0;
                 }
                 *v = (_v - 0.5) * 2.0;
@@ -371,7 +379,7 @@ StochasticRadiosityElement::stchsRadElemRegLeafElemAPnt(StochasticRadiosityEleme
 
     // Find leaf element of 'top' at (u,v)
     leaf = top;
-    while ( leaf->regularSubElements ) {
+    while ( leaf->getRegularSubElements() ) {
         leaf = StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(leaf, u, v);
     }
 
@@ -453,7 +461,7 @@ StochasticRadiosityElement::mntCarloRadElemNghbr(const StochasticRadiosityElemen
 
     for ( int i = 0; to->radianceData != NULL && i < to->radianceData->size(); i++ ) {
         Element *element = to->radianceData->get(i);
-        if ( element->className != ELEMENT_STOCHASTIC_RADIOSITY ) {
+        if ( element->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
         StochasticRadiosityElement *e = ((StochasticRadiosityElement *)(element));
@@ -480,7 +488,7 @@ StochasticRadiosityElement::stchsRadElemEdgeMidVtx(const StochasticRadiosityElem
     const RpkVertex *to = elem->vertices[(edgeNumber + 1) % elem->numberOfVertices];
     const StochasticRadiosityElement *neighbour = mntCarloRadElemNghbr(elem, edgeNumber);
 
-    if ( neighbour && neighbour->regularSubElements ) {
+    if ( neighbour && neighbour->getRegularSubElements() ) {
         // Elem has a neighbour at the edge from 'from' to 'to'. This neighbouring
         // element has been subdivided before, so the edge midpoint vertex already
         // exists: it is the midpoint of the neighbour's edge leading from 'to' to
@@ -505,14 +513,14 @@ StochasticRadiosityElement::stchsRadElemEdgeMidVtx(const StochasticRadiosityElem
             case 3:
                 switch ( index ) {
                     case 0:
-                        v = ((StochasticRadiosityElement *)(neighbour->regularSubElements[0]))->vertices[1];
+                        v = ((StochasticRadiosityElement *)(neighbour->getRegularSubElements()[0]))->vertices[1];
                         break;
                     case 1:
-                        v = ((StochasticRadiosityElement *)(neighbour->regularSubElements[1]))->vertices[2];
+                        v = ((StochasticRadiosityElement *)(neighbour->getRegularSubElements()[1]))->vertices[2];
                         break;
 
                     case 2:
-                        v = ((StochasticRadiosityElement *)(neighbour->regularSubElements[2]))->vertices[0];
+                        v = ((StochasticRadiosityElement *)(neighbour->getRegularSubElements()[2]))->vertices[0];
                         break;
                     default:
                         Logger::reportMessage("StochasticRadiosityElement", Logger::ERROR, "EdgeMidpointVertex", LoggerFormat::format("Invalid vertex index %d", index));
@@ -521,16 +529,16 @@ StochasticRadiosityElement::stchsRadElemEdgeMidVtx(const StochasticRadiosityElem
             case 4:
                 switch ( index ) {
                     case 0:
-                        v = ((StochasticRadiosityElement *)(neighbour->regularSubElements[0]))->vertices[1];
+                        v = ((StochasticRadiosityElement *)(neighbour->getRegularSubElements()[0]))->vertices[1];
                         break;
                     case 1:
-                        v = ((StochasticRadiosityElement *)(neighbour->regularSubElements[1]))->vertices[2];
+                        v = ((StochasticRadiosityElement *)(neighbour->getRegularSubElements()[1]))->vertices[2];
                         break;
                     case 2:
-                        v = ((StochasticRadiosityElement *)(neighbour->regularSubElements[3]))->vertices[3];
+                        v = ((StochasticRadiosityElement *)(neighbour->getRegularSubElements()[3]))->vertices[3];
                         break;
                     case 3:
-                        v = ((StochasticRadiosityElement *)(neighbour->regularSubElements[2]))->vertices[0];
+                        v = ((StochasticRadiosityElement *)(neighbour->getRegularSubElements()[2]))->vertices[0];
                         break;
                     default:
                         Logger::reportMessage("StochasticRadiosityElement", Logger::ERROR, "EdgeMidpointVertex", LoggerFormat::format("Invalid vertex index %d", index));
@@ -592,7 +600,7 @@ StochasticRadiosityElement::stchsRadElemSclrRefl(const StochasticRadiosityElemen
         return 1.0;
     }
 
-    rd = elem->Rd.maximumComponent();
+    rd = elem->getRd().maximumComponent();
     if ( rd < VSDK::EPSILON ) {
         // Avoid divisions by zero
         rd = Numeric::EPSILON;
@@ -644,8 +652,12 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
             emittance.add(emittance, sample);
         }
     }
-    elem->Rd.scaleInverse(((double)(numberOfSamples)), albedo);
-    elem->Ed.scaleInverse(((double)(numberOfSamples)), emittance);
+    ColorRgbMutable averageAlbedo = elem->getRd();
+    averageAlbedo.scaleInverse(((double)(numberOfSamples)), albedo);
+    elem->setRd(averageAlbedo);
+    ColorRgbMutable averageEmittance = elem->getEd();
+    averageEmittance.scaleInverse(((double)(numberOfSamples)), emittance);
+    elem->setEd(averageEmittance);
 }
 
 /**
@@ -654,17 +666,17 @@ Initial push operation for surface sub-elements
 void
 StochasticRadiosityElement::mntCarloRadInitSurfPush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child) {
     child->sourceRad = parent->sourceRad;
-    StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, parent->radiance, child->radiance);
-    StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, parent->unShotRadiance, child->unShotRadiance);
+    StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, parent->getRadiance(), child->getRadiance());
+    StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, parent->getUnShotRadiance(), child->getUnShotRadiance());
     StochasticRadiosityElement::stchsRadElemPushImp(&parent->importance, &child->importance);
     StochasticRadiosityElement::stchsRadElemPushImp(&parent->sourceImportance, &child->sourceImportance);
     StochasticRadiosityElement::stchsRadElemPushImp(&parent->unShotImportance, &child->unShotImportance);
     child->rayIndex = parent->rayIndex;
     child->quality = parent->quality;
-    child->samplingProbability = parent->samplingProbability * child->area / parent->area;
+    child->samplingProbability = parent->samplingProbability * child->getArea() / parent->getArea();
 
-    child->Rd = parent->Rd;
-    child->Ed = parent->Ed;
+    child->setRd(parent->getRd());
+    child->setEd(parent->getEd());
     mntCarloRadElemCompAvgReflAEmit(child);
 }
 
@@ -684,7 +696,7 @@ StochasticRadiosityElement::mntCarloRadCreateSurfSubElem(
 {
     StochasticRadiosityBasisState &basisState = StochasticRadiosityBasisState::activeState();
     StochasticRadiosityElement *elem = createElement();
-    parent->regularSubElements[childNumber] = elem;
+    parent->getRegularSubElements()[childNumber] = elem;
 
     elem->patch = parent->patch;
     elem->numberOfVertices = parent->numberOfVertices;
@@ -696,19 +708,19 @@ StochasticRadiosityElement::mntCarloRadCreateSurfSubElem(
         vertexAttachElement(elem->vertices[i], elem);
     }
 
-    elem->area = 0.25 * parent->area; // Regular elements, regular subdivision
+    elem->setArea(0.25 * parent->getArea()); // Regular elements, regular subdivision
     elem->midPoint = galerkinElementMidpoint(elem);
 
-    elem->parent = parent;
+    elem->setParent(parent);
     elem->childNumber = ((char)(childNumber));
-    elem->transformToParent = elem->numberOfVertices == 3
+    elem->setTransformToParent(elem->numberOfVertices == 3
                               ? &basisState.triangleUpTransform[childNumber]
-                              : &basisState.quadUpTransform[childNumber];
+                              : &basisState.quadUpTransform[childNumber]);
 
     Coefficientsmcrad::allocCoefficients(elem);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->radiance, elem->basis);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->unShotRadiance, elem->basis);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getRadiance(), elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getUnShotRadiance(), elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getReceivedRadiance(), elem->basis);
     elem->importance = elem->unShotImportance = elem->receivedImportance = 0.0;
     mntCarloRadInitSurfPush(parent, elem);
 
@@ -734,7 +746,7 @@ StochasticRadiosityElement::mntCarloRadRegSbdvdTri(StochasticRadiosityElement *e
     mntCarloRadCreateSurfSubElem(element, 2, m2, m1, v2, NULL);
     mntCarloRadCreateSurfSubElem(element, 3, m1, m2, m0, NULL);
 
-    return ((StochasticRadiosityElement **)(element->regularSubElements));
+    return ((StochasticRadiosityElement **)(element->getRegularSubElements()));
 }
 
 StochasticRadiosityElement **
@@ -756,7 +768,7 @@ StochasticRadiosityElement::mntCarloRadRegSbdvdQuad(StochasticRadiosityElement *
     mntCarloRadCreateSurfSubElem(element, 2, m3, mm, m2, v3);
     mntCarloRadCreateSurfSubElem(element, 3, mm, m1, v2, m2);
 
-    return ((StochasticRadiosityElement **)(element->regularSubElements));
+    return ((StochasticRadiosityElement **)(element->getRegularSubElements()));
 }
 
 /**
@@ -768,8 +780,8 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
     StochasticRadiosityElement *element,
     const RenderOptions *renderOptions)
 {
-    if ( element->regularSubElements ) {
-        return ((StochasticRadiosityElement **)(element->regularSubElements));
+    if ( element->getRegularSubElements() ) {
+        return ((StochasticRadiosityElement **)(element->getRegularSubElements()));
     }
 
     if ( element->isCluster() ) {
@@ -786,7 +798,7 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
     }
 
     // Create the sub-elements
-    element->regularSubElements = ((Element **)(new StochasticRadiosityElement *[4]));
+    element->setRegularSubElements(((Element **)(new StochasticRadiosityElement *[4])));
     switch ( element->numberOfVertices ) {
         case 3:
             mntCarloRadRegSbdvdTri(element, renderOptions);
@@ -797,7 +809,7 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
         default:
             Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");
     }
-    return ((StochasticRadiosityElement **)(element->regularSubElements));
+    return ((StochasticRadiosityElement **)(element->getRegularSubElements()));
 }
 
 void
@@ -807,16 +819,16 @@ StochasticRadiosityElement::mntCarloRadDestroyElem(StochasticRadiosityElement *e
     }
     ElementHierarchyState::activeState().nr_elements--;
 
-    if ( elem->irregularSubElements ) {
-        for ( int j = 0; elem->irregularSubElements != NULL && j < elem->irregularSubElements->size(); j++ ) {
-            delete elem->irregularSubElements->get(j);
+    if ( elem->getIrregularSubElements() ) {
+        for ( int j = 0; elem->getIrregularSubElements() != NULL && j < elem->getIrregularSubElements()->size(); j++ ) {
+            delete elem->getIrregularSubElements()->get(j);
         }
-        delete elem->irregularSubElements;
-        elem->irregularSubElements = NULL;
+        delete elem->getIrregularSubElements();
+        elem->setIrregularSubElements(NULL);
     }
 
-    if ( elem->regularSubElements ) {
-        delete[] elem->regularSubElements;
+    if ( elem->getRegularSubElements() ) {
+        delete[] elem->getRegularSubElements();
     }
     for ( int i = 0; i < elem->numberOfVertices; i++ ) {
         for ( int j = 0; elem->vertices[i]->radianceData != NULL && j < elem->vertices[i]->radianceData->size(); j++ ) {
@@ -834,9 +846,9 @@ StochasticRadiosityElement::mntCarloRadDestroySurfElem(StochasticRadiosityElemen
     if ( !elem ) {
         return;
     }
-    if ( elem->regularSubElements != NULL ) {
+    if ( elem->getRegularSubElements() != NULL ) {
         for ( int i = 0; i < 4; i++ ) {
-            mntCarloRadDestroySurfElem(((StochasticRadiosityElement *)(elem->regularSubElements[i])));
+            mntCarloRadDestroySurfElem(((StochasticRadiosityElement *)(elem->getRegularSubElements()[i])));
         }
     }
     mntCarloRadDestroyElem(elem);
@@ -852,8 +864,8 @@ StochasticRadiosityElement::stchsRadElemDestroyClustHier(StochasticRadiosityElem
     if ( top == NULL || !top->isCluster() ) {
         return;
     }
-    for ( int i = 0; top->irregularSubElements != NULL && i < top->irregularSubElements->size(); i++ ) {
-        StochasticRadiosityElement *element = ((StochasticRadiosityElement *)(top->irregularSubElements->get(i)));
+    for ( int i = 0; top->getIrregularSubElements() != NULL && i < top->getIrregularSubElements()->size(); i++ ) {
+        StochasticRadiosityElement *element = ((StochasticRadiosityElement *)(top->getIrregularSubElements()->get(i)));
         if ( element->isCluster() ) {
             StochasticRadiosityElement::stchsRadElemDestroyClustHier(element);
         }
@@ -895,7 +907,7 @@ StochasticRadiosityElement::stchsRadElemPullRadn(
     ColorRgbMutable *parentRad,
     const ColorRgbMutable *childRad)
 {
-    double areaFactor = child->area / parent->area;
+    double areaFactor = child->getArea() / parent->getArea();
     if ( parent->isCluster() || child->basis->size == 1 ) {
         parentRad[0].addScaled(parentRad[0], areaFactor, childRad[0]);
     } else if ( regularChild(child) && child->basis == parent->basis ) {
@@ -908,7 +920,7 @@ StochasticRadiosityElement::stchsRadElemPullRadn(
 
 void
 StochasticRadiosityElement::stchsRadElemPullImp(const StochasticRadiosityElement *parent, const StochasticRadiosityElement *child, double *parent_imp, const double *child_imp) {
-    *parent_imp += child->area / parent->area * (*child_imp);
+    *parent_imp += child->getArea() / parent->getArea() * (*child_imp);
 }
 
 #endif

@@ -17,13 +17,13 @@ class McradP{ public:
             ElementHierarchyState::activeState().getRadianceElements()->get(patch->getFaceIndex())));
     }
 
-    static inline ColorRgbMutable *getTopLevelPatchRad(const Patch *patch){ return topLvlStochRadElem(patch)->radiance;
+    static inline ColorRgbMutable *getTopLevelPatchRad(const Patch *patch){ return topLvlStochRadElem(patch)->getRadiance();
     }
 
-    static inline ColorRgbMutable *getTopLevelPatchUnShotRad(const Patch *patch){ return topLvlStochRadElem(patch)->unShotRadiance;
+    static inline ColorRgbMutable *getTopLevelPatchUnShotRad(const Patch *patch){ return topLvlStochRadElem(patch)->getUnShotRadiance();
     }
 
-    static inline ColorRgbMutable *getTopLevelPatchReceivedRad(const Patch *patch){ return topLvlStochRadElem(patch)->receivedRadiance;
+    static inline ColorRgbMutable *getTopLevelPatchReceivedRad(const Patch *patch){ return topLvlStochRadElem(patch)->getReceivedRadiance();
     }
 
     static inline GalerkinBasis *getTopLevelPatchBasis(const Patch *patch){ return topLvlStochRadElem(patch)->basis;

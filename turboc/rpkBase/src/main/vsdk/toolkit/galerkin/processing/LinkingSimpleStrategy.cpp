@@ -1,19 +1,8 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/processing/FormFactorStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/LinkingSimpleStrategy.h"
 #include "vsdk/toolkit/galerkin/Shaft.h"
-
-static MemoryPool<double> gInteractionCoefficientsPool;
-static bool gInteractionCoefficientsPoolInitialized = false;
-
-static void ensureInteractionCoefficientsPool() {
-    if ( !gInteractionCoefficientsPoolInitialized ) {
-        gInteractionCoefficientsPool.init(8 * 1024 * 1024);
-        gInteractionCoefficientsPoolInitialized = true;
-    }
-}
 
 void
 LinkingSimpleStrategy::createInitialLink(
@@ -25,7 +14,7 @@ LinkingSimpleStrategy::createInitialLink(
     RpkAxisAlignedBoundingBox *topLevelBoundingBox,
     Patch *patch)
 {
-    if ( !patch->facing(topElement->patch) ) {
+    if ( !patch->facing(topElement->getPatch()) ) {
         return;
     }
 
@@ -66,10 +55,10 @@ LinkingSimpleStrategy::createInitialLink(
             shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox);
         }
 
-        shaft.setShaftOmit(topElement->patch);
+        shaft.setShaftOmit(topElement->getPatch());
         shaft.setShaftOmit(patch);
         ArrayList<RpkGeometry*> *arr = new ArrayList<RpkGeometry*>();
-        shaft.doCulling(oldCandidateList, *candidateList, galerkinState->shaftCullStrategy);
+        shaft.doCulling(oldCandidateList, arr, galerkinState->shaftCullStrategy);
         *candidateList = arr;
 
         if ( shaft.isCut() ) {
@@ -80,30 +69,16 @@ LinkingSimpleStrategy::createInitialLink(
         }
     }
 
-    Interaction link = Interaction();
-    const int KSize = GALERKIN_MAX_BASIS_SIZE * GALERKIN_MAX_BASIS_SIZE;
-    ensureInteractionCoefficientsPool();
-    bool usingPool = true;
-    link.K = gInteractionCoefficientsPool.allocate(KSize);
-    if ( link.K == NULL ) {
-        if ( gInteractionCoefficientsPool.expand(KSize * 128) ) {
-            link.K = gInteractionCoefficientsPool.allocate(KSize);
-        }
-        if ( link.K == NULL ) {
-            usingPool = false;
-            link.K = new double[KSize];
-        }
-    }
-    link.ownsK = !usingPool;
-    link.receiverElement = rcv;
-    link.sourceElement = src;
+    Interaction *link = Interaction::createWork(galerkinState);
+    link->setReceiverElement(rcv);
+    link->setSourceElement(src);
 
     if ( rcv != NULL ) {
-        link.nmbrOBasisFnctnORecv = rcv->basisSize;
+        link->setNumOBasisFnctnORecv(rcv->getBasisSize());
     }
 
     if ( src != NULL ) {
-        link.numberOfBasisFunctionsOnSource = src->basisSize;
+        link->setNumOBasisFnctnOSrc(src->getBasisSize());
     }
 
     bool isSceneGeometry = (*candidateList == scene->geometryList);
@@ -116,7 +91,7 @@ LinkingSimpleStrategy::createInitialLink(
         geometryListReferences,
         isSceneGeometry,
         isClusteredGeometry,
-        &link,
+        link,
         galerkinState);
 
     if ( galerkinState->exactVisibility || galerkinState->shaftCullMode == ALWAYS_DO_SHAFT_CULLING ) {
@@ -126,23 +101,20 @@ LinkingSimpleStrategy::createInitialLink(
         *candidateList = oldCandidateList;
     }
 
-    if ( link.visibility > 0 ) {
-        Interaction *newLink = Interaction::interactionDuplicate(&link);
+    if ( link->getVisibility() > 0 ) {
+        Interaction *newLink = Interaction::interactionDuplicate(link);
         // Store interactions with the source patch for the progressive radiosity method
         // and with the receiving patch for gathering methods
         if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
             if ( src != NULL ) {
-                src->interactions->add(newLink);
+                src->addInteraction(newLink);
             }
         } else if ( rcv != NULL ) {
-            rcv->interactions->add(newLink);
+            rcv->addInteraction(newLink);
         }
     }
 
-    if ( usingPool ) {
-        link.K = NULL;
-        gInteractionCoefficientsPool.free(KSize);
-    }
+    Interaction::releaseWork(link);
 }
 
 /**
@@ -160,7 +132,7 @@ LinkingSimpleStrategy::geometryLink(
 {
     // Immediately return if the RpkGeometry is bounded and behind the plane of the patch for which interactions are created
     if ( geometry->bounded
-        && geometry->getBoundingBox().behindPlane(topElement->patch->normal, topElement->patch->planeConstant) ) {
+        && geometry->getBoundingBox().behindPlane(topElement->getPatch()->normal, topElement->getPatch()->planeConstant) ) {
         return;
     }
 
@@ -173,7 +145,7 @@ LinkingSimpleStrategy::geometryLink(
         Shaft shaft;
         RpkAxisAlignedBoundingBox boundingBox = geometry->getBoundingBox();
         shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox);
-        shaft.setShaftOmit(topElement->patch);
+        shaft.setShaftOmit(topElement->getPatch());
         ArrayList<RpkGeometry*> *arr = new ArrayList<RpkGeometry*>();
         shaft.doCulling(oldCandidateList, arr, galerkinState->shaftCullStrategy);
         *candidateList = arr;
@@ -227,12 +199,12 @@ LinkingSimpleStrategy::createInitialLinks(
     const GalerkinRole role,
     GalerkinElement *topElement)
 {
-    if ( topElement->flags & IS_CLUSTER_MASK ) {
+    if ( topElement->getFlags() & IS_CLUSTER_MASK ) {
         Logger::reportMessage("LinkingSimpleStrategy", Logger::FATAL_ERROR, "createInitialLinks", "cannot use this routine for cluster elements");
     }
 
     RpkAxisAlignedBoundingBox topLevelBoundingBox;
-    topElement->patch->computeAndGetBoundingBox(&topLevelBoundingBox);
+    topElement->getPatch()->computeAndGetBoundingBox(&topLevelBoundingBox);
 
     ArrayList<RpkGeometry *> *candidateList = scene->clusteredGeometryList;
 

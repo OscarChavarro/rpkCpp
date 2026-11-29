@@ -24,7 +24,7 @@ OrientedGathererVisitor::visit(
     // rcv is a cluster, so it's total area divided by 4 (average projected area)
     // was used to compute link->K
     double areaFactor = ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElement) /
-                        (0.25 * link->receiverElement->area);
+                        (0.25 * link->getReceiverElement()->getArea());
 
     ClusterTraversalStrategy::isotropicGatherRadiance(galerkinElement, areaFactor, link, sourceRadiance);
 }

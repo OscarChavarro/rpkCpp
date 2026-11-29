@@ -160,7 +160,7 @@ RandomWalkRadianceMethod::rndmWalkRadSclrRefl(const Patch *P) {
 RandomWalkRadianceMethod::rndmWalkRadGetSelfEmitRadn(const StochasticRadiosityElement *elem) {
     static ColorRgbMutable Ed[GALERKIN_MAX_BASIS_SIZE];
     Coefficientsmcrad::stchsRadClearCoeff(Ed, elem->basis);
-    Ed[0] = McradP::topLvlStochRadElem(elem->patch)->Ed; // Emittance
+    Ed[0] = McradP::topLvlStochRadElem(elem->patch)->getEd(); // Emittance
     return Ed;
 }
 
@@ -175,7 +175,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityReduceSource(const ArrayList<Patch 
         ColorRgbMutable rho;
 
         newSourceRadiance = ColorRgbMutable(1.0, 1.0, 1.0);
-        rho = McradP::topLvlStochRadElem(patch)->Rd; // Reflectance
+        rho = McradP::topLvlStochRadElem(patch)->getRd(); // Reflectance
         newSourceRadiance.subtract(newSourceRadiance, rho); // 1 - rho
         newSourceRadiance.selfScalarProduct(StochasticRelaxation::activeState().controlRadiance); // (1-rho) * beta
         newSourceRadiance.subtract(McradP::topLvlStochRadElem(patch)->sourceRad, newSourceRadiance); // E - (1-rho) * beta
@@ -245,7 +245,7 @@ RandomWalkRadianceMethod::rndmWalkRadShootScr(const Path *path, long nr_paths, d
         double r = 1.0;
         double w;
         const Patch *P = node.patch;
-        ColorRgbMutable Rd = McradP::topLvlStochRadElem(P)->Rd;
+        ColorRgbMutable Rd = McradP::topLvlStochRadElem(P)->getRd();
         accumPow.scalarProduct(accumPow, Rd);
 
         P->uniformUv(&node.inPoint, &uin, &vin);
@@ -359,7 +359,7 @@ RandomWalkRadianceMethod::rndmWalkRadDetGthrnCtrlRad(const ArrayList<Patch *> *s
         const Patch *patch = scenePatches->get(i);
 
         absorb = ColorRgbMutable(1.0, 1.0, 1.0);
-        rho = McradP::topLvlStochRadElem(patch)->Rd;
+        rho = McradP::topLvlStochRadElem(patch)->getRd();
         absorb.subtract(absorb, rho); // 1-rho
 
         Ed = McradP::topLvlStochRadElem(patch)->sourceRad;
@@ -391,7 +391,7 @@ RandomWalkRadianceMethod::rndmWalkRadCllsnGthrnScr(const Path *path, long /*nr_p
         double vOut = 0.0;
         double r = 1.0;
         const Patch *P = node.patch;
-        ColorRgbMutable Rd = McradP::topLvlStochRadElem(P)->Rd;
+        ColorRgbMutable Rd = McradP::topLvlStochRadElem(P)->getRd();
         accumRad.selfScalarProduct(Rd);
 
         P->uniformUv(&node.outpoint, &uOut, &vOut);
@@ -437,7 +437,7 @@ RandomWalkRadianceMethod::rndmWalkRadGthrnUpd(const Patch *P, double /*w*/) {
         // Add constant control radiosity value
         ColorRgbMutable cr = StochasticRelaxation::activeState().controlRadiance;
         if ( StochasticRelaxation::activeState().indirectOnly ) {
-            ColorRgbMutable Rd = McradP::topLvlStochRadElem(P)->Rd;
+            ColorRgbMutable Rd = McradP::topLvlStochRadElem(P)->getRd();
             cr.scalarProduct(Rd, StochasticRelaxation::activeState().controlRadiance);
         }
         McradP::getTopLevelPatchRad(P)[0].add(McradP::getTopLevelPatchRad(P)[0], cr);
@@ -488,10 +488,10 @@ RandomWalkRadianceMethod::rndmWalkRadDGthrnItrtn(
 
  void
 RandomWalkRadianceMethod::rndmWalkRadUpdSrcIllum(StochasticRadiosityElement *elem, double /*w*/) {
-    Coefficientsmcrad::stchsRadCopyCoeff(elem->radiance, elem->receivedRadiance, elem->basis);
-    elem->sourceRad = ColorRgb(elem->receivedRadiance[0]);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->unShotRadiance, elem->basis);
-    Coefficientsmcrad::stchsRadClearCoeff(elem->receivedRadiance, elem->basis);
+    Coefficientsmcrad::stchsRadCopyCoeff(elem->getRadiance(), elem->getReceivedRadiance(), elem->basis);
+    elem->sourceRad = ColorRgb(elem->getReceivedRadiance()[0]);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getUnShotRadiance(), elem->basis);
+    Coefficientsmcrad::stchsRadClearCoeff(elem->getReceivedRadiance(), elem->basis);
 }
 
  void

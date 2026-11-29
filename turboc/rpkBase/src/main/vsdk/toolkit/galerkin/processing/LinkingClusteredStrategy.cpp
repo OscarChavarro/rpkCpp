@@ -51,7 +51,7 @@ LinkingClusteredStrategy::createInitialLinks(
     bool kFromPool = false;
     ensureLinkingClusteredPool();
 
-    if ( receiverElement->basisSize * sourceElement->basisSize == 1 ) {
+    if ( receiverElement->getBasisSize() * sourceElement->getBasisSize() == 1 ) {
         K = gLinkingClusteredPool.allocate(1);
         if ( K == NULL ) {
             if ( gLinkingClusteredPool.expand(1024) ) {
@@ -77,23 +77,24 @@ LinkingClusteredStrategy::createInitialLinks(
         } else {
             K = new double[KSize];
         }
-        for ( int i = 0; i < receiverElement->basisSize * sourceElement->basisSize; i++ ) {
+        for ( int i = 0; i < receiverElement->getBasisSize() * sourceElement->getBasisSize(); i++ ) {
             K[i] = 0.0;
         }
     }
-    Interaction *newLink = new Interaction(
+    Interaction *newLink = Interaction::create(
+        galerkinState,
         receiverElement,
         sourceElement,
         K,
         deltaK,
-        receiverElement->basisSize,
-        sourceElement->basisSize,
+        receiverElement->getBasisSize(),
+        sourceElement->getBasisSize(),
         1,
         128
     );
 
     if ( kFromPool ) {
-        if ( receiverElement->basisSize * sourceElement->basisSize == 1 ) {
+        if ( receiverElement->getBasisSize() * sourceElement->getBasisSize() == 1 ) {
             gLinkingClusteredPool.free(1);
         } else {
             gLinkingClusteredPool.free(GALERKIN_MAX_BASIS_SIZE * GALERKIN_MAX_BASIS_SIZE);
@@ -105,8 +106,8 @@ LinkingClusteredStrategy::createInitialLinks(
     // Store interactions with the source patch for the progressive radiosity method
     // and with the receiving patch for gathering methods
     if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
-        sourceElement->interactions->add(newLink);
+        sourceElement->addInteraction(newLink);
     } else {
-        receiverElement->interactions->add(newLink);
+        receiverElement->addInteraction(newLink);
     }
 }

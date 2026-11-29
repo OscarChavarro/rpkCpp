@@ -10,10 +10,10 @@ Disposes previously allocated coefficients
 */
 void
 Coefficientsmcrad::disposeCoefficients(StochasticRadiosityElement *elem) {
-    if ( elem->basis && elem->basis != &StochasticRadiosityBasisState::activeState().dummyBasis && elem->radiance ) {
-        delete[] elem->radiance;
-        delete[] elem->unShotRadiance;
-        delete[] elem->receivedRadiance;
+    if ( elem->basis && elem->basis != &StochasticRadiosityBasisState::activeState().dummyBasis && elem->getRadiance() ) {
+        delete[] elem->getRadiance();
+        delete[] elem->getUnShotRadiance();
+        delete[] elem->getReceivedRadiance();
     }
     Coefficientsmcrad::initCoefficients(elem);
 }
@@ -37,9 +37,9 @@ void
 Coefficientsmcrad::allocCoefficients(StochasticRadiosityElement *elem) {
     Coefficientsmcrad::disposeCoefficients(elem);
     elem->basis = actualBasis(elem);
-    elem->radiance = new ColorRgbMutable[elem->basis->size];
-    elem->unShotRadiance = new ColorRgbMutable[elem->basis->size];
-    elem->receivedRadiance = new ColorRgbMutable[elem->basis->size];
+    elem->setRadiance(new ColorRgbMutable[elem->basis->size]);
+    elem->setUnShotRadiance(new ColorRgbMutable[elem->basis->size]);
+    elem->setReceivedRadiance(new ColorRgbMutable[elem->basis->size]);
 }
 
 /**

@@ -27,7 +27,7 @@ Sphere::Sphere(double r) : radius(r), radiusSquared(r * r) {
 }
 
 Ray*
-Sphere::doIntersectionFirstHit(const Ray& inoutRay) {
+Sphere::doIntersectionFirstHit(const Ray& inoutRay) const {
     double nearT, farT;
     if (intersectionRoots(inoutRay.getOrigin(), inoutRay.getDirection(), radius,
             RayCrossingQuery(0, Double::POSITIVE_INFINITY), nearT, farT) == 0) {
@@ -37,14 +37,14 @@ Sphere::doIntersectionFirstHit(const Ray& inoutRay) {
 }
 
 BOOLEAN
-Sphere::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+Sphere::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     return doIntersectionFirstHit(inRay,
         RayCrossingQuery(0, Double::POSITIVE_INFINITY), outHit);
 }
 
 BOOLEAN
 Sphere::doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
-    RayHit* outHit) {
+    RayHit* outHit) const {
     double t, farT;
     if (intersectionRoots(inRay.getOrigin(), inRay.getDirection(), radius,
             query, t, farT) == 0) {
@@ -68,7 +68,7 @@ Sphere::doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
 }
 
 void
-Sphere::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) {
+Sphere::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
     fillSurfaceDetail(inRay, inT, outData);
 }
 
@@ -225,7 +225,7 @@ Sphere::doContainmentTest(const Vector3Dd& p, double distanceTolerance) {
 }
 
 double*
-Sphere::getMinMax() {
+Sphere::getMinMax() const {
     double* minmax = new double[6];
     int i;
     for (i = 0; i < 3; i++) {

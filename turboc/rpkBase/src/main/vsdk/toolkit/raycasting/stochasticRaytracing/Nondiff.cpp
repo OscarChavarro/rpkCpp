@@ -109,7 +109,7 @@ Nondiff::sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWor
         double pdf = light_selection_pdf * pointSelectionPdf * dirSelectionPdf;
         double outCos = ray.getDirection().dotProduct(light->patch->normal);
         ColorRgb receivedRadiosity;
-        ColorRgbMutable Rd = McradP::topLvlStochRadElem(hit->getPatch())->Rd;
+        ColorRgbMutable Rd = McradP::topLvlStochRadElem(hit->getPatch())->getRd();
         double k = ((double)(outCos / (M_PI * hit->getPatch()->area * pdf * numberOfSamples)));
         receivedRadiosity = ColorRgb(
             k * rad.getR() * Rd.getR(),

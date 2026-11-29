@@ -1,22 +1,31 @@
 #include <stddef.h>
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 
 RGBImageFloatUncompressed::RGBImageFloatUncompressed() :
-    data(NULL), xSize(0), ySize(0) {
+    data(), xSize(0), ySize(0) {
 }
 
 RGBImageFloatUncompressed::~RGBImageFloatUncompressed() {
-    if (data != NULL) {
-        delete[] data;
-        data = NULL;
-    }
 }
 
 int RGBImageFloatUncompressed::getSizeInBytes() const {
     return xSize * ySize * COMPONENTS_PER_PIXEL * (int)sizeof(double)
         + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
+}
+
+void RGBImageFloatUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    Image::setArrayAllocator(inArrayAllocator);
+    ArrayList<double> moved;
+    getArrayAllocator()->allocateFloat64(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
 }
 
 BOOLEAN RGBImageFloatUncompressed::init(int width, int height) {
@@ -35,7 +44,7 @@ BOOLEAN RGBImageFloatUncompressed::initNoFill(int width, int height) {
     if (width <= 0 || height <= 0) {
         return FALSE;
     }
-    if (data != NULL && width == xSize && height == ySize) {
+    if (data.size() > 0 && width == xSize && height == ySize) {
         return TRUE;
     }
 
@@ -48,12 +57,9 @@ BOOLEAN RGBImageFloatUncompressed::initNoFill(int width, int height) {
 #endif
 
     try {
-        if (data != NULL) {
-            delete[] data;
-            data = NULL;
-        }
-        data = new double[(size_t)n];
-        if (data == NULL) {
+        data = ArrayList<double>();
+        getArrayAllocator()->allocateFloat64(data, n);
+        if (data.size() == 0) {
             // new without exceptions (Turbo C++)
             xSize = 0;
             ySize = 0;
@@ -62,7 +68,7 @@ BOOLEAN RGBImageFloatUncompressed::initNoFill(int width, int height) {
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (...) {
-        data = NULL;
+        data = ArrayList<double>();
         xSize = 0;
         ySize = 0;
         return FALSE;

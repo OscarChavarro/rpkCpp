@@ -23,9 +23,9 @@ private:
     static double sq(double v);
     static BOOLEAN approxEq(double a, double b);
 
-    Ray* doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo);
-    Ray* doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo);
-    Ray* doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo);
+    Ray* doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
+    Ray* doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
+    Ray* doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
 
     static void closeTopFaceToApex(PolyhedralBoundedSolid* solid, double apexZ);
 
@@ -60,11 +60,11 @@ public:
     void setTopRadius(double value);
     void setHeight(double value);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
     // Finite solid bounds: |x|,|y| <= max radius and 0 <= z <= height.
     virtual void getBounds(GeometryBounds& result) const;
 

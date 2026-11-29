@@ -523,7 +523,7 @@ PhotonMap::sample(
         m_grid->init();
 
         // Find the nearest photons
-        m_nrpFound = doQuery(&position, m_sample_nrp, KDTree<Photon>::KD_MAX_RADIUS, NO_IMPSAMP_PHOTON);
+        m_nrpFound = doQuery(&position, m_sample_nrp, KD_MAX_RADIUS, NO_IMPSAMP_PHOTON);
 
         double pr;
         double ps;

@@ -101,10 +101,10 @@ public:
     int getMaxFaceId() const;
     void setMaxFaceId(int maxFaceId);
 
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
-    virtual double* getMinMax();
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    virtual double* getMinMax() const;
 
     BOOLEAN isValid() const;
     void setValidationState(BOOLEAN flag);

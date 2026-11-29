@@ -52,9 +52,19 @@ class GridTriangleHierarchy : public TriangleAccelerationStructure {
     TriangleMeshAccelerationMethod::Value getMethod() const;
     void build(const ArrayList<double> &positions,
         const ArrayList<int> &indexes);
+    // C++ port note: the cpp port brings the overload of the base class
+    // into scope with a using declaration
     BOOLEAN firstHit(const Ray &ray, const ArrayList<double> &positions,
         const ArrayList<int> &indexes,
-        double &outT, double &outU, double &outV, int &outTriangle) const;
+        double &outT, double &outU, double &outV, int &outTriangle) const
+    {
+        return TriangleAccelerationStructure::firstHit(ray, positions, indexes,
+            outT, outU, outV, outTriangle);
+    }
+    BOOLEAN firstHit(const Ray &ray, const ArrayList<double> &positions,
+        const ArrayList<int> &indexes,
+        double &outT, double &outU, double &outV, int &outTriangle,
+        RayQueryWorkspace *workspace) const;
     TriangleAccelerationStructure *copy() const;
     /** Number of grids (one for a mesh) */
     long int getNodeCount() const;
@@ -62,6 +72,7 @@ class GridTriangleHierarchy : public TriangleAccelerationStructure {
 
     /** Cells along each axis of the grid; 0 when empty */
     int getResolution() const;
+    virtual int getSizeInBytes() const;
 };
 
 #endif

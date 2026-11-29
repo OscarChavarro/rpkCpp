@@ -52,11 +52,11 @@ StochasticRadiosityElement::vertexRadiance(const RpkVertex *v) {
     radiance = ColorRgb(0.0, 0.0, 0.0);
     for ( int i = 0; v->radianceData != NULL && i < v->radianceData->size(); i++ ) {
         Element *element = v->radianceData->get(i);
-        if ( element->className != ELEMENT_STOCHASTIC_RADIOSITY ) {
+        if ( element->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
         const StochasticRadiosityElement *elem = ((StochasticRadiosityElement *)(element));
-        if ( !elem->regularSubElements ) {
+        if ( !elem->getRegularSubElements() ) {
             ColorRgb elementRadiosity = StochasticRadiosityElement::stchsRadElemDispRadn(elem);
             radiance = ColorRgb(
                 radiance.getR() + elementRadiosity.getR(),
@@ -84,11 +84,11 @@ StochasticRadiosityElement::vertexImportance(const RpkVertex *v) {
 
     for ( int i = 0; v->radianceData != NULL && i < v->radianceData->size(); i++ ) {
         Element *genericElement = v->radianceData->get(i);
-        if ( genericElement->className != ELEMENT_STOCHASTIC_RADIOSITY ) {
+        if ( genericElement->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
         const StochasticRadiosityElement *element = ((StochasticRadiosityElement *)(genericElement));
-        if ( !element->regularSubElements ) {
+        if ( !element->getRegularSubElements() ) {
             imp += element->importance;
             count++;
         }
@@ -172,9 +172,9 @@ StochasticRadiosityElement::stchsRadElemAdjTVtxClrs(Element *element) {
     ColorRgb
 StochasticRadiosityElement::stchsRadElemDispRadn(const StochasticRadiosityElement *elem) {
     ColorRgb radiance(
-        elem->radiance[0].getR() - elem->sourceRad.getR(),
-        elem->radiance[0].getG() - elem->sourceRad.getG(),
-        elem->radiance[0].getB() - elem->sourceRad.getB());
+        elem->getRadiance()[0].getR() - elem->sourceRad.getR(),
+        elem->getRadiance()[0].getG() - elem->sourceRad.getG(),
+        elem->getRadiance()[0].getB() - elem->sourceRad.getB());
 
     if ( StochasticRelaxation::activeState().show != SHOW_INDIRECT_RADIANCE ) {
         // sourceRad is self-emitted radiance when indirect-only is disabled.
@@ -186,9 +186,9 @@ StochasticRadiosityElement::stchsRadElemDispRadn(const StochasticRadiosityElemen
         if ( StochasticRelaxation::activeState().indirectOnly || StochasticRelaxation::activeState().doNonDiffuseFirstShot ) {
             // Add self-emitted radiance
             radiance = ColorRgb(
-                radiance.getR() + elem->Ed.getR(),
-                radiance.getG() + elem->Ed.getG(),
-                radiance.getB() + elem->Ed.getB());
+                radiance.getR() + elem->getEd().getR(),
+                radiance.getG() + elem->getEd().getG(),
+                radiance.getB() + elem->getEd().getB());
         }
     }
     return radiance;
@@ -226,7 +226,7 @@ StochasticRadiosityElement::stchsRadElemDispRadnAPnt(const StochasticRadiosityEl
         }
     } else {
         // Higher order approximations
-        radiance = Basismcrad::colorAtUv(elem->basis, elem->radiance, u, v);
+        radiance = Basismcrad::colorAtUv(elem->basis, elem->getRadiance(), u, v);
         if ( StochasticRelaxation::activeState().show == SHOW_INDIRECT_RADIANCE ) {
             radiance = ColorRgb(
                 radiance.getR() - elem->sourceRad.getR(),

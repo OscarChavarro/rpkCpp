@@ -868,6 +868,14 @@ BOOLEAN ImagePersistence::exportJPEG(const File& fd, Image* img, int quality) {
 #endif
 }
 
+BOOLEAN ImagePersistence::isPngExportAvailable() {
+#ifdef VITRAL_WITH_PNG
+    return TRUE;
+#else
+    return FALSE;
+#endif
+}
+
 BOOLEAN ImagePersistence::exportPNG(const File& fd, Image* img) {
 #ifndef VITRAL_WITH_PNG
     (void)fd;

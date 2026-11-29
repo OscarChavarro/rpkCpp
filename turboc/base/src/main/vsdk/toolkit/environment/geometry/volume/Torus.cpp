@@ -41,7 +41,7 @@ void Torus::setMinorRadius(double rMinor) { minorRadius = rMinor; }
 /// and spurious ones (the solver gives some) errors of the order of 0.1
 static const double ROOT_VALIDATION_TOLERANCE = 1.0e-6;
 
-Ray* Torus::doIntersectionFirstHit(const Ray& inOutRay) {
+Ray* Torus::doIntersectionFirstHit(const Ray& inOutRay) const {
     Vector3Dd origin = inOutRay.getOrigin();
 
     Ray ray = inOutRay.withDirection(inOutRay.getDirection().normalized());
@@ -189,7 +189,7 @@ BOOLEAN Torus::isOnSurface(const Vector3Dd& origin, const Vector3Dd& direction,
     return fabs(distanceToCircle - minorRadius) <= tolerance;
 }
 
-BOOLEAN Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
+BOOLEAN Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == NULL) return FALSE;
 
@@ -202,7 +202,7 @@ BOOLEAN Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) {
     return TRUE;
 }
 
-void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) {
+void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const {
     if (outHit == NULL) return;
 
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
@@ -235,7 +235,7 @@ void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) {
     }
 }
 
-double* Torus::getMinMax() {
+double* Torus::getMinMax() const {
     double* m = new double[6];
     double ext = majorRadius + minorRadius;
     m[0] = -ext; m[1] = -ext; m[2] = -minorRadius;

@@ -6,9 +6,6 @@
 #include "vsdk/toolkit/common/dataStructures/KDQuery.h"
 
 template<typename T>
-const double KDTree<T>::KD_MAX_RADIUS = 1e10;
-
-template<typename T>
 KDTree<T>::KDTree(bool CopyData) {
     numberOfNodes = 0;
 

@@ -45,8 +45,8 @@ public:
         double parallelTolerance, double minT, double maxT, BOOLEAN checkArithmetic,
         double& depth);
 
-    Ray* doIntersectionFirstHit(const Ray& inout_rayo);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
+    Ray* doIntersectionFirstHit(const Ray& inout_rayo) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
 
     Ray* doIntersectionWithNegative(const Ray& inout_rayo);
 
@@ -56,8 +56,8 @@ public:
     int doContainmentTestHalfSpace(const Vector3Dd& p, double distanceTolerance);
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
 
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
-    virtual double* getMinMax();
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    virtual double* getMinMax() const;
 
     // Raw coefficients preserve the equation scale; getNormal() is normalized.
     Vector3Dd getCoefficients() const { return Vector3Dd(a, b, c); }

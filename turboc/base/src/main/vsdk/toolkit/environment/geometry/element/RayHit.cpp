@@ -13,7 +13,9 @@ RayHit::RayHit()
       requiredDetailMask(DETAIL_ALL),
       storeRay(TRUE),
       hitDistance(0),
-      hitDistanceKnown(FALSE)
+      hitDistanceKnown(FALSE),
+      meshIndex(-1),
+      triangleIndex(-1)
 {
     clear();
     RaytraceStatistics::recordRayHitInstance();
@@ -28,7 +30,9 @@ RayHit::RayHit(int requiredDetailMask)
       requiredDetailMask(requiredDetailMask),
       storeRay(TRUE),
       hitDistance(0),
-      hitDistanceKnown(FALSE)
+      hitDistanceKnown(FALSE),
+      meshIndex(-1),
+      triangleIndex(-1)
 {
     clear();
     RaytraceStatistics::recordRayHitInstance();
@@ -43,7 +47,9 @@ RayHit::RayHit(int requiredDetailMask, BOOLEAN storeRay)
       requiredDetailMask(requiredDetailMask),
       storeRay(storeRay),
       hitDistance(0),
-      hitDistanceKnown(FALSE)
+      hitDistanceKnown(FALSE),
+      meshIndex(-1),
+      triangleIndex(-1)
 {
     clear();
     RaytraceStatistics::recordRayHitInstance();
@@ -58,7 +64,9 @@ RayHit::RayHit(const RayHit& other)
       requiredDetailMask(other.requiredDetailMask),
       storeRay(other.storeRay),
       hitDistance(0),
-      hitDistanceKnown(FALSE)
+      hitDistanceKnown(FALSE),
+      meshIndex(-1),
+      triangleIndex(-1)
 {
     clone(other);
 }
@@ -82,6 +90,8 @@ void RayHit::clear()
     detailAvailabilityKnown = FALSE;
     hitDistance = 0;
     hitDistanceKnown = FALSE;
+    meshIndex = -1;
+    triangleIndex = -1;
 }
 
 void RayHit::reset(int newRequiredDetailMask)
@@ -98,6 +108,8 @@ void RayHit::resetForDistanceOnly()
     detailAvailabilityKnown = FALSE;
     hitDistance = 0;
     hitDistanceKnown = FALSE;
+    meshIndex = -1;
+    triangleIndex = -1;
 }
 
 void RayHit::clone(const RayHit& other)
@@ -109,6 +121,8 @@ void RayHit::clone(const RayHit& other)
     detailAvailabilityKnown = other.detailAvailabilityKnown;
     hitDistance = other.hitDistance;
     hitDistanceKnown = other.hitDistanceKnown;
+    meshIndex = other.meshIndex;
+    triangleIndex = other.triangleIndex;
     point = other.point;
     normal = other.normal;
     tangent = other.tangent;
@@ -202,6 +216,26 @@ void RayHit::setHitDistance(double value)
 {
     hitDistance = value;
     hitDistanceKnown = TRUE;
+}
+
+int RayHit::getMeshIndex() const
+{
+    return meshIndex;
+}
+
+void RayHit::setMeshIndex(int value)
+{
+    meshIndex = value;
+}
+
+int RayHit::getTriangleIndex() const
+{
+    return triangleIndex;
+}
+
+void RayHit::setTriangleIndex(int value)
+{
+    triangleIndex = value;
 }
 
 // Integral constants bound to references (i.e. by `?:`) need a

@@ -73,7 +73,7 @@ FormFactorStrategy::shadowTestDiscretization(
 
 void
 FormFactorStrategy::reportNodesTooClose(const GalerkinElement *receiverElement, const GalerkinElement *sourceElement) {
-    Logger::reportMessage("FormFactorStrategy", Logger::WARNING, "evaluatePointsPairKernel", LoggerFormat::format("Nodes too close too each other (receiver id %d, source id %d)", receiverElement->id, sourceElement->id));
+    Logger::reportMessage("FormFactorStrategy", Logger::WARNING, "evaluatePointsPairKernel", LoggerFormat::format("Nodes too close too each other (receiver id %d, source id %d)", receiverElement->getId(), sourceElement->getId()));
 }
 
 /**
@@ -111,7 +111,7 @@ FormFactorStrategy::determineNodes(
         }
     } else {
         // What cubature rule should be used over the element
-        switch ( element->patch->numberOfVertices ) {
+        switch ( element->getPatch()->numberOfVertices ) {
             case 3:
                 *cr = role == RECEIVER ? galerkinState->receiverTriangleCubatureRule : galerkinState->sourceTriangleCubatureRule;
                 break;
@@ -124,7 +124,7 @@ FormFactorStrategy::determineNodes(
 
         // Compute the transform relating positions on the element to positions on
         // the patch to which it belongs
-        if ( element->transformToParent != NULL ) {
+        if ( element->getTransformToParent() != NULL ) {
             element->topTransform(&topTransform);
         }
 
@@ -133,10 +133,10 @@ FormFactorStrategy::determineNodes(
         for ( int k = 0; *cr != NULL && k < (*cr)->numberOfNodes; k++ ) {
             Vector2Dd node;
             node = Vector2Dd(((double)((*cr)->u[k])), ((double)((*cr)->v[k])));
-            if ( element->transformToParent != NULL ) {
+            if ( element->getTransformToParent() != NULL ) {
                 node = topTransform.transformPoint(node);
             }
-            element->patch->uniformPoint(node.x, node.y, &x[k]);
+            element->getPatch()->uniformPoint(node.x, node.y, &x[k]);
         }
     }
 }
@@ -185,7 +185,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
     if ( sourceElement->isCluster() ) {
         cosThetaY = 0.25;
     } else {
-        cosThetaY = ray.getDirection().dotProduct(sourceElement->patch->normal);
+        cosThetaY = ray.getDirection().dotProduct(sourceElement->getPatch()->normal);
         if ( cosThetaY <= 0.0 ) {
             // Ray leaves behind the source
             return 0.0;
@@ -197,7 +197,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
     if ( receiverElement->isCluster() ) {
         cosThetaX = 0.25;
     } else {
-        cosThetaX = -ray.getDirection().dotProduct(receiverElement->patch->normal);
+        cosThetaX = -ray.getDirection().dotProduct(receiverElement->getPatch()->normal);
         if ( cosThetaX <= 0.0 ) {
             // Ray hits receiver from the back
             return 0.0;
@@ -240,7 +240,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
         double minimumFeatureSize = 2.0
             * ((double)(Math::sqrt(Statistics::instance().radiance.totalArea * galerkinState->relMinElemArea / M_PI)));
         visibilityFactor = FormFactorClusteredStrategy::geomListMultiResVis(
-            shadowGeometryList, shadowCache, &ray, shortenedDistance, sourceElement->blockerSize, minimumFeatureSize, exclusions);
+            shadowGeometryList, shadowCache, &ray, shortenedDistance, sourceElement->getBlockerSize(), minimumFeatureSize, exclusions);
     }
 
     return formFactorKernelTerm * visibilityFactor;
@@ -308,12 +308,12 @@ FormFactorStrategy::computeInteractionFormFactor(
     for ( int k = 0; k < receiverCubatureRule->numberOfNodes; k++ ) {
         if ( receiverElement->isCluster() ) {
             // Constant approximation on clusters
-            if ( twoPatchesInteraction->nmbrOBasisFnctnORecv != 1 ) {
+            if ( twoPatchesInteraction->getNumOBasisFnctnORecv() != 1 ) {
                 Logger::reportMessage("FormFactorStrategy", Logger::FATAL_ERROR, "dHighOrdAreaTAreaFormFactor", "non-constant approximation on receiver cluster is not possible");
             }
             receiverPhi[0][k] = 1.0;
         } else {
-            for ( int alpha = 0; alpha < twoPatchesInteraction->nmbrOBasisFnctnORecv && receiverBasis != NULL; alpha++ ) {
+            for ( int alpha = 0; alpha < twoPatchesInteraction->getNumOBasisFnctnORecv() && receiverBasis != NULL; alpha++ ) {
                 receiverPhi[alpha][k] = receiverBasis->function[alpha](receiverCubatureRule->u[k], receiverCubatureRule->v[k]);
             }
         }
@@ -331,7 +331,7 @@ FormFactorStrategy::computeInteractionFormFactor(
     }
 
     // 3. Compute form factor and write it to interaction K
-    for ( int beta = 0; beta < twoPatchesInteraction->numberOfBasisFunctionsOnSource; beta++ ) {
+    for ( int beta = 0; beta < twoPatchesInteraction->getNumOBasisFnctnOSrc(); beta++ ) {
         // Determine basis function values \phi_{j,\beta}(x_l) at sample positions on the source patch
         if ( sourceElement->isCluster() ) {
             if ( beta > 0 ) {
@@ -356,20 +356,20 @@ FormFactorStrategy::computeInteractionFormFactor(
             for ( int l = 0; l < sourceCubatureRule->numberOfNodes; l++ ) {
                 gBeta[k] += sourceCubatureRule->w[l] * Gxy[k][l] * sourcePhi[l];
             }
-            gBeta[k] *= sourceElement->area;
+            gBeta[k] *= sourceElement->getArea();
 
             // First part of error estimate at receiver node x_k
             deltaBeta[k] = -gBeta[k];
         }
 
-        for ( int alpha = 0; alpha < twoPatchesInteraction->nmbrOBasisFnctnORecv; alpha++ ) {
+        for ( int alpha = 0; alpha < twoPatchesInteraction->getNumOBasisFnctnORecv(); alpha++ ) {
             // Compute patch-to-patch form factor for basis function alpha on the
             // receiver and beta on the source
             double gAlphaBeta = 0.0;
             for ( int k = 0; k < receiverCubatureRule->numberOfNodes; k++ ) {
                 gAlphaBeta += receiverCubatureRule->w[k] * receiverPhi[alpha][k] * gBeta[k];
             }
-            twoPatchesInteraction->K[alpha * twoPatchesInteraction->numberOfBasisFunctionsOnSource + beta] = ((double)(receiverElement->area * gAlphaBeta));
+            twoPatchesInteraction->getK()[alpha * twoPatchesInteraction->getNumOBasisFnctnOSrc() + beta] = ((double)(receiverElement->getArea() * gAlphaBeta));
 
             // Second part of error estimate at receiver node x_k
             for ( int k = 0; k < receiverCubatureRule->numberOfNodes; k++ ) {
@@ -408,22 +408,22 @@ FormFactorStrategy::computeInteractionError(
     // Compute error and write it to interaction deltaK
     if ( sourceRadiance[0].isBlack() ) {
         // No source radiance: use constant radiance error approximation
-        double gav = link->K[0] / receiverElement->area;
-        link->deltaK = ((double)(gMax - gav));
-        if ( gav - gMin > link->deltaK ) {
-            link->deltaK = ((double)(gav - gMin));
+        double gav = link->getK()[0] / receiverElement->getArea();
+        link->setDeltaK(((double)(gMax - gav)));
+        if ( gav - gMin > link->getDeltaK() ) {
+            link->setDeltaK(((double)(gav - gMin)));
         }
     } else {
-        link->deltaK = 0.0;
+        link->setDeltaK(0.0);
         for ( int k = 0; k < receiverCubatureRule->numberOfNodes; k++ ) {
             deltaRadiance[k].divide(deltaRadiance[k], sourceRadiance[0]);
             double delta = Math::abs(deltaRadiance[k].maximumComponent());
-            if ( delta > link->deltaK ) {
-                link->deltaK = ((double)(delta));
+            if ( delta > link->getDeltaK() ) {
+                link->setDeltaK(((double)(delta)));
             }
         }
     }
-    link->nmbrORecvCbtrPstns = 1; // One error estimation coefficient
+    link->setNumORecvCbtrPstns(1); // One error estimation coefficient
 }
 
 /**
@@ -438,8 +438,8 @@ FormFactorStrategy::dHighOrdAreaTAreaFormFactor(
     const GalerkinState *galerkinState)
 {
     // 1. Receiver and source basis description
-    const GalerkinElement *receiverElement = twoPatchesInteraction->receiverElement;
-    const GalerkinElement *sourceElement = twoPatchesInteraction->sourceElement;
+    const GalerkinElement *receiverElement = twoPatchesInteraction->getReceiverElement();
+    const GalerkinElement *sourceElement = twoPatchesInteraction->getSourceElement();
     const GalerkinBasis *receiverBasis;
     const GalerkinBasis *sourceBasis;
 
@@ -447,18 +447,18 @@ FormFactorStrategy::dHighOrdAreaTAreaFormFactor(
         // No basis description for clusters: we always use a constant approximation on clusters
         receiverBasis = NULL;
     } else {
-        receiverBasis = GalerkinBasis::basisForVertexCount(receiverElement->patch->numberOfVertices);
+        receiverBasis = GalerkinBasis::basisForVertexCount(receiverElement->getPatch()->numberOfVertices);
     }
 
     if ( sourceElement->isCluster() ) {
         sourceBasis = NULL;
     } else {
-        sourceBasis = GalerkinBasis::basisForVertexCount(sourceElement->patch->numberOfVertices);
+        sourceBasis = GalerkinBasis::basisForVertexCount(sourceElement->getPatch()->numberOfVertices);
     }
 
     // 2. Compute form factor (sets K)
     const ColorRgbMutable *sourceRadiance = (galerkinState->galerkinIterationMethod == SOUTH_WELL) ?
-         sourceElement->unShotRadiance : sourceElement->radiance;
+         sourceElement->getUnShotRadiance() : sourceElement->getRadiance();
     ColorRgbMutable deltaRadiance[CUBATURE_MAXIMUM_NODES]; // See Bekaert & Willems, p159 bottom
     double gMin = Numeric::HUGE_DOUBLE_VALUE;
     double gMax = -Numeric::HUGE_DOUBLE_VALUE;
@@ -532,8 +532,8 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
     Interaction *link,
     const GalerkinState *galerkinState)
 {
-    GalerkinElement *receiverElement = link->receiverElement;
-    GalerkinElement *sourceElement = link->sourceElement;
+    GalerkinElement *receiverElement = link->getReceiverElement();
+    GalerkinElement *sourceElement = link->getSourceElement();
 
     if ( receiverElement->isCluster() || sourceElement->isCluster() ) {
         RpkAxisAlignedBoundingBox sourceBoundingBox;
@@ -544,22 +544,22 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
         // Do not allow interactions between a pair of overlapping source and receiver
         if ( !receiverBoundingBox.disjointToOtherBoundingBox(&sourceBoundingBox) ) {
             // Take 0 as form factor
-            if ( link->nmbrOBasisFnctnORecv == 1 && link->numberOfBasisFunctionsOnSource == 1 ) {
-                link->K[0] = 0.0;
+            if ( link->getNumOBasisFnctnORecv() == 1 && link->getNumOBasisFnctnOSrc() == 1 ) {
+                link->getK()[0] = 0.0;
             } else {
                 for ( int i = 0;
-                      i < link->nmbrOBasisFnctnORecv * link->numberOfBasisFunctionsOnSource;
+                      i < link->getNumOBasisFnctnORecv() * link->getNumOBasisFnctnOSrc();
                       i++ ) {
-                    link->K[i] = 0.0;
+                    link->getK()[i] = 0.0;
                 }
             }
 
             // And a large error on the form factor
-            link->deltaK = 1.0;
-            link->nmbrORecvCbtrPstns = 1;
+            link->setDeltaK(1.0);
+            link->setNumORecvCbtrPstns(1);
 
             // And half visibility
-            link->visibility = 128;
+            link->setVisibility(128);
             return;
         }
     } else {
@@ -567,22 +567,22 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
         // and itself. It would cause trouble if we would go on b.t.w.
         if ( receiverElement == sourceElement ) {
             // Take 0. as form factor
-            if ( link->nmbrOBasisFnctnORecv == 1 && link->numberOfBasisFunctionsOnSource == 1 ) {
-                link->K[0] = 0.0;
+            if ( link->getNumOBasisFnctnORecv() == 1 && link->getNumOBasisFnctnOSrc() == 1 ) {
+                link->getK()[0] = 0.0;
             } else {
                 for ( int i = 0;
-                      i < link->nmbrOBasisFnctnORecv * link->numberOfBasisFunctionsOnSource;
+                      i < link->getNumOBasisFnctnORecv() * link->getNumOBasisFnctnOSrc();
                       i++ ) {
-                    link->K[i] = 0.0;
+                    link->getK()[i] = 0.0;
                 }
             }
 
             // And a 0 error on the form factor
-            link->deltaK = 0.0;
-            link->nmbrORecvCbtrPstns = 1;
+            link->setDeltaK(0.0);
+            link->setNumORecvCbtrPstns(1);
 
             // And full occlusion
-            link->visibility = 0;
+            link->setVisibility(0);
             return;
         }
     }
@@ -622,12 +622,12 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
 
         // Exclude the patches in order to avoid immediate self-intersections
         const RayExclusionSet exclusions(
-            receiverElement->isCluster() ? NULL : receiverElement->patch,
-            receiverElement->isCluster() ? NULL : receiverElement->patch->twin,
-            sourceElement->isCluster() ? NULL : sourceElement->patch,
-            sourceElement->isCluster() ? NULL : sourceElement->patch->twin,
-            receiverElement->isCluster() ? receiverElement->geometry : NULL,
-            sourceElement->isCluster() ? sourceElement->geometry : NULL);
+            receiverElement->isCluster() ? NULL : receiverElement->getPatch(),
+            receiverElement->isCluster() ? NULL : receiverElement->getPatch()->twin,
+            sourceElement->isCluster() ? NULL : sourceElement->getPatch(),
+            sourceElement->isCluster() ? NULL : sourceElement->getPatch()->twin,
+            receiverElement->isCluster() ? receiverElement->getGeometry() : NULL,
+            sourceElement->isCluster() ? sourceElement->getGeometry() : NULL);
 
 
         double maximumKernelValue = 0.0; // Compute maximum un-occluded kernel value
@@ -660,7 +660,7 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
 
         formFactorWorkspace->setMaximumKernelValue(maximumKernelValue);
         formFactorWorkspace->setVisibilityCount(visibilityCount);
-        boundPointToAreaFormFactors(receiveCubatureRule, sourceCubatureRule, sourceElement->area, Gxy);
+        boundPointToAreaFormFactors(receiveCubatureRule, sourceCubatureRule, sourceElement->getArea(), Gxy);
     }
 
     const double maximumKernelValue = formFactorWorkspace->getMaximumKernelValue();
@@ -668,7 +668,7 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
 
     if ( visibilityCount != 0 ) {
         // Actually compute the form factors
-        if ( link->nmbrOBasisFnctnORecv == 1 && link->numberOfBasisFunctionsOnSource == 1 ) {
+        if ( link->getNumOBasisFnctnORecv() == 1 && link->getNumOBasisFnctnOSrc() == 1 ) {
             // Constant (1) basis functions is used on clusters
             FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(link, receiveCubatureRule, sourceCubatureRule, Gxy);
         } else {
@@ -682,18 +682,18 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
 
     if ( galerkinState->clusteringStrategy == ISOTROPIC
         && (receiverElement->isCluster() || sourceElement->isCluster()) ) {
-        link->deltaK = ((double)(maximumKernelValue * sourceElement->area));
+        link->setDeltaK(((double)(maximumKernelValue * sourceElement->getArea())));
     }
 
     // Returns the visibility: basically the fraction of rays that did not hit an occluder
     if ( sourceCubatureRule != NULL && receiveCubatureRule != NULL ) {
-        link->visibility = ((unsigned char)(((unsigned)(255.0 * ((double)(visibilityCount)) /
+        link->setVisibility(((unsigned char)(((unsigned)(255.0 * ((double)(visibilityCount)) /
                                                                   ((double)(receiveCubatureRule->numberOfNodes * sourceCubatureRule->
-                                                                            numberOfNodes))))));
+                                                                            numberOfNodes)))))));
     }
 
-    if ( galerkinState->exactVisibility && geometryShadowList != NULL && link->visibility == 255 ) {
+    if ( galerkinState->exactVisibility && geometryShadowList != NULL && link->getVisibility() == 255 ) {
         // Not full visibility, we missed the shadow!
-        link->visibility = 254;
+        link->setVisibility(254);
     }
 }

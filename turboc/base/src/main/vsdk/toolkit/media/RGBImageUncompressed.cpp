@@ -1,4 +1,6 @@
 #include <stddef.h>
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
@@ -11,7 +13,7 @@
 #define VITRAL_DOS_RGB_STORAGE XmsRgbImage
 #endif
 RGBImageUncompressed::RGBImageUncompressed() :
-    data(NULL), xSize(0), ySize(0), rowStride(0)
+    data(), xSize(0), ySize(0), rowStride(0)
 #ifdef __TURBOC__
     , dosImage(NULL)
 #endif
@@ -22,10 +24,7 @@ RGBImageUncompressed::~RGBImageUncompressed() {
 #ifdef __TURBOC__
     detach();
 #else
-    if (data != NULL) {
-        delete[] data;
-        data = NULL;
-    }
+    data = ArrayList<char>();
 #endif
 }
 
@@ -33,15 +32,23 @@ void RGBImageUncompressed::detach() {
 #ifdef __TURBOC__
     if (dosImage != NULL) { delete dosImage; dosImage = NULL; }
 #else
-    if (data != NULL) {
-        delete[] data;
-        data = NULL;
-    }
+    data = ArrayList<char>();
 #endif
 }
 
 int RGBImageUncompressed::getSizeInBytes() const {
     return xSize * ySize * 3 + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
+}
+
+void RGBImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    Image::setArrayAllocator(inArrayAllocator);
+    ArrayList<char> moved;
+    getArrayAllocator()->allocateUint8Buffer(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
 }
 
 BOOLEAN RGBImageUncompressed::init(int width, int height) {
@@ -51,12 +58,10 @@ BOOLEAN RGBImageUncompressed::init(int width, int height) {
     xSize = width; ySize = height; rowStride = width * BYTES_PER_PIXEL; return TRUE;
 #else
     try {
-        if (data != NULL) {
-            delete[] data;
-        }
-        data = new char[width * height * BYTES_PER_PIXEL];
-        if (data == NULL) {
-            // new without exceptions (Turbo C++)
+        data = ArrayList<char>();
+        getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
+        if (data.size() < (long int)(width * height * BYTES_PER_PIXEL)) {
+            // Not allocated (Turbo C++ new without exceptions)
             return FALSE;
         }
         for (int i = 0; i < width * height * BYTES_PER_PIXEL; i++) {
@@ -65,7 +70,7 @@ BOOLEAN RGBImageUncompressed::init(int width, int height) {
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (...) {
-        data = NULL;
+        data = ArrayList<char>();
         return FALSE;
     }
 #endif
@@ -82,23 +87,21 @@ BOOLEAN RGBImageUncompressed::initNoFill(int width, int height) {
     if (dosImage == NULL || !dosImage->initNoFill(width, height)) { detach(); return FALSE; }
     xSize = width; ySize = height; rowStride = width * BYTES_PER_PIXEL; return TRUE;
 #else
-    if (data != NULL && width == xSize && height == ySize) {
+    if (data.size() > 0 && width == xSize && height == ySize) {
         return TRUE;
     }
 
     try {
-        if (data != NULL) {
-            delete[] data;
-        }
-        data = new char[width * height * BYTES_PER_PIXEL];
-        if (data == NULL) {
-            // new without exceptions (Turbo C++)
+        data = ArrayList<char>();
+        getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
+        if (data.size() < (long int)(width * height * BYTES_PER_PIXEL)) {
+            // Not allocated (Turbo C++ new without exceptions)
             return FALSE;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (...) {
-        data = NULL;
+        data = ArrayList<char>();
         return FALSE;
     }
 #endif
@@ -192,7 +195,7 @@ int RGBImageUncompressed::getYSize() const {
 }
 
 char* RGBImageUncompressed::getRawImage() const {
-    if (data == NULL) {
+    if (data.size() == 0) {
         return NULL;
     }
     char* copy = new char[xSize * ySize * BYTES_PER_PIXEL];
@@ -203,7 +206,7 @@ char* RGBImageUncompressed::getRawImage() const {
 }
 
 char* RGBImageUncompressed::getRawImageDirectBuffer() {
-    return data;
+    return data.size() > 0 ? data.data() : NULL;
 }
 
 void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
@@ -211,17 +214,15 @@ void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
     ySize = height;
     rowStride = width * BYTES_PER_PIXEL;
 
-    if (data != NULL) {
-        delete[] data;
-    }
+    data = ArrayList<char>();
     if (imageData != NULL) {
         int size = width * height * BYTES_PER_PIXEL;
-        data = new char[size];
+        getArrayAllocator()->allocateUint8Buffer(data, size);
         for (int i = 0; i < size; i++) {
             data[i] = imageData[i];
         }
     } else {
-        data = NULL;
+        data = ArrayList<char>();
     }
 }
 

@@ -196,14 +196,14 @@ public:
     @return a new ray with the distance to the hit (owned by the caller), or
     null if the ray does not hit current Tube
     */
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit);
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const;
 
     /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
 
     //= Ray crossing and classification interface ========================
 
@@ -245,7 +245,7 @@ public:
 
     /** Finite bounds: |x|,|y| <= externalRadius and 0 <= z <= height. */
     virtual void getBounds(GeometryBounds& result) const;
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
     //= Boundary representation ==========================================
 

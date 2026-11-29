@@ -1,6 +1,7 @@
 #ifndef __RGB_IMG_FLOAT_UNCOMPRESSED__
 #define __RGB_IMG_FLOAT_UNCOMPRESSED__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/Image.h"
@@ -29,7 +30,7 @@ class RGBImageFloatUncompressed : public Image {
 private:
     enum { COMPONENTS_PER_PIXEL = 3 };
 
-    double* data;
+    ArrayList<double> data;
     int xSize;
     int ySize;
 
@@ -44,6 +45,8 @@ public:
     virtual ~RGBImageFloatUncompressed();
 
     virtual int getSizeInBytes() const;
+    /** Also moves the pixels the image holds to the new allocator */
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator);
 
     /// Allocates the image with all of its components set to zero
     virtual BOOLEAN init(int width, int height);

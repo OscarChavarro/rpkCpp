@@ -12,6 +12,9 @@
 #include "vsdk/toolkit/galerkin/GalerkinBasisType.h"
 #include "vsdk/toolkit/galerkin/GalerkinClusteringStrategy.h"
 #include "vsdk/toolkit/galerkin/GalerkinElement.h"
+#include "vsdk/toolkit/galerkin/GalerkinElementTable.h"
+#include "vsdk/toolkit/galerkin/GalerkinLinkListTable.h"
+#include "vsdk/toolkit/galerkin/GalerkinLinkTable.h"
 #include "vsdk/toolkit/galerkin/GalerkinErrorNorm.h"
 #include "vsdk/toolkit/galerkin/GalerkinIterationMethod.h"
 #include "vsdk/toolkit/galerkin/GalerkinShaftCullMode.h"
@@ -92,6 +95,41 @@ class GalerkinState {
     const Element *boundElement(const Patch *patch) const;
     void setRadianceElements(const RadianceElementTable *inRadianceElements);
 
+    /**
+    Creates the element table of the solve, with the radiance coefficients
+    per element of the largest basis of the basis type, if it does not exist
+    yet; called before an element is created. A table of another basis is
+    replaced when it has no elements (with the link table), and is an error
+    otherwise
+    */
+    GalerkinElementTable *prepareElements();
+
+    /** The element table of the solve (see prepareElements) */
+    GalerkinElementTable *getElements() const { return elements; }
+
+    /**
+    The link lists of the elements of the solve, created by prepareElements
+    together with the element table
+    */
+    GalerkinLinkListTable *getLinkLists() const { return linkLists; }
+
+    /**
+    Creates the link table of the solve, with the coefficients per link of
+    the basis type, over the element table (prepareElements); called when the
+    method is initialized, before any link exists (a table of the same basis
+    over the same element table is kept)
+    */
+    void prepareLinks();
+
+    /** The link table of the solve (see prepareLinks) */
+    GalerkinLinkTable *getLinks() const { return links; }
+
+    /** Coefficients of the largest basis of the type */
+    static int basisSizeOf(GalerkinBasisType type);
+
+    /** Coefficients of a link between two elements of the largest basis of the type */
+    static int coefficientsPerLink(GalerkinBasisType type);
+
   private:
     // Not copyable
     GalerkinState(const GalerkinState &);
@@ -99,6 +137,9 @@ class GalerkinState {
 
     // The scene's table of top-level elements, bound when the method is initialized
     const RadianceElementTable *radianceElements;
+    GalerkinElementTable *elements;
+    GalerkinLinkListTable *linkLists;
+    GalerkinLinkTable *links;
 
     #define DEFAULT_GAL_HIERARCHICAL true
     #define DEFAULT_GAL_ITERATION_METHOD JACOBI
@@ -160,6 +201,15 @@ JACOBI only
 inline bool
 GalerkinState::isJacobi() const {
     return galerkinIterationMethod == JACOBI;
+}
+
+/**
+Link at the index of the list of the element (defined here, where both
+classes are complete)
+*/
+inline Interaction *
+GalerkinElement::getInteraction(int index) const {
+    return galerkinState->getLinks()->getLink(linkLists->get(number, index));
 }
 
 #endif

@@ -262,7 +262,7 @@ double Tube::firstSurfaceHit(const Ray& ray, double minT, int surface[1]) const
 
 //= Classic ray intersection interface ===================================
 
-Ray* Tube::doIntersectionFirstHit(const Ray& inOutRay)
+Ray* Tube::doIntersectionFirstHit(const Ray& inOutRay) const
 {
     RayHit hit;
     if ( doIntersectionFirstHit(inOutRay, &hit) && hit.getRay() != NULL ) {
@@ -271,7 +271,7 @@ Ray* Tube::doIntersectionFirstHit(const Ray& inOutRay)
     return NULL;
 }
 
-BOOLEAN Tube::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit)
+BOOLEAN Tube::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
 {
     if ( !hasValidParameters() ) {
         return FALSE;
@@ -296,7 +296,7 @@ BOOLEAN Tube::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit)
     return TRUE;
 }
 
-void Tube::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void Tube::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if ( outData == NULL ) {
         return;
@@ -518,7 +518,7 @@ RayFirstHitStatus::Value Tube::querySurfaceDetail(const Ray& ray,
     if ( hit->shouldStoreRay() ) {
         hit->setRay(ray.withT(boundary.t));
     }
-    ((Tube*)this)->doExtraInformation(ray, boundary.t, hit);
+    doExtraInformation(ray, boundary.t, hit);
     if ( boundary.normalReversed && hit->needsNormal() &&
          (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
         hit->normal = hit->normal.multiply(-1);
@@ -628,7 +628,7 @@ void Tube::getBounds(GeometryBounds& result) const
         Vector3Dd(externalRadius, externalRadius, height));
 }
 
-double* Tube::getMinMax()
+double* Tube::getMinMax() const
 {
     double* minmax = new double[6];
 

@@ -82,8 +82,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `FormFactorWorkspace` telling where shadow rays are counted,
      `FormFactorStrategy::reportNodesTooClose`, `Interaction::countCreated` and
      `GalerkinState::isJacobi` (true for `JACOBI` only)
-   - `RefinementWorkspace` keeps only the query, form factor, scratch visibility and
-     coefficient scratch.
+   - `RefinementWorkspace` keeps only the query, form factor and scratch visibility
+     workspaces (the coefficient pools went with step 11, item 23).
      The parts used only by parallel Jacobi workers are left out, being null for the
      cpp serial solver: the record of events committed later in the serial order
      (`RefinementRecord`, `RefinementEvent`), the subdivision lock and the task
@@ -176,6 +176,31 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      and PIC only); Turbo C++ under DOS has no libpng, so there only the PPM and
      PIC formats are available
    - The PPM header carries VITRAL's comment line
+23. The Galerkin solver state lives in flat tables, as in the cpp port (step 11.1
+    of `doc/typeScriptSharedMemoryAllocationPlan.md`)
+   - `Element`, `GalerkinElement` and `Interaction` have private fields with
+     getters and setters; the accessors of `Element` whose data a
+     `GalerkinElement` keeps in its table are virtual
+   - `GalerkinLinkTable`: one row per link over VITRAL's `ArrayAllocator`;
+     `Interaction` is the handle of a row (`create`, `createWork`/`releaseWork`,
+     `release`), so the coefficient pools of `LinkingSimpleStrategy` and
+     `HierarchicalRefinementStrategy` were removed
+   - `GalerkinElementTable`: one row per element number; `GalerkinElement` is the
+     handle of a row, the four regular children are consecutive (`reserve(4)`),
+     and the links of an element are link row numbers (`getNumberOfInteractions`,
+     `getInteraction`, `addInteraction`, `setInteraction`, `truncateInteractions`)
+   - `GalerkinLinkListTable` (step 11.1e, owned by `GalerkinState`, created by
+     `prepareElements`): the link rows of each element in segments of
+     power-of-two classes, to which those five methods delegate
+   - Unlike the cpp port: the colors of the table are `ColorRgbMutable` (item 11);
+     the accessors of the basis and cubature counts carry 31 character names
+     (`getNumOBasisFnctnORecv`, `getNumOBasisFnctnOSrc`, `getNumORecvCbtrPstns`)
+     and `uncountedDuplicate` is left out (item 15); under `__TURBOC__` the chunks
+     are smaller (64 link rows, 256 element rows, link list segments of 16384
+     cells, 7 segment chunks per class and classes up to `1 << 14` rows) so that
+     each column stays below the 64 KB of one allocation of the large model and
+     every row, segment and list index fits a 16 bit `int`; Turbo C++ 3.0 is not given placement new, so there the color
+     columns are only cast (zero doubles are the default `ColorRgbMutable`)
 
 ## Library layout
 

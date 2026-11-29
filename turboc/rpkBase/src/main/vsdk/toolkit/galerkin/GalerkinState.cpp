@@ -1,3 +1,5 @@
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
 #include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
@@ -15,7 +17,10 @@ GalerkinState::GalerkinState():
     cpuSeconds(),
     toneMapOptions(),
     formFactorWorkspace(),
-    radianceElements()
+    radianceElements(),
+    elements(),
+    linkLists(),
+    links()
 {
     formFactorWorkspace = new FormFactorWorkspace(&Statistics::instance().shadow);
     hierarchical = DEFAULT_GAL_HIERARCHICAL;
@@ -54,6 +59,64 @@ GalerkinState::GalerkinState():
 }
 
 GalerkinState::~GalerkinState() {
+    delete links;
+    links = NULL;
+    delete elements;
+    elements = NULL;
+    delete linkLists;
+    linkLists = NULL;
     delete formFactorWorkspace;
     formFactorWorkspace = NULL;
+}
+
+int
+GalerkinState::basisSizeOf(GalerkinBasisType type) {
+    switch ( type ) {
+        case GALERKIN_LINEAR:
+            return 3;
+        case GALERKIN_QUADRATIC:
+            return 6;
+        case GALERKIN_CUBIC:
+            return 10;
+        default:
+            return 1;
+    }
+}
+
+int
+GalerkinState::coefficientsPerLink(GalerkinBasisType type) {
+    const int basisSize = basisSizeOf(type);
+    return basisSize * basisSize;
+}
+
+GalerkinElementTable *
+GalerkinState::prepareElements() {
+    const int coefficients = basisSizeOf(basisType);
+    if ( elements != NULL && elements->getCoefficientsPerElement() == coefficients ) {
+        return elements;
+    }
+    if ( elements != NULL ) {
+        if ( elements->getNumberOfLiveElements() > 0 ) {
+            Logger::reportMessage("GalerkinState", Logger::FATAL_ERROR, "prepareElements", "Basis type changed while Galerkin elements exist");
+        }
+        delete links;
+        links = NULL;
+        delete linkLists;
+        linkLists = NULL;
+        delete elements;
+    }
+    elements = new GalerkinElementTable(coefficients, HeapArrayAllocator::getInstance());
+    linkLists = new GalerkinLinkListTable(HeapArrayAllocator::getInstance());
+    return elements;
+}
+
+void
+GalerkinState::prepareLinks() {
+    const GalerkinElementTable *elementTable = prepareElements();
+    const int coefficients = coefficientsPerLink(basisType);
+    if ( links != NULL && links->getCoefficientsPerLink() == coefficients && links->getElements() == elementTable ) {
+        return;
+    }
+    delete links;
+    links = new GalerkinLinkTable(coefficients, elementTable, HeapArrayAllocator::getInstance());
 }

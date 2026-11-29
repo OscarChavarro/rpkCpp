@@ -42,19 +42,19 @@ class GalerkinRadianceMethod: public RadianceMethod{ private:
     static int vertexId;
 
     static inline ColorRgbMutable
-    galerkinGetRadiance(Patch *patch){ return galerkinState.topLevelElement(patch)->radiance[0];
+    galerkinGetRadiance(Patch *patch){ return galerkinState.topLevelElement(patch)->getRadiance()[0];
     }
 
     static inline void
-    galerkinSetRadiance(Patch *patch, ColorRgbMutable value){ galerkinState.topLevelElement(patch)->radiance[0] = value;
+    galerkinSetRadiance(Patch *patch, ColorRgbMutable value){ galerkinState.topLevelElement(patch)->getRadiance()[0] = value;
     }
 
     static inline void
-    galerkinSetPotential(Patch *patch, double value){ galerkinState.topLevelElement(patch)->potential = value;
+    galerkinSetPotential(Patch *patch, double value){ galerkinState.topLevelElement(patch)->setPotential(value);
     }
 
     static inline void
-    galerkinSetUnShotPotential(Patch *patch, double value){ galerkinState.topLevelElement(patch)->unShotPotential = value;
+    galerkinSetUnShotPotential(Patch *patch, double value){ galerkinState.topLevelElement(patch)->setUnShotPotential(value);
     }
 
     static void galerkinDestroyClusterHierarchy(GalerkinElement *clusterElement);

@@ -1,8 +1,23 @@
 #include <math.h>
 
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/Image.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
+
+Image::Image() : arrayAllocator(HeapArrayAllocator::getInstance())
+{
+}
+
+void Image::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    arrayAllocator = inArrayAllocator;
+}
+
+ArrayAllocator *Image::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
 int Image::positiveMod(int value, int modulus) {
     int result = value % modulus;
     if (result < 0) {

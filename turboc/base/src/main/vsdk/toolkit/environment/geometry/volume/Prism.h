@@ -196,10 +196,10 @@ public:
     int triangulateBase(ArrayList<int>& outTriangles) const;
 
     //= Classic ray intersection interface ==============================
-    Ray* doIntersectionFirstHit(const Ray& inOutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
+    Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
     virtual void doExtraInformation(const Ray& inRay, double inT,
-        RayHit* outData);
+        RayHit* outData) const;
 
     //= Ray crossing and classification interface ======================
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray,
@@ -233,7 +233,7 @@ public:
 
     /** Finite bounds: the box of the base, and 0 <= z <= height. */
     virtual void getBounds(GeometryBounds& result) const;
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
     //= Boundary representation =========================================
     /**

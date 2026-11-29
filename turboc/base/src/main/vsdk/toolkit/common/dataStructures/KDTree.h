@@ -15,6 +15,11 @@ class KDTreeVisitor {
     virtual void visit(T &value) = 0;
 };
 
+// Not a static data member of KDTree<T>: gcc 2.7.2 does not implement static
+// data members of templates. A const at file scope has internal linkage, so
+// this header can be included by many translation units.
+const double KD_MAX_RADIUS = 1e10;
+
 template<typename T>
 class KDTree {
   private:
@@ -53,7 +58,6 @@ class KDTree {
     KDTree &operator=(const KDTree &);
 
   public:
-    static const double KD_MAX_RADIUS;
     explicit KDTree(bool copyData = true);
     ~KDTree();
     void addPoint(T *data, short flags);

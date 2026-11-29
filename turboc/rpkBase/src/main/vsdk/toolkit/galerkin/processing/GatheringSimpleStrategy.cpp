@@ -24,14 +24,14 @@ GatheringSimpleStrategy::patchLazyCreateInteractions(
 {
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
 
-    if ( !topLevelElement->radiance[0].isBlack()
-      && !(topLevelElement->flags & INTERACTIONS_CREATED_MASK) ) {
+    if ( !topLevelElement->getRadiance()[0].isBlack()
+      && !(topLevelElement->getFlags() & INTERACTIONS_CREATED_MASK) ) {
         LinkingSimpleStrategy::createInitialLinks(
             scene,
             galerkinState,
             SOURCE,
             topLevelElement);
-        topLevelElement->flags |= INTERACTIONS_CREATED_MASK;
+        topLevelElement->setFlags(topLevelElement->getFlags() | (INTERACTIONS_CREATED_MASK));
     }
 }
 
@@ -69,7 +69,7 @@ GatheringSimpleStrategy::patchGather(
     // Don't gather to patches without importance. This optimisation can not
     // be combined with lazy linking based on radiance
     if ( galerkinState->importanceDriven &&
-         topLevelElement->potential < Statistics::instance().potential.maxDirectPotential * VSDK::EPSILON ) {
+         topLevelElement->getPotential() < Statistics::instance().potential.maxDirectPotential * VSDK::EPSILON ) {
         return;
     }
 
@@ -78,13 +78,13 @@ GatheringSimpleStrategy::patchGather(
     // linking
     if ( (galerkinState->galerkinIterationMethod == GAUSS_SEIDEL
       || !galerkinState->lazyLinking || galerkinState->importanceDriven)
-        && !(topLevelElement->flags & INTERACTIONS_CREATED_MASK) ) {
+        && !(topLevelElement->getFlags() & INTERACTIONS_CREATED_MASK) ) {
         LinkingSimpleStrategy::createInitialLinks(
             scene,
             galerkinState,
             RECEIVER,
             topLevelElement);
-        topLevelElement->flags |= INTERACTIONS_CREATED_MASK;
+        topLevelElement->setFlags(topLevelElement->getFlags() | (INTERACTIONS_CREATED_MASK));
     }
 
     // Refine the interactions and compute light transport at the leaves

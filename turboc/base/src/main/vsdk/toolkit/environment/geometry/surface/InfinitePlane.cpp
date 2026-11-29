@@ -153,7 +153,7 @@ Vector3Dd InfinitePlane::surfaceNormal() const
     return normal.normalized();
 }
 
-Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo)
+Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo) const
 {
     double denominator = a*inout_rayo.getDirection().x() + b*inout_rayo.getDirection().y() + c*inout_rayo.getDirection().z();
     if (Cpp98Support::abs(denominator) < VSDK::EPSILON) return NULL;
@@ -162,7 +162,7 @@ Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo)
     return new Ray(inout_rayo.withT(t));
 }
 
-BOOLEAN InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit)
+BOOLEAN InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
 {
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == NULL) return FALSE;
@@ -209,7 +209,7 @@ int InfinitePlane::doContainmentTest(const Vector3Dd& p, double distanceToleranc
     return op;
 }
 
-void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outData)
+void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
 {
     if (outData == NULL) return;
     outData->beginDetailEvaluation();
@@ -222,7 +222,7 @@ void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* out
     if (outData->needsNormal()) outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
 }
 
-double* InfinitePlane::getMinMax()
+double* InfinitePlane::getMinMax() const
 {
     double* minmax = new double[6];
     int i;

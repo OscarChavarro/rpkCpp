@@ -32,7 +32,7 @@ ShootingStrategy::chooseRadianceShootingPatch(const ArrayList<Patch *> *scenePat
     for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
         Patch *patch = scenePatches->get(i);
 
-        power = ((double)(M_PI)) * patch->area * galerkinState->topLevelElement(patch)->unShotRadiance[0].sumAbsComponents();
+        power = ((double)(M_PI)) * patch->area * galerkinState->topLevelElement(patch)->getUnShotRadiance()[0].sumAbsComponents();
         if ( power > maximumPower ) {
             shooting_patch = patch;
             maximumPower = power;
@@ -57,18 +57,18 @@ ShootingStrategy::chooseRadianceShootingPatch(const ArrayList<Patch *> *scenePat
 
 void
 ShootingStrategy::clearUnShotRadianceAndPotential(GalerkinElement *elem) {
-    if ( elem->regularSubElements != NULL ) {
+    if ( elem->getRegularSubElements() != NULL ) {
         for ( int i = 0; i < 4; i++) {
-            clearUnShotRadianceAndPotential(((GalerkinElement *)(elem->regularSubElements[i])));
+            clearUnShotRadianceAndPotential(((GalerkinElement *)(elem->getRegularSubElements()[i])));
         }
     }
 
-    for ( int i = 0; elem->irregularSubElements != NULL && i < elem->irregularSubElements->size(); i++ ) {
-        clearUnShotRadianceAndPotential(((GalerkinElement *)(elem->irregularSubElements->get(i))));
+    for ( int i = 0; elem->getIrregularSubElements() != NULL && i < elem->getIrregularSubElements()->size(); i++ ) {
+        clearUnShotRadianceAndPotential(((GalerkinElement *)(elem->getIrregularSubElements()->get(i))));
     }
 
-    ColorRgbMutable::arrayClear(elem->unShotRadiance, elem->basisSize);
-    elem->unShotPotential = 0.0;
+    ColorRgbMutable::arrayClear(elem->getUnShotRadiance(), elem->getBasisSize());
+    elem->setUnShotPotential(0.0);
 }
 
 /**
@@ -84,7 +84,7 @@ ShootingStrategy::ptchPropUnShotRadnAPot(
 {
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
 
-    if ( !(topLevelElement->flags & INTERACTIONS_CREATED_MASK) ) {
+    if ( !(topLevelElement->getFlags() & INTERACTIONS_CREATED_MASK) ) {
         if ( galerkinState->clustered ) {
             LinkingClusteredStrategy::createInitialLinks(topLevelElement, SOURCE, galerkinState);
         } else {
@@ -94,7 +94,7 @@ ShootingStrategy::ptchPropUnShotRadnAPot(
                 SOURCE,
                 topLevelElement);
         }
-        topLevelElement->flags |= INTERACTIONS_CREATED_MASK;
+        topLevelElement->setFlags(topLevelElement->getFlags() | (INTERACTIONS_CREATED_MASK));
     }
 
     // Recursively refines the interactions of the shooting patch
@@ -114,34 +114,34 @@ all levels
 */
 double
 ShootingStrategy::shootingPushPullPotential(GalerkinElement *element, double down) {
-    down += element->receivedPotential / element->area;
-    element->receivedPotential = 0.0;
+    down += element->getReceivedPotential() / element->getArea();
+    element->setReceivedPotential(0.0);
 
     double up = 0.0;
 
-    if ( !element->regularSubElements && !element->irregularSubElements ) {
+    if ( !element->getRegularSubElements() && !element->getIrregularSubElements() ) {
         up = down;
     }
 
-    if ( element->regularSubElements ) {
+    if ( element->getRegularSubElements() ) {
         for ( int i = 0; i < 4; i++ ) {
-            up += 0.25 * shootingPushPullPotential(((GalerkinElement *)(element->regularSubElements[i])), down);
+            up += 0.25 * shootingPushPullPotential(((GalerkinElement *)(element->getRegularSubElements()[i])), down);
         }
     }
 
-    if ( element->irregularSubElements ) {
-        for ( int j = 0; element->irregularSubElements != NULL && j < element->irregularSubElements->size(); j++ ) {
-            GalerkinElement *subElement = ((GalerkinElement *)(element->irregularSubElements->get(j)));
+    if ( element->getIrregularSubElements() ) {
+        for ( int j = 0; element->getIrregularSubElements() != NULL && j < element->getIrregularSubElements()->size(); j++ ) {
+            GalerkinElement *subElement = ((GalerkinElement *)(element->getIrregularSubElements()->get(j)));
             if ( !element->isCluster() ) {
                 down = 0.0;
             }
             // Don't push to irregular surface sub-elements
-            up += subElement->area / element->area * shootingPushPullPotential(subElement, down);
+            up += subElement->getArea() / element->getArea() * shootingPushPullPotential(subElement, down);
         }
     }
 
-    element->potential += up;
-    element->unShotPotential += up;
+    element->setPotential(element->getPotential() + (up));
+    element->setUnShotPotential(element->getUnShotPotential() + (up));
     return up;
 }
 
@@ -156,7 +156,7 @@ ShootingStrategy::patchUpdateRadianceAndPotential(const Patch *patch, GalerkinSt
     galerkinState->ambientRadiance.addScaled(
         galerkinState->ambientRadiance,
         patch->area,
-        galerkinState->topLevelElement(patch)->unShotRadiance[0]);
+        galerkinState->topLevelElement(patch)->getUnShotRadiance()[0]);
 }
 
 void
@@ -171,7 +171,7 @@ ShootingStrategy::doPropagate(const Scene *scene, const Patch *shootingPatch, Ga
             shootingPushPullPotential(galerkinState->topCluster, 0.0);
         }
         GalerkinBasis::pushPullRadiance(galerkinState->topCluster, galerkinState);
-        galerkinState->ambientRadiance = galerkinState->topCluster->unShotRadiance[0];
+        galerkinState->ambientRadiance = galerkinState->topCluster->getUnShotRadiance()[0];
     } else {
         galerkinState->ambientRadiance.clear();
         for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
@@ -212,16 +212,16 @@ based on the potential of the contained patches
 void
 ShootingStrategy::clusterUpdatePotential(GalerkinElement *clusterElement) {
     if ( clusterElement->isCluster() ) {
-        clusterElement->potential = 0.0;
-        clusterElement->unShotPotential = 0.0;
-        for ( int i = 0; clusterElement->irregularSubElements != NULL && i < clusterElement->irregularSubElements->size(); i++ ) {
-            GalerkinElement *subCluster = ((GalerkinElement *)(clusterElement->irregularSubElements->get(i)));
+        clusterElement->setPotential(0.0);
+        clusterElement->setUnShotPotential(0.0);
+        for ( int i = 0; clusterElement->getIrregularSubElements() != NULL && i < clusterElement->getIrregularSubElements()->size(); i++ ) {
+            GalerkinElement *subCluster = ((GalerkinElement *)(clusterElement->getIrregularSubElements()->get(i)));
             clusterUpdatePotential(subCluster);
-            clusterElement->potential += subCluster->area * subCluster->potential;
-            clusterElement->unShotPotential += subCluster->area * subCluster->unShotPotential;
+            clusterElement->setPotential(clusterElement->getPotential() + (subCluster->getArea() * subCluster->getPotential()));
+            clusterElement->setUnShotPotential(clusterElement->getUnShotPotential() + (subCluster->getArea() * subCluster->getUnShotPotential()));
         }
-        clusterElement->potential /= clusterElement->area;
-        clusterElement->unShotPotential /= clusterElement->area;
+        clusterElement->setPotential(clusterElement->getPotential() / (clusterElement->getArea()));
+        clusterElement->setUnShotPotential(clusterElement->getUnShotPotential() / (clusterElement->getArea()));
     }
 }
 
@@ -268,14 +268,14 @@ virtual camera has changed)
 */
 void
 ShootingStrategy::shootingUpdateDirectPotential(GalerkinElement *galerkinElement, double potentialIncrement) {
-    if ( galerkinElement->regularSubElements ) {
+    if ( galerkinElement->getRegularSubElements() ) {
         for ( int i = 0; i < 4; i++ ) {
-            shootingUpdateDirectPotential(((GalerkinElement *)(galerkinElement->regularSubElements[i])), potentialIncrement);
+            shootingUpdateDirectPotential(((GalerkinElement *)(galerkinElement->getRegularSubElements()[i])), potentialIncrement);
         }
     }
-    galerkinElement->directPotential += potentialIncrement;
-    galerkinElement->potential += potentialIncrement;
-    galerkinElement->unShotPotential += potentialIncrement;
+    galerkinElement->setDirectPotential(galerkinElement->getDirectPotential() + (potentialIncrement));
+    galerkinElement->setPotential(galerkinElement->getPotential() + (potentialIncrement));
+    galerkinElement->setUnShotPotential(galerkinElement->getUnShotPotential() + (potentialIncrement));
 }
 
 /**
@@ -291,7 +291,7 @@ ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, con
             for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
                 const Patch *patch = scene->patchList->get(i);
                 GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
-                double potential_increment = scene->getDirectPotentials()->get(patch->getFaceIndex()) - topLevelElement->directPotential;
+                double potential_increment = scene->getDirectPotentials()->get(patch->getFaceIndex()) - topLevelElement->getDirectPotential();
                 shootingUpdateDirectPotential(topLevelElement, potential_increment);
             }
             scene->camera->changed = false;

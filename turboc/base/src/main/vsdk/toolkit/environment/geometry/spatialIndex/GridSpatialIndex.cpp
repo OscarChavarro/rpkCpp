@@ -4,8 +4,10 @@
 //=     Graphics 21(4), 1987, pp. 119-128.                                  =
 //=     PDF: doc/references/[SNYD1987]_*.pdf                                =
 
+#include "vsdk/toolkit/common/Entity.h"
 #include <stddef.h>
 
+#include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
@@ -45,8 +47,57 @@ outOfBox(const double *box, const double *p)
 
 const double GridSpatialIndex::DELTA_BOUND_FACTOR = 1e-4;
 
-GridSpatialIndex::GridSpatialIndex(const SpatialGroupTree &tree) :
+/** Lists grown by the constructor, frozen into the arrays of the index
+at its end */
+class _GridSpatialIndexBuild {
+  public:
+    ArrayList<int> itemKind;
+    ArrayList<int> itemReference;
+    ArrayList<double> gridBoxes;
+    ArrayList<int> gridResolution;
+    ArrayList<double> gridCellSizes;
+    ArrayList<int> gridFirstCell;
+    ArrayList<int> cellStart;
+    ArrayList<int> cellItems;
+    ArrayList<double> groupBoxes;
+    ArrayList<char> groupBounded;
+    ArrayList<int> groupFirstMember;
+    ArrayList<int> groupMembers;
+};
+
+/** The values of a build list, in an array of the allocator */
+static void
+freeze(ArrayAllocator *allocator, const ArrayList<int> &values, ArrayList<int> &outArray)
+{
+    allocator->allocateInt32(outArray, values.size());
+    for ( long int i = 0; i < values.size(); i++ ) {
+        outArray[i] = values[i];
+    }
+}
+
+static void
+freeze(ArrayAllocator *allocator, const ArrayList<double> &values, ArrayList<double> &outArray)
+{
+    allocator->allocateFloat64(outArray, values.size());
+    for ( long int i = 0; i < values.size(); i++ ) {
+        outArray[i] = values[i];
+    }
+}
+
+static void
+freeze(ArrayAllocator *allocator, const ArrayList<char> &values, ArrayList<char> &outArray)
+{
+    allocator->allocateUint8(outArray, values.size());
+    for ( long int i = 0; i < values.size(); i++ ) {
+        outArray[i] = values[i];
+    }
+}
+
+GridSpatialIndex::GridSpatialIndex(const SpatialGroupTree &tree,
+    ArrayAllocator *inArrayAllocator) :
     numberOfPrimitives(tree.getNumberOfPrimitives()),
+    arrayAllocator(inArrayAllocator != 0 ? inArrayAllocator :
+        HeapArrayAllocator::getInstance()),
     itemKind(),
     itemReference(),
     gridBoxes(),
@@ -60,6 +111,7 @@ GridSpatialIndex::GridSpatialIndex(const SpatialGroupTree &tree) :
     groupFirstMember(),
     groupMembers()
 {
+    _GridSpatialIndexBuild build;
     int k;
     for ( int g = 0; g < tree.getNumberOfGroups(); g++ ) {
         double box[6];
@@ -69,17 +121,48 @@ GridSpatialIndex::GridSpatialIndex(const SpatialGroupTree &tree) :
         double padded[6];
         enlargedBox(box, padded);
         for ( k = 0; k < 6; k++ ) {
-            groupBoxes.add(padded[k]);
+            build.groupBoxes.add(padded[k]);
         }
-        groupBounded.add(tree.isBounded(g) ? 1 : 0);
-        groupFirstMember.add((int)groupMembers.size());
+        build.groupBounded.add(tree.isBounded(g) ? 1 : 0);
+        build.groupFirstMember.add((int)build.groupMembers.size());
         for ( int i = 0; i < tree.getNumberOfMembers(g); i++ ) {
-            groupMembers.add(tree.getMember(g, i));
+            build.groupMembers.add(tree.getMember(g, i));
         }
     }
-    groupFirstMember.add((int)groupMembers.size());
+    build.groupFirstMember.add((int)build.groupMembers.size());
 
-    buildGrid(tree, 0);
+    buildGrid(build, tree, 0);
+
+    // Frozen: the queries only read these arrays
+    freeze(arrayAllocator, build.itemKind, itemKind);
+    freeze(arrayAllocator, build.itemReference, itemReference);
+    freeze(arrayAllocator, build.gridBoxes, gridBoxes);
+    freeze(arrayAllocator, build.gridResolution, gridResolution);
+    freeze(arrayAllocator, build.gridCellSizes, gridCellSizes);
+    freeze(arrayAllocator, build.gridFirstCell, gridFirstCell);
+    freeze(arrayAllocator, build.cellStart, cellStart);
+    freeze(arrayAllocator, build.cellItems, cellItems);
+    freeze(arrayAllocator, build.groupBoxes, groupBoxes);
+    freeze(arrayAllocator, build.groupBounded, groupBounded);
+    freeze(arrayAllocator, build.groupFirstMember, groupFirstMember);
+    freeze(arrayAllocator, build.groupMembers, groupMembers);
+}
+
+ArrayAllocator *
+GridSpatialIndex::getArrayAllocator() const
+{
+    return arrayAllocator;
+}
+
+int
+GridSpatialIndex::getSizeInBytes() const
+{
+    return (int)(itemKind.size() + itemReference.size() + gridResolution.size() +
+        gridFirstCell.size() + cellStart.size() + cellItems.size() +
+        groupFirstMember.size() + groupMembers.size()) * Entity::INT_SIZE_IN_BYTES +
+        (int)(gridBoxes.size() + gridCellSizes.size() + groupBoxes.size()) * Entity::DOUBLE_SIZE_IN_BYTES +
+        (int)groupBounded.size() * Entity::BYTE_SIZE_IN_BYTES +
+        Entity::INT_SIZE_IN_BYTES + 13 * Entity::POINTER_SIZE_IN_BYTES;
 }
 
 GridSpatialIndex::~GridSpatialIndex()
@@ -118,11 +201,11 @@ GridSpatialIndex::cellCoordinate(const double p, const double lo, const double s
 }
 
 int
-GridSpatialIndex::newItem(const int kind, const int reference)
+GridSpatialIndex::newItem(_GridSpatialIndexBuild &build, const int kind, const int reference)
 {
-    itemKind.add(kind);
-    itemReference.add(reference);
-    return (int)itemKind.size() - 1;
+    build.itemKind.add(kind);
+    build.itemReference.add(reference);
+    return (int)build.itemKind.size() - 1;
 }
 
 /**
@@ -130,22 +213,22 @@ Builds the grid over a group (and, recursively, its sub grids) and returns
 its id
 */
 int
-GridSpatialIndex::buildGrid(const SpatialGroupTree &tree, const int group)
+GridSpatialIndex::buildGrid(_GridSpatialIndexBuild &build, const SpatialGroupTree &tree, const int group)
 {
-    const int grid = (int)gridResolution.size();
+    const int grid = (int)build.gridResolution.size();
     const int count = tree.getPrimitiveCount(group);
     const int resolution = (int)(Math::floor(Math::pow((double)count, 0.33333) + 1.0));
     int k;
     int c;
 
     for ( k = 0; k < 6; k++ ) {
-        gridBoxes.add(groupBoxes[6L * group + k]);
+        build.gridBoxes.add(build.groupBoxes[6L * group + k]);
     }
-    gridResolution.add(resolution);
+    build.gridResolution.add(resolution);
     for ( k = 0; k < 3; k++ ) {
-        gridCellSizes.add((gridBoxes[6L * grid + 3 + k] - gridBoxes[6L * grid + k]) / resolution);
+        build.gridCellSizes.add((build.gridBoxes[6L * grid + 3 + k] - build.gridBoxes[6L * grid + k]) / resolution);
     }
-    gridFirstCell.add(0);
+    build.gridFirstCell.add(0);
 
     const int numberOfCells = resolution * resolution * resolution;
     ArrayList<int> **cells = new ArrayList<int> *[numberOfCells];
@@ -154,47 +237,47 @@ GridSpatialIndex::buildGrid(const SpatialGroupTree &tree, const int group)
     }
 
     if ( resolution == 1 ) {
-        insert(tree, grid, cells, group);
+        insert(build, tree, grid, cells, group);
     } else {
         // The group of a grid never fits in one of its cells (unless its box
         // is degenerate, where this avoids an endless recursion)
         for ( int i = 0; i < tree.getNumberOfMembers(group); i++ ) {
             const int member = tree.getMember(group, i);
             if ( SpatialGroupTree::isGroupMember(member) ) {
-                insert(tree, grid, cells, SpatialGroupTree::memberGroup(member));
+                insert(build, tree, grid, cells, SpatialGroupTree::memberGroup(member));
             } else {
                 double box[6];
                 for ( k = 0; k < 6; k++ ) {
                     box[k] = tree.getPrimitiveBoxes()[6L * member + k];
                 }
-                insertItem(grid, cells, newItem(PRIMITIVE_ITEM, member), box);
+                insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), box);
             }
         }
     }
 
-    gridFirstCell[grid] = (int)cellStart.size();
+    build.gridFirstCell[grid] = (int)build.cellStart.size();
     for ( c = 0; c < numberOfCells; c++ ) {
-        cellStart.add((int)cellItems.size());
+        build.cellStart.add((int)build.cellItems.size());
         if ( cells[c] != NULL ) {
             for ( long int i = 0; i < cells[c]->size(); i++ ) {
-                cellItems.add((*cells[c])[i]);
+                build.cellItems.add((*cells[c])[i]);
             }
             delete cells[c];
         }
     }
-    cellStart.add((int)cellItems.size());
+    build.cellStart.add((int)build.cellItems.size());
     delete[] cells;
     return grid;
 }
 
 BOOLEAN
-GridSpatialIndex::fitsInCell(const SpatialGroupTree &tree, const int grid, const int group) const
+GridSpatialIndex::fitsInCell(const _GridSpatialIndexBuild &build, const SpatialGroupTree &tree, const int grid, const int group)
 {
     if ( !tree.isBounded(group) ) {
         return FALSE;
     }
     for ( int k = 0; k < 3; k++ ) {
-        if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > gridCellSizes[3L * grid + k] ) {
+        if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > build.gridCellSizes[3L * grid + k] ) {
             return FALSE;
         }
     }
@@ -206,22 +289,22 @@ Puts a member group into a grid: as one item when it fits in a cell (a sub
 grid when it is large enough), otherwise member by member
 */
 void
-GridSpatialIndex::insert(const SpatialGroupTree &tree, const int grid, ArrayList<int> **cells, const int group)
+GridSpatialIndex::insert(_GridSpatialIndexBuild &build, const SpatialGroupTree &tree, const int grid, ArrayList<int> **cells, const int group)
 {
     double box[6];
     int k;
-    if ( fitsInCell(tree, grid, group) ) {
+    if ( fitsInCell(build, tree, grid, group) ) {
         if ( tree.getPrimitiveCount(group) >= MINIMUM_ITEMS_FOR_SUB_GRID ) {
-            const int subGrid = buildGrid(tree, group);
+            const int subGrid = buildGrid(build, tree, group);
             for ( k = 0; k < 6; k++ ) {
-                box[k] = gridBoxes[6L * subGrid + k];
+                box[k] = build.gridBoxes[6L * subGrid + k];
             }
-            insertItem(grid, cells, newItem(GRID_ITEM, subGrid), box);
+            insertItem(build, grid, cells, newItem(build, GRID_ITEM, subGrid), box);
         } else {
             for ( k = 0; k < 6; k++ ) {
                 box[k] = tree.getGroupBox(group, k);
             }
-            insertItem(grid, cells, newItem(GROUP_ITEM, group), box);
+            insertItem(build, grid, cells, newItem(build, GROUP_ITEM, group), box);
         }
         return;
     }
@@ -229,28 +312,28 @@ GridSpatialIndex::insert(const SpatialGroupTree &tree, const int grid, ArrayList
     for ( int i = 0; i < tree.getNumberOfMembers(group); i++ ) {
         const int member = tree.getMember(group, i);
         if ( SpatialGroupTree::isGroupMember(member) ) {
-            insert(tree, grid, cells, SpatialGroupTree::memberGroup(member));
+            insert(build, tree, grid, cells, SpatialGroupTree::memberGroup(member));
         } else {
             for ( k = 0; k < 6; k++ ) {
                 box[k] = tree.getPrimitiveBoxes()[6L * member + k];
             }
-            insertItem(grid, cells, newItem(PRIMITIVE_ITEM, member), box);
+            insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), box);
         }
     }
 }
 
 /** Lists an item in every cell its enlarged box overlaps */
 void
-GridSpatialIndex::insertItem(const int grid, ArrayList<int> **cells, const int item, const double *box) const
+GridSpatialIndex::insertItem(const _GridSpatialIndexBuild &build, const int grid, ArrayList<int> **cells, const int item, const double *box)
 {
     double padded[6];
     enlargedBox(box, padded);
-    const int resolution = gridResolution[grid];
+    const int resolution = build.gridResolution[grid];
     int lo[3];
     int hi[3];
     for ( int k = 0; k < 3; k++ ) {
-        lo[k] = cellCoordinate(padded[k], gridBoxes[6L * grid + k], gridCellSizes[3L * grid + k], resolution);
-        hi[k] = cellCoordinate(padded[3 + k], gridBoxes[6L * grid + k], gridCellSizes[3L * grid + k], resolution);
+        lo[k] = cellCoordinate(padded[k], build.gridBoxes[6L * grid + k], build.gridCellSizes[3L * grid + k], resolution);
+        hi[k] = cellCoordinate(padded[3 + k], build.gridBoxes[6L * grid + k], build.gridCellSizes[3L * grid + k], resolution);
     }
     for ( int a = lo[0]; a <= hi[0]; a++ ) {
         for ( int b = lo[1]; b <= hi[1]; b++ ) {

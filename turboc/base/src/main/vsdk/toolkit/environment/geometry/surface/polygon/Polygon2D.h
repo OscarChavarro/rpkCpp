@@ -42,11 +42,11 @@ public:
 
     static signed char isPointInsideContour(const Vertex2D& point, const ArrayList<Vertex2D>& contour);
 
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
-    Ray* doIntersectionFirstHit(const Ray& inOut_ray);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outData);
+    Ray* doIntersectionFirstHit(const Ray& inOut_ray) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const;
 
     BinaryTreeNode<_Polygon2DContour*>* getHeadNode();
     void setHeadNode(BinaryTreeNode<_Polygon2DContour*>* headNode);

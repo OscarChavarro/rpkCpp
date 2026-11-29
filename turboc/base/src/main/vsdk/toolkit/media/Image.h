@@ -3,6 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/MediaEntity.h"
+class ArrayAllocator;
 class RGBPixel;
 class ColorRgb;
 
@@ -17,7 +18,18 @@ public:
     static const Class CLASS;
     virtual const Class *getClass() const;
 
+    Image();
     virtual ~Image() {}
+
+    /**
+    The allocator of the pixel arrays (not owned): the subclasses that hold
+    their pixels in an array move them to the given allocator now, and the
+    arrays the image creates from now on (`init`, `initNoFill`,
+    `setRawImage`) use it too
+    */
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /** @return the allocator, `HeapArrayAllocator` by default */
+    ArrayAllocator *getArrayAllocator() const;
 
     /**
     Given the width and height of the desired new size for this image, this
@@ -135,6 +147,9 @@ public:
     void createTestPattern();
 
 private:
+    // Allocates the pixel arrays of the subclasses (not owned)
+    ArrayAllocator *arrayAllocator;
+
     static int positiveMod(int value, int modulus);
 };
 

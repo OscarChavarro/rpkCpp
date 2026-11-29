@@ -30,13 +30,13 @@ void
 ClusterCreationStrategy::geomAddClusterChild(RpkGeometry *geometry, GalerkinElement *galerkinElement, GalerkinState *galerkinState) {
     GalerkinElement *cluster = ClusterCreationStrategy::createClusterHierarchy(geometry, galerkinState);
 
-    if ( galerkinElement->irregularSubElements == NULL ) {
-        galerkinElement->irregularSubElements = new ArrayList<Element *>();
+    if ( galerkinElement->getIrregularSubElements() == NULL ) {
+        galerkinElement->setIrregularSubElements(new ArrayList<Element *>());
         ClusterCreationStrategy::addElemTIrrChildrenDltnCch(galerkinElement);
     }
-    galerkinElement->irregularSubElements->add(cluster);
+    galerkinElement->getIrregularSubElements()->add(cluster);
     if ( cluster != NULL ) {
-        cluster->parent = galerkinElement;
+        cluster->setParent(galerkinElement);
     }
 }
 
@@ -46,14 +46,14 @@ sub-elements of the galerkinElement
 */
 void
 ClusterCreationStrategy::patchAddClusterChild(Patch *patch, GalerkinElement *galerkinElement) {
-    GalerkinElement *surfaceElement = galerkinElement->galerkinState->topLevelElement(patch);
+    GalerkinElement *surfaceElement = galerkinElement->getGalerkinState()->topLevelElement(patch);
 
-    if ( galerkinElement->irregularSubElements == NULL ) {
-        galerkinElement->irregularSubElements = new ArrayList<Element *>();
+    if ( galerkinElement->getIrregularSubElements() == NULL ) {
+        galerkinElement->setIrregularSubElements(new ArrayList<Element *>());
         ClusterCreationStrategy::addElemTIrrChildrenDltnCch(galerkinElement);
     }
-    galerkinElement->irregularSubElements->add(surfaceElement);
-    surfaceElement->parent = galerkinElement;
+    galerkinElement->getIrregularSubElements()->add(surfaceElement);
+    surfaceElement->setParent(galerkinElement);
 }
 
 /**
@@ -63,41 +63,45 @@ lowest level clusters and so up
 void
 ClusterCreationStrategy::clusterInit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState) {
     // Total area of surfaces inside the galerkinElement is sum of the areas of the sub-clusters + pull radiance
-    galerkinElement->area = 0.0;
-    galerkinElement->numberOfPatches = 0;
-    galerkinElement->minimumArea = Double::MAX_VALUE;
-    ColorRgbMutable::arrayClear(galerkinElement->radiance, galerkinElement->basisSize);
+    galerkinElement->setArea(0.0);
+    galerkinElement->setNumberOfPatches(0);
+    galerkinElement->setMinimumArea(Double::MAX_VALUE);
+    ColorRgbMutable::arrayClear(galerkinElement->getRadiance(), galerkinElement->getBasisSize());
     for ( int i = 0;
-          galerkinElement->irregularSubElements != NULL && i < galerkinElement->irregularSubElements->size();
+          galerkinElement->getIrregularSubElements() != NULL && i < galerkinElement->getIrregularSubElements()->size();
           i++ ) {
-        const GalerkinElement *subCluster = ((GalerkinElement *)(galerkinElement->irregularSubElements->get(i)));
-        galerkinElement->area += subCluster->area;
-        galerkinElement->numberOfPatches += subCluster->numberOfPatches;
-        galerkinElement->radiance[0].addScaled(galerkinElement->radiance[0], subCluster->area, subCluster->radiance[0]);
-        if ( subCluster->minimumArea < galerkinElement->minimumArea ) {
-            galerkinElement->minimumArea = subCluster->minimumArea;
+        const GalerkinElement *subCluster = ((GalerkinElement *)(galerkinElement->getIrregularSubElements()->get(i)));
+        galerkinElement->setArea(galerkinElement->getArea() + (subCluster->getArea()));
+        galerkinElement->setNumberOfPatches(galerkinElement->getNumberOfPatches() + (subCluster->getNumberOfPatches()));
+        galerkinElement->getRadiance()[0].addScaled(galerkinElement->getRadiance()[0], subCluster->getArea(), subCluster->getRadiance()[0]);
+        if ( subCluster->getMinimumArea() < galerkinElement->getMinimumArea() ) {
+            galerkinElement->setMinimumArea(subCluster->getMinimumArea());
         }
-        galerkinElement->flags |= (subCluster->flags & IS_LIGHT_SOURCE_MASK);
-        galerkinElement->Ed.addScaled(galerkinElement->Ed, subCluster->area, subCluster->Ed);
+        galerkinElement->setFlags(galerkinElement->getFlags() | ((subCluster->getFlags() & IS_LIGHT_SOURCE_MASK)));
+        ColorRgbMutable emittance = galerkinElement->getEd();
+        emittance.addScaled(emittance, subCluster->getArea(), subCluster->getEd());
+        galerkinElement->setEd(emittance);
     }
-    galerkinElement->radiance[0].scale(1.0 / galerkinElement->area);
-    galerkinElement->Ed.scale(1.0 / galerkinElement->area);
+    galerkinElement->getRadiance()[0].scale(1.0 / galerkinElement->getArea());
+    ColorRgbMutable emittance = galerkinElement->getEd();
+    emittance.scale(1.0 / galerkinElement->getArea());
+    galerkinElement->setEd(emittance);
 
     // Also pull un-shot radiance for the "shooting" methods
     if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
-        ColorRgbMutable::arrayClear(galerkinElement->unShotRadiance, galerkinElement->basisSize);
+        ColorRgbMutable::arrayClear(galerkinElement->getUnShotRadiance(), galerkinElement->getBasisSize());
         for ( int i = 0;
-              galerkinElement->irregularSubElements != NULL && i < galerkinElement->irregularSubElements->size();
+              galerkinElement->getIrregularSubElements() != NULL && i < galerkinElement->getIrregularSubElements()->size();
               i++ ) {
-            const GalerkinElement *subCluster = ((GalerkinElement *)(galerkinElement->irregularSubElements->get(i)));
-            galerkinElement->unShotRadiance[0].addScaled(
-                galerkinElement->unShotRadiance[0], subCluster->area, subCluster->unShotRadiance[0]);
+            const GalerkinElement *subCluster = ((GalerkinElement *)(galerkinElement->getIrregularSubElements()->get(i)));
+            galerkinElement->getUnShotRadiance()[0].addScaled(
+                galerkinElement->getUnShotRadiance()[0], subCluster->getArea(), subCluster->getUnShotRadiance()[0]);
         }
-        galerkinElement->unShotRadiance[0].scale(1.0 / galerkinElement->area);
+        galerkinElement->getUnShotRadiance()[0].scale(1.0 / galerkinElement->getArea());
     }
 
     // Compute equivalent blocker (or blocker complement) size for multi-resolution visibility
-    galerkinElement->blockerSize = galerkinElement->geometry->boundingBox.maxExtent();
+    galerkinElement->setBlockerSize(galerkinElement->getGeometry()->boundingBox.maxExtent());
 }
 
 /**
@@ -142,7 +146,7 @@ ClusterCreationStrategy::freeClusterElements() {
     if ( irregularElementsToDelete != NULL ) {
         for ( int i = 0; i < irregularElementsToDelete->size(); i++ ) {
             GalerkinElement *element = irregularElementsToDelete->get(i);
-            delete element->irregularSubElements;
+            delete element->getIrregularSubElements();
         }
 
         delete irregularElementsToDelete;

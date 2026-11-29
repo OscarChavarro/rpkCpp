@@ -2,6 +2,7 @@
 #define __INDXD_CLR_IMG_UNCMPRSSD__
 
 #include <stddef.h>
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/Image.h"
 class RGBColorPalette;
@@ -16,7 +17,7 @@ an index into a color palette.
 class IndexedColorImageUncompressed : public Image {
 
 private:
-    char* data;
+    ArrayList<char> data;
     int xSize;
     int ySize;
     RGBColorPalette* colorTable;
@@ -32,6 +33,8 @@ public:
     virtual ~IndexedColorImageUncompressed();
 
     virtual int getSizeInBytes() const;
+    /** Also moves the pixels the image holds to the new allocator */
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator);
 
     virtual BOOLEAN init(int width, int height);
 

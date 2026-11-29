@@ -50,18 +50,18 @@ public:
 
     virtual ~Sphere() {}
 
-    Ray* doIntersectionFirstHit(const Ray& inoutRay);
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit);
+    Ray* doIntersectionFirstHit(const Ray& inoutRay) const;
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
     // Explicit inclusive interval; the legacy overload queries [0,+infinity).
     BOOLEAN doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
-        RayHit* outHit);
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData);
+        RayHit* outHit) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
     virtual GeometryContainment::Value classifyPoint(const Vector3Dd& p, double distanceTolerance) const;
     virtual GeometryContainment::Value classifyPointCertified(const Vector3Dd& p, double distanceTolerance) const;
     virtual GeometryContainment::Value classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
     virtual void getBounds(GeometryBounds& result) const;
-    virtual double* getMinMax();
+    virtual double* getMinMax() const;
 
     double getRadius() const;
     // Borrowed reference to this object's intrinsic radius; valid while it lives.

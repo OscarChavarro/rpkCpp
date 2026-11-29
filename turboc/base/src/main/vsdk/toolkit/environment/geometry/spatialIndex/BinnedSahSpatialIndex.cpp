@@ -53,12 +53,16 @@ class _BinnedSahQueryVisitor : public BinnedSahStoppingLeafVisitor {
 BinnedSahSpatialIndex::BinnedSahSpatialIndex(
     const ArrayList<double> &boxes,
     const ArrayList<int> &inUnboundedPrimitives,
-    const int maximumLeafSize) :
+    const int maximumLeafSize,
+    ArrayAllocator *inArrayAllocator) :
     hierarchy(),
     unboundedPrimitives(),
     unbounded(),
     numberOfPrimitives((int)(boxes.size() / 6))
 {
+    if ( inArrayAllocator != 0 ) {
+        hierarchy.setArrayAllocator(inArrayAllocator);
+    }
     int i;
     for ( i = 0; i < numberOfPrimitives; i++ ) {
         unbounded.add(0);

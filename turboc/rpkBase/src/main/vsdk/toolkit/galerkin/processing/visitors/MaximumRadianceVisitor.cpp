@@ -19,9 +19,9 @@ MaximumRadianceVisitor::visit(
     ColorRgbMutable rad;
     if ( galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ||
          galerkinState->isJacobi() ) {
-        rad = galerkinElement->radiance[0];
+        rad = galerkinElement->getRadiance()[0];
     } else {
-        rad = galerkinElement->unShotRadiance[0];
+        rad = galerkinElement->getUnShotRadiance()[0];
     }
     accumulatedRadiance.maximum(accumulatedRadiance, rad);
 }

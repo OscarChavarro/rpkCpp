@@ -8,6 +8,7 @@
 #error The protected 286 and real-mode 8086 backends are mutually exclusive
 #endif
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/Image.h"
 class RGBPixel;
@@ -29,7 +30,7 @@ class RGBImageUncompressed : public Image {
 private:
     enum { BYTES_PER_PIXEL = 3 };
 
-    char* data;
+    ArrayList<char> data;
     int xSize;
     int ySize;
     int rowStride;
@@ -51,6 +52,8 @@ public:
     void detach();
 
     virtual int getSizeInBytes() const;
+    /** Also moves the pixels the image holds to the new allocator */
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator);
 
     virtual BOOLEAN init(int width, int height);
 

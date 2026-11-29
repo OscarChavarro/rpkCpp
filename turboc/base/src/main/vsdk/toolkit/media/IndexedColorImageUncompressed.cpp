@@ -1,4 +1,6 @@
 #include <stddef.h>
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
@@ -7,7 +9,7 @@
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 IndexedColorImageUncompressed::IndexedColorImageUncompressed(RGBColorPalette* colorTable_) :
-    data(NULL), xSize(0), ySize(0), staticColor(NULL) {
+    data(), xSize(0), ySize(0), staticColor(NULL) {
     if (colorTable_ != NULL) {
         colorTable = colorTable_;
     } else {
@@ -16,10 +18,6 @@ IndexedColorImageUncompressed::IndexedColorImageUncompressed(RGBColorPalette* co
 }
 
 IndexedColorImageUncompressed::~IndexedColorImageUncompressed() {
-    if (data != NULL) {
-        delete[] data;
-        data = NULL;
-    }
     if (colorTable != NULL) {
         delete colorTable;
         colorTable = NULL;
@@ -34,14 +32,23 @@ int IndexedColorImageUncompressed::getSizeInBytes() const {
     return xSize * ySize + 3 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
 }
 
+void IndexedColorImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    Image::setArrayAllocator(inArrayAllocator);
+    ArrayList<char> moved;
+    getArrayAllocator()->allocateUint8(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
+}
+
 BOOLEAN IndexedColorImageUncompressed::init(int width, int height) {
     try {
-        if (data != NULL) {
-            delete[] data;
-        }
-        data = new char[width * height];
-        if (data == NULL) {
-            // new without exceptions (Turbo C++)
+        data = ArrayList<char>();
+        getArrayAllocator()->allocateUint8(data, width * height);
+        if (data.size() < (long int)(width * height)) {
+            // Not allocated (Turbo C++ new without exceptions)
             return FALSE;
         }
         for (int i = 0; i < width * height; i++) {
@@ -50,7 +57,7 @@ BOOLEAN IndexedColorImageUncompressed::init(int width, int height) {
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (...) {
-        data = NULL;
+        data = ArrayList<char>();
         return FALSE;
     }
 #endif
@@ -61,18 +68,16 @@ BOOLEAN IndexedColorImageUncompressed::init(int width, int height) {
 
 BOOLEAN IndexedColorImageUncompressed::initNoFill(int width, int height) {
     try {
-        if (data != NULL) {
-            delete[] data;
-        }
-        data = new char[width * height];
-        if (data == NULL) {
-            // new without exceptions (Turbo C++)
+        data = ArrayList<char>();
+        getArrayAllocator()->allocateUint8(data, width * height);
+        if (data.size() < (long int)(width * height)) {
+            // Not allocated (Turbo C++ new without exceptions)
             return FALSE;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (...) {
-        data = NULL;
+        data = ArrayList<char>();
         return FALSE;
     }
 #endif
@@ -168,7 +173,7 @@ void IndexedColorImageUncompressed::setColorTable(RGBColorPalette* colorTable_) 
 }
 
 char* IndexedColorImageUncompressed::getRawImage() const {
-    if (data == NULL) {
+    if (data.size() == 0) {
         return NULL;
     }
     char* copy = new char[xSize * ySize];
@@ -182,17 +187,15 @@ void IndexedColorImageUncompressed::setRawImage(int width, int height, char* ima
     xSize = width;
     ySize = height;
 
-    if (data != NULL) {
-        delete[] data;
-    }
+    data = ArrayList<char>();
     if (imageData != NULL) {
         int size = width * height;
-        data = new char[size];
+        getArrayAllocator()->allocateUint8(data, size);
         for (int i = 0; i < size; i++) {
             data[i] = imageData[i];
         }
     } else {
-        data = NULL;
+        data = ArrayList<char>();
     }
 }
 

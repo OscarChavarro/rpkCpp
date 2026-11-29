@@ -83,43 +83,48 @@ const Matrix2x2 GalerkinElement::triangleToParentTransformMatrix[4] = {
 };
 
 /**
-Private inner constructor, Use either galerkinElementCreateTopLevel() or CreateRegularSubElement()
+Private inner constructor, Use either galerkinElementCreateTopLevel() or CreateRegularSubElement().
+The row (number) is reserved in the element table of the state by the caller
 */
 void
-GalerkinElement::initializeCommon(GalerkinState *inGalerkinState) {
-    className = ELEMENT_GALERKIN;
-
-    interactions = new ArrayList<Interaction *>();
-    galerkinState = inGalerkinState;
-
-    id = numberOfElements + 1; // Let the IDs start from 1, not 0
-    radiance = NULL;
-    receivedRadiance = NULL;
-    unShotRadiance = NULL;
-    potential = 0.0;
-    receivedPotential = 0.0;
-    unShotPotential = 0.0;
-    directPotential = 0.0;
+GalerkinElement::initializeCommon(GalerkinState *inGalerkinState, int inNumber) {
     patch = NULL;
     geometry = NULL;
-    parent = NULL;
-    regularSubElements = NULL;
-    irregularSubElements = NULL; // New list
-    transformToParent = NULL;
-    area = 0.0;
-    childNumber = NOT_A_REGULAR_SUB_ELEMENT;
-    basisSize = 0;
-    basisUsed = 0;
-    numberOfPatches = 1; // Correct for surface elements, it will be computed later for clusters
-    minimumArea = Double::MAX_VALUE;
-    blockerSize = 0.0; // Correct eq. blocker size will be computer later on
+    galerkinState = inGalerkinState;
+    table = inGalerkinState->getElements();
+    number = inNumber;
+    linkLists = inGalerkinState->getLinkLists();
+
+    setClassName(ELEMENT_GALERKIN);
+
+    linkLists->prepare(number);
+    table->attach(number, this);
+
+    setId(numberOfElements + 1); // Let the IDs start from 1, not 0
+    setPotential(0.0);
+    setReceivedPotential(0.0);
+    setUnShotPotential(0.0);
+    setDirectPotential(0.0);
+    patch = NULL;
+    geometry = NULL;
+    setParent(NULL);
+    setRegularSubElements(NULL);
+    setIrregularSubElements(NULL); // New list
+    setTransformToParent(NULL);
+    setArea(0.0);
+    setChildNumber(NOT_A_REGULAR_SUB_ELEMENT);
+    setBasisSize(0);
+    setBasisUsed(0);
+    setNumberOfPatches(1); // Correct for surface elements, it will be computed later for clusters
+    setMinimumArea(Double::MAX_VALUE);
+    setBlockerSize(0.0); // Correct eq. blocker size will be computer later on
 
     numberOfElements++;
 }
 
-GalerkinElement::GalerkinElement(GalerkinState *inGalerkinState):Element()
+GalerkinElement::GalerkinElement(GalerkinState *inGalerkinState, int inNumber):Element()
 {
-    initializeCommon(inGalerkinState);
+    initializeCommon(inGalerkinState, inNumber);
 }
 
 /**
@@ -127,18 +132,20 @@ Creates the toplevel element for the patch
 */
 GalerkinElement::GalerkinElement(Patch *parameterPatch, GalerkinState *inGalerkinState):Element()
 {
-    initializeCommon(inGalerkinState);
+    initializeCommon(inGalerkinState, inGalerkinState->prepareElements()->reserve(1));
 
     patch = parameterPatch;
-    minimumArea = area = patch->area;
-    blockerSize = 2.0 * ((double)(Math::sqrt(area / M_PI)));
-    directPotential = 0.0; // Every face starts without direct potential (DirectPotentialTable)
+    setArea(patch->area);
+    setMinimumArea(getArea());
+    setBlockerSize(2.0 * ((double)(Math::sqrt(getArea() / M_PI))));
+    setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
-    Rd = PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT);
+    setRd(PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT));
     if ( patch->material != NULL && patch->material->getEdf() != NULL ) {
-        flags |= IS_LIGHT_SOURCE_MASK;
-        Ed = PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT);
-        Ed.scaleInverse(M_PI, Ed);
+        setFlags(getFlags() | (IS_LIGHT_SOURCE_MASK));
+        ColorRgbMutable emittance = PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT);
+        emittance.scaleInverse(M_PI, emittance);
+        setEd(emittance);
     }
 
     reAllocCoefficients();
@@ -150,45 +157,65 @@ The average projected area still needs to be determined
 */
 GalerkinElement::GalerkinElement(RpkGeometry *inGeometry, GalerkinState *inGalerkinState):Element()
 {
-    initializeCommon(inGalerkinState);
+    initializeCommon(inGalerkinState, inGalerkinState->prepareElements()->reserve(1));
 
     geometry = inGeometry;
-    area = 0.0; // Needs to be computed after the whole cluster hierarchy has been constructed
-    flags |= IS_CLUSTER_MASK;
+    setArea(0.0); // Needs to be computed after the whole cluster hierarchy has been constructed
+    setFlags(getFlags() | (IS_CLUSTER_MASK));
     reAllocCoefficients();
 
-    Rd = ColorRgbMutable(1.0, 1.0, 1.0);
+    setRd(ColorRgbMutable(1.0, 1.0, 1.0));
 
     // Whether the cluster contains light sources or not is also determined after the hierarchy is constructed
     numberOfClusters++;
 }
 
 GalerkinElement::~GalerkinElement() {
-    for ( int i = 0; interactions != NULL && i < interactions->size(); i++ ) {
-        delete interactions->get(i);
+    for ( int i = 0; i < getNumberOfInteractions(); i++ ) {
+        Interaction::release(getInteraction(i));
     }
-    delete interactions;
+    linkLists->release(number);
 
-    if ( regularSubElements != NULL ) {
+    if ( getRegularSubElements() != NULL ) {
         for ( int i = 0; i < 4; i++) {
-            delete regularSubElements[i];
+            delete getRegularSubElements()[i];
         }
-        delete[] regularSubElements;
+        delete[] getRegularSubElements();
     }
 
-    if ( radiance ) {
-        delete[] radiance;
-    }
-    if ( receivedRadiance ) {
-        delete[] receivedRadiance;
-    }
-    if ( unShotRadiance ) {
-        delete[] unShotRadiance;
-    }
+    const bool cluster = isCluster();
+    table->release(number);
     numberOfElements--;
-    if ( isCluster() ) {
+    if ( cluster ) {
         numberOfClusters--;
     }
+}
+
+void
+GalerkinElement::setRadiance(ColorRgbMutable * /*value*/) {
+    Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "setRadiance", "The radiance coefficients live in the element table");
+}
+
+void
+GalerkinElement::setReceivedRadiance(ColorRgbMutable * /*value*/) {
+    Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "setReceivedRadiance", "The radiance coefficients live in the element table");
+}
+
+void
+GalerkinElement::setUnShotRadiance(ColorRgbMutable * /*value*/) {
+    Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "setUnShotRadiance", "The radiance coefficients live in the element table");
+}
+
+void
+GalerkinElement::setParent(Element *value) {
+    Element::setParent(value);
+    table->setParent(number, value == NULL ? -1 : ((GalerkinElement *)(value))->getNumber());
+}
+
+void
+GalerkinElement::setRegularSubElements(Element **value) {
+    Element::setRegularSubElements(value);
+    table->setFirstRegularChild(number, value == NULL ? -1 : ((GalerkinElement *)(value[0]))->getNumber());
 }
 
 /**
@@ -220,7 +247,7 @@ GalerkinElement::fromPatch(const GalerkinState *galerkinState, const Patch *patc
         System::err.printf("Fatal: Trying to access as GalerkinElement on a Patch with null radianceData\n");
         System::exit(1);
     }
-    if ( element->className != ELEMENT_GALERKIN ) {
+    if ( element->getClassName() != ELEMENT_GALERKIN ) {
         System::err.printf("Fatal: Trying to access as GalerkinElement a different type of element\n");
         System::exit(1);
     }
@@ -276,47 +303,41 @@ GalerkinElement::reAllocCoefficients() {
         }
     }
 
-    ColorRgbMutable *defaultRadiance = new ColorRgbMutable[localBasisSize];
-    ColorRgbMutable::arrayClear(defaultRadiance, localBasisSize);
-    if ( radiance != NULL ) {
-        ColorRgbMutable::arrayCopy(defaultRadiance, radiance, Math::min(basisSize, localBasisSize));
-        delete radiance;
+    if ( localBasisSize > table->getCoefficientsPerElement() ) {
+        Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "reAllocCoefficients", "More radiance coefficients than the element table holds");
     }
-    radiance = defaultRadiance;
 
-    ColorRgbMutable *defaultReceivedRadiance = new ColorRgbMutable[localBasisSize];
-    ColorRgbMutable::arrayClear(defaultReceivedRadiance, localBasisSize);
-    if ( receivedRadiance != NULL ) {
-        ColorRgbMutable::arrayCopy(defaultReceivedRadiance, receivedRadiance, Math::min(basisSize, localBasisSize));
-        delete receivedRadiance;
-    }
-    receivedRadiance = defaultReceivedRadiance;
+    const char keptBasisSize = Math::min(getBasisSize(), localBasisSize);
+
+    ColorRgbMutable *radiance = getRadiance();
+    ColorRgbMutable::arrayClear(radiance + keptBasisSize, (char)(localBasisSize - keptBasisSize));
+
+    ColorRgbMutable *receivedRadiance = getReceivedRadiance();
+    ColorRgbMutable::arrayClear(receivedRadiance + keptBasisSize, (char)(localBasisSize - keptBasisSize));
 
     if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
-        ColorRgbMutable *defaultUnShotRadiance = new ColorRgbMutable[localBasisSize];
-        ColorRgbMutable::arrayClear(defaultUnShotRadiance, localBasisSize);
-        if ( !isCluster() ) {
-            if ( unShotRadiance ) {
-                ColorRgbMutable::arrayCopy(defaultUnShotRadiance, unShotRadiance, Math::min(basisSize, localBasisSize));
-                delete unShotRadiance;
-            } else if ( patch->material != NULL ) {
+        if ( isCluster() ) {
+            // A new cleared array, as the previous one was replaced by a cleared one
+            table->setHasUnShotRadiance(number, false);
+            table->setHasUnShotRadiance(number, true);
+        } else if ( getUnShotRadiance() != NULL ) {
+            ColorRgbMutable::arrayClear(getUnShotRadiance() + keptBasisSize, (char)(localBasisSize - keptBasisSize));
+        } else {
+            table->setHasUnShotRadiance(number, true);
+            if ( patch->material != NULL ) {
                 // While a top-level element is being constructed it is not in the
                 // scene's element table yet, and it is its face's top-level element
-                const GalerkinElement *topLevelElement = parent == NULL ? this : galerkinState->topLevelElement(patch);
-                defaultUnShotRadiance[0] = topLevelElement->Ed;
+                const GalerkinElement *topLevelElement = getParent() == NULL ? this : galerkinState->topLevelElement(patch);
+                getUnShotRadiance()[0] = topLevelElement->getEd();
             }
         }
-        unShotRadiance = defaultUnShotRadiance;
     } else {
-        if ( unShotRadiance ) {
-            delete unShotRadiance;
-        }
-        unShotRadiance = NULL;
+        table->setHasUnShotRadiance(number, false);
     }
 
-    basisSize = localBasisSize;
-    if ( basisUsed > basisSize ) {
-        basisUsed = basisSize;
+    setBasisSize(localBasisSize);
+    if ( getBasisUsed() > getBasisSize() ) {
+        setBasisUsed(getBasisSize());
     }
 }
 
@@ -331,44 +352,45 @@ GalerkinElement::regularSubDivide() {
         Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "galerkinElementRegularSubDivide", "Cannot regularly subdivide cluster elements");
     }
 
-    if ( regularSubElements != NULL ) {
+    if ( getRegularSubElements() != NULL ) {
         return;
     }
 
     GalerkinElement **new4ChildrenSet = new GalerkinElement *[4];
+    // The four children have consecutive numbers
+    const int firstChildNumber = table->reserve(4);
 
     for ( int i = 0; i < 4; i++ ) {
-        GalerkinElement *child = new GalerkinElement(galerkinState);
+        GalerkinElement *child = new GalerkinElement(galerkinState, firstChildNumber + i);
         child->patch = patch;
-        child->parent = this;
-        child->transformToParent =
-            patch->numberOfVertices == 3 ?
+        child->setParent(this);
+        child->setTransformToParent(patch->numberOfVertices == 3 ?
             &triangleToParentTransformMatrix[i] :
-            &quadToParentTransformMatrix[i];
-        child->area = 0.25 * area;  // Uniform mapping is always used
-        child->blockerSize = 2.0 * ((double)(Math::sqrt(child->area / M_PI)));
-        child->childNumber = ((GalerkinElementRenderMode)(i));
+            &quadToParentTransformMatrix[i]);
+        child->setArea(0.25 * getArea());  // Uniform mapping is always used
+        child->setBlockerSize(2.0 * ((double)(Math::sqrt(child->getArea() / M_PI))));
+        child->setChildNumber(((GalerkinElementRenderMode)(i)));
         child->reAllocCoefficients();
 
-        GalerkinBasis::push(this, radiance, child, child->radiance);
+        GalerkinBasis::push(this, getRadiance(), child, child->getRadiance());
 
-        child->potential = potential;
-        child->directPotential = directPotential;
+        child->setPotential(getPotential());
+        child->setDirectPotential(getDirectPotential());
 
         if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
-            GalerkinBasis::push(this, unShotRadiance, child, child->unShotRadiance);
-            child->unShotPotential = unShotPotential;
+            GalerkinBasis::push(this, getUnShotRadiance(), child, child->getUnShotRadiance());
+            child->setUnShotPotential(getUnShotPotential());
         }
 
-        child->flags |= (flags & IS_LIGHT_SOURCE_MASK);
+        child->setFlags(child->getFlags() | ((getFlags() & IS_LIGHT_SOURCE_MASK)));
 
-        child->Rd = Rd;
-        child->Ed = Ed;
+        child->setRd(getRd());
+        child->setEd(getEd());
 
         new4ChildrenSet[i] = child;
     }
 
-    regularSubElements = ((Element **)(new4ChildrenSet));
+    setRegularSubElements(((Element **)(new4ChildrenSet)));
 }
 
 /**
@@ -378,7 +400,7 @@ The point is transformed to the corresponding point on the sub-element
 */
 GalerkinElement *
 GalerkinElement::regularSubElementAtPoint(double *u, double *v) {
-    if ( isCluster() || !regularSubElements ) {
+    if ( isCluster() || !getRegularSubElements() ) {
         return this;
     }
 
@@ -389,19 +411,19 @@ GalerkinElement::regularSubElementAtPoint(double *u, double *v) {
     switch ( patch->numberOfVertices ) {
         case 3:
             if ( _u + _v <= 0.5 ) {
-                childElement = regularSubElements[0];
+                childElement = getRegularSubElements()[0];
                 *u = _u * 2.0;
                 *v = _v * 2.0;
             } else if ( _u > 0.5 ) {
-                childElement = regularSubElements[1];
+                childElement = getRegularSubElements()[1];
                 *u = (_u - 0.5) * 2.0;
                 *v = _v * 2.0;
             } else if ( _v > 0.5 ) {
-                childElement = regularSubElements[2];
+                childElement = getRegularSubElements()[2];
                 *u = _u * 2.0;
                 *v = (_v - 0.5) * 2.0;
             } else {
-                childElement = regularSubElements[3];
+                childElement = getRegularSubElements()[3];
                 *u = (0.5 - _u) * 2.0;
                 *v = (0.5 - _v) * 2.0;
             }
@@ -409,19 +431,19 @@ GalerkinElement::regularSubElementAtPoint(double *u, double *v) {
         case 4:
             if ( _v <= 0.5 ) {
                 if ( _u < 0.5 ) {
-                    childElement = regularSubElements[0];
+                    childElement = getRegularSubElements()[0];
                     *u = _u * 2.0;
                 } else {
-                    childElement = regularSubElements[1];
+                    childElement = getRegularSubElements()[1];
                     *u = (_u - 0.5) * 2.0;
                 }
                 *v = _v * 2.0;
             } else {
                 if ( _u < 0.5 ) {
-                    childElement = regularSubElements[2];
+                    childElement = getRegularSubElements()[2];
                     *u = _u * 2.0;
                 } else {
-                    childElement = regularSubElements[3];
+                    childElement = getRegularSubElements()[3];
                     *u = (_u - 0.5) * 2.0;
                 }
                 *v = (_v - 0.5) * 2.0;
@@ -443,7 +465,7 @@ GalerkinElement *
 GalerkinElement::regularLeafAtPoint(double *u, double *v) {
     // Find leaf element of 'element' at (u, v)
     GalerkinElement *leaf = this;
-    while ( leaf->regularSubElements ) {
+    while ( leaf->getRegularSubElements() ) {
         leaf = leaf->regularSubElementAtPoint(u, v);
     }
     return leaf;
@@ -466,37 +488,37 @@ GalerkinElement::vertices(Vector3Dd *p) const {
         Matrix2x2 topTrans = Matrix2x2();
         Vector2Dd uv;
 
-        if ( transformToParent != NULL ) {
+        if ( getTransformToParent() != NULL ) {
             topTransform(&topTrans);
         }
 
         uv = Vector2Dd(0.0, 0.0);
-        if ( transformToParent != NULL ) {
+        if ( getTransformToParent() != NULL ) {
             uv = topTrans.transformPoint(uv);
         }
         patch->uniformPoint(uv.x, uv.y, &p[0]);
 
         uv = Vector2Dd(1.0, 0.0);
-        if ( transformToParent != NULL ) {
+        if ( getTransformToParent() != NULL ) {
             uv = topTrans.transformPoint(uv);
         }
         patch->uniformPoint(uv.x, uv.y, &p[1]);
 
         if ( patch->numberOfVertices == 4 ) {
             uv = Vector2Dd(1.0, 1.0);
-            if ( transformToParent != NULL ) {
+            if ( getTransformToParent() != NULL ) {
                 uv = topTrans.transformPoint(uv);
             }
             patch->uniformPoint(uv.x, uv.y, &p[2]);
 
             uv = Vector2Dd(0.0, 1.0);
-            if ( transformToParent != NULL ) {
+            if ( getTransformToParent() != NULL ) {
                 uv = topTrans.transformPoint(uv);
             }
             patch->uniformPoint(uv.x, uv.y, &p[3]);
         } else {
             uv = Vector2Dd(0.0, 1.0);
-            if ( transformToParent != NULL ) {
+            if ( getTransformToParent() != NULL ) {
                 uv = topTrans.transformPoint(uv);
             }
             patch->uniformPoint(uv.x, uv.y, &p[2]);

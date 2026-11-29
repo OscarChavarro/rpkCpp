@@ -1,38 +1,42 @@
 #include <stddef.h>
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAPixel.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 RGBAImageUncompressed::RGBAImageUncompressed() :
-    data(NULL), xSize(0), ySize(0) {
+    data(), xSize(0), ySize(0) {
 }
 
 RGBAImageUncompressed::~RGBAImageUncompressed() {
-    if (data != NULL) {
-        delete[] data;
-        data = NULL;
-    }
 }
 
 void RGBAImageUncompressed::detach() {
-    if (data != NULL) {
-        delete[] data;
-        data = NULL;
-    }
+    data = ArrayList<char>();
 }
 
 int RGBAImageUncompressed::getSizeInBytes() const {
     return xSize * ySize * 4 + 2 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
 }
 
+void RGBAImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+{
+    Image::setArrayAllocator(inArrayAllocator);
+    ArrayList<char> moved;
+    getArrayAllocator()->allocateUint8Buffer(moved, data.size());
+    for (long int i = 0; i < data.size(); i++) {
+        moved[i] = data[i];
+    }
+    data = moved;
+}
+
 BOOLEAN RGBAImageUncompressed::init(int width, int height) {
     try {
-        if (data != NULL) {
-            delete[] data;
-        }
-        data = new char[width * height * BYTES_PER_PIXEL];
-        if (data == NULL) {
-            // new without exceptions (Turbo C++)
+        data = ArrayList<char>();
+        getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
+        if (data.size() < (long int)(width * height * BYTES_PER_PIXEL)) {
+            // Not allocated (Turbo C++ new without exceptions)
             return FALSE;
         }
         for (int i = 0; i < width * height * BYTES_PER_PIXEL; i++) {
@@ -41,7 +45,7 @@ BOOLEAN RGBAImageUncompressed::init(int width, int height) {
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (...) {
-        data = NULL;
+        data = ArrayList<char>();
         return FALSE;
     }
 #endif
@@ -51,23 +55,21 @@ BOOLEAN RGBAImageUncompressed::init(int width, int height) {
 }
 
 BOOLEAN RGBAImageUncompressed::initNoFill(int width, int height) {
-    if (data != NULL && width == xSize && height == ySize) {
+    if (data.size() > 0 && width == xSize && height == ySize) {
         return TRUE;
     }
 
     try {
-        if (data != NULL) {
-            delete[] data;
-        }
-        data = new char[width * height * BYTES_PER_PIXEL];
-        if (data == NULL) {
-            // new without exceptions (Turbo C++)
+        data = ArrayList<char>();
+        getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
+        if (data.size() < (long int)(width * height * BYTES_PER_PIXEL)) {
+            // Not allocated (Turbo C++ new without exceptions)
             return FALSE;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch (...) {
-        data = NULL;
+        data = ArrayList<char>();
         return FALSE;
     }
 #endif
@@ -155,7 +157,7 @@ int RGBAImageUncompressed::getYSize() const {
 }
 
 char* RGBAImageUncompressed::getRawImage() const {
-    if (data == NULL) {
+    if (data.size() == 0) {
         return NULL;
     }
     char* copy = new char[xSize * ySize * BYTES_PER_PIXEL];
@@ -169,17 +171,15 @@ void RGBAImageUncompressed::setRawImage(int width, int height, char* imageData) 
     xSize = width;
     ySize = height;
 
-    if (data != NULL) {
-        delete[] data;
-    }
+    data = ArrayList<char>();
     if (imageData != NULL) {
         int size = width * height * BYTES_PER_PIXEL;
-        data = new char[size];
+        getArrayAllocator()->allocateUint8Buffer(data, size);
         for (int i = 0; i < size; i++) {
             data[i] = imageData[i];
         }
     } else {
-        data = NULL;
+        data = ArrayList<char>();
     }
 }
 
