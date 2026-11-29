@@ -1,14 +1,18 @@
+import { Entity } from "../../../common/Entity.js";
 //= References:                                                             =
 //= [WALD2007] Wald, Ingo. "On fast Construction of SAH-based Bounding      =
 //=     Volume Hierarchies". Proceedings of the 2007 IEEE Symposium on      =
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { RaytraceCounters } from "../../../common/statistics/RaytraceCounters.js";
 import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "../element/Ray.js";
 import { Triangle } from "../element/Triangle.js";
+import type { RayQueryWorkspace } from "../RayQueryWorkspace.js";
 import { BinnedSahHierarchy } from "./BinnedSahHierarchy.js";
+import { BinnedSahTraversalWorkspace } from "./BinnedSahTraversalWorkspace.js";
 import { TriangleAccelerationStructure } from "./TriangleAccelerationStructure.js";
 import { TriangleMeshAccelerationMethod } from "./TriangleMeshAccelerationMethod.js";
 
@@ -25,7 +29,8 @@ lowest triangle index: the result is the brute force one.
 */
 export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
     private readonly hierarchy: BinnedSahHierarchy;
-    private readonly leafVertices: ArrayList<number>;
+    // Nine values per triangle, in leaf order; frozen by `build`
+    private leafVertices: Float64Array;
 
     public constructor();
     /** Deep copy (cpp implicit copy constructor) */
@@ -34,12 +39,13 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         if (other === undefined) {
             super();
             this.hierarchy = new BinnedSahHierarchy();
-            this.leafVertices = new ArrayList<number>();
+            this.leafVertices = new Float64Array(0);
             return;
         }
         super(other);
         this.hierarchy = new BinnedSahHierarchy(other.hierarchy);
-        this.leafVertices = new ArrayList<number>(other.leafVertices);
+        this.leafVertices = this.getArrayAllocator().allocateFloat64(other.leafVertices.length);
+        this.leafVertices.set(other.leafVertices);
     }
 
     public getMethod(): TriangleMeshAccelerationMethod {
@@ -63,20 +69,22 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
                 boxes.add(hi[a]!);
             }
         }
+        this.hierarchy.setArrayAllocator(this.getArrayAllocator());
         this.hierarchy.build(boxes);
 
         // Triangle vertices in leaf order, as the triangle buffer of the shader.
         const order = this.hierarchy.getPrimitiveOrder();
-        this.leafVertices.clear();
+        const leafVertices = this.getArrayAllocator().allocateFloat64(9 * primitiveCount);
         for (let i = 0; i < primitiveCount; i++) {
-            const triangle = order.get(i);
+            const triangle = order[i]!;
             for (let k = 0; k < 3; k++) {
                 const vertex = indexes[triangle * 3 + k]!;
-                this.leafVertices.add(positions[vertex * 3]!);
-                this.leafVertices.add(positions[vertex * 3 + 1]!);
-                this.leafVertices.add(positions[vertex * 3 + 2]!);
+                leafVertices[9 * i + 3 * k] = positions[vertex * 3]!;
+                leafVertices[9 * i + 3 * k + 1] = positions[vertex * 3 + 1]!;
+                leafVertices[9 * i + 3 * k + 2] = positions[vertex * 3 + 2]!;
             }
         }
+        this.leafVertices = leafVertices;
     }
 
     public firstHit(
@@ -87,13 +95,19 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
+        workspace?: RayQueryWorkspace | null,
     ): boolean {
-        const nodes = this.hierarchy.getNodes();
-        if (this.builtTriangleCount <= 0 || nodes.size() === 0) {
+        if (this.builtTriangleCount <= 0 || this.hierarchy.getNodeCount() === 0) {
             return false;
         }
-        const slab = new BinnedSahHierarchy.RaySlab(ray);
+        const scratch = workspace ? workspace.getBinnedSah() : new BinnedSahTraversalWorkspace();
+        const level = BinnedSahTraversalWorkspace.TRIANGLE_LEVEL;
+        const statistics: RaytraceCounters | null = workspace ? workspace.getStatistics() : null;
+        const slab = scratch.getRaySlab(level, ray);
+        const bounds = this.hierarchy.getNodeBounds();
+        const links = this.hierarchy.getNodeLinks();
         const orderArray = this.hierarchy.getPrimitiveOrder();
+        const vertices = this.leafVertices;
 
         // Same initial bound and tie rule as the brute force loop.
         let bestT = 1e308;
@@ -101,9 +115,9 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         let bestV = 0;
         let best = -1;
 
-        const rootDistance = slab.entry(nodes.get(0), bestT);
+        const rootDistance = slab.entry(bounds, 0, bestT);
         if (rootDistance < 0.0) {
-            RaytraceStatistics.recordPrimitiveLevelTraversal(0, 0);
+            RaytraceStatistics.recordPrimitiveLevelTraversal(statistics, 0, 0);
             return false;
         }
         // Counted locally, reported once: no shared write per node.
@@ -111,8 +125,8 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         let triangleTests = 0;
         // Traversal of casTraverseBlas (computeAccelerationStructure.glsl),
         // specialized for triangles: no virtual call per leaf entry.
-        const nodeStack = new Int32Array(BinnedSahHierarchy.STACK_SIZE);
-        const distanceStack = new Float64Array(BinnedSahHierarchy.STACK_SIZE);
+        const nodeStack = scratch.getNodeStack(level);
+        const distanceStack = scratch.getDistanceStack(level);
         let sp = 0;
         nodeStack[sp] = 0;
         distanceStack[sp] = rootDistance;
@@ -128,31 +142,21 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             if (distanceStack[sp]! > bestT) {
                 continue;
             }
-            const node = nodes.get(nodeStack[sp]!);
+            const node = nodeStack[sp]!;
+            const leftOrFirst = links[2 * node]!;
+            const count = links[2 * node + 1]!;
             nodeVisits++;
-            if (node.count > 0) {
-                triangleTests += node.count;
-                for (let i = node.leftOrFirst; i < node.leftOrFirst + node.count; i++) {
+            if (count > 0) {
+                triangleTests += count;
+                for (let i = leftOrFirst; i < leftOrFirst + count; i++) {
                     const p = 9 * i;
-                    const v0 = new Vector3Dd(
-                        this.leafVertices.get(p),
-                        this.leafVertices.get(p + 1),
-                        this.leafVertices.get(p + 2),
-                    );
-                    const v1 = new Vector3Dd(
-                        this.leafVertices.get(p + 3),
-                        this.leafVertices.get(p + 4),
-                        this.leafVertices.get(p + 5),
-                    );
-                    const v2 = new Vector3Dd(
-                        this.leafVertices.get(p + 6),
-                        this.leafVertices.get(p + 7),
-                        this.leafVertices.get(p + 8),
-                    );
+                    const v0 = new Vector3Dd(vertices[p]!, vertices[p + 1]!, vertices[p + 2]!);
+                    const v1 = new Vector3Dd(vertices[p + 3]!, vertices[p + 4]!, vertices[p + 5]!);
+                    const v2 = new Vector3Dd(vertices[p + 6]!, vertices[p + 7]!, vertices[p + 8]!);
                     if (!Triangle.intersectRay(ray, v0, v1, v2, t, u, v)) {
                         continue;
                     }
-                    const triangle = orderArray.get(i);
+                    const triangle = orderArray[i]!;
                     if (t[0]! < bestT || (t[0] === bestT && best >= 0 && triangle < best)) {
                         bestT = t[0]!;
                         bestU = u[0]!;
@@ -162,10 +166,10 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
                 }
                 continue;
             }
-            let left = node.leftOrFirst;
+            let left = leftOrFirst;
             let right = left + 1;
-            let dl = slab.entry(nodes.get(left), bestT);
-            let dr = slab.entry(nodes.get(right), bestT);
+            let dl = slab.entry(bounds, left, bestT);
+            let dr = slab.entry(bounds, right, bestT);
             // Push the farther child first, so the nearer one is visited first.
             if (dl >= 0.0 && dr >= 0.0 && dl < dr) {
                 const swapNode = left;
@@ -178,7 +182,7 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             if (sp + 2 > BinnedSahHierarchy.STACK_SIZE) {
                 // Unreachable with MAXIMUM_DEPTH < STACK_SIZE; never give a
                 // wrong answer if it happens.
-                RaytraceStatistics.recordPrimitiveLevelTraversal(nodeVisits, triangleTests);
+                RaytraceStatistics.recordPrimitiveLevelTraversal(statistics, nodeVisits, triangleTests);
                 return TriangleAccelerationStructure.firstHitBruteForce(
                     ray,
                     positions,
@@ -187,6 +191,7 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
                     outU,
                     outV,
                     outTriangle,
+                    workspace ?? null,
                 );
             }
             if (dl >= 0.0) {
@@ -200,7 +205,7 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
                 sp++;
             }
         }
-        RaytraceStatistics.recordPrimitiveLevelTraversal(nodeVisits, triangleTests);
+        RaytraceStatistics.recordPrimitiveLevelTraversal(statistics, nodeVisits, triangleTests);
         if (best < 0) {
             return false;
         }
@@ -221,6 +226,15 @@ export class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
 
     public getDepth(): number {
         return this.hierarchy.getDepth();
+    }
+
+    public override getSizeInBytes(): number {
+        return (
+            super.getSizeInBytes() +
+            this.hierarchy.getSizeInBytes() +
+            this.leafVertices.length * Entity.DOUBLE_SIZE_IN_BYTES +
+            2 * Entity.POINTER_SIZE_IN_BYTES
+        );
     }
 
     public getHierarchy(): BinnedSahHierarchy {

@@ -146,17 +146,17 @@ Routines below update/re-initialise importance after a viewing change
 */
   private static monteCarloRadiosityPullImportances(element: Element): void {
     const child = element as StochasticRadiosityElement;
-    const parent = child.parent as StochasticRadiosityElement;
-    const scale = child.area / parent.area;
+    const parent = child.getParent() as StochasticRadiosityElement;
+    const scale = child.getArea() / parent.getArea();
     parent.importance += scale * child.importance;
     parent.sourceImportance += scale * child.sourceImportance;
     parent.unShotImportance += scale * child.unShotImportance;
   }
 
   private static monteCarloRadiosityAccumulateImportances(elem: StochasticRadiosityElement): void {
-    StochasticRelaxation.activeState().totalYmp += elem.area * elem.importance;
-    StochasticRelaxation.activeState().sourceYmp += elem.area * elem.sourceImportance;
-    StochasticRelaxation.activeState().unShotYmp += elem.area * globalThis.Math.abs(elem.unShotImportance);
+    StochasticRelaxation.activeState().totalYmp += elem.getArea() * elem.importance;
+    StochasticRelaxation.activeState().sourceYmp += elem.getArea() * elem.sourceImportance;
+    StochasticRelaxation.activeState().unShotYmp += elem.getArea() * globalThis.Math.abs(elem.unShotImportance);
   }
 
   /**
@@ -169,15 +169,15 @@ false for a leaf element.
     faceVisibility: FaceVisibilityTable
   ): boolean {
     if (element.isCluster()) {
-      for (let i = 0; element.irregularSubElements !== null && i < element.irregularSubElements.length; i++) {
-        visit(element.irregularSubElements[i]!, faceVisibility);
+      for (let i = 0; element.getIrregularSubElements() !== null && i < element.getIrregularSubElements()!.length; i++) {
+        visit(element.getIrregularSubElements()![i]!, faceVisibility);
       }
       return true;
     }
-    if (element.regularSubElements !== null) {
+    if (element.getRegularSubElements() !== null) {
       for (let i = 0; i < 4; i++) {
-        if (element.regularSubElements[i] !== null && element.regularSubElements[i] !== undefined) {
-          visit(element.regularSubElements[i]!, faceVisibility);
+        if (element.getRegularSubElements()![i] !== null && element.getRegularSubElements()![i] !== undefined) {
+          visit(element.getRegularSubElements()![i]!, faceVisibility);
         }
       }
       return true;
@@ -435,12 +435,12 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
     rd.clear();
     for (let i = 0; v.radianceData !== null && i < v.radianceData.length; i++) {
       const genericElement = v.radianceData[i]!;
-      if (genericElement.className !== ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY) {
+      if (genericElement.getClassName() !== ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY) {
         continue;
       }
       const element = genericElement as StochasticRadiosityElement;
-      if (element.regularSubElements === null) {
-        rd.add(rd, element.Rd);
+      if (element.getRegularSubElements() === null) {
+        rd.add(rd, element.getRd());
         count++;
       }
     }
@@ -506,7 +506,7 @@ Returns the radiance emitted from the patch at the point with parameters
     );
     const usedRdAtPoint = renderOptions.smoothShading
       ? Mcrad.monteCarloRadiosityInterpolatedReflectanceAtPoint(leaf, uu[0]!, vv[0]!)
-      : leaf.Rd;
+      : leaf.getRd();
     const radianceAtPoint = StochasticRadiosityElement.stochasticRadiosityElementDisplayRadianceAtPoint(leaf, uu[0]!, vv[0]!, renderOptions);
     let sourceRad = new ColorRgbMutable();
     sourceRad.clear();
@@ -516,7 +516,7 @@ Returns the radiance emitted from the patch at the point with parameters
         sourceRad = leaf.sourceRad;
       }
       if (StochasticRelaxation.activeState().indirectOnly !== 0 || StochasticRelaxation.activeState().doNonDiffuseFirstShot !== 0) {
-        sourceRad.add(sourceRad, leaf.Ed);
+        sourceRad.add(sourceRad, leaf.getEd());
       }
     }
     radianceAtPoint.subtract(radianceAtPoint, sourceRad);

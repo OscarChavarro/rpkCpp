@@ -21,6 +21,7 @@ export class ImageNotRecognizedException extends VSDKException {
     public constructor(message: string, image: string | null) {
         super(message);
         this.image = image;
+        this.name = "ImageNotRecognizedException";
     }
 
     /**

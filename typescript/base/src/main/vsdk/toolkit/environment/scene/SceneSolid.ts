@@ -13,6 +13,7 @@ import type { RayCrossingQuery } from "../geometry/element/RayCrossingQuery.js";
 import type { RayCrossingSink } from "../geometry/element/RayCrossingSink.js";
 import { RayCrossingSupport } from "../geometry/element/RayCrossingSupport.js";
 import type { RayHit } from "../geometry/element/RayHit.js";
+import type { RayQueryWorkspace } from "../geometry/RayQueryWorkspace.js";
 import { RayInstanceStep } from "../geometry/element/RayInstanceStep.js";
 import type { RaySolidClassification } from "../geometry/element/RaySolidClassification.js";
 import { RaySolidQueryStatus } from "../geometry/element/RaySolidQueryStatus.js";
@@ -709,6 +710,16 @@ export abstract class SceneSolid extends Entity {
     public abstract resetAffinePlacement(): void;
     public abstract queryAffinePlacement(forward: Matrix4x4d[], inverse: Matrix4x4d[]): AffinePlacementStatus;
 
-    public abstract doIntersectionFirstHit(inOutRay: Ray, outHit: RayHit | null): boolean;
+    /**
+    Java overloads `doIntersectionFirstHit(Ray, RayHit)` and the same with
+    the scratch of the calling thread (see `Geometry.doIntersectionFirstHit`);
+    a solid that does not declare the parameter ignores the workspace.
+    @param workspace scratch of the calling thread, or null (or omitted)
+    */
+    public abstract doIntersectionFirstHit(
+        inOutRay: Ray,
+        outHit: RayHit | null,
+        workspace?: RayQueryWorkspace | null,
+    ): boolean;
     public abstract doExtraInformation(inRay: Ray, inT: number, outData: RayHit | null): void;
 }

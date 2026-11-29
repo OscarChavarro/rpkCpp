@@ -1,3 +1,5 @@
+import type { ArrayAllocator } from "../common/memoryManagement/ArrayAllocator.js";
+import { HeapArrayAllocator } from "../common/memoryManagement/HeapArrayAllocator.js";
 import { MediaEntity } from "./MediaEntity.js";
 import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
 import { RGBImageUncompressed } from "./RGBImageUncompressed.js";
@@ -8,11 +10,14 @@ import { VSDK } from "../common/VSDK.js";
 export class NormalMap extends MediaEntity {
     private xSize = 0;
     private ySize = 0;
-    private data: Vector3Dd[] | null = null;
+    // Three values (x, y, z) per texel, row by row
+    private data: Float64Array | null = null;
+    // Allocates `data` (null: the heap)
+    private arrayAllocator: ArrayAllocator | null = null;
     private bumpMapScale = new Vector3Dd(1, 1, 1);
     public init(w: number, h: number): boolean {
         try {
-            this.data = Array.from({ length: w * h }, () => new Vector3Dd());
+            this.data = this.getArrayAllocator().allocateFloat64(3 * w * h);
             this.xSize = w;
             this.ySize = h;
             return true;
@@ -21,24 +26,61 @@ export class NormalMap extends MediaEntity {
             return false;
         }
     }
+
+    /**
+    The allocator of the normal array: the normals the map holds move to an
+    array of the given allocator now, and the next `init` uses it too
+    */
+    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
+        this.arrayAllocator = inArrayAllocator;
+        if (this.data !== null) {
+            const moved: Float64Array = this.getArrayAllocator().allocateFloat64(this.data.length);
+            moved.set(this.data);
+            this.data = moved;
+        }
+    }
+
+    /** @return the allocator of the map, `HeapArrayAllocator` by default */
+    public getArrayAllocator(): ArrayAllocator {
+        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
+    public override getSizeInBytes(): number {
+        return (
+            3 * this.xSize * this.ySize * NormalMap.DOUBLE_SIZE_IN_BYTES +
+            2 * NormalMap.INT_SIZE_IN_BYTES +
+            2 * NormalMap.POINTER_SIZE_IN_BYTES +
+            NormalMap.VECTOR3D_SIZE_IN_BYTES
+        );
+    }
+
     public getXSize(): number {
         return this.xSize;
     }
+
     public getYSize(): number {
         return this.ySize;
     }
+
     public getBumpMapScale(): Vector3Dd {
         return Vector3Dd.copyOf(this.bumpMapScale);
     }
+
     public putNormal(x: number, y: number, n: Vector3Dd): void {
         if (x < 0 || y < 0 || x >= this.xSize || y >= this.ySize) return;
-        this.data![y * this.xSize + x] = Vector3Dd.copyOf(n);
+        const index = y * this.xSize + x;
+        this.data![3 * index] = n.x();
+        this.data![3 * index + 1] = n.y();
+        this.data![3 * index + 2] = n.z();
     }
+
     public getNormal(x: number, y: number): Vector3Dd | null {
         if (!Number.isInteger(x) || !Number.isInteger(y)) return this.getNormalAt(x, y);
         if (x < 0 || y < 0 || x >= this.xSize || y >= this.ySize) return null;
-        return Vector3Dd.copyOf(this.data![y * this.xSize + x]!);
+        const index = y * this.xSize + x;
+        return new Vector3Dd(this.data![3 * index]!, this.data![3 * index + 1]!, this.data![3 * index + 2]!);
     }
+
     public getNormalAt(x: number, y: number): Vector3Dd {
         const w = this.xSize,
             h = this.ySize,
@@ -61,10 +103,12 @@ export class NormalMap extends MediaEntity {
                 .multiply(dv),
         );
     }
+
     private map(n: Vector3Dd): [number, number, number] {
         const q = n.normalized();
         return [byte((q.x() + 1) * 127.5), byte((q.y() + 1) * 127.5), byte((q.z() + 1) * 127.5)];
     }
+
     public exportToRgbImage(): RGBImageUncompressed {
         const o = new RGBImageUncompressed();
         o.init(this.xSize, this.ySize);
@@ -72,6 +116,7 @@ export class NormalMap extends MediaEntity {
             for (let x = 0; x < this.xSize; x++) o.putPixel(x, y, ...this.map(this.getNormal(x, y)!));
         return o;
     }
+
     public exportToRgbaImage(): RGBAImageUncompressed {
         const o = new RGBAImageUncompressed();
         o.init(this.xSize, this.ySize);
@@ -79,6 +124,7 @@ export class NormalMap extends MediaEntity {
             for (let x = 0; x < this.xSize; x++) o.putPixel(x, y, ...this.map(this.getNormal(x, y)!), -1);
         return o;
     }
+
     public exportToRgbImageGradient(): RGBImageUncompressed {
         const o = new RGBImageUncompressed();
         o.init(this.xSize, this.ySize);
@@ -89,6 +135,7 @@ export class NormalMap extends MediaEntity {
             }
         return o;
     }
+
     public exportToRgbaImageGradient(): RGBAImageUncompressed {
         const o = new RGBAImageUncompressed();
         o.init(this.xSize, this.ySize);
@@ -99,6 +146,7 @@ export class NormalMap extends MediaEntity {
             }
         return o;
     }
+
     public importBumpMap(input: IndexedColorImageUncompressed, scale: Vector3Dd): Vector3Dd {
         const w = input.getXSize(),
             h = input.getYSize();

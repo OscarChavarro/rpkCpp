@@ -27,14 +27,14 @@ export class PowerAccumulatorVisitor implements ClusterLeafVisitor {
     galerkinState: GalerkinState,
   ): void {
     let dir = new Vector3Dd();
-    dir = this.samplePoint.subtract((galerkinElement.patch as NonNullable<GalerkinElement["patch"]>).midPoint());
+    dir = this.samplePoint.subtract((galerkinElement.getPatch() as NonNullable<GalerkinElement["patch"]>).midPoint());
     const dist = dir.length();
     let srcOs: number;
     if (dist < VSDK.EPSILON) {
       srcOs = 1.0;
     }
     else {
-      srcOs = dir.dotProduct((galerkinElement.patch as NonNullable<GalerkinElement["patch"]>).getNormal()) / dist;
+      srcOs = dir.dotProduct((galerkinElement.getPatch() as NonNullable<GalerkinElement["patch"]>).getNormal()) / dist;
     }
     if (srcOs <= 0.0) {
       return;
@@ -43,12 +43,12 @@ export class PowerAccumulatorVisitor implements ClusterLeafVisitor {
     let rad: ColorRgbMutable;
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL
       || galerkinState.isJacobi()) {
-      rad = (galerkinElement.radiance as ColorRgbMutable[])[0]!;
+      rad = (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!;
     }
     else {
-      rad = (galerkinElement.unShotRadiance as ColorRgbMutable[])[0]!;
+      rad = (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!;
     }
 
-    this.accumulatedRadiance.addScaled(this.sourceRadiance, srcOs * galerkinElement.area, rad);
+    this.accumulatedRadiance.addScaled(this.sourceRadiance, srcOs * galerkinElement.getArea(), rad);
   }
 }

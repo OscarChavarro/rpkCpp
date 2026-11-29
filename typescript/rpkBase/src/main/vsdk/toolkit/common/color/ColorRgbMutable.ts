@@ -3,14 +3,24 @@ import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 export class ColorRgbMutable {
-  public r: number;
-  public g: number;
-  public b: number;
+  /**
+  Argument of the constructor for subclasses that keep the components
+  elsewhere (ColorRgbCell): the constructor then sets nothing
+  */
+  public static readonly NO_COMPONENTS: unique symbol = Symbol("ColorRgbMutable.NO_COMPONENTS");
+
+  // Declared, not defined: the constructor creates them on plain instances
+  // (in the same order as before), and a subclass can provide them as
+  // accessors on its prototype (ColorRgbCell), which an own property would hide
+  declare public r: number;
+  declare public g: number;
+  declare public b: number;
 
   public constructor();
   public constructor(inR?: number, inG?: number, inB?: number);
   public constructor(c: ColorRgbMutable | ColorRgb);
-  public constructor(inR: number | ColorRgbMutable | ColorRgb = 0.0, inG = 0.0, inB = 0.0) {
+  public constructor(noComponents: typeof ColorRgbMutable.NO_COMPONENTS);
+  public constructor(inR: number | ColorRgbMutable | ColorRgb | typeof ColorRgbMutable.NO_COMPONENTS = 0.0, inG = 0.0, inB = 0.0) {
     if (typeof inR === "number") {
       this.r = inR;
       this.g = inG;
@@ -21,7 +31,7 @@ export class ColorRgbMutable {
       this.g = inR.g;
       this.b = inR.b;
     }
-    else {
+    else if (inR !== ColorRgbMutable.NO_COMPONENTS) {
       this.r = inR.getR();
       this.g = inR.getG();
       this.b = inR.getB();

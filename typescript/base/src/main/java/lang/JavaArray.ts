@@ -1,4 +1,5 @@
 import { ArrayIndexOutOfBoundsException } from "./ArrayIndexOutOfBoundsException.js";
+import { NegativeArraySizeException } from "./NegativeArraySizeException.js";
 import { NullPointerException } from "./NullPointerException.js";
 
 /** Indexable storage of a Java array: a JavaScript array or a typed array. */
@@ -16,6 +17,14 @@ the HotSpot message.
 */
 export class JavaArray {
     private constructor() {}
+
+    /** Java `new T[length]`: the length, or `NegativeArraySizeException` when it is negative. */
+    public static checkLength(length: number): number {
+        if (length < 0) {
+            throw new NegativeArraySizeException(String(length));
+        }
+        return length;
+    }
 
     /** Java `a[index]` (read). */
     public static get<T>(array: JavaArrayLike<T> | null, index: number): T {

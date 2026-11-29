@@ -121,7 +121,7 @@ export class FormFactorStrategy {
       return;
     }
 
-    switch ((element.patch as Patch).numberOfVertices) {
+    switch ((element.getPatch() as Patch).numberOfVertices) {
       case 3:
         cr[0] = (role === GalerkinRole.RECEIVER)
           ? galerkinState.receiverTriangleCubatureRule
@@ -147,7 +147,7 @@ export class FormFactorStrategy {
       if (topTransform !== null) {
         node = topTransform.transformPoint(node);
       }
-      x[k] = (element.patch as Patch).uniformPoint(node.x, node.y) ?? x[k]!;
+      x[k] = (element.getPatch() as Patch).uniformPoint(node.x, node.y) ?? x[k]!;
     }
   }
 
@@ -178,7 +178,7 @@ export class FormFactorStrategy {
       cosThetaY = 0.25;
     }
     else {
-      cosThetaY = ray.getDirection().dotProduct((sourceElement.patch as Patch).getNormal());
+      cosThetaY = ray.getDirection().dotProduct((sourceElement.getPatch() as Patch).getNormal());
       if (cosThetaY <= 0.0) {
         return 0.0;
       }
@@ -189,7 +189,7 @@ export class FormFactorStrategy {
       cosThetaX = 0.25;
     }
     else {
-      cosThetaX = -ray.getDirection().dotProduct((receiverElement.patch as Patch).getNormal());
+      cosThetaX = -ray.getDirection().dotProduct((receiverElement.getPatch() as Patch).getNormal());
       if (cosThetaX <= 0.0) {
         return 0.0;
       }
@@ -230,7 +230,7 @@ export class FormFactorStrategy {
         shadowCache,
         ray,
         shortenedDistance,
-        sourceElement.blockerSize,
+        sourceElement.getBlockerSize(),
         minimumFeatureSize,
         exclusions,
       );
@@ -249,22 +249,20 @@ export class FormFactorStrategy {
     link: Interaction,
     galerkinState: GalerkinState,
   ): void {
-    const receiverElement = link.receiverElement;
-    const sourceElement = link.sourceElement;
+    const receiverElement = link.getReceiverElement();
+    const sourceElement = link.getSourceElement();
     if (receiverElement === null || sourceElement === null) {
-      link.visibility = 0;
+      link.setVisibility(0);
       return;
     }
 
-    let m = link.numberOfBasisFunctionsOnReceiver * link.numberOfBasisFunctionsOnSource;
+    let m = link.getNumberOfBasisFunctionsOnReceiver() * link.getNumberOfBasisFunctionsOnSource();
     if (m <= 0) {
       m = 1;
     }
-    if (link.K == null || link.K.length < m) {
-      link.K = new Array<number>(m).fill(0.0);
-    }
+    const K = link.getK(); // The row holds getCoefficientsPerLink >= m coefficients
     for (let i = 0; i < m; i++) {
-      link.K[i] = 0.0;
+      K[i] = 0.0;
     }
 
     if (receiverElement.isCluster() || sourceElement.isCluster()) {
@@ -273,16 +271,16 @@ export class FormFactorStrategy {
       receiverElement.bounds(receiverBoundingBox);
       sourceElement.bounds(sourceBoundingBox);
       if (!receiverBoundingBox.disjointToOtherBoundingBox(sourceBoundingBox)) {
-        link.deltaK = 1.0;
-        link.numberOfReceiverCubaturePositions = 1;
-        link.visibility = 128;
+        link.setDeltaK(1.0);
+        link.setNumberOfReceiverCubaturePositions(1);
+        link.setVisibility(128);
         return;
       }
     }
     else if (receiverElement === sourceElement) {
-      link.deltaK = 0.0;
-      link.numberOfReceiverCubaturePositions = 1;
-      link.visibility = 0;
+      link.setDeltaK(0.0);
+      link.setNumberOfReceiverCubaturePositions(1);
+      link.setVisibility(0);
       return;
     }
 
@@ -309,9 +307,9 @@ export class FormFactorStrategy {
     const receiverCubatureRule = formFactorWorkspace.getReceiverCubatureRule();
     const sourceCubatureRule = formFactorWorkspace.getSourceCubatureRule();
     if (receiverCubatureRule === null || sourceCubatureRule === null) {
-      link.deltaK = 0.0;
-      link.numberOfReceiverCubaturePositions = 1;
-      link.visibility = 0;
+      link.setDeltaK(0.0);
+      link.setNumberOfReceiverCubaturePositions(1);
+      link.setVisibility(0);
       return;
     }
 
@@ -321,12 +319,12 @@ export class FormFactorStrategy {
       const shadowCache = new ShadowCache();
       // Exclude the patches in order to avoid immediate self-intersections
       const exclusions = new RayExclusionSet(
-        receiverElement.isCluster() ? null : receiverElement.patch,
-        (receiverElement.isCluster() || receiverElement.patch === null) ? null : receiverElement.patch.twin,
-        sourceElement.isCluster() ? null : sourceElement.patch,
-        (sourceElement.isCluster() || sourceElement.patch === null) ? null : sourceElement.patch.twin,
-        receiverElement.isCluster() ? receiverElement.geometry : null,
-        sourceElement.isCluster() ? sourceElement.geometry : null,
+        receiverElement.isCluster() ? null : receiverElement.getPatch(),
+        (receiverElement.isCluster() || receiverElement.getPatch() === null) ? null : receiverElement.getPatch()!.twin,
+        sourceElement.isCluster() ? null : sourceElement.getPatch(),
+        (sourceElement.isCluster() || sourceElement.getPatch() === null) ? null : sourceElement.getPatch()!.twin,
+        receiverElement.isCluster() ? receiverElement.getGeometry() : null,
+        sourceElement.isCluster() ? sourceElement.getGeometry() : null,
       );
 
 
@@ -360,7 +358,7 @@ export class FormFactorStrategy {
 
       formFactorWorkspace.setMaximumKernelValue(cachedMaximumKernelValue);
       formFactorWorkspace.setVisibilityCount(cachedVisibilityCount);
-      FormFactorStrategy.boundPointToAreaFormFactors(receiverCubatureRule, sourceCubatureRule, sourceElement.area, cachedGxy);
+      FormFactorStrategy.boundPointToAreaFormFactors(receiverCubatureRule, sourceCubatureRule, sourceElement.getArea(), cachedGxy);
     }
 
     const maximumKernelValue = formFactorWorkspace.getMaximumKernelValue();
@@ -368,7 +366,7 @@ export class FormFactorStrategy {
     const visibilityCount = formFactorWorkspace.getVisibilityCount();
 
     if (visibilityCount !== 0) {
-      if (link.numberOfBasisFunctionsOnReceiver === 1 && link.numberOfBasisFunctionsOnSource === 1) {
+      if (link.getNumberOfBasisFunctionsOnReceiver() === 1 && link.getNumberOfBasisFunctionsOnSource() === 1) {
         FormFactorClusteredStrategy.doConstantAreaToAreaFormFactor(
           link,
           receiverCubatureRule,
@@ -387,21 +385,21 @@ export class FormFactorStrategy {
       }
     }
     else {
-      link.K[0]! = 0.0;
-      link.deltaK = 0.0;
-      link.numberOfReceiverCubaturePositions = 1;
+      link.getK()[0]! = 0.0;
+      link.setDeltaK(0.0);
+      link.setNumberOfReceiverCubaturePositions(1);
     }
 
-    link.visibility = globalThis.Math.trunc((255.0 * visibilityCount)
-      / (receiverCubatureRule.numberOfNodes * sourceCubatureRule.numberOfNodes));
-    if (galerkinState.exactVisibility !== 0 && geometryShadowList !== null && link.visibility === 255) {
-      link.visibility = 254;
+    link.setVisibility(globalThis.Math.trunc((255.0 * visibilityCount)
+      / (receiverCubatureRule.numberOfNodes * sourceCubatureRule.numberOfNodes)));
+    if (galerkinState.exactVisibility !== 0 && geometryShadowList !== null && link.getVisibility() === 255) {
+      link.setVisibility(254);
     }
 
     if (galerkinState.clusteringStrategy === GalerkinClusteringStrategy.ISOTROPIC
       && (receiverElement.isCluster() || sourceElement.isCluster())) {
-      link.deltaK = maximumKernelValue * sourceElement.area;
-      link.numberOfReceiverCubaturePositions = 1;
+      link.setDeltaK(maximumKernelValue * sourceElement.getArea());
+      link.setNumberOfReceiverCubaturePositions(1);
     }
     formFactorWorkspace.setLastPair(receiverElement, sourceElement);
   }
@@ -452,19 +450,19 @@ export class FormFactorStrategy {
     Gxy: number[][],
     galerkinState: GalerkinState,
   ): void {
-    const receiverElement = twoPatchesInteraction.receiverElement;
-    const sourceElement = twoPatchesInteraction.sourceElement;
+    const receiverElement = twoPatchesInteraction.getReceiverElement();
+    const sourceElement = twoPatchesInteraction.getSourceElement();
 
     const receiverBasis = receiverElement.isCluster()
       ? null
-      : GalerkinBasis.basisForVertexCount((receiverElement.patch as Patch).numberOfVertices);
+      : GalerkinBasis.basisForVertexCount((receiverElement.getPatch() as Patch).numberOfVertices);
     const sourceBasis = sourceElement.isCluster()
       ? null
-      : GalerkinBasis.basisForVertexCount((sourceElement.patch as Patch).numberOfVertices);
+      : GalerkinBasis.basisForVertexCount((sourceElement.getPatch() as Patch).numberOfVertices);
 
     const sourceRadiance = (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL)
-      ? (sourceElement.unShotRadiance as ColorRgbMutable[])
-      : (sourceElement.radiance as ColorRgbMutable[]);
+      ? (sourceElement.getUnShotRadiance() as ColorRgbMutable[])
+      : (sourceElement.getRadiance() as ColorRgbMutable[]);
 
     const deltaRadiance = new Array<ColorRgbMutable>(CubatureRule.MAXIMUM_NODES);
     for (let i = 0; i < deltaRadiance.length; i++) {
@@ -509,23 +507,23 @@ export class FormFactorStrategy {
     link: Interaction,
   ): void {
     if (sourceRadiance[0]!.isBlack()) {
-      const gAverage = link.K[0]! / receiverElement.area;
-      link.deltaK = gMax - gAverage;
-      if (gAverage - gMin > link.deltaK) {
-        link.deltaK = gAverage - gMin;
+      const gAverage = link.getK()[0]! / receiverElement.getArea();
+      link.setDeltaK(gMax - gAverage);
+      if (gAverage - gMin > link.getDeltaK()) {
+        link.setDeltaK(gAverage - gMin);
       }
     }
     else {
-      link.deltaK = 0.0;
+      link.setDeltaK(0.0);
       for (let k = 0; k < receiverCubatureRule.numberOfNodes; k++) {
         deltaRadiance[k]!.divide(deltaRadiance[k]!, sourceRadiance[0]!);
         const delta = globalThis.Math.abs(deltaRadiance[k]!.maximumComponent());
-        if (delta > link.deltaK) {
-          link.deltaK = delta;
+        if (delta > link.getDeltaK()) {
+          link.setDeltaK(delta);
         }
       }
     }
-    link.numberOfReceiverCubaturePositions = 1;
+    link.setNumberOfReceiverCubaturePositions(1);
   }
 
   private static computeInteractionFormFactor(
@@ -552,7 +550,7 @@ export class FormFactorStrategy {
         receiverPhi[0]![k] = 1.0;
       }
       else {
-        for (let alpha = 0; alpha < twoPatchesInteraction.numberOfBasisFunctionsOnReceiver && receiverBasis !== null; alpha++) {
+        for (let alpha = 0; alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver() && receiverBasis !== null; alpha++) {
           receiverPhi[alpha]![k] = receiverBasis.function[alpha]!(receiverCubatureRule.u[k]!, receiverCubatureRule.v[k]!);
         }
       }
@@ -563,7 +561,7 @@ export class FormFactorStrategy {
       deltaRadiance[k]!.clear();
     }
 
-    for (let beta = 0; beta < twoPatchesInteraction.numberOfBasisFunctionsOnSource; beta++) {
+    for (let beta = 0; beta < twoPatchesInteraction.getNumberOfBasisFunctionsOnSource(); beta++) {
       if (sourceElement.isCluster()) {
         for (let l = 0; l < sourceCubatureRule.numberOfNodes; l++) {
           sourcePhi[l] = 1.0;
@@ -583,17 +581,17 @@ export class FormFactorStrategy {
         for (let l = 0; l < sourceCubatureRule.numberOfNodes; l++) {
           gBeta[k]! += sourceCubatureRule.w[l]! * Gxy[k]![l]! * sourcePhi[l]!;
         }
-        gBeta[k]! *= sourceElement.area;
+        gBeta[k]! *= sourceElement.getArea();
         deltaBeta[k] = -gBeta[k]!;
       }
 
-      for (let alpha = 0; alpha < twoPatchesInteraction.numberOfBasisFunctionsOnReceiver; alpha++) {
+      for (let alpha = 0; alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver(); alpha++) {
         let gAlphaBeta = 0.0;
         for (let k = 0; k < receiverCubatureRule.numberOfNodes; k++) {
           gAlphaBeta += receiverCubatureRule.w[k]! * receiverPhi[alpha]![k]! * gBeta[k]!;
         }
-        twoPatchesInteraction.K[alpha * twoPatchesInteraction.numberOfBasisFunctionsOnSource + beta] =
-          receiverElement.area * gAlphaBeta;
+        twoPatchesInteraction.getK()[alpha * twoPatchesInteraction.getNumberOfBasisFunctionsOnSource() + beta] =
+          receiverElement.getArea() * gAlphaBeta;
         for (let k = 0; k < receiverCubatureRule.numberOfNodes; k++) {
           deltaBeta[k]! += gAlphaBeta * receiverPhi[alpha]![k]!;
         }

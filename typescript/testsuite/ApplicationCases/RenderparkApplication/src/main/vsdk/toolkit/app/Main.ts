@@ -1,7 +1,8 @@
 import { NodeWorkerExecutor } from "rpk-base/dist/java/concurrent/NodeWorkerExecutor";
-import { RefinementReplicas } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/RefinementReplicas";
-import { ReplicaMemory } from "./ReplicaMemory";
+import { RefinementWorkers } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/RefinementWorkers";
+import { RandomWalkFinalTracingWorkers } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkFinalTracingWorkers";
 import { RpkApplication } from "./RpkApplication";
+import { WorkerMemory } from "./WorkerMemory";
 
 export class Main {
   public static main(args: string[] | null): void {
@@ -20,13 +21,18 @@ export class Main {
 }
 
 if ((require as any).main === module) {
-  // The workers of the parallel Jacobi iterations are replicas of this
-  // program, with its command line (see RefinementReplicaMain)
-  const replicaModule = require("node:path").join(__dirname, "RefinementReplicaMain.js");
-  RefinementReplicas.setReplicaFactory(
-    () => new NodeWorkerExecutor(replicaModule, ReplicaMemory.workerOptions()),
-    process.argv.slice(2),
+  const path = require("node:path");
+  // The threads of the parallel Jacobi iterations attach the main thread's
+  // shared Galerkin state (see RefinementWorkerMain)
+  const refinementModule = path.join(__dirname, "RefinementWorkerMain.js");
+  RefinementWorkers.setWorkerFactory(
+    () => new NodeWorkerExecutor(refinementModule, WorkerMemory.workerOptions()),
   );
-  RefinementReplicas.setMemoryReclaimer(ReplicaMemory.fullCollection());
+  // The threads of the Random Walk final tracing rebuild the scene from the
+  // shared scene input (see RandomWalkFinalTracingWorkerMain)
+  const tracingModule = path.join(__dirname, "RandomWalkFinalTracingWorkerMain.js");
+  RandomWalkFinalTracingWorkers.setWorkerFactory(
+    () => new NodeWorkerExecutor(tracingModule, WorkerMemory.workerOptions()),
+  );
   Main.main(process.argv.slice(2));
 }

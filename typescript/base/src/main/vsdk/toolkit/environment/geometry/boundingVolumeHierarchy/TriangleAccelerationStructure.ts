@@ -1,5 +1,9 @@
+import { Entity } from "../../../common/Entity.js";
+import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
+import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import type { RayQueryWorkspace } from "../RayQueryWorkspace.js";
 import type { Ray } from "../element/Ray.js";
 import { Triangle } from "../element/Triangle.js";
 import { TriangleMeshAccelerationMethod } from "./TriangleMeshAccelerationMethod.js";
@@ -42,6 +46,10 @@ export abstract class TriangleAccelerationStructure {
     protected builtVertexCount: number;
     protected builtTriangleCount: number;
     protected readonly vertexBounds: number[] = [0, 0, 0, 0, 0, 0];
+    // Allocates the arrays of `build` (those of the mesh, given by it).
+    // TypeScript: null after a transfer to a worker (transient there), read
+    // as `HeapArrayAllocator`
+    private arrayAllocator: ArrayAllocator | null = HeapArrayAllocator.getInstance();
 
     protected constructor();
     /** Copy of the base state, for the subclasses' `copy` (cpp implicit copy
@@ -49,6 +57,7 @@ export abstract class TriangleAccelerationStructure {
     protected constructor(other: TriangleAccelerationStructure);
     protected constructor(other?: TriangleAccelerationStructure) {
         if (other !== undefined) {
+            this.arrayAllocator = other.arrayAllocator;
             this.builtVertexCount = other.builtVertexCount;
             this.builtTriangleCount = other.builtTriangleCount;
             for (let i = 0; i < 6; i++) {
@@ -62,6 +71,25 @@ export abstract class TriangleAccelerationStructure {
             this.vertexBounds[a] = 1e308;
             this.vertexBounds[a + 3] = -1e308;
         }
+    }
+
+    /** The allocator of the arrays of the next `build` */
+    public setArrayAllocator(inArrayAllocator: ArrayAllocator): void {
+        this.arrayAllocator = inArrayAllocator;
+    }
+
+    public getArrayAllocator(): ArrayAllocator {
+        return this.arrayAllocator ?? HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the structure, for the memory accounting of the mesh
+    (`Entity.getSizeInBytes`): its fixed fields; the subclasses add their
+    arrays
+    @return size in bytes
+    */
+    public getSizeInBytes(): number {
+        return 2 * Entity.INT_SIZE_IN_BYTES + 6 * Entity.DOUBLE_SIZE_IN_BYTES + 2 * Entity.POINTER_SIZE_IN_BYTES;
     }
 
     /** Stores the sizes and the vertex bounds; every `build` calls it */
@@ -102,7 +130,13 @@ export abstract class TriangleAccelerationStructure {
 
     /**
     Closest hit of the ray against the triangles given to `build` (the same
-    arrays must be passed). Returns false on a miss.
+    arrays must be passed). Returns false on a miss. Java overloads
+    `firstHit(Ray, double[], int[], double[], double[], double[], int[])`
+    (temporary scratch: for cold callers) and the same with a
+    `RayQueryWorkspace`: the structure is only read, so threads with their
+    own workspaces query it concurrently.
+    @param workspace scratch of the calling thread, or null (or omitted) for
+    a temporary one
     */
     public abstract firstHit(
         ray: Ray,
@@ -112,6 +146,7 @@ export abstract class TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
+        workspace?: RayQueryWorkspace | null,
     ): boolean;
 
     /** New copy */
@@ -201,7 +236,13 @@ export abstract class TriangleAccelerationStructure {
         return Triangle.intersectRay(ray, v0, v1, v2, t, u, v);
     }
 
-    /** The reference result: every triangle is tested */
+    /**
+    The reference result: every triangle is tested. Java overloads the
+    version without workspace and `firstHitBruteForce` counting into the
+    statistics of the calling thread.
+    @param workspace scratch of the calling thread, or null (or omitted: the
+    count then goes to `RaytraceStatistics`)
+    */
     public static firstHitBruteForce(
         ray: Ray,
         positions: ArrayLike<number>,
@@ -210,10 +251,15 @@ export abstract class TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
+        workspace: RayQueryWorkspace | null = null,
     ): boolean {
         const triangleCount = Math.trunc(indexes.length / 3);
         // No nodes: every triangle is a primitive test.
-        RaytraceStatistics.recordPrimitiveLevelTraversal(0, triangleCount);
+        RaytraceStatistics.recordPrimitiveLevelTraversal(
+            workspace !== null ? workspace.getStatistics() : null,
+            0,
+            triangleCount,
+        );
         let bestT = 1e308;
         let bestU = 0;
         let bestV = 0;

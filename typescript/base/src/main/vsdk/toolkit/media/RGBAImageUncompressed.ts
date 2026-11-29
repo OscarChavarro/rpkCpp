@@ -1,3 +1,4 @@
+import type { ArrayAllocator } from "../common/memoryManagement/ArrayAllocator.js";
 import { CLONEABLE, type Cloneable } from "../../../java/lang/Cloneable.js";
 import { Image } from "./Image.js";
 import { IllegalArgumentException } from "../../../java/lang/IllegalArgumentException.js";
@@ -18,6 +19,16 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
     public override getSizeInBytes(): number {
         return this.xSize * this.ySize * 4 + 16;
     }
+
+    /** Also moves the pixels the image holds to the new allocator */
+    public override setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
+        super.setArrayAllocator(inArrayAllocator);
+        if (this.data !== null) {
+            const moved: Uint8Array = this.getArrayAllocator().allocateUint8Buffer(this.data.length);
+            moved.set(this.data);
+            this.data = moved;
+        }
+    }
     public init(w: number, h: number): boolean {
         return this.allocate(w, h);
     }
@@ -26,7 +37,7 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
     }
     private allocate(w: number, h: number): boolean {
         try {
-            this.data = new Uint8Array(w * h * 4);
+            this.data = this.getArrayAllocator().allocateUint8Buffer(w * h * 4);
             this.xSize = w;
             this.ySize = h;
             return true;

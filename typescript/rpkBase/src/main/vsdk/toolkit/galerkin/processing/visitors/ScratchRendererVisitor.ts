@@ -21,7 +21,7 @@ export class ScratchRendererVisitor implements ClusterLeafVisitor {
     galerkinElement: GalerkinElement,
     _galerkinState: GalerkinState,
   ): void {
-    const patch = galerkinElement.patch!;
+    const patch = galerkinElement.getPatch()!;
 
     // Backface culling test: only render the element if it is turned towards
     // the current eye point

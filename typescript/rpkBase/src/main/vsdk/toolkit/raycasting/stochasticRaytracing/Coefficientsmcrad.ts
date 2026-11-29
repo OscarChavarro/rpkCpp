@@ -84,11 +84,11 @@ Disposes previously allocated coefficients
     if (
       elem.basis !== null
       && elem.basis !== StochasticRadiosityBasisState.activeState().dummyBasis
-      && elem.radiance !== null
+      && elem.getRadiance() !== null
     ) {
-      elem.radiance = null;
-      elem.unShotRadiance = null;
-      elem.receivedRadiance = null;
+      elem.setRadiance(null);
+      elem.setUnShotRadiance(null);
+      elem.setReceivedRadiance(null);
     }
     Coefficientsmcrad.initCoefficients(elem);
   }
@@ -114,9 +114,9 @@ Allocates memory for radiance coefficients
   public static allocCoefficients(elem: any): void {
     Coefficientsmcrad.disposeCoefficients(elem);
     elem.basis = Coefficientsmcrad.actualBasis(elem);
-    elem.radiance = Coefficientsmcrad.createColors(elem.basis.size);
-    elem.unShotRadiance = Coefficientsmcrad.createColors(elem.basis.size);
-    elem.receivedRadiance = Coefficientsmcrad.createColors(elem.basis.size);
+    elem.setRadiance(Coefficientsmcrad.createColors(elem.basis.size));
+    elem.setUnShotRadiance(Coefficientsmcrad.createColors(elem.basis.size));
+    elem.setReceivedRadiance(Coefficientsmcrad.createColors(elem.basis.size));
   }
 
   /**
@@ -139,9 +139,9 @@ Basically sets rad to nullptr
       elem.constructor.markCoefficientPoolsInitialized();
     }
 
-    elem.radiance = null;
-    elem.unShotRadiance = null;
-    elem.receivedRadiance = null;
+    elem.setRadiance(null);
+    elem.setUnShotRadiance(null);
+    elem.setReceivedRadiance(null);
     elem.basis = StochasticRadiosityBasisState.activeState().dummyBasis;
   }
 

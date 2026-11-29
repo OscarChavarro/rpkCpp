@@ -1,3 +1,4 @@
+import { Entity } from "../../../common/Entity.js";
 //= References:                                                             =
 //= [SNYD1987] Snyder, John M. and Barr, Alan H. "Ray Tracing Complex       =
 //=     Models Containing Surface Tessellations". SIGGRAPH '87, Computer    =
@@ -5,6 +6,8 @@
 //=     PDF: doc/references/[SNYD1987]_*.pdf                                =
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
+import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "../element/Ray.js";
 import type { PrimitiveRayTest } from "./PrimitiveRayTest.js";
@@ -100,39 +103,47 @@ export class GridSpatialIndex extends SpatialIndex {
 
     private readonly numberOfPrimitives: number;
 
+    // Allocator of the frozen arrays below. TypeScript: null after a transfer
+    // to a worker (transient there), read as `HeapArrayAllocator`
+    private readonly arrayAllocator: ArrayAllocator | null;
+
     // Items, dense ids: kind and the primitive, group or grid they refer to
-    private readonly itemKind: ArrayList<number> = new ArrayList<number>();
-    private readonly itemReference: ArrayList<number> = new ArrayList<number>();
+    private readonly itemKind: Int32Array;
+    private readonly itemReference: Int32Array;
 
     // Grids: padded box (6 values), cells per axis, cell size (3 values),
     // first entry of the grid in cellStart (cells + 1 entries per grid)
-    private readonly gridBoxes: ArrayList<number> = new ArrayList<number>();
-    private readonly gridResolution: ArrayList<number> = new ArrayList<number>();
-    private readonly gridCellSizes: ArrayList<number> = new ArrayList<number>();
-    private readonly gridFirstCell: ArrayList<number> = new ArrayList<number>();
-    private readonly cellStart: ArrayList<number> = new ArrayList<number>();
-    private readonly cellItems: ArrayList<number> = new ArrayList<number>();
+    private readonly gridBoxes: Float64Array;
+    private readonly gridResolution: Int32Array;
+    private readonly gridCellSizes: Float64Array;
+    private readonly gridFirstCell: Int32Array;
+    private readonly cellStart: Int32Array;
+    private readonly cellItems: Int32Array;
 
     // Groups used as items: padded box (6 values), bounded flag, members
     // (as in SpatialGroupTree.getMember) from groupFirstMember
-    private readonly groupBoxes: ArrayList<number> = new ArrayList<number>();
-    private readonly groupBounded: ArrayList<number> = new ArrayList<number>();
-    private readonly groupFirstMember: ArrayList<number> = new ArrayList<number>();
-    private readonly groupMembers: ArrayList<number> = new ArrayList<number>();
-
-    // Flat copies of the arrays read by the query (TypeScript only: the
-    // query reads them as the C++ query reads the ArrayList storage)
-    private gridBoxArray: Float64Array = new Float64Array(0);
-    private groupBoxArray: Float64Array = new Float64Array(0);
+    private readonly groupBoxes: Float64Array;
+    private readonly groupBounded: Uint8Array; // 1 when the group has a box (cpp char)
+    private readonly groupFirstMember: Int32Array;
+    private readonly groupMembers: Int32Array;
 
     /**
     @param tree the groups and the primitive boxes, unpadded (the index
     pads them by DELTA_BOUND_FACTOR); its root group must have a box, and
     only the primitives that are members of a group are indexed
     */
-    public constructor(tree: SpatialGroupTree) {
+    public constructor(tree: SpatialGroupTree);
+    /**
+    The index with its arrays allocated by the given allocator.
+    @param tree as in `GridSpatialIndex(tree)`
+    @param inArrayAllocator allocator of the frozen arrays
+    */
+    public constructor(tree: SpatialGroupTree, inArrayAllocator: ArrayAllocator);
+    public constructor(tree: SpatialGroupTree, inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance()) {
         super();
+        this.arrayAllocator = inArrayAllocator;
         this.numberOfPrimitives = tree.getNumberOfPrimitives();
+        const build = new _GridSpatialIndexBuild();
         const box: number[] = [0, 0, 0, 0, 0, 0];
         const padded: number[] = [0, 0, 0, 0, 0, 0];
         for (let g = 0; g < tree.getNumberOfGroups(); g++) {
@@ -141,19 +152,57 @@ export class GridSpatialIndex extends SpatialIndex {
             }
             GridSpatialIndex.enlargedBox(box, padded);
             for (let k = 0; k < 6; k++) {
-                this.groupBoxes.add(padded[k]!);
+                build.groupBoxes.add(padded[k]!);
             }
-            this.groupBounded.add(tree.isBounded(g) ? 1 : 0);
-            this.groupFirstMember.add(this.groupMembers.size());
+            build.groupBounded.add(tree.isBounded(g) ? 1 : 0);
+            build.groupFirstMember.add(build.groupMembers.size());
             for (let i = 0; i < tree.getNumberOfMembers(g); i++) {
-                this.groupMembers.add(tree.getMember(g, i));
+                build.groupMembers.add(tree.getMember(g, i));
             }
         }
-        this.groupFirstMember.add(this.groupMembers.size());
+        build.groupFirstMember.add(build.groupMembers.size());
 
-        this.buildGrid(tree, 0);
-        this.gridBoxArray = Float64Array.from(this.gridBoxes.toArray());
-        this.groupBoxArray = Float64Array.from(this.groupBoxes.toArray());
+        GridSpatialIndex.buildGrid(build, tree, 0);
+
+        // Frozen: the queries only read typed arrays
+        this.itemKind = GridSpatialIndex.toInt32Array(inArrayAllocator, build.itemKind);
+        this.itemReference = GridSpatialIndex.toInt32Array(inArrayAllocator, build.itemReference);
+        this.gridBoxes = GridSpatialIndex.toFloat64Array(inArrayAllocator, build.gridBoxes);
+        this.gridResolution = GridSpatialIndex.toInt32Array(inArrayAllocator, build.gridResolution);
+        this.gridCellSizes = GridSpatialIndex.toFloat64Array(inArrayAllocator, build.gridCellSizes);
+        this.gridFirstCell = GridSpatialIndex.toInt32Array(inArrayAllocator, build.gridFirstCell);
+        this.cellStart = GridSpatialIndex.toInt32Array(inArrayAllocator, build.cellStart);
+        this.cellItems = GridSpatialIndex.toInt32Array(inArrayAllocator, build.cellItems);
+        this.groupBoxes = GridSpatialIndex.toFloat64Array(inArrayAllocator, build.groupBoxes);
+        this.groupBounded = GridSpatialIndex.toUint8Array(inArrayAllocator, build.groupBounded);
+        this.groupFirstMember = GridSpatialIndex.toInt32Array(inArrayAllocator, build.groupFirstMember);
+        this.groupMembers = GridSpatialIndex.toInt32Array(inArrayAllocator, build.groupMembers);
+    }
+
+    private static toInt32Array(allocator: ArrayAllocator, values: ArrayList<number>): Int32Array {
+        const array = allocator.allocateInt32(values.size());
+        for (let i = 0; i < array.length; i++) {
+            array[i] = values.get(i);
+        }
+        return array;
+    }
+
+    private static toFloat64Array(allocator: ArrayAllocator, values: ArrayList<number>): Float64Array {
+        const array = allocator.allocateFloat64(values.size());
+        for (let i = 0; i < array.length; i++) {
+            array[i] = values.get(i);
+        }
+        return array;
+    }
+
+    /** Java builds the flag list as `ArrayList<Boolean>`; here its values are
+    already 0 or 1 */
+    private static toUint8Array(allocator: ArrayAllocator, values: ArrayList<number>): Uint8Array {
+        const array = allocator.allocateUint8(values.size());
+        for (let i = 0; i < array.length; i++) {
+            array[i] = values.get(i) !== 0 ? 1 : 0;
+        }
+        return array;
     }
 
     /**
@@ -183,31 +232,31 @@ export class GridSpatialIndex extends SpatialIndex {
         return v;
     }
 
-    private newItem(kind: number, reference: number): number {
-        this.itemKind.add(kind);
-        this.itemReference.add(reference);
-        return this.itemKind.size() - 1;
+    private static newItem(build: _GridSpatialIndexBuild, kind: number, reference: number): number {
+        build.itemKind.add(kind);
+        build.itemReference.add(reference);
+        return build.itemKind.size() - 1;
     }
 
     /**
     Builds the grid over a group (and, recursively, its sub grids) and returns
     its id
     */
-    private buildGrid(tree: SpatialGroupTree, group: number): number {
-        const grid = this.gridResolution.size();
+    private static buildGrid(build: _GridSpatialIndexBuild, tree: SpatialGroupTree, group: number): number {
+        const grid = build.gridResolution.size();
         const count = tree.getPrimitiveCount(group);
         const resolution = Math.trunc(Math.floor(Math.pow(count, 0.33333) + 1.0));
 
         for (let k = 0; k < 6; k++) {
-            this.gridBoxes.add(this.groupBoxes.get(6 * group + k));
+            build.gridBoxes.add(build.groupBoxes.get(6 * group + k));
         }
-        this.gridResolution.add(resolution);
+        build.gridResolution.add(resolution);
         for (let k = 0; k < 3; k++) {
-            this.gridCellSizes.add(
-                (this.gridBoxes.get(6 * grid + 3 + k) - this.gridBoxes.get(6 * grid + k)) / resolution,
+            build.gridCellSizes.add(
+                (build.gridBoxes.get(6 * grid + 3 + k) - build.gridBoxes.get(6 * grid + k)) / resolution,
             );
         }
-        this.gridFirstCell.add(0);
+        build.gridFirstCell.add(0);
 
         const numberOfCells = resolution * resolution * resolution;
         const cells: (ArrayList<number> | null)[] = new Array<ArrayList<number> | null>(numberOfCells);
@@ -216,44 +265,55 @@ export class GridSpatialIndex extends SpatialIndex {
         }
 
         if (resolution === 1) {
-            this.insert(tree, grid, cells, group);
+            GridSpatialIndex.insert(build, tree, grid, cells, group);
         } else {
             // The group of a grid never fits in one of its cells (unless its box
             // is degenerate, where this avoids an endless recursion)
             for (let i = 0; i < tree.getNumberOfMembers(group); i++) {
                 const member = tree.getMember(group, i);
                 if (SpatialGroupTree.isGroupMember(member)) {
-                    this.insert(tree, grid, cells, SpatialGroupTree.memberGroup(member));
+                    GridSpatialIndex.insert(build, tree, grid, cells, SpatialGroupTree.memberGroup(member));
                 } else {
                     const box: number[] = [0, 0, 0, 0, 0, 0];
                     for (let k = 0; k < 6; k++) {
                         box[k] = tree.getPrimitiveBoxes().get(6 * member + k);
                     }
-                    this.insertItem(grid, cells, this.newItem(GridSpatialIndex.PRIMITIVE_ITEM, member), box);
+                    GridSpatialIndex.insertItem(
+                        build,
+                        grid,
+                        cells,
+                        GridSpatialIndex.newItem(build, GridSpatialIndex.PRIMITIVE_ITEM, member),
+                        box,
+                    );
                 }
             }
         }
 
-        this.gridFirstCell.set(grid, this.cellStart.size());
+        build.gridFirstCell.set(grid, build.cellStart.size());
         for (let c = 0; c < numberOfCells; c++) {
-            this.cellStart.add(this.cellItems.size());
+            build.cellStart.add(build.cellItems.size());
             const list = cells[c] ?? null;
             if (list !== null) {
                 for (let i = 0; i < list.size(); i++) {
-                    this.cellItems.add(list.get(i));
+                    build.cellItems.add(list.get(i));
                 }
             }
         }
-        this.cellStart.add(this.cellItems.size());
+        build.cellStart.add(build.cellItems.size());
         return grid;
     }
 
-    private fitsInCell(tree: SpatialGroupTree, grid: number, group: number): boolean {
+    private static fitsInCell(
+        build: _GridSpatialIndexBuild,
+        tree: SpatialGroupTree,
+        grid: number,
+        group: number,
+    ): boolean {
         if (!tree.isBounded(group)) {
             return false;
         }
         for (let k = 0; k < 3; k++) {
-            if (tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > this.gridCellSizes.get(3 * grid + k)) {
+            if (tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > build.gridCellSizes.get(3 * grid + k)) {
                 return false;
             }
         }
@@ -264,20 +324,38 @@ export class GridSpatialIndex extends SpatialIndex {
     Puts a member group into a grid: as one item when it fits in a cell (a sub
     grid when it is large enough), otherwise member by member
     */
-    private insert(tree: SpatialGroupTree, grid: number, cells: (ArrayList<number> | null)[], group: number): void {
-        if (this.fitsInCell(tree, grid, group)) {
+    private static insert(
+        build: _GridSpatialIndexBuild,
+        tree: SpatialGroupTree,
+        grid: number,
+        cells: (ArrayList<number> | null)[],
+        group: number,
+    ): void {
+        if (GridSpatialIndex.fitsInCell(build, tree, grid, group)) {
             const box: number[] = [0, 0, 0, 0, 0, 0];
             if (tree.getPrimitiveCount(group) >= GridSpatialIndex.MINIMUM_ITEMS_FOR_SUB_GRID) {
-                const subGrid = this.buildGrid(tree, group);
+                const subGrid = GridSpatialIndex.buildGrid(build, tree, group);
                 for (let k = 0; k < 6; k++) {
-                    box[k] = this.gridBoxes.get(6 * subGrid + k);
+                    box[k] = build.gridBoxes.get(6 * subGrid + k);
                 }
-                this.insertItem(grid, cells, this.newItem(GridSpatialIndex.GRID_ITEM, subGrid), box);
+                GridSpatialIndex.insertItem(
+                    build,
+                    grid,
+                    cells,
+                    GridSpatialIndex.newItem(build, GridSpatialIndex.GRID_ITEM, subGrid),
+                    box,
+                );
             } else {
                 for (let k = 0; k < 6; k++) {
                     box[k] = tree.getGroupBox(group, k);
                 }
-                this.insertItem(grid, cells, this.newItem(GridSpatialIndex.GROUP_ITEM, group), box);
+                GridSpatialIndex.insertItem(
+                    build,
+                    grid,
+                    cells,
+                    GridSpatialIndex.newItem(build, GridSpatialIndex.GROUP_ITEM, group),
+                    box,
+                );
             }
             return;
         }
@@ -285,35 +363,47 @@ export class GridSpatialIndex extends SpatialIndex {
         for (let i = 0; i < tree.getNumberOfMembers(group); i++) {
             const member = tree.getMember(group, i);
             if (SpatialGroupTree.isGroupMember(member)) {
-                this.insert(tree, grid, cells, SpatialGroupTree.memberGroup(member));
+                GridSpatialIndex.insert(build, tree, grid, cells, SpatialGroupTree.memberGroup(member));
             } else {
                 const box: number[] = [0, 0, 0, 0, 0, 0];
                 for (let k = 0; k < 6; k++) {
                     box[k] = tree.getPrimitiveBoxes().get(6 * member + k);
                 }
-                this.insertItem(grid, cells, this.newItem(GridSpatialIndex.PRIMITIVE_ITEM, member), box);
+                GridSpatialIndex.insertItem(
+                    build,
+                    grid,
+                    cells,
+                    GridSpatialIndex.newItem(build, GridSpatialIndex.PRIMITIVE_ITEM, member),
+                    box,
+                );
             }
         }
     }
 
     /** Lists an item in every cell its enlarged box overlaps */
-    private insertItem(grid: number, cells: (ArrayList<number> | null)[], item: number, box: ArrayLike<number>): void {
+    private static insertItem(
+        build: _GridSpatialIndexBuild,
+        grid: number,
+        cells: (ArrayList<number> | null)[],
+        item: number,
+        box: ArrayLike<number>,
+    ): void {
         const padded: number[] = [0, 0, 0, 0, 0, 0];
         GridSpatialIndex.enlargedBox(box, padded);
-        const resolution = this.gridResolution.get(grid);
+        const resolution = build.gridResolution.get(grid);
         const lo: number[] = [0, 0, 0];
         const hi: number[] = [0, 0, 0];
         for (let k = 0; k < 3; k++) {
             lo[k] = GridSpatialIndex.cellCoordinate(
                 padded[k]!,
-                this.gridBoxes.get(6 * grid + k),
-                this.gridCellSizes.get(3 * grid + k),
+                build.gridBoxes.get(6 * grid + k),
+                build.gridCellSizes.get(3 * grid + k),
                 resolution,
             );
             hi[k] = GridSpatialIndex.cellCoordinate(
                 padded[3 + k]!,
-                this.gridBoxes.get(6 * grid + k),
-                this.gridCellSizes.get(3 * grid + k),
+                build.gridBoxes.get(6 * grid + k),
+                build.gridCellSizes.get(3 * grid + k),
                 resolution,
             );
         }
@@ -330,6 +420,33 @@ export class GridSpatialIndex extends SpatialIndex {
         }
     }
 
+    public getArrayAllocator(): ArrayAllocator {
+        return this.arrayAllocator ?? HeapArrayAllocator.getInstance();
+    }
+
+    /**
+    Bytes of the index, for memory accounting (`Entity.getSizeInBytes`): its
+    frozen arrays and its fixed fields
+    @return size in bytes
+    */
+    public getSizeInBytes(): number {
+        return (
+            (this.itemKind.length +
+                this.itemReference.length +
+                this.gridResolution.length +
+                this.gridFirstCell.length +
+                this.cellStart.length +
+                this.cellItems.length +
+                this.groupFirstMember.length +
+                this.groupMembers.length) *
+                Entity.INT_SIZE_IN_BYTES +
+            (this.gridBoxes.length + this.gridCellSizes.length + this.groupBoxes.length) * Entity.DOUBLE_SIZE_IN_BYTES +
+            this.groupBounded.length * Entity.BYTE_SIZE_IN_BYTES +
+            Entity.INT_SIZE_IN_BYTES +
+            13 * Entity.POINTER_SIZE_IN_BYTES
+        );
+    }
+
     public getNumberOfPrimitives(): number {
         return this.numberOfPrimitives;
     }
@@ -339,16 +456,16 @@ export class GridSpatialIndex extends SpatialIndex {
     }
 
     public getNumberOfGrids(): number {
-        return this.gridResolution.size();
+        return this.gridResolution.length;
     }
 
     public getNumberOfItems(): number {
-        return this.itemKind.size();
+        return this.itemKind.length;
     }
 
     /** Cells per axis of a grid; grid 0 is the top level grid */
     public getResolution(grid: number): number {
-        return this.gridResolution.get(grid);
+        return this.gridResolution[grid]!;
     }
 
     /**
@@ -420,8 +537,8 @@ export class GridSpatialIndex extends SpatialIndex {
         result: SpatialQueryResult[],
         tests: number[],
     ): boolean {
-        if (this.groupBounded.get(group) !== 0) {
-            const box = this.groupBoxArray;
+        if (this.groupBounded[group]! !== 0) {
+            const box = this.groupBoxes;
             const offset = 6 * group;
             const p: number[] = [0, 0, 0];
             for (let k = 0; k < 3; k++) {
@@ -435,8 +552,8 @@ export class GridSpatialIndex extends SpatialIndex {
 
         let accepted = false;
         const t: number[] = [0];
-        for (let i = this.groupFirstMember.get(group); i < this.groupFirstMember.get(group + 1); i++) {
-            const member = this.groupMembers.get(i);
+        for (let i = this.groupFirstMember[group]!; i < this.groupFirstMember[group + 1]!; i++) {
+            const member = this.groupMembers[i]!;
             let hit: boolean;
             if (SpatialGroupTree.isGroupMember(member)) {
                 hit = this.testGroup(
@@ -478,8 +595,8 @@ export class GridSpatialIndex extends SpatialIndex {
         result: SpatialQueryResult[],
         tests: number[],
     ): boolean {
-        const reference = this.itemReference.get(item);
-        if (this.itemKind.get(item) === GridSpatialIndex.PRIMITIVE_ITEM) {
+        const reference = this.itemReference[item]!;
+        if (this.itemKind[item]! === GridSpatialIndex.PRIMITIVE_ITEM) {
             const t: number[] = [0];
             tests[0] = tests[0]! + 1;
             if (test.test(reference, minimumT, inOutBestT[0]!, t)) {
@@ -489,7 +606,7 @@ export class GridSpatialIndex extends SpatialIndex {
             }
             return false;
         }
-        if (this.itemKind.get(item) === GridSpatialIndex.GROUP_ITEM) {
+        if (this.itemKind[item]! === GridSpatialIndex.GROUP_ITEM) {
             return this.testGroup(reference, ray, minimumT, inOutBestT, anyHit, test, result, tests);
         }
         const visits: number[] = [0];
@@ -526,13 +643,13 @@ export class GridSpatialIndex extends SpatialIndex {
         tests: number[],
         visits: number[],
     ): boolean {
-        const box = this.gridBoxArray;
+        const box = this.gridBoxes;
         const boxOffset = 6 * grid;
-        const resolution = this.gridResolution.get(grid);
+        const resolution = this.gridResolution[grid]!;
         const cellSize: number[] = [
-            this.gridCellSizes.get(3 * grid),
-            this.gridCellSizes.get(3 * grid + 1),
-            this.gridCellSizes.get(3 * grid + 2),
+            this.gridCellSizes[3 * grid]!,
+            this.gridCellSizes[3 * grid + 1]!,
+            this.gridCellSizes[3 * grid + 2]!,
         ];
         const mailbox = workspace.getNumberOfPrimitives() >= this.getNumberOfItems();
 
@@ -581,14 +698,14 @@ export class GridSpatialIndex extends SpatialIndex {
             }
         }
 
-        const firstCell = this.gridFirstCell.get(grid);
+        const firstCell = this.gridFirstCell[grid]!;
         let accepted = false;
         let inGrid: boolean;
         do {
             visits[0] = visits[0]! + 1;
             const cell = firstCell + (g[0]! * resolution + g[1]!) * resolution + g[2]!;
-            for (let i = this.cellStart.get(cell); i < this.cellStart.get(cell + 1); i++) {
-                const item = this.cellItems.get(i);
+            for (let i = this.cellStart[cell]!; i < this.cellStart[cell + 1]!; i++) {
+                const item = this.cellItems[i]!;
                 if (!mailbox || workspace.firstVisit(item)) {
                     if (this.testItem(item, ray, minimumT, inOutBestT, anyHit, test, workspace, result, tests)) {
                         accepted = true;
@@ -661,4 +778,21 @@ export class GridSpatialIndex extends SpatialIndex {
         workspace.addPrimitiveTests(tests[0]!);
         return result[0]!;
     }
+}
+
+/** Lists grown by the constructor, frozen into the arrays of the index at
+its end (Java: a nested class; cpp: the same lists) */
+class _GridSpatialIndexBuild {
+    public readonly itemKind: ArrayList<number> = new ArrayList<number>();
+    public readonly itemReference: ArrayList<number> = new ArrayList<number>();
+    public readonly gridBoxes: ArrayList<number> = new ArrayList<number>();
+    public readonly gridResolution: ArrayList<number> = new ArrayList<number>();
+    public readonly gridCellSizes: ArrayList<number> = new ArrayList<number>();
+    public readonly gridFirstCell: ArrayList<number> = new ArrayList<number>();
+    public readonly cellStart: ArrayList<number> = new ArrayList<number>();
+    public readonly cellItems: ArrayList<number> = new ArrayList<number>();
+    public readonly groupBoxes: ArrayList<number> = new ArrayList<number>();
+    public readonly groupBounded: ArrayList<number> = new ArrayList<number>();
+    public readonly groupFirstMember: ArrayList<number> = new ArrayList<number>();
+    public readonly groupMembers: ArrayList<number> = new ArrayList<number>();
 }

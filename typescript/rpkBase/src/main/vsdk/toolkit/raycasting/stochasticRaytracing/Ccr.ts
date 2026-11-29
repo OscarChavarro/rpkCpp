@@ -36,9 +36,9 @@ export class Ccr {
     void fMin;
     void fMax;
 
-    if (element.regularSubElements === null) {
+    if (element.getRegularSubElements() === null) {
       const rad = Ccr.getRadianceCallback!(element)![0]!;
-      let weightedArea = element.area;
+      let weightedArea = element.getArea();
       if (
         StochasticRelaxation.activeState().importanceDriven !== 0
         && StochasticRelaxation.activeState().method !== StochasticRaytracingMethod.RANDOM_WALK_RADIOSITY_METHOD
@@ -52,7 +52,7 @@ export class Ccr {
     else {
       for (let i = 0; i < 4; i++) {
         Ccr.initialControlRadiosityRecursive(
-          element.regularSubElements[i] as StochasticRadiosityElement,
+          element.getRegularSubElements()![i] as StochasticRadiosityElement,
           minRad,
           maxRad,
           fMin,
@@ -151,10 +151,10 @@ Initial guess for constant control radiance value
     rad: ColorRgbMutable[],
     f: ColorRgbMutable[]
   ): void {
-    if (element.regularSubElements === null) {
+    if (element.getRegularSubElements() === null) {
       const B = Ccr.getRadianceCallback!(element)![0]!;
       const s = Ccr.getScalingCallback !== null ? Ccr.getScalingCallback(element)! : colorOne;
-      let weightedArea = element.area;
+      let weightedArea = element.getArea();
       if (
         StochasticRelaxation.activeState().importanceDriven !== 0
         && StochasticRelaxation.activeState().method !== StochasticRaytracingMethod.RANDOM_WALK_RADIOSITY_METHOD
@@ -171,7 +171,7 @@ Initial guess for constant control radiance value
     }
     else {
       for (let i = 0; i < 4; i++) {
-        Ccr.refineControlRadiosityRecursive(element.regularSubElements[i] as StochasticRadiosityElement, colorOne, rad, f);
+        Ccr.refineControlRadiosityRecursive(element.getRegularSubElements()![i] as StochasticRadiosityElement, colorOne, rad, f);
       }
     }
   }

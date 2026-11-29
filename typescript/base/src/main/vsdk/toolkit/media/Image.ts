@@ -1,8 +1,27 @@
+import type { ArrayAllocator } from "../common/memoryManagement/ArrayAllocator.js";
+import { HeapArrayAllocator } from "../common/memoryManagement/HeapArrayAllocator.js";
 import { MediaEntity } from "./MediaEntity.js";
 import type { RGBPixel } from "./RGBPixel.js";
 import { ColorRgb } from "../common/color/ColorRgb.js";
 import { unsigned, byte, javaIntCast, positiveMod } from "./_pixel.js";
 export abstract class Image extends MediaEntity {
+    // Allocates the pixel arrays (null: the heap)
+    private arrayAllocator: ArrayAllocator | null = null;
+
+    /**
+    The allocator of the pixel arrays: the subclasses that hold their pixels
+    in an array move them to the given allocator now, and the arrays the image
+    creates from now on (`init`, `initNoFill`, `allocate`) use it too
+    */
+    public setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
+        this.arrayAllocator = inArrayAllocator;
+    }
+
+    /** @return the allocator of the image, `HeapArrayAllocator` by default */
+    public getArrayAllocator(): ArrayAllocator {
+        return this.arrayAllocator !== null ? this.arrayAllocator : HeapArrayAllocator.getInstance();
+    }
+
     public abstract init(w: number, h: number): boolean;
     public abstract initNoFill(w: number, h: number): boolean;
     public abstract getXSize(): number;

@@ -4,7 +4,10 @@
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
+import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
+import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import { BinnedSahHierarchy } from "../boundingVolumeHierarchy/BinnedSahHierarchy.js";
+import { BinnedSahTraversalWorkspace } from "../boundingVolumeHierarchy/BinnedSahTraversalWorkspace.js";
 import type { BinnedSahStoppingLeafVisitor } from "../boundingVolumeHierarchy/BinnedSahStoppingLeafVisitor.js";
 import type { Ray } from "../element/Ray.js";
 import type { PrimitiveRayTest } from "./PrimitiveRayTest.js";
@@ -71,14 +74,18 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
     the caller; the box of an unbounded primitive is ignored
     @param inUnboundedPrimitives ids of the primitives without a box
     @param maximumLeafSize as in `BinnedSahHierarchy.build`
+    @param inArrayAllocator allocator of the arrays of the hierarchy (Java
+    overloads the constructor without it: the heap)
     */
     public constructor(
         boxes: ArrayList<number>,
         inUnboundedPrimitives: ArrayList<number>,
         maximumLeafSize: number = BinnedSahHierarchy.DEFAULT_MAXIMUM_LEAF_SIZE,
+        inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance(),
     ) {
         super();
         this.hierarchy = new BinnedSahHierarchy();
+        this.hierarchy.setArrayAllocator(inArrayAllocator);
         this.unboundedPrimitives = new ArrayList<number>();
         this.unbounded = new ArrayList<number>();
         this.numberOfPrimitives = Math.trunc(boxes.size() / 6);
@@ -135,7 +142,17 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
         if (!stopped) {
             const nodeVisits: number[] = [0];
             const entryTests: number[] = [0];
-            if (!this.hierarchy.traverse(ray, visitor, bestT, nodeVisits, entryTests)) {
+            if (
+                !this.hierarchy.traverse(
+                    ray,
+                    visitor,
+                    bestT,
+                    nodeVisits,
+                    entryTests,
+                    workspace.getTraversal(),
+                    BinnedSahTraversalWorkspace.INSTANCE_LEVEL,
+                )
+            ) {
                 // Stack overflow (not reachable while MAXIMUM_DEPTH < STACK_SIZE):
                 // the bounded primitives are tested linearly instead
                 for (let primitive = 0; primitive < this.numberOfPrimitives; primitive++) {

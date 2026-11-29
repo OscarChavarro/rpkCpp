@@ -24,7 +24,9 @@ import { ElementSamples } from "./ElementSamples";
 import { FormFactorStrategy } from "./FormFactorStrategy";
 import { FormFactorWorkspace } from "./FormFactorWorkspace";
 import { InteractionEvaluationCode } from "./InteractionEvaluationCode";
-import { RefinementReplicas } from "./RefinementReplicas";
+import { RefinementWorkers } from "./RefinementWorkers";
+import { RefinementWorkerInput, type RefinementWorkerInputData } from "./RefinementWorkerInput";
+import type { GalerkinElementTable } from "../GalerkinElementTable";
 import { ScratchVisibilityWorkspace } from "./ScratchVisibilityWorkspace";
 import {
   RefinementEvent,
@@ -38,22 +40,6 @@ import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
 
 export class HierarchicalRefinementStrategy {
-  private static readonly hierarchicalKPool: number[][] = [];
-
-  private static borrowKBuffer(pool: number[][]): number[] {
-    const v = pool.pop();
-    if (v !== undefined) {
-      return v;
-    }
-    return new Array<number>(GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE).fill(0.0);
-  }
-
-  private static returnKBuffer(pool: number[][], v: number[] | null): void {
-    if (v !== null && v.length === GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE) {
-      pool.push(v);
-    }
-  }
-
   private static prepareRefinementIterationState(galerkinState: GalerkinState): void {
     const statistics = Statistics.instance();
     galerkinState.refinementMinimumArea =
@@ -90,31 +76,31 @@ export class HierarchicalRefinementStrategy {
       const rcvBounds = new BoundingBox();
 
       if (galerkinState.exactVisibility !== 0
-        && !interaction.receiverElement.isCluster()
-        && !interaction.sourceElement.isCluster()) {
-        interaction.receiverElement.initPolygon(rcvPolygon);
-        interaction.sourceElement.initPolygon(srcPolygon);
+        && !interaction.getReceiverElement().isCluster()
+        && !interaction.getSourceElement().isCluster()) {
+        interaction.getReceiverElement().initPolygon(rcvPolygon);
+        interaction.getSourceElement().initPolygon(srcPolygon);
         shaft.constructFromPolygonToPolygon(rcvPolygon, srcPolygon);
       }
       else {
         shaft.constructFromBoundingBoxes(
-          interaction.receiverElement.bounds(rcvBounds) as BoundingBox,
-          interaction.sourceElement.bounds(srcBounds) as BoundingBox,
+          interaction.getReceiverElement().bounds(rcvBounds) as BoundingBox,
+          interaction.getSourceElement().bounds(srcBounds) as BoundingBox,
         );
       }
 
-      if (interaction.receiverElement.isCluster()) {
-        shaft.setShaftDontOpen(interaction.receiverElement.geometry);
+      if (interaction.getReceiverElement().isCluster()) {
+        shaft.setShaftDontOpen(interaction.getReceiverElement().getGeometry());
       }
       else {
-        shaft.setShaftOmit(interaction.receiverElement.patch);
+        shaft.setShaftOmit(interaction.getReceiverElement().getPatch());
       }
 
-      if (interaction.sourceElement.isCluster()) {
-        shaft.setShaftDontOpen(interaction.sourceElement.geometry);
+      if (interaction.getSourceElement().isCluster()) {
+        shaft.setShaftDontOpen(interaction.getSourceElement().getGeometry());
       }
       else {
-        shaft.setShaftOmit(interaction.sourceElement.patch);
+        shaft.setShaftOmit(interaction.getSourceElement().getPatch());
       }
 
       const arr: Geometry[] = [];
@@ -165,7 +151,7 @@ export class HierarchicalRefinementStrategy {
         || galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL)) {
       const maxDirect = galerkinState.refinementMaxDirectPotential;
       if (maxDirect > VSDK.EPSILON) {
-        threshold /= 2.0 * interaction.receiverElement.potential / maxDirect;
+        threshold /= 2.0 * interaction.getReceiverElement().getPotential() / maxDirect;
       }
     }
     return threshold;
@@ -183,25 +169,25 @@ export class HierarchicalRefinementStrategy {
 
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL
       || galerkinState.isJacobi()) {
-      if (interaction.sourceElement.isCluster()
-        && interaction.sourceElement !== interaction.receiverElement) {
-        srcRad = ClusterTraversalStrategy.maxRadiance(interaction.sourceElement, galerkinState);
+      if (interaction.getSourceElement().isCluster()
+        && interaction.getSourceElement() !== interaction.getReceiverElement()) {
+        srcRad = ClusterTraversalStrategy.maxRadiance(interaction.getSourceElement(), galerkinState);
       }
       else {
-        srcRad = (interaction.sourceElement.radiance as ColorRgbMutable[])[0]!;
+        srcRad = (interaction.getSourceElement().getRadiance() as ColorRgbMutable[])[0]!;
       }
     }
     else {
-      if (interaction.sourceElement.isCluster()
-        && interaction.sourceElement !== interaction.receiverElement) {
+      if (interaction.getSourceElement().isCluster()
+        && interaction.getSourceElement() !== interaction.getReceiverElement()) {
         srcRad = ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState);
       }
       else {
-        srcRad = (interaction.sourceElement.unShotRadiance as ColorRgbMutable[])[0]!;
+        srcRad = (interaction.getSourceElement().getUnShotRadiance() as ColorRgbMutable[])[0]!;
       }
     }
 
-    error.scalarProductScaled(rcvRho, interaction.deltaK, srcRad);
+    error.scalarProductScaled(rcvRho, interaction.getDeltaK(), srcRad);
     error.abs();
     return HierarchicalRefinementStrategy.hierarchicRefinementColorToError(error);
   }
@@ -213,8 +199,8 @@ export class HierarchicalRefinementStrategy {
     scratch: ScratchVisibilityWorkspace | null,
     galerkinState: GalerkinState,
   ): number {
-    const K = interaction.K[0]!;
-    if (K === 0.0 || rcvRho.isBlack() || (interaction.sourceElement.radiance as ColorRgbMutable[])[0]!.isBlack()) {
+    const K = interaction.getK()[0]!;
+    if (K === 0.0 || rcvRho.isBlack() || (interaction.getSourceElement().getRadiance() as ColorRgbMutable[])[0]!.isBlack()) {
       return 0.0;
     }
 
@@ -222,7 +208,7 @@ export class HierarchicalRefinementStrategy {
       new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(),
       new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(),
     ];
-    const numberOfReceiverVertices = interaction.receiverElement.vertices(rcVertices);
+    const numberOfReceiverVertices = interaction.getReceiverElement().vertices(rcVertices);
 
     const minimumSourceRadiance = new ColorRgbMutable();
     const maximumSourceRadiance = new ColorRgbMutable();
@@ -232,7 +218,7 @@ export class HierarchicalRefinementStrategy {
 
     for (let i = 0; i < numberOfReceiverVertices; i++) {
       const radiance = ClusterTraversalStrategy.clusterRadianceToSamplePoint(
-        interaction.sourceElement,
+        interaction.getSourceElement(),
         rcVertices[i]!,
         scratch,
         galerkinState,
@@ -257,28 +243,28 @@ export class HierarchicalRefinementStrategy {
 
     let receiverArea: number;
     const rcvRho = new ColorRgbMutable();
-    if (interaction.receiverElement.isCluster()) {
+    if (interaction.getReceiverElement().isCluster()) {
       rcvRho.setMonochrome(1.0);
       receiverArea = ClusterTraversalStrategy.receiverArea(interaction, scratch, galerkinState);
     }
     else {
       rcvRho.set(
-        galerkinState.topLevelElement(interaction.receiverElement.patch!).Rd.r,
-        galerkinState.topLevelElement(interaction.receiverElement.patch!).Rd.g,
-        galerkinState.topLevelElement(interaction.receiverElement.patch!).Rd.b,
+        galerkinState.topLevelElement(interaction.getReceiverElement().getPatch()!).getRd().r,
+        galerkinState.topLevelElement(interaction.getReceiverElement().getPatch()!).getRd().g,
+        galerkinState.topLevelElement(interaction.getReceiverElement().getPatch()!).getRd().b,
       );
-      receiverArea = interaction.receiverElement.area;
+      receiverArea = interaction.getReceiverElement().getArea();
     }
 
     const srcRho = new ColorRgbMutable();
-    if (interaction.sourceElement.isCluster()) {
+    if (interaction.getSourceElement().isCluster()) {
       srcRho.setMonochrome(1.0);
     }
     else {
       srcRho.set(
-        galerkinState.topLevelElement(interaction.sourceElement.patch!).Rd.r,
-        galerkinState.topLevelElement(interaction.sourceElement.patch!).Rd.g,
-        galerkinState.topLevelElement(interaction.sourceElement.patch!).Rd.b,
+        galerkinState.topLevelElement(interaction.getSourceElement().getPatch()!).getRd().r,
+        galerkinState.topLevelElement(interaction.getSourceElement().getPatch()!).getRd().g,
+        galerkinState.topLevelElement(interaction.getSourceElement().getPatch()!).getRd().b,
       );
     }
 
@@ -295,7 +281,7 @@ export class HierarchicalRefinementStrategy {
       galerkinState,
     );
 
-    if (interaction.sourceElement.isCluster()
+    if (interaction.getSourceElement().isCluster()
       && error < threshold
       && galerkinState.clusteringStrategy !== GalerkinClusteringStrategy.ISOTROPIC) {
       error += HierarchicalRefinementStrategy.sourceClusterRadianceVariationError(
@@ -313,21 +299,21 @@ export class HierarchicalRefinementStrategy {
       return InteractionEvaluationCode.ACCURATE_ENOUGH;
     }
 
-    if ((!(interaction.sourceElement.isCluster()
-      && (interaction.sourceElement.flags & ElementFlags.IS_LIGHT_SOURCE_MASK) !== 0))
-      && (receiverArea > interaction.sourceElement.area)) {
+    if ((!(interaction.getSourceElement().isCluster()
+      && (interaction.getSourceElement().getFlags() & ElementFlags.IS_LIGHT_SOURCE_MASK) !== 0))
+      && (receiverArea > interaction.getSourceElement().getArea())) {
       if (receiverArea > minimumArea) {
-        if (interaction.receiverElement.isCluster()) {
+        if (interaction.getReceiverElement().isCluster()) {
           return InteractionEvaluationCode.SUBDIVIDE_RECEIVER_CLUSTER;
         }
         return InteractionEvaluationCode.REGULAR_SUBDIVIDE_RECEIVER;
       }
     }
     else {
-      if (interaction.sourceElement.isCluster()) {
+      if (interaction.getSourceElement().isCluster()) {
         return InteractionEvaluationCode.SUBDIVIDE_SOURCE_CLUSTER;
       }
-      else if (interaction.sourceElement.area > minimumArea) {
+      else if (interaction.getSourceElement().getArea() > minimumArea) {
         return InteractionEvaluationCode.REGULAR_SUBDIVIDE_SOURCE;
       }
     }
@@ -358,21 +344,21 @@ export class HierarchicalRefinementStrategy {
     samplePools: ElementSamples[][] | null,
     galerkinState: GalerkinState,
   ): void {
-    const a = globalThis.Math.min(interaction.numberOfBasisFunctionsOnReceiver, interaction.receiverElement.basisSize);
-    const b = globalThis.Math.min(interaction.numberOfBasisFunctionsOnSource, interaction.sourceElement.basisSize);
-    if (a > interaction.receiverElement.basisUsed) {
-      interaction.receiverElement.basisUsed = a;
+    const a = globalThis.Math.min(interaction.getNumberOfBasisFunctionsOnReceiver(), interaction.getReceiverElement().getBasisSize());
+    const b = globalThis.Math.min(interaction.getNumberOfBasisFunctionsOnSource(), interaction.getSourceElement().getBasisSize());
+    if (a > interaction.getReceiverElement().getBasisUsed()) {
+      interaction.getReceiverElement().setBasisUsed(a);
     }
 
     let srcRad: ColorRgbMutable[];
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-      srcRad = interaction.sourceElement.unShotRadiance as ColorRgbMutable[];
+      srcRad = interaction.getSourceElement().getUnShotRadiance() as ColorRgbMutable[];
     }
     else {
-      srcRad = interaction.sourceElement.radiance as ColorRgbMutable[];
+      srcRad = interaction.getSourceElement().getRadiance() as ColorRgbMutable[];
     }
 
-    if (interaction.sourceElement.isCluster() && interaction.sourceElement !== interaction.receiverElement) {
+    if (interaction.getSourceElement().isCluster() && interaction.getSourceElement() !== interaction.getReceiverElement()) {
       let linkClusterRad: ColorRgbMutable;
       if (plan !== null && plan.hasSourceRadiance()) {
         linkClusterRad = plan.getSourceRadiance();
@@ -383,7 +369,7 @@ export class HierarchicalRefinementStrategy {
       srcRad = [linkClusterRad];
     }
 
-    if (interaction.receiverElement.isCluster() && interaction.sourceElement !== interaction.receiverElement) {
+    if (interaction.getReceiverElement().isCluster() && interaction.getSourceElement() !== interaction.getReceiverElement()) {
       if (plan !== null && plan.hasReceiverSamples()) {
         ClusterTraversalStrategy.gatherRadianceFromSamples(
           interaction, srcRad, plan.getPixelArea(),
@@ -394,17 +380,17 @@ export class HierarchicalRefinementStrategy {
       }
     }
     else {
-      const rcvRad = interaction.receiverElement.receivedRadiance as ColorRgbMutable[];
-      if (interaction.numberOfBasisFunctionsOnReceiver === 1
-        && interaction.numberOfBasisFunctionsOnSource === 1) {
-        rcvRad[0]!.addScaled(rcvRad[0]!, interaction.K[0]!, srcRad[0]!);
+      const rcvRad = interaction.getReceiverElement().getReceivedRadiance() as ColorRgbMutable[];
+      if (interaction.getNumberOfBasisFunctionsOnReceiver() === 1
+        && interaction.getNumberOfBasisFunctionsOnSource() === 1) {
+        rcvRad[0]!.addScaled(rcvRad[0]!, interaction.getK()[0]!, srcRad[0]!);
       }
       else {
         for (let alpha = 0; alpha < a; alpha++) {
           for (let beta = 0; beta < b; beta++) {
             rcvRad[alpha]!.addScaled(
               rcvRad[alpha]!,
-              interaction.K[alpha * interaction.numberOfBasisFunctionsOnSource + beta]!,
+              interaction.getK()[alpha * interaction.getNumberOfBasisFunctionsOnSource() + beta]!,
               srcRad[beta]!,
             );
           }
@@ -414,20 +400,19 @@ export class HierarchicalRefinementStrategy {
 
     if (galerkinState.importanceDriven !== 0
       && galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-      const K = interaction.K[0]!;
+      const K = interaction.getK()[0]!;
       const srcRho = new ColorRgbMutable();
-      if (interaction.sourceElement.isCluster()) {
+      if (interaction.getSourceElement().isCluster()) {
         srcRho.setMonochrome(1.0);
       }
       else {
         srcRho.set(
-          galerkinState.topLevelElement(interaction.sourceElement.patch!).Rd.r,
-          galerkinState.topLevelElement(interaction.sourceElement.patch!).Rd.g,
-          galerkinState.topLevelElement(interaction.sourceElement.patch!).Rd.b,
+          galerkinState.topLevelElement(interaction.getSourceElement().getPatch()!).getRd().r,
+          galerkinState.topLevelElement(interaction.getSourceElement().getPatch()!).getRd().g,
+          galerkinState.topLevelElement(interaction.getSourceElement().getPatch()!).getRd().b,
         );
       }
-      interaction.receiverElement.receivedPotential +=
-        K * HierarchicalRefinementStrategy.hierarchicRefinementColorToError(srcRho) * interaction.sourceElement.unShotPotential;
+      interaction.getReceiverElement().setReceivedPotential(interaction.getReceiverElement().getReceivedPotential() + (K * HierarchicalRefinementStrategy.hierarchicRefinementColorToError(srcRho) * interaction.getSourceElement().getUnShotPotential()));
     }
   }
 
@@ -440,28 +425,27 @@ export class HierarchicalRefinementStrategy {
     interaction: Interaction,
     galerkinState: GalerkinState,
   ): void {
-    const b = globalThis.Math.min(interaction.numberOfBasisFunctionsOnSource, interaction.sourceElement.basisSize);
-    if (b > interaction.sourceElement.basisUsed) {
-      interaction.sourceElement.basisUsed = b;
+    const b = globalThis.Math.min(interaction.getNumberOfBasisFunctionsOnSource(), interaction.getSourceElement().getBasisSize());
+    if (b > interaction.getSourceElement().getBasisUsed()) {
+      interaction.getSourceElement().setBasisUsed(b);
     }
 
     if (galerkinState.importanceDriven !== 0) {
       if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL
         || galerkinState.isJacobi()) {
-        const K = interaction.K[0]!;
+        const K = interaction.getK()[0]!;
         const rcvRho = new ColorRgbMutable();
-        if (interaction.receiverElement.isCluster()) {
+        if (interaction.getReceiverElement().isCluster()) {
           rcvRho.setMonochrome(1.0);
         }
         else {
           rcvRho.set(
-            galerkinState.topLevelElement(interaction.receiverElement.patch!).Rd.r,
-            galerkinState.topLevelElement(interaction.receiverElement.patch!).Rd.g,
-            galerkinState.topLevelElement(interaction.receiverElement.patch!).Rd.b,
+            galerkinState.topLevelElement(interaction.getReceiverElement().getPatch()!).getRd().r,
+            galerkinState.topLevelElement(interaction.getReceiverElement().getPatch()!).getRd().g,
+            galerkinState.topLevelElement(interaction.getReceiverElement().getPatch()!).getRd().b,
           );
         }
-        interaction.sourceElement.receivedPotential +=
-          K * HierarchicalRefinementStrategy.hierarchicRefinementColorToError(rcvRho) * interaction.receiverElement.potential;
+        interaction.getSourceElement().setReceivedPotential(interaction.getSourceElement().getReceivedPotential() + (K * HierarchicalRefinementStrategy.hierarchicRefinementColorToError(rcvRho) * interaction.getReceiverElement().getPotential()));
       }
     }
   }
@@ -475,21 +459,21 @@ export class HierarchicalRefinementStrategy {
     galerkinState: GalerkinState,
     workspace: RefinementWorkspace,
   ): number {
-    interaction.receiverElement = receiverElement;
-    interaction.sourceElement = sourceElement;
+    interaction.setReceiverElement(receiverElement);
+    interaction.setSourceElement(sourceElement);
 
-    if (interaction.receiverElement.isCluster()) {
-      interaction.numberOfBasisFunctionsOnReceiver = 1;
+    if (interaction.getReceiverElement().isCluster()) {
+      interaction.setNumberOfBasisFunctionsOnReceiver(1);
     }
     else {
-      interaction.numberOfBasisFunctionsOnReceiver = receiverElement.basisSize;
+      interaction.setNumberOfBasisFunctionsOnReceiver(receiverElement.getBasisSize());
     }
 
-    if (interaction.sourceElement.isCluster()) {
-      interaction.numberOfBasisFunctionsOnSource = 1;
+    if (interaction.getSourceElement().isCluster()) {
+      interaction.setNumberOfBasisFunctionsOnSource(1);
     }
     else {
-      interaction.numberOfBasisFunctionsOnSource = sourceElement.basisSize;
+      interaction.setNumberOfBasisFunctionsOnSource(sourceElement.getBasisSize());
     }
 
     const isSceneGeometry = (candidatesList === scene.geometryList);
@@ -504,7 +488,7 @@ export class HierarchicalRefinementStrategy {
       interaction,
       galerkinState,
     );
-    return interaction.visibility !== 0 ? 1 : 0;
+    return interaction.getVisibility() !== 0 ? 1 : 0;
   }
 
   private static hierarchicRefinementStoreInteraction(
@@ -524,24 +508,20 @@ export class HierarchicalRefinementStrategy {
       return;
     }
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-      if (interaction.sourceElement.interactions === null) {
-        interaction.sourceElement.interactions = [];
-      }
-      interaction.sourceElement.interactions.push(newInteraction);
+      interaction.getSourceElement().addInteraction(newInteraction);
     }
     else {
-      if (interaction.receiverElement.interactions === null) {
-        interaction.receiverElement.interactions = [];
-      }
-      interaction.receiverElement.interactions.push(newInteraction);
+      interaction.getReceiverElement().addInteraction(newInteraction);
     }
   }
 
   /**
-  Regular subdivision of a surface element. Parallel Jacobi workers record the
+  Regular subdivision of a surface element. Parallel Jacobi threads record the
   event (subdivision is idempotent, and the children only depend on the frozen
-  state of the parent): the ids of new children are 0 until the commit gives
-  them the ids of the serial order
+  state of the parent). TypeScript: in the meantime the thread works with
+  uncommitted children of its own (RefinementWorkspace.subdivideUncommitted);
+  the commit makes the committed ones, with the numbers and ids of the serial
+  order
   */
   private static regularSubDivide(element: GalerkinElement, workspace: RefinementWorkspace): void {
     const record = workspace.getRecord();
@@ -549,8 +529,8 @@ export class HierarchicalRefinementStrategy {
       element.regularSubDivide();
       return;
     }
-    RefinementWorkspace.subdivideUncommitted(element);
-    if (element.regularSubElements === null) {
+    workspace.subdivideUncommitted(element);
+    if (element.getRegularSubElements() === null) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "HierarchicalRefinementStrategy::regularSubDivide", "Element that can not be subdivided in a parallel Jacobi iteration");
     }
     record.addSubdivision(element);
@@ -589,10 +569,7 @@ export class HierarchicalRefinementStrategy {
     galerkinState: GalerkinState,
     workspace: RefinementWorkspace,
   ): void {
-    const coefficientsPool = workspace.getCoefficientsPool();
-    const subInteraction = new Interaction();
-    subInteraction.K = HierarchicalRefinementStrategy.borrowKBuffer(coefficientsPool);
-    subInteraction.ownsK = false;
+    const subInteraction = workspace.createWorkLink(galerkinState);
 
     const candidates: Array<Geometry[] | null> = [candidatesList];
     if (HierarchicalRefinementStrategy.hierarchicRefinementCreateSubdivisionLink(
@@ -608,9 +585,7 @@ export class HierarchicalRefinementStrategy {
       HierarchicalRefinementStrategy.hierarchicRefinementStoreInteraction(subInteraction, galerkinState, workspace);
     }
 
-    const borrowed = subInteraction.K;
-    subInteraction.K = [];
-    HierarchicalRefinementStrategy.returnKBuffer(coefficientsPool, borrowed);
+    Interaction.releaseWork(subInteraction);
   }
 
   /**
@@ -639,20 +614,20 @@ export class HierarchicalRefinementStrategy {
   ): void {
     const backup = candidatesList[0];
     HierarchicalRefinementStrategy.hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
-    const sourceElement = interaction.sourceElement;
-    const receiverElement = interaction.receiverElement;
+    const sourceElement = interaction.getSourceElement();
+    const receiverElement = interaction.getReceiverElement();
 
     HierarchicalRefinementStrategy.regularSubDivide(sourceElement, workspace);
-    if (sourceElement.regularSubElements === null) {
+    if (sourceElement.getRegularSubElements() === null) {
       HierarchicalRefinementStrategy.unsubdividedLightTransport(interaction, galerkinState, workspace);
       return;
     }
 
     for (let i = 0; i < 4; i++) {
-      if (!(sourceElement.regularSubElements[i] instanceof GalerkinElement)) {
+      if (!(sourceElement.getRegularSubElements()![i] instanceof GalerkinElement)) {
         continue;
       }
-      const child = sourceElement.regularSubElements[i] as GalerkinElement;
+      const child = sourceElement.getRegularSubElements()![i] as GalerkinElement;
       HierarchicalRefinementStrategy.refineOrForkSubInteraction(
         scene, candidatesList[0] ?? null, receiverElement, child, galerkinState, workspace,
       );
@@ -671,20 +646,20 @@ export class HierarchicalRefinementStrategy {
   ): void {
     const backup = candidatesList[0];
     HierarchicalRefinementStrategy.hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
-    const sourceElement = interaction.sourceElement;
-    const receiverElement = interaction.receiverElement;
+    const sourceElement = interaction.getSourceElement();
+    const receiverElement = interaction.getReceiverElement();
 
     HierarchicalRefinementStrategy.regularSubDivide(receiverElement, workspace);
-    if (receiverElement.regularSubElements === null) {
+    if (receiverElement.getRegularSubElements() === null) {
       HierarchicalRefinementStrategy.unsubdividedLightTransport(interaction, galerkinState, workspace);
       return;
     }
 
     for (let i = 0; i < 4; i++) {
-      if (!(receiverElement.regularSubElements[i] instanceof GalerkinElement)) {
+      if (!(receiverElement.getRegularSubElements()![i] instanceof GalerkinElement)) {
         continue;
       }
-      const child = receiverElement.regularSubElements[i] as GalerkinElement;
+      const child = receiverElement.getRegularSubElements()![i] as GalerkinElement;
       HierarchicalRefinementStrategy.refineOrForkSubInteraction(
         scene, candidatesList[0] ?? null, child, sourceElement, galerkinState, workspace,
       );
@@ -703,23 +678,23 @@ export class HierarchicalRefinementStrategy {
   ): void {
     const backup = candidatesList[0];
     HierarchicalRefinementStrategy.hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
-    const sourceElement = interaction.sourceElement;
-    const receiverElement = interaction.receiverElement;
+    const sourceElement = interaction.getSourceElement();
+    const receiverElement = interaction.getReceiverElement();
 
     for (let i = 0;
-      sourceElement.irregularSubElements !== null && i < sourceElement.irregularSubElements.length;
+      sourceElement.getIrregularSubElements() !== null && i < sourceElement.getIrregularSubElements()!.length;
       i++) {
-      if (!(sourceElement.irregularSubElements[i] instanceof GalerkinElement)) {
+      if (!(sourceElement.getIrregularSubElements()![i] instanceof GalerkinElement)) {
         continue;
       }
-      const childElement = sourceElement.irregularSubElements[i] as GalerkinElement;
+      const childElement = sourceElement.getIrregularSubElements()![i] as GalerkinElement;
       if (!childElement.isCluster()) {
-        const patch = childElement.patch;
+        const patch = childElement.getPatch();
         if (patch !== null && (
-          (receiverElement.isCluster() && receiverElement.geometry !== null
-            && receiverElement.geometry.getBoundingBox().behindPlane(patch.getNormal(), patch.getPlaneConstant()))
-          || (!receiverElement.isCluster() && receiverElement.patch !== null
-            && !receiverElement.patch.facing(patch))
+          (receiverElement.isCluster() && receiverElement.getGeometry() !== null
+            && receiverElement.getGeometry()!.getBoundingBox().behindPlane(patch.getNormal(), patch.getPlaneConstant()))
+          || (!receiverElement.isCluster() && receiverElement.getPatch() !== null
+            && !receiverElement.getPatch()!.facing(patch))
         )) {
           continue;
         }
@@ -742,23 +717,23 @@ export class HierarchicalRefinementStrategy {
   ): void {
     const backup = candidatesList[0];
     HierarchicalRefinementStrategy.hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
-    const sourceElement = interaction.sourceElement;
-    const receiverElement = interaction.receiverElement;
+    const sourceElement = interaction.getSourceElement();
+    const receiverElement = interaction.getReceiverElement();
 
     for (let i = 0;
-      receiverElement.irregularSubElements !== null && i < receiverElement.irregularSubElements.length;
+      receiverElement.getIrregularSubElements() !== null && i < receiverElement.getIrregularSubElements()!.length;
       i++) {
-      if (!(receiverElement.irregularSubElements[i] instanceof GalerkinElement)) {
+      if (!(receiverElement.getIrregularSubElements()![i] instanceof GalerkinElement)) {
         continue;
       }
-      const child = receiverElement.irregularSubElements[i] as GalerkinElement;
+      const child = receiverElement.getIrregularSubElements()![i] as GalerkinElement;
       if (!child.isCluster()) {
-        const patch = child.patch;
+        const patch = child.getPatch();
         if (patch !== null && (
-          (sourceElement.isCluster() && sourceElement.geometry !== null
-            && sourceElement.geometry.getBoundingBox().behindPlane(patch.getNormal(), patch.getPlaneConstant()))
-          || (!sourceElement.isCluster() && sourceElement.patch !== null
-            && !sourceElement.patch.facing(patch))
+          (sourceElement.isCluster() && sourceElement.getGeometry() !== null
+            && sourceElement.getGeometry()!.getBoundingBox().behindPlane(patch.getNormal(), patch.getPlaneConstant()))
+          || (!sourceElement.isCluster() && sourceElement.getPatch() !== null
+            && !sourceElement.getPatch()!.facing(patch))
         )) {
           continue;
         }
@@ -831,7 +806,7 @@ export class HierarchicalRefinementStrategy {
   ): boolean {
     let candidateOccluderList: Geometry[] | null = scene.clusteredGeometryList;
 
-    if (galerkinState.exactVisibility !== 0 && interaction.visibility === 255) {
+    if (galerkinState.exactVisibility !== 0 && interaction.getVisibility() === 255) {
       candidateOccluderList = null;
     }
 
@@ -849,7 +824,6 @@ export class HierarchicalRefinementStrategy {
       scene.getSceneQueryWorkspace(),
       galerkinState.formFactorWorkspace,
       galerkinState.scratchVisibilityWorkspace,
-      HierarchicalRefinementStrategy.hierarchicalKPool,
       null,
       null,
     );
@@ -870,20 +844,20 @@ export class HierarchicalRefinementStrategy {
 
     const treeDepth = HierarchicalRefinementStrategy.refineTreeDepth;
 
-    if (activePath.has(parentElement.id)) {
+    if (activePath.has(parentElement.getId())) {
       return;
     }
 
-    activePath.add(parentElement.id);
+    activePath.add(parentElement.getId());
     HierarchicalRefinementStrategy.refineTreeDepth = treeDepth + 1;
     try {
       for (let i = 0;
-        parentElement.irregularSubElements !== null && i < parentElement.irregularSubElements.length;
+        parentElement.getIrregularSubElements() !== null && i < parentElement.getIrregularSubElements()!.length;
         i++) {
-        if (parentElement.irregularSubElements[i] instanceof GalerkinElement) {
+        if (parentElement.getIrregularSubElements()![i] instanceof GalerkinElement) {
           HierarchicalRefinementStrategy.refineInteractionsInternal(
             scene,
-            parentElement.irregularSubElements[i] as GalerkinElement,
+            parentElement.getIrregularSubElements()![i] as GalerkinElement,
             galerkinState,
             activePath,
             workspace,
@@ -891,12 +865,12 @@ export class HierarchicalRefinementStrategy {
         }
       }
 
-      if (parentElement.regularSubElements !== null) {
+      if (parentElement.getRegularSubElements() !== null) {
         for (let i = 0; i < 4; i++) {
-          if (parentElement.regularSubElements[i] instanceof GalerkinElement) {
+          if (parentElement.getRegularSubElements()![i] instanceof GalerkinElement) {
             HierarchicalRefinementStrategy.refineInteractionsInternal(
               scene,
-              parentElement.regularSubElements[i] as GalerkinElement,
+              parentElement.getRegularSubElements()![i] as GalerkinElement,
               galerkinState,
               activePath,
               workspace,
@@ -913,38 +887,25 @@ export class HierarchicalRefinementStrategy {
       // original RenderPark prepends them (InteractionListAdd), out of the
       // iteration's way; this list appends them, so they are kept but not
       // visited, or their light would be transported twice in the iteration
-      const interactions = parentElement.interactions;
-      if (interactions !== null) {
-        const numberOfInteractions = interactions.length;
-        let writeIndex = 0;
-        for (let readIndex = 0; readIndex < interactions.length; readIndex++) {
-          const o = interactions[readIndex];
-          if (!(o instanceof Interaction)) {
-            if (writeIndex !== readIndex) {
-              interactions[writeIndex] = o;
-            }
-            writeIndex++;
-            continue;
-          }
-          const interaction = o;
-          if (readIndex < numberOfInteractions
-            && HierarchicalRefinementStrategy.refineInteraction(scene, interaction, galerkinState, workspace)) {
-            Interaction.interactionDestroy(interaction);
-          }
-          else {
-            if (writeIndex !== readIndex) {
-              interactions[writeIndex] = interaction;
-            }
-            writeIndex++;
-          }
+      const numberOfInteractions = parentElement.getNumberOfInteractions();
+      let writeIndex = 0;
+      for (let readIndex = 0; readIndex < parentElement.getNumberOfInteractions(); readIndex++) {
+        const interaction = parentElement.getInteraction(readIndex);
+        if (readIndex < numberOfInteractions
+          && HierarchicalRefinementStrategy.refineInteraction(scene, interaction, galerkinState, workspace)) {
+          Interaction.interactionDestroy(interaction);
         }
-        if (writeIndex < interactions.length) {
-          interactions.length = writeIndex;
+        else {
+          if (writeIndex !== readIndex) {
+            parentElement.setInteraction(writeIndex, interaction);
+          }
+          writeIndex++;
         }
       }
+      parentElement.truncateInteractions(writeIndex);
     }
     finally {
-      activePath.delete(parentElement.id);
+      activePath.delete(parentElement.getId());
       HierarchicalRefinementStrategy.refineTreeDepth = treeDepth;
     }
   }
@@ -964,8 +925,8 @@ export class HierarchicalRefinementStrategy {
   serial post-order. Neither the serial refinement nor the commit visits the links
   that an element's own refinement appends to its list (receiver kept, source
   subdivided): their light transport was done when they were created.
-  TypeScript: the workers are replicas of the program (see RefinementReplicas),
-  and every replica commits all the records, in its own heap.
+  TypeScript: the workers attach the main thread's shared tables and write
+  only their records (see RefinementWorkers); the main thread alone commits.
   */
   private static parallelRefinementSupported(galerkinState: GalerkinState): boolean {
     return (galerkinState.clusteringStrategy === GalerkinClusteringStrategy.ISOTROPIC
@@ -991,39 +952,39 @@ export class HierarchicalRefinementStrategy {
   private static collectRefinementItems(
     parentElement: GalerkinElement,
     groups: RefinementGroup[],
-    items: RefinementTask[],
+    items: number[],
     activePath: Set<number>,
   ): void {
-    if (activePath.has(parentElement.id)) {
+    if (activePath.has(parentElement.getId())) {
       return;
     }
-    activePath.add(parentElement.id);
+    activePath.add(parentElement.getId());
     for (let i = 0;
-      parentElement.irregularSubElements !== null && i < parentElement.irregularSubElements.length;
+      parentElement.getIrregularSubElements() !== null && i < parentElement.getIrregularSubElements()!.length;
       i++) {
-      if (parentElement.irregularSubElements[i] instanceof GalerkinElement) {
+      if (parentElement.getIrregularSubElements()![i] instanceof GalerkinElement) {
         HierarchicalRefinementStrategy.collectRefinementItems(
-          parentElement.irregularSubElements[i] as GalerkinElement, groups, items, activePath,
+          parentElement.getIrregularSubElements()![i] as GalerkinElement, groups, items, activePath,
         );
       }
     }
 
-    if (parentElement.regularSubElements !== null) {
+    if (parentElement.getRegularSubElements() !== null) {
       for (let i = 0; i < 4; i++) {
-        if (parentElement.regularSubElements[i] instanceof GalerkinElement) {
+        if (parentElement.getRegularSubElements()![i] instanceof GalerkinElement) {
           HierarchicalRefinementStrategy.collectRefinementItems(
-            parentElement.regularSubElements[i] as GalerkinElement, groups, items, activePath,
+            parentElement.getRegularSubElements()![i] as GalerkinElement, groups, items, activePath,
           );
         }
       }
     }
-    activePath.delete(parentElement.id);
+    activePath.delete(parentElement.getId());
 
-    const interactions = parentElement.interactions;
-    if (interactions !== null && interactions.length > 0) {
-      groups.push(new RefinementGroup(parentElement, items.length, interactions.length));
-      for (let i = 0; i < interactions.length; i++) {
-        items.push(new RefinementTask(interactions[i], null, null, null, items.length));
+    const numberOfInteractions = parentElement.getNumberOfInteractions();
+    if (numberOfInteractions > 0) {
+      groups.push(new RefinementGroup(parentElement, items.length, numberOfInteractions));
+      for (let i = 0; i < numberOfInteractions; i++) {
+        items.push(parentElement.getInteraction(i).getRow());
       }
     }
   }
@@ -1036,8 +997,9 @@ export class HierarchicalRefinementStrategy {
   containing it, or contained in it) write too, so it is done serially, with the
   solver's scratch visibility workspace; with Z-visibility, its renderings are
   made ahead (applyClusterLightTransports).
-  TypeScript: in one thread (every replica needs all of it in its own heap);
-  C++ splits it among its threads by the element written
+  TypeScript: in the main thread, the only one that writes the shared state
+  (see RefinementWorkers); C++ splits it among its threads by the element
+  written
   */
   private static applyLightTransports(
     transports: Interaction[],
@@ -1069,14 +1031,14 @@ export class HierarchicalRefinementStrategy {
     samplePool: ElementSamples[],
     plan: ClusterTransportPlan,
   ): void {
-    if (interaction.sourceElement === interaction.receiverElement) {
+    if (interaction.getSourceElement() === interaction.getReceiverElement()) {
       return;
     }
-    if (interaction.sourceElement.isCluster()) {
+    if (interaction.getSourceElement().isCluster()) {
       plan.setSourceRadiance(ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState));
     }
     const pixelArea = HierarchicalRefinementStrategy.planPixelArea;
-    if (interaction.receiverElement.isCluster()
+    if (interaction.getReceiverElement().isCluster()
       && ClusterTraversalStrategy.receiverSamples(interaction, scratch, galerkinState, pixelArea)) {
       const visible = scratch.getVisibleElements();
       plan.setReceiverSamples(pixelArea[0]!, pool, samplePool.length, visible.length);
@@ -1095,10 +1057,11 @@ export class HierarchicalRefinementStrategy {
   what each interaction needs into their own scratch visibility workspaces
   (planClusterTransport); then the transport sums are done serially, in order,
   from those plans.
-  TypeScript: the planning of a batch is done in this thread too, with one
-  workspace and one sample pool (every replica needs all of it in its own
-  heap), and the plans are reused from one batch to the next; the result is
-  the same as C++'s, which plans with its numberOfThreads workers
+  TypeScript: the planning of a batch is done in the main thread too, with
+  one workspace and one sample pool (the workers take part only in the
+  refinement phase, see RefinementWorkers), and the plans are reused from one
+  batch to the next; the result is the same as C++'s, which plans with its
+  numberOfThreads workers
   */
   private static applyClusterLightTransports(
     transports: Interaction[],
@@ -1143,46 +1106,35 @@ export class HierarchicalRefinementStrategy {
   */
   private static commitRefinementTask(
     scheduler: RefinementScheduler,
-    replicas: RefinementReplicas,
+    workers: RefinementWorkers,
     task: RefinementTask,
-    elements: Array<GalerkinElement | undefined>,
+    elements: GalerkinElementTable,
     transports: Interaction[],
-    nextElementId: number[],
   ): boolean {
-    const events = replicas.getRecordEvents(task.getWorker());
+    const events = workers.getRecordEvents(task.getWorker());
     const event = new RefinementEvent();
+    const subdivider = HierarchicalRefinementStrategy.commitSubdivider;
 
     let offset = task.getFirstEvent();
     const end = task.getEndEvent();
     while (offset < end) {
-      offset = event.read(events, offset, elements);
+      offset = event.read(events, offset, elements, subdivider);
       switch (event.getKind()) {
-        case RefinementEvent.SUBDIVISION: {
-          const element = event.getReceiver();
-          RefinementWorkspace.subdivideUncommitted(element);
-          const children = element.regularSubElements!;
-          for (let j = 0; j < 4; j++) {
-            const child = children[j];
-            if (child !== null && child !== undefined && child.id === 0) {
-              child.id = nextElementId[0]!;
-              nextElementId[0] = nextElementId[0]! + 1;
-            }
-          }
+        case RefinementEvent.SUBDIVISION:
+          // The committed subdivision, in the serial order (reserve(4) gives
+          // the numbers, the constructor the ids, of the serial run)
+          subdivider(event.getReceiver());
           break;
-        }
         case RefinementEvent.LINK: {
           const link = event.getLink();
           Interaction.countCreated(link);
           transports.push(link);
-          if (link.receiverElement.interactions === null) {
-            link.receiverElement.interactions = [];
-          }
-          link.receiverElement.interactions.push(link);
+          link.getReceiverElement().addInteraction(link);
           break;
         }
         case RefinementEvent.FORK:
           HierarchicalRefinementStrategy.commitRefinementTask(
-            scheduler, replicas, scheduler.getForked(event.getTask()), elements, transports, nextElementId,
+            scheduler, workers, scheduler.getForked(event.getTask()), elements, transports,
           );
           break;
         default:
@@ -1195,6 +1147,87 @@ export class HierarchicalRefinementStrategy {
       transports.push(interaction);
     }
     return task.isRefined();
+  }
+
+  // The commit subdivides in the shared tables (the element is not subdivided
+  // yet, or already is: then nothing is done)
+  private static readonly commitSubdivider = (element: GalerkinElement): void => {
+    if (element.getRegularSubElements() === null) {
+      element.regularSubDivide();
+    }
+  };
+
+  /**
+  The refinement phase of a parallel Jacobi iteration, in every thread (the
+  workers run it from RefinementWorkerRuntime): takes items and forked tasks
+  and refines them, writing the thread's record
+  */
+  public static refinementPhase(
+    scene: Scene,
+    galerkinState: GalerkinState,
+    workers: RefinementWorkers,
+    numberOfThreads: number,
+  ): RefinementWorkspace {
+    const numberOfItems = workers.getNumberOfItems();
+    const chunk = globalThis.Math.max(1, globalThis.Math.min(64, globalThis.Math.trunc(numberOfItems / (8 * numberOfThreads))));
+    const scheduler = new RefinementScheduler(workers, chunk, 4 * numberOfThreads, scene, galerkinState);
+    const w = workers.getWorker();
+    const record = new RefinementRecord(workers.getRecordEvents(w));
+    const shadowStatistics = new ShadowStatistics();
+    let scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null = null;
+    if (galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
+      scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState.scratchFrameBufferSize);
+    }
+    const workspace = new RefinementWorkspace(
+      scene.getSceneQueryWorkspace(),
+      new FormFactorWorkspace(shadowStatistics),
+      scratchVisibilityWorkspace,
+      record,
+      scheduler,
+      galerkinState,
+    );
+    let failure: unknown = null;
+    try {
+      const range = [0, 0];
+      scheduler.startItems();
+      while (scheduler.takeItems(range)) {
+        for (let i = range[0]!; i < range[1]!; i++) {
+          const task = scheduler.getItem(i);
+          const firstEvent = record.getSize();
+          const interaction = task.getInteraction();
+          const refined = interaction instanceof Interaction
+            && HierarchicalRefinementStrategy.refineInteraction(scene, interaction, galerkinState, workspace);
+          scheduler.setResult(task, w, firstEvent, record.getSize(), refined);
+        }
+      }
+      scheduler.done();
+      for (let task = scheduler.takeForked(workspace.getSubdivider()); task !== null;
+        task = scheduler.takeForked(workspace.getSubdivider())) {
+        const firstEvent = record.getSize();
+        HierarchicalRefinementStrategy.refineSubInteraction(
+          scene,
+          task.getCandidatesList(),
+          task.getReceiver(),
+          task.getSource(),
+          galerkinState,
+          workspace,
+        );
+        scheduler.setResult(task, w, firstEvent, record.getSize(), false);
+        scheduler.done();
+      }
+    }
+    catch (error: unknown) {
+      failure = error;
+      scheduler.fail();
+    }
+    if (failure !== null || scheduler.hasFailed()) {
+      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "refineInteractionsInParallel",
+        "A refinement worker failed" + (failure instanceof Error ? ": " + failure.message : ""));
+    }
+    workers.endRefinement(record.getSize(), shadowStatistics);
+    // The phase is over: this thread's uncommitted sub-elements are forgotten
+    workspace.dropUncommitted();
+    return workspace;
   }
 
   /**
@@ -1222,117 +1255,57 @@ export class HierarchicalRefinementStrategy {
       return;
     }
 
+    const numberOfThreads = HierarchicalRefinementStrategy.numberOfRefinementThreads(galerkinState);
+
     HierarchicalRefinementStrategy.prepareRefinementIterationState(galerkinState);
 
     // The interactions of the element lists are the items, in the serial order
-    const numberOfThreads = HierarchicalRefinementStrategy.numberOfRefinementThreads(galerkinState);
     const groups: RefinementGroup[] = [];
-    const items: RefinementTask[] = [];
-    HierarchicalRefinementStrategy.collectRefinementItems(parentElement, groups, items, new Set<number>());
-    const chunk = globalThis.Math.max(1, globalThis.Math.min(64, globalThis.Math.trunc(items.length / (8 * numberOfThreads))));
-    const replicas = RefinementReplicas.forThreads(numberOfThreads);
-    const elements = RefinementWorkspace.committedElements(parentElement);
-    const scheduler = new RefinementScheduler(replicas, items, chunk, 4 * numberOfThreads, scene, elements);
-    replicas.startIteration(items.length, GalerkinElement.getNumberOfElements(), Interaction.getNumberOfInteractions());
+    const itemRows: number[] = [];
+    HierarchicalRefinementStrategy.collectRefinementItems(parentElement, groups, itemRows, new Set<number>());
+    const workers = RefinementWorkers.forThreads(numberOfThreads, galerkinState);
+    workers.startIteration(itemRows, parentElement, galerkinState,
+      (): RefinementWorkerInputData => RefinementWorkerInput.capture(scene, galerkinState));
 
-    // Phase 1: workers refine the items, and the sub-interactions subdivisions fork
-    const firstNewElementId = GalerkinElement.getNumberOfElements() + 1;
-    const w = replicas.getWorker();
-    const record = new RefinementRecord(replicas.getRecordEvents(w));
-    const shadowStatistics = new ShadowStatistics();
-    let scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null = null;
-    if (galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
-      scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState.scratchFrameBufferSize);
-    }
-    const workspace = new RefinementWorkspace(
-      scene.getSceneQueryWorkspace(),
-      new FormFactorWorkspace(shadowStatistics),
-      scratchVisibilityWorkspace,
-      HierarchicalRefinementStrategy.hierarchicalKPool,
-      record,
-      scheduler,
-    );
-    let failure: unknown = null;
-    try {
-      const range = [0, 0];
-      scheduler.startItems();
-      while (scheduler.takeItems(range)) {
-        for (let i = range[0]!; i < range[1]!; i++) {
-          const task = scheduler.getItem(i);
-          const firstEvent = record.getSize();
-          const interaction = task.getInteraction();
-          const refined = interaction instanceof Interaction
-            && HierarchicalRefinementStrategy.refineInteraction(scene, interaction, galerkinState, workspace);
-          scheduler.setResult(task, w, firstEvent, record.getSize(), refined);
-        }
-      }
-      scheduler.done();
-      for (let task = scheduler.takeForked(); task !== null; task = scheduler.takeForked()) {
-        const firstEvent = record.getSize();
-        HierarchicalRefinementStrategy.refineSubInteraction(
-          scene,
-          task.getCandidatesList(),
-          task.getReceiver(),
-          task.getSource(),
-          galerkinState,
-          workspace,
-        );
-        scheduler.setResult(task, w, firstEvent, record.getSize(), false);
-        scheduler.done();
-      }
-    }
-    catch (error: unknown) {
-      failure = error;
-      scheduler.fail();
-    }
-    if (failure !== null || scheduler.hasFailed()) {
-      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "refineInteractionsInParallel",
-        "A refinement worker failed" + (failure instanceof Error ? ": " + failure.message : ""));
-    }
-    replicas.endRefinement(record.getSize(), shadowStatistics);
-    replicas.addShadowStatistics(Statistics.instance().shadow);
+    // Phase 1: all the threads refine the items, and the sub-interactions subdivisions fork
+    HierarchicalRefinementStrategy.refinementPhase(scene, galerkinState, workers, numberOfThreads);
+    workers.addShadowStatistics(Statistics.instance().shadow);
 
     // Phase 2: commit in the serial order; light transport is collected, in
     // that order, and done at the end
+    const scheduler = new RefinementScheduler(workers, 1, 0, scene, galerkinState);
+    const elements = galerkinState.getElements();
     const transports: Interaction[] = [];
-    const nextElementId = [firstNewElementId];
     for (let g = 0; g < groups.length; g++) {
       const group = groups[g]!;
-      const interactions = group.getElement().interactions;
+      const groupElement = group.getElement();
       let writeIndex = 0;
-      for (let readIndex = 0; readIndex < interactions.length; readIndex++) {
-        const o = interactions[readIndex];
+      for (let readIndex = 0; readIndex < groupElement.getNumberOfInteractions(); readIndex++) {
+        const o = groupElement.getInteraction(readIndex);
         // A link appended by this element's refinement (readIndex beyond the
         // items) is kept: its light transport was collected when committed
         let refined = false;
         if (readIndex < group.getNumberOfItems()) {
           refined = HierarchicalRefinementStrategy.commitRefinementTask(
             scheduler,
-            replicas,
+            workers,
             scheduler.getItemWithResult(group.getFirstItem() + readIndex),
             elements,
             transports,
-            nextElementId,
           );
         }
-        if (refined && o instanceof Interaction) {
+        if (refined) {
           Interaction.interactionDestroy(o);
         }
         else {
           if (writeIndex !== readIndex) {
-            interactions[writeIndex] = o;
+            groupElement.setInteraction(writeIndex, o);
           }
           writeIndex++;
         }
       }
-      if (writeIndex < interactions.length) {
-        interactions.length = writeIndex;
-      }
+      groupElement.truncateInteractions(writeIndex);
     }
     HierarchicalRefinementStrategy.applyLightTransports(transports, galerkinState, numberOfThreads);
-
-    if (nextElementId[0] !== GalerkinElement.getNumberOfElements() + 1) {
-      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "refineInteractionsInParallel", "Element ids out of the serial order");
-    }
   }
 }

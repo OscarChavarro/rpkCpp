@@ -21,6 +21,10 @@ export class ConstantColorBackground extends Background {
     }
   }
 
+  public getColor(): ColorRgbMutable {
+    return this.color;
+  }
+
   public override radiance(
     position: Vector3Dd,
     direction: Vector3Dd,

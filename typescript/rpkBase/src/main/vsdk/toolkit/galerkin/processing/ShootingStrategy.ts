@@ -19,12 +19,12 @@ import { LinkingSimpleStrategy } from "./LinkingSimpleStrategy";
 export class ShootingStrategy {
   private static galerkinGetPotential(galerkinState: GalerkinState, patch: Patch): number {
     return (patch !== null && galerkinState.boundElement(patch) instanceof GalerkinElement)
-      ? galerkinState.topLevelElement(patch).potential : 0.0;
+      ? galerkinState.topLevelElement(patch).getPotential() : 0.0;
   }
 
   private static galerkinGetUnShotPotential(galerkinState: GalerkinState, patch: Patch): number {
     return (patch !== null && galerkinState.boundElement(patch) instanceof GalerkinElement)
-      ? galerkinState.topLevelElement(patch).unShotPotential : 0.0;
+      ? galerkinState.topLevelElement(patch).getUnShotPotential() : 0.0;
   }
 
   /**
@@ -40,13 +40,7 @@ export class ShootingStrategy {
 
     for (let i = 0; scenePatches !== null && i < scenePatches.length; i++) {
       const patch = scenePatches[i]!;
-      const topLevelElement = patch === null ? null : galerkinState.boundElement(patch);
-      if (topLevelElement === null || topLevelElement.unShotRadiance === null
-        || topLevelElement.unShotRadiance.length === 0 || topLevelElement.unShotRadiance[0] === null) {
-        continue;
-      }
-
-      const power = globalThis.Math.PI * patch.getArea() * topLevelElement.unShotRadiance[0]!.sumAbsComponents();
+      const power = globalThis.Math.PI * patch.getArea() * galerkinState.topLevelElement(patch).getUnShotRadiance()![0]!.sumAbsComponents();
       if (power > maximumPower) {
         shootingPatch = patch;
         maximumPower = power;
@@ -72,26 +66,24 @@ export class ShootingStrategy {
       return;
     }
 
-    if (elem.regularSubElements !== null) {
+    if (elem.getRegularSubElements() !== null) {
       for (let i = 0; i < 4; i++) {
-        const child = elem.regularSubElements[i]!;
+        const child = elem.getRegularSubElements()![i]!;
         if (child instanceof GalerkinElement) {
           ShootingStrategy.clearUnShotRadianceAndPotential(child as GalerkinElement);
         }
       }
     }
 
-    for (let i = 0; elem.irregularSubElements !== null && i < elem.irregularSubElements.length; i++) {
-      const child = elem.irregularSubElements[i]!;
+    for (let i = 0; elem.getIrregularSubElements() !== null && i < elem.getIrregularSubElements()!.length; i++) {
+      const child = elem.getIrregularSubElements()![i]!;
       if (child instanceof GalerkinElement) {
         ShootingStrategy.clearUnShotRadianceAndPotential(child as GalerkinElement);
       }
     }
 
-    if (elem.unShotRadiance !== null) {
-      ColorRgbMutable.arrayClear(elem.unShotRadiance as ColorRgbMutable[], elem.basisSize);
-    }
-    elem.unShotPotential = 0.0;
+    ColorRgbMutable.arrayClear(elem.getUnShotRadiance() as ColorRgbMutable[], elem.getBasisSize());
+    elem.setUnShotPotential(0.0);
   }
 
   private static patchPropagateUnShotRadianceAndPotential(
@@ -108,7 +100,7 @@ export class ShootingStrategy {
       return;
     }
 
-    if ((topLevelElement.flags & ElementFlags.INTERACTIONS_CREATED_MASK) === 0) {
+    if ((topLevelElement.getFlags() & ElementFlags.INTERACTIONS_CREATED_MASK) === 0) {
       if (galerkinState.clustered !== 0) {
         LinkingClusteredStrategy.createInitialLinks(topLevelElement, GalerkinRole.SOURCE, galerkinState);
       }
@@ -120,7 +112,7 @@ export class ShootingStrategy {
           topLevelElement,
         );
       }
-      topLevelElement.flags |= ElementFlags.INTERACTIONS_CREATED_MASK;
+      topLevelElement.setFlags(topLevelElement.getFlags() | (ElementFlags.INTERACTIONS_CREATED_MASK));
     }
 
     HierarchicalRefinementStrategy.refineInteractions(scene, topLevelElement, galerkinState);
@@ -133,30 +125,30 @@ export class ShootingStrategy {
       return 0.0;
     }
 
-    if (element.area !== 0.0) {
-      down += element.receivedPotential / element.area;
+    if (element.getArea() !== 0.0) {
+      down += element.getReceivedPotential() / element.getArea();
     }
-    element.receivedPotential = 0.0;
+    element.setReceivedPotential(0.0);
 
     let up = 0.0;
 
-    if (element.regularSubElements === null
-      && (element.irregularSubElements === null || element.irregularSubElements.length === 0)) {
+    if (element.getRegularSubElements() === null
+      && (element.getIrregularSubElements() === null || element.getIrregularSubElements()!.length === 0)) {
       up = down;
     }
 
-    if (element.regularSubElements !== null) {
+    if (element.getRegularSubElements() !== null) {
       for (let i = 0; i < 4; i++) {
-        const child = element.regularSubElements[i]!;
+        const child = element.getRegularSubElements()![i]!;
         if (child instanceof GalerkinElement) {
           up += 0.25 * ShootingStrategy.shootingPushPullPotential(child as GalerkinElement, down);
         }
       }
     }
 
-    if (element.irregularSubElements !== null) {
-      for (let j = 0; j < element.irregularSubElements.length; j++) {
-        const child = element.irregularSubElements[j]!;
+    if (element.getIrregularSubElements() !== null) {
+      for (let j = 0; j < element.getIrregularSubElements()!.length; j++) {
+        const child = element.getIrregularSubElements()![j]!;
         if (!(child instanceof GalerkinElement)) {
           continue;
         }
@@ -164,14 +156,14 @@ export class ShootingStrategy {
         if (!element.isCluster()) {
           down = 0.0;
         }
-        if (element.area !== 0.0) {
-          up += subElement.area / element.area * ShootingStrategy.shootingPushPullPotential(subElement, down);
+        if (element.getArea() !== 0.0) {
+          up += subElement.getArea() / element.getArea() * ShootingStrategy.shootingPushPullPotential(subElement, down);
         }
       }
     }
 
-    element.potential += up;
-    element.unShotPotential += up;
+    element.setPotential(element.getPotential() + (up));
+    element.setUnShotPotential(element.getUnShotPotential() + (up));
     return up;
   }
 
@@ -190,14 +182,11 @@ export class ShootingStrategy {
     }
     GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState);
 
-    if (topLevelElement.unShotRadiance !== null
-      && topLevelElement.unShotRadiance.length > 0 && topLevelElement.unShotRadiance[0] !== null) {
-      galerkinState.ambientRadiance.addScaled(
-        galerkinState.ambientRadiance,
-        patch.getArea(),
-        topLevelElement.unShotRadiance[0]!,
-      );
-    }
+    galerkinState.ambientRadiance.addScaled(
+      galerkinState.ambientRadiance,
+      patch.getArea(),
+      galerkinState.topLevelElement(patch).getUnShotRadiance()![0]!,
+    );
   }
 
   private static doPropagate(scene: Scene, shootingPatch: Patch, galerkinState: GalerkinState): void {
@@ -212,13 +201,8 @@ export class ShootingStrategy {
         ShootingStrategy.shootingPushPullPotential(galerkinState.topCluster as GalerkinElement, 0.0);
       }
       GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState);
-      if (galerkinState.topCluster !== null
-        && galerkinState.topCluster.unShotRadiance !== null
-        && galerkinState.topCluster.unShotRadiance.length > 0
-        && galerkinState.topCluster.unShotRadiance[0] !== null) {
-        const ambient = galerkinState.topCluster.unShotRadiance[0]!;
-        galerkinState.ambientRadiance.set(ambient.r, ambient.g, ambient.b);
-      }
+      const ambient = galerkinState.topCluster!.getUnShotRadiance()![0]!;
+      galerkinState.ambientRadiance.set(ambient.r, ambient.g, ambient.b);
     }
     else {
       galerkinState.ambientRadiance.clear();
@@ -248,22 +232,22 @@ export class ShootingStrategy {
       return;
     }
 
-    clusterElement.potential = 0.0;
-    clusterElement.unShotPotential = 0.0;
-    for (let i = 0; clusterElement.irregularSubElements !== null
-      && i < clusterElement.irregularSubElements.length; i++) {
-      const child = clusterElement.irregularSubElements[i]!;
+    clusterElement.setPotential(0.0);
+    clusterElement.setUnShotPotential(0.0);
+    for (let i = 0; clusterElement.getIrregularSubElements() !== null
+      && i < clusterElement.getIrregularSubElements()!.length; i++) {
+      const child = clusterElement.getIrregularSubElements()![i]!;
       if (!(child instanceof GalerkinElement)) {
         continue;
       }
       const subCluster = child as GalerkinElement;
       ShootingStrategy.clusterUpdatePotential(subCluster);
-      clusterElement.potential += subCluster.area * subCluster.potential;
-      clusterElement.unShotPotential += subCluster.area * subCluster.unShotPotential;
+      clusterElement.setPotential(clusterElement.getPotential() + (subCluster.getArea() * subCluster.getPotential()));
+      clusterElement.setUnShotPotential(clusterElement.getUnShotPotential() + (subCluster.getArea() * subCluster.getUnShotPotential()));
     }
-    if (clusterElement.area !== 0.0) {
-      clusterElement.potential /= clusterElement.area;
-      clusterElement.unShotPotential /= clusterElement.area;
+    if (clusterElement.getArea() !== 0.0) {
+      clusterElement.setPotential(clusterElement.getPotential() / (clusterElement.getArea()));
+      clusterElement.setUnShotPotential(clusterElement.getUnShotPotential() / (clusterElement.getArea()));
     }
   }
 
@@ -301,17 +285,17 @@ export class ShootingStrategy {
       return;
     }
 
-    if (galerkinElement.regularSubElements !== null) {
+    if (galerkinElement.getRegularSubElements() !== null) {
       for (let i = 0; i < 4; i++) {
-        const child = galerkinElement.regularSubElements[i]!;
+        const child = galerkinElement.getRegularSubElements()![i]!;
         if (child instanceof GalerkinElement) {
           ShootingStrategy.shootingUpdateDirectPotential(child as GalerkinElement, potentialIncrement);
         }
       }
     }
-    galerkinElement.directPotential += potentialIncrement;
-    galerkinElement.potential += potentialIncrement;
-    galerkinElement.unShotPotential += potentialIncrement;
+    galerkinElement.setDirectPotential(galerkinElement.getDirectPotential() + (potentialIncrement));
+    galerkinElement.setPotential(galerkinElement.getPotential() + (potentialIncrement));
+    galerkinElement.setUnShotPotential(galerkinElement.getUnShotPotential() + (potentialIncrement));
   }
 
   public static doShootingStep(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration): boolean {
@@ -324,7 +308,7 @@ export class ShootingStrategy {
           if (topLevelElement === null) {
             continue;
           }
-          const potentialIncrement = scene.getDirectPotentials()!.get(patch.getFaceIndex()) - topLevelElement.directPotential;
+          const potentialIncrement = scene.getDirectPotentials()!.get(patch.getFaceIndex()) - topLevelElement.getDirectPotential();
           ShootingStrategy.shootingUpdateDirectPotential(topLevelElement, potentialIncrement);
         }
         (scene.camera as NonNullable<Scene["camera"]>).changed = 0;

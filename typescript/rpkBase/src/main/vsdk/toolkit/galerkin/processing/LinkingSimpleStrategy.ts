@@ -1,5 +1,4 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { MemoryPool } from "../../common/memoryManagement/MemoryPool";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
@@ -17,45 +16,6 @@ import { Patch } from "../../environment/geometry/elements/Patch";
 import { FormFactorStrategy } from "./FormFactorStrategy";
 
 export class LinkingSimpleStrategy {
-  private static readonly interactionCoefficientsPool = new MemoryPool.Generic<number[]>(
-    () => new Array<number>(GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE).fill(0.0)
-  );
-  private static interactionCoefficientsPoolInitialized = false;
-
-  private static ensureInteractionCoefficientsPool(): void {
-    if (LinkingSimpleStrategy.interactionCoefficientsPoolInitialized) {
-      return;
-    }
-    LinkingSimpleStrategy.interactionCoefficientsPool.init(4096);
-    if (LinkingSimpleStrategy.interactionCoefficientsPool.allocate(1) === null) {
-      LinkingSimpleStrategy.interactionCoefficientsPool.expand(64);
-    }
-    LinkingSimpleStrategy.interactionCoefficientsPool.clear();
-    LinkingSimpleStrategy.interactionCoefficientsPoolInitialized = true;
-  }
-
-  private static borrowKBuffer(): number[] {
-    LinkingSimpleStrategy.ensureInteractionCoefficientsPool();
-    let v = LinkingSimpleStrategy.interactionCoefficientsPool.allocate(1);
-    if (v === null) {
-      const expanded = LinkingSimpleStrategy.interactionCoefficientsPool.expand(64);
-      if (!expanded) {
-        return new Array<number>(GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE).fill(0.0);
-      }
-      v = LinkingSimpleStrategy.interactionCoefficientsPool.allocate(1);
-      if (v === null) {
-        return new Array<number>(GalerkinBasis.MAX_BASIS_SIZE * GalerkinBasis.MAX_BASIS_SIZE).fill(0.0);
-      }
-    }
-    return v;
-  }
-
-  private static returnKBuffer(v: number[] | null): void {
-    if (v !== null && LinkingSimpleStrategy.interactionCoefficientsPool.owns(v)) {
-      LinkingSimpleStrategy.interactionCoefficientsPool.free(1);
-    }
-  }
-
   private static createInitialLink(
     scene: Scene,
     galerkinState: GalerkinState,
@@ -66,11 +26,11 @@ export class LinkingSimpleStrategy {
     patch: Patch,
   ): void {
     if (scene === null || galerkinState === null || candidateList === null || candidateList.length === 0
-      || topElement === null || patch === null || topElement.patch === null) {
+      || topElement === null || patch === null || topElement.getPatch() === null) {
       return;
     }
 
-    if (!patch.facing(topElement.patch)) {
+    if (!patch.facing(topElement.getPatch()!)) {
       return;
     }
 
@@ -114,7 +74,7 @@ export class LinkingSimpleStrategy {
         shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
       }
 
-      shaft.setShaftOmit(topElement.patch);
+      shaft.setShaftOmit(topElement.getPatch());
       shaft.setShaftOmit(patch);
       const arr: Geometry[] = [];
       shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy);
@@ -127,14 +87,12 @@ export class LinkingSimpleStrategy {
       }
     }
 
-    const link = new Interaction();
-    link.K = LinkingSimpleStrategy.borrowKBuffer();
-    link.ownsK = false;
-    link.receiverElement = receiverElement;
-    link.sourceElement = sourceElement;
+    const link = Interaction.createWork(galerkinState);
+    link.setReceiverElement(receiverElement);
+    link.setSourceElement(sourceElement);
 
-    link.numberOfBasisFunctionsOnReceiver = receiverElement.basisSize;
-    link.numberOfBasisFunctionsOnSource = sourceElement.basisSize;
+    link.setNumberOfBasisFunctionsOnReceiver(receiverElement.getBasisSize());
+    link.setNumberOfBasisFunctionsOnSource(sourceElement.getBasisSize());
 
     const isSceneGeometry = candidateList[0] === scene.geometryList;
     const isClusteredGeometry = candidateList[0] === scene.clusteredGeometryList;
@@ -158,28 +116,16 @@ export class LinkingSimpleStrategy {
       candidateList[0] = oldCandidateList ?? null;
     }
 
-    if ((link.visibility & 0xff) > 0) {
+    if ((link.getVisibility() & 0xff) > 0) {
       const newLink = Interaction.interactionDuplicate(link);
-      if (newLink === null) {
-        return;
-      }
-
       if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-        if (sourceElement.interactions === null) {
-          sourceElement.interactions = [];
-        }
-        sourceElement.interactions.push(newLink);
+        sourceElement.addInteraction(newLink);
       }
       else {
-        if (receiverElement.interactions === null) {
-          receiverElement.interactions = [];
-        }
-        receiverElement.interactions.push(newLink);
+        receiverElement.addInteraction(newLink);
       }
     }
-    const borrowed = link.K;
-    link.K = [];
-    LinkingSimpleStrategy.returnKBuffer(borrowed);
+    Interaction.releaseWork(link);
   }
 
   private static geometryLink(
@@ -192,12 +138,12 @@ export class LinkingSimpleStrategy {
     geometry: Geometry,
   ): void {
     if (scene === null || galerkinState === null || candidateList === null || candidateList.length === 0
-      || topElement === null || topElement.patch === null || geometry === null) {
+      || topElement === null || topElement.getPatch() === null || geometry === null) {
       return;
     }
 
     if (geometry.bounded
-      && geometry.getBoundingBox().behindPlane(topElement.patch.getNormal(), topElement.patch.getPlaneConstant())) {
+      && geometry.getBoundingBox().behindPlane(topElement.getPatch()!.getNormal(), topElement.getPatch()!.getPlaneConstant())) {
       return;
     }
 
@@ -206,7 +152,7 @@ export class LinkingSimpleStrategy {
       const shaft = new Shaft(scene.getFaceBounds()!);
       const boundingBox = geometry.getBoundingBox();
       shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
-      shaft.setShaftOmit(topElement.patch);
+      shaft.setShaftOmit(topElement.getPatch());
       const arr: Geometry[] = [];
       shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy);
       candidateList[0] = arr;
@@ -257,16 +203,16 @@ export class LinkingSimpleStrategy {
       return;
     }
 
-    if ((topElement.flags & ElementFlags.IS_CLUSTER_MASK) !== 0) {
+    if ((topElement.getFlags() & ElementFlags.IS_CLUSTER_MASK) !== 0) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "createInitialLinks", "cannot use this routine for cluster elements");
       return;
     }
-    if (topElement.patch === null) {
+    if (topElement.getPatch() === null) {
       return;
     }
 
     const topLevelBoundingBox = new BoundingBox();
-    topLevelBoundingBox.copyFrom(scene.getFaceBounds()!.get(topElement.patch.getFaceIndex()));
+    topLevelBoundingBox.copyFrom(scene.getFaceBounds()!.get(topElement.getPatch()!.getFaceIndex()));
 
     const candidateList: Array<Geometry[] | null> = [scene.clusteredGeometryList];
 

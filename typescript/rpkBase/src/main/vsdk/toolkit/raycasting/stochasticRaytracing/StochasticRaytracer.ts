@@ -6,7 +6,6 @@ import { RendererConfiguration } from "../../material/RendererConfiguration";
 import { StratifiedSampling2D } from "../../raycasting/common/StratifiedSampling2D";
 import { SampleIndex } from "../common/SampleIndex";
 import { Statistics } from "../../common/statistics/Statistics";
-import { RefinementReplicas } from "../../galerkin/processing/RefinementReplicas";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { BsdfComponent } from "../../material/BsdfComponent";
@@ -29,6 +28,7 @@ import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { PhotonMapRadianceMethod } from "../photonMap/PhotonMapRadianceMethod";
 import { NextEventSampler } from "../raytracing/NextEventSampler";
 import { PixelSampler } from "../raytracing/PixelSampler";
+import { RandomWalkFinalTracingWorkers } from "./RandomWalkFinalTracingWorkers";
 import { SampleConnectionFlags } from "../raytracing/SampleConnectionFlags";
 import { SamplerConfig } from "../raytracing/SamplerConfig";
 import { ScreenIterate } from "../raytracing/ScreenIterate";
@@ -115,14 +115,7 @@ Raytrace the current scene as seen with the current camera.
     }
 
     if (parallelRequested && parallelSupported) {
-      if (!this.traceRandomWalkInParallel(scene, config, callbackData)) {
-        // A replica worker: its rows are in the shared memory, and its image
-        // is not needed
-        config.screen = null;
-        this.lightList = config.rayTracingLightList;
-        config.release();
-        return;
-      }
+      this.traceRandomWalkInParallel(scene, config, callbackData);
     }
     else if (this.rayTracingState.progressiveTracing === 0) {
       ScreenIterate.sequential(
@@ -163,19 +156,19 @@ Raytrace the current scene as seen with the current camera.
   Parallel final tracing after Random Walk (C++ traceRandomWalkInParallel):
   worker i traces the rows i, i + workers, ... and each pixel takes its
   samples from its own sequence (see SampleIndex), so the image does not
-  depend on the number of workers. Only the main thread touches the screen.
+  depend on the scheduling of the workers. Only the main thread touches the
+  screen.
 
-  TypeScript adaptation: the workers are replicas of the program (see
-  RefinementReplicas.forFinalTracing), which run the Random Walk iterations
-  again before tracing; each one writes its ray count and its pixels, in the
-  order it traced them, to its record in shared memory. Returns false in a
-  replica worker, true in the main thread once the screen holds the image
+  TypeScript adaptation: the workers are threads over the shared scene input
+  (see RandomWalkFinalTracingWorkers), which do not run the Random Walk
+  solve; each one writes its ray count and its pixels, in the order it traced
+  them, to its record in shared memory. The main thread is worker 0
   */
   private traceRandomWalkInParallel(
     scene: Scene,
     config: StochasticRaytracingConfiguration,
     callbackData: StochasticRaytracerCallbackData
-  ): boolean {
+  ): void {
     const camera = scene.camera as Camera;
     const width = camera.xSize;
     const height = camera.ySize;
@@ -185,51 +178,25 @@ Raytrace the current scene as seen with the current camera.
     const stats = Statistics.instance().rayTracer;
     stats.resetCounters();
 
-    const replicas = RefinementReplicas.forFinalTracing(requested);
-    const workers = replicas.getNumberOfWorkers();
-    const worker = replicas.getWorker();
-    if (worker === 0) {
-      process.stderr.write(`Tracing Random Walk final image with ${workers} workers\n`);
-    }
+    const tracing = RandomWalkFinalTracingWorkers.start(requested, scene, this.rayTracingState);
+    const workers = tracing.getNumberOfWorkers();
+    process.stderr.write(`Tracing Random Walk final image with ${workers} workers\n`);
 
-    // This worker's rows
-    const rows = worker < height ? Math.floor((height - 1 - worker) / workers) + 1 : 0;
-    const record = replicas.getRecordEvents(worker);
-    RefinementReplicas.ensureLength(record, 1 + 3 * rows * width);
-    const out = replicas.getRecordEvents(worker);
-    const sceneQuery = scene.getSceneQuery() as SceneQuery;
-    const workspace = scene.getSceneQueryWorkspace() as SceneQueryWorkspace;
-    const sampleIndex = new SampleIndex();
-    config.sampleIndex = sampleIndex;
     // As a C++ worker's configuration, which has no screen: the pixels go to
     // the screen only after all the workers end
     const screen = config.screen;
     config.screen = null;
-    let position = 1;
-    for (let y = worker; y < height; y += workers) {
-      for (let x = 0; x < width; x++) {
-        sampleIndex.startPixel(y * width + x, config.baseSeed);
-        const pixel = StochasticRaytracer.calcPixel(camera, sceneQuery, workspace, scene.background, x, y, callbackData);
-        out[position++] = pixel.r;
-        out[position++] = pixel.g;
-        out[position++] = pixel.b;
-      }
-    }
-    config.sampleIndex = null;
+    StochasticRaytracer.traceRows(scene, config, callbackData, 0, workers, tracing.getRecord(0));
     config.screen = screen;
-    out[0] = stats.rayCount;
-    replicas.arrive(null);
-    if (worker !== 0) {
-      return false;
-    }
+    tracing.finish();
 
     let rayCount = 0;
     for (let w = 0; w < workers; w++) {
-      rayCount += replicas.getRecordEvents(w)[0]!;
+      rayCount += tracing.getRecord(w)[0]!;
     }
     const color = new ColorRgbMutable();
     for (let y = 0; y < height; y++) {
-      const values = replicas.getRecordEvents(y % workers);
+      const values = tracing.getRecord(y % workers);
       let index = 1 + 3 * Math.floor(y / workers) * width;
       for (let x = 0; x < width; x++) {
         color.set(values[index]!, values[index + 1]!, values[index + 2]!);
@@ -240,7 +207,41 @@ Raytrace the current scene as seen with the current camera.
     stats.rayCount = rayCount;
     stats.pixelCount = width * height;
     stats.totalTime = Number(process.hrtime.bigint() - start) / 1_000_000_000;
-    return true;
+  }
+
+  /**
+  The rows of a worker of the parallel Random Walk final tracing (C++
+  FinalTraceWorker::run), in the main thread or in a worker: writes to
+  record its pixels, in the order it traces them, after the ray count of
+  this thread, which it writes last
+  */
+  public static traceRows(
+    scene: Scene,
+    config: StochasticRaytracingConfiguration,
+    callbackData: StochasticRaytracerCallbackData,
+    worker: number,
+    workers: number,
+    record: Float64Array
+  ): void {
+    const camera = scene.camera as Camera;
+    const width = camera.xSize;
+    const height = camera.ySize;
+    const sceneQuery = scene.getSceneQuery() as SceneQuery;
+    const workspace = scene.getSceneQueryWorkspace() as SceneQueryWorkspace;
+    const sampleIndex = new SampleIndex();
+    config.sampleIndex = sampleIndex;
+    let position = 1;
+    for (let y = worker; y < height; y += workers) {
+      for (let x = 0; x < width; x++) {
+        sampleIndex.startPixel(y * width + x, config.baseSeed);
+        const pixel = StochasticRaytracer.calcPixel(camera, sceneQuery, workspace, scene.background, x, y, callbackData);
+        record[position++] = pixel.r;
+        record[position++] = pixel.g;
+        record[position++] = pixel.b;
+      }
+    }
+    config.sampleIndex = null;
+    record[0] = Statistics.instance().rayTracer.rayCount;
   }
 
   public override saveImage(imageOutputTarget: ImageOutputTarget): boolean {
@@ -267,7 +268,7 @@ Raytrace the current scene as seen with the current camera.
     thisNode: SimpleRaytracingPathNode,
     config: StochasticRaytracingConfiguration,
     readout: StorageReadout,
-    radianceMethod: RadianceMethod,
+    radianceMethod: RadianceMethod | null,
     renderOptions: RendererConfiguration
   ): ColorRgbMutable {
     let siCurrent: number;
@@ -558,7 +559,7 @@ Raytrace the current scene as seen with the current camera.
     config: StochasticRaytracingConfiguration,
     readout: StorageReadout,
     usedScatterSamples: number,
-    radianceMethod: RadianceMethod,
+    radianceMethod: RadianceMethod | null,
     renderOptions: RendererConfiguration
   ): ColorRgbMutable {
     const result = new ColorRgbMutable();
@@ -604,7 +605,8 @@ Raytrace the current scene as seen with the current camera.
 
       result.clear();
 
-      if ((readout === StorageReadout.READ_NOW) && (config.siStorage.flags !== 0)) {
+      // A configuration without a radiance method stores nothing
+      if ((readout === StorageReadout.READ_NOW) && (config.siStorage.flags !== 0) && radianceMethod !== null) {
         if (radianceMethod.className === RadianceMethodAlgorithm.PHOTON_MAP) {
           const photonMapMethod = radianceMethod as PhotonMapRadianceMethod;
           if (config.radMode === RayTracingRadMode.STORED_PHOTON_MAP) {
@@ -683,7 +685,7 @@ Raytrace the current scene as seen with the current camera.
       result.add(result, radiance);
 
       if (config.radMode === RayTracingRadMode.STORED_PHOTON_MAP
-        && radianceMethod.className === RadianceMethodAlgorithm.PHOTON_MAP
+        && radianceMethod !== null && radianceMethod.className === RadianceMethodAlgorithm.PHOTON_MAP
         && (readout === StorageReadout.READ_NOW)
         && !(config.siStorage.DoneThisBounce(thisNode.previous() as SimpleRaytracingPathNode))) {
         edfFlags = 0;

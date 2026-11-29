@@ -1,10 +1,14 @@
-/** A value that can be transferred through the structured-clone algorithm. */
+/**
+A value that can be transferred through the structured-clone algorithm. A
+`SharedArrayBuffer`, and a view over one, is shared rather than copied.
+*/
 export type WorkerTransferValue =
     | null
     | boolean
     | number
     | string
     | ArrayBuffer
+    | SharedArrayBuffer
     | ArrayBufferView
     | WorkerTransferValue[]
     | { readonly [key: string]: WorkerTransferValue };

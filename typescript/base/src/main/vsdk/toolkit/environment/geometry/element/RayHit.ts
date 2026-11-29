@@ -40,6 +40,12 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     private storeRay: boolean;
     private hitDistance!: number;
     private hitDistanceKnown!: boolean;
+    // Identity of the hit primitive, -1 when unknown or not applicable: the
+    // mesh of a TriangleMeshGroup and the triangle of that mesh (or of a
+    // TriangleMesh). It belongs to the query, not to the geometry, so
+    // threads sharing one geometry do not overwrite each other's result.
+    private meshIndex!: number;
+    private triangleIndex!: number;
 
     public constructor();
     public constructor(requiredDetailMask: number);
@@ -72,6 +78,8 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
         this.detailAvailabilityKnown = false;
         this.hitDistance = 0;
         this.hitDistanceKnown = false;
+        this.meshIndex = -1;
+        this.triangleIndex = -1;
     }
 
     public reset(newRequiredDetailMask: number): void {
@@ -86,6 +94,8 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
         this.detailAvailabilityKnown = false;
         this.hitDistance = 0;
         this.hitDistanceKnown = false;
+        this.meshIndex = -1;
+        this.triangleIndex = -1;
     }
 
     /**
@@ -105,6 +115,8 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
         this.detailAvailabilityKnown = other.detailAvailabilityKnown;
         this.hitDistance = other.hitDistance;
         this.hitDistanceKnown = other.hitDistanceKnown;
+        this.meshIndex = other.meshIndex;
+        this.triangleIndex = other.triangleIndex;
         this.point = other.point;
         this.normal = other.normal;
         this.tangent = other.tangent;
@@ -183,5 +195,21 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     public setHitDistance(value: number) {
         this.hitDistance = value;
         this.hitDistanceKnown = true;
+    }
+
+    public getMeshIndex(): number {
+        return this.meshIndex;
+    }
+
+    public setMeshIndex(meshIndex: number): void {
+        this.meshIndex = meshIndex;
+    }
+
+    public getTriangleIndex(): number {
+        return this.triangleIndex;
+    }
+
+    public setTriangleIndex(triangleIndex: number): void {
+        this.triangleIndex = triangleIndex;
     }
 }

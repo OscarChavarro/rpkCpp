@@ -1,11 +1,11 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Numeric } from "../../skin/Numeric";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
 import { GalerkinState } from "../GalerkinState";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { Geometry } from "../../skin/Geometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
+import { RefinementWorkers } from "./RefinementWorkers";
 import { Double } from "vitral/dist/java/lang/Double";
 
 export class ClusterCreationStrategy {
@@ -29,80 +29,75 @@ export class ClusterCreationStrategy {
   private static geomAddClusterChild(geometry: Geometry, galerkinElement: GalerkinElement, galerkinState: GalerkinState): void {
     const cluster = ClusterCreationStrategy.createClusterHierarchy(geometry, galerkinState);
 
-    if (galerkinElement.irregularSubElements === null) {
-      galerkinElement.irregularSubElements = [];
+    if (galerkinElement.getIrregularSubElements() === null) {
+      galerkinElement.setIrregularSubElements([]);
       ClusterCreationStrategy.addElementToIrregularChildrenDeletionCache(galerkinElement);
     }
-    galerkinElement.irregularSubElements.push(cluster);
+    galerkinElement.getIrregularSubElements()!.push(cluster);
     if (cluster !== null) {
-      cluster.parent = galerkinElement;
+      cluster.setParent(galerkinElement);
     }
   }
 
   private static patchAddClusterChild(patch: Patch, galerkinElement: GalerkinElement): void {
-    const surfaceElement = patch === null ? null : GalerkinElement.fromPatch(galerkinElement.galerkinState, patch);
+    const surfaceElement = patch === null ? null : GalerkinElement.fromPatch(galerkinElement.getGalerkinState(), patch);
 
-    if (galerkinElement.irregularSubElements === null) {
-      galerkinElement.irregularSubElements = [];
+    if (galerkinElement.getIrregularSubElements() === null) {
+      galerkinElement.setIrregularSubElements([]);
       ClusterCreationStrategy.addElementToIrregularChildrenDeletionCache(galerkinElement);
     }
     if (surfaceElement !== null) {
-      galerkinElement.irregularSubElements.push(surfaceElement);
-      surfaceElement.parent = galerkinElement;
+      galerkinElement.getIrregularSubElements()!.push(surfaceElement);
+      surfaceElement.setParent(galerkinElement);
     }
   }
 
   private static clusterInit(galerkinElement: GalerkinElement, galerkinState: GalerkinState): void {
-    galerkinElement.area = 0.0;
-    galerkinElement.numberOfPatches = 0;
-    galerkinElement.minimumArea = Double.MAX_VALUE;
-    ColorRgbMutable.arrayClear(galerkinElement.radiance as ColorRgbMutable[], galerkinElement.basisSize);
+    galerkinElement.setArea(0.0);
+    galerkinElement.setNumberOfPatches(0);
+    galerkinElement.setMinimumArea(Double.MAX_VALUE);
+    ColorRgbMutable.arrayClear(galerkinElement.getRadiance() as ColorRgbMutable[], galerkinElement.getBasisSize());
 
     for (let i = 0;
-      galerkinElement.irregularSubElements !== null && i < galerkinElement.irregularSubElements.length;
+      galerkinElement.getIrregularSubElements() !== null && i < galerkinElement.getIrregularSubElements()!.length;
       i++) {
-      const subCluster = galerkinElement.irregularSubElements[i]! as GalerkinElement;
+      const subCluster = galerkinElement.getIrregularSubElements()![i]! as GalerkinElement;
       if (subCluster === null) {
         continue;
       }
-      galerkinElement.area += subCluster.area;
-      galerkinElement.numberOfPatches += subCluster.numberOfPatches;
-      (galerkinElement.radiance as ColorRgbMutable[])[0]!.addScaled((galerkinElement.radiance as ColorRgbMutable[])[0]!, subCluster.area, (subCluster.radiance as ColorRgbMutable[])[0]!);
-      if (subCluster.minimumArea < galerkinElement.minimumArea) {
-        galerkinElement.minimumArea = subCluster.minimumArea;
+      galerkinElement.setArea(galerkinElement.getArea() + (subCluster.getArea()));
+      galerkinElement.setNumberOfPatches(galerkinElement.getNumberOfPatches() + (subCluster.getNumberOfPatches()));
+      (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!.addScaled((galerkinElement.getRadiance() as ColorRgbMutable[])[0]!, subCluster.getArea(), (subCluster.getRadiance() as ColorRgbMutable[])[0]!);
+      if (subCluster.getMinimumArea() < galerkinElement.getMinimumArea()) {
+        galerkinElement.setMinimumArea(subCluster.getMinimumArea());
       }
-      galerkinElement.flags |= (subCluster.flags & ElementFlags.IS_LIGHT_SOURCE_MASK);
-      galerkinElement.Ed.addScaled(galerkinElement.Ed, subCluster.area, subCluster.Ed);
+      galerkinElement.setFlags(galerkinElement.getFlags() | ((subCluster.getFlags() & ElementFlags.IS_LIGHT_SOURCE_MASK)));
+      galerkinElement.getEd().addScaled(galerkinElement.getEd(), subCluster.getArea(), subCluster.getEd());
     }
 
-    if (galerkinElement.area > Numeric.EPSILON) {
-      (galerkinElement.radiance as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElement.area);
-      galerkinElement.Ed.scale(1.0 / galerkinElement.area);
-    }
+    (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElement.getArea());
+    const emittanceScale = 1.0 / galerkinElement.getArea();
+    galerkinElement.getEd().scale(emittanceScale);
 
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-      ColorRgbMutable.arrayClear(galerkinElement.unShotRadiance as ColorRgbMutable[], galerkinElement.basisSize);
+      ColorRgbMutable.arrayClear(galerkinElement.getUnShotRadiance() as ColorRgbMutable[], galerkinElement.getBasisSize());
       for (let i = 0;
-        galerkinElement.irregularSubElements !== null && i < galerkinElement.irregularSubElements.length;
+        galerkinElement.getIrregularSubElements() !== null && i < galerkinElement.getIrregularSubElements()!.length;
         i++) {
-        const subCluster = galerkinElement.irregularSubElements[i]! as GalerkinElement;
+        const subCluster = galerkinElement.getIrregularSubElements()![i]! as GalerkinElement;
         if (subCluster === null) {
           continue;
         }
-        (galerkinElement.unShotRadiance as ColorRgbMutable[])[0]!.addScaled(
-          (galerkinElement.unShotRadiance as ColorRgbMutable[])[0]!,
-          subCluster.area,
-          (subCluster.unShotRadiance as ColorRgbMutable[])[0]!,
+        (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!.addScaled(
+          (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!,
+          subCluster.getArea(),
+          (subCluster.getUnShotRadiance() as ColorRgbMutable[])[0]!,
         );
       }
-      if (galerkinElement.area > Numeric.EPSILON) {
-        (galerkinElement.unShotRadiance as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElement.area);
-      }
+      (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!.scale(1.0 / galerkinElement.getArea());
     }
 
-    galerkinElement.blockerSize = galerkinElement.geometry === null
-      ? 0.0
-      : galerkinElement.geometry.boundingBox.maxExtent();
+    galerkinElement.setBlockerSize(galerkinElement.getGeometry()!.boundingBox.maxExtent());
   }
 
   public static createClusterHierarchy(geometry: Geometry | null, galerkinState: GalerkinState): GalerkinElement {
@@ -110,6 +105,7 @@ export class ClusterCreationStrategy {
       return null as unknown as GalerkinElement;
     }
 
+    RefinementWorkers.prepareAllocator(galerkinState); // TypeScript, see GalerkinRadianceMethod.createPatchData
     const newGalerkinElement = new GalerkinElement(geometry, galerkinState);
     ClusterCreationStrategy.addElementToHierarchiesDeletionCache(newGalerkinElement);
 
@@ -138,7 +134,7 @@ export class ClusterCreationStrategy {
       for (let i = 0; i < ClusterCreationStrategy.irregularElementsToDelete.length; i++) {
         const element = ClusterCreationStrategy.irregularElementsToDelete[i]!;
         if (element !== null) {
-          element.irregularSubElements = null;
+          element.setIrregularSubElements(null);
         }
       }
 

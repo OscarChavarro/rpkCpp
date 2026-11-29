@@ -10,6 +10,7 @@ import type { GeometryBounds } from "./element/GeometryBounds.js";
 import { RayBoundary as RayBoundaryValue, type RayBoundary } from "./element/RayBoundary.js";
 import type { RaySolidClassification } from "./element/RaySolidClassification.js";
 import type { RayHit } from "./element/RayHit.js";
+import type { RayQueryWorkspace } from "./RayQueryWorkspace.js";
 import { Entity } from "../../common/Entity.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { Containment } from "../../processing/Containment.js";
@@ -63,8 +64,18 @@ export abstract class Geometry<
         return RayFirstHitStatus.Unsupported;
     }
 
-    /** Updates the supplied hit record when this geometry has a first ray hit. */
-    public abstract doIntersectionFirstHit(inRay: TRay, outHit: THit): boolean;
+    /**
+    Updates the supplied hit record when this geometry has a first ray hit.
+    Java overloads `doIntersectionFirstHit(Ray, RayHit)` and the same with
+    the scratch of the calling thread: a geometry whose query needs working
+    storage (traversal stacks, visitors) takes it from the workspace instead
+    of creating it, so concurrent queries over one geometry only read it. A
+    geometry that does not declare the parameter ignores the workspace (the
+    Java default).
+    @param workspace scratch of the calling thread, or null (or omitted) for
+    a temporary one (cold callers)
+    */
+    public abstract doIntersectionFirstHit(inRay: TRay, outHit: THit, workspace?: RayQueryWorkspace | null): boolean;
 
     /**
      * Default geometries have no additional hit attributes. Concrete surfaces

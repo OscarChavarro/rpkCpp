@@ -5,7 +5,9 @@ import { StochasticRaytracingConfiguration } from "./StochasticRaytracingConfigu
 export class StochasticRaytracerCallbackData {
   public constructor(
     public readonly config: StochasticRaytracingConfiguration,
-    public readonly radianceMethod: RadianceMethod,
+    // Null in a worker of the parallel Random Walk final tracing, which
+    // reads no stored radiance
+    public readonly radianceMethod: RadianceMethod | null,
     public readonly renderOptions: RendererConfiguration
   ) {}
 }

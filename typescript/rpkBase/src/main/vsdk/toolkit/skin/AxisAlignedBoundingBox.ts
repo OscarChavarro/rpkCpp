@@ -84,6 +84,16 @@ export class BoundingBox {
     return normal.dotProduct(p) + distance <= 0.0;
   }
 
+  /** Sets the six coordinates (minimum x, y, z, maximum x, y, z) as they are */
+  public setCoordinates(minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number): void {
+    this.coordinates[BoundingBoxCoordinateIndex.MIN_X] = minX;
+    this.coordinates[BoundingBoxCoordinateIndex.MIN_Y] = minY;
+    this.coordinates[BoundingBoxCoordinateIndex.MIN_Z] = minZ;
+    this.coordinates[BoundingBoxCoordinateIndex.MAX_X] = maxX;
+    this.coordinates[BoundingBoxCoordinateIndex.MAX_Y] = maxY;
+    this.coordinates[BoundingBoxCoordinateIndex.MAX_Z] = maxZ;
+  }
+
   public copyFrom(other: BoundingBox): void {
     const otherCoords = other.rawCoordinates();
     this.coordinates[BoundingBoxCoordinateIndex.MIN_X] = otherCoords[BoundingBoxCoordinateIndex.MIN_X];

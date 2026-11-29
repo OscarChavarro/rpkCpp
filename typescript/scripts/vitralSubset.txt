@@ -42,6 +42,11 @@
 # RGBImageFloatUncompressed, RGBImageUncompressed) and the CoordinateSystem
 # and CoordinateAxis of the Java port (xAxis/yAxis/zAxis, setFromZAxis and
 # rectangularToSphericalCoord with their epsilon), which replace RenderPark's.
+java/concurrent/SharedBarrier.ts
+java/concurrent/SharedCondition.ts
+java/concurrent/SharedCounter.ts
+java/concurrent/SharedLock.ts
+java/concurrent/SharedMemorySupport.ts
 java/concurrent/WorkerProtocol.ts
 java/io/BufferedInputStream.ts
 java/io/ByteArrayOutputStream.ts
@@ -132,21 +137,36 @@ vsdk/toolkit/common/linealAlgebra/Vector4Dd.ts
 vsdk/toolkit/common/linealAlgebra/Vector4Df.ts
 vsdk/toolkit/common/linealAlgebra/package-info.ts
 vsdk/toolkit/common/logging/Logger.ts
+vsdk/toolkit/common/memoryManagement/ArrayAllocator.ts
+vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.ts
+vsdk/toolkit/common/memoryManagement/SharedArrayAllocator.ts
+vsdk/toolkit/common/memoryManagement/SharedRegion.ts
+vsdk/toolkit/common/memoryManagement/SharedStringTable.ts
+vsdk/toolkit/common/memoryManagement/SharedTable.ts
+vsdk/toolkit/common/memoryManagement/SharedTableHandles.ts
 vsdk/toolkit/common/numerics/FloatingInterval.ts
 vsdk/toolkit/common/package-info.ts
 vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.ts
+vsdk/toolkit/common/statistics/RaytraceCounters.ts
 vsdk/toolkit/common/statistics/RaytraceStatistics.ts
 vsdk/toolkit/environment/geometry/Geometry.ts
+vsdk/toolkit/environment/geometry/RayQueryWorkspace.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.ts
-vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchyNode.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceVisitor.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahLeafVisitor.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahStoppingLeafVisitor.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBox.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBuildTask.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahInstanceAdapter.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahNeverStoppingVisitor.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_GridTriangleRayTest.ts
 vsdk/toolkit/environment/geometry/element/GeometryBounds.ts
 vsdk/toolkit/environment/geometry/element/GeometryContainment.ts
 vsdk/toolkit/environment/geometry/element/GeometryDistanceStatus.ts
@@ -190,8 +210,7 @@ vsdk/toolkit/environment/geometry/surface/QuadMesh.ts
 vsdk/toolkit/environment/geometry/surface/Surface.ts
 vsdk/toolkit/environment/geometry/surface/TriangleMesh.ts
 vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.ts
-vsdk/toolkit/environment/geometry/surface/TriangleMeshIntersectionIndex.ts
-vsdk/toolkit/environment/geometry/surface/_TriangleMeshGroupClosestHit.ts
+vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupClosestHit.ts
 vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.ts
 vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.ts
 vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistance.ts

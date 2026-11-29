@@ -222,7 +222,7 @@ Computes quality factor on given leaf element.
   }
 
   private static stochasticRelaxationRadiosityElementUnShotRadiance(elem: StochasticRadiosityElement): ColorRgbMutable[] {
-    return elem.unShotRadiance!;
+    return elem.getUnShotRadiance()!;
   }
 
   private static stochasticRelaxationRadiosityElementIncrementRadiance(elem: StochasticRadiosityElement, w: number): void {
@@ -237,13 +237,13 @@ Computes quality factor on given leaf element.
       elem.quality = StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityQualityFactor(elem, w);
     }
 
-    Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.radiance, elem.receivedRadiance, elem.basis);
-    Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.unShotRadiance, elem.receivedRadiance, elem.basis);
+    Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
+    Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getUnShotRadiance(), elem.getReceivedRadiance(), elem.basis);
     if (StochasticRelaxation.activeState().setSource !== 0) {
-      elem.radiance![0]!.set(elem.receivedRadiance![0]!.r, elem.receivedRadiance![0]!.g, elem.receivedRadiance![0]!.b);
-      elem.sourceRad.set(elem.receivedRadiance![0]!.r, elem.receivedRadiance![0]!.g, elem.receivedRadiance![0]!.b);
+      elem.getRadiance()![0]!.set(elem.getReceivedRadiance()![0]!.r, elem.getReceivedRadiance()![0]!.g, elem.getReceivedRadiance()![0]!.b);
+      elem.sourceRad.set(elem.getReceivedRadiance()![0]!.r, elem.getReceivedRadiance()![0]!.g, elem.getReceivedRadiance()![0]!.b);
     }
-    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
   }
 
   private static stochasticRelaxationRadiosityPrintIncrementalRadianceStats(): void {
@@ -421,7 +421,7 @@ Computes quality factor on given leaf element.
   }
 
   private static stochasticRelaxationRadiosityElementRadiance(elem: StochasticRadiosityElement): ColorRgbMutable[] {
-    return elem.radiance!;
+    return elem.getRadiance()!;
   }
 
   private static stochasticRelaxationRadiosityElementUpdateRadiance(elem: StochasticRadiosityElement, w: number): void {
@@ -445,16 +445,16 @@ Computes quality factor on given leaf element.
       elem.quality += quality;
     }
 
-    elem.radiance![0]!.subtract(elem.radiance![0]!, elem.sourceRad);
+    elem.getRadiance()![0]!.subtract(elem.getRadiance()![0]!, elem.sourceRad);
 
-    Coefficientsmcrad.stochasticRadiosityScaleCoefficients(k, elem.radiance, elem.basis);
-    Coefficientsmcrad.stochasticRadiosityScaleCoefficients((1.0 - k), elem.receivedRadiance, elem.basis);
-    Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.radiance, elem.receivedRadiance, elem.basis);
+    Coefficientsmcrad.stochasticRadiosityScaleCoefficients(k, elem.getRadiance(), elem.basis);
+    Coefficientsmcrad.stochasticRadiosityScaleCoefficients((1.0 - k), elem.getReceivedRadiance(), elem.basis);
+    Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
 
-    elem.radiance![0]!.add(elem.radiance![0]!, elem.sourceRad);
+    elem.getRadiance()![0]!.add(elem.getRadiance()![0]!, elem.sourceRad);
 
-    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.unShotRadiance, elem.basis);
-    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
+    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
   }
 
   private static stochasticRelaxationRadiosityPrintRegularStats(): void {

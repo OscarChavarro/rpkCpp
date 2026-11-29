@@ -587,10 +587,10 @@ Determines control radiosity value for collision gathering estimator
     if (w < -1) {
       // Keep C++ signature.
     }
-    Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.radiance, elem.receivedRadiance, elem.basis);
-    elem.sourceRad.set(elem.receivedRadiance![0]!.r, elem.receivedRadiance![0]!.g, elem.receivedRadiance![0]!.b);
-    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.unShotRadiance, elem.basis);
-    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+    Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
+    elem.sourceRad.set(elem.getReceivedRadiance()![0]!.r, elem.getReceivedRadiance()![0]!.g, elem.getReceivedRadiance()![0]!.b);
+    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
+    Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
   }
 
   private static randomWalkRadiosityDoFirstShot(

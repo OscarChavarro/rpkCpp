@@ -110,7 +110,7 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
       if (StochasticRelaxation.activeState().constantControlVariate !== 0) {
         radiance.subtract(radiance, StochasticRelaxation.activeState().controlRadiance);
       }
-      prob = elem.area * radiance.sumAbsComponents();
+      prob = elem.getArea() * radiance.sumAbsComponents();
       if (StochasticRelaxation.activeState().importanceDriven !== 0) {
         const w = elem.importance - elem.sourceImportance;
         prob *= (w > 0.0) ? w : 0.0;
@@ -118,12 +118,12 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
     }
 
     if (StochasticJacobi.getImportanceCallback !== null && StochasticRelaxation.activeState().importanceDriven !== 0) {
-      let prob2 = elem.area * globalThis.Math.abs(StochasticJacobi.getImportanceCallback(elem)) *
+      let prob2 = elem.getArea() * globalThis.Math.abs(StochasticJacobi.getImportanceCallback(elem)) *
         StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(elem);
 
       if (StochasticRelaxation.activeState().radianceDriven !== 0) {
         const receivedRadiance = new ColorRgbMutable();
-        receivedRadiance.subtract(elem.radiance![0]!, elem.sourceRad);
+        receivedRadiance.subtract(elem.getRadiance()![0]!, elem.sourceRad);
         prob2 *= receivedRadiance.sumAbsComponents();
       }
 
@@ -141,7 +141,7 @@ clear accumulators of all kinds of sample weights and contributions
 */
   private static stochasticJacobiElementClearAccumulators(elem: StochasticRadiosityElement): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
-      Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.receivedRadiance, elem.basis);
+      Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
     }
     if (StochasticJacobi.getImportanceCallback !== null) {
       elem.receivedImportance = 0.0;
@@ -164,8 +164,8 @@ sampling probabilities at leaf elements
       stochasticRadiosityElement.samplingProbability = StochasticJacobi.stochasticJacobiProbability(stochasticRadiosityElement);
       StochasticJacobi.sumOfProbabilities += stochasticRadiosityElement.samplingProbability;
     }
-    if (stochasticRadiosityElement.parent !== null) {
-      (stochasticRadiosityElement.parent as StochasticRadiosityElement).samplingProbability +=
+    if (stochasticRadiosityElement.getParent() !== null) {
+      (stochasticRadiosityElement.getParent() as StochasticRadiosityElement).samplingProbability +=
         stochasticRadiosityElement.samplingProbability;
     }
 
@@ -218,9 +218,9 @@ Returns radiance to be propagated from the given location of the element
       // Keep parameters used in C++ signature.
     }
     for (let i = 0; i < rcv.basis!.size; i++) {
-      const dual = rcv.basis!.dualFunction![i]!(ur, vr) / rcv.area;
+      const dual = rcv.basis!.dualFunction![i]!(ur, vr) / rcv.getArea();
       const w = dual * fraction / StochasticJacobi.numberOfRaysToShoot;
-      rcv.receivedRadiance![i]!.addScaled(rcv.receivedRadiance![i]!, w, rayPower);
+      rcv.getReceivedRadiance()![i]!.addScaled(rcv.getReceivedRadiance()![i]!, w, rayPower);
     }
   }
 
@@ -234,8 +234,8 @@ Returns radiance to be propagated from the given location of the element
     if (src === null || weight < 0) {
       // Keep parameters used in C++ signature.
     }
-    const w = fraction / cluster.area / StochasticJacobi.numberOfRaysToShoot;
-    cluster.receivedRadiance![0]!.addScaled(cluster.receivedRadiance![0]!, w, rayPower);
+    const w = fraction / cluster.getArea() / StochasticJacobi.numberOfRaysToShoot;
+    cluster.getReceivedRadiance()![0]!.addScaled(cluster.getReceivedRadiance()![0]!, w, rayPower);
   }
 
   /**
@@ -252,19 +252,19 @@ Note: Not considering the MAX_HIERARCHY_DEPTH limit.
     if (currentElement !== null && !currentElement.isCluster()) {
       const c = -dir * currentElement.patch!.getNormal().dotProduct(ray.getDirection());
       if (c > 0.0) {
-        const aFraction = fraction * (c * currentElement.area / projectedArea);
-        const w = aFraction / currentElement.area / StochasticJacobi.numberOfRaysToShoot;
-        currentElement.receivedRadiance![0]!.addScaled(currentElement.receivedRadiance![0]!, w, rayPower);
+        const aFraction = fraction * (c * currentElement.getArea() / projectedArea);
+        const w = aFraction / currentElement.getArea() / StochasticJacobi.numberOfRaysToShoot;
+        currentElement.getReceivedRadiance()![0]!.addScaled(currentElement.getReceivedRadiance()![0]!, w, rayPower);
       }
     }
     else {
       for (
         let i = 0;
-        currentElement !== null && currentElement.irregularSubElements !== null && i < currentElement.irregularSubElements.length;
+        currentElement !== null && currentElement.getIrregularSubElements() !== null && i < currentElement.getIrregularSubElements()!.length;
         i++
       ) {
         StochasticJacobi.stochasticJacobiPropagateRadianceClusterRecursive(
-          currentElement.irregularSubElements[i] as StochasticRadiosityElement,
+          currentElement.getIrregularSubElements()![i] as StochasticRadiosityElement,
           rayPower,
           ray,
           dir,
@@ -303,17 +303,17 @@ Note: Not considering the MAX_HIERARCHY_DEPTH limit.
     if (currentElement !== null && !currentElement.isCluster()) {
       const c = -dir * currentElement.patch!.getNormal().dotProduct(ray.getDirection());
       if (c > 0.0) {
-        area[0]! += c * currentElement.area;
+        area[0]! += c * currentElement.getArea();
       }
     }
     else {
       for (
         let i = 0;
-        currentElement !== null && currentElement.irregularSubElements !== null && i < currentElement.irregularSubElements.length;
+        currentElement !== null && currentElement.getIrregularSubElements() !== null && i < currentElement.getIrregularSubElements()!.length;
         i++
       ) {
         StochasticJacobi.stochasticJacobiReceiverProjectedAreaRecursive(
-          currentElement.irregularSubElements[i] as StochasticRadiosityElement,
+          currentElement.getIrregularSubElements()![i] as StochasticRadiosityElement,
           ray,
           dir,
           area
@@ -410,7 +410,7 @@ Idem but for importance
       // Keep parameters used in C++ signature.
     }
 
-    const w = StochasticJacobi.sumOfProbabilities / (srcProb + rcvProb) / rcv.area / StochasticJacobi.numberOfRaysToShoot;
+    const w = StochasticJacobi.sumOfProbabilities / (srcProb + rcvProb) / rcv.getArea() / StochasticJacobi.numberOfRaysToShoot;
     rcv.receivedImportance += w * StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(src)
       * StochasticJacobi.getImportanceCallback!(src);
 
@@ -492,14 +492,14 @@ Ray is a ray connecting the positions with given (u,v) parameters
     const us = [up];
     const vs = [vp];
     const src = StochasticRadiosityElement.stochasticRadiosityElementRegularLeafElementAtPoint(P, us, vs);
-    srcProb = src.samplingProbability / src.area;
+    srcProb = src.samplingProbability / src.getArea();
 
     if (StochasticRelaxation.activeState().bidirectionalTransfers !== 0) {
       let rcvProb: number;
       const ur = [uq];
       const vr = [vq];
       const rcv = StochasticRadiosityElement.stochasticRadiosityElementRegularLeafElementAtPoint(Q, ur, vr);
-      rcvProb = rcv.samplingProbability / rcv.area;
+      rcvProb = rcv.samplingProbability / rcv.getArea();
 
       if (StochasticJacobi.getRadianceCallback !== null) {
         StochasticJacobi.stochasticJacobiRefineAndPropagateRadiance(
@@ -650,7 +650,7 @@ hit patch (and back for bidirectional transfers)
     if (stochasticRadiosityElement === null) {
       return;
     }
-    const parent = stochasticRadiosityElement.parent as StochasticRadiosityElement;
+    const parent = stochasticRadiosityElement.getParent() as StochasticRadiosityElement;
     if (parent !== null) {
       stochasticRadiosityElement.rayIndex = parent.rayIndex;
       stochasticRadiosityElement.importanceRayIndex = parent.importanceRayIndex;
@@ -705,7 +705,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
     cumulative: number[],
     renderOptions: RendererConfiguration
   ): void {
-    if (element.regularSubElements === null) {
+    if (element.getRegularSubElements() === null) {
       const p = element.samplingProbability / StochasticJacobi.sumOfProbabilities;
       const raysThisLeaf =
         globalThis.Math.floor((cumulative[0]! + p) * StochasticJacobi.numberOfRaysToShoot + rnd) - rayCount[0]!;
@@ -722,7 +722,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
         StochasticJacobi.stochasticJacobiShootRaysRecursive(
           sceneQuery,
           sceneWorldSceneQueryWorkspace,
-          element.regularSubElements[i] as StochasticRadiosityElement,
+          element.getRegularSubElements()![i] as StochasticRadiosityElement,
           rnd,
           rayCount,
           cumulative,
@@ -767,46 +767,46 @@ approximation of total and un-shot radiance and importance
   private static stochasticJacobiUpdateElement(elem: StochasticRadiosityElement): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
       if (StochasticJacobi.useControlVariate !== 0) {
-        elem.receivedRadiance![0]!.add(elem.receivedRadiance![0]!, StochasticRelaxation.activeState().controlRadiance);
+        elem.getReceivedRadiance()![0]!.add(elem.getReceivedRadiance()![0]!, StochasticRelaxation.activeState().controlRadiance);
       }
-      Coefficientsmcrad.stochasticRadiosityMultiplyCoefficients(elem.Rd, elem.receivedRadiance, elem.basis);
+      Coefficientsmcrad.stochasticRadiosityMultiplyCoefficients(elem.getRd(), elem.getReceivedRadiance(), elem.basis);
     }
 
     StochasticJacobi.reflectCallback!(elem, StochasticJacobi.numberOfRaysToShoot / StochasticJacobi.sumOfProbabilities);
 
     StochasticRelaxation.activeState().unShotFlux.addScaled(
       StochasticRelaxation.activeState().unShotFlux,
-      globalThis.Math.PI * elem.area,
-      elem.unShotRadiance![0]!
+      globalThis.Math.PI * elem.getArea(),
+      elem.getUnShotRadiance()![0]!
     );
     StochasticRelaxation.activeState().totalFlux.addScaled(
       StochasticRelaxation.activeState().totalFlux,
-      globalThis.Math.PI * elem.area,
-      elem.radiance![0]!
+      globalThis.Math.PI * elem.getArea(),
+      elem.getRadiance()![0]!
     );
     StochasticRelaxation.activeState().indirectImportanceWeightedUnShotFlux.addScaled(
       StochasticRelaxation.activeState().indirectImportanceWeightedUnShotFlux,
-      globalThis.Math.PI * elem.area * (elem.importance - elem.sourceImportance),
-      elem.unShotRadiance![0]!
+      globalThis.Math.PI * elem.getArea() * (elem.importance - elem.sourceImportance),
+      elem.getUnShotRadiance()![0]!
     );
-    StochasticRelaxation.activeState().unShotYmp += elem.area * globalThis.Math.abs(elem.unShotImportance);
-    StochasticRelaxation.activeState().totalYmp += elem.area * elem.importance;
+    StochasticRelaxation.activeState().unShotYmp += elem.getArea() * globalThis.Math.abs(elem.unShotImportance);
+    StochasticRelaxation.activeState().totalYmp += elem.getArea() * elem.importance;
   }
 
   private static stochasticJacobiPush(parent: StochasticRadiosityElement, child: StochasticRadiosityElement): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
       if (parent.isCluster() && !child.isCluster()) {
-        const rad = new ColorRgbMutable(parent.receivedRadiance![0]!.r, parent.receivedRadiance![0]!.g, parent.receivedRadiance![0]!.b);
-        const Rd = child.Rd;
+        const rad = new ColorRgbMutable(parent.getReceivedRadiance()![0]!.r, parent.getReceivedRadiance()![0]!.g, parent.getReceivedRadiance()![0]!.b);
+        const Rd = child.getRd();
         rad.selfScalarProduct(Rd);
-        StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, [rad], child.receivedRadiance!);
+        StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, [rad], child.getReceivedRadiance()!);
       }
       else {
         StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(
           parent,
           child,
-          parent.receivedRadiance!,
-          child.receivedRadiance!
+          parent.getReceivedRadiance()!,
+          child.getReceivedRadiance()!
         );
       }
     }
@@ -821,8 +821,8 @@ approximation of total and un-shot radiance and importance
 
   private static stochasticJacobiPull(parent: StochasticRadiosityElement, child: StochasticRadiosityElement): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
-      StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.radiance!, child.radiance!);
-      StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.unShotRadiance!, child.unShotRadiance!);
+      StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.getRadiance()!, child.getRadiance()!);
+      StochasticRadiosityElement.stochasticRadiosityElementPullRadiance(parent, child, parent.getUnShotRadiance()!, child.getUnShotRadiance()!);
     }
     if (StochasticJacobi.getImportanceCallback !== null) {
       const parentImportance = [parent.importance];
@@ -847,8 +847,8 @@ Clears everything to be pulled from children elements to zero
 */
   private static stochasticJacobiClearElement(parent: StochasticRadiosityElement): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
-      Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.radiance, parent.basis);
-      Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.unShotRadiance, parent.basis);
+      Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.getRadiance(), parent.basis);
+      Coefficientsmcrad.stochasticRadiosityClearCoefficients(parent.getUnShotRadiance(), parent.basis);
     }
     if (StochasticJacobi.getImportanceCallback !== null) {
       parent.importance = 0.0;
@@ -858,7 +858,7 @@ Clears everything to be pulled from children elements to zero
 
   private static stochasticJacobiPushUpdatePullChild(element: Element): void {
     const child = element as StochasticRadiosityElement;
-    const parent = child.parent as StochasticRadiosityElement;
+    const parent = child.getParent() as StochasticRadiosityElement;
     StochasticJacobi.stochasticJacobiPush(parent, child);
     StochasticJacobi.stochasticJacobiPushUpdatePull(child);
     StochasticJacobi.stochasticJacobiPull(parent, child);
@@ -877,14 +877,14 @@ Clears everything to be pulled from children elements to zero
 
   private static stochasticJacobiPullRdEdFromChild(element: Element): void {
     const child = element as StochasticRadiosityElement;
-    const parent = child.parent as StochasticRadiosityElement;
+    const parent = child.getParent() as StochasticRadiosityElement;
 
     StochasticJacobi.stochasticJacobiPullRdEd(child);
 
-    parent.Ed.addScaled(parent.Ed, child.area / parent.area, child.Ed);
-    parent.Rd.addScaled(parent.Rd, child.area / parent.area, child.Rd);
+    parent.getEd().addScaled(parent.getEd(), child.getArea() / parent.getArea(), child.getEd());
+    parent.getRd().addScaled(parent.getRd(), child.getArea() / parent.getArea(), child.getRd());
     if (parent.isCluster()) {
-      parent.Rd.setMonochrome(1.0);
+      parent.getRd().setMonochrome(1.0);
     }
   }
 
@@ -895,8 +895,8 @@ Clears everything to be pulled from children elements to zero
       return;
     }
 
-    element.Ed.clear();
-    element.Rd.clear();
+    element.getEd().clear();
+    element.getRd().clear();
     element.traverseAllChildren((child) => StochasticJacobi.stochasticJacobiPullRdEdFromChild(child));
   }
 

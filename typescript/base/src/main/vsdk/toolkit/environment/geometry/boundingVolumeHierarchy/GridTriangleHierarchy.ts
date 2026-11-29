@@ -1,3 +1,4 @@
+import { Entity } from "../../../common/Entity.js";
 //= References:                                                             =
 //= [SNYD1987] Snyder, John M. and Barr, Alan H. "Ray Tracing Complex       =
 //=     Models Containing Surface Tessellations". SIGGRAPH '87, Computer    =
@@ -6,70 +7,14 @@
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import type { RayQueryWorkspace } from "../RayQueryWorkspace.js";
 import type { Ray } from "../element/Ray.js";
 import { GridSpatialIndex } from "../spatialIndex/GridSpatialIndex.js";
-import type { PrimitiveRayTest } from "../spatialIndex/PrimitiveRayTest.js";
 import { SpatialGroupTree } from "../spatialIndex/SpatialGroupTree.js";
-import { SpatialIndexWorkspace } from "../spatialIndex/SpatialIndexWorkspace.js";
 import { SpatialQueryMode } from "../spatialIndex/SpatialQueryMode.js";
+import { GridTraversalWorkspace } from "./GridTraversalWorkspace.js";
 import { TriangleAccelerationStructure } from "./TriangleAccelerationStructure.js";
 import { TriangleMeshAccelerationMethod } from "./TriangleMeshAccelerationMethod.js";
-
-/**
-The exact test of the grid query: `Triangle.intersectRay` on one triangle,
-accepted when strictly closer than the hit so far, or at the same parameter
-with a lower triangle index (the brute force tie rule). Keeps the face
-coordinates of the accepted hit.
-*/
-export class GridTriangleRayTest implements PrimitiveRayTest {
-    private readonly ray: Ray;
-    private readonly positions: ArrayLike<number>;
-    private readonly indexes: ArrayLike<number>;
-    private readonly rayParameter: number[] = [0];
-    private readonly u: number[] = [0];
-    private readonly v: number[] = [0];
-
-    public best: number;
-    public bestU: number;
-    public bestV: number;
-
-    public constructor(inRay: Ray, inPositions: ArrayLike<number>, inIndexes: ArrayLike<number>) {
-        this.ray = inRay;
-        this.positions = inPositions;
-        this.indexes = inIndexes;
-        this.best = -1;
-        this.bestU = 0;
-        this.bestV = 0;
-    }
-
-    public test(primitive: number, minimumT: number, maximumT: number, hitT: number[]): boolean {
-        if (
-            !TriangleAccelerationStructure.testTriangle(
-                this.ray,
-                this.positions,
-                this.indexes,
-                primitive,
-                this.rayParameter,
-                this.u,
-                this.v,
-            )
-        ) {
-            return false;
-        }
-        const t = this.rayParameter[0]!;
-        if (t < minimumT || t > maximumT) {
-            return false;
-        }
-        if (t === maximumT && !(this.best >= 0 && primitive < this.best)) {
-            return false;
-        }
-        this.best = primitive;
-        this.bestU = this.u[0]!;
-        this.bestV = this.v[0]!;
-        hitT[0] = t;
-        return true;
-    }
-}
 
 /**
 `TriangleMeshAccelerationMethod.VOXEL_GRID` for the triangles of one mesh:
@@ -134,7 +79,7 @@ export class GridTriangleHierarchy extends TriangleAccelerationStructure {
         for (let i = 0; i < triangleCount; i++) {
             tree.addPrimitive(0, i);
         }
-        this.index = new GridSpatialIndex(tree);
+        this.index = new GridSpatialIndex(tree, this.getArrayAllocator());
     }
 
     public build(positions: ArrayLike<number>, indexes: ArrayLike<number>): void {
@@ -163,17 +108,25 @@ export class GridTriangleHierarchy extends TriangleAccelerationStructure {
         outU: number[],
         outV: number[],
         outTriangle: number[],
+        queryWorkspace?: RayQueryWorkspace | null,
     ): boolean {
         if (this.builtTriangleCount <= 0 || this.index === null) {
             return false;
         }
-        const test = new GridTriangleRayTest(ray, positions, indexes);
-        // No mailbox: nothing to allocate per query (see the class comment).
-        const workspace = new SpatialIndexWorkspace(0);
+        const scratch = queryWorkspace ? queryWorkspace.getGrid() : new GridTraversalWorkspace();
+        const test = scratch.getTriangleTest();
+        test.reset(ray, positions, indexes);
+        // No mailbox: nothing grows with the mesh (see the class comment).
+        const workspace = scratch.getIndexWorkspace();
+        workspace.clearCounters();
         // Same initial bound as the brute force loop; Triangle.intersectRay
         // accepts only parameters above VSDK.EPSILON, so 0 loses no hit.
         const result = this.index.queryWith(ray, 0.0, 1e308, SpatialQueryMode.CLOSEST_HIT, test, workspace);
-        RaytraceStatistics.recordPrimitiveLevelTraversal(workspace.getNodeVisits(), workspace.getPrimitiveTests());
+        RaytraceStatistics.recordPrimitiveLevelTraversal(
+            queryWorkspace ? queryWorkspace.getStatistics() : null,
+            workspace.getNodeVisits(),
+            workspace.getPrimitiveTests(),
+        );
         if (!result.hasHit()) {
             return false;
         }
@@ -195,6 +148,15 @@ export class GridTriangleHierarchy extends TriangleAccelerationStructure {
 
     public getDepth(): number {
         return this.index === null ? 0 : 1;
+    }
+
+    public override getSizeInBytes(): number {
+        return (
+            super.getSizeInBytes() +
+            this.triangleBoxes.size() * Entity.DOUBLE_SIZE_IN_BYTES +
+            (this.index !== null ? this.index.getSizeInBytes() : 0) +
+            2 * Entity.POINTER_SIZE_IN_BYTES
+        );
     }
 
     /** Cells along each axis of the grid; 0 when empty */

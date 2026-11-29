@@ -15,33 +15,33 @@ import { LinkingClusteredStrategy } from "./LinkingClusteredStrategy";
 
 export class GatheringClusteredStrategy extends GatheringStrategy {
   private static updatePotential(cluster: GalerkinElement): number {
-    if ((cluster.flags & ElementFlags.IS_CLUSTER_MASK) !== 0) {
-      cluster.potential = 0.0;
-      for (let i = 0; cluster.irregularSubElements !== null && i < cluster.irregularSubElements.length; i++) {
-        if (!(cluster.irregularSubElements[i] instanceof GalerkinElement)) {
+    if ((cluster.getFlags() & ElementFlags.IS_CLUSTER_MASK) !== 0) {
+      cluster.setPotential(0.0);
+      for (let i = 0; cluster.getIrregularSubElements() !== null && i < cluster.getIrregularSubElements()!.length; i++) {
+        if (!(cluster.getIrregularSubElements()![i] instanceof GalerkinElement)) {
           continue;
         }
-        const subCluster = cluster.irregularSubElements[i] as GalerkinElement;
-        cluster.potential += subCluster.area * GatheringClusteredStrategy.updatePotential(subCluster);
+        const subCluster = cluster.getIrregularSubElements()![i] as GalerkinElement;
+        cluster.setPotential(cluster.getPotential() + (subCluster.getArea() * GatheringClusteredStrategy.updatePotential(subCluster)));
       }
-      cluster.potential /= cluster.area;
+      cluster.setPotential(cluster.getPotential() / (cluster.getArea()));
     }
-    return cluster.potential;
+    return cluster.getPotential();
   }
 
   private static updateClusterDirectPotential(element: GalerkinElement, potentialIncrement: number): void {
-    if (element.regularSubElements !== null) {
+    if (element.getRegularSubElements() !== null) {
       for (let i = 0; i < 4; i++) {
-        if (element.regularSubElements[i] instanceof GalerkinElement) {
+        if (element.getRegularSubElements()![i] instanceof GalerkinElement) {
           GatheringClusteredStrategy.updateClusterDirectPotential(
-            element.regularSubElements[i] as GalerkinElement,
+            element.getRegularSubElements()![i] as GalerkinElement,
             potentialIncrement,
           );
         }
       }
     }
-    element.directPotential += potentialIncrement;
-    element.potential += potentialIncrement;
+    element.setDirectPotential(element.getDirectPotential() + (potentialIncrement));
+    element.setPotential(element.getPotential() + (potentialIncrement));
   }
 
   public constructor() {
@@ -55,7 +55,7 @@ export class GatheringClusteredStrategy extends GatheringStrategy {
       for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
         const patch = scene.patchList[i]!;
         const top = galerkinState.topLevelElement(patch);
-        const potentialIncrement = scene.getDirectPotentials()!.get(patch.getFaceIndex()) - top.directPotential;
+        const potentialIncrement = scene.getDirectPotentials()!.get(patch.getFaceIndex()) - top.getDirectPotential();
         GatheringClusteredStrategy.updateClusterDirectPotential(top, potentialIncrement);
       }
       GatheringClusteredStrategy.updatePotential(galerkinState.topCluster as GalerkinElement);

@@ -1,3 +1,7 @@
+import { InputStream } from "../../../../java/io/InputStream.js";
+import { Throwable } from "../../../../java/lang/Throwable.js";
+import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
+import { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
 import { OutputStream } from "../../../../java/io/OutputStream.js";
 import { ByteArrayOutputStream } from "../../../../java/io/ByteArrayOutputStream.js";
 import { VSDK } from "../../common/VSDK.js";
@@ -11,6 +15,7 @@ import { ImagePersistencePng } from "./ImagePersistencePng.js";
 import { ImagePersistenceSGI } from "./ImagePersistenceSGI.js";
 import { ImagePersistenceRgbe } from "./ImagePersistenceRgbe.js";
 import { RGBImageFloatUncompressed } from "../../media/RGBImageFloatUncompressed.js";
+import { PersistenceElement } from "../PersistenceElement.js";
 import { JavaArray } from "../../../../java/lang/JavaArray.js";
 import { IndexedColorImageUncompressed } from "../../media/IndexedColorImageUncompressed.js";
 
@@ -36,7 +41,7 @@ Two deliberate departures from the Java original:
 The PPM writer is a literal port and is implemented here by hand, with no
 third-party code, exactly as the Java and C++ ports do for that format.
 */
-export class ImagePersistence {
+export class ImagePersistence extends PersistenceElement {
     public static nativeWarningGiven = false;
     private static helpers: ImagePersistenceHelper[] | null = null;
 
@@ -57,6 +62,144 @@ export class ImagePersistence {
     protected static getHelpers(): ImagePersistenceHelper[] {
         ImagePersistence.initHelpers();
         return ImagePersistence.helpers!;
+    }
+
+    /**
+    Tells whether `exportPNG` can write PNG images: true when a helper
+    supports PNG export (`pngExportSupported`), false when `exportPNG` would
+    only report that no helper is available.
+    @return true if PNG export is available
+    */
+    public static isPngExportAvailable(): boolean {
+        const helpers = ImagePersistence.getHelpers();
+        for (let i = 0; i < helpers.length; i++) {
+            if (helpers[i]!.pngExportSupported()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+    Java's private `createNotAvailableImageRGBA`; protected here because the
+    `@vitral/fs` subclass holds the file importers that use it.
+    */
+    protected static createNotAvailableImageRGBA(): RGBAImageUncompressed {
+        let data: RGBAImageUncompressed;
+        data = new RGBAImageUncompressed();
+        data.init(256, 256);
+        data.createTestPattern();
+        Logger.reportMessage(
+            null,
+            VSDK.WARNING,
+            "ImagePersistence",
+            "Helper class not available, returning test RGBA image",
+        );
+        return data;
+    }
+
+    /** Java's private `createNotAvailableImageRGB` (see `createNotAvailableImageRGBA`). */
+    protected static createNotAvailableImageRGB(): RGBImageUncompressed {
+        let data: RGBImageUncompressed;
+        data = new RGBImageUncompressed();
+        data.init(256, 256);
+        data.createTestPattern();
+        Logger.reportMessage(
+            null,
+            VSDK.WARNING,
+            "ImagePersistence",
+            "Helper class not available, returning test RGB image",
+        );
+        return data;
+    }
+
+    /** Java's private `createNotAvailableImageIndexedColor` (see `createNotAvailableImageRGBA`). */
+    protected static createNotAvailableImageIndexedColor(): IndexedColorImageUncompressed {
+        let data: IndexedColorImageUncompressed;
+        data = new IndexedColorImageUncompressed();
+        data.init(256, 256);
+        data.createTestPattern();
+        Logger.reportMessage(
+            null,
+            VSDK.WARNING,
+            "ImagePersistence",
+            "Helper class not available, returning test IndexedColor image",
+        );
+        return data;
+    }
+
+    public static importRGB(is: InputStream): RGBImageUncompressed {
+        try {
+            const helpers = ImagePersistence.getHelpers();
+            let i: number;
+            for (i = 0; i < helpers.length; i++) {
+                if (helpers[i]!.rgbFormatFromInputStreamSupported("*")) {
+                    return helpers[i]!.importRGB(is);
+                }
+            }
+        } catch {
+            // Java ignores the exception
+        }
+        return ImagePersistence.createNotAvailableImageRGB();
+    }
+
+    public static importRGBA(is: InputStream): RGBAImageUncompressed {
+        try {
+            const helpers = ImagePersistence.getHelpers();
+            let i: number;
+            for (i = 0; i < helpers.length; i++) {
+                if (helpers[i]!.rgbaFormatFromInputStreamSupported("*")) {
+                    return helpers[i]!.importRGBA(is);
+                }
+            }
+        } catch (e) {
+            Logger.reportMessageWithException(
+                null,
+                VSDK.FATAL_ERROR,
+                "ImagePersistence.importRGBA",
+                "INPUT ERROR: ",
+                e as Throwable,
+            );
+        }
+        return ImagePersistence.createNotAvailableImageRGBA();
+    }
+
+    /**
+    Java's private `transferPixels`, which no Java method calls: copies packed
+    `0xAARRGGBB` integers into RGB or RGBA bytes.
+    */
+    protected static transferPixels(ori: Int32Array, dest: Int8Array, w: number, h: number, pixelDepth: number): void {
+        let bPos = 0;
+        for (let i = 0; i < Math.imul(w, h); i++) {
+            dest[bPos] = ori[i]! >> 16;
+            bPos++;
+            dest[bPos] = ori[i]! >> 8;
+            bPos++;
+            dest[bPos] = ori[i]!;
+            bPos++;
+            if (pixelDepth === 32) {
+                dest[bPos] = ori[i]! >> 24;
+                bPos++;
+            }
+        }
+    }
+
+    public static exportJPG(os: OutputStream, img: Image): void {
+        const helpers = ImagePersistence.getHelpers();
+        let i: number;
+
+        for (i = 0; i < helpers.length; i++) {
+            if (helpers[i]!.jpgExportSupported()) {
+                helpers[i]!.exportJPG(os, img);
+                return;
+            }
+        }
+        Logger.reportMessage(
+            null,
+            VSDK.WARNING,
+            "ImagePersistence",
+            "Helper class not available, not saving JPG image",
+        );
     }
 
     public static exportPNG(os: OutputStream, img: Image): void {

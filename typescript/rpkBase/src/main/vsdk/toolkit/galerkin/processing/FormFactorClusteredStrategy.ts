@@ -14,8 +14,8 @@ export class FormFactorClusteredStrategy {
     cubatureRuleSrc: CubatureRule,
     Gxy: number[][],
   ): void {
-    const receiverElement = link.receiverElement;
-    const sourceElement = link.sourceElement;
+    const receiverElement = link.getReceiverElement();
+    const sourceElement = link.getSourceElement();
 
     let G = 0.0;
     let gMin = Numeric.HUGE_DOUBLE_VALUE;
@@ -26,7 +26,7 @@ export class FormFactorClusteredStrategy {
       for (let l = 0; l < cubatureRuleSrc.numberOfNodes; l++) {
         Gx += cubatureRuleSrc.w[l]! * Gxy[k]![l]!;
       }
-      Gx *= sourceElement.area;
+      Gx *= sourceElement.getArea();
 
       G += cubatureRuleRcv.w[k]! * Gx;
 
@@ -49,13 +49,13 @@ export class FormFactorClusteredStrategy {
       G = 1.0;
     }
 
-    link.K[0] = receiverElement.area * G;
+    link.getK()[0] = receiverElement.getArea() * G;
 
-    link.deltaK = G - gMin;
-    if (gMax - G > link.deltaK) {
-      link.deltaK = gMax - G;
+    link.setDeltaK(G - gMin);
+    if (gMax - G > link.getDeltaK()) {
+      link.setDeltaK(gMax - G);
     }
-    link.numberOfReceiverCubaturePositions = 1;
+    link.setNumberOfReceiverCubaturePositions(1);
   }
 
   public static geomListMultiResolutionVisibility(

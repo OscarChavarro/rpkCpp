@@ -1,3 +1,4 @@
+import type { ArrayAllocator } from "../common/memoryManagement/ArrayAllocator.js";
 import { NegativeArraySizeException } from "../../../java/lang/NegativeArraySizeException.js";
 import { NullPointerException } from "../../../java/lang/NullPointerException.js";
 import { ColorRgb } from "../common/color/ColorRgb.js";
@@ -49,6 +50,16 @@ export class RGBImageFloatUncompressed extends Image {
         );
     }
 
+    /** Also moves the pixels the image holds to the new allocator */
+    public override setArrayAllocator(inArrayAllocator: ArrayAllocator | null): void {
+        super.setArrayAllocator(inArrayAllocator);
+        if (this.data !== null) {
+            const moved: Float64Array = this.getArrayAllocator().allocateFloat64(this.data.length);
+            moved.set(this.data);
+            this.data = moved;
+        }
+    }
+
     /**
     Allocates the image with all of its components set to zero
     */
@@ -78,7 +89,7 @@ export class RGBImageFloatUncompressed extends Image {
             throw new NegativeArraySizeException(String(length));
         }
         try {
-            this.data = new Float64Array(length);
+            this.data = this.getArrayAllocator().allocateFloat64(length);
         } catch {
             // The OutOfMemoryError of Java: a typed array that cannot be
             // allocated throws a RangeError

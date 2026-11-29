@@ -99,9 +99,60 @@ export class String {
         return globalThis.String(arg);
     }
 
+    /**
+    Java's `%e`: `FormattedFloatingDecimal` rounds, half up, the decimal
+    digits of `Double.toString` (the shortest ones that round-trip), not the
+    exact binary value as `toExponential(n)` does, so `4.9E-324` formats as
+    `4.900000E-324` and a double-rounding tie rounds up.
+    */
     private static exponentialText(value: number, fractionDigits: number): string {
-        const text = value.toExponential(fractionDigits);
-        return text.replace(/e([+-])(\d)$/, "e$10$2");
+        const sign = value < 0 || Object.is(value, -0) ? "-" : "";
+        const magnitude = globalThis.Math.abs(value);
+        let digits: string;
+        let exponent: number;
+        if (magnitude === 0) {
+            digits = "0";
+            exponent = 0;
+        } else {
+            const [mantissa, exponentText] = magnitude.toExponential().split("e");
+            digits = mantissa!.replace(".", "");
+            exponent = globalThis.Number(exponentText);
+        }
+        const wanted = fractionDigits + 1;
+        if (digits.length > wanted) {
+            const roundUp = digits.charCodeAt(wanted) >= 0x35; /* '5' */
+            const kept = digits.substring(0, wanted).split("");
+            if (roundUp) {
+                let k = wanted - 1;
+                while (k >= 0) {
+                    if (kept[k] === "9") {
+                        kept[k] = "0";
+                        k--;
+                    } else {
+                        kept[k] = globalThis.String.fromCharCode(kept[k]!.charCodeAt(0) + 1);
+                        break;
+                    }
+                }
+                if (k < 0) {
+                    kept.unshift("1");
+                    kept.pop();
+                    exponent++;
+                }
+            }
+            digits = kept.join("");
+        } else {
+            digits = digits.padEnd(wanted, "0");
+        }
+        const fraction = digits.substring(1);
+        const exponentDigits = globalThis.String(globalThis.Math.abs(exponent)).padStart(2, "0");
+        return (
+            sign +
+            digits.charAt(0) +
+            (fraction.length > 0 ? "." + fraction : "") +
+            "e" +
+            (exponent < 0 ? "-" : "+") +
+            exponentDigits
+        );
     }
 
     private static generalFloatText(value: number, precision: number): string {

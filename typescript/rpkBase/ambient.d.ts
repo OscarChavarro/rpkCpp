@@ -4,7 +4,8 @@ declare const process: any;
 declare const Buffer: any;
 
 // The part of node:worker_threads used here (VITRAL's NodeWorkerExecutor and
-// the parallel Jacobi replicas): rpk TS has no @types/node
+// the worker threads of RefinementWorkers and RandomWalkFinalTracingWorkers):
+// rpk TS has no @types/node
 declare module "node:worker_threads" {
   export const isMainThread: boolean;
   export const parentPort: {

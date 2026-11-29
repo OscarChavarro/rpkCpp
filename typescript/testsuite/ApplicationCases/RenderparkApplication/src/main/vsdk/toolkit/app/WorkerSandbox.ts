@@ -1,11 +1,11 @@
 /*
-Imported first by the worker module of a parallel Jacobi replica (see
-RefinementReplicaMain): a replica runs this program a second time, with the
-same command line, only to hold a copy of its state, so it must write
-nothing. Every file it opens for writing is /dev/null, its standard output and
-error and console go nowhere, and the commands it would pipe output to are not
-run. It must run before any other module is loaded (System opens /dev/stdout
-when it loads).
+Imported first by the worker modules (RefinementWorkerMain,
+RandomWalkFinalTracingWorkerMain): a worker rebuilds scene objects from the
+shared scene input, and their messages (i.e. the warnings of a material) are
+already the main thread's, so a worker writes nothing. Every file it opens
+for writing is /dev/null, its standard output and error and console go
+nowhere, and the commands it would pipe output to are not run. It must run
+before any other module is loaded (System opens /dev/stdout when it loads).
 */
 const sandboxWorkerThreads = require("node:worker_threads");
 
@@ -44,9 +44,9 @@ if (!sandboxWorkerThreads.isMainThread) {
   process.stdout.write = (): boolean => true;
   process.stderr.write = (): boolean => true;
   const silent = (): void => {};
-  const replicaConsole = (globalThis as unknown as { console: Record<string, unknown> }).console;
+  const workerConsole = (globalThis as unknown as { console: Record<string, unknown> }).console;
   for (const method of ["log", "info", "warn", "error", "debug", "trace"]) {
-    replicaConsole[method] = silent;
+    workerConsole[method] = silent;
   }
 }
 

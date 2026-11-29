@@ -28,6 +28,7 @@ import { ToneMappingContext } from "../tonemap/ToneMappingContext";
 import { GalerkinBasis } from "./GalerkinBasis";
 import { GalerkinClusteringStrategy } from "./GalerkinClusteringStrategy";
 import { GalerkinElement } from "./GalerkinElement";
+import { RefinementWorkers } from "./processing/RefinementWorkers";
 import { GalerkinIterationMethod } from "./GalerkinIterationMethod";
 import { GalerkinState } from "./GalerkinState";
 import { Interaction } from "./Interaction";
@@ -70,13 +71,13 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     const element = GalerkinRadianceMethod.galerkinState.topLevelElement(patch);
-    const reflectivity = element.Rd;
+    const reflectivity = element.getRd();
     const radVis = new ColorRgbMutable(0.0, 0.0, 0.0);
 
     // Compute the patches color based on its radiance + ambient radiance if desired
     if (GalerkinRadianceMethod.galerkinState.useAmbientRadiance !== 0) {
       radVis.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.ambientRadiance);
-      radVis.add(radVis, (element.radiance as ColorRgbMutable[])[0]!);
+      radVis.add(radVis, (element.getRadiance() as ColorRgbMutable[])[0]!);
       const patchColor = new ColorRgbMutable(0.0, 0.0, 0.0);
       ToneMap.radianceToRgb(
         radVis,
@@ -88,7 +89,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     else {
       const patchColor = new ColorRgbMutable(0.0, 0.0, 0.0);
       ToneMap.radianceToRgb(
-        (element.radiance as ColorRgbMutable[])[0]!,
+        (element.getRadiance() as ColorRgbMutable[])[0]!,
         patchColor,
         GalerkinRadianceMethod.galerkinState.toneMapOptions as ToneMappingContext,
       );
@@ -129,26 +130,25 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     const element = GalerkinRadianceMethod.galerkinState.topLevelElement(patch);
-    const reflectivity = element.Rd;
-    const selfEmittanceRadiance = element.Ed;
+    const selfEmittanceRadiance = element.getEd();
 
     if (GalerkinRadianceMethod.galerkinState.useConstantRadiance !== 0) {
-      (element.radiance as ColorRgbMutable[])[0]!.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.constantRadiance);
-      (element.radiance as ColorRgbMutable[])[0]!.add((element.radiance as ColorRgbMutable[])[0]!, selfEmittanceRadiance);
+      // See Neumann et-al, "The Constant Radiosity Step", Euro-graphics Rendering Workshop
+      // '95, Dublin, Ireland, June 1995, p 336-344
       if (GalerkinRadianceMethod.galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-        (element.unShotRadiance as ColorRgbMutable[])[0]!.subtract(
-          (element.radiance as ColorRgbMutable[])[0]!,
+        (element.getUnShotRadiance() as ColorRgbMutable[])[0]!.subtract(
+          (element.getRadiance() as ColorRgbMutable[])[0]!,
           GalerkinRadianceMethod.galerkinState.constantRadiance,
         );
       }
     }
     else {
-      (element.radiance as ColorRgbMutable[])[0]!.set(selfEmittanceRadiance.r, selfEmittanceRadiance.g, selfEmittanceRadiance.b);
+      (element.getRadiance() as ColorRgbMutable[])[0]!.set(selfEmittanceRadiance.r, selfEmittanceRadiance.g, selfEmittanceRadiance.b);
       if (GalerkinRadianceMethod.galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-        (element.unShotRadiance as ColorRgbMutable[])[0]!.set(
-          (element.radiance as ColorRgbMutable[])[0]!.r,
-          (element.radiance as ColorRgbMutable[])[0]!.g,
-          (element.radiance as ColorRgbMutable[])[0]!.b,
+        (element.getUnShotRadiance() as ColorRgbMutable[])[0]!.set(
+          (element.getRadiance() as ColorRgbMutable[])[0]!.r,
+          (element.getRadiance() as ColorRgbMutable[])[0]!.g,
+          (element.getRadiance() as ColorRgbMutable[])[0]!.b,
         );
       }
     }
@@ -158,11 +158,11 @@ export class GalerkinRadianceMethod extends RadianceMethod {
         case GalerkinIterationMethod.GAUSS_SEIDEL:
         case GalerkinIterationMethod.JACOBI:
         case GalerkinIterationMethod.PARALLEL_JACOBI:
-          element.potential = directPotentials.get(patch.getFaceIndex());
+          element.setPotential(directPotentials.get(patch.getFaceIndex()));
           break;
         case GalerkinIterationMethod.SOUTH_WELL:
-          element.potential = directPotentials.get(patch.getFaceIndex());
-          element.unShotPotential = directPotentials.get(patch.getFaceIndex());
+          element.setPotential(directPotentials.get(patch.getFaceIndex()));
+          element.setUnShotPotential(directPotentials.get(patch.getFaceIndex()));
           break;
         default:
           VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "patchInit", "Invalid iteration method");
@@ -184,13 +184,17 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     GalerkinRadianceMethod.galerkinState.cpuSeconds = 0.0;
 
     GalerkinElement.initializeBasis();
+    GalerkinRadianceMethod.galerkinState.prepareLinks();
 
-    GalerkinRadianceMethod.galerkinState.constantRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+    // C++ copies the values (ColorRgb assignment): the state's colours are its
+    // own, the shooting iterations change the ambient radiance in place
+    const estimatedAverageRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+    GalerkinRadianceMethod.galerkinState.constantRadiance.set(estimatedAverageRadiance.r, estimatedAverageRadiance.g, estimatedAverageRadiance.b);
     if (GalerkinRadianceMethod.galerkinState.useConstantRadiance !== 0) {
       GalerkinRadianceMethod.galerkinState.ambientRadiance.clear();
     }
     else {
-      GalerkinRadianceMethod.galerkinState.ambientRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+      GalerkinRadianceMethod.galerkinState.ambientRadiance.set(estimatedAverageRadiance.r, estimatedAverageRadiance.g, estimatedAverageRadiance.b);
     }
 
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
@@ -249,24 +253,28 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     for (let i = 0;
-      clusterElement.irregularSubElements !== null && i < clusterElement.irregularSubElements.length;
+      clusterElement.getIrregularSubElements() !== null && i < clusterElement.getIrregularSubElements()!.length;
       i++) {
-      const child = clusterElement.irregularSubElements[i];
+      const child = clusterElement.getIrregularSubElements()![i];
       if (child instanceof GalerkinElement) {
         GalerkinRadianceMethod.galerkinDestroyClusterHierarchy(child as GalerkinElement);
       }
     }
+    // C++ deletes the cluster here (terminate calls this once for the whole
+    // hierarchy, the top cluster included: the C++ double delete of the top
+    // cluster has no TypeScript counterpart)
+    clusterElement.destroy();
   }
 
   private static regularSubdivisionDepth(element: GalerkinElement): number {
-    if (element === null || element.regularSubElements === null) {
+    if (element === null || element.getRegularSubElements() === null) {
       return 0;
     }
     let maxChildDepth = 0;
     for (let i = 0; i < 4; i++) {
-      if (element.regularSubElements[i] instanceof GalerkinElement) {
+      if (element.getRegularSubElements()![i] instanceof GalerkinElement) {
         const childDepth = GalerkinRadianceMethod.regularSubdivisionDepth(
-          element.regularSubElements[i] as GalerkinElement,
+          element.getRegularSubElements()![i] as GalerkinElement,
         );
         if (childDepth > maxChildDepth) {
           maxChildDepth = childDepth;
@@ -329,10 +337,10 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     const uu = [u];
     const vv = [v];
     const leaf = topLevelElement.regularLeafAtPoint(uu, vv);
-    const rad = GalerkinBasis.radianceAtPoint(leaf, leaf.radiance, uu[0]!, vv[0]!);
+    const rad = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0]!, vv[0]!);
 
     if (GalerkinRadianceMethod.galerkinState.useAmbientRadiance !== 0) {
-      const reflectivity = GalerkinRadianceMethod.galerkinState.topLevelElement(patch).Rd;
+      const reflectivity = GalerkinRadianceMethod.galerkinState.topLevelElement(patch).getRd();
       const ambientRadiance = new ColorRgbMutable();
       ambientRadiance.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.ambientRadiance);
       rad.add(rad, ambientRadiance);
@@ -359,6 +367,9 @@ export class GalerkinRadianceMethod extends RadianceMethod {
   Radiance data for a Patch is a surface element
   */
   public override createPatchData(patch: Patch): Element {
+    // TypeScript: parallel Jacobi over several threads keeps the tables of
+    // the state in shared memory, from the first element on
+    RefinementWorkers.prepareAllocator(GalerkinRadianceMethod.galerkinState);
     return new GalerkinElement(patch, GalerkinRadianceMethod.galerkinState);
   }
 
@@ -367,7 +378,15 @@ export class GalerkinRadianceMethod extends RadianceMethod {
       return;
     }
     // Elements are bound once the method has been initialized; the caller
-    // clears the binding in the scene's RadianceElementTable
+    // clears the binding in the scene's RadianceElementTable. C++ deletes the
+    // element: its rows go back to the element and link tables
+    const radianceElements = GalerkinRadianceMethod.galerkinState.getRadianceElements();
+    if (radianceElements !== null) {
+      const element = radianceElements.get(patch.getFaceIndex());
+      if (element instanceof GalerkinElement) {
+        element.destroy();
+      }
+    }
   }
 
   public override getStats(): string {
@@ -501,26 +520,26 @@ export class GalerkinRadianceMethod extends RadianceMethod {
       return;
     }
     const galerkinElement = element as GalerkinElement;
-    if (galerkinElement.patch === null) {
+    if (galerkinElement.getPatch() === null) {
       return;
     }
 
     const vertexRadiosity: ColorRgbMutable[] = [new ColorRgbMutable(), new ColorRgbMutable(), new ColorRgbMutable(), new ColorRgbMutable()];
-    const numberOfVertices = galerkinElement.patch.numberOfVertices;
+    const numberOfVertices = galerkinElement.getPatch()!.numberOfVertices;
     if (numberOfVertices === 3) {
-      vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 0.0);
-      vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 1.0, 0.0);
-      vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 1.0);
+      vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
+      vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
+      vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
     }
     else {
-      vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 0.0);
-      vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 1.0, 0.0);
-      vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 1.0, 1.0);
-      vertexRadiosity[3] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.radiance, 0.0, 1.0);
+      vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
+      vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
+      vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 1.0);
+      vertexRadiosity[3] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
     }
 
     if (GalerkinRadianceMethod.galerkinState.useAmbientRadiance !== 0) {
-      const reflectivity = galerkinElement.galerkinState.topLevelElement(galerkinElement.patch).Rd;
+      const reflectivity = galerkinElement.getGalerkinState().topLevelElement(galerkinElement.getPatch()!).getRd();
       const ambient = new ColorRgbMutable();
       ambient.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.ambientRadiance);
       for (let i = 0; i < numberOfVertices; i++) {
@@ -575,10 +594,10 @@ export class GalerkinRadianceMethod extends RadianceMethod {
       return;
     }
     const galerkinElement = element as GalerkinElement;
-    if (galerkinElement.patch === null) {
+    if (galerkinElement.getPatch() === null) {
       return;
     }
-    for (let i = 0; i < galerkinElement.patch.numberOfVertices; i++) {
+    for (let i = 0; i < galerkinElement.getPatch()!.numberOfVertices; i++) {
       GalerkinRadianceMethod.writeCoordIndex(GalerkinRadianceMethod.vertexId);
       GalerkinRadianceMethod.vertexId++;
     }

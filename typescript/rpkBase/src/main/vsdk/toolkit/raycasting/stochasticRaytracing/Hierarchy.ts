@@ -129,7 +129,7 @@ export class Hierarchy {
       rcv = rcv.childContainingElement(rcvtop) as StochasticRadiosityElement;
     }
     else {
-      if (rcv.regularSubElements === null) {
+      if (rcv.getRegularSubElements() === null) {
         StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions);
       }
       rcv = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr)!;
@@ -157,7 +157,7 @@ export class Hierarchy {
       src = src.childContainingElement(srcTop) as StochasticRadiosityElement;
     }
     else {
-      if (src.regularSubElements === null) {
+      if (src.getRegularSubElements() === null) {
         StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions);
       }
       src = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs)!;
@@ -175,7 +175,7 @@ export class Hierarchy {
     D = src.midPoint.subtract(rcv.midPoint);
 
     const d = D.length();
-    const f = src.area / (globalThis.Math.PI * d * d + src.area);
+    const f = src.getArea() / (globalThis.Math.PI * d * d + src.getArea());
     const f2 = 2.0 * f;
     let c1 = rcv.isCluster() ? 1.0 : globalThis.Math.abs(D.dotProduct(rcv.patch!.getNormal())) / d;
     if (c1 < f2) {
@@ -196,18 +196,18 @@ export class Hierarchy {
     let threshold: number;
     let propagatedPower: number;
 
-    const srcRadiance = src.radiance?.[0];
+    const srcRadiance = src.getRadiance()?.[0];
     if (srcRadiance === undefined) {
       return true;
     }
     rhoSrcRad.scaledCopy(globalThis.Math.PI, srcRadiance);
     if (!rcv.isCluster()) {
-      const rd = (McradP.topLevelStochasticRadiosityElement(rcv.patch!) as StochasticRadiosityElement).Rd;
+      const rd = (McradP.topLevelStochasticRadiosityElement(rcv.patch!) as StochasticRadiosityElement).getRd();
       rhoSrcRad.selfScalarProduct(rd);
     }
 
     threshold = ElementHierarchyState.activeState().epsilon * statistics.radiance.maxSelfEmittedPower.maximumComponent();
-    propagatedPower = rcv.area * ff * rhoSrcRad.maximumComponent();
+    propagatedPower = rcv.getArea() * ff * rhoSrcRad.maximumComponent();
     if (StochasticRelaxation.activeState().importanceDriven !== 0) {
       propagatedPower *= rcv.importance;
       if (!rcv.isCluster()) {
@@ -221,10 +221,10 @@ export class Hierarchy {
   public static subDivideLargest(link: Link): REFINE_ACTION {
     const rcv = link.rcv as StochasticRadiosityElement;
     const src = link.src as StochasticRadiosityElement;
-    if (rcv.area < ElementHierarchyState.activeState().minimumArea && src.area < ElementHierarchyState.activeState().minimumArea) {
+    if (rcv.getArea() < ElementHierarchyState.activeState().minimumArea && src.getArea() < ElementHierarchyState.activeState().minimumArea) {
       return Hierarchy.DONT_REFINE_ACTION;
     }
-    return (rcv.area > src.area) ? Hierarchy.subdivideReceiverCallBack : Hierarchy.subdivideSourceCallBack;
+    return (rcv.getArea() > src.getArea()) ? Hierarchy.subdivideReceiverCallBack : Hierarchy.subdivideSourceCallBack;
   }
 
   /**

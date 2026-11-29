@@ -10,36 +10,36 @@ export abstract class GatheringStrategy {
       return 0.0;
     }
 
-    down += element.area > 0.0 ? (element.receivedPotential / element.area) : 0.0;
-    element.receivedPotential = 0.0;
+    down += element.getArea() > 0.0 ? (element.getReceivedPotential() / element.getArea()) : 0.0;
+    element.setReceivedPotential(0.0);
     let up = 0.0;
 
-    if (element.regularSubElements === null && element.irregularSubElements === null) {
-      up = down + (element.patch !== null ? directPotentials.get(element.patch.getFaceIndex()) : 0.0);
+    if (element.getRegularSubElements() === null && element.getIrregularSubElements() === null) {
+      up = down + (element.getPatch() !== null ? directPotentials.get(element.getPatch()!.getFaceIndex()) : 0.0);
     }
 
-    if (element.regularSubElements !== null) {
+    if (element.getRegularSubElements() !== null) {
       for (let i = 0; i < 4; i++) {
-        if (element.regularSubElements[i] instanceof GalerkinElement) {
-          up += 0.25 * GatheringStrategy.pushPullPotential(element.regularSubElements[i] as GalerkinElement, down, directPotentials);
+        if (element.getRegularSubElements()![i] instanceof GalerkinElement) {
+          up += 0.25 * GatheringStrategy.pushPullPotential(element.getRegularSubElements()![i] as GalerkinElement, down, directPotentials);
         }
       }
     }
 
-    if (element.irregularSubElements !== null) {
-      for (let j = 0; j < element.irregularSubElements.length; j++) {
-        if (!(element.irregularSubElements[j] instanceof GalerkinElement)) {
+    if (element.getIrregularSubElements() !== null) {
+      for (let j = 0; j < element.getIrregularSubElements()!.length; j++) {
+        if (!(element.getIrregularSubElements()![j] instanceof GalerkinElement)) {
           continue;
         }
-        const subElement = element.irregularSubElements[j] as GalerkinElement;
+        const subElement = element.getIrregularSubElements()![j] as GalerkinElement;
         const localDown = element.isCluster() ? down : 0.0;
-        up += element.area > 0.0
-          ? (subElement.area / element.area) * GatheringStrategy.pushPullPotential(subElement, localDown, directPotentials)
+        up += element.getArea() > 0.0
+          ? (subElement.getArea() / element.getArea()) * GatheringStrategy.pushPullPotential(subElement, localDown, directPotentials)
           : 0.0;
       }
     }
 
-    element.potential = up;
+    element.setPotential(up);
     return up;
   }
 

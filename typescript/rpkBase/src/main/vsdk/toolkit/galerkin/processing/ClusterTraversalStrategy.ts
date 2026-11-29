@@ -35,10 +35,10 @@ export class ClusterTraversalStrategy {
     }
     else {
       for (let i = 0;
-        parentElement.irregularSubElements !== null && i < parentElement.irregularSubElements.length;
+        parentElement.getIrregularSubElements() !== null && i < parentElement.getIrregularSubElements()!.length;
         i++) {
-        if (parentElement.irregularSubElements[i] instanceof GalerkinElement) {
-          const childCluster = parentElement.irregularSubElements[i] as GalerkinElement;
+        if (parentElement.getIrregularSubElements()![i] instanceof GalerkinElement) {
+          const childCluster = parentElement.getIrregularSubElements()![i] as GalerkinElement;
           ClusterTraversalStrategy.traverseAllLeafElements(leafVisitor, childCluster, galerkinState);
         }
       }
@@ -56,19 +56,19 @@ export class ClusterTraversalStrategy {
     }
     switch (galerkinState.clusteringStrategy) {
       case GalerkinClusteringStrategy.ISOTROPIC:
-        return (sourceElement.radiance as ColorRgbMutable[])[0]!;
+        return new ColorRgbMutable((sourceElement.getRadiance() as ColorRgbMutable[])[0]!); // C++ returns the value
       case GalerkinClusteringStrategy.ORIENTED: {
         let sourceRadiance = new ColorRgbMutable();
         sourceRadiance.clear();
         const leafVisitor = new PowerAccumulatorVisitor(sourceRadiance, samplePoint);
         ClusterTraversalStrategy.traverseAllLeafElements(leafVisitor, sourceElement, galerkinState);
         sourceRadiance = leafVisitor.getAccumulatedRadiance();
-        sourceRadiance.scale(sourceElement.area > 0.0 ? (4.0 / sourceElement.area) : 0.0);
+        sourceRadiance.scale(4.0 / sourceElement.getArea());
         return sourceRadiance;
       }
       case GalerkinClusteringStrategy.Z_VISIBILITY:
-        if (!sourceElement.isCluster() || !sourceElement.geometry!.boundingBox.outOfBounds(samplePoint)) {
-          return (sourceElement.radiance as ColorRgbMutable[])[0]!;
+        if (!sourceElement.isCluster() || !sourceElement.getGeometry()!.boundingBox.outOfBounds(samplePoint)) {
+          return new ColorRgbMutable((sourceElement.getRadiance() as ColorRgbMutable[])[0]!); // C++ returns the value
         }
         else {
           // Render pointers to the elements in the source cluster into the scratch frame
@@ -81,7 +81,7 @@ export class ClusterTraversalStrategy {
 
           // Area factor = area of virtual screen / source cluster area used for
           // form factor computation
-          const areaFactor = (boundingBox.dx() * boundingBox.dy()) / (0.25 * sourceElement.area);
+          const areaFactor = (boundingBox.dx() * boundingBox.dy()) / (0.25 * sourceElement.getArea());
           sourceRadiance.scale(areaFactor);
           return sourceRadiance;
         }
@@ -96,8 +96,8 @@ export class ClusterTraversalStrategy {
     scratch: ScratchVisibilityWorkspace | null,
     galerkinState: GalerkinState,
   ): ColorRgbMutable {
-    const sourceElement = link.sourceElement;
-    const receiverElement = link.receiverElement;
+    const sourceElement = link.getSourceElement();
+    const receiverElement = link.getReceiverElement();
     if (sourceElement === null || receiverElement === null || !sourceElement.isCluster() || sourceElement === receiverElement) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "sourceClusterRadiance", "Source and receiver are the same or receiver is not a cluster");
     }
@@ -105,25 +105,25 @@ export class ClusterTraversalStrategy {
   }
 
   public static surfaceProjectedAreaToSamplePoint(receiverElement: GalerkinElement): number {
-    if (receiverElement === null || receiverElement.patch === null) {
+    if (receiverElement === null || receiverElement.getPatch() === null) {
       return 0.0;
     }
     let rcvCos: number;
     let dir = new Vector3Dd();
     const samplePoint = new Vector3Dd();
 
-    dir = samplePoint.subtract(receiverElement.patch.midPoint());
+    dir = samplePoint.subtract(receiverElement.getPatch()!.midPoint());
     const distance = dir.length();
     if (distance < VSDK.EPSILON) {
       rcvCos = 1.0;
     }
     else {
-      rcvCos = dir.dotProduct(receiverElement.patch.getNormal()) / distance;
+      rcvCos = dir.dotProduct(receiverElement.getPatch()!.getNormal()) / distance;
     }
     if (rcvCos <= 0.0) {
       return 0.0;
     }
-    return rcvCos * receiverElement.area;
+    return rcvCos * receiverElement.getArea();
   }
 
   public static receiverArea(
@@ -131,18 +131,18 @@ export class ClusterTraversalStrategy {
     scratch: ScratchVisibilityWorkspace | null,
     galerkinState: GalerkinState,
   ): number {
-    const sourceElement = link.sourceElement;
-    const receiverElement = link.receiverElement;
+    const sourceElement = link.getSourceElement();
+    const receiverElement = link.getReceiverElement();
     if (receiverElement === null || sourceElement === null) {
       return 0.0;
     }
     if (!receiverElement.isCluster() || sourceElement === receiverElement) {
-      return receiverElement.area;
+      return receiverElement.getArea();
     }
 
     switch (galerkinState.clusteringStrategy) {
       case GalerkinClusteringStrategy.ISOTROPIC:
-        return receiverElement.area;
+        return receiverElement.getArea();
       case GalerkinClusteringStrategy.ORIENTED: {
         const leafVisitor = new ProjectedAreaAccumulatorVisitor();
         ClusterTraversalStrategy.traverseAllLeafElements(leafVisitor, receiverElement, galerkinState);
@@ -150,8 +150,8 @@ export class ClusterTraversalStrategy {
       }
       case GalerkinClusteringStrategy.Z_VISIBILITY: {
         const samplePoint = sourceElement.midPoint();
-        if (!receiverElement.geometry!.boundingBox.outOfBounds(samplePoint)) {
-          return receiverElement.area;
+        if (!receiverElement.getGeometry()!.boundingBox.outOfBounds(samplePoint)) {
+          return receiverElement.getArea();
         }
         else {
           const boundingBox = ScratchVisibilityStrategy.scratchRenderElements(
@@ -168,7 +168,7 @@ export class ClusterTraversalStrategy {
       }
       default:
         VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "receiverArea", JavaString.vformat("Invalid clustering strategy %s", [galerkinState.clusteringStrategy]));
-        return receiverElement.area;
+        return receiverElement.getArea();
     }
   }
 
@@ -178,19 +178,19 @@ export class ClusterTraversalStrategy {
     link: Interaction,
     sourceRadiance: ColorRgbMutable[],
   ): void {
-    const rcvRad = rcv.receivedRadiance as ColorRgbMutable[];
+    const rcvRad = rcv.getReceivedRadiance() as ColorRgbMutable[];
 
-    if (link.numberOfBasisFunctionsOnReceiver === 1 && link.numberOfBasisFunctionsOnSource === 1) {
-      rcvRad[0]!.addScaled(rcvRad[0]!, areaFactor * link.K[0]!, sourceRadiance[0]!);
+    if (link.getNumberOfBasisFunctionsOnReceiver() === 1 && link.getNumberOfBasisFunctionsOnSource() === 1) {
+      rcvRad[0]!.addScaled(rcvRad[0]!, areaFactor * link.getK()[0]!, sourceRadiance[0]!);
     }
     else {
-      const a = globalThis.Math.min(link.numberOfBasisFunctionsOnReceiver, rcv.basisSize);
-      const b = globalThis.Math.min(link.numberOfBasisFunctionsOnSource, link.sourceElement.basisSize);
+      const a = globalThis.Math.min(link.getNumberOfBasisFunctionsOnReceiver(), rcv.getBasisSize());
+      const b = globalThis.Math.min(link.getNumberOfBasisFunctionsOnSource(), link.getSourceElement().getBasisSize());
       for (let alpha = 0; alpha < a; alpha++) {
         for (let beta = 0; beta < b; beta++) {
           rcvRad[alpha]!.addScaled(
             rcvRad[alpha]!,
-            areaFactor * link.K[alpha * link.numberOfBasisFunctionsOnSource + beta]!,
+            areaFactor * link.getK()[alpha * link.getNumberOfBasisFunctionsOnSource() + beta]!,
             sourceRadiance[beta]!,
           );
         }
@@ -204,8 +204,8 @@ export class ClusterTraversalStrategy {
     scratch: ScratchVisibilityWorkspace | null,
     galerkinState: GalerkinState,
   ): void {
-    const sourceElement = link.sourceElement;
-    const receiverElement = link.receiverElement;
+    const sourceElement = link.getSourceElement();
+    const receiverElement = link.getReceiverElement();
     if (!receiverElement.isCluster() || sourceElement === receiverElement) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "gatherRadiance", "Source and receiver are the same or receiver is not a cluster");
     }
@@ -250,9 +250,9 @@ export class ClusterTraversalStrategy {
     galerkinState: GalerkinState,
     pixelArea: number[],
   ): boolean {
-    const receiverElement = link.receiverElement;
-    const samplePoint = link.sourceElement.midPoint();
-    if (!receiverElement.geometry!.boundingBox.outOfBounds(samplePoint)) {
+    const receiverElement = link.getReceiverElement();
+    const samplePoint = link.getSourceElement().midPoint();
+    if (!receiverElement.getGeometry()!.boundingBox.outOfBounds(samplePoint)) {
       return false;
     }
 
@@ -286,7 +286,7 @@ export class ClusterTraversalStrategy {
   ): void {
     for (let i = 0; i < numberOfVisibleElements; i++) {
       const visible = visibleElements[firstVisibleElement + i]!;
-      const areaFactor = pixelArea * visible.getSamples() / (0.25 * link.receiverElement.area);
+      const areaFactor = pixelArea * visible.getSamples() / (0.25 * link.getReceiverElement().getArea());
       ClusterTraversalStrategy.isotropicGatherRadiance(visible.getElement(), areaFactor, link, srcRad);
     }
   }

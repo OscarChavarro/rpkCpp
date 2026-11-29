@@ -76,14 +76,14 @@ export class ScratchVisibilityStrategy {
 
     const lookAt = Camera.lookAtMatrix(eye, center, up);
 
-    Camera.transformBoundingBox((cluster.geometry as NonNullable<GalerkinElement["geometry"]>).getBoundingBox(), lookAt, boundingBox);
+    Camera.transformBoundingBox((cluster.getGeometry() as NonNullable<GalerkinElement["geometry"]>).getBoundingBox(), lookAt, boundingBox);
 
     const scratch = scratchWorkspace.getBuffer();
     const projection = Camera.projectionMatrixFromBoundingBox(boundingBox);
     scratch.setTransform(projection.multiply(lookAt));
 
     // Choose a viewport based on the smallest surface element in the cluster.
-    let viewportSize = globalThis.Math.trunc((boundingBox.dx() * boundingBox.dy()) / cluster.minimumArea);
+    let viewportSize = globalThis.Math.trunc((boundingBox.dx() * boundingBox.dy()) / cluster.getMinimumArea());
     if (viewportSize < 32) {
       viewportSize = 32;
     }
@@ -118,13 +118,13 @@ export class ScratchVisibilityStrategy {
         if (element !== null) {
           if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL
             || galerkinState.isJacobi()) {
-            const radiance = (element.radiance as ColorRgbMutable[])[0]!;
+            const radiance = (element.getRadiance() as ColorRgbMutable[])[0]!;
             rad0 += radiance.r;
             rad1 += radiance.g;
             rad2 += radiance.b;
           }
           else {
-            const unShotRadiance = (element.unShotRadiance as ColorRgbMutable[])[0]!;
+            const unShotRadiance = (element.getUnShotRadiance() as ColorRgbMutable[])[0]!;
             rad0 += unShotRadiance.r;
             rad1 += unShotRadiance.g;
             rad2 += unShotRadiance.b;
@@ -198,8 +198,8 @@ export class ScratchVisibilityStrategy {
       return;
     }
     // Cluster leaves are the same top-level elements bound to the scene faces.
-    const topLevel = galerkinState.topLevelElement(element.patch!);
-    scratchWorkspace.addSamples(topLevel, topLevel.id, samples);
+    const topLevel = galerkinState.topLevelElement(element.getPatch()!);
+    scratchWorkspace.addSamples(topLevel, topLevel.getId(), samples);
   }
 
   /** Area of the virtual screen that one sample of the last rendering covers */

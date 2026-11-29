@@ -2,11 +2,18 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import type { Scene } from "../../scene/Scene";
 import type { Geometry } from "../../skin/Geometry";
-import { GalerkinElement } from "../GalerkinElement";
+import type { GalerkinElement } from "../GalerkinElement";
+import { GalerkinElementTable } from "../GalerkinElementTable";
+import { GalerkinLinkTable } from "../GalerkinLinkTable";
+import type { GalerkinState } from "../GalerkinState";
 import { Interaction } from "../Interaction";
 import type { FormFactorWorkspace } from "./FormFactorWorkspace";
 import type { ScratchVisibilityWorkspace } from "./ScratchVisibilityWorkspace";
-import { RefinementReplicas } from "./RefinementReplicas";
+import { RefinementWorkers } from "./RefinementWorkers";
+import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
+
+/** Makes sure the element is regularly subdivided (committed or not, by the caller) */
+export type RefinementSubdivider = (element: GalerkinElement) => void;
 
 /**
 What the refinement of one interaction did to shared state, recorded by a
@@ -19,15 +26,16 @@ later in the serial order:
 - FORK: the refinement of a sub-interaction left to another task (by its index
   in the scheduler); the events of that task go here
 
-TypeScript adaptation: the workers are replicas of the program that share no
-objects (see RefinementReplicas), so events are numbers in the shared record of
-their worker, and every replica rebuilds them in its own heap (read). An
-element is named by the id of the nearest of its ancestors (or itself) that
-existed when the iteration started (new children have id 0 until the commit)
-and the child numbers of the path from it; a link by its two elements and its
-numbers (it is the interaction Interaction.interactionDuplicate would create,
-but not counted). The C++ NODES_TOO_CLOSE event is not needed: the TypeScript
-form factor code does not report that warning.
+TypeScript adaptation: the workers share no objects (see RefinementWorkers),
+so events are numbers in the shared record of their worker, which the main
+thread reads when it commits (read). An element is named by the number of the
+nearest of its ancestors (or itself) that is a row of the shared element table
+(the sub-elements made during the refinement phase are UNCOMMITTED rows of
+the scratch table of their thread) and the child numbers of the path from it;
+a link by its two elements and its numbers (it is the interaction
+Interaction.interactionDuplicate would create, but not counted). The C++
+NODES_TOO_CLOSE event is not needed: the TypeScript form factor code does not
+report that warning.
 */
 export class RefinementEvent {
   public static readonly SUBDIVISION = 0;
@@ -64,12 +72,12 @@ export class RefinementEvent {
     let base: GalerkinElement = element;
     let depth = 0;
     numbers.push(0, 0);
-    while (base.id === 0) {
-      numbers.push(base.childNumber);
+    while (GalerkinElementTable.isScratchNumber(base.getNumber())) {
+      numbers.push(base.getChildNumber());
       depth++;
-      base = base.parent as GalerkinElement;
+      base = base.getParent() as GalerkinElement;
     }
-    numbers[start] = base.id;
+    numbers[start] = base.getNumber();
     numbers[start + 1] = depth;
     // Child numbers from the base element down
     for (let i = start + 2, j = numbers.length - 1; i < j; i++, j--) {
@@ -80,58 +88,65 @@ export class RefinementEvent {
   }
 
   /**
-  The element of the reference at offset, subdivided along the path in this
-  replica where it was not yet
+  The element of the reference at offset, subdivided along the path where it
+  was not yet (by the subdivider: committed by the main thread's commit,
+  uncommitted during the refinement phase)
   @param position in: offset of the reference; out: offset after it
   */
   public static readElement(
     numbers: Float64Array,
     position: number[],
-    elements: Array<GalerkinElement | undefined>,
+    elements: GalerkinElementTable,
+    subdivider: RefinementSubdivider,
   ): GalerkinElement {
     let offset = position[0]!;
-    let element = elements[numbers[offset]!];
+    let element = elements.getElement(numbers[offset]!) ?? undefined;
     if (element === undefined) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "RefinementEvent::readElement", "Unknown element in a parallel Jacobi record");
     }
     const depth = numbers[offset + 1]!;
     offset += 2;
     for (let k = 0; k < depth; k++) {
-      RefinementWorkspace.subdivideUncommitted(element!);
-      element = element!.regularSubElements![numbers[offset++]!] as GalerkinElement;
+      subdivider(element!);
+      element = element!.getRegularSubElements()![numbers[offset++]!] as GalerkinElement;
     }
     position[0] = offset;
     return element!;
   }
 
   /**
-  Reads the event at the offset (creating, in this replica, the elements and
-  the link it names)
+  Main thread's commit: reads the event at the offset (creating, in the shared
+  tables, the elements and the link it names)
   @return the offset of the next event
   */
-  public read(numbers: Float64Array, offset: number, elements: Array<GalerkinElement | undefined>): number {
+  public read(numbers: Float64Array, offset: number, elements: GalerkinElementTable, subdivider: RefinementSubdivider): number {
     const position = [offset + 1];
     this.kind = numbers[offset]!;
     switch (this.kind) {
       case RefinementEvent.SUBDIVISION:
-        this.receiver = RefinementEvent.readElement(numbers, position, elements);
+        this.receiver = RefinementEvent.readElement(numbers, position, elements, subdivider);
         break;
       case RefinementEvent.LINK: {
-        const link = new Interaction(); // Not counted
-        link.receiverElement = RefinementEvent.readElement(numbers, position, elements);
-        link.sourceElement = RefinementEvent.readElement(numbers, position, elements);
+        const receiver = RefinementEvent.readElement(numbers, position, elements, subdivider);
+        const source = RefinementEvent.readElement(numbers, position, elements, subdivider);
+        // A row of the shared link table, not counted (the commit counts it
+        // and keeps it with its receiver, as C++ does with the row of
+        // Interaction.uncountedDuplicate)
+        const link = Interaction.createWork(receiver.getGalerkinState());
+        link.setReceiverElement(receiver);
+        link.setSourceElement(source);
         let p = position[0]!;
-        link.numberOfBasisFunctionsOnReceiver = numbers[p++]!;
-        link.numberOfBasisFunctionsOnSource = numbers[p++]!;
-        link.numberOfReceiverCubaturePositions = numbers[p++]!;
-        link.visibility = numbers[p++]!;
-        link.deltaK = numbers[p++]!;
+        link.setNumberOfBasisFunctionsOnReceiver(numbers[p++]!);
+        link.setNumberOfBasisFunctionsOnSource(numbers[p++]!);
+        link.setNumberOfReceiverCubaturePositions(numbers[p++]!);
+        link.setVisibility(numbers[p++]!);
+        link.setDeltaK(numbers[p++]!);
         const n = numbers[p++]!;
-        link.K = new Array<number>(n);
+        const K = link.getK();
         for (let i = 0; i < n; i++) {
-          link.K[i] = numbers[p++]!;
+          K[i] = numbers[p++]!;
         }
-        if ((link.numberOfReceiverCubaturePositions & 0xff) > 1) {
+        if ((link.getNumberOfReceiverCubaturePositions() & 0xff) > 1) {
           VsdkLogger.reportMessage(link, VsdkLogger.FATAL_ERROR, "interactionCreate", "Not yet implemented for higher order approximations");
         }
         position[0] = p;
@@ -151,8 +166,8 @@ export class RefinementEvent {
 
 /**
 The events of the interactions refined by one worker, in the order in which
-the worker refined them (TypeScript: in the shared buffer of the worker; an
-event is named by its offset there)
+the worker refined them (TypeScript: in the shared buffer of the worker, see
+RefinementWorkers; an event is named by its offset there)
 */
 export class RefinementRecord {
   private readonly events: Float64Array;
@@ -172,7 +187,7 @@ export class RefinementRecord {
   }
 
   private append(numbers: number[]): void {
-    RefinementReplicas.ensureLength(this.events, this.size + numbers.length);
+    RefinementWorkers.ensureLength(this.events, this.size + numbers.length);
     const events = this.events;
     let s = this.size;
     for (let i = 0; i < numbers.length; i++) {
@@ -195,21 +210,21 @@ export class RefinementRecord {
   public addLink(interaction: Interaction): void {
     const numbers = this.scratch;
     numbers.push(RefinementEvent.LINK);
-    RefinementEvent.writeElement(numbers, interaction.receiverElement);
-    RefinementEvent.writeElement(numbers, interaction.sourceElement);
+    RefinementEvent.writeElement(numbers, interaction.getReceiverElement());
+    RefinementEvent.writeElement(numbers, interaction.getSourceElement());
     numbers.push(
-      interaction.numberOfBasisFunctionsOnReceiver ?? 0,
-      interaction.numberOfBasisFunctionsOnSource ?? 0,
-      interaction.numberOfReceiverCubaturePositions ?? 0,
-      interaction.visibility ?? 0,
-      interaction.deltaK ?? 0.0,
+      interaction.getNumberOfBasisFunctionsOnReceiver() ?? 0,
+      interaction.getNumberOfBasisFunctionsOnSource() ?? 0,
+      interaction.getNumberOfReceiverCubaturePositions() ?? 0,
+      interaction.getVisibility() ?? 0,
+      interaction.getDeltaK() ?? 0.0,
     );
-    let n = (interaction.numberOfBasisFunctionsOnReceiver & 0xff) * (interaction.numberOfBasisFunctionsOnSource & 0xff);
+    let n = (interaction.getNumberOfBasisFunctionsOnReceiver() & 0xff) * (interaction.getNumberOfBasisFunctionsOnSource() & 0xff);
     if (n <= 0) {
       n = 1;
     }
     numbers.push(n);
-    const K = interaction.K;
+    const K = interaction.getK();
     for (let i = 0; i < n; i++) {
       numbers.push(K !== null && i < K.length ? (K[i] ?? 0.0) : 0.0);
     }
@@ -311,53 +326,48 @@ export class RefinementTask {
 /**
 The tasks of a parallel Jacobi iteration. The items (interactions of the
 element lists, fixed before the workers start) are handed out in chunks
-through an atomic counter, without locking; the sub-interactions forked by
+through a SharedCounter, without locking; the sub-interactions forked by
 subdivisions go to a locked stack. Subdivisions fork only once the items are
 all handed out, while few forked tasks wait, so that the many cheap items of
 the late iterations cost no lock, and the few expensive ones of the early
 iterations are shared. Workers end when no item is left, no forked task waits
 and none runs (a running task may fork more).
-TypeScript: the counters, the lock, the condition, the results and the forked
-tasks (their elements as RefinementEvent references) are in the shared memory
-of the replicas; every replica has its own copy of the items, in the same order.
+TypeScript: the counters, the lock, the condition, the item rows (links of the
+shared link table), the results and the forked tasks (their elements as
+RefinementEvent references) are in the shared memory of RefinementWorkers.
 */
 export class RefinementScheduler {
   private static readonly NO_CANDIDATES = 0;
   private static readonly CLUSTERED_GEOMETRY = 1;
   private static readonly SCENE_GEOMETRY = 2;
 
-  private readonly replicas: RefinementReplicas;
+  private readonly workers: RefinementWorkers;
   private readonly control: Int32Array;
-  private readonly items: RefinementTask[];
   private readonly numberOfItems: number;
   private readonly chunk: number;
   private readonly forkThreshold: number;
   private readonly scene: Scene;
-  private readonly elements: Array<GalerkinElement | undefined>;
+  private readonly galerkinState: GalerkinState;
   private readonly scratch: number[] = [];
 
   /**
-  @param inItems the items, as in every replica
   @param inChunk number of items handed out at once
   @param inForkThreshold sub-interactions are forked while fewer tasks wait
-  @param inElements elements by id, those that existed when the iteration started
   */
   public constructor(
-    inReplicas: RefinementReplicas,
-    inItems: RefinementTask[],
+    inWorkers: RefinementWorkers,
     inChunk: number,
     inForkThreshold: number,
     inScene: Scene,
-    inElements: Array<GalerkinElement | undefined>,
+    inGalerkinState: GalerkinState,
   ) {
-    this.replicas = inReplicas;
-    this.control = inReplicas.getControl();
-    this.items = inItems;
-    this.numberOfItems = inItems.length;
+    this.workers = inWorkers;
+    this.control = inWorkers.getControl();
+    this.numberOfItems = inWorkers.getNumberOfItems();
     this.chunk = inChunk;
     this.forkThreshold = inForkThreshold;
     this.scene = inScene;
-    this.elements = inElements;
+    this.galerkinState = inGalerkinState;
   }
 
   /**
@@ -365,10 +375,11 @@ export class RefinementScheduler {
   @return false when all items were handed out
   */
   public takeItems(range: number[]): boolean {
-    if (Atomics.load(this.control, RefinementReplicas.NEXT_ITEM) >= this.numberOfItems) {
+    const nextItem = this.workers.getNextItem();
+    if (nextItem.get() >= this.numberOfItems) {
       return false;
     }
-    const start = Atomics.add(this.control, RefinementReplicas.NEXT_ITEM, this.chunk);
+    const start = nextItem.getAndAdd(this.chunk);
     if (start >= this.numberOfItems) {
       return false;
     }
@@ -377,21 +388,23 @@ export class RefinementScheduler {
     return true;
   }
 
+  /** The item: the link of its row, with a handle of this thread */
   public getItem(index: number): RefinementTask {
-    return this.items[index]!;
+    const link = this.galerkinState.getLinks().getLink(this.workers.getItemRows()[index]!);
+    return new RefinementTask(link, null, null, null, index);
   }
 
   /** After the workers ended: the item, with its result */
   public getItemWithResult(index: number): RefinementTask {
-    const task = this.items[index]!;
-    const results = this.replicas.getItemResults();
+    const task = this.getItem(index);
+    const results = this.workers.getItemResults();
     task.setResult(results[4 * index]!, results[4 * index + 1]!, results[4 * index + 2]!, results[4 * index + 3]! !== 0);
     return task;
   }
 
   /** Result of a task run by the calling worker */
   public setResult(task: RefinementTask, worker: number, firstEvent: number, endEvent: number, refined: boolean): void {
-    const results = task.getInteraction() === null ? this.replicas.getForkTable() : this.replicas.getItemResults();
+    const results = task.getInteraction() === null ? this.workers.getForkTable() : this.workers.getItemResults();
     const i = 4 * task.getIndex();
     results[i] = worker;
     results[i + 1] = firstEvent;
@@ -400,8 +413,8 @@ export class RefinementScheduler {
   }
 
   public wantsMoreTasks(): boolean {
-    return Atomics.load(this.control, RefinementReplicas.NEXT_ITEM) >= this.numberOfItems
-      && Atomics.load(this.control, RefinementReplicas.PENDING_COUNT) < this.forkThreshold;
+    return this.workers.getNextItem().get() >= this.numberOfItems
+      && Atomics.load(this.control, RefinementWorkers.PENDING_COUNT) < this.forkThreshold;
   }
 
   private candidatesKind(candidatesList: Geometry[] | null): number {
@@ -438,108 +451,110 @@ export class RefinementScheduler {
     RefinementEvent.writeElement(numbers, receiver);
     RefinementEvent.writeElement(numbers, source);
 
-    const replicas = this.replicas;
+    const workers = this.workers;
     const control = this.control;
-    replicas.lock();
-    const index = control[RefinementReplicas.FORK_COUNT]!;
-    const dataOffset = control[RefinementReplicas.FORK_DATA_SIZE]!;
-    const forkData = replicas.getForkData();
-    RefinementReplicas.ensureLength(forkData, dataOffset + numbers.length);
+    workers.lock();
+    const index = control[RefinementWorkers.FORK_COUNT]!;
+    const dataOffset = control[RefinementWorkers.FORK_DATA_SIZE]!;
+    const forkData = workers.getForkData();
+    RefinementWorkers.ensureLength(forkData, dataOffset + numbers.length);
     for (let i = 0; i < numbers.length; i++) {
       forkData[dataOffset + i] = numbers[i]!;
     }
-    control[RefinementReplicas.FORK_DATA_SIZE] = dataOffset + numbers.length;
+    control[RefinementWorkers.FORK_DATA_SIZE] = dataOffset + numbers.length;
     numbers.length = 0;
-    const forkTable = replicas.getForkTable();
-    RefinementReplicas.ensureLength(forkTable, 4 * (index + 1));
+    const forkTable = workers.getForkTable();
+    RefinementWorkers.ensureLength(forkTable, 4 * (index + 1));
     forkTable[4 * index] = -1;
     forkTable[4 * index + 1] = dataOffset; // Until the task is run
-    control[RefinementReplicas.FORK_COUNT] = index + 1;
-    const pendingCount = control[RefinementReplicas.PENDING_COUNT]!;
-    const pendingTasks = replicas.getPendingTasks();
-    RefinementReplicas.ensureLength(pendingTasks, pendingCount + 1);
+    control[RefinementWorkers.FORK_COUNT] = index + 1;
+    const pendingCount = control[RefinementWorkers.PENDING_COUNT]!;
+    const pendingTasks = workers.getPendingTasks();
+    RefinementWorkers.ensureLength(pendingTasks, pendingCount + 1);
     pendingTasks[pendingCount] = index;
-    Atomics.add(control, RefinementReplicas.PENDING_COUNT, 1);
-    replicas.signal();
-    replicas.unlock();
+    Atomics.add(control, RefinementWorkers.PENDING_COUNT, 1);
+    workers.signal();
+    workers.unlock();
     return index;
   }
 
   /**
   Takes a forked task, waiting for one while other tasks run (call it once
   all items were handed out, and done() after running the task)
+  @param subdivider subdivides (uncommitted) the elements of the task in this thread
   @return the task, or null when all are done (or a worker failed)
   */
-  public takeForked(): RefinementTask | null {
-    const replicas = this.replicas;
+  public takeForked(subdivider: RefinementSubdivider): RefinementTask | null {
+    const workers = this.workers;
     const control = this.control;
-    replicas.lock();
-    while (control[RefinementReplicas.PENDING_COUNT] === 0 && control[RefinementReplicas.RUNNING]! > 0 && !replicas.hasFailed()) {
-      replicas.await();
+    workers.lock();
+    while (control[RefinementWorkers.PENDING_COUNT] === 0 && control[RefinementWorkers.RUNNING]! > 0 && !workers.hasFailed()) {
+      workers.await();
     }
     let index = -1;
     let dataOffset = 0;
-    if (control[RefinementReplicas.PENDING_COUNT]! > 0 && !replicas.hasFailed()) {
-      const pendingCount = control[RefinementReplicas.PENDING_COUNT]! - 1;
-      index = replicas.getPendingTasks()[pendingCount]!;
-      dataOffset = replicas.getForkTable()[4 * index + 1]!;
-      Atomics.sub(control, RefinementReplicas.PENDING_COUNT, 1);
-      control[RefinementReplicas.RUNNING] = control[RefinementReplicas.RUNNING]! + 1;
+    if (control[RefinementWorkers.PENDING_COUNT]! > 0 && !workers.hasFailed()) {
+      const pendingCount = control[RefinementWorkers.PENDING_COUNT]! - 1;
+      index = workers.getPendingTasks()[pendingCount]!;
+      dataOffset = workers.getForkTable()[4 * index + 1]!;
+      Atomics.sub(control, RefinementWorkers.PENDING_COUNT, 1);
+      control[RefinementWorkers.RUNNING] = control[RefinementWorkers.RUNNING]! + 1;
     }
     else {
-      replicas.signalAll();
+      workers.signalAll();
     }
-    replicas.unlock();
+    workers.unlock();
     if (index < 0) {
       return null;
     }
 
-    // The elements of the task, in this replica
-    const forkData = replicas.getForkData();
+    // The elements of the task, in this thread
+    const forkData = workers.getForkData();
     const candidatesList = this.candidatesOfKind(forkData[dataOffset]!);
     const position = [dataOffset + 1];
-    const receiver = RefinementEvent.readElement(forkData, position, this.elements);
-    const source = RefinementEvent.readElement(forkData, position, this.elements);
+    const elements = this.galerkinState.getElements();
+    const receiver = RefinementEvent.readElement(forkData, position, elements, subdivider);
+    const source = RefinementEvent.readElement(forkData, position, elements, subdivider);
     return new RefinementTask(null, receiver, source, candidatesList, index);
   }
 
   /** Called by a worker before running a chunk of items, which may fork */
   public startItems(): void {
-    this.replicas.lock();
-    this.control[RefinementReplicas.RUNNING] = this.control[RefinementReplicas.RUNNING]! + 1;
-    this.replicas.unlock();
+    this.workers.lock();
+    this.control[RefinementWorkers.RUNNING] = this.control[RefinementWorkers.RUNNING]! + 1;
+    this.workers.unlock();
   }
 
   /** The forked task or chunk of items of the calling worker is done */
   public done(): void {
-    const replicas = this.replicas;
+    const workers = this.workers;
     const control = this.control;
-    replicas.lock();
-    control[RefinementReplicas.RUNNING] = control[RefinementReplicas.RUNNING]! - 1;
-    if (control[RefinementReplicas.RUNNING] === 0 && control[RefinementReplicas.PENDING_COUNT] === 0) {
-      replicas.signalAll();
+    workers.lock();
+    control[RefinementWorkers.RUNNING] = control[RefinementWorkers.RUNNING]! - 1;
+    if (control[RefinementWorkers.RUNNING] === 0 && control[RefinementWorkers.PENDING_COUNT] === 0) {
+      workers.signalAll();
     }
-    replicas.unlock();
+    workers.unlock();
   }
 
   /** The calling worker failed: the others stop */
   public fail(): void {
-    const replicas = this.replicas;
-    replicas.lock();
-    this.control[RefinementReplicas.RUNNING] = this.control[RefinementReplicas.RUNNING]! - 1;
-    Atomics.store(this.control, RefinementReplicas.NEXT_ITEM, this.numberOfItems);
-    replicas.fail();
-    replicas.signalAll();
-    replicas.unlock();
+    const workers = this.workers;
+    workers.lock();
+    this.control[RefinementWorkers.RUNNING] = this.control[RefinementWorkers.RUNNING]! - 1;
+    workers.getNextItem().set(this.numberOfItems);
+    workers.fail();
+    workers.signalAll();
+    workers.unlock();
   }
 
   public hasFailed(): boolean {
-    return this.replicas.hasFailed();
+    return this.workers.hasFailed();
   }
 
   /** After the workers ended (only its result is known) */
   public getForked(index: number): RefinementTask {
-    const forkTable = this.replicas.getForkTable();
+    const forkTable = this.workers.getForkTable();
     const task = new RefinementTask(null, null, null, null, index);
     task.setResult(forkTable[4 * index]!, forkTable[4 * index + 1]!, forkTable[4 * index + 2]!, false);
     return task;
@@ -579,36 +594,59 @@ export class RefinementGroup {
 Mutable scratch of one thread of hierarchical refinement. The serial solver
 uses the scene's query workspace, the solver's form factor and scratch
 visibility workspaces and no record: light transport and interaction storage
-are done at once. A parallel Jacobi worker has its own form factor and scratch
+are done at once. A parallel Jacobi thread has its own form factor and scratch
 visibility (Z-visibility clustering only) scratch, a record receiving what is
 to be done later in the serial order and the scheduler of the tasks.
 Nothing is owned.
-TypeScript: there is no subdivision lock (each replica subdivides its own
-elements), and a worker uses the query workspace of its replica's scene (no
-other thread uses it).
+TypeScript: there is no subdivision lock. A parallel Jacobi thread subdivides
+into a scratch element table of its own (GalerkinElement.UNCOMMITTED rows),
+and its work links are rows of a scratch link table of its own, so that the
+refinement phase writes nothing shared; dropUncommitted forgets them after
+the phase. A thread uses the query workspace of its scene (no other thread
+uses it).
 */
 export class RefinementWorkspace {
   private readonly sceneQueryWorkspace: SceneQueryWorkspace | null;
   private readonly formFactorWorkspace: FormFactorWorkspace;
   private readonly scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null;
-  private readonly coefficientsPool: number[][];
   private readonly record: RefinementRecord | null;
   private readonly scheduler: RefinementScheduler | null;
+  private readonly scratchElements: GalerkinElementTable | null;
+  private readonly scratchLinks: GalerkinLinkTable | null;
+  private readonly uncommittedParents: GalerkinElement[] = [];
+  private readonly subdivider: RefinementSubdivider;
 
+  /**
+  @param inGalerkinState the state whose tables the scratch tables extend
+  (parallel Jacobi only: with a record), or null
+  */
   public constructor(
     inSceneQueryWorkspace: SceneQueryWorkspace | null,
     inFormFactorWorkspace: FormFactorWorkspace,
     inScratchVisibilityWorkspace: ScratchVisibilityWorkspace | null,
-    inCoefficientsPool: number[][],
     inRecord: RefinementRecord | null,
     inScheduler: RefinementScheduler | null,
+    inGalerkinState: GalerkinState | null = null,
   ) {
     this.sceneQueryWorkspace = inSceneQueryWorkspace;
     this.formFactorWorkspace = inFormFactorWorkspace;
     this.scratchVisibilityWorkspace = inScratchVisibilityWorkspace;
-    this.coefficientsPool = inCoefficientsPool;
     this.record = inRecord;
     this.scheduler = inScheduler;
+    if (inRecord !== null && inGalerkinState !== null) {
+      const elements = inGalerkinState.getElements();
+      this.scratchElements = new GalerkinElementTable(
+        elements.getCoefficientsPerElement(), HeapArrayAllocator.getInstance(), elements);
+      this.scratchLinks = new GalerkinLinkTable(
+        inGalerkinState.getLinks().getCoefficientsPerLink(), this.scratchElements, HeapArrayAllocator.getInstance());
+    }
+    else {
+      this.scratchElements = null;
+      this.scratchLinks = null;
+    }
+    this.subdivider = (element: GalerkinElement): void => {
+      this.subdivideUncommitted(element);
+    };
   }
 
   public getSceneQueryWorkspace(): SceneQueryWorkspace | null {
@@ -624,10 +662,6 @@ export class RefinementWorkspace {
     return this.scratchVisibilityWorkspace;
   }
 
-  public getCoefficientsPool(): number[][] {
-    return this.coefficientsPool;
-  }
-
   /** null for the serial solver */
   public getRecord(): RefinementRecord | null {
     return this.record;
@@ -638,51 +672,42 @@ export class RefinementWorkspace {
     return this.scheduler;
   }
 
-  /**
-  Regular subdivision of an element during a parallel Jacobi iteration: the
-  new children have id 0 until their subdivision is committed
-  */
-  public static subdivideUncommitted(element: GalerkinElement): void {
-    if (element.regularSubElements !== null) {
-      return;
-    }
-    element.regularSubDivide();
-    const children = element.regularSubElements as Array<GalerkinElement | null> | null;
-    if (children === null) {
-      return;
-    }
-    for (let i = 0; i < 4; i++) {
-      const child = children[i];
-      if (child !== null && child !== undefined) {
-        child.id = 0;
-      }
-    }
+  /** Subdivides an element of a forked task uncommitted, in this thread */
+  public getSubdivider(): RefinementSubdivider {
+    return this.subdivider;
   }
 
   /**
-  The elements that exist now, by id
+  A cleared work link (refineSubInteraction): a row of the scratch link table
+  of a parallel Jacobi thread, else of the state's link table; give it back
+  with Interaction.releaseWork
   */
-  public static committedElements(parentElement: GalerkinElement): Array<GalerkinElement | undefined> {
-    const elements: Array<GalerkinElement | undefined> = new Array<GalerkinElement | undefined>(GalerkinElement.getNumberOfElements() + 1);
-    const pending: GalerkinElement[] = [parentElement];
-    while (pending.length > 0) {
-      const element = pending.pop()!;
-      elements[element.id] = element;
-      if (element.irregularSubElements !== null) {
-        for (const child of element.irregularSubElements) {
-          if (child instanceof GalerkinElement) {
-            pending.push(child);
-          }
-        }
-      }
-      if (element.regularSubElements !== null) {
-        for (const child of element.regularSubElements) {
-          if (child instanceof GalerkinElement) {
-            pending.push(child);
-          }
-        }
-      }
+  public createWorkLink(galerkinState: GalerkinState): Interaction {
+    if (this.scratchLinks !== null) {
+      return this.scratchLinks.allocate();
     }
-    return elements;
+    return Interaction.createWork(galerkinState);
+  }
+
+  /**
+  Regular subdivision of an element during a parallel Jacobi refinement
+  phase: the new children are UNCOMMITTED rows of the scratch table of this
+  thread (only the handle of the element points at them), until the commit
+  makes the committed ones
+  */
+  public subdivideUncommitted(element: GalerkinElement): void {
+    if (element.getRegularSubElements() !== null) {
+      return;
+    }
+    element.regularSubDivideUncommitted(this.scratchElements!);
+    this.uncommittedParents.push(element);
+  }
+
+  /** After the refinement phase: the elements forget their uncommitted children */
+  public dropUncommitted(): void {
+    for (let i = 0; i < this.uncommittedParents.length; i++) {
+      this.uncommittedParents[i]!.forgetRegularSubElements();
+    }
+    this.uncommittedParents.length = 0;
   }
 }

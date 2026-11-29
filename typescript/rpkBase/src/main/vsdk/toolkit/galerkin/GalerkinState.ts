@@ -1,3 +1,4 @@
+import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Statistics } from "../common/statistics/Statistics";
 import { CubatureDegree } from "../numericalAnalysis/CubatureDegree";
@@ -12,7 +13,12 @@ import { GalerkinBasisType } from "./GalerkinBasisType";
 import { GalerkinClusteringStrategy } from "./GalerkinClusteringStrategy";
 import { FormFactorWorkspace } from "./processing/FormFactorWorkspace";
 import type { ScratchVisibilityWorkspace } from "./processing/ScratchVisibilityWorkspace";
+import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import { GalerkinLinkListTable } from "./GalerkinLinkListTable";
+import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
 import { GalerkinElement } from "./GalerkinElement";
+import { GalerkinElementTable } from "./GalerkinElementTable";
+import { GalerkinLinkTable } from "./GalerkinLinkTable";
 import { GalerkinErrorNorm } from "./GalerkinErrorNorm";
 import { GalerkinIterationMethod } from "./GalerkinIterationMethod";
 import { GalerkinShaftCullMode } from "./GalerkinShaftCullMode";
@@ -40,7 +46,7 @@ export class GalerkinState {
   public receiverQuadCubatureRule: CubatureRule | null;
   public sourceTriangleCubatureRule: CubatureRule | null;
   public sourceQuadCubatureRule: CubatureRule | null;
-  public clusterRule: CubatureRule;
+  public clusterRule!: CubatureRule; // Set by selectCubatureRules
 
   public topCluster: GalerkinElement | null;
 
@@ -95,6 +101,123 @@ export class GalerkinState {
 
   // The scene's table of top-level elements, bound when the method is initialized
   private radianceElements: RadianceElementTable | null = null;
+  private elements: GalerkinElementTable | null = null;
+  private links: GalerkinLinkTable | null = null;
+  private linkLists: GalerkinLinkListTable | null = null;
+  // Where the tables are allocated: null for the heap (HeapArrayAllocator);
+  // a SharedArrayAllocator for parallel Jacobi (RefinementWorkers)
+  private arrayAllocator: ArrayAllocator | null = null;
+
+  /**
+  Sets where the tables of the solve are allocated (null: the heap); only
+  before they exist (the first element)
+  */
+  public setArrayAllocator(allocator: ArrayAllocator | null): void {
+    if (this.elements !== null) {
+      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "GalerkinState::setArrayAllocator", "The Galerkin tables already exist");
+    }
+    this.arrayAllocator = allocator;
+  }
+
+  /** True once the element table of the solve exists (prepareElements) */
+  public hasElements(): boolean {
+    return this.elements !== null;
+  }
+
+  public getArrayAllocator(): ArrayAllocator {
+    return this.arrayAllocator ?? HeapArrayAllocator.getInstance();
+  }
+
+  /**
+  TypeScript, parallel Jacobi worker (RefinementWorkers): the tables of the
+  solve become the attached views of the owner's shared tables
+  */
+  public setAttachedTables(
+    inElements: GalerkinElementTable,
+    inLinks: GalerkinLinkTable,
+    inLinkLists: GalerkinLinkListTable,
+  ): void {
+    this.elements = inElements;
+    this.links = inLinks;
+    this.linkLists = inLinkLists;
+  }
+
+  /**
+  Creates the element table of the solve, with the radiance coefficients
+  per element of the largest basis of the basis type, if it does not exist
+  yet; called before an element is created. A table of another basis is
+  replaced when it has no elements (with the link table), and is an error
+  otherwise. The link list table is created with it. The tables are
+  allocated through getArrayAllocator (the heap, or shared memory for
+  parallel Jacobi, step 11.2 of the shared memory plan)
+  */
+  public prepareElements(): GalerkinElementTable {
+    const coefficients = GalerkinState.basisSizeOf(this.basisType);
+    if (this.elements !== null && this.elements.getCoefficientsPerElement() === coefficients) {
+      return this.elements;
+    }
+    if (this.elements !== null) {
+      if (this.elements.getNumberOfLiveElements() > 0) {
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "GalerkinState::prepareElements", "Basis type changed while Galerkin elements exist");
+      }
+      this.links = null;
+      this.linkLists = null;
+    }
+    this.elements = new GalerkinElementTable(coefficients, this.getArrayAllocator());
+    this.linkLists = new GalerkinLinkListTable(this.getArrayAllocator());
+    return this.elements;
+  }
+
+  /** The element table of the solve (see prepareElements) */
+  public getElements(): GalerkinElementTable {
+    return this.elements!;
+  }
+
+  /**
+  Creates the link table of the solve, with the coefficients per link of
+  the basis type, over the element table (prepareElements); called when the
+  method is initialized, before any link exists (a table of the same basis
+  over the same element table is kept)
+  */
+  public prepareLinks(): void {
+    const elementTable = this.prepareElements();
+    const coefficients = GalerkinState.coefficientsPerLink(this.basisType);
+    if (this.links !== null && this.links.getCoefficientsPerLink() === coefficients
+      && this.links.getElements() === elementTable) {
+      return;
+    }
+    this.links = new GalerkinLinkTable(coefficients, elementTable, this.getArrayAllocator());
+  }
+
+  /** The link list table of the solve, created with the element table (prepareElements) */
+  public getLinkLists(): GalerkinLinkListTable {
+    return this.linkLists!;
+  }
+
+  /** The link table of the solve (see prepareLinks) */
+  public getLinks(): GalerkinLinkTable {
+    return this.links!;
+  }
+
+  /** Coefficients of the largest basis of the type */
+  public static basisSizeOf(type: GalerkinBasisType): number {
+    switch (type) {
+      case GalerkinBasisType.GALERKIN_LINEAR:
+        return 3;
+      case GalerkinBasisType.GALERKIN_QUADRATIC:
+        return 6;
+      case GalerkinBasisType.GALERKIN_CUBIC:
+        return 10;
+      default:
+        return 1;
+    }
+  }
+
+  /** Coefficients of a link between two elements of the largest basis of the type */
+  public static coefficientsPerLink(type: GalerkinBasisType): number {
+    const basisSize = GalerkinState.basisSizeOf(type);
+    return basisSize * basisSize;
+  }
 
   /** Jacobi iterations, serial or parallel: both gather with the radiance of the previous iteration */
   public isJacobi(): boolean {
@@ -170,6 +293,11 @@ export class GalerkinState {
     this.shaftCullStrategy = GalerkinState.DEFAULT_GAL_SHAFT_CULL_STRATEGY;
     this.toneMapOptions = null;
 
+    this.selectCubatureRules();
+  }
+
+  /** The cubature rules of the receiver and source degrees, and of clusters */
+  private selectCubatureRules(): void {
     const triRuleRef: Array<CubatureRule | null> = [null];
     const quadRuleRef: Array<CubatureRule | null> = [null];
 
@@ -182,5 +310,42 @@ export class GalerkinState {
     QuadCubatureRule.setQuadCubatureRules(quadRuleRef, this.sourceDegree);
     this.sourceQuadCubatureRule = quadRuleRef[0] ?? null;
     this.clusterRule = QuadCubatureRule.degree1BoxRule();
+  }
+
+  /**
+  TypeScript, parallel Jacobi worker (RefinementWorkerInput): the options and
+  scalar values of the state (its number, boolean and string fields, and the
+  constant and ambient radiance), for a worker that does not parse the
+  command line
+  */
+  public describeOptions(): { [key: string]: number | boolean | string | number[] } {
+    const values: { [key: string]: number | boolean | string | number[] } = {};
+    const fields = this as unknown as { [key: string]: unknown };
+    for (const key of Object.keys(fields)) {
+      const value = fields[key];
+      if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
+        values[key] = value;
+      }
+    }
+    values["constantRadiance"] = [this.constantRadiance.r, this.constantRadiance.g, this.constantRadiance.b];
+    values["ambientRadiance"] = [this.ambientRadiance.r, this.ambientRadiance.g, this.ambientRadiance.b];
+    return values;
+  }
+
+  /** The inverse of describeOptions, on a new state; the cubature rules follow the degrees */
+  public restoreOptions(values: { readonly [key: string]: unknown }): void {
+    const fields = this as unknown as { [key: string]: unknown };
+    for (const key of Object.keys(values)) {
+      const value = values[key];
+      if (typeof value === typeof fields[key]
+        && (typeof value === "number" || typeof value === "boolean" || typeof value === "string")) {
+        fields[key] = value;
+      }
+    }
+    const constant = values["constantRadiance"] as number[];
+    const ambient = values["ambientRadiance"] as number[];
+    this.constantRadiance.set(constant[0]!, constant[1]!, constant[2]!);
+    this.ambientRadiance.set(ambient[0]!, ambient[1]!, ambient[2]!);
+    this.selectCubatureRules();
   }
 }

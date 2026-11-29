@@ -1,0 +1,360 @@
+import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { SharedBarrier } from "vitral/dist/java/concurrent/SharedBarrier";
+import { SharedMemorySupport } from "vitral/dist/java/concurrent/SharedMemorySupport";
+import type { WorkerExecutor, WorkerTransferValue } from "vitral/dist/java/concurrent/WorkerProtocol";
+import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
+import { SharedRegion } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedRegion";
+import { Random48 } from "../../common/Random48";
+import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import type { Patch } from "../../environment/geometry/elements/Patch";
+import type { Background } from "../../scene/Background";
+import { Camera } from "../../scene/Camera";
+import { ConstantColorBackground } from "../../scene/ConstantColorBackground";
+import type { Scene } from "../../scene/Scene";
+import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
+import type { Geometry } from "../../skin/Geometry";
+import { StochasticRayTracingState } from "./StochasticRayTracingState";
+
+/**
+What a worker of the Random Walk final tracing receives, once, in its request:
+the shared scene input (with the materials), the face indices of the light
+sources in the scene's order, the camera and the background by their values,
+the numeric options of the ray tracing state, and the drand48 state of the
+main thread when the tracing starts
+*/
+export interface RandomWalkFinalTracingInputData {
+  readonly [key: string]: WorkerTransferValue;
+  readonly scene: SharedSceneInputData;
+  readonly lights: Int32Array;
+  readonly camera: number[];
+  readonly background: number[] | null; // Colour of a ConstantColorBackground, or null for none
+  readonly state: { readonly [key: string]: number };
+  readonly random48: number[];
+}
+
+/**
+What the main thread sends to start one worker of the Random Walk final
+tracing: its worker number, the shared memory of the tracing and its input
+*/
+export interface RandomWalkFinalTracingRequest {
+  readonly [key: string]: WorkerTransferValue;
+  readonly worker: number;
+  readonly workers: number;
+  readonly control: Int32Array;
+  readonly records: Float64Array[];
+  readonly input: RandomWalkFinalTracingInputData;
+}
+
+/** What a worker rebuilds from its input */
+export interface RandomWalkFinalTracingSetup {
+  readonly scene: Scene;
+  readonly lights: ArrayList<Patch>;
+  readonly camera: Camera;
+  readonly background: Background | null;
+  readonly state: StochasticRayTracingState;
+}
+
+/** Creates one worker; the application decides how (a Node worker module) */
+export type RandomWalkFinalTracingFactory = () => WorkerExecutor<RandomWalkFinalTracingRequest, null>;
+
+/**
+The threads of the parallel Random Walk final tracing over shared memory
+(step 11.3 of `doc/typeScriptSharedMemoryAllocationPlan.md`). TypeScript
+adaptation of C++'s FinalTraceWorker threads (StochasticRaytracer::
+traceRandomWalkInParallel), which share one heap.
+
+The main thread runs the Random Walk solve once. With the parallel tracing
+(BRDF sampling, no stored radiance) the tracer never reads the solution, so
+the workers receive only what the tracer reads: the scene (faces, cluster
+hierarchy and materials, the shared scene input of step 10), the light
+sources, the camera, the background and the options of the ray tracing
+state. Each worker rebuilds from them its scene, with its scene query, and
+its own configuration, samplers and light list, as a C++ worker has its own
+samplers, light list and traversal workspace.
+
+The rows are those of C++: worker i (the main thread is worker 0) traces the
+rows i, i + workers, ..., and every pixel takes its stratified samples from
+its own sequence (SampleIndex.startPixel(y * width + x, baseSeed)). The
+other random numbers come from the drand48 of the thread: C++ threads share
+one, here every worker starts from the main thread's state when the tracing
+starts. Each worker writes its ray count and its
+pixels, in the order it traced them, to its record in shared memory; after
+the barrier only the main thread touches the screen.
+
+The workers end after their rows (the main thread terminates them).
+*/
+export class RandomWalkFinalTracingWorkers {
+  private static readonly BARRIER_COUNT = 0;
+  private static readonly BARRIER_GENERATION = 1;
+  private static readonly FAILED = 2;
+  private static readonly CONTROL_SIZE = 4;
+  private static readonly WAIT_MILLISECONDS = 1000;
+
+  private static workerFactory: RandomWalkFinalTracingFactory | null = null;
+  private static missingFactoryReported = false;
+
+  private readonly worker: number;
+  private readonly workers: number;
+  private readonly control: Int32Array;
+  private readonly records: Float64Array[];
+  private readonly barrier: SharedBarrier;
+  private readonly executors: WorkerExecutor<RandomWalkFinalTracingRequest, null>[] = [];
+
+  private constructor(worker: number, workers: number, control: Int32Array, records: Float64Array[]) {
+    this.worker = worker;
+    this.workers = workers;
+    this.control = control;
+    this.records = records;
+    this.barrier = new SharedBarrier(control, RandomWalkFinalTracingWorkers.BARRIER_COUNT,
+      RandomWalkFinalTracingWorkers.BARRIER_GENERATION, workers,
+      RandomWalkFinalTracingWorkers.WAIT_MILLISECONDS, RandomWalkFinalTracingWorkers.FAILED);
+  }
+
+  /** Sets how the workers are created (normally a Node worker module) */
+  public static setWorkerFactory(factory: RandomWalkFinalTracingFactory | null): void {
+    RandomWalkFinalTracingWorkers.workerFactory = factory;
+  }
+
+  /** Number of rows of a worker */
+  public static rowsOf(worker: number, workers: number, height: number): number {
+    return worker < height ? Math.floor((height - 1 - worker) / workers) + 1 : 0;
+  }
+
+  /**
+  Main thread: starts the workers of the tracing (the main thread is worker
+  0). With one worker, or when no worker can be created here (no worker
+  factory, no shared memory), the main thread is the only worker
+  */
+  public static start(
+    requested: number,
+    scene: Scene,
+    state: StochasticRayTracingState,
+  ): RandomWalkFinalTracingWorkers {
+    const camera = scene.camera as Camera;
+    let workers = requested;
+    if (workers > 1 && (RandomWalkFinalTracingWorkers.workerFactory === null || !SharedMemorySupport.isAvailable())) {
+      if (!RandomWalkFinalTracingWorkers.missingFactoryReported) {
+        RandomWalkFinalTracingWorkers.missingFactoryReported = true;
+        VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "RandomWalkFinalTracingWorkers::start",
+          "No final tracing workers can be created here: tracing in one thread");
+      }
+      workers = 1;
+    }
+
+    const records: Float64Array[] = [];
+    for (let w = 0; w < workers; w++) {
+      const length = 1 + 3 * RandomWalkFinalTracingWorkers.rowsOf(w, workers, camera.ySize) * camera.xSize;
+      records.push(workers === 1 ? new Float64Array(length) : new Float64Array(SharedMemorySupport.newBuffer(8 * length)));
+    }
+    const control = workers === 1
+      ? new Int32Array(RandomWalkFinalTracingWorkers.CONTROL_SIZE)
+      : SharedMemorySupport.newWords(RandomWalkFinalTracingWorkers.CONTROL_SIZE);
+    const tracing = new RandomWalkFinalTracingWorkers(0, workers, control, records);
+    if (workers === 1) {
+      return tracing;
+    }
+
+    const input = RandomWalkFinalTracingWorkers.capture(scene, state);
+    for (let w = 1; w < workers; w++) {
+      const executor = RandomWalkFinalTracingWorkers.workerFactory!();
+      tracing.executors.push(executor);
+      executor.execute({ worker: w, workers, control, records, input }).catch((): void => {
+        tracing.fail();
+      });
+    }
+    return tracing;
+  }
+
+  /** Worker: its part of the tracing, from its request */
+  public static join(request: RandomWalkFinalTracingRequest): RandomWalkFinalTracingWorkers {
+    const tracing = new RandomWalkFinalTracingWorkers(request.worker, request.workers, request.control, request.records);
+    // A worker that ends badly (i.e. a fatal error) must not leave the others
+    // waiting for it
+    process.on("exit", (code: number): void => {
+      if (code !== 0) {
+        tracing.fail();
+      }
+    });
+    return tracing;
+  }
+
+  public getWorker(): number {
+    return this.worker;
+  }
+
+  public getNumberOfWorkers(): number {
+    return this.workers;
+  }
+
+  /** The record of a worker: its ray count, then the r, g, b of its pixels in the order it traced them */
+  public getRecord(worker: number): Float64Array {
+    return this.records[worker]!;
+  }
+
+  /** A worker failed: the others stop */
+  public fail(): void {
+    Atomics.store(this.control, RandomWalkFinalTracingWorkers.FAILED, 1);
+    this.barrier.wakeAll();
+  }
+
+  /**
+  End of this thread's rows: waits for all the workers. In the main thread,
+  the workers are then terminated
+  */
+  public finish(): void {
+    if (this.workers > 1 && !this.barrier.arrive(null)) {
+      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "RandomWalkFinalTracingWorkers::finish", "A final tracing worker failed");
+    }
+    for (const executor of this.executors) {
+      executor.terminate();
+    }
+    this.executors.length = 0;
+  }
+
+  private static capture(scene: Scene, state: StochasticRayTracingState): RandomWalkFinalTracingInputData {
+    const allocator = new SharedArrayAllocator(new SharedRegion());
+    const nodeNumbers = new Map<Geometry, number>();
+    const sharedScene = SharedSceneInput.capture(scene, allocator, nodeNumbers);
+
+    const sources = scene.lightSourcePatchList;
+    const numberOfLights = sources === null ? 0 : sources.length;
+    const lights = allocator.allocateInt32(numberOfLights);
+    for (let i = 0; i < numberOfLights; i++) {
+      const light = sources![i]!;
+      const face = light.getFaceIndex();
+      if (face < 0 || face >= scene.getNumberOfFaces() || scene.getFace(face) !== light) {
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "RandomWalkFinalTracingWorkers::capture",
+          "A light source is not a face of the scene");
+      }
+      lights[i] = face;
+    }
+
+    let background: number[] | null = null;
+    if (scene.background !== null) {
+      if (!(scene.background instanceof ConstantColorBackground) || scene.background.bkgPatch !== null) {
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "RandomWalkFinalTracingWorkers::capture",
+          "Only a constant colour background can be given to the final tracing workers");
+      }
+      const color = (scene.background as ConstantColorBackground).getColor();
+      background = [color.r, color.g, color.b];
+    }
+
+    const options: { [key: string]: number } = {};
+    for (const [key, value] of Object.entries(state)) {
+      if (typeof value === "number") {
+        options[key] = value;
+      }
+    }
+
+    // The main thread's drand48 state, which seed48 gives back when it is set
+    const random48 = Random48.seed48([0, 0, 0]);
+    Random48.seed48(random48);
+
+    return {
+      scene: sharedScene,
+      lights,
+      camera: RandomWalkFinalTracingWorkers.describeCamera(scene.camera as Camera),
+      background,
+      state: options,
+      random48,
+    };
+  }
+
+  /** Worker: the scene and tracing state of its input */
+  public static restore(input: RandomWalkFinalTracingInputData): RandomWalkFinalTracingSetup {
+    const scene = SharedSceneInput.restore(input.scene, []);
+    const lights = new ArrayList<Patch>();
+    const lightList: Patch[] = [];
+    for (let i = 0; i < input.lights.length; i++) {
+      const light = scene.getFace(input.lights[i]!);
+      lights.add(light);
+      lightList.push(light);
+    }
+    scene.lightSourcePatchList = lightList;
+
+    const camera = RandomWalkFinalTracingWorkers.restoreCamera(input.camera);
+    scene.camera = camera;
+    const background = input.background === null ? null
+      : new ConstantColorBackground(new ColorRgbMutable(input.background[0]!, input.background[1]!, input.background[2]!));
+    scene.background = background;
+
+    const state = new StochasticRayTracingState();
+    const fields = state as unknown as { [key: string]: unknown };
+    for (const [key, value] of Object.entries(input.state)) {
+      if (typeof fields[key] === "number") {
+        fields[key] = value;
+      }
+    }
+
+    Random48.seed48(input.random48);
+    return { scene, lights, camera, background, state };
+  }
+
+  private static pushVector(vector: Vector3Dd, values: number[]): void {
+    values.push(vector.x(), vector.y(), vector.z());
+  }
+
+  /** All the values of the camera: the tracer reads them as they are */
+  private static describeCamera(camera: Camera): number[] {
+    const values: number[] = [];
+    RandomWalkFinalTracingWorkers.pushVector(camera.eyePosition, values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.lookPosition, values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.upDirection, values);
+    values.push(camera.viewDistance, camera.fieldOfVision, camera.horizontalFov, camera.verticalFov,
+      camera.near, camera.far, camera.xSize, camera.ySize);
+    RandomWalkFinalTracingWorkers.pushVector(camera.X, values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.Y, values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.Z, values);
+    values.push(camera.background.r, camera.background.g, camera.background.b, camera.changed,
+      camera.pixelWidth, camera.pixelHeight, camera.pixelWidthTangent, camera.pixelHeightTangent);
+    for (let i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++) {
+      const plane = camera.viewPlanes[i]!;
+      RandomWalkFinalTracingWorkers.pushVector(plane.normal, values);
+      values.push(plane.d);
+    }
+    return values;
+  }
+
+  private static restoreCamera(values: number[]): Camera {
+    let next = 0;
+    const value = (): number => values[next++]!;
+    const vector = (): Vector3Dd => {
+      const x = value();
+      const y = value();
+      const z = value();
+      return new Vector3Dd(x, y, z);
+    };
+    const camera = new Camera();
+    camera.eyePosition = vector();
+    camera.lookPosition = vector();
+    camera.upDirection = vector();
+    camera.viewDistance = value();
+    camera.fieldOfVision = value();
+    camera.horizontalFov = value();
+    camera.verticalFov = value();
+    camera.near = value();
+    camera.far = value();
+    camera.xSize = value();
+    camera.ySize = value();
+    camera.X = vector();
+    camera.Y = vector();
+    camera.Z = vector();
+    const r = value();
+    const g = value();
+    const b = value();
+    camera.background = new ColorRgbMutable(r, g, b);
+    camera.changed = value();
+    camera.pixelWidth = value();
+    camera.pixelHeight = value();
+    camera.pixelWidthTangent = value();
+    camera.pixelHeightTangent = value();
+    for (let i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++) {
+      const plane = camera.viewPlanes[i]!;
+      plane.normal = vector();
+      plane.d = value();
+    }
+    return camera;
+  }
+}

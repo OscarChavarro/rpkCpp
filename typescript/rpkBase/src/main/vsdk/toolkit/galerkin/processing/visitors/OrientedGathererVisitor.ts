@@ -19,7 +19,7 @@ export class OrientedGathererVisitor implements ClusterLeafVisitor {
     _galerkinState: GalerkinState,
   ): void {
     const areaFactor = ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement)
-      / (0.25 * this.link.receiverElement.area);
+      / (0.25 * this.link.getReceiverElement().getArea());
 
     ClusterTraversalStrategy.isotropicGatherRadiance(galerkinElement, areaFactor, this.link, this.sourceRadiance);
   }

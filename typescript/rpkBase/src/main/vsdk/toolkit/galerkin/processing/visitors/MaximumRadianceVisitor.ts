@@ -23,10 +23,10 @@ export class MaximumRadianceVisitor implements ClusterLeafVisitor {
     let rad: ColorRgbMutable;
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL
       || galerkinState.isJacobi()) {
-      rad = (galerkinElement.radiance as ColorRgbMutable[])[0]!;
+      rad = (galerkinElement.getRadiance() as ColorRgbMutable[])[0]!;
     }
     else {
-      rad = (galerkinElement.unShotRadiance as ColorRgbMutable[])[0]!;
+      rad = (galerkinElement.getUnShotRadiance() as ColorRgbMutable[])[0]!;
     }
     this.accumulatedRadiance.maximum(this.accumulatedRadiance, rad);
   }

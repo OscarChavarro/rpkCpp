@@ -72,7 +72,7 @@ export class LinkingClusteredStrategy {
       return;
     }
 
-    let n = receiverElement.basisSize * sourceElement.basisSize;
+    let n = receiverElement.getBasisSize() * sourceElement.getBasisSize();
     const K = LinkingClusteredStrategy.borrowBuffer();
     if (n <= 0) {
       n = 1;
@@ -81,28 +81,23 @@ export class LinkingClusteredStrategy {
       K[i] = 0.0;
     }
 
-    const newLink = new Interaction(
+    const newLink = Interaction.create(
+      galerkinState,
       receiverElement,
       sourceElement,
       K,
       Double.MAX_VALUE, // Huge value error on the form factor
-      receiverElement.basisSize,
-      sourceElement.basisSize,
+      receiverElement.getBasisSize(),
+      sourceElement.getBasisSize(),
       1,
       128,
     );
 
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-      if (sourceElement.interactions === null) {
-        sourceElement.interactions = [];
-      }
-      sourceElement.interactions.push(newLink);
+      sourceElement.addInteraction(newLink);
     }
     else {
-      if (receiverElement.interactions === null) {
-        receiverElement.interactions = [];
-      }
-      receiverElement.interactions.push(newLink);
+      receiverElement.addInteraction(newLink);
     }
 
     LinkingClusteredStrategy.returnBuffer(K);

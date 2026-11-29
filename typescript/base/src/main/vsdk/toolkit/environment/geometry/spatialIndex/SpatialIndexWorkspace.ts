@@ -1,5 +1,8 @@
+import { BinnedSahTraversalWorkspace } from "../boundingVolumeHierarchy/BinnedSahTraversalWorkspace.js";
+
 /**
-Per-query scratch of a `SpatialIndex`: the traversal counters and, for
+Per-query scratch of a `SpatialIndex`: the traversal counters, the
+traversal stacks of the hierarchies (`BinnedSahSpatialIndex`) and, for
 indexes whose cells may list one primitive several times (grids), a mailbox
 that records the last query that tested each primitive.
 
@@ -16,6 +19,7 @@ export class SpatialIndexWorkspace {
     private readonly numberOfPrimitives: number;
     /** C++ `unsigned int`: wraps at 2^32 */
     private queryCount: number;
+    private readonly traversal: BinnedSahTraversalWorkspace;
 
     /**
     @param inNumberOfPrimitives size of the mailbox: the number of primitives
@@ -26,6 +30,7 @@ export class SpatialIndexWorkspace {
         this.primitiveTests = 0;
         this.numberOfPrimitives = inNumberOfPrimitives > 0 ? inNumberOfPrimitives : 0;
         this.queryCount = 0;
+        this.traversal = new BinnedSahTraversalWorkspace();
         this.lastQueryByPrimitive = null;
         if (this.numberOfPrimitives > 0) {
             this.lastQueryByPrimitive = new Uint32Array(this.numberOfPrimitives);
@@ -54,6 +59,11 @@ export class SpatialIndexWorkspace {
     public clearCounters(): void {
         this.nodeVisits = 0;
         this.primitiveTests = 0;
+    }
+
+    /** @return the traversal stacks of the hierarchy queries */
+    public getTraversal(): BinnedSahTraversalWorkspace {
+        return this.traversal;
     }
 
     public getNumberOfPrimitives(): number {
