@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/skin/GeometryClassId.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"

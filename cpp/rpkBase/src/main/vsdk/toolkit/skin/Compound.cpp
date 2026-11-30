@@ -1,6 +1,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/Compound.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
 /**
 Creates a Compound from a list of geometries
@@ -12,7 +13,7 @@ Compound::Compound(java::ArrayList<RpkGeometry *> *geometryList): RpkGeometry(Ge
     Statistics::instance().reader.numberOfCompounds++;
     children = geometryList;
     RpkGeometry::listBounds(children, &boundingBox);
-    boundingBox.enlargeTinyBit();
+    boundingBox.enlargeTinyBit(Numeric::EPSILON);
     bounded = true;
 }
 

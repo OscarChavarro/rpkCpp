@@ -10,7 +10,7 @@ Galerkin radiosity, with the following variants:
 
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"

@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/io/context/TransformSequenceContext.h"
 #include "vsdk/toolkit/io/context/TransformStackContext.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"

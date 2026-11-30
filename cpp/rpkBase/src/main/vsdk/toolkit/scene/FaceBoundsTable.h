@@ -2,7 +2,7 @@
 #define __FACE_BOUNDS_TABLE__
 
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 
 /**
 Conservative bounds of every face of a scene, in one contiguous array indexed

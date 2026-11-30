@@ -12,7 +12,7 @@ References:
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/memoryManagement/MemoryPool.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/scene/ConvexPolygon.h"
 #include "vsdk/toolkit/galerkin/ShaftCullStrategy.h"
 #include "vsdk/toolkit/galerkin/ShaftPlane.h"

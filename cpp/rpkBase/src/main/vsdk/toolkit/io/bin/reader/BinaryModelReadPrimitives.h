@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/io/bin/reader/BinaryModelIndexListRef.h"
 #include "vsdk/toolkit/io/bin/reader/BinaryModelSnapshotRecordData.h"
 #include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 
 class BinaryModelReadPrimitives {
   public:

@@ -12,11 +12,11 @@ Reference:
   Univ. of Washington, 1995, p116-117 - section 6.7 "Creation of Clusters"
 */
 
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
 
 java::ArrayList<RpkGeometry *> *PatchClusterOctreeNode::clusterNodeGeometriesToDelete = nullptr;

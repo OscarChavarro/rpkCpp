@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -625,13 +625,19 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
         ShadowCache shadowCache;
 
         // Exclude the patches in order to avoid immediate self-intersections
+        const RpkGeometry *receiverGeometry = receiverElement->isCluster() ? receiverElement->getGeometry() : nullptr;
+        const RpkGeometry *sourceGeometry = sourceElement->isCluster() ? sourceElement->getGeometry() : nullptr;
         const RayExclusionSet exclusions(
             receiverElement->isCluster() ? nullptr : receiverElement->getPatch(),
             receiverElement->isCluster() ? nullptr : receiverElement->getPatch()->getTwin(),
             sourceElement->isCluster() ? nullptr : sourceElement->getPatch(),
             sourceElement->isCluster() ? nullptr : sourceElement->getPatch()->getTwin(),
-            receiverElement->isCluster() ? receiverElement->getGeometry() : nullptr,
-            sourceElement->isCluster() ? sourceElement->getGeometry() : nullptr);
+            receiverGeometry,
+            receiverGeometry != nullptr ? receiverGeometry->getFirstFaceIndex() : 0,
+            receiverGeometry != nullptr ? receiverGeometry->getLastFaceIndex() : -1,
+            sourceGeometry,
+            sourceGeometry != nullptr ? sourceGeometry->getFirstFaceIndex() : 0,
+            sourceGeometry != nullptr ? sourceGeometry->getLastFaceIndex() : -1);
 
 
         double maximumKernelValue = 0.0; // Compute maximum un-occluded kernel value

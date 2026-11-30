@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/galerkin/processing/visitors/PowerAccumulatorVisitor.h"
 
 PowerAccumulatorVisitor::PowerAccumulatorVisitor(

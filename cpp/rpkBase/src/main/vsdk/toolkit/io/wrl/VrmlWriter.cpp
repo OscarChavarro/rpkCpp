@@ -4,7 +4,7 @@ Saves the result of a radiosity computation as a VRML file
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"

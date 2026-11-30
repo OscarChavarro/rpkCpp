@@ -1,7 +1,7 @@
 #ifndef __CONVEX_POLYGON__
 #define __CONVEX_POLYGON__
 
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 /**

@@ -1,13 +1,13 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 #include <new>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/galerkin/Shaft.h"
 
 MemoryPool<PatchSet> Shaft::patchSetPool;
@@ -113,7 +113,7 @@ Shaft::constructFromBoundingBoxes(RpkAxisAlignedBoundingBox *boundingBox1, RpkAx
     }
 
     extentBoundingBox.setAsUnion(referenceItem1, referenceItem2);
-    referenceItem1->computeContributionFlags(referenceItem2, hasMinMax1, hasMinMax2);
+    referenceItem1->computeContributionFlags(referenceItem2, hasMinMax1, hasMinMax2, VSDK::EPSILON);
 
     // 3. Create the plane set between the two reference items' boxes [HAIN1991]
     int localPlaneIndex = 0;

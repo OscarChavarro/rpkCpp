@@ -5,7 +5,8 @@
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
 int RpkGeometry::nextGeometryId = 0;
 
@@ -183,7 +184,7 @@ RpkGeometry::discretizationIntersectPreTest(
         vTmp = ray->getOrigin().add(ray->getDirection().multiply(static_cast<double>(minimumDistance)));
         if ( boundingBox.outOfBounds(&vTmp) ) {
             double nMaximumDistance = *maximumDistance;
-            if ( !boundingBox.intersect(ray, minimumDistance, &nMaximumDistance) ) {
+            if ( !boundingBox.intersect(ray, minimumDistance, &nMaximumDistance, Numeric::EPSILON) ) {
                 return false;
             }
         }

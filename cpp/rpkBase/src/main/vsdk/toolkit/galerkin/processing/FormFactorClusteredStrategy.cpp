@@ -1,7 +1,7 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -134,7 +134,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
 
     vectorTmp = ray->getOrigin().add(ray->getDirection().multiply(static_cast<double>(tMinimum)));
     if ( boundingBox->outOfBounds(&vectorTmp) ) {
-        if ( !boundingBox->intersectingSegment(ray, &tMinimum, &tMaximum) ) {
+        if ( !boundingBox->intersectingSegment(ray, &tMinimum, &tMaximum, Numeric::EPSILON) ) {
             // Ray doesn't intersect the bounding box of the Geometry within
             // distance interval tMinimum ... tMaximum
             return 1.0;

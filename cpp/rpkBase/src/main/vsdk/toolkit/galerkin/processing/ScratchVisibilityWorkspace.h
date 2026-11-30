@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer.h"
 #include "vsdk/toolkit/galerkin/processing/ElementSamples.h"
 

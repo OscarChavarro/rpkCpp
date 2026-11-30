@@ -1,6 +1,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
 int MeshSurface::nextSurfaceId = 0;
 
@@ -60,7 +61,7 @@ MeshSurface::MeshSurface(
     patchListBounds(faces, &boundingBox);
 
     // Enlarge bounding box a tiny bit for more conservative bounding box culling
-    boundingBox.enlargeTinyBit();
+    boundingBox.enlargeTinyBit(Numeric::EPSILON);
     bounded = true;
     shaftCullGeometry = false;
     radianceData = nullptr;

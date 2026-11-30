@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/galerkin/processing/ClusterCreationStrategy.h"
 

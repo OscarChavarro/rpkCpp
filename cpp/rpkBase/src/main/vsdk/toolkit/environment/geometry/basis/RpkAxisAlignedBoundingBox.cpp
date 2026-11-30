@@ -1,6 +1,5 @@
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/skin/Numeric.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 
 RpkAxisAlignedBoundingBox::RpkAxisAlignedBoundingBox(): coordinates() {
     coordinates[MIN_X] = java::Double::MAX_VALUE;
@@ -74,18 +73,18 @@ RpkAxisAlignedBoundingBox::behindPlane(const Vector3Dd &normal, double distance)
 }
 
 void
-RpkAxisAlignedBoundingBox::enlargeTinyBit() {
+RpkAxisAlignedBoundingBox::enlargeTinyBit(double epsilon) {
     double Dx = static_cast<double>((coordinates[MAX_X] - coordinates[MIN_X]) * 1e-4);
     double Dy = static_cast<double>((coordinates[MAX_Y] - coordinates[MIN_Y]) * 1e-4);
     double Dz = static_cast<double>((coordinates[MAX_Z] - coordinates[MIN_Z]) * 1e-4);
-    if ( Dx < Numeric::EPSILON ) {
-        Dx = Numeric::EPSILON;
+    if ( Dx < epsilon ) {
+        Dx = epsilon;
     }
-    if ( Dy < Numeric::EPSILON ) {
-        Dy = Numeric::EPSILON;
+    if ( Dy < epsilon ) {
+        Dy = epsilon;
     }
-    if ( Dz < Numeric::EPSILON ) {
-        Dz = Numeric::EPSILON;
+    if ( Dz < epsilon ) {
+        Dz = epsilon;
     }
     coordinates[MIN_X] -= Dx;
     coordinates[MAX_X] += Dx;

@@ -1,5 +1,6 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
 PatchSet::PatchSet(const java::ArrayList<Patch *> *input): RpkGeometry(GeometryClassId::PATCH_SET) {
     memoryPoolManaged = false;
@@ -9,7 +10,7 @@ PatchSet::PatchSet(const java::ArrayList<Patch *> *input): RpkGeometry(GeometryC
     }
 
     RpkGeometry::patchListBounds(getPatchList(), &boundingBox);
-    boundingBox.enlargeTinyBit();
+    boundingBox.enlargeTinyBit(Numeric::EPSILON);
     bounded = true;
 }
 
@@ -23,7 +24,7 @@ PatchSet::PatchSet(const java::ArrayList<Patch *> *input, const RpkAxisAlignedBo
     }
 
     boundingBox.enlarge(&patchBounds);
-    boundingBox.enlargeTinyBit();
+    boundingBox.enlargeTinyBit(Numeric::EPSILON);
     bounded = true;
 }
 
