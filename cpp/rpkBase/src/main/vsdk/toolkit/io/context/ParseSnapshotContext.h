@@ -1,6 +1,7 @@
 #ifndef __PARSE_SNAPSHOT_CONTEXT__
 #define __PARSE_SNAPSHOT_CONTEXT__
 
+#include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/context/ColorContext.h"
@@ -13,16 +14,17 @@
 
 class ParseSnapshotContext {
   public:
-    // Snapshot of MGF parsing state and outputs (non-owning references).
+    // Snapshot of MGF parsing state and outputs: non-owning references, and
+    // copies of the current names (empty when there is none)
     ColorContext *currentColor;
     java::ArrayList<Patch *> *currentFaceList;
     java::ArrayList<RpkGeometry *> *currentGeometryList;
-    char *currentMaterialName;
+    java::String currentMaterialName;
     java::ArrayList<Vector3Dd *> *currentNormalList;
-    char *currentObjectName;
+    java::String currentObjectName;
     java::ArrayList<Vector3Dd *> *currentPointList;
     java::ArrayList<RpkVertex *> *currentVertexList;
-    char *currentVertexName;
+    java::String currentVertexName;
     java::ArrayList<RpkGeometry *> *geometries;
     int geometryStackHeadIndex;
     bool inComplex;

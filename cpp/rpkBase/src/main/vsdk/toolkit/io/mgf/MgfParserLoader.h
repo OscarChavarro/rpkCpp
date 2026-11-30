@@ -18,13 +18,13 @@ class MgfParserLoader {
     static void mgfClear(ParseRuntimeContext *context);
     static void mgfSetNrQuartCircDivs(int divs);
     static void mgfSetMonochrome(bool yesno, ParseRuntimeContext *context);
-    static int mgfDiscardUnNeededEntity(int ac, const char **av, ParseRuntimeContext *context);
+    static int mgfDiscardUnNeededEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
     static int mgfPutCSpec(ParseRuntimeContext *context);
     static int mgfPutCxy(ParseRuntimeContext *context);
-    static int mgfECSpec(int ac, const char **av, ParseRuntimeContext *context);
-    static int mgfECMix(int ac, const char **av, ParseRuntimeContext *context);
-    static int mgfColorTemperature(int ac, const char **av, ParseRuntimeContext *context);
-    static int handleIncludedFile(int ac, const char **av, ParseRuntimeContext *context);
+    static int mgfECSpec(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
+    static int mgfECMix(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
+    static int mgfColorTemperature(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
+    static int handleIncludedFile(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
     static void ensureSessionHandlerRegistry(ParseRuntimeContext *context);
     static EntityDispatchContext *mgfHandlerFromType(ParseRuntimeContext *context, HandlerRoleContext handlerType);
     static bool mgfHandlerMatches(const EntityDispatchContext *handler, HandlerRoleContext handlerType);

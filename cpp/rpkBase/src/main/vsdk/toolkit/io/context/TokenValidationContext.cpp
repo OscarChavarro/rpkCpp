@@ -130,3 +130,18 @@ TokenValidationContext::isName(const char *text)
     }
     return text[tokenIndex] == '\0'; // ending in nul
 }
+
+bool
+TokenValidationContext::isFloat(const java::String &text) {
+    return isFloat(text.c_str());
+}
+
+bool
+TokenValidationContext::isInt(const java::String &text) {
+    return isInt(text.c_str());
+}
+
+bool
+TokenValidationContext::isName(const java::String &text) {
+    return isName(text.c_str());
+}

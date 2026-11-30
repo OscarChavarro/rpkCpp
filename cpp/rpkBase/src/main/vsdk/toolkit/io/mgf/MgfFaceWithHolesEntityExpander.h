@@ -5,7 +5,7 @@
 
 class MgfFaceWithHolesEntityExpander final {
   public:
-    static int handleEntity(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
+    static int handleEntity(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
 };
 
 #endif

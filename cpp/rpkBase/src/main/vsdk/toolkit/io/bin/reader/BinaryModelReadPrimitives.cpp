@@ -129,6 +129,16 @@ BinaryModelReadPrimitives::readNonNegativeCount(java::InputStream &input, const 
     return true;
 }
 
+java::String
+BinaryModelReadPrimitives::readFixedText(java::InputStream &input, int width) {
+    char *field = new char[static_cast<size_t>(width) + 1];
+    readBytes(input, reinterpret_cast<unsigned char *>(field), width);
+    field[width] = '\0';
+    java::String text(field);
+    delete[] field;
+    return text;
+}
+
 bool
 BinaryModelReadPrimitives::readNullableString(java::InputStream &input, char **value, bool *hasValue) {
     if ( value == nullptr || hasValue == nullptr ) {
@@ -283,23 +293,9 @@ BinaryModelReadPrimitives::populateModelStrings(ParseSnapshotContext *model, con
         return reportReadError("BinaryModelReadPrimitives::populateModelStrings", "Null model in string population");
     }
 
-    if ( !duplicateNullableString(
-        record.hasCurrentMaterialName,
-        record.currentMaterialName,
-        &model->currentMaterialName) ) {
-        return false;
-    }
-    if ( !duplicateNullableString(
-        record.hasCurrentObjectName,
-        record.currentObjectName,
-        &model->currentObjectName) ) {
-        return false;
-    }
-    if ( !duplicateNullableString(
-        record.hasCurrentVertexName,
-        record.currentVertexName,
-        &model->currentVertexName) ) {
-        return false;
-    }
+    // An absent name is an empty one in the model
+    model->currentMaterialName = record.hasCurrentMaterialName ? record.currentMaterialName : nullptr;
+    model->currentObjectName = record.hasCurrentObjectName ? record.currentObjectName : nullptr;
+    model->currentVertexName = record.hasCurrentVertexName ? record.currentVertexName : nullptr;
     return true;
 }

@@ -24,12 +24,12 @@ faces are turned inside out.
 */
 class MgfVitralPrimitiveTessellator final {
   public:
-    static int handleSphere(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleCylinder(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleCone(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleTorus(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleRing(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handlePrism(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
+    static int handleSphere(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
+    static int handleCylinder(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
+    static int handleCone(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
+    static int handleTorus(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
+    static int handleRing(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
+    static int handlePrism(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
 
   private:
     static int circleDivisions(const ParseRuntimeContext *context);

@@ -1,3 +1,4 @@
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Spar.h"
@@ -16,7 +17,7 @@ void
 Spar::init(SparConfig *config, RadianceMethod */*radianceMethod*/) {
     for ( int i = 0; i < SparPathGroupInfo::MAX_PATH_GROUPS; i++ ) {
         m_contrib[i].init(config->baseConfig->maximumPathDepth);
-        m_sparList[i].removeAll();
+        m_sparList[i].clear();
     }
 }
 
@@ -71,7 +72,7 @@ LeSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
 
     if ( sparConfig->baseConfig->doWeighted ) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wleRegExp);
-        m_sparList[LD_GROUP].add(sparConfig->ldSpar);
+        m_sparList[LD_GROUP].addFirst(sparConfig->ldSpar);
     }
 }
 
@@ -94,8 +95,26 @@ LDSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
 
     if ( sparConfig->baseConfig->doWeighted ) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wldRegExp);
-        m_sparList[LD_GROUP].add(sparConfig->leSpar);
+        m_sparList[LD_GROUP].addFirst(sparConfig->leSpar);
     }
+}
+
+SparList::SparList():
+    spars()
+{
+}
+
+SparList::~SparList() {
+}
+
+void
+SparList::addFirst(Spar *spar) {
+    spars.add(0, spar);
+}
+
+void
+SparList::clear() {
+    spars.clear();
 }
 
 SparContribution
@@ -103,22 +122,18 @@ SparList::handlePath(
     SparConfig *config,
     BiPath *path)
 {
-    CSparListIter iter(*this);
-    Spar **spar;
     ColorRgb radiance(0.0, 0.0, 0.0);
     ColorRgb bptRadiance(0.0, 0.0, 0.0);
 
-    while ( (spar = iter.nextOnSequence()) ) {
-        const ColorRgb contribution = (*spar)->handlePath(config, path);
+    for ( long i = 0; i < spars.size(); i++ ) {
+        Spar *spar = spars[i];
+        const ColorRgb contribution = spar->handlePath(config, path);
 
-        if ( *spar == config->leSpar ) {
+        if ( spar == config->leSpar ) {
             bptRadiance = bptRadiance.add(contribution);
         } else {
             radiance = radiance.add(contribution);
         }
     }
     return {radiance, bptRadiance};
-}
-
-SparList::~SparList() {
 }

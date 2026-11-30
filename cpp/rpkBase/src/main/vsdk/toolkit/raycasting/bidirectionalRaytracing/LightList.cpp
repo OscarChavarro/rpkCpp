@@ -6,34 +6,30 @@
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 
-LightListIterator::LightListIterator(LightList &list):
-    iterator(list.entries())
+LightListIterator::LightListIterator(const LightList &list):
+    lightList(&list),
+    nextIndex(0)
 {
 }
 
 Patch *
-LightListIterator::First(LightList &list) {
-    iterator.init(list.entries());
-
-    LightInfo *li = iterator.nextOnSequence();
-    if ( li != nullptr ) {
-        return li->light;
-    } else {
-        return nullptr;
-    }
+LightListIterator::First(const LightList &list) {
+    lightList = &list;
+    nextIndex = 0;
+    return Next();
 }
 
 Patch *
 LightListIterator::Next() {
-    LightInfo *li = iterator.nextOnSequence();
-    if ( li ) {
-        return li->light;
-    } else {
+    if ( nextIndex >= lightList->size() ) {
         return nullptr;
     }
+    return lightList->lightAt(nextIndex++);
 }
 
-LightList::LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPatches) {
+LightList::LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPatches):
+    lights()
+{
     LightInfo info{};
     ColorRgb lightColor(0.0, 0.0, 0.0);
 
@@ -64,18 +60,36 @@ LightList::LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPa
 
             totalFlux += info.emittedFlux;
             lightCount++;
-            append(info);
+            lights.add(info);
         }
     }
 }
 
 LightList::~LightList() {
-    removeAll();
 }
 
-CircularList<LightInfo> &
-LightList::entries() {
-    return *this;
+long
+LightList::size() const {
+    return lights.size();
+}
+
+Patch *
+LightList::lightAt(long index) const {
+    return lights[index].light;
+}
+
+/**
+Index of the first light at or after `from` that the sampling routines
+consider (virtual lights only when they are included), or size() when none
+*/
+long
+LightList::nextSampledIndex(long from) const {
+    const long count = lights.size();
+    long index = from;
+    while ( index < count && lights[index].light->hasZeroVertices() && !includeVirtual ) {
+        index++;
+    }
+    return index;
 }
 
 /**
@@ -83,33 +97,25 @@ Returns sampled patch, scales x_1 back to a random in 0..1
 */
 Patch *
 LightList::sample(double *x1, double *pdf) {
-    LightInfo *info;
-    LightInfo *lastInfo;
-    CircularListIterator<LightInfo> iterator(*this);
-
+    const long count = lights.size();
     double rnd = *x1 * totalFlux;
     double currentSum;
 
-    info = iterator.nextOnSequence();
-    while ( (info != nullptr) && (info->light->hasZeroVertices()) && (!includeVirtual) ) {
-        info = iterator.nextOnSequence();
-    }
-
-    if ( info == nullptr ) {
+    long index = nextSampledIndex(0);
+    if ( index >= count ) {
         Logger::reportMessage("LightList", Logger::WARNING, "CLightList::sample", "No lights available");
         return nullptr;
     }
+    const LightInfo *info = &lights[index];
 
     currentSum = info->emittedFlux;
 
-    while ( (rnd > currentSum) && (info != nullptr) ) {
-        lastInfo = info;
-        info = iterator.nextOnSequence();
-        while ((info != nullptr) && (info->light->hasZeroVertices()) && (!includeVirtual) ) {
-            info = iterator.nextOnSequence();
-        }
+    while ( rnd > currentSum ) {
+        const LightInfo *lastInfo = info;
+        index = nextSampledIndex(index + 1);
 
-        if ( info != nullptr ) {
+        if ( index < count ) {
+            info = &lights[index];
             currentSum += info->emittedFlux;
         } else {
             info = lastInfo;
@@ -117,14 +123,10 @@ LightList::sample(double *x1, double *pdf) {
         }
     }
 
-    if ( info != nullptr ) {
-        *x1 = ((*x1 - ((currentSum - info->emittedFlux) / totalFlux)) /
-               (info->emittedFlux / totalFlux));
-        *pdf = info->emittedFlux / totalFlux;
-        return (info->light);
-    }
-
-    return nullptr;
+    *x1 = ((*x1 - ((currentSum - info->emittedFlux) / totalFlux)) /
+           (info->emittedFlux / totalFlux));
+    *pdf = info->emittedFlux / totalFlux;
+    return info->light;
 }
 
 double
@@ -280,41 +282,20 @@ LightList::computeLightImportance(const Vector3Dd *point, const Vector3Dd *norma
         return; // Still ok !!
     }
 
-
-    LightInfo *info;
-    CircularListIterator<LightInfo> iterator(*this);
-    double imp;
+    const long count = lights.size();
 
     totalImp = 0.0;
 
-    // next
-    info = iterator.nextOnSequence();
-    while ((info != nullptr) && (info->light->hasZeroVertices()) && (!includeVirtual) ) {
-        info = iterator.nextOnSequence();
-    }
-
-    while ( info ) {
-        imp = computeOneLightImportance(info->light, point, normal,
-                                        info->emittedFlux);
-        totalImp += static_cast<double>(imp);
-        info->importance = static_cast<double>(imp);
-
-        // next
-        info = iterator.nextOnSequence();
-        while ( (info != nullptr) && (info->light->hasZeroVertices()) && (!includeVirtual) ) {
-            info = iterator.nextOnSequence();
-        }
+    for ( long index = nextSampledIndex(0); index < count; index = nextSampledIndex(index + 1) ) {
+        LightInfo &info = lights[index];
+        const double imp = computeOneLightImportance(info.light, point, normal, info.emittedFlux);
+        totalImp += imp;
+        info.importance = imp;
     }
 }
 
 Patch *
 LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon) {
-    const LightInfo *info;
-    const LightInfo *lastInfo;
-    CircularListIterator<LightInfo> iterator(*this);
-    double rnd;
-    double currentSum;
-
     computeLightImportance(point, normal, epsilon);
 
     if ( totalImp == 0 ) {
@@ -322,31 +303,24 @@ LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, doub
         return (sample(x1, pdf));
     }
 
-    rnd = *x1 * totalImp;
+    const long count = lights.size();
+    double rnd = *x1 * totalImp;
 
-    // Next
-    info = iterator.nextOnSequence();
-    while ( (info != nullptr) && (info->light->hasZeroVertices()) && (!includeVirtual) ) {
-        info = iterator.nextOnSequence();
-    }
-
-    if ( info == nullptr ) {
+    long index = nextSampledIndex(0);
+    if ( index >= count ) {
         Logger::reportMessage("LightList", Logger::WARNING, "CLightList::sample", "No lights available");
         return nullptr;
     }
+    const LightInfo *info = &lights[index];
 
-    currentSum = info->importance;
+    double currentSum = info->importance;
 
-    while ( (rnd > currentSum) && (info != nullptr) ) {
-        lastInfo = info;
+    while ( rnd > currentSum ) {
+        const LightInfo *lastInfo = info;
+        index = nextSampledIndex(index + 1);
 
-        // next
-        info = iterator.nextOnSequence();
-        while ( info != nullptr && info->light->hasZeroVertices() && !includeVirtual ) {
-            info = iterator.nextOnSequence();
-        }
-
-        if ( info != nullptr ) {
+        if ( index < count ) {
+            info = &lights[index];
             currentSum += info->importance;
         } else {
             info = lastInfo;
@@ -354,14 +328,10 @@ LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, doub
         }
     }
 
-    if ( info != nullptr ) {
-        *x1 = ((*x1 - ((currentSum - info->importance) / totalImp)) /
-               (info->importance / totalImp));
-        *pdf = info->importance / totalImp;
-        return (info->light);
-    }
-
-    return nullptr;
+    *x1 = ((*x1 - ((currentSum - info->importance) / totalImp)) /
+           (info->importance / totalImp));
+    *pdf = info->importance / totalImp;
+    return info->light;
 }
 
 double
@@ -373,16 +343,17 @@ LightList::evalPdfImportant(
     double epsilon)
 {
     double pdf;
-    const LightInfo *info;
-    CircularListIterator<LightInfo> iterator(*this);
 
     computeLightImportance(litPoint, normal, epsilon);
 
     // Search the light in the list :-(
+    const long count = lights.size();
+    long index = 0;
+    while ( index < count && lights[index].light != light ) {
+        index++;
+    }
 
-    while ( (info = iterator.nextOnSequence()) && info->light != light );
-
-    if ( info == nullptr ) {
+    if ( index >= count ) {
         Logger::reportMessage("LightList", Logger::WARNING, "CLightList::evalPdfImportant", "Could not find light");
         return 0.0;
     }
@@ -391,7 +362,7 @@ LightList::evalPdfImportant(
     if ( totalImp < epsilon ) {
         pdf = 0.0;
     } else {
-        pdf = info->importance / totalImp;
+        pdf = lights[index].importance / totalImp;
     }
 
     return pdf;

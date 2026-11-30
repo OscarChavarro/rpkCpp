@@ -6,7 +6,6 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/dataStructures/LookUpEntity.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfMaterialEntitySupport.h"
@@ -126,11 +125,7 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
     ColorRgb Ts(0.0, 0.0, 0.0);
     ColorRgb A(0.0, 0.0, 0.0);
     MaterialContext *currentMaterialContext = context->materialRepository.currentMaterialContext;
-    const char *materialName = context->currentMaterialName;
-    if ( !materialName || *materialName == '\0' ) {
-        // This might cause strcmp to crash!
-        materialName = "unnamed";
-    }
+    const char *materialName = context->currentMaterialName.isEmpty() ? "unnamed" : context->currentMaterialName.c_str();
 
     // Is it another material than the one used for the previous face ?? If not, the
     // material remains the same
@@ -246,7 +241,7 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
 void
 MgfMaterialEntitySupport::initMaterialContextTables(ParseRuntimeContext *context) {
     context->materialRepository.reset();
-    context->currentMaterialName = nullptr;
+    context->currentMaterialName = "";
 }
 
 /**
@@ -254,10 +249,7 @@ This routine returns true if the current material has changed
 */
 bool
 MgfMaterialEntitySupport::mgfMaterialChanged(const RpkMaterial *material, const ParseRuntimeContext *context) {
-    const char *materialName = context->currentMaterialName;
-    if ( materialName == nullptr || materialName[0] == '\0' ) {
-        materialName = "unnamed";
-    }
+    const char *materialName = context->currentMaterialName.isEmpty() ? "unnamed" : context->currentMaterialName.c_str();
 
     // Is it another material than the one used for the previous face? If not, the
     // current material context remains the same
@@ -273,11 +265,12 @@ MgfMaterialEntitySupport::mgfMaterialChanged(const RpkMaterial *material, const 
 Handle material entity
 */
 int
-MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context) {
+    const int ac = static_cast<int>(av.size());
     int i;
-    LookUpEntity<char *> *lp;
-    MaterialContext *&currentMaterialContext = context->materialRepository.currentMaterialContext;
-    LookUpTable<char *> *materialLookUpTable = context->materialRepository.materialLookUpTable;
+    MaterialRegistryContext &materials = context->materialRepository;
+    MaterialContext *&currentMaterialContext = materials.currentMaterialContext;
+    const MaterialContext *templateMaterial;
 
     switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
 
@@ -290,19 +283,14 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
                 // Set unnamed material context
                 context->materialRepository.unNamedMaterialContext = context->materialRepository.defaultMaterialContext;
                 currentMaterialContext = &context->materialRepository.unNamedMaterialContext;
-                context->currentMaterialName = nullptr;
+                context->currentMaterialName = "";
                 return ParseErrorContext::MGF_OK;
             }
             if ( !TokenValidationContext::isName(av[1]) ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
-            lp = materialLookUpTable->lookUpFind(av[1]);
-            // Lookup context
-            if ( lp == nullptr ) {
-                return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-            }
-            context->currentMaterialName = lp->key;
-            currentMaterialContext = reinterpret_cast<MaterialContext *>(lp->data);
+            currentMaterialContext = materials.find(av[1]); // Lookup context
+            context->currentMaterialName = currentMaterialContext != nullptr ? av[1] : java::String();
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( currentMaterialContext == nullptr) {
@@ -315,17 +303,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             }
             if ( currentMaterialContext == nullptr ) {
                 // Create new material
-                lp->key = new char[strlen(av[1]) + 1];
-                if ( lp->key == nullptr) {
-                    return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-                }
-                strcpy(lp->key, av[1]);
-                lp->data = new char[sizeof(MaterialContext)];
-                if ( lp->data == nullptr) {
-                    return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-                }
-                context->currentMaterialName = lp->key;
-                currentMaterialContext = reinterpret_cast<MaterialContext *>(lp->data);
+                context->currentMaterialName = av[1];
+                currentMaterialContext = materials.create(context->currentMaterialName);
                 currentMaterialContext->clock = 0;
             }
             i = currentMaterialContext->clock;
@@ -335,15 +314,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
                 currentMaterialContext->clock = i + 1;
                 return ParseErrorContext::MGF_OK;
             }
-            lp = materialLookUpTable->lookUpFind(av[3]);
-            // Lookup template
-            if ( lp == nullptr ) {
-                return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-            }
-            if ( lp->data == nullptr ) {
+            templateMaterial = materials.find(av[3]); // Lookup template
+            if ( templateMaterial == nullptr ) {
                 return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            *currentMaterialContext = *reinterpret_cast<MaterialContext *>(lp->data);
+            *currentMaterialContext = *templateMaterial;
             currentMaterialContext->clock = i + 1;
             return ParseErrorContext::MGF_OK;
 
@@ -355,8 +330,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->nr = strtod(av[1], nullptr);
-            currentMaterialContext->ni = strtod(av[2], nullptr);
+            currentMaterialContext->nr = strtod(av[1].c_str(), nullptr);
+            currentMaterialContext->ni = strtod(av[2].c_str(), nullptr);
             if ( currentMaterialContext->nr <= VSDK::EPSILON ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -371,7 +346,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rd = strtod(av[1], nullptr);
+            currentMaterialContext->rd = strtod(av[1].c_str(), nullptr);
             if ( currentMaterialContext->rd < 0. || currentMaterialContext->rd > 1.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -387,7 +362,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ed = strtod(av[1], nullptr);
+            currentMaterialContext->ed = strtod(av[1].c_str(), nullptr);
             if ( currentMaterialContext->ed < 0.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -403,7 +378,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->td = strtod(av[1], nullptr);
+            currentMaterialContext->td = strtod(av[1].c_str(), nullptr);
             if ( currentMaterialContext->td < 0.0 || currentMaterialContext->td > 1.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -419,8 +394,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rs = strtod(av[1], nullptr);
-            currentMaterialContext->rs_a = strtod(av[2], nullptr);
+            currentMaterialContext->rs = strtod(av[1].c_str(), nullptr);
+            currentMaterialContext->rs_a = strtod(av[2].c_str(), nullptr);
             if ( currentMaterialContext->rs < 0.0 || currentMaterialContext->rs > 1.0 ||
                  currentMaterialContext->rs_a < 0.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -437,8 +412,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ts = strtod(av[1], nullptr);
-            currentMaterialContext->ts_a = strtod(av[2], nullptr);
+            currentMaterialContext->ts = strtod(av[1].c_str(), nullptr);
+            currentMaterialContext->ts_a = strtod(av[2].c_str(), nullptr);
             if ( currentMaterialContext->ts < 0.0 || currentMaterialContext->ts > 1.0 ||
                  currentMaterialContext->ts_a < 0.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -455,7 +430,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isInt(av[1]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            i = static_cast<int>(strtol(av[1], nullptr, 10));
+            i = static_cast<int>(strtol(av[1].c_str(), nullptr, 10));
             if ( i == 1 ) {
                 currentMaterialContext->sided = true;
             } else if ( i == 2 ) {

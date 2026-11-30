@@ -1,8 +1,8 @@
 #ifndef __SPAR_LIST__
 #define __SPAR_LIST__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/dataStructures/CircularList.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BiPath.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/SparConfig.h"
 
@@ -13,15 +13,29 @@ struct SparContribution final {
     ColorRgb bptRadiance;
 };
 
-class SparList final : public CircularList<Spar *> {
+/**
+Sequence of the Spar objects that handle a path, visited in order. It does
+not own them.
+*/
+class SparList final {
+  private:
+    java::ArrayList<Spar *> spars;
+
   public:
+    SparList();
+    ~SparList();
+
+    SparList(const SparList &) = delete;
+    SparList &operator=(const SparList &) = delete;
+
+    // Inserts spar before the current first one (as Java's List.addFirst)
+    void addFirst(Spar *spar);
+    void clear();
+
     SparContribution
     handlePath(
         SparConfig *config,
         BiPath *path);
-    ~SparList() final;
 };
-
-using CSparListIter = CircularListIterator<Spar *>;
 
 #endif

@@ -2,7 +2,7 @@
 
 MaterialSelectionContext::MaterialSelectionContext():
     currentMaterial(nullptr),
-    currentMaterialName(nullptr),
+    currentMaterialName(),
     materials(nullptr)
 {
 }

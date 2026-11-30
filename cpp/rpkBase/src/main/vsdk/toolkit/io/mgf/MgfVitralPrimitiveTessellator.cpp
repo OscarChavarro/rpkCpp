@@ -30,7 +30,8 @@ MgfVitralPrimitiveTessellator::circleDivisions(const ParseRuntimeContext *contex
 sph center radius
 */
 int
-MgfVitralPrimitiveTessellator::handleSphere(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleSphere(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
     if ( argumentCount != 3 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -41,7 +42,7 @@ MgfVitralPrimitiveTessellator::handleSphere(int argumentCount, const char **argu
     if ( !TokenValidationContext::isFloat(argumentValues[2]) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double radius = strtod(argumentValues[2], nullptr);
+    double radius = strtod(argumentValues[2].c_str(), nullptr);
     if ( java::Math::abs(radius) <= VSDK::EPSILON ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
@@ -65,24 +66,19 @@ MgfVitralPrimitiveTessellator::handleSphere(int argumentCount, const char **argu
 cyl bottomCenter radius topCenter: a cone with equal radii
 */
 int
-MgfVitralPrimitiveTessellator::handleCylinder(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
-    const char *coneArguments[6] = {
-        context->entityNames[EntityTypeContext::CONE],
-        nullptr,
-        nullptr,
-        nullptr,
-        nullptr,
-        nullptr
-    };
-
+MgfVitralPrimitiveTessellator::handleCylinder(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
     if ( argumentCount != 4 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    coneArguments[1] = argumentValues[1];
-    coneArguments[2] = argumentValues[2];
-    coneArguments[3] = argumentValues[3];
-    coneArguments[4] = argumentValues[2];
-    return handleCone(5, coneArguments, context);
+    java::ArrayList<java::String> coneArguments;
+    coneArguments.reserve(5);
+    coneArguments.add(context->entityNames[EntityTypeContext::CONE]);
+    coneArguments.add(argumentValues[1]);
+    coneArguments.add(argumentValues[2]);
+    coneArguments.add(argumentValues[3]);
+    coneArguments.add(argumentValues[2]);
+    return handleCone(coneArguments, context);
 }
 
 /**
@@ -91,7 +87,8 @@ Radii of opposite signs are illegal, one radius may be 0 (the apex) and
 negative radii turn the surface inwards
 */
 int
-MgfVitralPrimitiveTessellator::handleCone(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleCone(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
     if ( argumentCount != 5 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -103,9 +100,9 @@ MgfVitralPrimitiveTessellator::handleCone(int argumentCount, const char **argume
     if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[4]) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double radius1 = strtod(argumentValues[2], nullptr);
+    double radius1 = strtod(argumentValues[2].c_str(), nullptr);
     Numeric::roundDeltaToZero(radius1, VSDK::EPSILON);
-    double radius2 = strtod(argumentValues[4], nullptr);
+    double radius2 = strtod(argumentValues[4].c_str(), nullptr);
     Numeric::roundDeltaToZero(radius2, VSDK::EPSILON);
 
     if ( radius1 == 0.0 && radius2 == 0.0 ) {
@@ -158,7 +155,8 @@ normal. The distance from the axis goes from the first radius to the second
 one; both negative turn the surface inwards
 */
 int
-MgfVitralPrimitiveTessellator::handleTorus(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleTorus(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
     if ( argumentCount != 4 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -172,9 +170,9 @@ MgfVitralPrimitiveTessellator::handleTorus(int argumentCount, const char **argum
     if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[3]) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double minRadius = strtod(argumentValues[2], nullptr);
+    double minRadius = strtod(argumentValues[2].c_str(), nullptr);
     Numeric::roundDeltaToZero(minRadius, VSDK::EPSILON);
-    double maxRadius = strtod(argumentValues[3], nullptr);
+    double maxRadius = strtod(argumentValues[3].c_str(), nullptr);
     if ( minRadius == 0.0 || (minRadius > 0.0 ? maxRadius - minRadius : minRadius - maxRadius) <= 0.0 ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
@@ -199,7 +197,8 @@ ring center innerRadius outerRadius: a planar disk (inner radius 0) or
 annulus facing the normal of the center vertex
 */
 int
-MgfVitralPrimitiveTessellator::handleRing(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleRing(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
     if ( argumentCount != 4 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -213,9 +212,9 @@ MgfVitralPrimitiveTessellator::handleRing(int argumentCount, const char **argume
     if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[3]) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double minRadius = strtod(argumentValues[2], nullptr);
+    double minRadius = strtod(argumentValues[2].c_str(), nullptr);
     Numeric::roundDeltaToZero(minRadius, VSDK::EPSILON);
-    double maxRadius = strtod(argumentValues[3], nullptr);
+    double maxRadius = strtod(argumentValues[3].c_str(), nullptr);
     if ( minRadius < 0.0 || maxRadius <= minRadius ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
@@ -239,7 +238,8 @@ extrudes it along the normal, with the surface facing inwards. The walls
 take the normals of the vertices of the polygon, if any of them has one
 */
 int
-MgfVitralPrimitiveTessellator::handlePrism(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handlePrism(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
     const int maximumVertices = ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT - 2;
     const VertexContext *polygon[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
 
@@ -249,7 +249,7 @@ MgfVitralPrimitiveTessellator::handlePrism(int argumentCount, const char **argum
     if ( !TokenValidationContext::isFloat(argumentValues[argumentCount - 1]) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double length = strtod(argumentValues[argumentCount - 1], nullptr);
+    double length = strtod(argumentValues[argumentCount - 1].c_str(), nullptr);
     if ( length <= VSDK::EPSILON && length >= -VSDK::EPSILON ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }

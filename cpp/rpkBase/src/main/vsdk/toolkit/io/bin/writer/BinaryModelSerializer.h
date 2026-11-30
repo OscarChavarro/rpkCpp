@@ -31,6 +31,10 @@ class BinaryModelSerializer {
     static void writeTag(java::OutputStream &output, const char tag[4]);
     static bool checkedLongToInt32(long value, const char *what, int &result);
     static bool writeString(java::OutputStream &output, const char *text);
+    // A text field of fixed width: the text (cut to width - 1 characters) padded with zeros
+    static void writeFixedText(java::OutputStream &output, const java::String &text, int width);
+    // As writeString, with an empty text written as a null one
+    static bool writeOptionalString(java::OutputStream &output, const java::String &text);
     static void writeColor(java::OutputStream &output, const ColorRgb &color);
     static void writeVector(java::OutputStream &output, const Vector3Dd &vector);
     static void writeBoundingBox(java::OutputStream &output, const AxisAlignedBoundingBox &boundingBox);

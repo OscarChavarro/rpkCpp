@@ -220,8 +220,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
         if ( !BinaryModelReadPrimitives::initializeArrayList(&readerContextPrevIndex, readerContextCount, static_cast<int>(-1), "reader context prev index") ) goto fail;
         for ( int i = 0; i < readerContextCount; i++ ) {
             ReaderContext * const readerContext = new ReaderContext();
-            BinaryModelReadPrimitives::readBytes(input, reinterpret_cast<unsigned char *>(readerContext->fileName), 96);
-            readerContext->fileName[95] = '\0';
+            readerContext->fileName = BinaryModelReadPrimitives::readFixedText(input, ReaderContext::BINARY_FILE_NAME_FIELD_LENGTH);
 
             const bool hasInputStream = BinaryModelReadPrimitives::readBool(input);
             readerContext->inputStream = nullptr;
@@ -230,11 +229,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
             }
 
             readerContext->fileContextId = BinaryModelReadPrimitives::readInt32LE(input);
-            BinaryModelReadPrimitives::readBytes(
-                input,
-                reinterpret_cast<unsigned char *>(readerContext->inputLine),
-                ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
-            readerContext->inputLine[ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1] = '\0';
+            readerContext->inputLine = BinaryModelReadPrimitives::readFixedText(input, ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
             readerContext->lineNumber = BinaryModelReadPrimitives::readInt32LE(input);
             readerContext->isPipe = static_cast<char>(BinaryModelReadPrimitives::readByte(input));
             readerContextPrevIndex.set(static_cast<long int>(i), BinaryModelReadPrimitives::readInt32LE(input));

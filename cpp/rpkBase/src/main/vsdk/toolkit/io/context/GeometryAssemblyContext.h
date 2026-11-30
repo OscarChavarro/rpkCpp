@@ -1,6 +1,7 @@
 #ifndef __GEOMETRY_ASSEMBLY_CONTEXT__
 #define __GEOMETRY_ASSEMBLY_CONTEXT__
 
+#include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
@@ -11,7 +12,7 @@ class GeometryAssemblyContext {
   public:
     static constexpr int MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
-    char *currentVertexName;
+    java::String currentVertexName; // Empty when the current vertex is unnamed
     int geometryStackHeadIndex;
     java::ArrayList<RpkGeometry *> *geometryStack[MAXIMUM_GEOMETRY_STACK_DEPTH];
 
@@ -21,7 +22,7 @@ class GeometryAssemblyContext {
     java::ArrayList<RpkVertex *> *currentVertexList;
     java::ArrayList<Patch *> *currentFaceList;
     java::ArrayList<RpkGeometry *> *currentGeometryList;
-    char *currentObjectName;
+    java::String currentObjectName; // Empty when there is none; MeshSurface gets its own copy
     bool inSurface;
     bool inComplex;
     java::ArrayList<RpkGeometry *> *allGeometries;

@@ -29,6 +29,8 @@ class BinaryModelReadPrimitives {
     static bool expectTag(java::InputStream &input, const char expected[4]);
     static bool readNonNegativeCount(java::InputStream &input, const char *what, int *count);
     static bool readNullableString(java::InputStream &input, char **value, bool *hasValue);
+    // A text field of fixed width; the text ends at its first zero
+    static java::String readFixedText(java::InputStream &input, int width);
     static bool duplicateNullableString(bool hasValue, const char *value, char **text);
     static bool readColor(java::InputStream &input, ColorRgb *color);
     static bool readVector(java::InputStream &input, Vector3Dd *vector);

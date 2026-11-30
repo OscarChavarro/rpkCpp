@@ -7,12 +7,14 @@ this class can be used for sampling lights
 #define __LIGHT_LIST__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/dataStructures/CircularList.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightInfo.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
-class LightList final : private CircularList<LightInfo> {
+class LightList final {
   private:
+    // Lights in insertion order (the order in which they are sampled)
+    java::ArrayList<LightInfo> lights;
+
     // Total flux ( sum(L * A * PI))
     double totalFlux;
     double totalImp;
@@ -28,8 +30,13 @@ class LightList final : private CircularList<LightInfo> {
     // Non emitting patches (edf == nullptr) are NOT put in the list.
     explicit LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPatches = false);
 
-    ~LightList() final;
-    CircularList<LightInfo> &entries();
+    ~LightList();
+
+    LightList(const LightList &) = delete;
+    LightList &operator=(const LightList &) = delete;
+
+    long size() const;
+    Patch *lightAt(long index) const;
 
     // Normal sampling : uniform over emitted power
     Patch *sample(double *x1, double *pdf);
@@ -45,6 +52,8 @@ class LightList final : private CircularList<LightInfo> {
   private:
     Vector3Dd lastPoint;
     Vector3Dd lastNormal;
+
+    long nextSampledIndex(long from) const;
 
     void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal, double epsilon);
 

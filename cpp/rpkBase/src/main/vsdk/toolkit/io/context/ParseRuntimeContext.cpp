@@ -20,7 +20,6 @@ ParseRuntimeContext::ParseRuntimeContext():
     currentMaterial(materialState.currentMaterial),
     entityNames(readerStackState.entityNames),
     errorCodeMessages(readerStackState.errorCodeMessages),
-    entityLookUpTable(readerStackState.entityLookUpTable),
     nextFileContextId(readerStackState.nextFileContextId),
     readerContext(readerStackState.readerContext),
     currentMaterialName(materialState.currentMaterialName),
@@ -37,7 +36,6 @@ ParseRuntimeContext::ParseRuntimeContext():
     currentColor(colorRepository.currentColor),
     inSurface(geometryBuildState.inSurface),
     inComplex(geometryBuildState.inComplex),
-    vertexLookUpTable(vertexRepository.vertexLookUpTable),
     allGeometries(geometryBuildState.allGeometries),
     geometries(geometryBuildState.geometries),
     materials(materialState.materials)

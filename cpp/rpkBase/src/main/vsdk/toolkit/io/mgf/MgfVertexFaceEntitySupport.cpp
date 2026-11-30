@@ -1,4 +1,3 @@
-#include <cstring>
 #include <cstdlib>
 
 #include "vsdk/toolkit/common/VSDK.h"
@@ -7,7 +6,6 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/dataStructures/LookUpEntity.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfVertexFaceEntitySupport.h"
@@ -27,22 +25,22 @@ Turns a surface primitive (sphere, torus, cylinder, ring, cone or prism)
 into faces, through the VITRAL geometry of MgfVitralPrimitiveTessellator
 */
 int
-MgfVertexFaceEntitySupport::doDiscreteConic(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::doDiscreteConic(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context) {
     int en = MgfEntityControl::mgfEntity(argv[0], context);
 
     switch ( en ) {
         case EntityTypeContext::SPHERE:
-            return MgfVitralPrimitiveTessellator::handleSphere(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleSphere(argv, context);
         case EntityTypeContext::TORUS:
-            return MgfVitralPrimitiveTessellator::handleTorus(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleTorus(argv, context);
         case EntityTypeContext::CYLINDER:
-            return MgfVitralPrimitiveTessellator::handleCylinder(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleCylinder(argv, context);
         case EntityTypeContext::RING:
-            return MgfVitralPrimitiveTessellator::handleRing(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleRing(argv, context);
         case EntityTypeContext::CONE:
-            return MgfVitralPrimitiveTessellator::handleCone(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleCone(argv, context);
         case EntityTypeContext::PRISM:
-            return MgfVitralPrimitiveTessellator::handlePrism(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handlePrism(argv, context);
         default:
             Logger::reportMessage("MgfVertexFaceEntitySupport", Logger::FATAL_ERROR, "mgf.c: doDiscreteConic", java::String::format("Unsupported geometry entity number %d", en));
     }
@@ -72,7 +70,7 @@ MgfVertexFaceEntitySupport::installVertex(Vector3Dd *coord, Vector3Dd *norm, con
 }
 
 RpkVertex *
-MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *context, double epsilon) {
+MgfVertexFaceEntitySupport::getVertex(const java::String &name, ParseRuntimeContext *context, double epsilon) {
     VertexContext *vp = MgfVertexFaceEntitySupport::getNamedVertex(name, context);
     if ( vp == nullptr ) {
         return nullptr;
@@ -472,7 +470,8 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
 }
 
 int
-MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::handleFaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context) {
+    const int argc = static_cast<int>(argv.size());
     if ( argc < 4 ) {
         MgfEntityControl::doError("too few vertices in face", context);
         return ParseErrorContext::MGF_OK; // Don't stop parsing the input
@@ -558,10 +557,10 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 }
 
 int
-MgfVertexFaceEntitySupport::handleSurfaceEntity(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::handleSurfaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context) {
     if ( context->inComplex ) {
         // mgfEntitySphere calls mgfEntityCone
-        return doDiscreteConic(argc, argv, context);
+        return doDiscreteConic(argv, context);
     } else {
         context->inComplex = true;
         if ( context->inSurface ) {
@@ -570,7 +569,7 @@ MgfVertexFaceEntitySupport::handleSurfaceEntity(int argc, const char **argv, Par
         MgfObjectNameSupport::mgfObjectNewSurface(context);
         MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context, Numeric::EPSILON);
 
-        int errcode = doDiscreteConic(argc, argv, context);
+        int errcode = doDiscreteConic(argv, context);
 
         MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
         context->inComplex = false;
@@ -585,10 +584,9 @@ on another contour. Creates an argument list for the face
 without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntity() and calls it
 */
 int
-MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context) {
+    const int argc = static_cast<int>(argv.size());
     Vector3Dd v[MAXIMUM_FACE_VERTICES + 1]; // v[i] = location of vertex argv[i]
-    const char *argumentsToFaceWithoutHoles[MAXIMUM_FACE_VERTICES + 1]; // Arguments to be passed to the face
-                                            // without hole entity handler
     char copied[MAXIMUM_FACE_VERTICES + 1]; // copied[i] is 1 or 0 indicating if
                                        // the vertex argv[i] has been copied to new contour
     int newContour[MAXIMUM_FACE_VERTICES]{}; // newContour[i] will contain the i-th
@@ -605,7 +603,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
     // argv[i] is kept in v[i] (i=1 ... argc-1, and argv[i] not a contour
     // separator)
     for ( i = 1; i < argc; i++ ) {
-        if ( *argv[i] == '-' ) {
+        if ( argv[i][0] == '-' ) {
             // Skip contour separators
             continue;
         }
@@ -622,7 +620,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
 
     // Copy the outer contour
     int numberOfVerticesInNewContour = 0;
-    for ( i = 1; i < argc && *argv[i] != '-'; i++ ) {
+    for ( i = 1; i < argc && argv[i][0] != '-'; i++ ) {
         newContour[numberOfVerticesInNewContour++] = i;
         copied[i] = true;
     }
@@ -630,7 +628,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
     // Find next not yet copied vertex in argv (i++ should suffice, but
     // this way we can also skip multiple "-"s ...)
     for ( ; i < argc; i++ ) {
-        if ( *argv[i] == '-' ) {
+        if ( argv[i][0] == '-' ) {
             // Skip contour separators
             continue;
         }
@@ -653,7 +651,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
         int nearestCopied = nearestOther = 0;
         double minimumDistance = Numeric::HUGE_DOUBLE_VALUE;
         for ( j = i; j < argc; j++ ) {
-            if ( *argv[j] == '-' || copied[j] ) {
+            if ( argv[j][0] == '-' || copied[j] ) {
                 // Contour separator or already copied vertex
                 continue;
             }
@@ -670,11 +668,11 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
         }
 
         // Find first vertex of this nearest contour
-        for ( first = nearestOther; *argv[first] != '-'; first-- ) {}
+        for ( first = nearestOther; argv[first][0] != '-'; first-- ) {}
         first++;
 
         // Find last vertex in this nearest contour
-        for ( last = nearestOther; last < argc && *argv[last] != '-'; last++ ) {}
+        for ( last = nearestOther; last < argc && argv[last][0] != '-'; last++ ) {}
         last--;
 
         // Number of vertices in the nearest contour
@@ -709,7 +707,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
 
         // Find next not yet copied vertex in argv
         for ( ; i < argc; i++ ) {
-            if ( *argv[i] == '-' ) {
+            if ( argv[i][0] == '-' ) {
                 continue;
             }
             // Skip contour separators
@@ -721,23 +719,26 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
     }
 
     // Build an argument list for the new polygon without holes
-    argumentsToFaceWithoutHoles[0] = "f";
+    java::ArrayList<java::String> argumentsToFaceWithoutHoles;
+    argumentsToFaceWithoutHoles.reserve(numberOfVerticesInNewContour + 1);
+    argumentsToFaceWithoutHoles.add("f");
     for ( i = 0; i < numberOfVerticesInNewContour; i++ ) {
-        argumentsToFaceWithoutHoles[i + 1] = argv[newContour[i]];
+        argumentsToFaceWithoutHoles.add(argv[newContour[i]]);
     }
 
     // And handle the face without holes
-    return MgfVertexFaceEntitySupport::handleFaceEntity(numberOfVerticesInNewContour + 1, argumentsToFaceWithoutHoles, context);
+    return MgfVertexFaceEntitySupport::handleFaceEntity(argumentsToFaceWithoutHoles, context);
 }
 
 /**
 Handle a vertex entity
 */
 int
-MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRuntimeContext *context) {
-    LookUpEntity<char *> *lp;
-    VertexContext *&currentVertexContext = context->vertexRepository.currentVertex;
-    LookUpTable<char *> *vertexLookUpTable = context->vertexRepository.vertexLookUpTable;
+MgfVertexFaceEntitySupport::handleVertexEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context) {
+    const int ac = static_cast<int>(av.size());
+    VertexRegistryContext &vertices = context->vertexRepository;
+    VertexContext *&currentVertexContext = vertices.currentVertex;
+    const VertexContext *templateVertex;
 
     switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
         case EntityTypeContext::VERTEX:
@@ -749,19 +750,14 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
                 // Set unnamed vertex context
                 context->vertexRepository.unNamedVertexContext = context->vertexRepository.defaultVertexContext;
                 currentVertexContext = &context->vertexRepository.unNamedVertexContext;
-                context->currentVertexName = nullptr;
+                context->currentVertexName = "";
                 return ParseErrorContext::MGF_OK;
             }
             if ( !TokenValidationContext::isName(av[1]) ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
-            lp = vertexLookUpTable->lookUpFind(av[1]);
-            // Lookup context
-            if ( lp == nullptr ) {
-                return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-            }
-            context->currentVertexName = lp->key;
-            currentVertexContext = reinterpret_cast<VertexContext *>(lp->data);
+            currentVertexContext = vertices.find(av[1]); // Lookup context
+            context->currentVertexName = currentVertexContext != nullptr ? av[1] : java::String();
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( currentVertexContext == nullptr) {
@@ -774,32 +770,19 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
             }
             if ( currentVertexContext == nullptr  ) {
                 // Create new vertex context
-                context->currentVertexName = new char[strlen(av[1]) + 1];
-                if ( context->currentVertexName == nullptr ) {
-                    return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-                }
-                strcpy(context->currentVertexName, av[1]);
-                lp->key = context->currentVertexName;
-                currentVertexContext = reinterpret_cast<VertexContext *>(new char[sizeof(VertexContext)]);
-                if ( currentVertexContext == nullptr ) {
-                    return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-                }
-                lp->data = reinterpret_cast<char *>(currentVertexContext);
+                context->currentVertexName = av[1];
+                currentVertexContext = vertices.create(context->currentVertexName);
             }
             if ( ac == 3 ) {
                 // Use default template
                 *currentVertexContext = context->vertexRepository.defaultVertexContext;
                 return ParseErrorContext::MGF_OK;
             }
-            lp = vertexLookUpTable->lookUpFind(av[3]);
-            // Lookup template
-            if ( lp == nullptr) {
-                return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-            }
-            if ( lp->data == nullptr) {
+            templateVertex = vertices.find(av[3]); // Lookup template
+            if ( templateVertex == nullptr) {
                 return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            *currentVertexContext = *reinterpret_cast<VertexContext *>(lp->data);
+            *currentVertexContext = *templateVertex;
             currentVertexContext->clock++;
             return ParseErrorContext::MGF_OK;
         case EntityTypeContext::MGF_POINT:
@@ -810,7 +793,7 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) || !TokenValidationContext::isFloat(av[3]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentVertexContext->p = Vector3Dd(strtod(av[1], nullptr), strtod(av[2], nullptr), strtod(av[3], nullptr));
+            currentVertexContext->p = Vector3Dd(strtod(av[1].c_str(), nullptr), strtod(av[2].c_str(), nullptr), strtod(av[3].c_str(), nullptr));
             currentVertexContext->clock++;
             return ParseErrorContext::MGF_OK;
         case EntityTypeContext::MGF_NORMAL:
@@ -821,7 +804,7 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) || !TokenValidationContext::isFloat(av[3]) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentVertexContext->n = Vector3Dd(strtod(av[1], nullptr), strtod(av[2], nullptr), strtod(av[3], nullptr));
+            currentVertexContext->n = Vector3Dd(strtod(av[1].c_str(), nullptr), strtod(av[2].c_str(), nullptr), strtod(av[3].c_str(), nullptr));
             MgfTessellationMath::normalizeAndGivePreviousNorm(&currentVertexContext->n, VSDK::EPSILON);
             currentVertexContext->clock++;
             return ParseErrorContext::MGF_OK;
@@ -835,17 +818,12 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
 Get a named vertex
 */
 VertexContext *
-MgfVertexFaceEntitySupport::getNamedVertex(const char *name, ParseRuntimeContext *context) {
-    LookUpEntity<char *> *lp = context->vertexRepository.vertexLookUpTable->lookUpFind(name);
-
-    if ( lp == nullptr ) {
-        return nullptr;
-    }
-    return reinterpret_cast<VertexContext *>(lp->data);
+MgfVertexFaceEntitySupport::getNamedVertex(const java::String &name, ParseRuntimeContext *context) {
+    return context->vertexRepository.find(name);
 }
 
 void
 MgfVertexFaceEntitySupport::initGeometryContextTables(ParseRuntimeContext *context) {
     context->vertexRepository.reset();
-    context->currentVertexName = nullptr;
+    context->currentVertexName = "";
 }

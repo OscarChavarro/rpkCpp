@@ -6,11 +6,11 @@
 
 class MgfEntityHandlerAdapter final : public EntityDispatchContext {
   public:
-    using HandlerFunction = int (*)(int argc, const char **argv, ParseRuntimeContext *context);
+    using HandlerFunction = int (*)(const java::ArrayList<java::String> &arguments, ParseRuntimeContext *context);
 
     MgfEntityHandlerAdapter(HandlerRoleContext handlerType, HandlerFunction handlerFunction);
 
-    int handle(int argc, const char **argv, ParseContext *context) const override;
+    int handle(const java::ArrayList<java::String> &arguments, ParseContext *context) const override;
     HandlerRoleContext type() const override;
 
   private:

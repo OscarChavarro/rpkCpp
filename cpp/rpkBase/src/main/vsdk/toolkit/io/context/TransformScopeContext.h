@@ -3,21 +3,19 @@
 
 #include "vsdk/toolkit/io/context/TransformStackContext.h"
 
+/**
+The stack of open "xf" transforms: transformContext is the innermost one,
+each context owns its arguments and its array, and prev links the
+enclosing ones.
+*/
 class TransformScopeContext {
   public:
     TransformStackContext *transformContext;
-    char **argumentList;
-    int argumentCount;
-    char iterateArgument[3];
 
     TransformScopeContext();
-    ~TransformScopeContext();
 
-    void clearArguments();
+    // Cumulative argument count of a context and the enclosing ones
     int argumentCountFor(const TransformStackContext *context) const;
-    int argumentStartIndexFor(const TransformStackContext *context) const;
-    char **argumentVectorFor(const TransformStackContext *context) const;
-    bool compactTo(const TransformStackContext *context);
     void freeTransformContext(TransformStackContext *context) const;
 
     TransformScopeContext(const TransformScopeContext &) = delete;

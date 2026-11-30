@@ -12,21 +12,21 @@
 
 class MgfVertexFaceEntitySupport {
   public:
-    static int handleVertexEntity(int ac, const char **av, ParseRuntimeContext *context);
-    static int handleFaceEntity(int argc, const char **argv, ParseRuntimeContext *context);
-    static int handleFaceWithHolesEntity(int argc, const char **argv, ParseRuntimeContext *context);
-    static int handleSurfaceEntity(int argc, const char **argv, ParseRuntimeContext *context);
+    static int handleVertexEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
+    static int handleFaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
+    static int handleFaceWithHolesEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
+    static int handleSurfaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
     static void initGeometryContextTables(ParseRuntimeContext *context);
-    static VertexContext *getNamedVertex(const char *name, ParseRuntimeContext *context);
+    static VertexContext *getNamedVertex(const java::String &name, ParseRuntimeContext *context);
 
   private:
     static constexpr int MAXIMUM_FACE_VERTICES = 100;
     static long transformXid(const TransformStackContext *xf);
-    static int doDiscreteConic(int argc, const char **argv, ParseRuntimeContext *context);
+    static int doDiscreteConic(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
     static Vector3Dd *installPoint(double x, double y, double z, const ParseRuntimeContext *context);
     static Vector3Dd *installNormal(double x, double y, double z, const ParseRuntimeContext *context);
     static RpkVertex *installVertex(Vector3Dd *coord, Vector3Dd *norm, const ParseRuntimeContext *context);
-    static RpkVertex *getVertex(const char *name, ParseRuntimeContext *context, double epsilon);
+    static RpkVertex *getVertex(const java::String &name, ParseRuntimeContext *context, double epsilon);
     static RpkVertex *getBackFaceVertex(RpkVertex *v, const ParseRuntimeContext *context);
     static Patch *newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context, double epsilon);
     static Vector3Dd *faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal, double epsilon);

@@ -2,6 +2,8 @@
 #define __COLOR_CONTEXT__
 
 #include "java/lang/Math.h"
+#include "java/lang/String.h"
+#include "java/util/ArrayList.h"
 
 enum {
     COLOR_MINIMUM_WAVE_LENGTH = 380,
@@ -66,7 +68,8 @@ class ColorContext {
 
     int setBlackBodyTemperature(double tk);
     void fixColorRepresentation(int fl);
-    int setSpectrum(double wlMinimum, double wlMaximum, int ac, const char **av, double epsilon);
+    // The samples are arguments[firstSample] to the last argument
+    int setSpectrum(double wlMinimum, double wlMaximum, const java::ArrayList<java::String> &arguments, int firstSample, double epsilon);
 
     void
     mixColors(

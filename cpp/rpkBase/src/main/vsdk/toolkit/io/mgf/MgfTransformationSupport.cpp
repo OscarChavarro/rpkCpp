@@ -1,4 +1,6 @@
 #include "java/lang/Math.h"
+#include "java/lang/StringBuilder.h"
+#include "java/util/ArrayList.txx"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/io/mgf/MgfTransformationSupport.h"
 
@@ -56,29 +58,32 @@ MgfTransformationSupport::d2r(double a) {
 Check argument list against format string
 */
 int
-MgfTransformationSupport::checkForBadArguments(int ac, char **av, const char *fl) {
+MgfTransformationSupport::checkForBadArguments(const java::ArrayList<java::String> &av, int first, const char *fl) {
+    // The arguments av[first], av[first + 1], ... against the format string
+    const int ac = static_cast<int>(av.size()) - first;
     if ( fl == nullptr ) {
         // No arguments?
         fl = "";
     }
     for ( int formatIndex = 0; fl[formatIndex] != '\0'; formatIndex++ ) {
         const int argumentIndex = formatIndex + 1;
-        if ( argumentIndex > ac || av[formatIndex] == nullptr ) {
+        if ( argumentIndex > ac ) {
             return -1;
         }
+        const java::String &argument = av[first + formatIndex];
         switch ( fl[formatIndex] ) {
             case 's': // String
-                if ( av[formatIndex][0] == '\0' || java::Character::isSpace(av[formatIndex][0]) ) {
+                if ( argument[0] == '\0' || java::Character::isSpace(argument[0]) ) {
                     return argumentIndex;
                 }
                 break;
             case 'i': // Integer
-                if ( !TokenValidationContext::isIntDelimited(av[formatIndex], " \t\r\n") ) {
+                if ( !TokenValidationContext::isIntDelimited(argument.c_str(), " \t\r\n") ) {
                     return argumentIndex;
                 }
                 break;
             case 'f': // Float
-                if ( !TokenValidationContext::isFloatDelimited(av[formatIndex], " \t\r\n") ) {
+                if ( !TokenValidationContext::isFloatDelimited(argument.c_str(), " \t\r\n") ) {
                     return argumentIndex;
                 }
                 break;
@@ -90,8 +95,8 @@ MgfTransformationSupport::checkForBadArguments(int ac, char **av, const char *fl
 }
 
 bool
-MgfTransformationSupport::checkArgument(int a, const char *l, int ac, char **av, int i) {
-    if ( av[i][a] || checkForBadArguments(ac - i - 1, &av[i + 1], l) ) {
+MgfTransformationSupport::checkArgument(int a, const char *l, const java::ArrayList<java::String> &av, int i) {
+    if ( av[i][a] || checkForBadArguments(av, i + 1, l) ) {
         return false;
     }
     return true;
@@ -102,122 +107,96 @@ Put out name for this instance
 */
 int
 MgfTransformationSupport::transformName(const TransformSequenceContext *ap, ParseRuntimeContext *context) {
-    static char oName[10 * TransformSequenceContext::TRANSFORM_MAXIMUM_DIMENSIONS];
-    static const char *oav[3] = {
-        context->entityNames[EntityTypeContext::OBJECT], oName
-    };
-    if ( ap == nullptr ) {
-        return MgfEntityControl::mgfHandle(EntityTypeContext::OBJECT, 1, oav, context);
-    }
-    int writeIndex = 0;
-    oName[writeIndex++] = 'a';
-    for ( int i = 0; i < ap->numberOfDimensions; i++ ) {
-        const char *argument = ap->transformArguments[i].arg;
-        for ( int j = 0; argument[j] != '\0'; j++ ) {
-            oName[writeIndex++] = argument[j];
+    // Entity "o" (end of the instance) or "o aI.J." (start of instance I, J)
+    java::ArrayList<java::String> objectEntity;
+    objectEntity.add(context->entityNames[EntityTypeContext::OBJECT]);
+    if ( ap != nullptr ) {
+        java::StringBuilder name;
+        name.append('a');
+        for ( int i = 0; i < ap->numberOfDimensions; i++ ) {
+            name.append(ap->transformArguments[i].arg);
+            name.append('.');
         }
-        oName[writeIndex++] = '.';
+        objectEntity.add(name.toString());
     }
-    oName[writeIndex] = '\0';
-    return MgfEntityControl::mgfHandle(EntityTypeContext::OBJECT, 2, oav, context);
+    return MgfEntityControl::mgfHandle(EntityTypeContext::OBJECT, objectEntity, context);
 }
 
 /**
-Allocate new transform structure
+Number of arrays "-a n" in the arguments of an "xf" entity, or -1 when an
+array has no size
 */
-TransformStackContext *
-MgfTransformationSupport::newTransform(int ac, const char **av, ParseRuntimeContext *context) {
-    TransformScopeContext &stack = context->transformStack;
+int
+MgfTransformationSupport::arrayDimensions(const java::ArrayList<java::String> &av) {
     int nDim = 0;
-    const int previousArgumentCount = stack.argumentCountFor(context->transformContext);
-
-    // Compute space required by arguments
-    for ( int i = 0; i < ac; i++ ) {
-        if ( !strcmp(av[i], "-a") ) {
+    for ( long i = 1; i < av.size(); i++ ) {
+        if ( av[i].equals("-a") ) {
+            if ( i + 1 >= av.size() ) {
+                return -1;
+            }
             nDim++;
             i++;
         }
     }
+    return nDim;
+}
+
+/**
+Allocate new transform structure for the "xf" entity av
+*/
+TransformStackContext *
+MgfTransformationSupport::newTransform(const java::ArrayList<java::String> &av, ParseRuntimeContext *context) {
+    const int nDim = arrayDimensions(av);
     if ( nDim > TransformSequenceContext::TRANSFORM_MAXIMUM_DIMENSIONS ) {
         return nullptr;
     }
 
     TransformStackContext *spec = new TransformStackContext();
-    if ( spec == nullptr ) {
-        return nullptr;
-    }
-
-    spec->ownedArgumentCount = static_cast<short>(ac);
-    if ( ac > 0 ) {
-        spec->ownedArgumentCopies = new char *[ac];
-        if ( spec->ownedArgumentCopies == nullptr ) {
-            delete spec;
-            return nullptr;
-        }
-        for ( int i = 0; i < ac; i++ ) {
-            spec->ownedArgumentCopies[i] = nullptr;
-        }
+    spec->arguments.reserve(av.size() - 1);
+    for ( long i = 1; i < av.size(); i++ ) {
+        spec->arguments.add(av[i]);
     }
 
     if ( nDim != 0 ) {
-        spec->transformationArray = new TransformSequenceContext;
-        if ( spec->transformationArray == nullptr) {
-            stack.freeTransformContext(spec);
-            return nullptr;
+        TransformSequenceContext *array = new TransformSequenceContext;
+        spec->transformationArray = array;
+        MgfEntityControl::mgfGetFilePosition(&array->startingPosition, context);
+        array->numberOfDimensions = 0;
+        for ( long i = 0; i < spec->arguments.size(); i++ ) {
+            if ( spec->arguments[i].equals("-a") ) {
+                i++;
+                TransformArrayContext &dimension = array->transformArguments[array->numberOfDimensions++];
+                strcpy(dimension.arg, "0");
+                dimension.i = 0;
+                dimension.n = static_cast<short>(strtol(spec->arguments[i].c_str(), nullptr, 10));
+            }
         }
-        MgfEntityControl::mgfGetFilePosition(&spec->transformationArray->startingPosition, context);
-        spec->transformationArray->numberOfDimensions = 0; // Incremented below
     } else {
         spec->transformationArray = nullptr;
     }
-    spec->xac = static_cast<short>(ac + previousArgumentCount);
-
-    // Allocate the argument list with the new arguments first and inherited
-    // arguments appended after them.
-    char **newArgumentList = nullptr;
-    if ( spec->xac > 0 ) {
-        newArgumentList = new char *[spec->xac + 1];
-        if ( newArgumentList == nullptr ) {
-            stack.freeTransformContext(spec);
-            return nullptr;
-        }
-
-        const int previousStartIndex = stack.argumentCount - previousArgumentCount;
-        for ( int i = 0; i < previousArgumentCount; i++ ) {
-            newArgumentList[ac + i] = stack.argumentList[previousStartIndex + i];
-        }
-        newArgumentList[spec->xac] = nullptr;
-    }
-    delete[] stack.argumentList;
-    stack.argumentList = newArgumentList;
-    stack.argumentCount = spec->xac;
-
-    // Use memory allocated above
-    char **specArguments = ac > 0 ? stack.argumentVectorFor(spec) : nullptr;
-    for ( int i = 0; i < ac; i++ ) {
-        if ( !strcmp(av[i], "-a") ) {
-            specArguments[i] = stack.iterateArgument;
-            spec->ownedArgumentCopies[i] = nullptr;
-            i++;
-            specArguments[i] = strcpy(
-                    spec->transformationArray->transformArguments[spec->transformationArray->numberOfDimensions].arg,
-                    "0");
-            spec->ownedArgumentCopies[i] = nullptr;
-            spec->transformationArray->transformArguments[spec->transformationArray->numberOfDimensions].i = 0;
-            spec->transformationArray->transformArguments[spec->transformationArray->numberOfDimensions++].n = static_cast<short>(strtol(av[i], nullptr, 10));
-        } else {
-            const unsigned long n = strlen(av[i]) + 1;
-            char *argumentCopy = new char[n];
-            if ( argumentCopy == nullptr ) {
-                stack.freeTransformContext(spec);
-                return nullptr;
-            }
-            strcpy(argumentCopy, av[i]);
-            specArguments[i] = argumentCopy;
-            spec->ownedArgumentCopies[i] = argumentCopy;
-        }
-    }
+    spec->xac = static_cast<short>(spec->arguments.size() + context->transformStack.argumentCountFor(context->transformContext));
     return spec;
+}
+
+/**
+The arguments of an "xf" entity as they are applied: each array "-a n"
+becomes the iteration "-i counter", with the current counter of the array
+*/
+java::ArrayList<java::String>
+MgfTransformationSupport::appliedArguments(const TransformStackContext *spec) {
+    java::ArrayList<java::String> applied;
+    applied.reserve(spec->arguments.size());
+    int dimension = 0;
+    for ( long i = 0; i < spec->arguments.size(); i++ ) {
+        if ( spec->arguments[i].equals("-a") ) {
+            applied.add("-i");
+            applied.add(spec->transformationArray->transformArguments[dimension++].arg);
+            i++;
+        } else {
+            applied.add(spec->arguments[i]);
+        }
+    }
+    return applied;
 }
 
 /**
@@ -256,7 +235,8 @@ MgfTransformationSupport::finish(int count, TransformContext *ret, const Matrix4
 Get transform specification
 */
 int
-MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
+MgfTransformationSupport::xf(TransformContext *ret, const java::ArrayList<java::String> &av) {
+    const int ac = static_cast<int>(av.size());
     ret->transformMatrix = Matrix4x4d::identityMatrix();
     ret->scaleFactor = 1.0;
 
@@ -279,54 +259,54 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
 
             case 't':
                 // Translate
-                if ( !checkArgument(2, "fff", ac, av, i) ) {
+                if ( !checkArgument(2, "fff", av, i) ) {
                     finish(counter, ret, &transformMatrix, scaTransform);
                     return i;
                 }
-                m4[3][0] = strtod(av[++i], nullptr);
-                m4[3][1] = strtod(av[++i], nullptr);
-                m4[3][2] = strtod(av[++i], nullptr);
+                m4[3][0] = strtod(av[++i].c_str(), nullptr);
+                m4[3][1] = strtod(av[++i].c_str(), nullptr);
+                m4[3][2] = strtod(av[++i].c_str(), nullptr);
                 break;
 
             case 'r':
                 // Rotate
                 switch ( av[i][2] ) {
                     case 'x':
-                        if ( !checkArgument(3, "f", ac, av, i) ) {
+                        if ( !checkArgument(3, "f", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        tmp = d2r(strtod(av[++i], nullptr));
+                        tmp = d2r(strtod(av[++i].c_str(), nullptr));
                         m4[1][1] = m4[2][2] = java::Math::cos(tmp);
                         m4[2][1] = -(m4[1][2] = java::Math::sin(tmp));
                         break;
                     case 'y':
-                        if ( !checkArgument(3, "f", ac, av, i) ) {
+                        if ( !checkArgument(3, "f", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        tmp = d2r(strtod(av[++i], nullptr));
+                        tmp = d2r(strtod(av[++i].c_str(), nullptr));
                         m4[0][0] = m4[2][2] = java::Math::cos(tmp);
                         m4[0][2] = -(m4[2][0] = java::Math::sin(tmp));
                         break;
                     case 'z':
-                        if ( !checkArgument(3, "f", ac, av, i) ) {
+                        if ( !checkArgument(3, "f", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        tmp = d2r(strtod(av[++i], nullptr));
+                        tmp = d2r(strtod(av[++i].c_str(), nullptr));
                         m4[0][0] = m4[1][1] = java::Math::cos(tmp);
                         m4[1][0] = -(m4[0][1] = java::Math::sin(tmp));
                         break;
                     default: {
-                        if ( !checkArgument(2, "ffff", ac, av, i) ) {
+                        if ( !checkArgument(2, "ffff", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        double x = strtod(av[++i], nullptr);
-                        double y = strtod(av[++i], nullptr);
-                        double z = strtod(av[++i], nullptr);
-                        double a = static_cast<double>(d2r(strtod(av[++i], nullptr)));
+                        double x = strtod(av[++i].c_str(), nullptr);
+                        double y = strtod(av[++i].c_str(), nullptr);
+                        double z = strtod(av[++i].c_str(), nullptr);
+                        double a = static_cast<double>(d2r(strtod(av[++i].c_str(), nullptr)));
                         double s = java::Math::sqrt(x * x + y * y + z * z);
                         x /= s;
                         y /= s;
@@ -357,11 +337,11 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                 // Scale
                 switch ( av[i][2] ) {
                     case 'x':
-                        if ( !checkArgument(3, "f", ac, av, i) ) {
+                        if ( !checkArgument(3, "f", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        tmp = strtod(av[i + 1], nullptr);
+                        tmp = strtod(av[i + 1].c_str(), nullptr);
                         if ( tmp == 0.0 ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
@@ -369,11 +349,11 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                         m4[0][0] = tmp;
                         break;
                     case 'y':
-                        if ( !checkArgument(3, "f", ac, av, i) ) {
+                        if ( !checkArgument(3, "f", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        tmp = strtod(av[i + 1], nullptr);
+                        tmp = strtod(av[i + 1].c_str(), nullptr);
                         if ( tmp == 0.0 ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
@@ -381,11 +361,11 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                         m4[1][1] = tmp;
                         break;
                     case 'z':
-                        if ( !checkArgument(3, "f", ac, av, i) ) {
+                        if ( !checkArgument(3, "f", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        tmp = strtod(av[i + 1], nullptr);
+                        tmp = strtod(av[i + 1].c_str(), nullptr);
                         if ( tmp == 0.0 ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
@@ -393,11 +373,11 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                         m4[2][2] = tmp;
                         break;
                     default:
-                        if ( !checkArgument(2, "f", ac, av, i) ) {
+                        if ( !checkArgument(2, "f", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
-                        tmp = strtod(av[i + 1], nullptr);
+                        tmp = strtod(av[i + 1].c_str(), nullptr);
                         if ( tmp == 0.0 ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
@@ -415,7 +395,7 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                 // Mirror
                 switch ( av[i][2] ) {
                     case 'x':
-                        if ( !checkArgument(3, "", ac, av, i) ) {
+                        if ( !checkArgument(3, "", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
@@ -423,7 +403,7 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                         m4[0][0] = -1.0;
                         break;
                     case 'y':
-                        if ( !checkArgument(3, "", ac, av, i) ) {
+                        if ( !checkArgument(3, "", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
@@ -431,7 +411,7 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                         m4[1][1] = -1.0;
                         break;
                     case 'z':
-                        if ( !checkArgument(3, "", ac, av, i) ) {
+                        if ( !checkArgument(3, "", av, i) ) {
                             finish(counter, ret, &transformMatrix, scaTransform);
                             return i;
                         }
@@ -446,7 +426,7 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
 
             case 'i':
                 // Iterate
-                if ( !checkArgument(2, "i", ac, av, i) ) {
+                if ( !checkArgument(2, "i", av, i) ) {
                     finish(counter, ret, &transformMatrix, scaTransform);
                     return i;
                 }
@@ -454,7 +434,7 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
                     ret->transformMatrix = ret->transformMatrix.multiply(transformMatrix);
                     ret->scaleFactor *= scaTransform;
                 }
-                counter = static_cast<int>(strtol(av[++i], nullptr, 10));
+                counter = static_cast<int>(strtol(av[++i].c_str(), nullptr, 10));
                 transformMatrix = Matrix4x4d::identityMatrix();
                 scaTransform = 1.0;
                 continue;
@@ -471,16 +451,13 @@ MgfTransformationSupport::xf(TransformContext *ret, int ac, char **av) {
     return i;
 }
 
-bool
-MgfTransformationSupport::compactTransformArguments(ParseRuntimeContext *context, const TransformStackContext *stackContext) {
-    return context->transformStack.compactTo(stackContext);
-}
 
 /**
 Handle xf entity
 */
 int
-MgfTransformationSupport::handleTransformationEntity(int ac, const char **av, ParseRuntimeContext *context) {
+MgfTransformationSupport::handleTransformationEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context) {
+    const int ac = static_cast<int>(av.size());
     TransformScopeContext &stack = context->transformStack;
     TransformStackContext *spec;
     int n;
@@ -516,16 +493,16 @@ MgfTransformationSupport::handleTransformationEntity(int ac, const char **av, Pa
         }
         if ( n < 0 ) {
             // Pop transform
-            if ( !compactTransformArguments(context, spec->prev) ) {
-                return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
-            }
             context->transformContext = spec->prev;
             stack.freeTransformContext(spec);
             return ParseErrorContext::MGF_OK;
         }
     } else {
         // Allocate transform
-        spec = newTransform(ac - 1, &av[1], context);
+        if ( arrayDimensions(av) < 0 ) {
+            return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+        }
+        spec = newTransform(av, context);
         if ( spec == nullptr ) {
             return ParseErrorContext::MGF_ERROR_OUT_OF_MEMORY;
         }
@@ -539,7 +516,7 @@ MgfTransformationSupport::handleTransformationEntity(int ac, const char **av, Pa
     // Translate new specification
     n = stack.argumentCountFor(spec);
     n -= stack.argumentCountFor(spec->prev); // Incremental comp. is more eff.
-    if ( xf(&spec->xf, n, stack.argumentVectorFor(spec)) != n ) {
+    if ( xf(&spec->xf, appliedArguments(spec)) != n ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
 
@@ -559,8 +536,6 @@ MgfTransformationSupport::handleTransformationEntity(int ac, const char **av, Pa
 }
 
 void
-MgfTransformationSupport::mgfTransformFreeMemory(ParseRuntimeContext *context) {
-    if ( context != nullptr ) {
-        context->transformStack.clearArguments();
-    }
+MgfTransformationSupport::mgfTransformFreeMemory(ParseRuntimeContext * /*context*/) {
+    // Each transform context owns its arguments
 }

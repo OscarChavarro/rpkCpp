@@ -1,5 +1,3 @@
-#include <cstring>
-
 #include "java/io/BufferedInputStream.h"
 #include "java/lang/StringBuilder.h"
 #include "java/lang/System.h"
@@ -89,38 +87,25 @@ MgfParserLoader::mgfReadNextLine(const ParseRuntimeContext *context) {
     do {
         const int maxLength = ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - len;
         if ( maxLength <= 0 ) {
-            lineBuilder.dispose();
             return len;
         }
         const int readLength = readInputLine(context->readerContext->inputStream, readBuffer, maxLength);
         if ( readLength <= 0 ) {
-            java::String line = lineBuilder.toString();
-            strncpy(context->readerContext->inputLine, line.toCString(), ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1);
-            context->readerContext->inputLine[ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1] = '\0';
-            line.dispose();
-            lineBuilder.dispose();
+            context->readerContext->inputLine = lineBuilder.toString();
             return len;
         }
 
         lineBuilder.append(readBuffer, readLength);
         len = lineBuilder.length();
         if ( len >= ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1 ) {
-            java::String line = lineBuilder.toString();
-            strncpy(context->readerContext->inputLine, line.toCString(), ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1);
-            context->readerContext->inputLine[ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1] = '\0';
-            line.dispose();
-            lineBuilder.dispose();
+            context->readerContext->inputLine = lineBuilder.toString();
             return len;
         }
         context->readerContext->lineNumber++;
     } while ( len > 1 && lineBuilder.charAt(len - 2) == '\\' );
 
-    java::String line = lineBuilder.toString();
-    strncpy(context->readerContext->inputLine, line.toCString(), ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1);
-    context->readerContext->inputLine[ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1] = '\0';
-    line.dispose();
-    lineBuilder.dispose();
-
+    // The builder never holds more than MGF_MAXIMUM_INPUT_LINE_LENGTH - 1 characters
+    context->readerContext->inputLine = lineBuilder.toString();
     return len;
 }
 
@@ -129,13 +114,13 @@ Parse current input line
 */
 int
 MgfParserLoader::mgfParseCurrentLine(ParseRuntimeContext *context) {
-    const char *argv[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
-    java::String tokens[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
-    int argc = 0;
+    // The words of the line are local to each call: the lines of an included
+    // file are parsed while the words of its "i" entity are still in use
+    java::ArrayList<java::String> words;
 
     // Copy line, removing escape chars
     java::StringBuilder buffer;
-    java::String inputLine(context->readerContext->inputLine);
+    const java::String &inputLine = context->readerContext->inputLine;
     for ( int i = 0; i < inputLine.length(); i++ ) {
         const char current = inputLine.charAt(i);
         const char next = inputLine.charAt(i + 1);
@@ -147,39 +132,16 @@ MgfParserLoader::mgfParseCurrentLine(ParseRuntimeContext *context) {
 
     java::StringTokenizer tokenizer(buffer.toString(), " \t\r\n\f\v");
     while ( tokenizer.hasMoreTokens() ) {
-        if ( argc >= ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT - 1 ) {
-            for ( int i = 0; i < argc; i++ ) {
-                tokens[i].dispose();
-            }
-            tokenizer.dispose();
-            buffer.dispose();
-            inputLine.dispose();
+        if ( words.size() >= ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT - 1 ) {
             return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        tokens[argc] = tokenizer.nextToken();
-        argv[argc] = tokens[argc].toCString();
-        argc++;
+        words.add(tokenizer.nextToken());
     }
-    if ( argc == 0 ) {
+    if ( words.isEmpty() ) {
         // No words in line
-        for ( int i = 0; i < argc; i++ ) {
-            tokens[i].dispose();
-        }
-        tokenizer.dispose();
-        buffer.dispose();
-        inputLine.dispose();
         return ParseErrorContext::MGF_OK;
     }
-    argv[argc] = nullptr;
-    tokenizer.dispose();
-    buffer.dispose();
-    inputLine.dispose();
-    // Else handle it
-    const int status = MgfEntityControl::mgfHandle(-1, argc, argv, context);
-    for ( int i = 0; i < argc; i++ ) {
-        tokens[i].dispose();
-    }
-    return status;
+    return MgfEntityControl::mgfHandle(-1, words, context);
 }
 
 /**
@@ -219,7 +181,7 @@ MgfParserLoader::mgfSetMonochrome(bool yesno, ParseRuntimeContext *context) {
 Discard unneeded/unwanted entity
 */
 int
-MgfParserLoader::mgfDiscardUnNeededEntity(int /*ac*/, const char ** /*av*/, ParseRuntimeContext * /*context*/) {
+MgfParserLoader::mgfDiscardUnNeededEntity(const java::ArrayList<java::String> &/*av*/, ParseRuntimeContext * /*context*/) {
     return ParseErrorContext::MGF_OK;
 }
 
@@ -229,23 +191,23 @@ Put out current color spectrum
 int
 MgfParserLoader::mgfPutCSpec(ParseRuntimeContext *context)
 {
-    char wl[2][6];
-    char buffer[ColorContext::NUMBER_OF_SPECTRAL_SAMPLES][24];
-    const char *newAv[ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 4];
+    char buffer[24];
 
     if ( !mgfHandlerMatches(context->readerStackState.handleCallbacks[EntityTypeContext::C_SPEC], HandlerRoleContext::HANDLE_COLOR) ) {
-        java::Formatter::format(wl[0], 6, "%d", COLOR_MINIMUM_WAVE_LENGTH);
-        java::Formatter::format(wl[1], 6, "%d", COLOR_MAXIMUM_WAVE_LENGTH);
-        newAv[0] = context->entityNames[EntityTypeContext::C_SPEC];
-        newAv[1] = wl[0];
-        newAv[2] = wl[1];
+        // Entity "cspec minimumWaveLength maximumWaveLength sample..."
+        java::ArrayList<java::String> newAv;
+        newAv.reserve(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3);
+        newAv.add(context->entityNames[EntityTypeContext::C_SPEC]);
+        java::Formatter::format(buffer, 6, "%d", COLOR_MINIMUM_WAVE_LENGTH);
+        newAv.add(buffer);
+        java::Formatter::format(buffer, 6, "%d", COLOR_MAXIMUM_WAVE_LENGTH);
+        newAv.add(buffer);
         const double sf = static_cast<double>(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES) / static_cast<double>(context->currentColor->spectralStraightSum);
         for ( int i = 0; i < ColorContext::NUMBER_OF_SPECTRAL_SAMPLES; i++ ) {
-            java::Formatter::format(buffer[i], 24, "%.4F", sf * context->currentColor->straightSamples[i]);
-            newAv[i + 3] = buffer[i];
+            java::Formatter::format(buffer, 24, "%.4F", sf * context->currentColor->straightSamples[i]);
+            newAv.add(buffer);
         }
-        newAv[ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3] = nullptr;
-        int status = MgfEntityControl::mgfHandle(EntityTypeContext::C_SPEC, ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3, newAv, context);
+        int status = MgfEntityControl::mgfHandle(EntityTypeContext::C_SPEC, newAv, context);
         if ( status != ParseErrorContext::MGF_OK ) {
             return status;
         }
@@ -258,24 +220,21 @@ Put out current xy chromatic values
 */
 int
 MgfParserLoader::mgfPutCxy(ParseRuntimeContext *context) {
-    static char xBuffer[24];
-    static char yBuffer[24];
-    static const char *cCom[4] = {
-        context->entityNames[EntityTypeContext::CXY],
-        xBuffer,
-        yBuffer
-    };
-
-    java::Formatter::format(xBuffer, 24, "%.4F", context->currentColor->cx);
-    java::Formatter::format(yBuffer, 24, "%.4F", context->currentColor->cy);
-    return MgfEntityControl::mgfHandle(EntityTypeContext::CXY, 3, cCom, context);
+    char buffer[24];
+    java::ArrayList<java::String> cCom; // Entity "cxy x y"
+    cCom.add(context->entityNames[EntityTypeContext::CXY]);
+    java::Formatter::format(buffer, 24, "%.4F", context->currentColor->cx);
+    cCom.add(buffer);
+    java::Formatter::format(buffer, 24, "%.4F", context->currentColor->cy);
+    cCom.add(buffer);
+    return MgfEntityControl::mgfHandle(EntityTypeContext::CXY, cCom, context);
 }
 
 /**
 Handle spectral color
 */
 int
-MgfParserLoader::mgfECSpec(int /*ac*/, const char ** /*av*/, ParseRuntimeContext *context) {
+MgfParserLoader::mgfECSpec(const java::ArrayList<java::String> &/*av*/, ParseRuntimeContext *context) {
     // Convert to xy chromaticity
     context->currentColor->fixColorRepresentation(COLOR_XY_IS_SET_FLAG);
     // If it's really their handler, use it
@@ -295,7 +254,7 @@ Contorted logic works as follows:
 5. if we have only xy results, handle it as c_spec() would
 */
 int
-MgfParserLoader::mgfECMix(int /*ac*/, const char ** /*av*/, ParseRuntimeContext *context) {
+MgfParserLoader::mgfECMix(const java::ArrayList<java::String> &/*av*/, ParseRuntimeContext *context) {
     if ( mgfHandlerMatches(context->readerStackState.handleCallbacks[EntityTypeContext::C_SPEC], HandlerRoleContext::COLOR_SPEC_HELPER) ) {
         context->currentColor->fixColorRepresentation(COLOR_XY_IS_SET_FLAG);
     } else if ( context->currentColor->flags & COLOR_DEFINED_WITH_SPECTRUM_FLAG ) {
@@ -311,7 +270,7 @@ MgfParserLoader::mgfECMix(int /*ac*/, const char ** /*av*/, ParseRuntimeContext 
 Handle color temperature
 */
 int
-MgfParserLoader::mgfColorTemperature(int /*ac*/, const char ** /*av*/, ParseRuntimeContext *context) {
+MgfParserLoader::mgfColorTemperature(const java::ArrayList<java::String> &/*av*/, ParseRuntimeContext *context) {
     // Logic is similar to mgfECMix here.  Support handler has already
     // converted temperature to spectral color.  Put it out as such
     // if they support it, otherwise convert to xy chromaticity and
@@ -327,26 +286,29 @@ MgfParserLoader::mgfColorTemperature(int /*ac*/, const char ** /*av*/, ParseRunt
 }
 
 int
-MgfParserLoader::handleIncludedFile(int ac, const char **av, ParseRuntimeContext *context) {
-    const char *transformArgument[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
-    ReaderContext readerContext{};
+MgfParserLoader::handleIncludedFile(const java::ArrayList<java::String> &av, ParseRuntimeContext *context) {
+    const int ac = static_cast<int>(av.size());
+    // Entity "xf arguments...", the transform arguments of the include
+    java::ArrayList<java::String> transformArgument;
+    java::ArrayList<java::String> transformClose;
+    ReaderContext readerContext;
     const TransformStackContext *originTransform = context->transformContext;
 
     if ( ac < 2 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
 
-    int rv = MgfEntityControl::mgfOpen(&readerContext, av[1], context);
+    int rv = MgfEntityControl::mgfOpen(&readerContext, av[1].c_str(), context);
     if ( rv != ParseErrorContext::MGF_OK ) {
         return rv;
     }
     if ( ac > 2 ) {
-        transformArgument[0] = context->entityNames[EntityTypeContext::TRANSFORM];
+        transformArgument.add(context->entityNames[EntityTypeContext::TRANSFORM]);
+        transformClose.add(context->entityNames[EntityTypeContext::TRANSFORM]);
         for ( int i = 1; i < ac - 1; i++ ) {
-            transformArgument[i] = av[i + 1];
+            transformArgument.add(av[i + 1]);
         }
-        transformArgument[ac - 1] = nullptr;
-        rv = MgfEntityControl::mgfHandle(EntityTypeContext::TRANSFORM, ac - 1, transformArgument, context);
+        rv = MgfEntityControl::mgfHandle(EntityTypeContext::TRANSFORM, transformArgument, context);
         if ( rv != ParseErrorContext::MGF_OK ) {
             MgfEntityControl::mgfClose(context);
             return rv;
@@ -355,22 +317,22 @@ MgfParserLoader::handleIncludedFile(int ac, const char **av, ParseRuntimeContext
     do {
         while ( (rv = mgfReadNextLine(context)) > 0 ) {
             if ( rv >= ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1 ) {
-                java::System::err.printf("%s: %d: %s\n", readerContext.fileName,
+                java::System::err.printf("%s: %d: %s\n", readerContext.fileName.c_str(),
                     readerContext.lineNumber, context->errorCodeMessages[ParseErrorContext::MGF_ERROR_LINE_TOO_LONG]);
                 MgfEntityControl::mgfClose(context);
                 return ParseErrorContext::MGF_ERROR_IN_INCLUDED_FILE;
             }
             rv = mgfParseCurrentLine(context);
             if ( rv != ParseErrorContext::MGF_OK ) {
-                java::System::err.printf("%s: %d: %s:\n%s", readerContext.fileName,
+                java::System::err.printf("%s: %d: %s:\n%s", readerContext.fileName.c_str(),
                         readerContext.lineNumber, context->errorCodeMessages[rv],
-                        readerContext.inputLine);
+                        readerContext.inputLine.c_str());
                 MgfEntityControl::mgfClose(context);
                 return ParseErrorContext::MGF_ERROR_IN_INCLUDED_FILE;
             }
         }
         if ( ac > 2 ) {
-            rv = MgfEntityControl::mgfHandle(EntityTypeContext::TRANSFORM, 1, transformArgument, context);
+            rv = MgfEntityControl::mgfHandle(EntityTypeContext::TRANSFORM, transformClose, context);
             if ( rv != ParseErrorContext::MGF_OK ) {
                 MgfEntityControl::mgfClose(context);
                 return rv;
@@ -666,7 +628,7 @@ MgfParserLoader::readMgf(const char *filename, ParseRuntimeContext *context, dou
 
     MgfObjectNameSupport::mgfObjectNewSurface(context);
 
-    ReaderContext mgfReaderContext{};
+    ReaderContext mgfReaderContext;
     int status;
     if ( filename[0] == '#' ) {
         status = MgfEntityControl::mgfOpen(&mgfReaderContext, nullptr, context);
@@ -752,10 +714,7 @@ MgfParserLoader::mgfFreeMemory(ParseRuntimeContext *context) {
         context->materials = nullptr;
     }
 
-    if ( context->currentObjectName != nullptr ) {
-        delete[] context->currentObjectName;
-        context->currentObjectName = nullptr;
-    }
+    context->currentObjectName = "";
 
     if ( context->model != nullptr ) {
         delete context->model;
@@ -764,5 +723,4 @@ MgfParserLoader::mgfFreeMemory(ParseRuntimeContext *context) {
 
     MgfObjectNameSupport::mgfObjectFreeMemory(context);
     MgfTransformationSupport::mgfTransformFreeMemory(context);
-    MgfEntityControl::mgfLookUpFreeMemory(context);
 }

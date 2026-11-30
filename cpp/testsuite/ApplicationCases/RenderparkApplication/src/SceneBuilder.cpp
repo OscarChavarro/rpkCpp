@@ -255,12 +255,12 @@ SceneBuilder::sceneBuilderApplyModelToMgfContext(ParseRuntimeContext *mgfContext
     mgfContext->model = mgfModel;
 
     mgfContext->currentMaterial = nullptr;
-    if ( mgfContext->materials != nullptr && mgfContext->currentMaterialName != nullptr ) {
+    if ( mgfContext->materials != nullptr && !mgfContext->currentMaterialName.isEmpty() ) {
         for ( int i = 0; i < mgfContext->materials->size(); i++ ) {
             RpkMaterial * const material = mgfContext->materials->get(i);
             if ( material != nullptr
                  && material->getName() != nullptr
-                 && strcmp(material->getName(), mgfContext->currentMaterialName) == 0 ) {
+                 && mgfContext->currentMaterialName.equals(material->getName()) ) {
                 mgfContext->currentMaterial = material;
                 break;
             }

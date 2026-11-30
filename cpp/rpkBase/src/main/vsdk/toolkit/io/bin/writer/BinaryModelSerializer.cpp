@@ -76,6 +76,26 @@ BinaryModelSerializer::checkedLongToInt32(long value, const char *what, int &res
     return true;
 }
 
+void
+BinaryModelSerializer::writeFixedText(java::OutputStream &output, const java::String &text, int width) {
+    // At most width - 1 characters, then zeros up to the field width
+    int length = text.length();
+    if ( length > width - 1 ) {
+        length = width - 1;
+    }
+    if ( length > 0 ) {
+        PersistenceElement::writeBytes(output, reinterpret_cast<const unsigned char *>(text.c_str()), length);
+    }
+    for ( int i = length; i < width; i++ ) {
+        PersistenceElement::writeByte(output, 0);
+    }
+}
+
+bool
+BinaryModelSerializer::writeOptionalString(java::OutputStream &output, const java::String &text) {
+    return writeString(output, text.isEmpty() ? nullptr : text.c_str());
+}
+
 bool
 BinaryModelSerializer::writeString(java::OutputStream &output, const char *text) {
     if ( text == nullptr ) {
@@ -260,16 +280,10 @@ BinaryModelSerializer::writeReaderContextRecord(
     const ReaderContext *readerContext,
     const BinaryModelSerializationGraph &context)
 {
-    PersistenceElement::writeBytes(
-        output,
-        reinterpret_cast<const unsigned char *>(readerContext->fileName),
-        96);
+    writeFixedText(output, readerContext->fileName, ReaderContext::BINARY_FILE_NAME_FIELD_LENGTH);
     PersistenceElement::writeBool(output, readerContext->inputStream != nullptr);
     PersistenceElement::writeInt32LE(output, readerContext->fileContextId);
-    PersistenceElement::writeBytes(
-        output,
-        reinterpret_cast<const unsigned char *>(readerContext->inputLine),
-        ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
+    writeFixedText(output, readerContext->inputLine, ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
     PersistenceElement::writeInt32LE(output, readerContext->lineNumber);
     PersistenceElement::writeByte(output, static_cast<unsigned char>(readerContext->isPipe));
 
@@ -497,13 +511,13 @@ BinaryModelSerializer::writeModelRecord(java::OutputStream &output, const ParseS
     }
     PersistenceElement::writeInt32LE(output, currentColorIndex);
 
-    if ( !writeString(output, model->currentMaterialName) ) {
+    if ( !writeOptionalString(output, model->currentMaterialName) ) {
         return false;
     }
-    if ( !writeString(output, model->currentObjectName) ) {
+    if ( !writeOptionalString(output, model->currentObjectName) ) {
         return false;
     }
-    if ( !writeString(output, model->currentVertexName) ) {
+    if ( !writeOptionalString(output, model->currentVertexName) ) {
         return false;
     }
 

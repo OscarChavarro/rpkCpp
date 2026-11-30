@@ -8,7 +8,7 @@
 
 class MgfMaterialEntitySupport {
   public:
-    static int handleMaterialEntity(int ac, const char **av, ParseRuntimeContext *context);
+    static int handleMaterialEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
     static void initMaterialContextTables(ParseRuntimeContext *context);
     static bool mgfMaterialChanged(const RpkMaterial *material, const ParseRuntimeContext *context);
     static bool mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context, double epsilon);

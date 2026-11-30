@@ -142,8 +142,8 @@ BidirectionalPathRaytracer::execute(
         leSpar->init(sc, radianceMethod);
         ldSpar->init(sc, radianceMethod);
 
-        config.sparList->add(leSpar);
-        config.sparList->add(ldSpar);
+        config.sparList->addFirst(leSpar);
+        config.sparList->addFirst(ldSpar);
     }
 
     if ( bidirectionalPathState.saveSubsequentImages ) {

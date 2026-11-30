@@ -6,7 +6,6 @@
 #include "vsdk/toolkit/io/context/TransformStackContext.h"
 #include "vsdk/toolkit/io/context/ColorContext.h"
 #include "vsdk/toolkit/io/context/ParseContext.h"
-#include "vsdk/toolkit/common/dataStructures/LookUpTable.h"
 #include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
 #include "vsdk/toolkit/io/context/ReaderContext.h"
 #include "vsdk/toolkit/io/context/EntityNamingContext.h"
@@ -47,16 +46,15 @@ class ParseRuntimeContext final : public ParseContext {
 
     RadianceMethod *&radianceMethod;
     bool &singleSided;
-    char *&currentVertexName;
+    java::String &currentVertexName;
     int &numberOfQuarterCircleDivisions;
     bool &monochrome;
     RpkMaterial *&currentMaterial;
     EntityNamesArray &entityNames;
     ErrorMessagesArray &errorCodeMessages;
-    LookUpTable<char *> &entityLookUpTable;
     int &nextFileContextId;
     ReaderContext *&readerContext;
-    char *&currentMaterialName;
+    java::String &currentMaterialName;
     int &geometryStackHeadIndex;
     GeometryStackArray &geometryStack;
     java::ArrayList<Vector3Dd *> *&currentPointList;
@@ -64,13 +62,12 @@ class ParseRuntimeContext final : public ParseContext {
     java::ArrayList<RpkVertex *> *&currentVertexList;
     java::ArrayList<Patch *> *&currentFaceList;
     java::ArrayList<RpkGeometry *> *&currentGeometryList;
-    char *&currentObjectName;
+    java::String &currentObjectName;
     TransformStackContext *&transformContext;
     ColorContext *&unNamedColorContext;
     ColorContext *&currentColor;
     bool &inSurface;
     bool &inComplex;
-    LookUpTable<char *> *&vertexLookUpTable;
     java::ArrayList<RpkGeometry *> *&allGeometries;
     java::ArrayList<RpkGeometry *> *&geometries;
     java::ArrayList<RpkMaterial *> *&materials;
