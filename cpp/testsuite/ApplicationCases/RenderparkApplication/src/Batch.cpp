@@ -9,6 +9,9 @@
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/render/Canvas.h"
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
+#include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
+#include "vsdk/toolkit/io/wrl/VrmlWriter.h"
+#include "vsdk/toolkit/tonemap/ToneMap.h"
 #include "Batch.h"
 #include "options/OptionsGroupBatch.h"
 
@@ -122,6 +125,44 @@ Batch::batchSaveRadianceImage(
     Canvas::canvasPullMode();
 }
 
+/**
+Adds the leaf elements of a Galerkin element hierarchy to the face set, in the
+order of Element::traverseAllLeafElements: each leaf is one face, with the
+radiance at its vertices mapped to display colors
+*/
+void
+Batch::addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet) {
+    const java::ArrayList<Element *> *irregularSubElements = element->getIrregularSubElements();
+    Element **regularSubElements = element->getRegularSubElements();
+
+    for ( int i = 0; irregularSubElements != nullptr && i < irregularSubElements->size(); i++ ) {
+        addGalerkinLeafFaces(irregularSubElements->get(i), toneMapOptions, faceSet);
+    }
+
+    if ( regularSubElements != nullptr ) {
+        for ( int i = 0; i < 4; i++ ) {
+            addGalerkinLeafFaces(regularSubElements[i], toneMapOptions, faceSet);
+        }
+    }
+
+    if ( irregularSubElements == nullptr && regularSubElements == nullptr ) {
+        const GalerkinElement *leaf = static_cast<const GalerkinElement *>(element);
+        Vector3Dd points[8];
+        ColorRgb radiances[4];
+        ColorRgb colors[4];
+        const int numberOfVertices = leaf->vertices(points);
+        leaf->vertexRadiances(radiances);
+        for ( int i = 0; i < numberOfVertices; i++ ) {
+            colors[i] = ToneMap::radianceToRgb(radiances[i], toneMapOptions);
+        }
+        faceSet->addFace(numberOfVertices, points, colors);
+    }
+}
+
+/**
+Saves the model of the radiance method as VRML: only the Galerkin method has
+one, its element hierarchy, which is turned here into the writer's face set
+*/
 void
 Batch::batchSaveRadianceModel(
     const char *fileName,
@@ -130,7 +171,7 @@ Batch::batchSaveRadianceModel(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     const RayTracer */*rayTracer*/,
-    ToneMappingContext * /*toneMapOptions*/,
+    ToneMappingContext *toneMapOptions,
     const RendererConfiguration *renderOptions)
 {
     long long t;
@@ -144,8 +185,12 @@ Batch::batchSaveRadianceModel(
     java::System::out.flush();
     t = java::System::nanoTime();
 
-    if ( radianceMethod != nullptr ) {
-        radianceMethod->writeVRML(scene->camera, outputStream, renderOptions, VSDK::EPSILON);
+    if ( radianceMethod != nullptr
+         && radianceMethod->className == GALERKIN
+         && GalerkinRadianceMethod::galerkinState.topCluster != nullptr ) {
+        VrmlFaceSet faceSet;
+        addGalerkinLeafFaces(GalerkinRadianceMethod::galerkinState.topCluster, *toneMapOptions, &faceSet);
+        VrmlWriter::write(scene->camera, outputStream, renderOptions, faceSet, VSDK::EPSILON);
     }
 
     java::System::out.printf(

@@ -94,15 +94,6 @@ RandomWalkRadianceMethod::destroyPatchData(Patch *patch) {
 }
 
 void
-RandomWalkRadianceMethod::writeVRML(
-    const Camera * /*camera*/,
-    java::OutputStream * /*outputStream*/,
-    const RendererConfiguration * /*renderOptions*/,
-    double /*epsilon*/) const
-{
-}
-
-void
 RandomWalkRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
     ElementHierarchyState::setActiveState(elementHierarchyState);

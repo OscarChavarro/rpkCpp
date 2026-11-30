@@ -525,6 +525,40 @@ GalerkinElement::vertices(Vector3Dd *p) const {
 }
 
 /**
+Evaluates the radiance of a surface element at its vertices, in the order of
+vertices(), adding the ambient term when the state uses ambient radiance.
+Returns the number of vertices: 3 or 4
+*/
+int
+GalerkinElement::vertexRadiances(ColorRgb *radiances) const {
+    const int numberOfVertices = getPatch()->getNumberOfVertices();
+
+    if ( numberOfVertices == 3 ) {
+        radiances[0] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 0.0);
+        radiances[1] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 1.0, 0.0);
+        radiances[2] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 1.0);
+    } else {
+        radiances[0] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 0.0);
+        radiances[1] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 1.0, 0.0);
+        radiances[2] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 1.0, 1.0);
+        radiances[3] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 1.0);
+    }
+
+    if ( galerkinState->useAmbientRadiance ) {
+        const ColorRgb &reflectivity = galerkinState->topLevelElement(getPatch())->getRd();
+        const ColorRgb &ambientRadiance = galerkinState->ambientRadiance;
+        const ColorRgb ambient(reflectivity.getR() * ambientRadiance.getR(),
+                               reflectivity.getG() * ambientRadiance.getG(),
+                               reflectivity.getB() * ambientRadiance.getB());
+        for ( int i = 0; i < numberOfVertices; i++ ) {
+            radiances[i] = radiances[i].add(ambient);
+        }
+    }
+
+    return numberOfVertices;
+}
+
+/**
 Computes the midpoint of the element
 */
 Vector3Dd

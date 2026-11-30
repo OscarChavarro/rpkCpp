@@ -67,15 +67,6 @@ void
 PhotonMapRadianceMethod::parseOptions(int */*argc*/, char **/*argv*/) {
 }
 
-void
-PhotonMapRadianceMethod::writeVRML(
-    const Camera */*camera*/,
-    java::OutputStream */*outputStream*/,
-    const RendererConfiguration */*renderOptions*/,
-    double /*epsilon*/) const
-{
-}
-
 /**
 For counting how much CPU time was used for the computations
 */

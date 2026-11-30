@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/scene/Scene.h"
 #include "options/BatchOptions.h"
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 
 class Batch final {
   public:
@@ -23,6 +24,7 @@ class Batch final {
     static const BatchOptions *batchGetOptions();
 
   private:
+    static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet);
     static BatchOptions batchOptions;
     static const RayTracer *currentRayTracer;
 

@@ -89,12 +89,6 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
     Element *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
-    void
-    writeVRML(
-        const Camera *camera,
-        java::OutputStream *outputStream,
-        const RendererConfiguration *renderOptions,
-        double epsilon) const final;
 
     ColorRgb getNodeGRadiance(SimpleRaytracingPathNode *node, double epsilon) const;
     ColorRgb getNodeCRadiance(SimpleRaytracingPathNode *node, double epsilon) const;

@@ -1,7 +1,6 @@
 #ifndef __RADIANCE_METHOD__
 #define __RADIANCE_METHOD__
 
-#include "java/io/OutputStream.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -52,16 +51,6 @@ class RadianceMethod {
 
     // Returns a string with statistics information about the current run so far
     virtual char *getStats() const = 0;
-
-    // If defined, this routine will save the current model in VRML format.
-    // If not defined, the default method implemented in write vrml.[ch] will
-    // be used
-    virtual void
-    writeVRML(
-        const Camera *camera,
-        java::OutputStream *outputStream,
-        const RendererConfiguration *renderOptions,
-        double epsilon) const = 0;
 };
 
 #endif

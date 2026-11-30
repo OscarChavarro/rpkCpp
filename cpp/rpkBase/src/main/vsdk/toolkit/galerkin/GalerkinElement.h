@@ -85,6 +85,7 @@ class GalerkinElement final : public Element {
     void regularSubDivide(double epsilon);
     GalerkinElement *regularLeafAtPoint(double *u, double *v);
     int vertices(Vector3Dd *p) const;
+    int vertexRadiances(ColorRgb *radiances) const;
     AxisAlignedBoundingBox *bounds(AxisAlignedBoundingBox *boundingBox) const;
     Vector3Dd midPoint() const;
     void initPolygon(ConvexPolygon *polygon) const;

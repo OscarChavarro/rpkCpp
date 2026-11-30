@@ -1,11 +1,12 @@
 /**
-Saves the result of a radiosity computation as a VRML file
+Saves a model as a VRML 2.0 file
 */
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/Formatter.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
 
@@ -195,9 +196,6 @@ VrmlWriter::writeViewPoints(
     }
 }
 
-/**
-Can also be used by radiance-method specific VRML savers.
-*/
 void
 VrmlWriter::writeHeader(
     const Camera *camera,
@@ -235,4 +233,97 @@ VrmlWriter::writeHeader(
 void
 VrmlWriter::writeTrailer(java::OutputStream *outputStream) {
     writeFormatted(outputStream, "      }\n    }\n  ]\n}\n\n");
+}
+
+/**
+Writes the vertex positions, four per line
+*/
+void
+VrmlWriter::writeCoordinates(java::OutputStream *outputStream, const VrmlFaceSet &faceSet) {
+    writeFormatted(outputStream, "%s", "\tcoord Coordinate {\n\t  point [ ");
+    for ( int i = 0; i < faceSet.getNumberOfVertices(); i++ ) {
+        if ( i > 0 ) {
+            writeFormatted(outputStream, "%s", ", ");
+        }
+        if ( (i + 1) % 4 == 0 ) {
+            writeFormatted(outputStream, "%s", "\n\t  ");
+        }
+        const Vector3Dd &point = faceSet.getPoint(i);
+        writeFormatted(outputStream, "%g %g %g", point.x(), point.y(), point.z());
+    }
+    writeFormatted(outputStream, "%s", " ] ");
+    writeFormatted(outputStream, "%s", "\n\t}\n");
+}
+
+/**
+Writes the color of each vertex, four per line
+*/
+void
+VrmlWriter::writeColors(java::OutputStream *outputStream, const RendererConfiguration *renderOptions, const VrmlFaceSet &faceSet) {
+    if ( !renderOptions->isSmoothShading() ) {
+        Logger::reportMessage("VrmlWriter", Logger::WARNING, "", "I assume you want a smooth shaded model ...");
+    }
+    writeFormatted(outputStream, "\tcolorPerVertex %s\n", "TRUE");
+    writeFormatted(outputStream, "%s", "\tcolor Color {\n\t  color [ ");
+    for ( int i = 0; i < faceSet.getNumberOfVertices(); i++ ) {
+        if ( i > 0 ) {
+            writeFormatted(outputStream, "%s", ", ");
+        }
+        if ( (i + 1) % 4 == 0 ) {
+            writeFormatted(outputStream, "%s", "\n\t  ");
+        }
+        const ColorRgb &color = faceSet.getColor(i);
+        writeFormatted(outputStream, "%.3g %.3g %.3g", color.getR(), color.getG(), color.getB());
+    }
+    writeFormatted(outputStream, "%s", " ] ");
+    writeFormatted(outputStream, "%s", "\n\t}\n");
+}
+
+/**
+Writes one entry of the coordIndex list, twenty per line
+*/
+void
+VrmlWriter::writeCoordinateIndex(java::OutputStream *outputStream, int index, int *numberOfWrites) {
+    (*numberOfWrites)++;
+    if ( *numberOfWrites % 20 == 0 ) {
+        writeFormatted(outputStream, "%s", "\n\t  ");
+    }
+    writeFormatted(outputStream, "%d ", index);
+}
+
+/**
+Writes the faces: the indices of their vertices, which follow one another in
+the coordinate list, each face closed by -1
+*/
+void
+VrmlWriter::writeCoordinateIndices(java::OutputStream *outputStream, const VrmlFaceSet &faceSet) {
+    int numberOfWrites = 0;
+    int vertex = 0;
+    writeFormatted(outputStream, "%s", "\tcoordIndex [ ");
+    for ( int face = 0; face < faceSet.getNumberOfFaces(); face++ ) {
+        for ( int i = 0; i < faceSet.getFaceSize(face); i++ ) {
+            writeCoordinateIndex(outputStream, vertex, &numberOfWrites);
+            vertex++;
+        }
+        writeCoordinateIndex(outputStream, -1, &numberOfWrites);
+    }
+    writeFormatted(outputStream, "%s", " ]\n");
+}
+
+void
+VrmlWriter::write(
+    const Camera *camera,
+    java::OutputStream *outputStream,
+    const RendererConfiguration *renderOptions,
+    const VrmlFaceSet &faceSet,
+    double epsilon)
+{
+    if ( outputStream == nullptr ) {
+        return;
+    }
+    writeHeader(camera, outputStream, renderOptions, epsilon);
+    writeCoordinates(outputStream, faceSet);
+    writeColors(outputStream, renderOptions, faceSet);
+    writeCoordinateIndices(outputStream, faceSet);
+    writeTrailer(outputStream);
 }

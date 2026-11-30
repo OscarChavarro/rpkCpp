@@ -99,15 +99,6 @@ StochasticJacobiRadianceMethod::destroyPatchData(Patch *patch) {
 }
 
 void
-StochasticJacobiRadianceMethod::writeVRML(
-    const Camera * /*camera*/,
-    java::OutputStream * /*outputStream*/,
-    const RendererConfiguration * /*renderOptions*/,
-    double /*epsilon*/) const
-{
-}
-
-void
 StochasticJacobiRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
     ElementHierarchyState::setActiveState(elementHierarchyState);
