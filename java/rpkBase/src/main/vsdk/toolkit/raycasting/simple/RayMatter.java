@@ -9,7 +9,6 @@ import vsdk.toolkit.common.Random;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.render.ImageOutputTarget;
@@ -79,7 +78,8 @@ public final class RayMatter extends RayTracer {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if (rayMatter != null) {
             rayMatter = null;
@@ -89,7 +89,7 @@ public final class RayMatter extends RayTracer {
             scene.camera,
             rayMatterState,
             toneMapOptions);
-        rayMatter.doMatting(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace());
+        rayMatter.doMatting(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), epsilon);
         if (ip != null && rayMatter != null) {
             rayMatter.save(ip);
         }
@@ -129,7 +129,7 @@ public final class RayMatter extends RayTracer {
         }
     }
 
-    public void doMatting(Camera camera, SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace) {
+    public void doMatting(Camera camera, SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, double epsilon) {
         long t = System.nanoTime();
         short[] rayMatterRngState = new short[] {(short)0x1234, (short)0x5678, (short)0x9ABC};
 
@@ -154,10 +154,10 @@ public final class RayMatter extends RayTracer {
                     Ray ray = new Ray();
                     ray = ray.withOrigin(camera.eyePosition);
                     ray = ray.withDirection(screenBuffer.getPixelVector(x, y, (double)dx[0], (double)dy[0]));
-                    ray = ray.withDirection(ray.getDirection().normalized(Numeric.EPSILON));
+                    ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
                     // Check if hit
-                    if (RayTools.findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, ray, null, null, null) != null) {
+                    if (RayTools.findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, ray, null, null, null, epsilon) != null) {
                         hits++;
                     }
                 }

@@ -1,5 +1,6 @@
 package vsdk.toolkit.io.mgf;
 
+import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidFace;
@@ -76,46 +77,54 @@ public final class MgfBoundaryFaceEmitter {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
 
-        String[] faceEntity = new String[numberOfVertices + 1];
-        faceEntity[0] = context.entityNames[EntityTypeContext.FACE];
+        // Entities "v _bvI =", "p x y z", "n x y z" and "f _bv0 _bv1 ..."
+        ArrayList<String> vertexEntity = new ArrayList<>(3);
+        vertexEntity.add(context.entityNames[EntityTypeContext.VERTEX]);
+        vertexEntity.add("");
+        vertexEntity.add("=");
+        ArrayList<String> pointEntity = new ArrayList<>(4);
+        pointEntity.add(context.entityNames[EntityTypeContext.MGF_POINT]);
+        ArrayList<String> normalEntity = new ArrayList<>(4);
+        normalEntity.add(context.entityNames[EntityTypeContext.MGF_NORMAL]);
+        for ( int i = 0; i < 3; i++ ) {
+            pointEntity.add("");
+            normalEntity.add("");
+        }
+        ArrayList<String> faceEntity = new ArrayList<>(numberOfVertices + 1);
+        faceEntity.add(context.entityNames[EntityTypeContext.FACE]);
+
         for ( int i = 0; i < numberOfVertices; i++ ) {
             // The vertices of a reversed face are taken backwards
             int k = reversed ? numberOfVertices - 1 - i : i;
             String name = "_bv" + i;
-            String[] vertexEntity = {context.entityNames[EntityTypeContext.VERTEX], name, "="};
-            int errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.VERTEX, 3, vertexEntity, context);
+            vertexEntity.set(1, name);
+            int errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.VERTEX, vertexEntity, context);
             if ( errorCode != ParseErrorContext.MGF_OK ) {
                 return errorCode;
             }
 
             Vector3Dd point = toMgfPoint(localPoints[k]);
-            String[] pointEntity = {
-                context.entityNames[EntityTypeContext.MGF_POINT],
-                formatted(point.x()),
-                formatted(point.y()),
-                formatted(point.z())
-            };
-            errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_POINT, 4, pointEntity, context);
+            pointEntity.set(1, formatted(point.x()));
+            pointEntity.set(2, formatted(point.y()));
+            pointEntity.set(3, formatted(point.z()));
+            errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_POINT, pointEntity, context);
             if ( errorCode != ParseErrorContext.MGF_OK ) {
                 return errorCode;
             }
 
             if ( mgfNormals != null && !MgfTessellationMath.isNull(mgfNormals[k], 0.0) ) {
                 double sign = reversed ? -1.0 : 1.0;
-                String[] normalEntity = {
-                    context.entityNames[EntityTypeContext.MGF_NORMAL],
-                    formatted(sign * mgfNormals[k].x()),
-                    formatted(sign * mgfNormals[k].y()),
-                    formatted(sign * mgfNormals[k].z())
-                };
-                errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_NORMAL, 4, normalEntity, context);
+                normalEntity.set(1, formatted(sign * mgfNormals[k].x()));
+                normalEntity.set(2, formatted(sign * mgfNormals[k].y()));
+                normalEntity.set(3, formatted(sign * mgfNormals[k].z()));
+                errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_NORMAL, normalEntity, context);
                 if ( errorCode != ParseErrorContext.MGF_OK ) {
                     return errorCode;
                 }
             }
-            faceEntity[i + 1] = name;
+            faceEntity.add(name);
         }
-        return MgfEntityControl.mgfHandle(EntityTypeContext.FACE, numberOfVertices + 1, faceEntity, context);
+        return MgfEntityControl.mgfHandle(EntityTypeContext.FACE, faceEntity, context);
     }
 
     /**
@@ -164,7 +173,7 @@ public final class MgfBoundaryFaceEmitter {
     it gives.
     @return the MGF error code
     */
-    public int emitSolid(PolyhedralBoundedSolid solid, MgfSurfaceNormalModel model, ParseRuntimeContext context) {
+    public int emitSolid(PolyhedralBoundedSolid solid, MgfSurfaceNormalModel model, ParseRuntimeContext context, double epsilon) {
         Vector3Dd[] points = new Vector3Dd[ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT];
         Vector3Dd[] normals = new Vector3Dd[ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT];
 
@@ -179,14 +188,14 @@ public final class MgfBoundaryFaceEmitter {
                 centroid = centroid.add(points[k]);
             }
             centroid = centroid.multiply(1.0 / numberOfVertices);
-            if ( !model.selectsFace(centroid, polygonNormal(numberOfVertices, points)) ) {
+            if ( !model.selectsFace(centroid, polygonNormal(numberOfVertices, points), epsilon) ) {
                 continue;
             }
 
             Vector3Dd[] faceNormals = null;
             if ( model.hasVertexNormals() ) {
                 for ( int k = 0; k < numberOfVertices; k++ ) {
-                    normals[k] = toMgfDirection(model.vertexNormal(points[k]));
+                    normals[k] = toMgfDirection(model.vertexNormal(points[k], epsilon));
                 }
                 faceNormals = normals;
             }

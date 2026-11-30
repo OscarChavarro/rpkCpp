@@ -5,7 +5,6 @@ Grid values are doubles. Grid domain is [0,1]^dim
 
 package vsdk.toolkit.raycasting.photonMap;
 
-import vsdk.toolkit.common.VSDK;
 
 public class SampleGrid2D {
     private int xSections;
@@ -92,13 +91,13 @@ public class SampleGrid2D {
     // so that they sample a uniform point in the selected grid element.
     // Note that their range is not [0,1] anymore, but smaller
     // probabilityDensityFunction for sampling this point is filled in.
-    public void sample(double[] x, double[] y, double[] probabilityDensityFunction) {
+    public void sample(double[] x, double[] y, double[] probabilityDensityFunction, double epsilon) {
         int xIndex;
         int yIndex;
         double[] xPdf = new double[1];
         double[] yPdf = new double[1];
 
-        if ( totalSum < VSDK.EPSILON ) {
+        if ( totalSum < epsilon ) {
             // No significant data in table, use uniform sampling
             probabilityDensityFunction[0] = 1.0;
             return;

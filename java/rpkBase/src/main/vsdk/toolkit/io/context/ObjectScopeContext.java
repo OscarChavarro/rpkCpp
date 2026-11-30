@@ -14,10 +14,6 @@ public class ObjectScopeContext {
     }
 
     public int pushName(String name) {
-        if ( name == null ) {
-            return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
-        }
-
         try {
             objectNamesList.add(name);
         } catch ( OutOfMemoryError outOfMemoryError ) {

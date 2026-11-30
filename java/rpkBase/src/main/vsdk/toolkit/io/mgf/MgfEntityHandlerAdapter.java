@@ -1,5 +1,6 @@
 package vsdk.toolkit.io.mgf;
 
+import java.util.ArrayList;
 import vsdk.toolkit.io.context.EntityDispatchContext;
 import vsdk.toolkit.io.context.HandlerRoleContext;
 import vsdk.toolkit.io.context.ParseContext;
@@ -9,7 +10,7 @@ import vsdk.toolkit.io.context.ParseRuntimeContext;
 public final class MgfEntityHandlerAdapter extends EntityDispatchContext {
     @FunctionalInterface
     public interface HandlerFunction {
-        int handle(int argc, String[] argv, ParseRuntimeContext context);
+        int handle(ArrayList<String> arguments, ParseRuntimeContext context);
     }
 
     private final HandlerRoleContext handlerType;
@@ -21,11 +22,11 @@ public final class MgfEntityHandlerAdapter extends EntityDispatchContext {
     }
 
     @Override
-    public int handle(int argc, String[] argv, ParseContext context) {
+    public int handle(ArrayList<String> arguments, ParseContext context) {
         if (handlerFunction == null) {
             return ParseErrorContext.MGF_OK;
         }
-        return handlerFunction.handle(argc, argv, (ParseRuntimeContext)context);
+        return handlerFunction.handle(arguments, (ParseRuntimeContext)context);
     }
 
     @Override

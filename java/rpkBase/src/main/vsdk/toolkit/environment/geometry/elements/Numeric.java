@@ -1,4 +1,4 @@
-package vsdk.toolkit.skin;
+package vsdk.toolkit.environment.geometry.elements;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 

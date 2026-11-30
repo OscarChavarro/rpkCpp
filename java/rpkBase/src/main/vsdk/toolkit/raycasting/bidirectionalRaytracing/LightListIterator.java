@@ -1,32 +1,30 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.common.dataStructures.CircularListIterator;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
+/**
+Forward cursor over the lights of a LightList, in insertion order. First()
+restarts it; Next() returns null after the last light.
+*/
 public class LightListIterator {
-    private CircularListIterator<LightInfo> iterator;
+    private LightList lightList;
+    private long nextIndex;
 
     public LightListIterator(LightList list) {
-        iterator = new CircularListIterator<>(list.entries());
+        lightList = list;
+        nextIndex = 0;
     }
 
     public Patch First(LightList list) {
-        iterator.init(list.entries());
-
-        LightInfo li = iterator.nextOnSequence();
-        if ( li != null ) {
-            return li.light;
-        } else {
-            return null;
-        }
+        lightList = list;
+        nextIndex = 0;
+        return Next();
     }
 
     public Patch Next() {
-        LightInfo li = iterator.nextOnSequence();
-        if ( li != null ) {
-            return li.light;
-        } else {
+        if ( nextIndex >= lightList.size() ) {
             return null;
         }
+        return lightList.lightAt(nextIndex++);
     }
 }

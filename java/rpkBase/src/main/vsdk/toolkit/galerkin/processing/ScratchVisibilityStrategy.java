@@ -5,10 +5,9 @@ with a Z-buffer visibility algorithm in software
 
 package vsdk.toolkit.galerkin.processing;
 
-import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinIterationMethod;
@@ -17,7 +16,6 @@ import vsdk.toolkit.galerkin.processing.visitors.ScratchRendererVisitor;
 import vsdk.toolkit.render.raster.polygonScanConverter.PolygonVisibilityBuffer;
 import vsdk.toolkit.render.raster.polygonScanConverter.RasterRectangle2D;
 import vsdk.toolkit.scene.Camera;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 
 /**
 Every operation works on the scratch workspace it is given, the solver's or a
@@ -49,13 +47,14 @@ into the virtual screen.
 Java adaptation: the C++ port returns a copy of the bounding box; here it is
 the workspace's own, valid until the workspace renders again
 */
-    public static RpkAxisAlignedBoundingBox scratchRenderElements(
+    public static AxisAlignedBoundingBox scratchRenderElements(
         GalerkinElement cluster,
         Vector3Dd eye,
         ScratchVisibilityWorkspace scratchWorkspace,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
-        RpkAxisAlignedBoundingBox boundingBox = scratchWorkspace.getBounds();
+        AxisAlignedBoundingBox boundingBox = scratchWorkspace.getBounds();
 
         if ( scratchWorkspace.holdsRendering(cluster, eye) ) {
             return boundingBox;
@@ -70,21 +69,22 @@ the workspace's own, valid until the workspace renders again
         Vector3Dd viewDirection;
 
         viewDirection = center.subtract(eye);
-        viewDirection = viewDirection.normalized(Numeric.EPSILON);
-        if ( Math.abs(up.dotProduct(viewDirection)) > 1.0 - VSDK.EPSILON ) {
+        viewDirection = viewDirection.normalized(epsilon);
+        if ( Math.abs(up.dotProduct(viewDirection)) > 1.0 - epsilon ) {
             up = new Vector3Dd(0.0, 1.0, 0.0);
         }
 
-        final Matrix4x4d lookAt = Camera.lookAtMatrix(eye, center, up);
+        final Matrix4x4d lookAt = Camera.lookAtMatrix(eye, center, up, epsilon);
 
-        Camera.transformBoundingBox(cluster.getGeometry().getBoundingBox(), lookAt, boundingBox);
+        boundingBox = Camera.transformBoundingBox(cluster.getGeometry().getBoundingBox(), lookAt, epsilon);
+        scratchWorkspace.setBounds(boundingBox);
 
         PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
         final Matrix4x4d projection = Camera.projectionMatrixFromBoundingBox(boundingBox);
         scratch.setTransform(projection.multiply(lookAt));
 
         // Choose a viewport based on the smallest surface element in the cluster.
-        int viewportSize = (int)((boundingBox.dx() * boundingBox.dy()) / cluster.getMinimumArea());
+        int viewportSize = (int)((boundingBox.extent(0) * boundingBox.extent(1)) / cluster.getMinimumArea());
         if ( viewportSize < 32 ) {
             viewportSize = 32;
         }
@@ -95,7 +95,7 @@ the workspace's own, valid until the workspace renders again
         scratch.clear();
 
         ScratchRendererVisitor leafVisitor = new ScratchRendererVisitor(eye, scratch);
-        ClusterTraversalStrategy.traverseAllLeafElements(leafVisitor, cluster, galerkinState);
+        ClusterTraversalStrategy.traverseAllLeafElements(leafVisitor, cluster, galerkinState, epsilon);
 
         return boundingBox;
     }
@@ -198,9 +198,9 @@ top-level surface elements in the last rendering
     }
 
     /** Area of the virtual screen that one sample of the last rendering covers */
-    public static double scratchPixelArea(RpkAxisAlignedBoundingBox boundingBox, ScratchVisibilityWorkspace scratchWorkspace) {
+    public static double scratchPixelArea(AxisAlignedBoundingBox boundingBox, ScratchVisibilityWorkspace scratchWorkspace) {
         final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
-        return boundingBox.dx() * boundingBox.dy() /
+        return boundingBox.extent(0) * boundingBox.extent(1) /
             (double)(scratch.getViewportWidth() * scratch.getViewportHeight());
     }
 }

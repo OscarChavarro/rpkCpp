@@ -24,7 +24,7 @@ public class Spar {
     public void init(SparConfig config, RadianceMethod radianceMethod) {
         for ( int i = 0; i < SparPathGroupInfo.MAX_PATH_GROUPS; i++ ) {
             m_contrib[i].init(config.baseConfig.maximumPathDepth);
-            m_sparList[i].removeAll();
+            m_sparList[i].clear();
         }
     }
 

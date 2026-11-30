@@ -3,7 +3,7 @@ package vsdk.toolkit.io.mgf;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.skin.Numeric;
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.Cone;
@@ -55,18 +55,19 @@ public final class MgfVitralPrimitiveTessellator {
     /**
     sph center radius
     */
-    public static int handleSphere(int argumentCount, String[] argumentValues, ParseRuntimeContext context) {
+    public static int handleSphere(ArrayList<String> argumentValues, ParseRuntimeContext context) {
+        final int argumentCount = argumentValues.size();
         if ( argumentCount != 3 ) {
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        VertexContext center = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues[1], context);
+        VertexContext center = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues.get(1), context);
         if ( center == null ) {
             return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
         }
-        if ( !TokenValidationContext.isFloat(argumentValues[2]) ) {
+        if ( !TokenValidationContext.isFloat(argumentValues.get(2)) ) {
             return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
         }
-        double radius = Double.parseDouble(argumentValues[2]);
+        double radius = Double.parseDouble(argumentValues.get(2));
         if ( Math.abs(radius) <= VSDK.EPSILON ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
@@ -81,24 +82,24 @@ public final class MgfVitralPrimitiveTessellator {
         Sphere sphere = new Sphere(Math.abs(radius));
         PolyhedralBoundedSolid solid = sphere.exportToPolyhedralBoundedSolid(n, n / 2, true);
         MgfBoundaryFaceEmitter emitter = new MgfBoundaryFaceEmitter(center.p, u[0], v[0], w, radius < 0.0);
-        return emitter.emitSolid(solid, MgfSurfaceNormalModel.sphere(), context);
+        return emitter.emitSolid(solid, MgfSurfaceNormalModel.sphere(), context, Numeric.EPSILON);
     }
 
     /**
     cyl bottomCenter radius topCenter: a cone with equal radii
     */
-    public static int handleCylinder(int argumentCount, String[] argumentValues, ParseRuntimeContext context) {
+    public static int handleCylinder(ArrayList<String> argumentValues, ParseRuntimeContext context) {
+        final int argumentCount = argumentValues.size();
         if ( argumentCount != 4 ) {
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        String[] coneArguments = {
-            context.entityNames[EntityTypeContext.CONE],
-            argumentValues[1],
-            argumentValues[2],
-            argumentValues[3],
-            argumentValues[2]
-        };
-        return handleCone(5, coneArguments, context);
+        ArrayList<String> coneArguments = new ArrayList<>(5);
+        coneArguments.add(context.entityNames[EntityTypeContext.CONE]);
+        coneArguments.add(argumentValues.get(1));
+        coneArguments.add(argumentValues.get(2));
+        coneArguments.add(argumentValues.get(3));
+        coneArguments.add(argumentValues.get(2));
+        return handleCone(coneArguments, context);
     }
 
     /**
@@ -106,20 +107,21 @@ public final class MgfVitralPrimitiveTessellator {
     Radii of opposite signs are illegal, one radius may be 0 (the apex) and
     negative radii turn the surface inwards
     */
-    public static int handleCone(int argumentCount, String[] argumentValues, ParseRuntimeContext context) {
+    public static int handleCone(ArrayList<String> argumentValues, ParseRuntimeContext context) {
+        final int argumentCount = argumentValues.size();
         if ( argumentCount != 5 ) {
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        VertexContext v1Context = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues[1], context);
-        VertexContext v2Context = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues[3], context);
+        VertexContext v1Context = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues.get(1), context);
+        VertexContext v2Context = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues.get(3), context);
         if ( v1Context == null || v2Context == null ) {
             return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
         }
-        if ( !TokenValidationContext.isFloat(argumentValues[2]) || !TokenValidationContext.isFloat(argumentValues[4]) ) {
+        if ( !TokenValidationContext.isFloat(argumentValues.get(2)) || !TokenValidationContext.isFloat(argumentValues.get(4)) ) {
             return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
         }
-        double radius1 = roundedDeltaToZero(Double.parseDouble(argumentValues[2]));
-        double radius2 = roundedDeltaToZero(Double.parseDouble(argumentValues[4]));
+        double radius1 = roundedDeltaToZero(Double.parseDouble(argumentValues.get(2)));
+        double radius2 = roundedDeltaToZero(Double.parseDouble(argumentValues.get(4)));
 
         if ( radius1 == 0.0 && radius2 == 0.0 ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -131,9 +133,9 @@ public final class MgfVitralPrimitiveTessellator {
         // The base of the VITRAL cone is the end with the non zero radius,
         // the classic tessellation took the end 2 when it could
         if ( radius2 == 0.0 ) {
-            return emitCone(v1Context.p, radius1, v2Context.p, radius2, context);
+            return emitCone(v1Context.p, radius1, v2Context.p, radius2, context, Numeric.EPSILON);
         }
-        return emitCone(v2Context.p, radius2, v1Context.p, radius1, context);
+        return emitCone(v2Context.p, radius2, v1Context.p, radius1, context, Numeric.EPSILON);
     }
 
     private static int emitCone(
@@ -141,17 +143,18 @@ public final class MgfVitralPrimitiveTessellator {
         double bottomRadius,
         Vector3Dd topCenter,
         double topRadius,
-        ParseRuntimeContext context)
+        ParseRuntimeContext context,
+        double epsilon)
     {
         Vector3Dd[] w = {new Vector3Dd(
             topCenter.x() - bottomCenter.x(), topCenter.y() - bottomCenter.y(), topCenter.z() - bottomCenter.z())};
-        double height = MgfTessellationMath.normalizeAndGivePreviousNorm(w, VSDK.EPSILON);
-        if ( Numeric.doubleEqual(height, 0.0, VSDK.EPSILON) ) {
+        double height = MgfTessellationMath.normalizeAndGivePreviousNorm(w, epsilon);
+        if ( Numeric.doubleEqual(height, 0.0, epsilon) ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
         Vector3Dd[] u = {new Vector3Dd()};
         Vector3Dd[] v = {new Vector3Dd()};
-        MgfTessellationMath.mgfMakeAxes(u, v, w[0], VSDK.EPSILON);
+        MgfTessellationMath.mgfMakeAxes(u, v, w[0], epsilon);
 
         boolean inwards = bottomRadius < 0.0;
         double bottom = Math.abs(bottomRadius);
@@ -159,7 +162,7 @@ public final class MgfVitralPrimitiveTessellator {
         Cone cone = new Cone(bottom, top, height);
         PolyhedralBoundedSolid solid = cone.exportToPolyhedralBoundedSolid(circleDivisions(context), 1, false);
         MgfBoundaryFaceEmitter emitter = new MgfBoundaryFaceEmitter(bottomCenter, u[0], v[0], w[0], inwards);
-        return emitter.emitSolid(solid, MgfSurfaceNormalModel.coneLamina(bottom, top, height), context);
+        return emitter.emitSolid(solid, MgfSurfaceNormalModel.coneLamina(bottom, top, height), context, epsilon);
     }
 
     /**
@@ -167,22 +170,23 @@ public final class MgfVitralPrimitiveTessellator {
     normal. The distance from the axis goes from the first radius to the second
     one; both negative turn the surface inwards
     */
-    public static int handleTorus(int argumentCount, String[] argumentValues, ParseRuntimeContext context) {
+    public static int handleTorus(ArrayList<String> argumentValues, ParseRuntimeContext context) {
+        final int argumentCount = argumentValues.size();
         if ( argumentCount != 4 ) {
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        VertexContext center = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues[1], context);
+        VertexContext center = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues.get(1), context);
         if ( center == null ) {
             return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
         }
         if ( MgfTessellationMath.isNull(center.n, VSDK.EPSILON) ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
-        if ( !TokenValidationContext.isFloat(argumentValues[2]) || !TokenValidationContext.isFloat(argumentValues[3]) ) {
+        if ( !TokenValidationContext.isFloat(argumentValues.get(2)) || !TokenValidationContext.isFloat(argumentValues.get(3)) ) {
             return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
         }
-        double minRadius = roundedDeltaToZero(Double.parseDouble(argumentValues[2]));
-        double maxRadius = Double.parseDouble(argumentValues[3]);
+        double minRadius = roundedDeltaToZero(Double.parseDouble(argumentValues.get(2)));
+        double maxRadius = Double.parseDouble(argumentValues.get(3));
         if ( minRadius == 0.0 || (minRadius > 0.0 ? maxRadius - minRadius : minRadius - maxRadius) <= 0.0 ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
@@ -197,29 +201,30 @@ public final class MgfVitralPrimitiveTessellator {
         Torus torus = new Torus(majorRadius, tubeRadius);
         PolyhedralBoundedSolid solid = torus.exportToPolyhedralBoundedSolid(n, n);
         MgfBoundaryFaceEmitter emitter = new MgfBoundaryFaceEmitter(center.p, u[0], v[0], center.n, minRadius < 0.0);
-        return emitter.emitSolid(solid, MgfSurfaceNormalModel.torus(majorRadius), context);
+        return emitter.emitSolid(solid, MgfSurfaceNormalModel.torus(majorRadius), context, Numeric.EPSILON);
     }
 
     /**
     ring center innerRadius outerRadius: a planar disk (inner radius 0) or
     annulus facing the normal of the center vertex
     */
-    public static int handleRing(int argumentCount, String[] argumentValues, ParseRuntimeContext context) {
+    public static int handleRing(ArrayList<String> argumentValues, ParseRuntimeContext context) {
+        final int argumentCount = argumentValues.size();
         if ( argumentCount != 4 ) {
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        VertexContext center = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues[1], context);
+        VertexContext center = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues.get(1), context);
         if ( center == null ) {
             return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
         }
         if ( MgfTessellationMath.isNull(center.n, VSDK.EPSILON) ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
-        if ( !TokenValidationContext.isFloat(argumentValues[2]) || !TokenValidationContext.isFloat(argumentValues[3]) ) {
+        if ( !TokenValidationContext.isFloat(argumentValues.get(2)) || !TokenValidationContext.isFloat(argumentValues.get(3)) ) {
             return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
         }
-        double minRadius = roundedDeltaToZero(Double.parseDouble(argumentValues[2]));
-        double maxRadius = Double.parseDouble(argumentValues[3]);
+        double minRadius = roundedDeltaToZero(Double.parseDouble(argumentValues.get(2)));
+        double maxRadius = Double.parseDouble(argumentValues.get(3));
         if ( minRadius < 0.0 || maxRadius <= minRadius ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
@@ -231,7 +236,7 @@ public final class MgfVitralPrimitiveTessellator {
         double innerRadius = Numeric.doubleEqual(minRadius, 0.0, VSDK.EPSILON) ? 0.0 : minRadius;
         PolyhedralBoundedSolid solid = Tube.createWasherLamina(innerRadius, maxRadius, 0.0, circleDivisions(context), true);
         MgfBoundaryFaceEmitter emitter = new MgfBoundaryFaceEmitter(center.p, u[0], v[0], center.n, false);
-        return emitter.emitSolid(solid, MgfSurfaceNormalModel.flatLamina(), context);
+        return emitter.emitSolid(solid, MgfSurfaceNormalModel.flatLamina(), context, Numeric.EPSILON);
     }
 
     /**
@@ -240,17 +245,18 @@ public final class MgfVitralPrimitiveTessellator {
     extrudes it along the normal, with the surface facing inwards. The walls
     take the normals of the vertices of the polygon, if any of them has one
     */
-    public static int handlePrism(int argumentCount, String[] argumentValues, ParseRuntimeContext context) {
+    public static int handlePrism(ArrayList<String> argumentValues, ParseRuntimeContext context) {
+        final int argumentCount = argumentValues.size();
         final int maximumVertices = ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT - 2;
         VertexContext[] polygon = new VertexContext[ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT];
 
         if ( argumentCount < 5 || argumentCount - 2 > maximumVertices ) {
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        if ( !TokenValidationContext.isFloat(argumentValues[argumentCount - 1]) ) {
+        if ( !TokenValidationContext.isFloat(argumentValues.get(argumentCount - 1)) ) {
             return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
         }
-        double length = Double.parseDouble(argumentValues[argumentCount - 1]);
+        double length = Double.parseDouble(argumentValues.get(argumentCount - 1));
         if ( length <= VSDK.EPSILON && length >= -VSDK.EPSILON ) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
@@ -261,7 +267,7 @@ public final class MgfVitralPrimitiveTessellator {
         Vector3Dd[] normal = {new Vector3Dd(0.0, 0.0, 0.0)};
         Vector3Dd previous = new Vector3Dd(0.0, 0.0, 0.0);
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            polygon[i] = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues[i + 1], context);
+            polygon[i] = MgfVertexFaceEntitySupport.getNamedVertex(argumentValues.get(i + 1), context);
             if ( polygon[i] == null ) {
                 return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
             }

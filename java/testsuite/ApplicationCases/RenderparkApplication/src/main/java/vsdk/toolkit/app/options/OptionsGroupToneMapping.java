@@ -123,7 +123,8 @@ public final class OptionsGroupToneMapping {
         int[] argc,
         String[] argv,
         String[] toneMapNameOut,
-        ToneMappingContext toneMapOptionsContext)
+        ToneMappingContext toneMapOptionsContext,
+        double epsilon)
     {
         TypedOption.ValueRef<String> toneMapMethodName = TypedOption.valueRef((String)null);
         TypedOption.ValueRef<String> adaptMethodName = TypedOption.valueRef((String)null);
@@ -226,7 +227,7 @@ public final class OptionsGroupToneMapping {
             new OptionGroup("toneMapping", toneMappingOptions, 12)
         };
         OptionParser.parse(argc, argv, toneMappingGroups, 1);
-        ToneMap.recomputeGammaTables(toneMapOptionsContext, OptionsGroupToneMapping.toneMapOptions.gamma);
+        ToneMap.recomputeGammaTables(toneMapOptionsContext, OptionsGroupToneMapping.toneMapOptions.gamma, epsilon);
         OptionsGroupToneMapping.toneMapOptions = null;
         OptionsGroupToneMapping.toneMapName = null;
     }

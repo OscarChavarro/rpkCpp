@@ -10,8 +10,6 @@ package vsdk.toolkit.galerkin;
 
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
 import vsdk.toolkit.scene.DirectPotentialTable;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
@@ -19,11 +17,9 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.io.wrl.VrmlWriter;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
-import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
 import vsdk.toolkit.galerkin.processing.GatheringClusteredStrategy;
 import vsdk.toolkit.galerkin.processing.GatheringSimpleStrategy;
@@ -54,9 +50,6 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
             | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
     private GatheringStrategy gatheringStrategy;
-    private static OutputStream vrmlOutputStream = null;
-    private static int numberOfWrites = 0;
-    private static int vertexId = 0;
 
     public static GalerkinState galerkinState = new GalerkinState();
 
@@ -185,7 +178,7 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     @Override
-    public boolean doStep(Scene scene, RendererConfiguration renderOptions) {
+    public boolean doStep(Scene scene, RendererConfiguration renderOptions, double epsilon) {
         if ( galerkinState.iterationNumber < 0 ) {
             Logger.reportMessage(this, Logger.ERROR, "doGalerkinOneStep", "method not initialized");
             return true; // Done, don't continue!
@@ -201,10 +194,10 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
             case JACOBI:
             case PARALLEL_JACOBI:
             case GAUSS_SEIDEL:
-                done = gatheringStrategy.doGatheringIteration(scene, galerkinState, renderOptions);
+                done = gatheringStrategy.doGatheringIteration(scene, galerkinState, renderOptions, epsilon);
                 break;
             case SOUTH_WELL:
-                done = ShootingStrategy.doShootingStep(scene, galerkinState, renderOptions);
+                done = ShootingStrategy.doShootingStep(scene, galerkinState, renderOptions, epsilon);
                 break;
             default:
                 Logger.reportMessage(this, Logger.FATAL_ERROR, "doGalerkinOneStep", String.format("Invalid iteration method %s\n", galerkinState.galerkinIterationMethod));
@@ -283,7 +276,8 @@ Disposes of the cluster hierarchy
         double u,
         double v,
         Vector3Dd dir,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if ( camera != null || dir != null || renderOptions != null ) {
             // Parameters intentionally unused in this method.
@@ -331,164 +325,5 @@ Disposes of the cluster hierarchy
         stats.append(String.format(Locale.US, "Clustered: %d\n", galerkinState.clustered));
         stats.append(String.format(Locale.US, "Importance driven: %d\n", galerkinState.importanceDriven));
         return stats.toString();
-    }
-
-    @Override
-    public void writeVRML(
-        Camera camera,
-        OutputStream outputStream,
-        RendererConfiguration renderOptions)
-    {
-        if ( outputStream == null ) {
-            return;
-        }
-
-        VrmlWriter.writeHeader(camera, outputStream, renderOptions);
-        vrmlOutputStream = outputStream;
-        writeCoords();
-        writeColors(renderOptions);
-        writeCoordIndicesTopCluster();
-        VrmlWriter.writeTrailer(outputStream);
-    }
-
-    private static void writeFormatted(String format, Object... arguments) {
-        if ( vrmlOutputStream == null || format == null ) {
-            return;
-        }
-        String text;
-        try {
-            text = String.format(Locale.US, format, arguments);
-        }
-        catch ( Exception ignored ) {
-            text = "";
-        }
-        if ( text.isEmpty() ) {
-            return;
-        }
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        PersistenceElement.writeBytes(vrmlOutputStream, bytes, bytes.length);
-    }
-
-    private static void writeVertexCoord(Vector3Dd p) {
-        if ( numberOfWrites > 0 ) {
-            writeFormatted("%s", ", ");
-        }
-        numberOfWrites++;
-        if ( numberOfWrites % 4 == 0 ) {
-            writeFormatted("%s", "\n\t  ");
-        }
-        writeFormatted("%g %g %g", p.x(), p.y(), p.z());
-        vertexId++;
-    }
-
-    private static void writeVertexCoords(Element element) {
-        GalerkinElement galerkinElement = (GalerkinElement)element;
-        Vector3Dd[] v = new Vector3Dd[] {
-            new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(),
-            new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()
-        };
-        int numberOfVertices = galerkinElement.vertices(v);
-        for ( int i = 0; i < numberOfVertices; i++ ) {
-            writeVertexCoord(v[i]);
-        }
-    }
-
-    private static void writeCoords() {
-        numberOfWrites = 0;
-        vertexId = 0;
-        writeFormatted("%s", "\tcoord Coordinate {\n\t  point [ ");
-        galerkinState.topCluster.traverseAllLeafElements(GalerkinRadianceMethod::writeVertexCoords);
-        writeFormatted("%s", " ] ");
-        writeFormatted("%s", "\n\t}\n");
-    }
-
-    private static void writeVertexColor(ColorRgb color) {
-        if ( numberOfWrites > 0 ) {
-            writeFormatted("%s", ", ");
-        }
-        numberOfWrites++;
-        if ( numberOfWrites % 4 == 0 ) {
-            writeFormatted("%s", "\n\t  ");
-        }
-        writeFormatted("%.3g %.3g %.3g", color.getR(), color.getG(), color.getB());
-        vertexId++;
-    }
-
-    private static void writeVertexColors(Element element) {
-        GalerkinElement galerkinElement = (GalerkinElement)element;
-        ColorRgb[] vertexRadiosity = new ColorRgb[] {
-            new ColorRgb(), new ColorRgb(), new ColorRgb(), new ColorRgb()
-        };
-        int numberOfVertices = galerkinElement.getPatch().getNumberOfVertices();
-        if ( numberOfVertices == 3 ) {
-            vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
-            vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
-            vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
-        }
-        else {
-            vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
-            vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
-            vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 1.0);
-            vertexRadiosity[3] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
-        }
-
-        if ( galerkinState.useAmbientRadiance != 0 ) {
-            ColorRgb reflectivity = galerkinElement.getGalerkinState().topLevelElement(galerkinElement.getPatch()).getRd().toColorRgb();
-            final ColorRgb ambientRadiance = galerkinState.ambientRadiance;
-            final ColorRgb ambient = new ColorRgb(reflectivity.getR() * ambientRadiance.getR(),
-                                                  reflectivity.getG() * ambientRadiance.getG(),
-                                                  reflectivity.getB() * ambientRadiance.getB());
-            for ( int i = 0; i < numberOfVertices; i++ ) {
-                vertexRadiosity[i] = vertexRadiosity[i].add(ambient);
-            }
-        }
-
-        for ( int i = 0; i < numberOfVertices; i++ ) {
-            ColorRgb col;
-            col = ToneMap.radianceToRgb(vertexRadiosity[i], galerkinState.toneMapOptions);
-            writeVertexColor(col);
-        }
-    }
-
-    private static void writeVertexColorsTopCluster() {
-        vertexId = 0;
-        numberOfWrites = 0;
-        writeFormatted("%s", "\tcolor Color {\n\t  color [ ");
-        galerkinState.topCluster.traverseAllLeafElements(GalerkinRadianceMethod::writeVertexColors);
-        writeFormatted("%s", " ] ");
-        writeFormatted("%s", "\n\t}\n");
-    }
-
-    private static void writeColors(RendererConfiguration renderOptions) {
-        if ( !renderOptions.smoothShading ) {
-            Logger.reportMessage(null, Logger.WARNING, "", "I assume you want a smooth shaded model ...");
-        }
-        writeFormatted("\tcolorPerVertex %s\n", "TRUE");
-        writeVertexColorsTopCluster();
-    }
-
-    private static void writeCoordIndex(int index) {
-        numberOfWrites++;
-        if ( numberOfWrites % 20 == 0 ) {
-            writeFormatted("%s", "\n\t  ");
-        }
-        writeFormatted("%d ", index);
-    }
-
-    private static void writeCoordIndices(Element element) {
-        GalerkinElement galerkinElement = (GalerkinElement)element;
-        for ( int i = 0; i < galerkinElement.getPatch().getNumberOfVertices(); i++ ) {
-            writeCoordIndex(vertexId);
-            vertexId++;
-        }
-        writeCoordIndex(-1);
-    }
-
-    private static void writeCoordIndicesTopCluster() {
-        vertexId = 0;
-        numberOfWrites = 0;
-        writeFormatted("%s", "\tcoordIndex [ ");
-        galerkinState.topCluster.traverseAllLeafElements(GalerkinRadianceMethod::writeCoordIndices);
-        writeFormatted("%s", " ]\n");
     }
 }

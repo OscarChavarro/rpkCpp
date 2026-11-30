@@ -1,5 +1,6 @@
 package vsdk.toolkit.io.bin.reader;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -19,14 +20,13 @@ import vsdk.toolkit.io.context.TransformStackContext;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.environment.material.PhongLobe;
 import vsdk.toolkit.environment.material.Texture;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.skin.GeometryClassId;
 import vsdk.toolkit.material.MaterialColorFlags;
 import vsdk.toolkit.skin.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.environment.geometry.elements.PatchSet;
+import vsdk.toolkit.skin.PatchSet;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 
 public class BinaryModelDeserializer {
@@ -60,7 +60,7 @@ public class BinaryModelDeserializer {
         return decodeCString(bytes);
     }
 
-    public static ParseSnapshotContext read(String fileName) {
+    public static ParseSnapshotContext read(String fileName, double epsilon) {
         if (fileName == null || fileName.isEmpty()) {
             return null;
         }
@@ -254,7 +254,7 @@ public class BinaryModelDeserializer {
             require(BinaryModelReadPrimitives.initializeArrayList(readerContextPrevIndex, readerContextCount, Integer.valueOf(-1), "reader context prev index"));
             for (int i = 0; i < readerContextCount; i++) {
                 ReaderContext readerContext = new ReaderContext();
-                readerContext.fileName = readFixedCString(input, 96, 95);
+                readerContext.fileName = readFixedCString(input, ReaderContext.BINARY_FILE_NAME_FIELD_LENGTH, ReaderContext.BINARY_FILE_NAME_FIELD_LENGTH - 1);
 
                 boolean hasInputStream = BinaryModelReadPrimitives.readBool(input);
                 readerContext.inputStream = null;
@@ -450,7 +450,7 @@ public class BinaryModelDeserializer {
                     require(BinaryModelReadPrimitives.pointerFromIndex(vertices, record.vertexIndices[3], "patch.vertex[3]", v4Out));
                 }
 
-                Patch patch = new Patch(record.numberOfVertices, v1Out.value, v2Out.value, v3Out.value, v4Out.value);
+                Patch patch = new Patch(record.numberOfVertices, v1Out.value, v2Out.value, v3Out.value, v4Out.value, epsilon);
                 patch.setId(record.id);
                 // Plane constant is immutable after construction and recomputed from geometry.
                 // Plane tolerance is immutable after construction and recomputed from geometry.
@@ -587,17 +587,17 @@ public class BinaryModelDeserializer {
                         null,
                         verticesOut.value,
                         facesOut.value,
-                        MaterialColorFlags.NO_COLORS);
+                        MaterialColorFlags.NO_COLORS, epsilon);
                     surface.meshId = record.meshId;
                     geometry = surface;
                 }
                 else if (record.classId == GeometryClassId.COMPOUND) {
-                    geometry = new Compound(new ArrayList<RpkGeometry>());
+                    geometry = new Compound(new ArrayList<RpkGeometry>(), epsilon);
                 }
                 else if (record.classId == GeometryClassId.PATCH_SET) {
                     BinaryModelReadPrimitives.Out<ArrayList<Patch>> patchListOut = new BinaryModelReadPrimitives.Out<>();
                     require(BinaryModelReadPrimitives.arrayListFromIndices(record.patchSetPatches, patches, "patchSet.patchList", patchListOut));
-                    geometry = new PatchSet(patchListOut.value);
+                    geometry = new PatchSet(patchListOut.value, epsilon);
                 }
 
                 if (geometry == null) {
@@ -611,7 +611,9 @@ public class BinaryModelDeserializer {
                 geometry.bounded = record.bounded;
                 geometry.shaftCullGeometry = record.shaftCullGeometry;
                 geometry.isDuplicate = record.isDuplicate;
-                require(BinaryModelReadPrimitives.setBoundingBoxFromCoordinates(geometry.boundingBox, record.boundingBoxCoordinates));
+                BinaryModelReadPrimitives.Out<AxisAlignedBoundingBox> boundingBox = new BinaryModelReadPrimitives.Out<>();
+                require(BinaryModelReadPrimitives.setBoundingBoxFromCoordinates(boundingBox, record.boundingBoxCoordinates));
+                geometry.boundingBox = boundingBox.value;
 
                 geometry.radianceData = null;
                 geometries.set(i, geometry);

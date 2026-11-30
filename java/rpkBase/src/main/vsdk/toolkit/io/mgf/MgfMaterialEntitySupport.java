@@ -4,11 +4,10 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.dataStructures.LookUpEntity;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.io.context.ColorContext;
 import vsdk.toolkit.io.context.EntityTypeContext;
 import vsdk.toolkit.io.context.MaterialContext;
+import vsdk.toolkit.io.context.MaterialRegistryContext;
 import vsdk.toolkit.io.context.ParseErrorContext;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.TokenValidationContext;
@@ -72,12 +71,12 @@ a pointer to the material if found, or nullptr if not found
     /**
     Translates mgf color into out color representation
     */
-    private static ColorRgb mgfGetColor(ColorContext cin, double intensity, ParseRuntimeContext context) {
+    private static ColorRgb mgfGetColor(ColorContext cin, double intensity, ParseRuntimeContext context, double epsilon) {
         double[] xyz = new double[3];
         double[] rgb = new double[3];
 
         cin.fixColorRepresentation(ColorContext.COLOR_XY_IS_SET_FLAG);
-        if ( cin.cy > VSDK.EPSILON ) {
+        if ( cin.cy > epsilon ) {
             xyz[0] = cin.cx / cin.cy * intensity;
             xyz[1] = 1.0 * intensity;
             xyz[2] = (1.0 - cin.cx - cin.cy) / cin.cy * intensity;
@@ -93,10 +92,10 @@ a pointer to the material if found, or nullptr if not found
             if ( xyz[0] < 0.0 ) {
                 xyz[0] = 0.0;
             }
-            if ( xyz[1] < 1.0 ) {
+            if ( xyz[1] < 0.0 ) {
                 xyz[1] = 0.0;
             }
-            if ( xyz[2] < 2.0 ) {
+            if ( xyz[2] < 0.0 ) {
                 xyz[2] = 0.0;
             }
         }
@@ -138,13 +137,9 @@ a pointer to the material if found, or nullptr if not found
     creates a new MATERIAL, which is added to the session material library.
     The routine returns true if the material being used has changed
     */
-    public static boolean mgfGetCurrentMaterial(RpkMaterial[] material, boolean allSurfacesSided, ParseRuntimeContext context) {
+    public static boolean mgfGetCurrentMaterial(RpkMaterial[] material, boolean allSurfacesSided, ParseRuntimeContext context, double epsilon) {
         MaterialContext currentMaterialContext = context.materialRepository.currentMaterialContext;
-        String materialName = context.currentMaterialName;
-        if ( materialName == null || materialName.isEmpty() ) {
-            // This might cause strcmp to crash!
-            materialName = "unnamed";
-        }
+        final String materialName = context.currentMaterialName.isEmpty() ? "unnamed" : context.currentMaterialName;
 
         // Is it another material than the one used for the previous face ?? If not, the
         // material remains the same
@@ -160,28 +155,28 @@ a pointer to the material if found, or nullptr if not found
 
         // New material, or a material that changed. Convert intensities and chromaticities
         // to our color model
-        ColorRgb Ed = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ed_c, currentMaterialContext.ed, context);
-        ColorRgb Rd = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rd_c, currentMaterialContext.rd, context);
-        ColorRgb Td = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.td_c, currentMaterialContext.td, context);
-        ColorRgb Rs = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rs_c, currentMaterialContext.rs, context);
-        ColorRgb Ts = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ts_c, currentMaterialContext.ts, context);
+        ColorRgb Ed = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ed_c, currentMaterialContext.ed, context, epsilon);
+        ColorRgb Rd = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rd_c, currentMaterialContext.rd, context, epsilon);
+        ColorRgb Td = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.td_c, currentMaterialContext.td, context, epsilon);
+        ColorRgb Rs = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rs_c, currentMaterialContext.rs, context, epsilon);
+        ColorRgb Ts = MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ts_c, currentMaterialContext.ts, context, epsilon);
         ColorRgb A;
 
         // Check/correct range of reflectances and transmittances
         A = addColor(Rd, Rs);
         double a = MgfMaterialEntitySupport.colorMax(A);
-        if ( a > 1.0 - Numeric.EPSILON ) {
+        if ( a > 1.0 - epsilon ) {
             MgfEntityControl.doWarning("invalid material specification: total reflectance shall be < 1", context);
-            a = (1.0 - Numeric.EPSILON) / a;
+            a = (1.0 - epsilon) / a;
             Rd = scaleColor(Rd, a);
             Rs = scaleColor(Rs, a);
         }
 
         A = addColor(Td, Ts);
         a = MgfMaterialEntitySupport.colorMax(A);
-        if ( a > 1.0 - Numeric.EPSILON ) {
+        if ( a > 1.0 - epsilon ) {
             MgfEntityControl.doWarning("invalid material specification: total transmittance shall be < 1", context);
-            a = (1.0 - Numeric.EPSILON) / a;
+            a = (1.0 - epsilon) / a;
             Td = scaleColor(Td, a);
             Ts = scaleColor(Ts, a);
         }
@@ -264,18 +259,15 @@ a pointer to the material if found, or nullptr if not found
 
     public static void initMaterialContextTables(ParseRuntimeContext context) {
         context.materialRepository.reset();
-        context.currentMaterialName = null;
-        context.materialState.currentMaterialName = null;
+        context.currentMaterialName = "";
+        context.materialState.currentMaterialName = "";
     }
 
     /**
 This routine returns true if the current material has changed
     */
     public static boolean mgfMaterialChanged(RpkMaterial material, ParseRuntimeContext context) {
-        String materialName = context.currentMaterialName;
-        if (materialName == null || materialName.isEmpty()) {
-            materialName = "unnamed";
-        }
+        final String materialName = context.currentMaterialName.isEmpty() ? "unnamed" : context.currentMaterialName;
 
         // Is it another material than the one used for the previous face? If not, the
         // current material context remains the same
@@ -290,12 +282,14 @@ This routine returns true if the current material has changed
     /**
     Handle material entity
     */
-    public static int handleMaterialEntity(int ac, String[] av, ParseRuntimeContext context) {
+    public static int handleMaterialEntity(ArrayList<String> av, ParseRuntimeContext context) {
+        final int ac = av.size();
         int i;
-        LookUpEntity<MaterialContext> lp;
-        MaterialContext currentMaterialContext = context.materialRepository.currentMaterialContext;
+        MaterialRegistryContext materials = context.materialRepository;
+        MaterialContext currentMaterialContext = materials.currentMaterialContext;
+        MaterialContext templateMaterial;
 
-        switch (MgfEntityControl.mgfEntity(av[0], context)) {
+        switch (MgfEntityControl.mgfEntity(av.get(0), context)) {
 
             case EntityTypeContext.MGF_MATERIAL:
                 // Get / set material context
@@ -307,21 +301,16 @@ This routine returns true if the current material has changed
                     context.materialRepository.unNamedMaterialContext.copy(context.materialRepository.defaultMaterialContext);
                     currentMaterialContext = context.materialRepository.unNamedMaterialContext;
                     context.materialRepository.currentMaterialContext = currentMaterialContext;
-                    context.currentMaterialName = null;
-                    context.materialState.currentMaterialName = null;
+                    context.currentMaterialName = "";
+                    context.materialState.currentMaterialName = "";
                     return ParseErrorContext.MGF_OK;
                 }
-                if (!TokenValidationContext.isName(av[1])) {
+                if (!TokenValidationContext.isName(av.get(1))) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
-                lp = context.materialRepository.materialLookUpTable.lookUpFind(av[1]);
-                // Lookup context
-                if (lp == null) {
-                    return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-                }
-                context.currentMaterialName = lp.key;
+                currentMaterialContext = materials.find(av.get(1)); // Lookup context
+                context.currentMaterialName = currentMaterialContext != null ? av.get(1) : "";
                 context.materialState.currentMaterialName = context.currentMaterialName;
-                currentMaterialContext = lp.data;
                 context.materialRepository.currentMaterialContext = currentMaterialContext;
                 if (ac == 2) {
                     // Re-establish previous context
@@ -330,16 +319,14 @@ This routine returns true if the current material has changed
                     }
                     return ParseErrorContext.MGF_OK;
                 }
-                if (av[2].length() != 1 || av[2].charAt(0) != '=') {
+                if (av.get(2).length() != 1 || av.get(2).charAt(0) != '=') {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
                 if (currentMaterialContext == null) {
                     // Create new material
-                    lp.key = av[1];
-                    lp.data = new MaterialContext();
-                    context.currentMaterialName = lp.key;
+                    context.currentMaterialName = av.get(1);
                     context.materialState.currentMaterialName = context.currentMaterialName;
-                    currentMaterialContext = lp.data;
+                    currentMaterialContext = materials.create(context.currentMaterialName);
                     context.materialRepository.currentMaterialContext = currentMaterialContext;
                     currentMaterialContext.clock = 0;
                 }
@@ -350,15 +337,11 @@ This routine returns true if the current material has changed
                     currentMaterialContext.clock = i + 1;
                     return ParseErrorContext.MGF_OK;
                 }
-                lp = context.materialRepository.materialLookUpTable.lookUpFind(av[3]);
-                // Lookup template
-                if (lp == null) {
-                    return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-                }
-                if (lp.data == null) {
+                templateMaterial = materials.find(av.get(3)); // Lookup template
+                if (templateMaterial == null) {
                     return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
                 }
-                currentMaterialContext.copy(lp.data);
+                currentMaterialContext.copy(templateMaterial);
                 currentMaterialContext.clock = i + 1;
                 return ParseErrorContext.MGF_OK;
 
@@ -367,11 +350,11 @@ This routine returns true if the current material has changed
                 if (ac != 3) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (!TokenValidationContext.isFloat(av[1]) || !TokenValidationContext.isFloat(av[2])) {
+                if (!TokenValidationContext.isFloat(av.get(1)) || !TokenValidationContext.isFloat(av.get(2))) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentMaterialContext.nr = Double.parseDouble(av[1]);
-                currentMaterialContext.ni = Double.parseDouble(av[2]);
+                currentMaterialContext.nr = Double.parseDouble(av.get(1));
+                currentMaterialContext.ni = Double.parseDouble(av.get(2));
                 if (currentMaterialContext.nr <= VSDK.EPSILON) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
@@ -383,10 +366,10 @@ This routine returns true if the current material has changed
                 if (ac != 2) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (!TokenValidationContext.isFloat(av[1])) {
+                if (!TokenValidationContext.isFloat(av.get(1))) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentMaterialContext.rd = Double.parseDouble(av[1]);
+                currentMaterialContext.rd = Double.parseDouble(av.get(1));
                 if (currentMaterialContext.rd < 0.0 || currentMaterialContext.rd > 1.0) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
@@ -399,10 +382,10 @@ This routine returns true if the current material has changed
                 if (ac != 2) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (!TokenValidationContext.isFloat(av[1])) {
+                if (!TokenValidationContext.isFloat(av.get(1))) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentMaterialContext.ed = Double.parseDouble(av[1]);
+                currentMaterialContext.ed = Double.parseDouble(av.get(1));
                 if (currentMaterialContext.ed < 0.0) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
@@ -415,10 +398,10 @@ This routine returns true if the current material has changed
                 if (ac != 2) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (!TokenValidationContext.isFloat(av[1])) {
+                if (!TokenValidationContext.isFloat(av.get(1))) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentMaterialContext.td = Double.parseDouble(av[1]);
+                currentMaterialContext.td = Double.parseDouble(av.get(1));
                 if (currentMaterialContext.td < 0.0 || currentMaterialContext.td > 1.0) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
@@ -431,11 +414,11 @@ This routine returns true if the current material has changed
                 if (ac != 3) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (!TokenValidationContext.isFloat(av[1]) || !TokenValidationContext.isFloat(av[2])) {
+                if (!TokenValidationContext.isFloat(av.get(1)) || !TokenValidationContext.isFloat(av.get(2))) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentMaterialContext.rs = Double.parseDouble(av[1]);
-                currentMaterialContext.rs_a = Double.parseDouble(av[2]);
+                currentMaterialContext.rs = Double.parseDouble(av.get(1));
+                currentMaterialContext.rs_a = Double.parseDouble(av.get(2));
                 if (currentMaterialContext.rs < 0.0 || currentMaterialContext.rs > 1.0 ||
                      currentMaterialContext.rs_a < 0.0) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -449,11 +432,11 @@ This routine returns true if the current material has changed
                 if (ac != 3) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (!TokenValidationContext.isFloat(av[1]) || !TokenValidationContext.isFloat(av[2])) {
+                if (!TokenValidationContext.isFloat(av.get(1)) || !TokenValidationContext.isFloat(av.get(2))) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentMaterialContext.ts = Double.parseDouble(av[1]);
-                currentMaterialContext.ts_a = Double.parseDouble(av[2]);
+                currentMaterialContext.ts = Double.parseDouble(av.get(1));
+                currentMaterialContext.ts_a = Double.parseDouble(av.get(2));
                 if (currentMaterialContext.ts < 0.0 || currentMaterialContext.ts > 1.0 ||
                      currentMaterialContext.ts_a < 0.0) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -467,10 +450,10 @@ This routine returns true if the current material has changed
                 if (ac != 2) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (!TokenValidationContext.isInt(av[1])) {
+                if (!TokenValidationContext.isInt(av.get(1))) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                i = Integer.parseInt(av[1]);
+                i = Integer.parseInt(av.get(1));
                 if (i == 1) {
                     currentMaterialContext.sided = true;
                 } else if (i == 2) {

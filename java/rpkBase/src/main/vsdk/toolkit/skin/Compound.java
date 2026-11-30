@@ -16,12 +16,12 @@ public class Compound extends RpkGeometry {
     Actually, it just counts the number of compounds in the scene and
     returns the geometry list.
     */
-    public Compound(ArrayList<RpkGeometry> geometryList) {
+    public Compound(ArrayList<RpkGeometry> geometryList, double epsilon) {
         super(GeometryClassId.COMPOUND);
         Statistics.instance().reader.numberOfCompounds++;
         children = geometryList;
-        RpkGeometry.listBounds(children, boundingBox);
-        boundingBox.enlargeTinyBit();
+        boundingBox = RpkGeometry.listBounds(children, boundingBox);
+        boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
         bounded = true;
     }
 
@@ -46,11 +46,12 @@ public class Compound extends RpkGeometry {
         double[] maximumDistance,
         int hitFlags,
         RpkRayHit hitStore,
-        RayExclusionSet exclusions) {
-        if (!discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions)) {
+        RayExclusionSet exclusions,
+        double epsilon) {
+        if (!discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
             return null;
         }
 
-        return RpkGeometry.listDiscretizationIntersect(children, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+        return RpkGeometry.listDiscretizationIntersect(children, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
     }
 }

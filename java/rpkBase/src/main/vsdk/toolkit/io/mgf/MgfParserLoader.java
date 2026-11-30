@@ -84,8 +84,9 @@ public class MgfParserLoader {
     Parse current input line
     */
     private static int mgfParseCurrentLine(ParseRuntimeContext context) {
-        String[] argv = new String[ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT];
-        int argc = 0;
+        // The words of the line are local to each call: the lines of an included
+        // file are parsed while the words of its "i" entity are still in use
+        ArrayList<String> words = new ArrayList<>();
 
         // Copy line, removing escape chars
         StringBuilder buffer = new StringBuilder();
@@ -101,20 +102,16 @@ public class MgfParserLoader {
 
         StringTokenizer tokenizer = new StringTokenizer(buffer.toString(), " \t\r\n\f\u000b");
         while (tokenizer.hasMoreTokens()) {
-            if (argc >= ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT - 1) {
+            if (words.size() >= ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT - 1) {
                 return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            argv[argc] = tokenizer.nextToken();
-            argc++;
+            words.add(tokenizer.nextToken());
         }
-        if (argc == 0) {
+        if (words.isEmpty()) {
             // No words in line
             return ParseErrorContext.MGF_OK;
         }
-        argv[argc] = null;
-
-        // Else handle it
-        return MgfEntityControl.mgfHandle(-1, argc, argv, context);
+        return MgfEntityControl.mgfHandle(-1, words, context);
     }
 
     /**
@@ -151,7 +148,7 @@ public class MgfParserLoader {
     /**
     Discard unneeded/unwanted entity
     */
-    private static int mgfDiscardUnNeededEntity(int ac, String[] av, ParseRuntimeContext context) {
+    private static int mgfDiscardUnNeededEntity(ArrayList<String> av, ParseRuntimeContext context) {
         return ParseErrorContext.MGF_OK;
     }
 
@@ -159,23 +156,17 @@ public class MgfParserLoader {
     Put out current color spectrum
     */
     private static int mgfPutCSpec(ParseRuntimeContext context) {
-        String[] wl = new String[2];
-        String[] buffer = new String[ColorContext.NUMBER_OF_SPECTRAL_SAMPLES];
-        String[] newAv = new String[ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 4];
-
         if (mgfHandlerMatches(context.readerStackState.handleCallbacks[EntityTypeContext.C_SPEC], HandlerRoleContext.HANDLE_COLOR) == false) {
-            wl[0] = Integer.toString(ColorContext.COLOR_MINIMUM_WAVE_LENGTH);
-            wl[1] = Integer.toString(ColorContext.COLOR_MAXIMUM_WAVE_LENGTH);
-            newAv[0] = context.entityNames[EntityTypeContext.C_SPEC];
-            newAv[1] = wl[0];
-            newAv[2] = wl[1];
+            // Entity "cspec minimumWaveLength maximumWaveLength sample..."
+            ArrayList<String> newAv = new ArrayList<>(ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 3);
+            newAv.add(context.entityNames[EntityTypeContext.C_SPEC]);
+            newAv.add(Integer.toString(ColorContext.COLOR_MINIMUM_WAVE_LENGTH));
+            newAv.add(Integer.toString(ColorContext.COLOR_MAXIMUM_WAVE_LENGTH));
             final double sf = (double)ColorContext.NUMBER_OF_SPECTRAL_SAMPLES / (double)context.currentColor.spectralStraightSum;
             for (int i = 0; i < ColorContext.NUMBER_OF_SPECTRAL_SAMPLES; i++) {
-                buffer[i] = String.format(java.util.Locale.US, "%.4f", sf * context.currentColor.straightSamples[i]);
-                newAv[i + 3] = buffer[i];
+                newAv.add(String.format(java.util.Locale.US, "%.4f", sf * context.currentColor.straightSamples[i]));
             }
-            newAv[ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 3] = null;
-            int status = MgfEntityControl.mgfHandle(EntityTypeContext.C_SPEC, ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 3, newAv, context);
+            int status = MgfEntityControl.mgfHandle(EntityTypeContext.C_SPEC, newAv, context);
             if (status != ParseErrorContext.MGF_OK) {
                 return status;
             }
@@ -187,18 +178,17 @@ public class MgfParserLoader {
     Put out current xy chromatic values
     */
     private static int mgfPutCxy(ParseRuntimeContext context) {
-        String[] cCom = new String[] {
-            context.entityNames[EntityTypeContext.CXY],
-            String.format(java.util.Locale.US, "%.4f", context.currentColor.cx),
-            String.format(java.util.Locale.US, "%.4f", context.currentColor.cy)
-        };
-        return MgfEntityControl.mgfHandle(EntityTypeContext.CXY, 3, cCom, context);
+        ArrayList<String> cCom = new ArrayList<>(3); // Entity "cxy x y"
+        cCom.add(context.entityNames[EntityTypeContext.CXY]);
+        cCom.add(String.format(java.util.Locale.US, "%.4f", context.currentColor.cx));
+        cCom.add(String.format(java.util.Locale.US, "%.4f", context.currentColor.cy));
+        return MgfEntityControl.mgfHandle(EntityTypeContext.CXY, cCom, context);
     }
 
     /**
     Handle spectral color
     */
-    private static int mgfECSpec(int ac, String[] av, ParseRuntimeContext context) {
+    private static int mgfECSpec(ArrayList<String> av, ParseRuntimeContext context) {
         // Convert to xy chromaticity
         context.currentColor.fixColorRepresentation(ColorContext.COLOR_XY_IS_SET_FLAG);
         // If it's really their handler, use it
@@ -217,7 +207,7 @@ Contorted logic works as follows:
 4. otherwise, make c_spec entity and pass it to their handler
 5. if we have only xy results, handle it as c_spec() would
     */
-    private static int mgfECMix(int ac, String[] av, ParseRuntimeContext context) {
+    private static int mgfECMix(ArrayList<String> av, ParseRuntimeContext context) {
         if (mgfHandlerMatches(context.readerStackState.handleCallbacks[EntityTypeContext.C_SPEC], HandlerRoleContext.COLOR_SPEC_HELPER)) {
             context.currentColor.fixColorRepresentation(ColorContext.COLOR_XY_IS_SET_FLAG);
         } else if ((context.currentColor.flags & ColorContext.COLOR_DEFINED_WITH_SPECTRUM_FLAG) != 0) {
@@ -232,7 +222,7 @@ Contorted logic works as follows:
     /**
     Handle color temperature
     */
-    private static int mgfColorTemperature(int ac, String[] av, ParseRuntimeContext context) {
+    private static int mgfColorTemperature(ArrayList<String> av, ParseRuntimeContext context) {
         // Logic is similar to mgfECMix here.  Support handler has already
         // converted temperature to spectral color.  Put it out as such
         // if they support it, otherwise convert to xy chromaticity and
@@ -247,8 +237,11 @@ Contorted logic works as follows:
         return ParseErrorContext.MGF_OK;
     }
 
-    private static int handleIncludedFile(int ac, String[] av, ParseRuntimeContext context) {
-        String[] transformArgument = new String[ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT];
+    private static int handleIncludedFile(ArrayList<String> av, ParseRuntimeContext context) {
+        final int ac = av.size();
+        // Entity "xf arguments...", the transform arguments of the include
+        ArrayList<String> transformArgument = new ArrayList<>();
+        ArrayList<String> transformClose = new ArrayList<>();
         ReaderContext readerContext = new ReaderContext();
         TransformStackContext originTransform = context.transformContext;
 
@@ -256,17 +249,17 @@ Contorted logic works as follows:
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
 
-        int rv = MgfEntityControl.mgfOpen(readerContext, av[1], context);
+        int rv = MgfEntityControl.mgfOpen(readerContext, av.get(1), context);
         if (rv != ParseErrorContext.MGF_OK) {
             return rv;
         }
         if (ac > 2) {
-            transformArgument[0] = context.entityNames[EntityTypeContext.TRANSFORM];
+            transformArgument.add(context.entityNames[EntityTypeContext.TRANSFORM]);
+            transformClose.add(context.entityNames[EntityTypeContext.TRANSFORM]);
             for (int i = 1; i < ac - 1; i++) {
-                transformArgument[i] = av[i + 1];
+                transformArgument.add(av.get(i + 1));
             }
-            transformArgument[ac - 1] = null;
-            rv = MgfEntityControl.mgfHandle(EntityTypeContext.TRANSFORM, ac - 1, transformArgument, context);
+            rv = MgfEntityControl.mgfHandle(EntityTypeContext.TRANSFORM, transformArgument, context);
             if (rv != ParseErrorContext.MGF_OK) {
                 MgfEntityControl.mgfClose(context);
                 return rv;
@@ -290,7 +283,7 @@ Contorted logic works as follows:
                 }
             }
             if (ac > 2) {
-                rv = MgfEntityControl.mgfHandle(EntityTypeContext.TRANSFORM, 1, transformArgument, context);
+                rv = MgfEntityControl.mgfHandle(EntityTypeContext.TRANSFORM, transformClose, context);
                 if (rv != ParseErrorContext.MGF_OK) {
                     MgfEntityControl.mgfClose(context);
                     return rv;
@@ -530,7 +523,7 @@ snapshot with parser outputs/state pointers is returned.
 
 Note: this is an implementation of MGF file format with major version number 2.
     */
-    public static ParseSnapshotContext readMgf(String filename, ParseRuntimeContext context) {
+    public static ParseSnapshotContext readMgf(String filename, ParseRuntimeContext context, double epsilon) {
         mgfSetNrQuartCircDivs(context.numberOfQuarterCircleDivisions);
         mgfSetMonochrome(context.monochrome, context);
 
@@ -575,7 +568,7 @@ Note: this is an implementation of MGF file format with major version number 2.
         mgfClear(context);
 
         if (context.inSurface) {
-            MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport.mgfObjectSurfaceDone(context, epsilon);
         }
         context.geometries = context.currentGeometryList;
         context.geometryBuildState.geometries = context.geometries;
@@ -630,7 +623,7 @@ Note: this is an implementation of MGF file format with major version number 2.
             context.materials = null;
         }
 
-        context.currentObjectName = null;
+        context.currentObjectName = "";
 
         if (context.model != null) {
             context.model = null;
@@ -638,6 +631,5 @@ Note: this is an implementation of MGF file format with major version number 2.
 
         MgfObjectNameSupport.mgfObjectFreeMemory(context);
         MgfTransformationSupport.mgfTransformFreeMemory(context);
-        MgfEntityControl.mgfLookUpFreeMemory(context);
     }
 }

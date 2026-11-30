@@ -1,14 +1,15 @@
 package vsdk.toolkit.io.context;
 
-import vsdk.toolkit.common.dataStructures.LookUpBehaviors;
-import vsdk.toolkit.common.dataStructures.LookUpTable;
+import java.util.HashMap;
 
 public class ReaderDispatchContext {
     private static final int TOTAL_MGF_HANDLER_TYPES = HandlerRoleContext.HANDLE_OBJECT.ordinal() + 1;
 
+    // Entity number of each name in entityNames, built once by the constructor
+    private final HashMap<String, Integer> entityNumberByName;
+
     public String[] entityNames;
     public String[] errorCodeMessages;
-    public LookUpTable<String> entityLookUpTable;
     public int nextFileContextId;
     public ReaderContext readerContext;
     public EntityDispatchContext[] handleCallbacks;
@@ -20,9 +21,9 @@ public class ReaderDispatchContext {
     }
 
     public ReaderDispatchContext() {
+        entityNumberByName = new HashMap<>();
         entityNames = new String[EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES];
         errorCodeMessages = new String[ParseErrorContext.MGF_NUMBER_OF_ERRORS];
-        entityLookUpTable = new LookUpTable<>(LookUpBehaviors.NON_OWNING);
         nextFileContextId = 0;
         readerContext = null;
         handleCallbacks = new EntityDispatchContext[EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES];
@@ -59,6 +60,10 @@ public class ReaderDispatchContext {
         entityNames[27] = "xf";
         entityNames[28] = "fh";
 
+        for (int i = 0; i < EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES; i++) {
+            entityNumberByName.put(entityNames[i], i);
+        }
+
         errorCodeMessages[0] = "No error";
         errorCodeMessages[1] = "Unknown entity";
         errorCodeMessages[2] = "Wrong number of arguments";
@@ -80,5 +85,12 @@ public class ReaderDispatchContext {
                 handlerByType[i] = null;
             }
         }
+    }
+
+    /**
+    The entity number of a name, or -1 when it is not an MGF entity
+    */
+    public int entityNumber(String name) {
+        return entityNumberByName.getOrDefault(name, -1);
     }
 }

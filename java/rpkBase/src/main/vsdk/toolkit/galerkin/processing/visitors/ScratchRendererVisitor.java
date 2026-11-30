@@ -1,6 +1,5 @@
 package vsdk.toolkit.galerkin.processing.visitors;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinState;
@@ -19,14 +18,15 @@ public final class ScratchRendererVisitor implements ClusterLeafVisitor {
     @Override
     public void visit(
         GalerkinElement galerkinElement,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         Patch patch = galerkinElement.getPatch();
         Vector3Dd[] v = new Vector3Dd[4];
 
         // Backface culling test: only render the element if it is turned towards
         // the current eye point
-        if ( patch.getNormal().dotProduct(eyePoint) + patch.getPlaneConstant() < VSDK.EPSILON ) {
+        if ( patch.getNormal().dotProduct(eyePoint) + patch.getPlaneConstant() < epsilon ) {
             return;
         }
 

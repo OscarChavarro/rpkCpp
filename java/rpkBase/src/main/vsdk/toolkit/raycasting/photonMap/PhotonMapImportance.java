@@ -20,14 +20,14 @@ public class PhotonMapImportance {
     /**
 Store a importon/poton. Some acceptance tests are performed first
 **/
-    private static boolean hasDiffuseOrGlossy(SimpleRaytracingPathNode node) {
+    private static boolean hasDiffuseOrGlossy(SimpleRaytracingPathNode node, double epsilon) {
         if ( node.m_hit.getPatch() != null && node.m_hit.getPatch().getMaterial() != null ) {
             PhongBidirectionalScatteringDistributionFunction bsdf = node.m_hit.getPatch().getMaterial().getBsdf();
             return !PhotonMap.zeroAlbedo(bsdf, node.m_hit,
                 (byte)(BsdfComponent.BRDF_DIFFUSE_COMPONENT |
                     BsdfComponent.BTDF_DIFFUSE_COMPONENT |
                     BsdfComponent.BRDF_GLOSSY_COMPONENT |
-                    BsdfComponent.BTDF_GLOSSY_COMPONENT));
+                    BsdfComponent.BTDF_GLOSSY_COMPONENT), epsilon);
         } else {
             return false;
         }
@@ -41,8 +41,8 @@ Store a importon/poton. Some acceptance tests are performed first
         return (node.m_usedComponents & mask) != 0;
     }
 
-    private static boolean doImportanceStore(ImportanceMap map, SimpleRaytracingPathNode node, ColorRgb importance) {
-        if ( PhotonMapImportance.hasDiffuseOrGlossy(node) ) {
+    private static boolean doImportanceStore(ImportanceMap map, SimpleRaytracingPathNode node, ColorRgb importance, double epsilon) {
+        if ( PhotonMapImportance.hasDiffuseOrGlossy(node, epsilon) ) {
             double importanceF = (double)importance.average();
             double potentialF = 1.0;
 
@@ -65,7 +65,8 @@ Store a importon/poton. Some acceptance tests are performed first
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
         PhotonMapState photonMapState,
-        PhotonMapConfig photonMapConfig)
+        PhotonMapConfig photonMapConfig,
+        double epsilon)
     {
         SimpleRaytracingPathNode path = photonMapConfig.biPath.m_eyePath;
         SamplerConfig scfg = photonMapConfig.eyeConfig;
@@ -75,7 +76,7 @@ Store a importon/poton. Some acceptance tests are performed first
         // function arguments right to left: first draw is x2, second is x1.
         double eyeX2 = Random.drand48();
         double eyeX1 = Random.drand48();
-        path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, Sampler.BSDF_ALL_COMPONENTS);
+        path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, Sampler.BSDF_ALL_COMPONENTS, epsilon);
         if ( path == null ) {
             return false;
         }
@@ -112,7 +113,8 @@ Store a importon/poton. Some acceptance tests are performed first
             node,
             x1,
             x2,
-            indirectImportance ? specFlags : Sampler.BSDF_ALL_COMPONENTS
+            indirectImportance ? specFlags : Sampler.BSDF_ALL_COMPONENTS,
+            epsilon
             ) != null ) {
             // Successful trace
             SimpleRaytracingPathNode prev = node.previous();
@@ -134,7 +136,7 @@ Store a importon/poton. Some acceptance tests are performed first
             ImportanceMap imap = indirectImportance ? photonMapConfig.importanceMap :
                                 photonMapConfig.importanceCMap;
             if ( imap != null ) {
-                PhotonMapImportance.doImportanceStore(imap, node, accImportance);
+                PhotonMapImportance.doImportanceStore(imap, node, accImportance, epsilon);
             }
 
             // New node
@@ -155,7 +157,8 @@ Store a importon/poton. Some acceptance tests are performed first
         Background sceneBackground,
         int numberOfPaths,
         PhotonMapState photonMapState,
-        PhotonMapConfig photonMapConfig)
+        PhotonMapConfig photonMapConfig,
+        double epsilon)
     {
         // Fill in config structures
         photonMapConfig.eyeConfig.maxDepth = 7; // Maximum of 4 specular bounces
@@ -168,7 +171,7 @@ Store a importon/poton. Some acceptance tests are performed first
                 sceneSceneQueryWorkspace,
                 sceneBackground,
                 photonMapState,
-                photonMapConfig);
+                photonMapConfig, epsilon);
         }
 
         photonMapConfig.eyeConfig.maxDepth = 1; // Back to NEE state

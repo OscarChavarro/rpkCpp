@@ -1,6 +1,7 @@
 package vsdk.toolkit.io.context;
 
-import vsdk.toolkit.common.VSDK;
+import java.util.ArrayList;
+
 
 public class ColorContext {
     public static final int COLOR_MINIMUM_WAVE_LENGTH = 380;
@@ -197,9 +198,11 @@ public class ColorContext {
     }
 
     /**
-    Convert a spectrum
+    Convert a spectrum. The samples are arguments[firstSample] to the last
+    argument
     */
-    public int setSpectrum(double wlMinimum, double wlMaximum, int ac, String[] av) {
+    public int setSpectrum(double wlMinimum, double wlMaximum, ArrayList<String> arguments, int firstSample, double epsilon) {
+        int ac = arguments.size() - firstSample;
         double scale;
         double[] va = new double[ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 1];
         int i;
@@ -211,11 +214,7 @@ public class ColorContext {
         double wlStep;
         double boxPos;
         double boxStep;
-        int argumentStartIndex = 0;
-
-        if (av == null || ac < 2 || av.length < ac) {
-            return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
-        }
+        int argumentStartIndex = firstSample;
 
         // Check getBoundingBox
         if (wlMaximum <= COLOR_MINIMUM_WAVE_LENGTH || wlMaximum <= wlMinimum || wlMinimum >= COLOR_MAXIMUM_WAVE_LENGTH) {
@@ -235,7 +234,7 @@ public class ColorContext {
         boxPos = 0;
         boxStep = 1;
         if (wlStep < (double)colorWaveLengthDeltaI()) {
-            imax = (int)Math.round((wlMaximum - wlMinimum) / colorWaveLengthDeltaI() + (1 - VSDK.EPSILON));
+            imax = (int)Math.round((wlMaximum - wlMinimum) / colorWaveLengthDeltaI() + (1 - epsilon));
             boxPos = (wlMinimum - COLOR_MINIMUM_WAVE_LENGTH) / colorWaveLengthDeltaI();
             boxStep = wlStep / colorWaveLengthDeltaI();
             wlStep = colorWaveLengthDeltaI();
@@ -246,7 +245,7 @@ public class ColorContext {
             va[i] = 0.0;
             n = 0;
             while (boxPos < i + 0.5 && pos < ac) {
-                String value = av[argumentStartIndex + pos];
+                String value = arguments.get(argumentStartIndex + pos);
                 if (!TokenValidationContext.isFloat(value)) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
@@ -265,7 +264,7 @@ public class ColorContext {
                 scale = -va[i];
             }
         }
-        if (scale <= VSDK.EPSILON) {
+        if (scale <= epsilon) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
         scale = ColorContext.COLOR_NOMINAL_MAXIMUM_SAMPLE_VALUE / scale;
@@ -277,11 +276,11 @@ public class ColorContext {
                 straightSamples[i] = 0;
             }
             else {
-                while (wl0 + wlStep < wl + VSDK.EPSILON) {
+                while (wl0 + wlStep < wl + epsilon) {
                     wl0 += wlStep;
                     pos++;
                 }
-                if (wl + VSDK.EPSILON >= wl0 && wl - VSDK.EPSILON <= wl0) {
+                if (wl + epsilon >= wl0 && wl - epsilon <= wl0) {
                     straightSamples[i] = (short)Math.round(scale * va[pos] + 0.5);
                 }
                 else {

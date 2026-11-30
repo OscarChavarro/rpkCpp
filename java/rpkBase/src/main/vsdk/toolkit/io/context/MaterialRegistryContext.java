@@ -1,16 +1,21 @@
 package vsdk.toolkit.io.context;
 
-import vsdk.toolkit.common.dataStructures.LookUpBehaviors;
-import vsdk.toolkit.common.dataStructures.LookUpTable;
+import java.util.HashMap;
 
+/**
+Named MGF material contexts. The registry holds every named context (created
+by create(), dropped by reset() and by destroy()); the default and unnamed
+contexts are values of the registry, and currentMaterialContext points to one
+of them or to a named context.
+*/
 public class MaterialRegistryContext {
-    public LookUpTable<MaterialContext> materialLookUpTable;
+    private final HashMap<String, MaterialContext> namedMaterials;
     public MaterialContext defaultMaterialContext;
     public MaterialContext unNamedMaterialContext;
     public MaterialContext currentMaterialContext;
 
     public MaterialRegistryContext() {
-        materialLookUpTable = new LookUpTable<>(LookUpBehaviors.OWNING);
+        namedMaterials = new HashMap<>();
         defaultMaterialContext = MaterialRegistryContext.createDefaultMgfMaterialContext();
         unNamedMaterialContext = MaterialRegistryContext.createDefaultMgfMaterialContext();
         unNamedMaterialContext.copy(defaultMaterialContext);
@@ -18,17 +23,34 @@ public class MaterialRegistryContext {
     }
 
     public void destroy() {
-        if (materialLookUpTable != null) {
-            materialLookUpTable.lookUpDone();
-            materialLookUpTable = null;
-        }
+        deleteNamedMaterials();
         currentMaterialContext = null;
+    }
+
+    private void deleteNamedMaterials() {
+        namedMaterials.clear();
+    }
+
+    /**
+    The named context, or null when none has that name
+    */
+    public MaterialContext find(String name) {
+        return namedMaterials.get(name);
+    }
+
+    /**
+    Creates and registers a new context for a name that find() does not know
+    */
+    public MaterialContext create(String name) {
+        MaterialContext material = new MaterialContext();
+        namedMaterials.put(name, material);
+        return material;
     }
 
     public void reset() {
         unNamedMaterialContext.copy(defaultMaterialContext);
         currentMaterialContext = unNamedMaterialContext;
-        materialLookUpTable.lookUpDone();
+        deleteNamedMaterials();
     }
 
     private static MaterialContext createDefaultMgfMaterialContext() {

@@ -1,5 +1,6 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
@@ -29,7 +30,6 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.render.jogl.Opengl;
 import vsdk.toolkit.scene.Camera;
@@ -66,7 +66,7 @@ public class GlutDebugTools implements GLEventListener {
             public void keyTyped(KeyEvent e) {
                 char c = e.getKeyChar();
                 if ( c != KeyEvent.CHAR_UNDEFINED ) {
-                    keypressCallback(c);
+                    keypressCallback(c, Numeric.EPSILON);
                 }
             }
 
@@ -81,26 +81,26 @@ public class GlutDebugTools implements GLEventListener {
         newPanel.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                mouseButtonCallback(e.getButton(), MouseEvent.MOUSE_PRESSED, e.getX(), e.getY(), e.isShiftDown());
+                mouseButtonCallback(e.getButton(), MouseEvent.MOUSE_PRESSED, e.getX(), e.getY(), e.isShiftDown(), Numeric.EPSILON);
             }
 
             @Override
             public void mouseReleased(MouseEvent e) {
-                mouseButtonCallback(e.getButton(), MouseEvent.MOUSE_RELEASED, e.getX(), e.getY(), e.isShiftDown());
+                mouseButtonCallback(e.getButton(), MouseEvent.MOUSE_RELEASED, e.getX(), e.getY(), e.isShiftDown(), Numeric.EPSILON);
             }
         });
 
         newPanel.addMouseMotionListener(new MouseMotionAdapter() {
             @Override
             public void mouseDragged(MouseEvent e) {
-                mouseMotionCallback(e.getX(), e.getY());
+                mouseMotionCallback(e.getX(), e.getY(), Numeric.EPSILON);
             }
         });
 
         return newPanel;
     }
 
-    private void syncModelSizeFromDrawable(GLAutoDrawable drawable) {
+    private void syncModelSizeFromDrawable(GLAutoDrawable drawable, double epsilon) {
         if ( drawable == null ) {
             return;
         }
@@ -111,7 +111,7 @@ public class GlutDebugTools implements GLEventListener {
         resizeCallback(drawableWidth, drawableHeight);
         if ( oldWidth != model.width || oldHeight != model.height ) {
             // Keep camera projection parameters coherent with the active GL viewport.
-            syncCameraToViewport();
+            syncCameraToViewport(epsilon);
         }
     }
 
@@ -127,7 +127,7 @@ public class GlutDebugTools implements GLEventListener {
         }
     }
 
-    private void syncCameraToViewport() {
+    private void syncCameraToViewport(double epsilon) {
         if ( model.scene == null || model.scene.camera == null ) {
             return;
         }
@@ -138,8 +138,8 @@ public class GlutDebugTools implements GLEventListener {
         Camera camera = model.scene.camera;
         if ( camera.xSize == model.width
              && camera.ySize == model.height
-             && camera.pixelWidth > Numeric.EPSILON
-             && camera.pixelHeight > Numeric.EPSILON ) {
+             && camera.pixelWidth > epsilon
+             && camera.pixelHeight > epsilon ) {
             return;
         }
 
@@ -150,7 +150,7 @@ public class GlutDebugTools implements GLEventListener {
             camera.fieldOfVision,
             model.width,
             model.height,
-            camera.background);
+            camera.background, epsilon);
     }
 
     private void printElementHierarchy(GalerkinElement element, int level) {
@@ -241,13 +241,13 @@ public class GlutDebugTools implements GLEventListener {
         });
     }
 
-    private void keypressCallback(char keyChar) {
+    private void keypressCallback(char keyChar, double epsilon) {
         if ( keyChar == 27 ) {
             requestGracefulShutdown();
             return;
         }
 
-        if ( GlutDebugToolsKeyControl.handleKeypress(keyChar, model, this::printGalerkinElementForPatch) ) {
+        if ( GlutDebugToolsKeyControl.handleKeypress(keyChar, model, this::printGalerkinElementForPatch, epsilon) ) {
             applyFullscreenStateIfNeeded();
             postRedisplay();
         }
@@ -289,9 +289,9 @@ public class GlutDebugTools implements GLEventListener {
         }
     }
 
-    private void mouseButtonCallback(int button, int state, int x, int y, boolean shiftDown) {
-        syncModelSizeFromDrawable(panel);
-        syncCameraToViewport();
+    private void mouseButtonCallback(int button, int state, int x, int y, boolean shiftDown, double epsilon) {
+        syncModelSizeFromDrawable(panel, epsilon);
+        syncCameraToViewport(epsilon);
         int[] drawablePoint = mousePointInDrawablePixels(x, y);
         if ( GlutDebugToolsMouseControl.handleMouseButton(
                 button,
@@ -299,16 +299,16 @@ public class GlutDebugTools implements GLEventListener {
                 drawablePoint[0],
                 drawablePoint[1],
                 shiftDown,
-                model) ) {
+                model, epsilon) ) {
             postRedisplay();
         }
     }
 
-    private void mouseMotionCallback(int x, int y) {
-        syncModelSizeFromDrawable(panel);
-        syncCameraToViewport();
+    private void mouseMotionCallback(int x, int y, double epsilon) {
+        syncModelSizeFromDrawable(panel, epsilon);
+        syncCameraToViewport(epsilon);
         int[] drawablePoint = mousePointInDrawablePixels(x, y);
-        if ( GlutDebugToolsMouseControl.handleMouseMotion(drawablePoint[0], drawablePoint[1], model) ) {
+        if ( GlutDebugToolsMouseControl.handleMouseMotion(drawablePoint[0], drawablePoint[1], model, epsilon) ) {
             postRedisplay();
         }
     }
@@ -457,7 +457,7 @@ public class GlutDebugTools implements GLEventListener {
 
     @Override
     public void init(GLAutoDrawable drawable) {
-        syncModelSizeFromDrawable(drawable);
+        syncModelSizeFromDrawable(drawable, Numeric.EPSILON);
         if ( drawable == null || drawable.getGL() == null ) {
             return;
         }
@@ -475,6 +475,8 @@ public class GlutDebugTools implements GLEventListener {
 
     @Override
     public void display(GLAutoDrawable drawable) {
+        // JOGL callback: the GLUT callback bridges of the C++ port pass Numeric::EPSILON
+        final double epsilon = Numeric.EPSILON;
         if ( model.scene == null || model.renderOptions == null ) {
             return;
         }
@@ -482,8 +484,8 @@ public class GlutDebugTools implements GLEventListener {
             return;
         }
 
-        syncModelSizeFromDrawable(drawable);
-        syncCameraToViewport();
+        syncModelSizeFromDrawable(drawable, epsilon);
+        syncCameraToViewport(epsilon);
 
         GL2 gl;
         try {
@@ -536,19 +538,20 @@ public class GlutDebugTools implements GLEventListener {
                 model.radianceMethod,
                 model.toneMapOptions,
                 model.renderOptions,
+                epsilon,
                 model.debugState);
         }
         else if ( model.mode == GlutDebugMode.GALERKIN_ELEMENT_HIERARCHY ) {
             gl.glPolygonMode(GL.GL_FRONT_AND_BACK, GL2.GL_FILL);
-            Opengl.openGlRenderSetCamera(model.scene.camera, model.scene.geometryList);
+            Opengl.openGlRenderSetCamera(model.scene.camera, model.scene.geometryList, epsilon);
             gl.glPushMatrix();
-            Opengl.openGlApplyDebugSceneRotation(model.scene, model.debugState);
+            Opengl.openGlApplyDebugSceneRotation(model.scene, model.debugState, epsilon);
             GlutDebugPatchHierarchy.renderSelectedPatchAtLevel(
                 model.scene,
                 model.renderOptions,
                 selectedPatchIndex,
                 secondarySelectedPatchIndex,
-                model.selectedHierarchyLevel);
+                model.selectedHierarchyLevel, epsilon);
             GlutDebugPatchHierarchy.renderSecondarySelectedPatchMarker(
                 model.scene,
                 model.renderOptions,
@@ -619,8 +622,10 @@ public class GlutDebugTools implements GLEventListener {
 
     @Override
     public void reshape(GLAutoDrawable drawable, int x, int y, int width, int height) {
-        syncModelSizeFromDrawable(drawable);
-        syncCameraToViewport();
+        // JOGL callback: the GLUT callback bridges of the C++ port pass Numeric::EPSILON
+        final double epsilon = Numeric.EPSILON;
+        syncModelSizeFromDrawable(drawable, epsilon);
+        syncCameraToViewport(epsilon);
     }
 
     public void executeGlutGui(int argc, String[] argv) {

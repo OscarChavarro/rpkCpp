@@ -6,7 +6,6 @@ package vsdk.toolkit.raycasting.photonMap;
 
 import vsdk.toolkit.common.color.ColorRgb;
 
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.raycasting.common.PathRayType;
@@ -33,6 +32,7 @@ newNode gets filled, others may change
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -47,7 +47,7 @@ newNode gets filled, others may change
         dir = camera.Z.add(camera.X.multiply((double)xSample)).add(camera.Y.multiply((double)ySample));
         double distScreen2 = dir.lengthSquared();
         double distScreen = Math.sqrt(distScreen2);
-        dir = dir.multiplyByInverse((double)distScreen, Numeric.EPSILON);
+        dir = dir.multiplyByInverse((double)distScreen, epsilon);
 
         double cosScreen = Math.abs(camera.Z.dotProduct(dir));
 
@@ -60,7 +60,7 @@ newNode gets filled, others may change
         newNode.m_inBsdf = thisNode.m_outBsdf; // Camera can be placed in a medium
 
         // Transfer
-        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir) ) {
+        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon) ) {
             thisNode.m_rayType = PathRayType.STOPS;
             return false;
         }
@@ -86,6 +86,7 @@ newNode gets filled, others may change
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)
@@ -101,7 +102,7 @@ newNode gets filled, others may change
         outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
         dist2 = outDir.lengthSquared();
         dist = Math.sqrt(dist2);
-        outDir = outDir.multiplyByInverse((double)dist, Numeric.EPSILON);
+        outDir = outDir.multiplyByInverse((double)dist, epsilon);
 
         // probabilityDensityFunction = 1 / A_screen transformed to area measure
         cosA = thisNode.m_normal.dotProduct(outDir);

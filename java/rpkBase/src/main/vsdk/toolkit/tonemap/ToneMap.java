@@ -1,6 +1,5 @@
 package vsdk.toolkit.tonemap;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
@@ -16,8 +15,8 @@ public abstract class ToneMap {
         return (int)(x * (double)(1 << ToneMappingContext.GAMMA_TABLE_BITS));
     }
 
-    private static void recomputeGammaTable(ToneMappingContext toneMapOptions, int index, double gamma) {
-        if (gamma <= VSDK.EPSILON) {
+    private static void recomputeGammaTable(ToneMappingContext toneMapOptions, int index, double gamma, double epsilon) {
+        if (gamma <= epsilon) {
             gamma = 1.0;
         }
         for (int i = 0; i <= (1 << ToneMappingContext.GAMMA_TABLE_BITS); i++) {
@@ -103,10 +102,10 @@ public abstract class ToneMap {
     /**
 Recomputes gamma tables for the given gamma values for red, green and blue
 */
-    public static void recomputeGammaTables(ToneMappingContext toneMapOptions, ColorRgb gamma) {
-        ToneMap.recomputeGammaTable(toneMapOptions, 0, gamma.getR());
-        ToneMap.recomputeGammaTable(toneMapOptions, 1, gamma.getG());
-        ToneMap.recomputeGammaTable(toneMapOptions, 2, gamma.getB());
+    public static void recomputeGammaTables(ToneMappingContext toneMapOptions, ColorRgb gamma, double epsilon) {
+        ToneMap.recomputeGammaTable(toneMapOptions, 0, gamma.getR(), epsilon);
+        ToneMap.recomputeGammaTable(toneMapOptions, 1, gamma.getG(), epsilon);
+        ToneMap.recomputeGammaTable(toneMapOptions, 2, gamma.getB(), epsilon);
     }
 
     /**

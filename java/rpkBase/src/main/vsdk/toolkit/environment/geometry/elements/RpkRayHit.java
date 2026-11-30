@@ -84,7 +84,7 @@ public class RpkRayHit {
     If X and Y are null pointers, only the shading normal is returned in Z
     possibly avoiding computations of the X and Y axis.
     */
-    private boolean pointShadingFrame(Vector3Dd[] inX, Vector3Dd[] inY, Vector3Dd[] inZ) {
+    private boolean pointShadingFrame(Vector3Dd[] inX, Vector3Dd[] inY, Vector3Dd[] inZ, double epsilon) {
         boolean success = false;
 
         if (!hitInitialised()) {
@@ -117,7 +117,7 @@ public class RpkRayHit {
             Vector3Dd[] x = inX != null ? inX : new Vector3Dd[1];
             Vector3Dd[] y = inY != null ? inY : new Vector3Dd[1];
             Vector3Dd[] z = inZ != null ? inZ : new Vector3Dd[1];
-            patch.interpolatedFrameAtUv(uv.x, uv.y, x, y, z);
+            patch.interpolatedFrameAtUv(uv.x, uv.y, x, y, z, epsilon);
             success = true;
         }
 
@@ -191,14 +191,14 @@ public class RpkRayHit {
     of shading X and Y axis if possible (inNormal is a one-element output
     holder).
     */
-    public boolean shadingNormal(Vector3Dd[] inNormal) {
+    public boolean shadingNormal(Vector3Dd[] inNormal, double epsilon) {
         if (((flags & RayHitFlag.SHADING_FRAME) != 0) || ((flags & RayHitFlag.NORMAL) != 0)) {
             inNormal[0] = shadingFrame.getZAxis();
             return true;
         }
 
         Vector3Dd[] localNormal = {shadingFrame.getZAxis()};
-        if (!pointShadingFrame(null, null, localNormal)) {
+        if (!pointShadingFrame(null, null, localNormal, epsilon)) {
             return false;
         }
 
@@ -211,7 +211,7 @@ public class RpkRayHit {
     /**
     Fills in shading frame: Z is the shading normal.
     */
-    public boolean setShadingFrame(CoordinateSystem frame) {
+    public boolean setShadingFrame(CoordinateSystem frame, double epsilon) {
         if ((flags & RayHitFlag.SHADING_FRAME) != 0) {
             frame.setXAxis(shadingFrame.getXAxis());
             frame.setYAxis(shadingFrame.getYAxis());
@@ -223,7 +223,7 @@ public class RpkRayHit {
         Vector3Dd[] shadingY = {shadingFrame.getYAxis()};
         Vector3Dd[] shadingZ = {shadingFrame.getZAxis()};
 
-        if (!pointShadingFrame(shadingX, shadingY, shadingZ)) {
+        if (!pointShadingFrame(shadingX, shadingY, shadingZ, epsilon)) {
             return false;
         }
 
@@ -343,9 +343,9 @@ public class RpkRayHit {
         flags = other.flags;
     }
 
-    public ShadingContext shadingContext() {
+    public ShadingContext shadingContext(double epsilon) {
         Vector3Dd[] normal = {new Vector3Dd()};
-        if (!shadingNormal(normal)) {
+        if (!shadingNormal(normal, epsilon)) {
             return null;
         }
 

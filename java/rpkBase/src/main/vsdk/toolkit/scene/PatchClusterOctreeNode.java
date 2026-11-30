@@ -1,13 +1,12 @@
 package vsdk.toolkit.scene;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.environment.geometry.elements.PatchSet;
+import vsdk.toolkit.skin.PatchSet;
 
 /**
 Clusters of patches. A hierarchy of clusters is automatically built after loading a scene.
@@ -29,7 +28,7 @@ public class PatchClusterOctreeNode {
 
     private ArrayList<Patch> patches;
     private PatchClusterOctreeNode[] children; // Clusters form an octree
-    private RpkAxisAlignedBoundingBox boundingBox; // Bounding box for the cluster
+    private AxisAlignedBoundingBox boundingBox; // Bounding box for the cluster
     private Vector3Dd boundingBoxCentroid; // Mid-point of the bounding box
     private static ArrayList<RpkGeometry> clusterNodeGeometriesToDelete;
 
@@ -37,7 +36,7 @@ public class PatchClusterOctreeNode {
     Creates an empty cluster with initialized bounding box
     */
     private PatchClusterOctreeNode() {
-        boundingBox = new RpkAxisAlignedBoundingBox();
+        boundingBox = AxisAlignedBoundingBox.empty();
         boundingBoxCentroid = new Vector3Dd();
         boundingBoxCentroid = new Vector3Dd(0.0, 0.0, 0.0);
         patches = new ArrayList<>();
@@ -52,7 +51,7 @@ public class PatchClusterOctreeNode {
     Creates a toplevel cluster. The patch list of the cluster contains all inPatches.
     */
     public PatchClusterOctreeNode(ArrayList<Patch> inPatches) {
-        boundingBox = new RpkAxisAlignedBoundingBox();
+        boundingBox = AxisAlignedBoundingBox.empty();
         boundingBoxCentroid = new Vector3Dd();
         boundingBoxCentroid = new Vector3Dd(0.0, 0.0, 0.0);
 
@@ -66,7 +65,7 @@ public class PatchClusterOctreeNode {
             clusterAddPatch(inPatches.get(i));
         }
 
-        boundingBoxCentroid = boundingBox.center();
+        boundingBoxCentroid = boundingBox.centroid();
     }
 
     public void destroy() {
@@ -115,14 +114,13 @@ public class PatchClusterOctreeNode {
         if (patch != null) {
             patches.add(patch);
 
-            RpkAxisAlignedBoundingBox patchBoundingBox = new RpkAxisAlignedBoundingBox();
-            patch.computeBounds(patchBoundingBox);
-            boundingBox.enlarge(patchBoundingBox);
+            final AxisAlignedBoundingBox patchBoundingBox = patch.computeBounds();
+            boundingBox = boundingBox.enclosing(patchBoundingBox);
         }
     }
 
     private int octantIndex(Vector3Dd p) {
-        Vector3Dd c = boundingBox.center();
+        Vector3Dd c = boundingBox.centroid();
         int index = 0;
 
         if (p.x() > c.x()) {
@@ -153,25 +151,24 @@ public class PatchClusterOctreeNode {
     - previousClusterNode is the patch list element previous patches[patchIndexOnParent] (chasing pointers!), needed to be
       able to efficiently remove patches[patchIndexOnParent] from the patch list of cluster
     */
-    private boolean movePatchToSubOctantCluster(int patchIndexOnParent) {
+    private boolean movePatchToSubOctantCluster(int patchIndexOnParent, double epsilon) {
         // All patches that were added to the top cluster, which is being split now,
         // have a bounding box computed for them
         Patch patch = patches.get(patchIndexOnParent);
-        final RpkAxisAlignedBoundingBox patchBoundingBox = new RpkAxisAlignedBoundingBox();
-        patch.computeBounds(patchBoundingBox);
+        final AxisAlignedBoundingBox patchBoundingBox = patch.computeBounds();
 
         // If the patch is larger than an octant, don't move current patch from parent to sub-cluster
-        double smallestBoxDimension = 10.0 * Numeric.EPSILON;
+        double smallestBoxDimension = 10.0 * epsilon;
 
-        if ((patchBoundingBox.dx() > smallestBoxDimension && patchBoundingBox.dx() > boundingBox.dx() * 0.5) ||
-            (patchBoundingBox.dy() > smallestBoxDimension && patchBoundingBox.dy() > boundingBox.dy() * 0.5) ||
-            (patchBoundingBox.dz() > smallestBoxDimension && patchBoundingBox.dz() > boundingBox.dz() * 0.5)) {
+        if ((patchBoundingBox.extent(0) > smallestBoxDimension && patchBoundingBox.extent(0) > boundingBox.extent(0) * 0.5) ||
+            (patchBoundingBox.extent(1) > smallestBoxDimension && patchBoundingBox.extent(1) > boundingBox.extent(1) * 0.5) ||
+            (patchBoundingBox.extent(2) > smallestBoxDimension && patchBoundingBox.extent(2) > boundingBox.extent(2) * 0.5)) {
             return false;
         }
 
         // Check the position of the centroid of the bounding box of the patch with reference to the
         // centroid of the cluster
-        Vector3Dd midPatch = patchBoundingBox.center();
+        Vector3Dd midPatch = patchBoundingBox.centroid();
 
         int selectedChildOctantIndex = octantIndex(midPatch);
 
@@ -187,7 +184,7 @@ public class PatchClusterOctreeNode {
         selectedChildCluster.patches.add(patch);
 
         // Enlarge the bounding box the of sub-cluster
-        selectedChildCluster.boundingBox.enlarge(patchBoundingBox);
+        selectedChildCluster.boundingBox = selectedChildCluster.boundingBox.enclosing(patchBoundingBox);
 
         // Current patch was moved to the sub-cluster
         return true;
@@ -203,7 +200,7 @@ public class PatchClusterOctreeNode {
     sub-clusters with zero patches are disposed off and the procedure recursively repeated
     for each sub-cluster
     */
-    public void splitCluster() {
+    public void splitCluster(double epsilon) {
         // Don't split the cluster if it contains too few patches
         if (patches != null && patches.size() <= MINIMUM_NUMBER_OF_PATCHES_PER_CLUSTER) {
             return;
@@ -216,7 +213,7 @@ public class PatchClusterOctreeNode {
 
         // Check and possibly move each of the patches in the cluster to a sub-cluster
         for (int i = 0; patches != null && i < patches.size(); i++) {
-            if (movePatchToSubOctantCluster(i)) {
+            if (movePatchToSubOctantCluster(i, epsilon)) {
                 i--;
             }
         }
@@ -227,8 +224,8 @@ public class PatchClusterOctreeNode {
                 children[i] = null;
             }
             else {
-                children[i].boundingBoxCentroid = children[i].boundingBox.center();
-                children[i].splitCluster();
+                children[i].boundingBoxCentroid = children[i].boundingBox.centroid();
+                children[i].splitCluster(epsilon);
             }
         }
     }
@@ -238,10 +235,10 @@ public class PatchClusterOctreeNode {
     This lets the standard ray traversal code operate on clusters, including
     operations such as shaft culling, without specialized traversal code.
     */
-    public RpkGeometry convertClusterToGeometry() {
+    public RpkGeometry convertClusterToGeometry(double epsilon) {
         RpkGeometry parentPatchesGeometry = null;
         if (patches != null && patches.size() > 0) {
-            parentPatchesGeometry = new PatchSet(patches);
+            parentPatchesGeometry = new PatchSet(patches, epsilon);
             addToDeletionCache(parentPatchesGeometry);
         }
 
@@ -255,7 +252,7 @@ public class PatchClusterOctreeNode {
         for (int i = 0; i < 8; i++) {
             RpkGeometry child = null;
             if (children[i] != null) {
-                child = children[i].convertClusterToGeometry();
+                child = children[i].convertClusterToGeometry(epsilon);
             }
 
             if (child != null) {
@@ -263,7 +260,7 @@ public class PatchClusterOctreeNode {
             }
         }
 
-        RpkGeometry newGeometry = new Compound(patchesGeometryList);
+        RpkGeometry newGeometry = new Compound(patchesGeometryList, epsilon);
         addToDeletionCache(newGeometry);
         return newGeometry;
     }

@@ -62,7 +62,8 @@ public final class OptionsGroupCore {
         int[] imageOutputWidth,
         int[] imageOutputHeight,
         boolean[] glutDebugEnabledOut,
-        String[] toneMapNameOut)
+        String[] toneMapNameOut,
+        double epsilon)
     {
         boolean[] oneSidedSurfaces = new boolean[] {parseSession.singleSided};
         int[] conicSubDivisions = new int[] {parseSession.numberOfQuarterCircleDivisions};
@@ -83,13 +84,13 @@ public final class OptionsGroupCore {
         parseSession.parserConfig.numberOfQuarterCircleDivisions = conicSubDivisions[0];
 
         OptionsGroupRender.renderParseOptions(argc, argv, renderOptions);
-        OptionsGroupToneMapping.toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions);
+        OptionsGroupToneMapping.toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions, epsilon);
         OptionsGroupCamera.cameraParseOptions(
             argc,
             argv,
             scene.camera,
             imageOutputWidth[0],
-            imageOutputHeight[0]);
+            imageOutputHeight[0], epsilon);
     }
 
     public static boolean isNativeRandomNumberGeneratorEnabled() {

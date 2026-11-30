@@ -2,11 +2,9 @@ package vsdk.toolkit.render;
 
 import java.io.OutputStream;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -22,7 +20,8 @@ public final class RadianceImageExporter {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if (outputStream == null || scene == null || scene.camera == null) {
             return;
@@ -34,7 +33,7 @@ public final class RadianceImageExporter {
         }
 
         ScreenBuffer screenBuffer = new ScreenBuffer(null, scene.camera, toneMapOptions);
-        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, renderOptions);
+        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
         long[] width = new long[1];
         long[] height = new long[1];
@@ -55,7 +54,7 @@ public final class RadianceImageExporter {
                         y,
                         patch,
                         radianceMethod,
-                        renderOptions);
+                        renderOptions, epsilon);
                     screenBuffer.add(x, y, radiance);
                 }
             }
@@ -68,26 +67,26 @@ public final class RadianceImageExporter {
         screenBuffer.writeFile(imageOutputTarget);
     }
 
-    private static void clipUv(int numberOfVertices, double[] u, double[] v) {
-        if (u[0] > 1.0 - VSDK.EPSILON) {
-            u[0] = 1.0 - VSDK.EPSILON;
+    private static void clipUv(int numberOfVertices, double[] u, double[] v, double epsilon) {
+        if (u[0] > 1.0 - epsilon) {
+            u[0] = 1.0 - epsilon;
         }
-        if (v[0] > 1.0 - VSDK.EPSILON) {
-            v[0] = 1.0 - VSDK.EPSILON;
+        if (v[0] > 1.0 - epsilon) {
+            v[0] = 1.0 - epsilon;
         }
-        if (numberOfVertices == 3 && (u[0] + v[0]) > 1.0 - VSDK.EPSILON) {
+        if (numberOfVertices == 3 && (u[0] + v[0]) > 1.0 - epsilon) {
             if (u[0] > v[0]) {
-                u[0] = 1.0 - v[0] - VSDK.EPSILON;
+                u[0] = 1.0 - v[0] - epsilon;
             }
             else {
-                v[0] = 1.0 - u[0] - VSDK.EPSILON;
+                v[0] = 1.0 - u[0] - epsilon;
             }
         }
-        if (u[0] < VSDK.EPSILON) {
-            u[0] = VSDK.EPSILON;
+        if (u[0] < epsilon) {
+            u[0] = epsilon;
         }
-        if (v[0] < VSDK.EPSILON) {
-            v[0] = VSDK.EPSILON;
+        if (v[0] < epsilon) {
+            v[0] = epsilon;
         }
     }
 
@@ -98,7 +97,8 @@ public final class RadianceImageExporter {
         int y,
         Patch patch,
         RadianceMethod radianceMethod,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         ColorRgb radiance = new ColorRgb();
         radiance = new ColorRgb(0.0, 0.0, 0.0);
@@ -108,10 +108,10 @@ public final class RadianceImageExporter {
         }
 
         Vector3Dd rayDirection = screenBuffer.getPixelVector(x, y);
-        rayDirection = rayDirection.normalized(Numeric.EPSILON);
+        rayDirection = rayDirection.normalized(epsilon);
 
         double denominator = patch.getNormal().dotProduct(rayDirection);
-        if (denominator <= Numeric.EPSILON && denominator >= -Numeric.EPSILON) {
+        if (denominator <= epsilon && denominator >= -epsilon) {
             return radiance;
         }
 
@@ -123,9 +123,9 @@ public final class RadianceImageExporter {
         double[] u = new double[1];
         double[] v = new double[1];
         patch.uv(hitPoint, u, v);
-        RadianceImageExporter.clipUv(patch.getNumberOfVertices(), u, v);
+        RadianceImageExporter.clipUv(patch.getNumberOfVertices(), u, v, epsilon);
 
         Vector3Dd eyeDirection = new Vector3Dd(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-        return radianceMethod.getRadiance(camera, patch, u[0], v[0], eyeDirection, renderOptions);
+        return radianceMethod.getRadiance(camera, patch, u[0], v[0], eyeDirection, renderOptions, epsilon);
     }
 }

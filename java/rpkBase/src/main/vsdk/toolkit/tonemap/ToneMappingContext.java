@@ -31,7 +31,7 @@ public class ToneMappingContext {
     private static final double DEFAULT_TM_LD_MAXIMUM = 100.0;
     private static final double DEFAULT_TM_C_MAXIMUM = 50.0;
 
-    public ToneMappingContext() {
+    public ToneMappingContext(double epsilon) {
         brightness_adjust = 0.0;
         pow_bright_adjust = (double)Math.pow(2.0, brightness_adjust);
 
@@ -49,7 +49,7 @@ public class ToneMappingContext {
 
         gamma = new ColorRgb(DEFAULT_GAMMA, DEFAULT_GAMMA, DEFAULT_GAMMA);
         gammaTab = new double[3][GAMMA_TABLE_SIZE];
-        ToneMap.recomputeGammaTables(this, gamma);
+        ToneMap.recomputeGammaTables(this, gamma, epsilon);
     }
 
     public Cie getColorSpace() {

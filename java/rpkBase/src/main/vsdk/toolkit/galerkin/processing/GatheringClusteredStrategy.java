@@ -41,10 +41,10 @@ public final class GatheringClusteredStrategy extends GatheringStrategy {
     }
 
     @Override
-    public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions) {
+    public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions, double epsilon) {
         if ( galerkinState.importanceDriven != 0
              && (galerkinState.iterationNumber <= 1 || scene.camera.changed != 0) ) {
-            Potential.updateDirectPotential(scene, renderOptions);
+            Potential.updateDirectPotential(scene, renderOptions, epsilon);
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                 Patch patch = scene.patchList.get(i);
                 GalerkinElement top = galerkinState.topLevelElement(patch);
@@ -67,16 +67,16 @@ public final class GatheringClusteredStrategy extends GatheringStrategy {
 
         // Refines and computes light transport over the refined links
         if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.PARALLEL_JACOBI ) {
-            HierarchicalRefinementStrategy.refineInteractionsInParallel(scene, galerkinState.topCluster, galerkinState);
+            HierarchicalRefinementStrategy.refineInteractionsInParallel(scene, galerkinState.topCluster, galerkinState, epsilon);
         }
         else {
-            HierarchicalRefinementStrategy.refineInteractions(scene, galerkinState.topCluster, galerkinState);
+            HierarchicalRefinementStrategy.refineInteractions(scene, galerkinState.topCluster, galerkinState, epsilon);
         }
 
         galerkinState.relLinkErrorThreshold = userErrorThreshold;
 
         // Push received radiance down and pull up
-        GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState);
+        GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState, epsilon);
 
         if ( galerkinState.importanceDriven != 0 ) {
             GatheringStrategy.pushPullPotential(galerkinState.topCluster, 0.0, scene.getDirectPotentials());

@@ -50,5 +50,5 @@ public abstract class GatheringStrategy {
     public GatheringStrategy() {
     }
 
-    public abstract boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions);
+    public abstract boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions, double epsilon);
 }

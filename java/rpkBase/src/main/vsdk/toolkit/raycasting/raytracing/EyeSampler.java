@@ -28,6 +28,7 @@ public class EyeSampler extends Sampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -78,6 +79,7 @@ public class EyeSampler extends Sampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)

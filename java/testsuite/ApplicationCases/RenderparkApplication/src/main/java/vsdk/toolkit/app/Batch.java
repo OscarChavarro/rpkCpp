@@ -1,7 +1,18 @@
 package vsdk.toolkit.app;
 
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Locale;
+import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
+import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.galerkin.GalerkinElement;
+import vsdk.toolkit.io.wrl.VrmlFaceSet;
+import vsdk.toolkit.io.wrl.VrmlWriter;
+import vsdk.toolkit.scene.RadianceMethodAlgorithm;
+import vsdk.toolkit.tonemap.ToneMap;
 import vsdk.toolkit.app.options.BatchOptions;
 import vsdk.toolkit.app.options.OptionsGroupBatch;
 import vsdk.toolkit.material.RendererConfiguration;
@@ -11,7 +22,6 @@ import vsdk.toolkit.raycasting.common.RayTracer;
 import vsdk.toolkit.render.Canvas;
 import vsdk.toolkit.render.RadianceImageExporter;
 import vsdk.toolkit.skin.RpkGeometry;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
@@ -128,12 +138,49 @@ This routine was copied from uit.c, leaving out all interface related things
             scene,
             radianceMethod,
             toneMapOptions,
-            renderOptions);
+            renderOptions,
+            VSDK.EPSILON);
 
         System.out.printf(Locale.US, "%g secs.\n", (double)(System.nanoTime() - t) / 1000000000.0);
         Canvas.canvasPullMode();
     }
 
+    /**
+    Adds the leaf elements of a Galerkin element hierarchy to the face set, each
+    one with the tone mapped radiance at its vertices
+    */
+    private static void addGalerkinLeafFaces(Element element, ToneMappingContext toneMapOptions, VrmlFaceSet faceSet) {
+        final ArrayList<Element> irregularSubElements = element.getIrregularSubElements();
+        final Element[] regularSubElements = element.getRegularSubElements();
+
+        for ( int i = 0; irregularSubElements != null && i < irregularSubElements.size(); i++ ) {
+            addGalerkinLeafFaces(irregularSubElements.get(i), toneMapOptions, faceSet);
+        }
+
+        if ( regularSubElements != null ) {
+            for ( int i = 0; i < 4; i++ ) {
+                addGalerkinLeafFaces(regularSubElements[i], toneMapOptions, faceSet);
+            }
+        }
+
+        if ( irregularSubElements == null && regularSubElements == null ) {
+            final GalerkinElement leaf = (GalerkinElement)element;
+            Vector3Dd[] points = new Vector3Dd[8];
+            ColorRgb[] radiances = new ColorRgb[4];
+            ColorRgb[] colors = new ColorRgb[4];
+            final int numberOfVertices = leaf.vertices(points);
+            leaf.vertexRadiances(radiances);
+            for ( int i = 0; i < numberOfVertices; i++ ) {
+                colors[i] = ToneMap.radianceToRgb(radiances[i], toneMapOptions);
+            }
+            faceSet.addFace(numberOfVertices, points, colors);
+        }
+    }
+
+    /**
+    Saves the model of the radiance method as VRML: only the Galerkin method has
+    one, its element hierarchy, which is turned here into the writer's face set
+    */
     private static void batchSaveRadianceModel(
         String fileName,
         OutputStream outputStream,
@@ -144,7 +191,7 @@ This routine was copied from uit.c, leaving out all interface related things
         ToneMappingContext toneMapOptions,
         RendererConfiguration renderOptions)
     {
-        if ( isPipe != 0 || rayTracer != null || toneMapOptions != null ) {
+        if ( isPipe != 0 || rayTracer != null ) {
             // Parameters intentionally unused in C++ implementation.
         }
 
@@ -157,8 +204,12 @@ This routine was copied from uit.c, leaving out all interface related things
         System.out.flush();
         long t = System.nanoTime();
 
-        if ( radianceMethod != null ) {
-            radianceMethod.writeVRML(scene.camera, outputStream, renderOptions);
+        if ( radianceMethod != null
+             && radianceMethod.className == RadianceMethodAlgorithm.GALERKIN
+             && GalerkinRadianceMethod.galerkinState.topCluster != null ) {
+            VrmlFaceSet faceSet = new VrmlFaceSet();
+            addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, faceSet);
+            VrmlWriter.write(scene.camera, outputStream, renderOptions, faceSet, VSDK.EPSILON);
         }
 
         System.out.printf(Locale.US, "%g secs.\n", (double)(System.nanoTime() - t) / 1000000000.0);
@@ -181,15 +232,14 @@ This routine was copied from uit.c, leaving out all interface related things
     Fits the camera's near and far clipping distances to the scene geometry, the
     same way with or without an OpenGL display
     */
-    private static void fitCameraClippingPlanes(Scene scene) {
+    private static void fitCameraClippingPlanes(Scene scene, double epsilon) {
         if ( scene.geometryList == null || scene.geometryList.size() == 0 ) {
             scene.camera.far = 10.0;
             scene.camera.near = 0.1;
             return;
         }
-        RpkAxisAlignedBoundingBox bounds = new RpkAxisAlignedBoundingBox();
-        RpkGeometry.listBounds(scene.geometryList, bounds);
-        scene.camera.fitClippingPlanes(bounds);
+        final AxisAlignedBoundingBox bounds = RpkGeometry.listBounds(scene.geometryList, AxisAlignedBoundingBox.empty());
+        scene.camera.fitClippingPlanes(bounds, epsilon);
     }
 
     public static void batchExecuteRadianceSimulation(
@@ -197,7 +247,8 @@ This routine was copied from uit.c, leaving out all interface related things
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if ( scene == null || scene.geometryList == null || scene.geometryList.size() == 0 ) {
             System.out.printf("Empty world? Missing argument to some command line parameter option?\n");
@@ -216,7 +267,7 @@ This routine was copied from uit.c, leaving out all interface related things
             System.err.flush();
 
             // The importance computations render patch IDs during the first step
-            Batch.fitCameraClippingPlanes(scene);
+            Batch.fitCameraClippingPlanes(scene, epsilon);
 
             boolean done = false;
             for ( int iterationNumber = 0;
@@ -229,7 +280,7 @@ This routine was copied from uit.c, leaving out all interface related things
                     iterationNumber);
 
                 Canvas.canvasPushMode();
-                done = radianceMethod.doStep(scene, renderOptions);
+                done = radianceMethod.doStep(scene, renderOptions, epsilon);
                 Canvas.canvasPullMode();
 
                 System.out.flush();
@@ -237,7 +288,7 @@ This routine was copied from uit.c, leaving out all interface related things
 
                 System.out.printf("%s", radianceMethod.getStats());
 
-                Batch.fitCameraClippingPlanes(scene);
+                Batch.fitCameraClippingPlanes(scene, epsilon);
 
                 System.out.flush();
                 System.err.flush();
@@ -310,7 +361,8 @@ This routine was copied from uit.c, leaving out all interface related things
                 radianceMethod,
                 Batch.currentRayTracer,
                 toneMapOptions,
-                renderOptions);
+                renderOptions,
+                epsilon);
 
             if ( batchOptions.timings != 0 ) {
                 System.out.printf(

@@ -1,5 +1,6 @@
 package vsdk.toolkit.render.jogl;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
@@ -8,7 +9,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.skin.Numeric;
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.Canvas;
 import vsdk.toolkit.render.OctreeChild;
@@ -18,7 +19,6 @@ import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.tonemap.ToneMap;
@@ -180,20 +180,20 @@ public final class Opengl {
         openGlReallyRenderOctreeLeaf(camera, geometry, renderPatch, renderOptions);
     }
 
-    private static boolean openGlViewCullBounds(Camera camera, RpkAxisAlignedBoundingBox bounds) {
+    private static boolean openGlViewCullBounds(Camera camera, AxisAlignedBoundingBox bounds) {
         if ( camera == null || bounds == null ) {
             return false;
         }
         for ( int i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++ ) {
-            if ( bounds.behindPlane(camera.viewPlanes[i].normal, camera.viewPlanes[i].d) ) {
+            if ( bounds.isBehindPlane(camera.viewPlanes[i].normal, camera.viewPlanes[i].d) ) {
                 return true;
             }
         }
         return false;
     }
 
-    private static double openGlBoundsDistance2(Vector3Dd p, RpkAxisAlignedBoundingBox boundingBox) {
-        Vector3Dd mid = boundingBox.center();
+    private static double openGlBoundsDistance2(Vector3Dd p, AxisAlignedBoundingBox boundingBox) {
+        Vector3Dd mid = boundingBox.centroid();
         Vector3Dd d = new Vector3Dd();
         d = mid.subtract(p);
         return d.lengthSquared();
@@ -304,7 +304,7 @@ public final class Opengl {
         gl.glLineWidth((float)width); // OpenGL has no double line width
     }
 
-    public static void openGlRenderSetCamera(Camera camera, ArrayList<RpkGeometry> sceneGeometries) {
+    public static void openGlRenderSetCamera(Camera camera, ArrayList<RpkGeometry> sceneGeometries, double epsilon) {
         GL2 gl = gl();
         if ( gl == null || camera == null ) {
             return;
@@ -313,7 +313,7 @@ public final class Opengl {
         openGlRenderClearWindow(camera);
         gl.glViewport(0, 0, camera.xSize, camera.ySize);
 
-        RenderOpenGL.renderGetNearFar(camera, sceneGeometries);
+        RenderOpenGL.renderGetNearFar(camera, sceneGeometries, epsilon);
 
         gl.glMatrixMode(GL2.GL_PROJECTION);
         gl.glLoadIdentity();
@@ -337,19 +337,19 @@ public final class Opengl {
         }
 
         if ( scene.clusteredRootGeometry != null && scene.clusteredRootGeometry.bounded ) {
-            return scene.clusteredRootGeometry.boundingBox.center();
+            return scene.clusteredRootGeometry.boundingBox.centroid();
         }
 
         if ( scene.geometryList != null && !scene.geometryList.isEmpty() ) {
-            RpkAxisAlignedBoundingBox sceneBounds = new RpkAxisAlignedBoundingBox();
-            RpkGeometry.listBounds(scene.geometryList, sceneBounds);
-            return sceneBounds.center();
+            AxisAlignedBoundingBox sceneBounds = AxisAlignedBoundingBox.empty();
+            sceneBounds = RpkGeometry.listBounds(scene.geometryList, sceneBounds);
+            return sceneBounds.centroid();
         }
 
         return new Vector3Dd(0.0, 0.0, 0.0);
     }
 
-    private static void viewportAxesInWorld(Scene scene, Vector3Dd[] axisU, Vector3Dd[] axisV) {
+    private static void viewportAxesInWorld(Scene scene, Vector3Dd[] axisU, Vector3Dd[] axisV, double epsilon) {
         if ( axisU == null || axisV == null ) {
             return;
         }
@@ -367,46 +367,46 @@ public final class Opengl {
         Vector3Dd cameraV = new Vector3Dd();
         cameraV = camera.Y;
 
-        if ( cameraU.lengthSquared() < Numeric.EPSILON || cameraV.lengthSquared() < Numeric.EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
             Vector3Dd viewDirection = new Vector3Dd();
             viewDirection = camera.lookPosition.subtract(camera.eyePosition);
-            if ( viewDirection.lengthSquared() < Numeric.EPSILON ) {
+            if ( viewDirection.lengthSquared() < epsilon ) {
                 return;
             }
-            viewDirection = viewDirection.normalized(Numeric.EPSILON);
+            viewDirection = viewDirection.normalized(epsilon);
 
             Vector3Dd upDirection = new Vector3Dd();
             upDirection = camera.upDirection;
-            if ( upDirection.lengthSquared() < Numeric.EPSILON ) {
+            if ( upDirection.lengthSquared() < epsilon ) {
                 upDirection = new Vector3Dd(0.0, 0.0, 1.0);
             }
             else {
-                upDirection = upDirection.normalized(Numeric.EPSILON);
+                upDirection = upDirection.normalized(epsilon);
             }
 
             cameraU = viewDirection.crossProduct(upDirection);
-            if ( cameraU.lengthSquared() < Numeric.EPSILON ) {
+            if ( cameraU.lengthSquared() < epsilon ) {
                 upDirection = new Vector3Dd(0.0, 1.0, 0.0);
                 cameraU = viewDirection.crossProduct(upDirection);
             }
-            if ( cameraU.lengthSquared() < Numeric.EPSILON ) {
+            if ( cameraU.lengthSquared() < epsilon ) {
                 return;
             }
-            cameraU = cameraU.normalized(Numeric.EPSILON);
+            cameraU = cameraU.normalized(epsilon);
             cameraV = viewDirection.crossProduct(cameraU);
         }
 
-        if ( cameraU.lengthSquared() < Numeric.EPSILON || cameraV.lengthSquared() < Numeric.EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
             return;
         }
 
-        cameraU = cameraU.normalized(Numeric.EPSILON);
-        cameraV = cameraV.normalized(Numeric.EPSILON);
+        cameraU = cameraU.normalized(epsilon);
+        cameraV = cameraV.normalized(epsilon);
         axisU[0] = cameraU;
         axisV[0] = cameraV;
     }
 
-    public static void openGlApplyDebugSceneRotation(Scene scene, GlutDebugState debugState) {
+    public static void openGlApplyDebugSceneRotation(Scene scene, GlutDebugState debugState, double epsilon) {
         GL2 gl = gl();
         if ( gl == null || debugState == null ) {
             return;
@@ -420,7 +420,7 @@ public final class Opengl {
         Vector3Dd pivot = sceneRotationPivot(scene);
         Vector3Dd[] axisU = {new Vector3Dd()};
         Vector3Dd[] axisV = {new Vector3Dd()};
-        viewportAxesInWorld(scene, axisU, axisV);
+        viewportAxesInWorld(scene, axisU, axisV, epsilon);
 
         gl.glTranslated(pivot.x(), pivot.y(), pivot.z());
         gl.glRotated(debugState.angleAroundViewportU, axisU[0].x(), axisU[0].y(), axisU[0].z());
@@ -428,14 +428,14 @@ public final class Opengl {
         gl.glTranslated(-pivot.x(), -pivot.y(), -pivot.z());
     }
 
-    private static void openGlReallyRender(Scene scene, RadianceMethod radianceMethod, RendererConfiguration renderOptions, GlutDebugState debugState) {
+    private static void openGlReallyRender(Scene scene, RadianceMethod radianceMethod, RendererConfiguration renderOptions, GlutDebugState debugState, double epsilon) {
         GL2 gl = gl();
         if ( gl == null ) {
             return;
         }
 
         gl.glPushMatrix();
-        openGlApplyDebugSceneRotation(scene, debugState);
+        openGlApplyDebugSceneRotation(scene, debugState, epsilon);
 
         if ( radianceMethod != null ) {
             if ( radianceMethod.className == RadianceMethodAlgorithm.GALERKIN ) {
@@ -458,14 +458,14 @@ public final class Opengl {
         gl.glPopMatrix();
     }
 
-    private static void openGlRenderRadiance(Scene scene, RadianceMethod radianceMethod, RendererConfiguration renderOptions, GlutDebugState debugState) {
+    private static void openGlRenderRadiance(Scene scene, RadianceMethod radianceMethod, RendererConfiguration renderOptions, GlutDebugState debugState, double epsilon) {
         GL2 gl = gl();
         if ( gl == null ) {
             return;
         }
 
         gl.glShadeModel(renderOptions.smoothShading ? GL2.GL_SMOOTH : GL2.GL_FLAT);
-        openGlRenderSetCamera(scene.camera, scene.geometryList);
+        openGlRenderSetCamera(scene.camera, scene.geometryList, epsilon);
 
         if ( renderOptions.backfaceCulling ) {
             gl.glEnable(GL.GL_CULL_FACE);
@@ -474,7 +474,7 @@ public final class Opengl {
             gl.glDisable(GL.GL_CULL_FACE);
         }
 
-        openGlReallyRender(scene, radianceMethod, renderOptions, debugState);
+        openGlReallyRender(scene, radianceMethod, renderOptions, debugState, epsilon);
 
         if ( renderOptions.drawBoundingBoxes ) {
             RenderOpenGL.renderBoundingBoxHierarchy(scene.camera, scene.geometryList, renderOptions);
@@ -485,7 +485,7 @@ public final class Opengl {
         }
     }
 
-    public static void openGlRenderScene(Scene scene, RadianceMethod radianceMethod, ToneMappingContext toneMapOptions, RendererConfiguration renderOptions, GlutDebugState debugState) {
+    public static void openGlRenderScene(Scene scene, RadianceMethod radianceMethod, ToneMappingContext toneMapOptions, RendererConfiguration renderOptions, double epsilon, GlutDebugState debugState) {
         if ( scene == null ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "Opengl::openGlRenderScene", "Scene not provided");
         }
@@ -500,7 +500,7 @@ public final class Opengl {
 
         Canvas.canvasPushMode();
         if ( !renderOptions.renderRayTracedImage ) {
-            openGlRenderRadiance(scene, radianceMethod, renderOptions, debugState);
+            openGlRenderRadiance(scene, radianceMethod, renderOptions, debugState, epsilon);
         }
         RenderHookList.renderHooks();
 

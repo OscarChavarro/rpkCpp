@@ -148,7 +148,8 @@ This routine sets the current raytracing method to be used
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         renderOptions.renderRayTracedImage = true;
         scene.camera.changed = 0;
@@ -162,7 +163,7 @@ This routine sets the current raytracing method to be used
             scene,
             radianceMethod,
             toneMapOptions,
-            renderOptions);
+            renderOptions, epsilon);
         Canvas.canvasPullMode();
     }
 }

@@ -48,12 +48,12 @@ public class RpkApplication {
     private RayTracer rayTracer;
     private boolean glutDebugEnabled;
 
-    public RpkApplication() {
+    public RpkApplication(double epsilon) {
         imageOutputWidth = 0;
         imageOutputHeight = 0;
         selectedRadianceMethod = null;
         selectedToneMap = null;
-        toneMapOptions = new ToneMappingContext();
+        toneMapOptions = new ToneMappingContext(epsilon);
         rayTracer = null;
         glutDebugEnabled = false;
 
@@ -111,7 +111,8 @@ Processes command line arguments
         PhotonMapConfig photonMapConfig,
         RayMatterState rayMatterState,
         BidirectionalPathTracingState bidirectionalPathState,
-        StochasticRayTracingState stochasticRayTracingState)
+        StochasticRayTracingState stochasticRayTracingState,
+        double epsilon)
     {
         int[] widthRef = new int[] {imageOutputWidth};
         int[] heightRef = new int[] {imageOutputHeight};
@@ -127,7 +128,7 @@ Processes command line arguments
             widthRef,
             heightRef,
             glutDebugRef,
-            toneMapName);
+            toneMapName, epsilon);
         imageOutputWidth = widthRef[0];
         imageOutputHeight = heightRef[0];
         glutDebugEnabled = glutDebugRef[0];
@@ -163,7 +164,8 @@ Processes command line arguments
         RayMatterState rayMatterState,
         BidirectionalPathTracingState bidirectionalPathState,
         StochasticRayTracingState stochasticRayTracingState,
-        LightList[] lightList)
+        LightList[] lightList,
+        double epsilon)
     {
         // Create the window in which to render (canvas window)
         mainCreateOffscreenCanvasWindow();
@@ -178,7 +180,7 @@ Processes command line arguments
             stochasticRayTracingState,
             lightList);
 
-        Batch.batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, toneMapOptions, renderOptions);
+        Batch.batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, toneMapOptions, renderOptions, epsilon);
     }
 
     private static void freeMemory(ParseRuntimeContext mgfContext) {
@@ -195,7 +197,7 @@ Processes command line arguments
     /**
     Runs the program for the given command line
     */
-    public int entryPoint(int argc, String[] argv) {
+    public int entryPoint(int argc, String[] argv, double epsilon) {
         // 1. Default empty scene
         mainInitApplication();
 
@@ -229,7 +231,7 @@ Processes command line arguments
             photonMapConfig,
             rayMatterState,
             bidirectionalPathState,
-            stochasticRayTracingState);
+            stochasticRayTracingState, epsilon);
 
         Random.setNativeMode(OptionsGroupCore.isNativeRandomNumberGeneratorEnabled());
         Random.startup();
@@ -243,7 +245,7 @@ Processes command line arguments
         mgfContext.materialState.currentMaterial = defaultMaterial;
         mgfContext.parserConfig.setColorSpace(toneMapOptions.getColorSpace());
         selectToneMapByName(initializationToneMapName[0]); // Note this is used for basic Galerkin model initialization
-        SceneBuilder.sceneBuilderCreateModel(argcRef, argv, mgfContext, scene, toneMapOptions);
+        SceneBuilder.sceneBuilderCreateModel(argcRef, argv, mgfContext, scene, toneMapOptions, epsilon);
         selectToneMapByName(renderToneMapName[0]);
 
         // 4. Run main radiosity simulation and export result
@@ -252,7 +254,7 @@ Processes command line arguments
             rayMatterState,
             bidirectionalPathState,
             stochasticRayTracingState,
-            lightList);
+            lightList, epsilon);
 
         // X. Interactive visual debug GUI tool (JOGL + Swing)
         if ( glutDebugEnabled ) {

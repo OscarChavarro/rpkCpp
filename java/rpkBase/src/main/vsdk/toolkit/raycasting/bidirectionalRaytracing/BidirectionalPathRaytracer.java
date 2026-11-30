@@ -1,11 +1,11 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.Random;
 
 import java.util.ArrayList;
 import java.util.Locale;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
@@ -110,7 +110,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         // Install the samplers to be used in the state
         BidirectionalPathTracingConfiguration config = new BidirectionalPathTracingConfiguration();
@@ -186,14 +187,14 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             leSpar.init(sc, radianceMethod);
             ldSpar.init(sc, radianceMethod);
 
-            config.sparList.add(leSpar);
-            config.sparList.add(ldSpar);
+            config.sparList.addFirst(leSpar);
+            config.sparList.addFirst(ldSpar);
         }
 
         if ( bidirectionalPathState.saveSubsequentImages != 0 ) {
             doBptAndSubsequentImages(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), scene.background, config);
         } else if ( config.baseConfig.doDensityEstimation != 0 ) {
-            doBptDensityEstimation(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), scene.background, config);
+            doBptDensityEstimation(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), scene.background, config, epsilon);
         } else if ( bidirectionalPathState.baseConfig.progressiveTracing == 0 ) {
             ScreenIterate.sequential(
                 scene.camera,
@@ -286,9 +287,10 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         int ny,
         double pixX,
         double pixY,
-        ColorRgb f)
+        ColorRgb f,
+        double epsilon)
     {
-        addWithSpikeCheck(config, path, nx, ny, pixX, pixY, f, false);
+        addWithSpikeCheck(config, path, nx, ny, pixX, pixY, f, epsilon, false);
     }
 
     private static void
@@ -300,6 +302,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         double pixX,
         double pixY,
         ColorRgb f,
+        double epsilon,
         boolean radSample)
     {
         if ( config.baseConfig.doDensityEstimation != 0 ) {
@@ -321,7 +324,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             }
 
             if ( config.deStoreHits && db != null ) {
-                db.add(pixX, pixY, f);
+                db.add(pixX, pixY, f, epsilon);
             } else {
                 // Now splat directly into the dest screen
                 Vector2Dd center = new Vector2Dd();
@@ -335,11 +338,12 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 double factor = rs.getPixXSize() * rs.getPixYSize()
                     * (double)config.baseConfig.totalSamples;
 
-                if ( f.average() > VSDK.EPSILON ) {
+                if ( f.average() > epsilon ) {
                     g = f.multiply(factor); // Undo part of flux to rad factor
 
                     config.kernel.varCover(center, g, rs, ds,
                         (int)config.baseConfig.totalSamples, config.scaleSamples,
+                        epsilon,
                         baseSize);
                 }
                 return;
@@ -363,7 +367,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         Camera camera,
         Background sceneBackground,
         BidirectionalPathTracingConfiguration config,
-        BiPath path)
+        BiPath path,
+        double epsilon)
     {
         PhongEmittanceDistributionFunction endingEdf =
             path.m_eyeEndNode.m_hit.getMaterial() != null
@@ -419,7 +424,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                     eyeEndNode.m_bsdfEval = new ColorRgb(0.0, 0.0, 0.0);
                 } else {
                     eyeEndNode.m_bsdfEval = new ColorRgb(endingEdf.phongEdfEval(
-                        eyeEndNode.m_hit.shadingContext(),
+                        eyeEndNode.m_hit.shadingContext(epsilon),
                         eyeEndNode.m_inDirF,
                         XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT,
                         null));
@@ -428,7 +433,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                     (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT);
 
                 if ( config.lightConfig.maxDepth > 0 ) {
-                    eyeEndNode.m_pdfFromNext = config.lightConfig.pointSampler.evalPDF(camera, null, eyeEndNode);
+                    eyeEndNode.m_pdfFromNext = config.lightConfig.pointSampler.evalPDF(camera, null, eyeEndNode, epsilon);
                     eyeEndNode.m_rrPdfFromNext = 1.0; // Light point: no Russian R.
                 } else {
                     // Impossible to generate light point with a light sub path
@@ -438,7 +443,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
                 if ( config.lightConfig.maxDepth > 1 ) {
                     eyePrevNode.m_pdfFromNext =
-                        config.lightConfig.dirSampler.evalPDF(camera, eyeEndNode, eyePrevNode);
+                        config.lightConfig.dirSampler.evalPDF(camera, eyeEndNode, eyePrevNode, epsilon);
                     eyePrevNode.m_rrPdfFromNext = 1.0;
                 } else {
                     eyePrevNode.m_pdfFromNext = 0.0;
@@ -448,7 +453,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 // Compute
                 if ( (config.baseConfig.sampleImportantLights != 0) && (config.lightConfig.maxDepth > 0)
                     && (path.m_eyeSize > 2) ) {
-                    pdfLNE = config.eyeConfig.neSampler.evalPDF(camera, eyePrevNode, eyeEndNode);
+                    pdfLNE = config.eyeConfig.neSampler.evalPDF(camera, eyePrevNode, eyeEndNode, epsilon);
                 } else {
                     pdfLNE = eyeEndNode.m_pdfFromNext; // same sampling as light path
                 }
@@ -491,14 +496,14 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             if ( config.baseConfig.useSpars != 0 ) {
                 fRad = fRad.multiply(factor);
                 addWithSpikeCheck(config, path, config.nx, config.ny,
-                    config.xSample, config.ySample, fRad, true);
+                    config.xSample, config.ySample, fRad, epsilon, true);
                 f = f.multiply(factor);
                 addWithSpikeCheck(config, path, config.nx, config.ny,
-                    config.xSample, config.ySample, f, false);
+                    config.xSample, config.ySample, f, epsilon, false);
             } else {
                 f = f.multiply(factor);
                 addWithSpikeCheck(config, path, config.nx, config.ny,
-                    config.xSample, config.ySample, f);
+                    config.xSample, config.ySample, f, epsilon);
             }
 
             // Restore the Brdf and PDF evaluations
@@ -517,6 +522,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         Camera camera,
         BidirectionalPathTracingConfiguration config,
         BiPath path,
+        double epsilon,
         double[] pPdf,
         double[] pWeight,
         ColorRgb[] fRad)
@@ -574,6 +580,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             SamplerConfig.pathNodeConnect(camera, eyeEndNode, lightEndNode,
                 config.eyeConfig, config.lightConfig,
                 SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE | SampleConnectionFlags.FILL_OTHER_PDF,
+                epsilon,
                 Sampler.BSDF_ALL_COMPONENTS, Sampler.BSDF_ALL_COMPONENTS, dirEL);
         path.m_dirEL = dirEL[0];
 
@@ -628,7 +635,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         Background sceneBackground,
         BidirectionalPathTracingConfiguration config,
-        BiPath path)
+        BiPath path,
+        double epsilon)
     {
         ColorRgb f;
         ColorRgb fRad = new ColorRgb();
@@ -676,7 +684,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 path.m_eyeEndNode,
                 newLightNode,
                 lneX1,
-                lneX2) ) {
+                lneX2, epsilon) ) {
                 // No light point sampled, no contribution possible
 
                 path.m_lightPath = oldLightPath;
@@ -686,25 +694,25 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             // Compute the normal sampling pdf for the new path/point
             oldPdfLNE = path.m_pdfLNE;
             path.m_pdfLNE = newLightNode.m_pdfFromPrev;
-            newLightNode.m_pdfFromPrev = config.lightConfig.pointSampler.evalPDF(camera, null, newLightNode);
+            newLightNode.m_pdfFromPrev = config.lightConfig.pointSampler.evalPDF(camera, null, newLightNode, epsilon);
 
             path.m_lightEndNode = newLightNode;
         }
 
-        if ( RayTools.pathNodesVisible(sceneQuery, sceneWorldSceneQueryWorkspace, path.m_eyeEndNode, path.m_lightEndNode) ) {
+        if ( RayTools.pathNodesVisible(sceneQuery, sceneWorldSceneQueryWorkspace, path.m_eyeEndNode, path.m_lightEndNode, epsilon) ) {
             final ColorRgb[] fRadHolder = new ColorRgb[] {fRad};
-            f = computeNeFluxEstimate(camera, config, path, pdf, weight, fRadHolder);
+            f = computeNeFluxEstimate(camera, config, path, epsilon, pdf, weight, fRadHolder);
             fRad = fRadHolder[0];
 
             double factor = (double)config.fluxToRadFactor / (double)config.baseConfig.samplesPerPixel;
             f = f.multiply(factor);
             addWithSpikeCheck(config, path, config.nx, config.ny,
-                config.xSample, config.ySample, f);
+                config.xSample, config.ySample, f, epsilon);
 
             if ( config.baseConfig.useSpars != 0 ) {
                 fRad = fRad.multiply(factor);
                 addWithSpikeCheck(config, path, config.nx, config.ny,
-                    config.xSample, config.ySample, fRad, true);
+                    config.xSample, config.ySample, fRad, epsilon, true);
             }
         }
 
@@ -723,7 +731,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         BidirectionalPathTracingConfiguration config,
-        BiPath path)
+        BiPath path,
+        double epsilon)
     {
         double oldPdfLNE;
 
@@ -746,7 +755,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             path.m_eyeEndNode,
             path.m_lightEndNode,
             pixX,
-            pixY) ) {
+            pixY, epsilon) ) {
             int[] nx = new int[1];
             int[] ny = new int[1];
             ColorRgb f;
@@ -756,19 +765,19 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
             // Visible !
             final ColorRgb[] fRadHolder = new ColorRgb[] {fRad};
-            f = computeNeFluxEstimate(camera, config, path, pdf, weight, fRadHolder);
+            f = computeNeFluxEstimate(camera, config, path, epsilon, pdf, weight, fRadHolder);
             fRad = fRadHolder[0];
 
             config.screen.getPixel(pixX[0], pixY[0], nx, ny);
 
-            double factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0], ny[0]) / (double)config.baseConfig.totalSamples;
+            double factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0], ny[0], epsilon) / (double)config.baseConfig.totalSamples;
             f = f.multiply(factor);
 
-            addWithSpikeCheck(config, path, nx[0], ny[0], pixX[0], pixY[0], f);
+            addWithSpikeCheck(config, path, nx[0], ny[0], pixX[0], pixY[0], f, epsilon);
 
             if ( config.baseConfig.useSpars != 0 ) {
                 fRad = fRad.multiply(factor);
-                addWithSpikeCheck(config, path, nx[0], ny[0], pixX[0], pixY[0], fRad, true);
+                addWithSpikeCheck(config, path, nx[0], ny[0], pixX[0], pixY[0], fRad, epsilon, true);
             }
         }
 
@@ -782,7 +791,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
-        BidirectionalPathTracingConfiguration config)
+        BidirectionalPathTracingConfiguration config,
+        double epsilon)
     {
         int eyeSize;
         int lightSize;
@@ -803,7 +813,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             // the pdf for it, in order to get correct weights.
             if ( config.baseConfig.sampleImportantLights != 0 && config.lightPath.next() != null ) {
                 config.pdfLNE =
-                    config.eyeConfig.neSampler.evalPDF(camera, lightPath.next(), lightPath);
+                    config.eyeConfig.neSampler.evalPDF(camera, lightPath.next(), lightPath, epsilon);
             } else {
                 config.pdfLNE = lightPath.m_pdfFromPrev;
             }
@@ -830,7 +840,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 path.m_lightSize = 0;
                 path.m_lightEndNode = null;
 
-                handlePathX0(camera, sceneBackground, config, path);
+                handlePathX0(camera, sceneBackground, config, path, epsilon);
             }
 
             // Handle lightSize > 0 (with N.E.E.)
@@ -848,13 +858,13 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                     path.m_eyeEndNode = eyeEndNode;
                     path.m_lightSize = lightSize;
                     path.m_lightEndNode = lightEndNode;
-                    handlePathXx(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, path);
+                    handlePathXx(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, path, epsilon);
                 } else {
                     path.m_eyeSize = eyeSize;
                     path.m_eyeEndNode = eyeEndNode;
                     path.m_lightSize = lightSize;
                     path.m_lightEndNode = lightEndNode;
-                    handlePath1X(camera, sceneQuery, sceneSceneQueryWorkspace, config, path);
+                    handlePath1X(camera, sceneQuery, sceneSceneQueryWorkspace, config, path, epsilon);
                 }
 
                 if ( lightEndNode.ends() ) {
@@ -898,7 +908,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             config.eyePath = new SimpleRaytracingPathNode();
         }
 
-        config.eyeConfig.pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, config.eyePath, 0, 0);
+        config.eyeConfig.pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, config.eyePath, 0, 0, Numeric.EPSILON);
         ((PixelSampler)config.eyeConfig.dirSampler).SetPixel(camera, nx, ny, null);
 
         // Provide a node for the pixel sampling
@@ -917,7 +927,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
         config.nx = nx;
         config.ny = ny;
-        config.fluxToRadFactor = ScreenBuffer.computeFluxToRadFactor(camera, nx, ny);
+        config.fluxToRadFactor = ScreenBuffer.computeFluxToRadFactor(camera, nx, ny, Numeric.EPSILON);
 
         for ( int i = 0; i < config.baseConfig.samplesPerPixel; i++ ) {
             if ( config.eyeConfig.maxDepth > 1 ) {
@@ -930,9 +940,9 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 config.xSample = tmpVec2D.x(); // pix_x + (camera.pixelWidth * x1)
                 config.ySample = tmpVec2D.y(); // pix_y + (camera.pixelHeight * x2)
 
-                if ( config.eyeConfig.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, config.eyePath, pixNode, x1[0], x2[0]) ) {
+                if ( config.eyeConfig.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, config.eyePath, pixNode, x1[0], x2[0], Numeric.EPSILON) ) {
                     pixNode.assignBsdfAndNormal();
-                    config.eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode);
+                    config.eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, Numeric.EPSILON);
                 }
             } else {
                 config.eyePath.m_rayType = PathRayType.STOPS;
@@ -940,14 +950,14 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
             // Generate a light path
             if ( config.lightConfig.maxDepth > 0 ) {
-                config.lightPath = config.lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.lightPath);
+                config.lightPath = config.lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.lightPath, Numeric.EPSILON);
             } else {
                 // Normally this is already so, so no delete necessary ?!
                 config.lightPath = null;
             }
 
             // Connect all endpoints and compute contribution
-            bpCombinePaths(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config);
+            bpCombinePaths(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, Numeric.EPSILON);
         }
 
         // Radiance contributions are added to the screen buffer directly
@@ -1067,7 +1077,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
-        BidirectionalPathTracingConfiguration config)
+        BidirectionalPathTracingConfiguration config,
+        double epsilon)
     {
         String fileName = "";
 

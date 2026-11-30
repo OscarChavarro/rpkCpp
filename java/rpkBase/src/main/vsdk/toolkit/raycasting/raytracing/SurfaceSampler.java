@@ -61,7 +61,8 @@ public abstract class SurfaceSampler extends Sampler {
         Vector3Dd in,
         Vector3Dd out,
         byte flags,
-        BsdfComp bsdfComp)
+        BsdfComp bsdfComp,
+        double epsilon)
     {
         if ( m_computeBsdfComponents ) {
             if ( bsdf == null ) {
@@ -73,7 +74,7 @@ public abstract class SurfaceSampler extends Sampler {
                 for ( int i = 0; i < componentArray.length; i++ ) {
                     componentArray[i] = new ColorRgb(0.0, 0.0, 0.0);
                 }
-                ColorRgb radiance = bsdf.bsdfEvalComponents(hit.shadingContext(), inBsdf, outBsdf, in, out, flags & 0xFF, componentArray);
+                ColorRgb radiance = bsdf.bsdfEvalComponents(hit.shadingContext(epsilon), inBsdf, outBsdf, in, out, flags & 0xFF, componentArray);
                 for ( int i = 0; i < componentArray.length; i++ ) {
                     components[i] = new ColorRgb(componentArray[i]);
                 }
@@ -87,7 +88,7 @@ public abstract class SurfaceSampler extends Sampler {
             if ( bsdf == null ) {
                 radiance = new ColorRgb();
             } else {
-                radiance = new ColorRgb(bsdf.evaluate(hit.shadingContext(), inBsdf, outBsdf, in, out, flags & 0xFF));
+                radiance = new ColorRgb(bsdf.evaluate(hit.shadingContext(epsilon), inBsdf, outBsdf, in, out, flags & 0xFF));
             }
             return radiance;
         }
@@ -107,6 +108,7 @@ public abstract class SurfaceSampler extends Sampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags);
 
@@ -117,6 +119,7 @@ public abstract class SurfaceSampler extends Sampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR);
@@ -132,7 +135,8 @@ public abstract class SurfaceSampler extends Sampler {
         SimpleRaytracingPathNode newNode,
         byte flags,
         double[] probabilityDensityFunction,
-        double[] probabilityDensityFunctionRR);
+        double[] probabilityDensityFunctionRR,
+        double epsilon);
 
     // bool computeFromNextPdf : if true the surface sampler will
     //   compute pdfFromNext in the prevNode. This is needed for

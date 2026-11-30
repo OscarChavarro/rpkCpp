@@ -1,8 +1,6 @@
 package vsdk.toolkit.environment.geometry.elements;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -10,7 +8,7 @@ import vsdk.toolkit.environment.geometry.element.PlanarFace;
 import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 
 public class Patch {
 
@@ -96,7 +94,7 @@ public class Patch {
         return new Vector3Dd(px, py, pz);
     }
 
-    private Vector3Dd getInterpolatedNormalAtUv(double u, double v) {
+    private Vector3Dd getInterpolatedNormalAtUv(double u, double v, double epsilon) {
         Vector3Dd localNormal = new Vector3Dd();
         Vector3Dd v1 = vertex[0].normal;
         Vector3Dd v2 = vertex[1].normal;
@@ -115,7 +113,7 @@ public class Patch {
                 break;
         }
 
-        localNormal = localNormal.normalized(Numeric.EPSILON);
+        localNormal = localNormal.normalized(epsilon);
         return localNormal;
     }
 
@@ -158,7 +156,7 @@ public class Patch {
     /**
     Creates a patch structure for a patch with given vertices.
     */
-    public Patch(int inNumberOfVertices, RpkVertex v1, RpkVertex v2, RpkVertex v3, RpkVertex v4) {
+    public Patch(int inNumberOfVertices, RpkVertex v1, RpkVertex v2, RpkVertex v3, RpkVertex v4, double epsilon) {
         numberOfVertices = (byte)inNumberOfVertices;
         vertex = new RpkVertex[] {v1, v2, v3, v4};
         if (v1 == null || v2 == null || v3 == null || (inNumberOfVertices == 4 && v4 == null)) {
@@ -195,7 +193,7 @@ public class Patch {
             Logger.reportMessage("Patch", Logger.ERROR, "Patch::Patch", "Error computing patch normal");
             System.exit(3);
         }
-        if ( face.getArea() < VSDK.EPSILON * VSDK.EPSILON ) {
+        if ( face.getArea() < epsilon * epsilon ) {
             System.err.printf("Warning: very small patch id %d area = %g\n", id, face.getArea());
         }
 
@@ -276,22 +274,23 @@ public class Patch {
     vertices do not move after construction, so every call gives the same box;
     runtime queries read the scene's FaceBoundsTable, built once from this
     */
-    public void computeBounds(RpkAxisAlignedBoundingBox bounds) {
-        bounds.copyFrom(new RpkAxisAlignedBoundingBox());
+    public AxisAlignedBoundingBox computeBounds() {
+        AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox.empty();
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            bounds.enlargeToIncludePoint(vertex[i].point);
+            bounds = bounds.expandedBy(vertex[i].point);
         }
+        return bounds;
     }
 
     /**
     Computes interpolated (= shading) normal at the point with given parameters
     on the patch.
     */
-    private Vector3Dd interpolatedNormalAtUv(double u, double v) {
+    private Vector3Dd interpolatedNormalAtUv(double u, double v, double epsilon) {
         if (!allVerticesHaveANormal()) {
             return face.getNormal();
         }
-        return getInterpolatedNormalAtUv(u, v);
+        return getInterpolatedNormalAtUv(u, v, epsilon);
     }
 
     /**
@@ -304,12 +303,12 @@ public class Patch {
     the dominant axis (patch->index).
     X, Y and Z are one-element output holders; X and Y may be null.
     */
-    public void interpolatedFrameAtUv(double u, double v, Vector3Dd[] X, Vector3Dd[] Y, Vector3Dd[] Z) {
-        Z[0] = interpolatedNormalAtUv(u, v);
+    public void interpolatedFrameAtUv(double u, double v, Vector3Dd[] X, Vector3Dd[] Y, Vector3Dd[] Z, double epsilon) {
+        Z[0] = interpolatedNormalAtUv(u, v, epsilon);
 
         if (X != null && Y != null) {
             double zz = Math.sqrt(1.0 - Z[0].z() * Z[0].z());
-            if (zz < VSDK.EPSILON) {
+            if (zz < epsilon) {
                 X[0] = new Vector3Dd(1.0, 0.0, 0.0);
             }
             else {

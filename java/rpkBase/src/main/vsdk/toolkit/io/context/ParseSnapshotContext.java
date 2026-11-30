@@ -33,12 +33,12 @@ public class ParseSnapshotContext {
         currentColor = null;
         currentFaceList = null;
         currentGeometryList = null;
-        currentMaterialName = null;
+        currentMaterialName = "";
         currentNormalList = null;
-        currentObjectName = null;
+        currentObjectName = "";
         currentPointList = null;
         currentVertexList = null;
-        currentVertexName = null;
+        currentVertexName = "";
         geometries = null;
         geometryStackHeadIndex = 0;
         inComplex = false;

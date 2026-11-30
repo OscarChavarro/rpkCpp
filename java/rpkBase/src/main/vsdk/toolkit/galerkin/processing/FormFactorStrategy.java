@@ -4,12 +4,12 @@ All kind of form factor computations
 
 package vsdk.toolkit.galerkin.processing;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
-import vsdk.toolkit.skin.Numeric;
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -27,7 +27,6 @@ import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.numericalAnalysis.CubatureRule;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
@@ -39,10 +38,11 @@ public class FormFactorStrategy {
         Ray ray,
         double shortenedDistance,
         RayExclusionSet exclusions,
-        FormFactorWorkspace workspace) {
+        FormFactorWorkspace workspace,
+        double epsilon) {
         double[] distance = workspace.getKernelDistance();
         distance[0] = shortenedDistance;
-        return shadowCache.cacheHit(ray, distance, workspace.getKernelHitStore(), exclusions, workspace.getPatchWorkspace()) != null;
+        return shadowCache.cacheHit(ray, distance, workspace.getKernelHitStore(), exclusions, workspace.getPatchWorkspace(), epsilon) != null;
     }
 
     private static RpkRayHit shadowTestDiscretization(
@@ -56,13 +56,14 @@ public class FormFactorStrategy {
         boolean isSceneGeometry,
         boolean isClusteredGeometry,
         RayExclusionSet exclusions,
-        FormFactorWorkspace workspace)
+        FormFactorWorkspace workspace,
+        double epsilon)
     {
         ShadowStatistics shadowStatistics = workspace.getShadowStatistics();
         shadowStatistics.numberOfShadowRays++;
         double[] dist = workspace.getShadowTestDistance();
         dist[0] = minimumDistance;
-        RpkRayHit hit = shadowCache.cacheHit(ray, dist, hitStore, exclusions, workspace.getPatchWorkspace());
+        RpkRayHit hit = shadowCache.cacheHit(ray, dist, hitStore, exclusions, workspace.getPatchWorkspace(), epsilon);
         if ( hit != null ) {
             shadowStatistics.numberOfShadowCacheHits++;
             return hit;
@@ -72,16 +73,16 @@ public class FormFactorStrategy {
             hit = RpkGeometry.listDiscretizationIntersect(
                 geometrySceneList,
                 ray,
-                Numeric.EPSILON * dist[0],
+                epsilon * dist[0],
                 dist,
                 RayHitFlag.FRONT | RayHitFlag.ANY,
                 hitStore,
-                exclusions);
+                exclusions, epsilon);
         }
         else {
             hit = sceneQuery.intersect(
                 ray,
-                Numeric.EPSILON * dist[0],
+                epsilon * dist[0],
                 dist,
                 RayHitFlag.FRONT | RayHitFlag.ANY,
                 hitStore,
@@ -118,14 +119,14 @@ relevant for surface elements
     {
         if ( element.isCluster() ) {
             cr[0] = galerkinState.clusterRule;
-            RpkAxisAlignedBoundingBox bb = new RpkAxisAlignedBoundingBox();
-            element.bounds(bb);
-            double dx = bb.dx();
-            double dy = bb.dy();
-            double dz = bb.dz();
-            double minX = bb.minX();
-            double minY = bb.minY();
-            double minZ = bb.minZ();
+            AxisAlignedBoundingBox bb = AxisAlignedBoundingBox.empty();
+            bb = element.bounds(bb);
+            double dx = bb.extent(0);
+            double dy = bb.extent(1);
+            double dz = bb.extent(2);
+            double minX = bb.getMin().x();
+            double minY = bb.getMin().y();
+            double minZ = bb.getMin().z();
             for ( int k = 0; k < cr[0].numberOfNodes; k++ ) {
                 x[k] = new Vector3Dd(minX + (double)(cr[0].u[k] * dx), minY + (double)(cr[0].v[k] * dy), minZ + (double)(cr[0].t[k] * dz));
             }
@@ -172,20 +173,21 @@ relevant for surface elements
         boolean isClusteredGeometry,
         GalerkinState galerkinState,
         RayExclusionSet exclusions,
-        FormFactorWorkspace workspace)
+        FormFactorWorkspace workspace,
+        double epsilon)
     {
         // Trace the ray from source to receiver (y to x) to handle one-sided surfaces correctly
         Ray ray = Ray.fromAffine(y, x.subtract(y));
         double distance = ray.getDirection().length();
 
         // Don't allow too nearby nodes to interact
-        if ( distance < VSDK.EPSILON ) {
+        if ( distance < epsilon ) {
             if ( !workspace.deferNodesTooClose(receiverElement, sourceElement) ) {
                 reportNodesTooClose(receiverElement, sourceElement);
             }
             return 0.0;
         }
-        ray = ray.withDirection(ray.getDirection().multiplyByInverse((double)distance, Numeric.EPSILON));
+        ray = ray.withDirection(ray.getDirection().multiplyByInverse((double)distance, epsilon));
 
         double cosThetaY;
         if ( sourceElement.isCluster() ) {
@@ -210,7 +212,7 @@ relevant for surface elements
         }
 
         double formFactorKernelTerm = cosThetaX * cosThetaY / (Math.PI * distance * distance);
-        double shortenedDistance = (double)(distance * (1.0 - VSDK.EPSILON));
+        double shortenedDistance = (double)(distance * (1.0 - epsilon));
 
         double visibilityFactor;
         if ( shadowGeometryList == null || shadowGeometryList.isEmpty() ) {
@@ -229,10 +231,10 @@ relevant for surface elements
                 isSceneGeometry,
                 isClusteredGeometry,
                 exclusions,
-                workspace);
+                workspace, epsilon);
             visibilityFactor = (h == null) ? 1.0 : 0.0;
         }
-        else if ( cachedShadowTest(shadowCache, ray, shortenedDistance, exclusions, workspace) ) {
+        else if ( cachedShadowTest(shadowCache, ray, shortenedDistance, exclusions, workspace, epsilon) ) {
             visibilityFactor = 0.0;
         }
         else {
@@ -245,7 +247,7 @@ relevant for surface elements
                 shortenedDistance,
                 sourceElement.getBlockerSize(),
                 minimumFeatureSize,
-                exclusions);
+                exclusions, epsilon);
         }
 
         return formFactorKernelTerm * visibilityFactor;
@@ -259,16 +261,17 @@ relevant for surface elements
         boolean isSceneGeometry,
         boolean isClusteredGeometry,
         Interaction link,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         GalerkinElement receiverElement = link.getReceiverElement();
         GalerkinElement sourceElement = link.getSourceElement();
         if ( receiverElement.isCluster() || sourceElement.isCluster() ) {
-            RpkAxisAlignedBoundingBox sourceBoundingBox = new RpkAxisAlignedBoundingBox();
-            RpkAxisAlignedBoundingBox receiverBoundingBox = new RpkAxisAlignedBoundingBox();
-            receiverElement.bounds(receiverBoundingBox);
-            sourceElement.bounds(sourceBoundingBox);
-            if ( !receiverBoundingBox.disjointToOtherBoundingBox(sourceBoundingBox) ) {
+            AxisAlignedBoundingBox sourceBoundingBox = AxisAlignedBoundingBox.empty();
+            AxisAlignedBoundingBox receiverBoundingBox = AxisAlignedBoundingBox.empty();
+            receiverBoundingBox = receiverElement.bounds(receiverBoundingBox);
+            sourceBoundingBox = sourceElement.bounds(sourceBoundingBox);
+            if ( !receiverBoundingBox.isDisjointFrom(sourceBoundingBox) ) {
                 clearK(link);
                 link.setDeltaK(1.0);
                 link.setNumberOfReceiverCubaturePositions((byte)1);
@@ -311,13 +314,19 @@ relevant for surface elements
         if ( !sameReceiver || !sameSource ) {
             ShadowCache shadowCache = new ShadowCache();
             // Exclude the patches in order to avoid immediate self-intersections
+            final RpkGeometry receiverGeometry = receiverElement.isCluster() ? receiverElement.getGeometry() : null;
+            final RpkGeometry sourceGeometry = sourceElement.isCluster() ? sourceElement.getGeometry() : null;
             RayExclusionSet exclusions = new RayExclusionSet(
                 receiverElement.isCluster() ? null : receiverElement.getPatch(),
                 receiverElement.isCluster() ? null : receiverElement.getPatch().getTwin(),
                 sourceElement.isCluster() ? null : sourceElement.getPatch(),
                 sourceElement.isCluster() ? null : sourceElement.getPatch().getTwin(),
-                receiverElement.isCluster() ? receiverElement.getGeometry() : null,
-                sourceElement.isCluster() ? sourceElement.getGeometry() : null);
+                receiverGeometry,
+                receiverGeometry != null ? receiverGeometry.getFirstFaceIndex() : 0,
+                receiverGeometry != null ? receiverGeometry.getLastFaceIndex() : -1,
+                sourceGeometry,
+                sourceGeometry != null ? sourceGeometry.getFirstFaceIndex() : 0,
+                sourceGeometry != null ? sourceGeometry.getLastFaceIndex() : -1);
 
 
             double cachedMaximumKernelValue = 0.0;
@@ -337,11 +346,11 @@ relevant for surface elements
                         isClusteredGeometry,
                         galerkinState,
                         exclusions,
-                        formFactorWorkspace);
+                        formFactorWorkspace, epsilon);
                     if ( cachedGxy[r][s] > cachedMaximumKernelValue ) {
                         cachedMaximumKernelValue = cachedGxy[r][s];
                     }
-                    if ( Math.abs(cachedGxy[r][s]) > VSDK.EPSILON ) {
+                    if ( Math.abs(cachedGxy[r][s]) > epsilon ) {
                         cachedVisibilityCount++;
                     }
                 }

@@ -10,7 +10,6 @@ Software ID rendering: because hardware ID rendering is tricky due to frame buff
 formats, etc.
 */
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
@@ -26,10 +25,11 @@ public class SoftIds {
         Patch patch,
         Camera camera,
         RendererConfiguration renderOptions,
-        FaceVisibilityBuffer target)
+        FaceVisibilityBuffer target,
+        double epsilon)
     {
         if ( renderOptions.backfaceCulling &&
-             patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < VSDK.EPSILON ) {
+             patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon ) {
             return;
         }
 
@@ -42,7 +42,7 @@ public class SoftIds {
     }
 
     /** Renders into a cleared target with the camera's dimensions and full viewport. */
-    public static void renderVisibleFaces(Scene scene, RendererConfiguration renderOptions, FaceVisibilityBuffer target) {
+    public static void renderVisibleFaces(Scene scene, RendererConfiguration renderOptions, FaceVisibilityBuffer target, double epsilon) {
         if ( renderOptions == null ) {
             return;
         }
@@ -53,13 +53,13 @@ public class SoftIds {
             (double)camera.xSize / (double)camera.ySize,
             camera.near,
             camera.far);
-        final Matrix4x4d view = Camera.lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection);
+        final Matrix4x4d view = Camera.lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection, epsilon);
         target.setTransform(projection.multiply(view));
 
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
             final Patch patch = scene.patchList.get(i);
             if ( patch != null ) {
-                drawPatch(patch, camera, renderOptions, target);
+                drawPatch(patch, camera, renderOptions, target, epsilon);
             }
         }
     }
@@ -67,9 +67,9 @@ public class SoftIds {
     /**
 Legacy patch ID export. Zero represents the background.
 */
-    public static long[] softRenderIds(long[] width, long[] height, Scene scene, RendererConfiguration renderOptions) {
+    public static long[] softRenderIds(long[] width, long[] height, Scene scene, RendererConfiguration renderOptions, double epsilon) {
         FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
-        renderVisibleFaces(scene, renderOptions, target);
+        renderVisibleFaces(scene, renderOptions, target, epsilon);
 
         width[0] = target.getWidth();
         height[0] = target.getHeight();

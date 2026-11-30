@@ -10,7 +10,7 @@ public class MaterialSelectionContext {
 
     public MaterialSelectionContext() {
         currentMaterial = null;
-        currentMaterialName = null;
+        currentMaterialName = "";
         materials = null;
     }
 }

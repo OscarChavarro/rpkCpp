@@ -1,5 +1,6 @@
 package vsdk.toolkit.galerkin.processing;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.galerkin.GalerkinElement;
@@ -11,7 +12,6 @@ import vsdk.toolkit.galerkin.Interaction;
 import vsdk.toolkit.galerkin.Shaft;
 import vsdk.toolkit.scene.ConvexPolygon;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -23,8 +23,9 @@ public class LinkingSimpleStrategy {
         GalerkinRole role,
         ArrayList<RpkGeometry>[] candidateList,
         GalerkinElement topElement,
-        RpkAxisAlignedBoundingBox topLevelBoundingBox,
-        Patch patch)
+        AxisAlignedBoundingBox topLevelBoundingBox,
+        Patch patch,
+        double epsilon)
     {
 
         if ( !patch.facing(topElement.getPatch()) ) {
@@ -60,19 +61,18 @@ public class LinkingSimpleStrategy {
                     ConvexPolygon sourcePolygon = new ConvexPolygon();
                     receiverElement.initPolygon(receiverPolygon);
                     sourceElement.initPolygon(sourcePolygon);
-                    shaft.constructFromPolygonToPolygon(receiverPolygon, sourcePolygon);
+                    shaft.constructFromPolygonToPolygon(receiverPolygon, sourcePolygon, epsilon);
                 }
             }
             else {
-                RpkAxisAlignedBoundingBox boundingBox = new RpkAxisAlignedBoundingBox();
-                boundingBox.copyFrom(scene.getFaceBounds().get(patch.getFaceIndex()));
-                shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
+                AxisAlignedBoundingBox boundingBox = scene.getFaceBounds().get(patch.getFaceIndex());
+                shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
             }
 
             shaft.setShaftOmit(topElement.getPatch());
             shaft.setShaftOmit(patch);
             ArrayList<RpkGeometry> arr = new ArrayList<>();
-            shaft.doCulling(oldCandidateList, arr, galerkinState.shaftCullStrategy);
+            shaft.doCulling(oldCandidateList, arr, galerkinState.shaftCullStrategy, epsilon);
             candidateList[0] = arr;
 
             if ( shaft.isCut() ) {
@@ -105,7 +105,7 @@ public class LinkingSimpleStrategy {
             isSceneGeometry,
             isClusteredGeometry,
             link,
-            galerkinState);
+            galerkinState, epsilon);
 
         if ( galerkinState.exactVisibility != 0
              || galerkinState.shaftCullMode == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING ) {
@@ -139,14 +139,15 @@ public class LinkingSimpleStrategy {
         GalerkinRole role,
         ArrayList<RpkGeometry>[] candidateList,
         GalerkinElement topElement,
-        RpkAxisAlignedBoundingBox topLevelBoundingBox,
-        RpkGeometry geometry)
+        AxisAlignedBoundingBox topLevelBoundingBox,
+        RpkGeometry geometry,
+        double epsilon)
     {
 
         // Immediately return if the geometry is bounded and behind the plane
         // of the patch for which interactions are created.
         if ( geometry.bounded
-             && geometry.getBoundingBox().behindPlane(topElement.getPatch().getNormal(), topElement.getPatch().getPlaneConstant()) ) {
+             && geometry.getBoundingBox().isBehindPlane(topElement.getPatch().getNormal(), topElement.getPatch().getPlaneConstant()) ) {
             return;
         }
 
@@ -155,11 +156,11 @@ public class LinkingSimpleStrategy {
         ArrayList<RpkGeometry> oldCandidateList = candidateList[0];
         if ( geometry.bounded && oldCandidateList != null ) {
             Shaft shaft = new Shaft(scene.getFaceBounds());
-            RpkAxisAlignedBoundingBox boundingBox = geometry.getBoundingBox();
-            shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
+            AxisAlignedBoundingBox boundingBox = geometry.getBoundingBox();
+            shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
             shaft.setShaftOmit(topElement.getPatch());
             ArrayList<RpkGeometry> arr = new ArrayList<>();
-            shaft.doCulling(oldCandidateList, arr, galerkinState.shaftCullStrategy);
+            shaft.doCulling(oldCandidateList, arr, galerkinState.shaftCullStrategy, epsilon);
             candidateList[0] = arr;
         }
 
@@ -175,7 +176,7 @@ public class LinkingSimpleStrategy {
                     candidateList,
                     topElement,
                     topLevelBoundingBox,
-                    geometryList.get(i));
+                    geometryList.get(i), epsilon);
             }
         }
         else {
@@ -188,7 +189,7 @@ public class LinkingSimpleStrategy {
                     candidateList,
                     topElement,
                     topLevelBoundingBox,
-                    patchList.get(i));
+                    patchList.get(i), epsilon);
             }
         }
 
@@ -202,15 +203,15 @@ public class LinkingSimpleStrategy {
         Scene scene,
         GalerkinState galerkinState,
         GalerkinRole role,
-        GalerkinElement topElement)
+        GalerkinElement topElement,
+        double epsilon)
     {
 
         if ( (topElement.getFlags() & ElementFlags.IS_CLUSTER_MASK) != 0 ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLinks", "cannot use this routine for cluster elements");
         }
 
-        RpkAxisAlignedBoundingBox topLevelBoundingBox = new RpkAxisAlignedBoundingBox();
-        topLevelBoundingBox.copyFrom(scene.getFaceBounds().get(topElement.getPatch().getFaceIndex()));
+        AxisAlignedBoundingBox topLevelBoundingBox = scene.getFaceBounds().get(topElement.getPatch().getFaceIndex());
 
         @SuppressWarnings("unchecked")
         ArrayList<RpkGeometry>[] candidateList = (ArrayList<RpkGeometry>[])new ArrayList<?>[1];
@@ -224,7 +225,7 @@ public class LinkingSimpleStrategy {
                 candidateList,
                 topElement,
                 topLevelBoundingBox,
-                scene.geometryList.get(i));
+                scene.geometryList.get(i), epsilon);
         }
     }
 }

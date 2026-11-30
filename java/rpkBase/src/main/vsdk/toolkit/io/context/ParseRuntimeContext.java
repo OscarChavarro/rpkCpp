@@ -1,7 +1,6 @@
 package vsdk.toolkit.io.context;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.dataStructures.LookUpTable;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -32,7 +31,6 @@ public final class ParseRuntimeContext extends ParseContext {
     public RpkMaterial currentMaterial;
     public String[] entityNames;
     public String[] errorCodeMessages;
-    public LookUpTable<String> entityLookUpTable;
     public int nextFileContextId;
     public ReaderContext readerContext;
     public String currentMaterialName;
@@ -49,7 +47,6 @@ public final class ParseRuntimeContext extends ParseContext {
     public ColorContext currentColor;
     public boolean inSurface;
     public boolean inComplex;
-    public LookUpTable<VertexContext> vertexLookUpTable;
     public ArrayList<RpkGeometry> allGeometries;
     public ArrayList<RpkGeometry> geometries;
     public ArrayList<RpkMaterial> materials;
@@ -74,7 +71,6 @@ public final class ParseRuntimeContext extends ParseContext {
         currentMaterial = materialState.currentMaterial;
         entityNames = readerStackState.entityNames;
         errorCodeMessages = readerStackState.errorCodeMessages;
-        entityLookUpTable = readerStackState.entityLookUpTable;
         nextFileContextId = readerStackState.nextFileContextId;
         readerContext = readerStackState.readerContext;
         currentMaterialName = materialState.currentMaterialName;
@@ -91,7 +87,6 @@ public final class ParseRuntimeContext extends ParseContext {
         currentColor = colorRepository.currentColor;
         inSurface = geometryBuildState.inSurface;
         inComplex = geometryBuildState.inComplex;
-        vertexLookUpTable = vertexRepository.vertexLookUpTable;
         allGeometries = geometryBuildState.allGeometries;
         geometries = geometryBuildState.geometries;
         materials = materialState.materials;

@@ -20,7 +20,8 @@ public final class MaximumRadianceVisitor implements ClusterLeafVisitor {
     @Override
     public void visit(
         GalerkinElement galerkinElement,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         ColorRgb rad;
         if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ||

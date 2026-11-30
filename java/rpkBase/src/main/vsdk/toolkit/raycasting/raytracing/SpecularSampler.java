@@ -32,6 +32,7 @@ public class SpecularSampler extends SurfaceSampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -43,6 +44,7 @@ public class SpecularSampler extends SurfaceSampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)
@@ -63,7 +65,8 @@ public class SpecularSampler extends SurfaceSampler {
         SimpleRaytracingPathNode newNode,
         byte flags,
         double[] probabilityDensityFunction,
-        double[] probabilityDensityFunctionRR)
+        double[] probabilityDensityFunctionRR,
+        double epsilon)
     {
         if ( probabilityDensityFunction != null && probabilityDensityFunction.length > 0 ) {
             probabilityDensityFunction[0] = 0.0;

@@ -4,11 +4,10 @@ import vsdk.toolkit.common.Random;
 
 import java.io.PrintStream;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
-import vsdk.toolkit.skin.Numeric;
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.material.BsdfComponent;
@@ -120,15 +119,15 @@ public class PhotonMap {
     }
 
     public static boolean
-    zeroAlbedo(PhongBidirectionalScatteringDistributionFunction bsdf, RpkRayHit hit, byte flags) {
+    zeroAlbedo(PhongBidirectionalScatteringDistributionFunction bsdf, RpkRayHit hit, byte flags, double epsilon) {
         ColorRgb color;
         if ( bsdf == null ) {
             color = new ColorRgb();
             color = new ColorRgb(0.0, 0.0, 0.0);
         } else {
-            color = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(), flags & 0xFF));
+            color = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon), flags & 0xFF));
         }
-        return (color.average() < VSDK.EPSILON);
+        return (color.average() < epsilon);
     }
 
     private static double getFalseMonochrome(double val, PhotonMapState photonMapState) {
@@ -451,7 +450,8 @@ Get a maximum radius^2 to be used when locating photons
         Vector3Dd outDir,
         PhongBidirectionalScatteringDistributionFunction bsdf,
         PhongBidirectionalScatteringDistributionFunction inBsdf,
-        PhongBidirectionalScatteringDistributionFunction outBsdf)
+        PhongBidirectionalScatteringDistributionFunction outBsdf,
+        double epsilon)
     {
         // Find the nearest photons
         ColorRgb result = new ColorRgb();
@@ -467,16 +467,16 @@ Get a maximum radius^2 to be used when locating photons
         glossyAlbedo = new ColorRgb(0.0, 0.0, 0.0);
 
         if ( bsdf != null ) {
-            diffuseAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(), BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+            diffuseAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT));
             // -- TODO Irradiance pre-computation for diffuse transmission
-            glossyAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(),
+            glossyAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon),
                 BsdfComponent.BTDF_DIFFUSE_COMPONENT | BsdfComponent.BRDF_GLOSSY_COMPONENT | BsdfComponent.BTDF_GLOSSY_COMPONENT));
         }
 
         checkNBalance();
 
-        if ( glossyAlbedo.average() < VSDK.EPSILON ) {
-            if ( diffuseAlbedo.average() < VSDK.EPSILON ) {
+        if ( glossyAlbedo.average() < epsilon ) {
+            if ( diffuseAlbedo.average() < epsilon ) {
                 return result; // No reflectance
             } else {
                 if ( m_precomputeIrradiance ) {
@@ -510,7 +510,7 @@ Get a maximum radius^2 to be used when locating photons
                 eval = new ColorRgb(0.0, 0.0, 0.0);
             } else {
                 eval = new ColorRgb(bsdf.evaluate(
-                    hit.shadingContext(),
+                    hit.shadingContext(epsilon),
                     inBsdf,
                     outBsdf,
                     outDir,
@@ -585,7 +585,7 @@ Return a color coded density of the photon map
 
     // OUT: r,s are changed for importance sampling, probabilityDensityFunction is returned
     public double
-    sample(Vector3Dd position, double[] r, double[] s, CoordinateSystem coord, byte flag, double n) {
+    sample(Vector3Dd position, double[] r, double[] s, CoordinateSystem coord, byte flag, double epsilon, double n) {
         // -- Epsilon in as a function of scene/camera measure ??
         if ( !Numeric.vectorsEqual(m_sampleLastPos, position, 0.0001) ) {
             // Need a new grid
@@ -601,7 +601,7 @@ Return a color coded density of the photon map
             for ( int i = 0; i < m_nrpFound; i++ ) {
                 // Section [ARVO1995b].2: each photon direction is re-parameterized
                 // in a local spherical frame before building the 2D sampling grid.
-                m_photons[i].findRS(pr, ps, coord, flag, n);
+                m_photons[i].findRS(pr, ps, coord, flag, n, epsilon);
 
                 ColorRgb color = m_photons[i].power();
 
@@ -614,7 +614,7 @@ Return a color coded density of the photon map
 
         // Sample
         double[] probabilityDensityFunction = new double[1];
-        m_grid.sample(r, s, probabilityDensityFunction);
+        m_grid.sample(r, s, probabilityDensityFunction, epsilon);
 
         return probabilityDensityFunction[0];
     }

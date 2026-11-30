@@ -4,9 +4,7 @@ Path node sampler using bsdf sampling
 
 package vsdk.toolkit.raycasting.raytracing;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.ShadingContext;
 import vsdk.toolkit.raycasting.common.PathRayType;
@@ -32,6 +30,7 @@ public class BsdfSampler extends SurfaceSampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -40,7 +39,7 @@ public class BsdfSampler extends SurfaceSampler {
         // Sample direction
         Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
 
-        ShadingContext thisContext = thisNode.m_hit.shadingContext();
+        ShadingContext thisContext = thisNode.m_hit.shadingContext(epsilon);
         if ( thisNode.m_useBsdf != null && thisContext != null ) {
             dir = thisNode.m_useBsdf.sample(
                 thisContext,
@@ -54,7 +53,7 @@ public class BsdfSampler extends SurfaceSampler {
                 pdfDir);
         }
 
-        if ( pdfDir[0] <= VSDK.EPSILON ) {
+        if ( pdfDir[0] <= epsilon ) {
             // No good sample
             return false;
         }
@@ -73,7 +72,7 @@ public class BsdfSampler extends SurfaceSampler {
         DetermineRayType(thisNode, newNode, dir);
 
         // Transfer
-        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]) ) {
+        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0], epsilon) ) {
             thisNode.m_rayType = PathRayType.STOPS;
             return false;
         }
@@ -87,7 +86,7 @@ public class BsdfSampler extends SurfaceSampler {
             thisNode.m_inDirF,
             newNode.m_inDirT,
             flags,
-            thisNode.m_bsdfComp);
+            thisNode.m_bsdfComp, epsilon);
 
         // Accumulate scattering components
         thisNode.m_usedComponents = flags;
@@ -128,6 +127,7 @@ public class BsdfSampler extends SurfaceSampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] pdf,
         double[] pdfRR)
@@ -150,12 +150,12 @@ public class BsdfSampler extends SurfaceSampler {
         outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
         dist2 = outDir.lengthSquared();
         dist = Math.sqrt(dist2);
-        outDir = outDir.multiplyByInverse((double)dist, Numeric.EPSILON);
+        outDir = outDir.multiplyByInverse((double)dist, epsilon);
 
         // Beware : NOT RECIPROKE!
         double[] pdfDir = new double[] {0.0};
         pdfRR[0] = 0.0;
-        ShadingContext thisContext = thisNode.m_hit.shadingContext();
+        ShadingContext thisContext = thisNode.m_hit.shadingContext(epsilon);
         if ( thisNode.m_useBsdf != null && thisContext != null ) {
             thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
                 thisContext,
@@ -190,7 +190,8 @@ public class BsdfSampler extends SurfaceSampler {
         SimpleRaytracingPathNode newNode,
         byte flags,
         double[] pdf,
-        double[] pdfRR)
+        double[] pdfRR,
+        double epsilon)
     {
         double[] pdfH = new double[1];
         double[] pdfRRH = new double[1];
@@ -205,12 +206,12 @@ public class BsdfSampler extends SurfaceSampler {
 
         // More efficient with extra params?
         outDir = prevNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
-        outDir = outDir.normalized(Numeric.EPSILON);
+        outDir = outDir.normalized(epsilon);
 
         // Beware : NOT RECIPROCAL!
         double[] pdfDir = new double[] {0.0};
         pdfRR[0] = 0.0;
-        ShadingContext thisContext = thisNode.m_hit.shadingContext();
+        ShadingContext thisContext = thisNode.m_hit.shadingContext(epsilon);
         if ( thisNode.m_useBsdf != null && thisContext != null ) {
             thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
                 thisContext,

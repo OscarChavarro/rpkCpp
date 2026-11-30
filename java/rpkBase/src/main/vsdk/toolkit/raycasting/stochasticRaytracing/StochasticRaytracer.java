@@ -1,5 +1,6 @@
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import java.util.ArrayList;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -8,7 +9,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import vsdk.toolkit.common.Random;
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.statistics.RayTracerStatistics;
@@ -166,7 +166,8 @@ pointed to by 'fp'
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if ( toneMapOptions == null ) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "StochasticRaytracer::execute", "Tone mapping context not provided");
@@ -258,7 +259,8 @@ pointed to by 'fp'
         StochasticRaytracingConfiguration config,
         StorageReadout readout,
         RadianceMethod radianceMethod,
-        vsdk.toolkit.material.RendererConfiguration renderOptions)
+        vsdk.toolkit.material.RendererConfiguration renderOptions,
+        double epsilon)
     {
         int siCurrent; // What scatter block are we handling
         ScatterInfo si;
@@ -303,9 +305,9 @@ pointed to by 'fp'
                 ColorRgb albedo = new ColorRgb();
                 albedo = new ColorRgb(0.0, 0.0, 0.0);
                 if ( thisNode.m_useBsdf != null ) {
-                    albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(), si.flags));
+                    albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(epsilon), si.flags));
                 }
-                if ( albedo.average() < VSDK.EPSILON ) {
+                if ( albedo.average() < epsilon ) {
                     // Skip, no contribution anyway
                     numberOfSamples = 0;
                 }
@@ -332,6 +334,7 @@ pointed to by 'fp'
                             thisNode.previous(),
                             thisNode,
                             newNode, x1[0], x2[0],
+                            epsilon,
                             doRR,
                             si.flags)
                          && ((newNode.m_rayType != PathRayType.ENVIRONMENT) || (config.backgroundIndirect)) ) {
@@ -357,7 +360,7 @@ pointed to by 'fp'
                                 StorageReadout.READ_NOW,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions);
+                                renderOptions, epsilon);
                         } else {
                             radiance = stochasticRaytracerGetRadiance(
                                 camera,
@@ -369,7 +372,7 @@ pointed to by 'fp'
                                 readout,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions);
+                                renderOptions, epsilon);
                         }
 
                         // Frame coherent & correlated sampling
@@ -404,7 +407,8 @@ pointed to by 'fp'
         Background sceneBackground,
         SimpleRaytracingPathNode prevNode,
         StochasticRaytracingConfiguration config,
-        StorageReadout readout)
+        StorageReadout readout,
+        double epsilon)
     {
         ColorRgb result = new ColorRgb();
         ColorRgb radiance = new ColorRgb();
@@ -462,9 +466,10 @@ pointed to by 'fp'
                         lightNode,
                         x1[0],
                         x2[0],
+                        epsilon,
                         true,
                         (byte)bsdfAll)
-                        && ( RayTools.pathNodesVisible(sceneQuery, sceneSceneQueryWorkspace, prevNode, lightNode) ) ) {
+                        && ( RayTools.pathNodesVisible(sceneQuery, sceneSceneQueryWorkspace, prevNode, lightNode, epsilon) ) ) {
                         // Now connect for all applicable scatter-info's
                         int siCurrent;
                         ScatterInfo si;
@@ -498,6 +503,7 @@ pointed to by 'fp'
                                     config.samplerConfig,
                                     null, // No light config
                                     SampleConnectionFlags.CONNECT_EL,
+                                    epsilon,
                                     si.flags,
                                     (byte)bsdfAll,
                                     dirEL);
@@ -564,7 +570,8 @@ pointed to by 'fp'
         StorageReadout readout,
         int usedScatterSamples,
         RadianceMethod radianceMethod,
-        vsdk.toolkit.material.RendererConfiguration renderOptions)
+        vsdk.toolkit.material.RendererConfiguration renderOptions,
+        double epsilon)
     {
         ColorRgb result = new ColorRgb();
         ColorRgb radiance = new ColorRgb();
@@ -593,7 +600,7 @@ pointed to by 'fp'
 
             if ( doWeight ) {
                 cl = config.nextEventSamples *
-                     config.samplerConfig.neSampler.evalPDF(camera, thisNode.previous(), thisNode);
+                     config.samplerConfig.neSampler.evalPDF(camera, thisNode.previous(), thisNode, epsilon);
                 cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
                 cr = usedScatterSamples * thisNode.m_pdfFromPrev;
                 cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
@@ -621,14 +628,14 @@ pointed to by 'fp'
                         double dist2 = thisNode.m_hit.getPoint().distanceSquared(thisNode.previous().m_hit.getPoint());
 
                         if ( dist2 > PHOTON_MAP_MIN_DIST2 ) {
-                            radiance = photonMapMethod.getNodeGRadiance(thisNode);
+                            radiance = photonMapMethod.getNodeGRadiance(thisNode, epsilon);
                             // This does not include Le (self emitted light)
                         } else {
                             radiance = new ColorRgb(0.0, 0.0, 0.0);
                             readout = StorageReadout.SCATTER; // This ensures extra scattering, direct light and c-map
                         }
                     } else {
-                        radiance = photonMapMethod.getNodeGRadiance(thisNode);
+                        radiance = photonMapMethod.getNodeGRadiance(thisNode, epsilon);
                         // This does not include Le (self emitted light)
                     }
                 } else {
@@ -641,7 +648,7 @@ pointed to by 'fp'
                     thisNode.m_hit.getPatch().uv(position, u, v);
 
                     radiance = radianceMethod.getRadiance(
-                        camera, thisNode.m_hit.getPatch(), u[0], v[0], thisNode.m_inDirF, renderOptions);
+                        camera, thisNode.m_hit.getPatch(), u[0], v[0], thisNode.m_inDirF, renderOptions, epsilon);
 
                     // This includes Le diffuse, subtraction first and handle total emitted later (possibly weighted)
                     ColorRgb diffEmit;
@@ -651,7 +658,7 @@ pointed to by 'fp'
                         diffEmit = new ColorRgb(0.0, 0.0, 0.0);
                     } else {
                         diffEmit = new ColorRgb(thisEdf.phongEdfEval(
-                            thisNode.m_hit.shadingContext(), thisNode.m_inDirF, BsdfComponent.BRDF_DIFFUSE_COMPONENT, null));
+                            thisNode.m_hit.shadingContext(epsilon), thisNode.m_inDirF, BsdfComponent.BRDF_DIFFUSE_COMPONENT, null));
                     }
 
                     radiance = radiance.subtract(diffEmit);
@@ -664,11 +671,11 @@ pointed to by 'fp'
             // Stored caustic maps
             if ( (config.radMode == RayTracingRadMode.STORED_PHOTON_MAP) && readout == StorageReadout.SCATTER ) {
                 PhotonMapRadianceMethod photonMapMethod = (PhotonMapRadianceMethod)radianceMethod;
-                radiance = photonMapMethod.getNodeCRadiance(thisNode);
+                radiance = photonMapMethod.getNodeCRadiance(thisNode, epsilon);
                 result = result.add(radiance);
             }
 
-            radiance = srGetDirectRadiance(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, config, readout);
+            radiance = srGetDirectRadiance(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, config, readout, epsilon);
             result = result.add(radiance);
 
             // Scattered light
@@ -681,7 +688,7 @@ pointed to by 'fp'
                 config,
                 readout,
                 radianceMethod,
-                renderOptions);
+                renderOptions, epsilon);
             result = result.add(radiance);
 
             // Emitted Light
@@ -718,7 +725,7 @@ pointed to by 'fp'
 
                 if ( doWeight ) {
                     cl = config.nextEventSamples *
-                         config.samplerConfig.neSampler.evalPDF(camera, thisNode.previous(), thisNode);
+                         config.samplerConfig.neSampler.evalPDF(camera, thisNode.previous(), thisNode, epsilon);
                     cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
                     cr = usedScatterSamples * thisNode.m_pdfFromPrev;
                     cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
@@ -733,7 +740,7 @@ pointed to by 'fp'
                     col = new ColorRgb();
                     col = new ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    col = new ColorRgb(thisEdf.phongEdfEval(thisNode.m_hit.shadingContext(), thisNode.m_inDirF, edfFlags, null));
+                    col = new ColorRgb(thisEdf.phongEdfEval(thisNode.m_hit.shadingContext(epsilon), thisNode.m_inDirF, edfFlags, null));
                 }
 
                 result = result.addScaled((double)weight, col);
@@ -778,7 +785,7 @@ pointed to by 'fp'
         // Calc pixel data
 
         // Sample eye node
-        config.samplerConfig.pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, eyeNode, 0, 0);
+        config.samplerConfig.pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, eyeNode, 0, 0, Numeric.EPSILON);
         ((PixelSampler)config.samplerConfig.dirSampler).SetPixel(camera, nx, ny, null);
 
         eyeNode.attach(pixelNode);
@@ -787,7 +794,7 @@ pointed to by 'fp'
         for ( int i = 0; i < config.samplesPerPixel; i++ ) {
             stratified.sample(x1, x2, config.getSampleIndex());
 
-            if ( config.samplerConfig.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, eyeNode, pixelNode, x1[0], x2[0])
+            if ( config.samplerConfig.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, eyeNode, pixelNode, x1[0], x2[0], Numeric.EPSILON)
                  && ((pixelNode.m_rayType != PathRayType.ENVIRONMENT) || (config.backgroundDirect)) ) {
                 pixelNode.assignBsdfAndNormal();
 
@@ -806,7 +813,7 @@ pointed to by 'fp'
                     config.initialReadout,
                     config.samplesPerPixel,
                     radianceMethod,
-                    renderOptions);
+                    renderOptions, Numeric.EPSILON);
 
                 // Frame coherent & correlated sampling
                 if ( config.doFrameCoherent != 0 || config.doCorrelatedSampling != 0 ) {
@@ -823,7 +830,7 @@ pointed to by 'fp'
         }
 
         // We have now the FLUX for the pixel (x N), convert it to radiance
-        double factor = (ScreenBuffer.computeFluxToRadFactor(camera, nx, ny) / (double)config.samplesPerPixel);
+        double factor = (ScreenBuffer.computeFluxToRadFactor(camera, nx, ny, Numeric.EPSILON) / (double)config.samplesPerPixel);
 
         result = result.multiply((double)factor);
         if ( config.screen != null ) {

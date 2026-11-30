@@ -1,6 +1,5 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.XxdfComponentFlag;
@@ -67,6 +66,7 @@ public class UniformLightSampler extends NextEventSampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -120,7 +120,7 @@ public class UniformLightSampler extends NextEventSampler {
             Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
 
             if ( light.getMaterial().getEdf() != null ) {
-                dir = light.getMaterial().getEdf().phongEdfSample(thisNode.m_hit.shadingContext(), flags & 0xFF, x1, x2, null, pdf);
+                dir = light.getMaterial().getEdf().phongEdfSample(thisNode.m_hit.shadingContext(epsilon), flags & 0xFF, x1, x2, null, pdf);
             }
 
             point = thisNode.m_hit.getPoint().subtract(dir); // Fake hit at distance 1!
@@ -140,7 +140,7 @@ public class UniformLightSampler extends NextEventSampler {
             // Fake a hit record
             newNode.m_hit.init(light, point, light.getNormal(), light.getMaterial());
             Vector3Dd[] normal = {new Vector3Dd()};
-            newNode.m_hit.shadingNormal(normal);
+            newNode.m_hit.shadingNormal(normal, epsilon);
             newNode.m_hit.setNormal(normal[0]);
             newNode.m_normal = newNode.m_hit.getNormal();
         }
@@ -161,6 +161,7 @@ public class UniformLightSampler extends NextEventSampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] pdf,
         double[] pdfRR)
@@ -176,7 +177,7 @@ public class UniformLightSampler extends NextEventSampler {
                 return 0.0;
             }
             Vector3Dd position = newNode.m_hit.getPoint();
-            localPdf = lightList.evalPdf(newNode.m_hit.getPatch(), position);
+            localPdf = lightList.evalPdf(newNode.m_hit.getPatch(), position, epsilon);
         }
 
         // Prob for choosing this point(/direction)
@@ -198,7 +199,7 @@ public class UniformLightSampler extends NextEventSampler {
             localPdf *= pdfDir;
         } else {
             // Normal patch, choosing point uniformly
-            if ( localPdf >= VSDK.EPSILON && newNode.m_hit.getPatch().getArea() > VSDK.EPSILON ) {
+            if ( localPdf >= epsilon && newNode.m_hit.getPatch().getArea() > epsilon ) {
                 localPdf = localPdf / newNode.m_hit.getPatch().getArea();
             } else {
                 localPdf = 0.0;

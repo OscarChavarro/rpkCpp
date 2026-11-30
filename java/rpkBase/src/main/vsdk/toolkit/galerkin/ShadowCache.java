@@ -1,6 +1,5 @@
 package vsdk.toolkit.galerkin;
 
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -27,8 +26,8 @@ Initialize/empty the shadow cache
 Test ray against patches in the shadow cache. Returns nullptr if the ray hits
 no patches in the shadow cache, or a pointer to the first hit patch otherwise
 */
-    public RpkRayHit cacheHit(Ray ray, double[] distance, RpkRayHit hitStore, RayExclusionSet exclusions) {
-        return cacheHit(ray, distance, hitStore, exclusions, null);
+    public RpkRayHit cacheHit(Ray ray, double[] distance, RpkRayHit hitStore, RayExclusionSet exclusions, double epsilon) {
+        return cacheHit(ray, distance, hitStore, exclusions, null, epsilon);
     }
 
     /**
@@ -40,19 +39,20 @@ the calling thread, or null for the single threaded callers (Java adaptation)
         double[] distance,
         RpkRayHit hitStore,
         RayExclusionSet exclusions,
-        PatchIntersectionWorkspace patchWorkspace) {
+        PatchIntersectionWorkspace patchWorkspace,
+        double epsilon) {
         for ( int i = 0; i < numberOfCachedPatches; i++ ) {
             RpkRayHit hit = patchWorkspace == null ?
                 patchCache[i].intersect(
                     ray,
-                    Numeric.EPSILON * distance[0],
+                    epsilon * distance[0],
                     distance,
                     RayHitFlag.FRONT | RayHitFlag.ANY,
                     hitStore,
                     exclusions) :
                 patchCache[i].intersect(
                     ray,
-                    Numeric.EPSILON * distance[0],
+                    epsilon * distance[0],
                     distance,
                     RayHitFlag.FRONT | RayHitFlag.ANY,
                     hitStore,

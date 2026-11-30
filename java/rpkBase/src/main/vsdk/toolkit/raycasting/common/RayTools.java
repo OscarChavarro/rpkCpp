@@ -4,10 +4,8 @@ Some utility routines for ray intersections and for statistics
 
 package vsdk.toolkit.raycasting.common;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.statistics.Statistics;
@@ -38,7 +36,8 @@ public class RayTools {
         Patch patch,
         int flags,
         Patch extraPatch,
-        RpkRayHit hitStore)
+        RpkRayHit hitStore,
+        double epsilon)
     {
         double[] dist = new double[1];
         RpkRayHit result;
@@ -53,7 +52,7 @@ public class RayTools {
         if (result != null) {
             // Compute shading frame (Z-axis = shading normal) at intersection point
             CoordinateSystem frame = result.getShadingFrame();
-            result.setShadingFrame(frame);
+            result.setShadingFrame(frame, epsilon);
         }
 
         return result;
@@ -66,7 +65,8 @@ public class RayTools {
         Ray ray,
         Patch patch,
         PhongBidirectionalScatteringDistributionFunction currentBsdf,
-        RpkRayHit hitStore)
+        RpkRayHit hitStore,
+        double epsilon)
     {
         int hitFlags;
         RpkRayHit newHit;
@@ -80,7 +80,7 @@ public class RayTools {
         }
 
         // Trace the ray
-        newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, null, hitStore);
+        newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, null, hitStore, epsilon);
         countRay(sceneWorldSceneQueryWorkspace);
 
         // Robustness test : If a back is hit, check the current
@@ -89,7 +89,7 @@ public class RayTools {
         if (newHit != null && (newHit.getFlags() & RayHitFlag.BACK) != 0 &&
             newHit.getPatch().getMaterial().getBsdf() != currentBsdf) {
             // Whoops, intersected with wrong patch (accuracy problem)
-            newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit.getPatch(), hitStore);
+            newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit.getPatch(), hitStore, epsilon);
             countRay(sceneWorldSceneQueryWorkspace);
         }
 
@@ -104,7 +104,8 @@ pathNodesVisible : send a shadow ray
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         SimpleRaytracingPathNode node1,
-        SimpleRaytracingPathNode node2)
+        SimpleRaytracingPathNode node2,
+        double epsilon)
     {
         Vector3Dd dir = new Vector3Dd();
         Ray ray = new Ray();
@@ -130,9 +131,9 @@ pathNodesVisible : send a shadow ray
         dist2 = dir.lengthSquared();
         dist = Math.sqrt(dist2);
 
-        dir = dir.multiplyByInverse((double)dist, Numeric.EPSILON);
+        dir = dir.multiplyByInverse((double)dist, epsilon);
 
-        dist = dist * (1 - VSDK.EPSILON);
+        dist = dist * (1 - epsilon);
 
         ray = ray.withOrigin(node1.m_hit.getPoint());
         ray = ray.withDirection(dir);
@@ -209,7 +210,8 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
         SimpleRaytracingPathNode eyeNode,
         SimpleRaytracingPathNode node,
         double[] pixX,
-        double[] pixY)
+        double[] pixY,
+        double epsilon)
     {
         Vector3Dd dir = new Vector3Dd();
         Ray ray = new Ray();
@@ -233,7 +235,7 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
         dist2 = dir.lengthSquared();
         dist = Math.sqrt(dist2);
 
-        dir = dir.multiplyByInverse((double)dist, Numeric.EPSILON);
+        dir = dir.multiplyByInverse((double)dist, epsilon);
 
         // Determine which pixel is visible
         z = dir.dotProduct(camera.Z);
@@ -251,7 +253,7 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
                     // Point is within view pyramid
 
                     // Check normal directions
-                    dist = dist * (1 - VSDK.EPSILON);
+                    dist = dist * (1 - epsilon);
 
                     ray = ray.withOrigin(eyeNode.m_hit.getPoint());
                     ray = ray.withDirection(dir);

@@ -1,6 +1,7 @@
 package vsdk.toolkit.io.mgf;
 
 import java.util.ArrayList;
+import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.context.GeometryAssemblyContext;
 import vsdk.toolkit.io.context.ParseErrorContext;
@@ -84,7 +85,8 @@ public class MgfObjectNameSupport {
     /**
     Handle an object entity statement
     */
-    private static int handleObject2Entity(int ac, String[] av, ParseRuntimeContext context) {
+    private static int handleObject2Entity(ArrayList<String> av, ParseRuntimeContext context) {
+        final long ac = av.size();
         if (ac == 1) {
             // Just pop top object
             return context.objectHierarchyState.popName();
@@ -92,13 +94,13 @@ public class MgfObjectNameSupport {
         if (ac != 2) {
             return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        if (!TokenValidationContext.isName(av[1])) {
+        if (!TokenValidationContext.isName(av.get(1))) {
             return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
-        return context.objectHierarchyState.pushName(av[1]);
+        return context.objectHierarchyState.pushName(av.get(1));
     }
 
-    public static void mgfObjectSurfaceDone(ParseRuntimeContext context) {
+    public static void mgfObjectSurfaceDone(ParseRuntimeContext context, double epsilon) {
         if (context.currentGeometryList == null) {
             context.currentGeometryList = new ArrayList<RpkGeometry>();
             context.geometryBuildState.currentGeometryList = context.currentGeometryList;
@@ -107,39 +109,39 @@ public class MgfObjectNameSupport {
         if (context.readerContext != null && context.readerContext.inputLine != null) {
             String head = context.readerContext.inputLine;
             if (head.length() >= 2 && head.charAt(0) == 'o' && head.charAt(1) == ' ') {
-                String tail = head.substring(2);
-                if (!tail.isEmpty()) {
-                    if (context.currentObjectName != null) {
-                        context.currentObjectName = null;
-                    }
-                    tail = tail.trim();
-                    context.currentObjectName = tail;
-                    context.geometryBuildState.currentObjectName = tail;
+                final String tail = head.substring(2);
+                if (tail.length() > 0) {
+                    // The line keeps its end of line character
+                    context.currentObjectName = tail.substring(0, tail.length() - 1);
+                    context.geometryBuildState.currentObjectName = context.currentObjectName;
                 }
             }
         }
 
         if (context.currentFaceList != null && context.currentFaceList.size() > 0) {
+            // The mesh gets the object name (null when there is none)
+            final String meshObjectName = context.currentObjectName.isEmpty() ? null : context.currentObjectName;
             RpkGeometry newGeometry = new MeshSurface(
-                context.currentObjectName,
+                meshObjectName,
                 context.currentMaterial,
                 context.currentPointList,
                 context.currentNormalList,
                 null, // null texture coordinate list
                 context.currentVertexList,
                 context.currentFaceList,
-                MaterialColorFlags.NO_COLORS);
+                MaterialColorFlags.NO_COLORS,
+                epsilon);
             MeshSurfaceVisitor.initializeFacesDefaults((MeshSurface)newGeometry);
             context.currentGeometryList.add(newGeometry);
             context.allGeometries.add(newGeometry);
             context.geometryBuildState.allGeometries = context.allGeometries;
-            context.currentObjectName = null;
+            context.currentObjectName = "";
             context.currentPointList = null;
             context.currentNormalList = null;
             context.currentVertexList = null;
             context.currentFaceList = null;
 
-            context.geometryBuildState.currentObjectName = null;
+            context.geometryBuildState.currentObjectName = "";
             context.geometryBuildState.currentPointList = null;
             context.geometryBuildState.currentNormalList = null;
             context.geometryBuildState.currentVertexList = null;
@@ -155,11 +157,11 @@ public class MgfObjectNameSupport {
         context.geometryBuildState.inSurface = false;
     }
 
-    public static int handleObjectEntity(int argc, String[] argv, ParseRuntimeContext context) {
-        if (argc > 1) {
+    public static int handleObjectEntity(ArrayList<String> argv, ParseRuntimeContext context) {
+        if (argv.size() > 1) {
             // Beginning of a new object
             if (context.inSurface) {
-                MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+                MgfObjectNameSupport.mgfObjectSurfaceDone(context, VSDK.EPSILON);
             }
 
             MgfObjectNameSupport.pushCurrentGeometryList(context);
@@ -170,7 +172,7 @@ public class MgfObjectNameSupport {
             RpkGeometry newGeometry = null;
 
             if (context.inSurface) {
-                MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+                MgfObjectNameSupport.mgfObjectSurfaceDone(context, VSDK.EPSILON);
             }
 
             long listSize = 0;
@@ -179,7 +181,7 @@ public class MgfObjectNameSupport {
             }
 
             if (listSize > 0) {
-                newGeometry = new Compound(context.currentGeometryList);
+                newGeometry = new Compound(context.currentGeometryList, VSDK.EPSILON);
             }
 
             MgfObjectNameSupport.popCurrentGeometryList(context);
@@ -193,7 +195,7 @@ public class MgfObjectNameSupport {
             }
         }
 
-        return MgfObjectNameSupport.handleObject2Entity(argc, argv, context);
+        return MgfObjectNameSupport.handleObject2Entity(argv, context);
     }
 
     public static void mgfObjectFreeMemory(ParseRuntimeContext context) {

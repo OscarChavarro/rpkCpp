@@ -1,5 +1,6 @@
 package vsdk.toolkit.app;
 
+import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.Random;
 
 public class Main {
@@ -16,8 +17,8 @@ public class Main {
         // Random.shutdown() still executes, whichever way the JVM terminates.
         Runtime.getRuntime().addShutdownHook(new Thread(Random::shutdown));
 
-        RpkApplication application = new RpkApplication();
-        int result = application.entryPoint(argv.length, argv);
+        RpkApplication application = new RpkApplication(VSDK.EPSILON);
+        int result = application.entryPoint(argv.length, argv, VSDK.EPSILON);
         System.exit(result);
     }
 }

@@ -3,7 +3,6 @@ package vsdk.toolkit.render.jogl.visualDebugTools;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.render.jogl.GalerkinOpenGLRenderer;
@@ -188,7 +187,7 @@ public final class GlutDebugPatchHierarchy {
         }
     }
 
-    private static void drawSelectedPatchCenterMarker(GalerkinElement topLevelElement, RendererConfiguration renderOptions) {
+    private static void drawSelectedPatchCenterMarker(GalerkinElement topLevelElement, RendererConfiguration renderOptions, double epsilon) {
         if ( topLevelElement == null || renderOptions == null ) {
             return;
         }
@@ -204,14 +203,14 @@ public final class GlutDebugPatchHierarchy {
 
         Vector3Dd axisU = new Vector3Dd();
         axisU = vertices[1].subtract(vertices[0]);
-        if ( axisU.lengthSquared() < Numeric.EPSILON ) {
+        if ( axisU.lengthSquared() < epsilon ) {
             axisU = vertices[2].subtract(vertices[0]);
         }
-        if ( axisU.lengthSquared() < Numeric.EPSILON ) {
+        if ( axisU.lengthSquared() < epsilon ) {
             axisU = new Vector3Dd(1.0, 0.0, 0.0);
         }
         else {
-            axisU = axisU.normalized(Numeric.EPSILON);
+            axisU = axisU.normalized(epsilon);
         }
 
         Vector3Dd normal = new Vector3Dd();
@@ -226,20 +225,20 @@ public final class GlutDebugPatchHierarchy {
             normal = edgeA.crossProduct(edgeB);
         }
 
-        if ( normal.lengthSquared() < Numeric.EPSILON ) {
+        if ( normal.lengthSquared() < epsilon ) {
             normal = new Vector3Dd(0.0, 0.0, 1.0);
         }
         else {
-            normal = normal.normalized(Numeric.EPSILON);
+            normal = normal.normalized(epsilon);
         }
 
         Vector3Dd axisV = new Vector3Dd();
         axisV = normal.crossProduct(axisU);
-        if ( axisV.lengthSquared() < Numeric.EPSILON ) {
+        if ( axisV.lengthSquared() < epsilon ) {
             axisV = new Vector3Dd(0.0, 1.0, 0.0);
         }
         else {
-            axisV = axisV.normalized(Numeric.EPSILON);
+            axisV = axisV.normalized(epsilon);
         }
 
         double averageEdgeSize = 0.0;
@@ -248,7 +247,7 @@ public final class GlutDebugPatchHierarchy {
             averageEdgeSize += vertices[i].distance(vertices[nextIndex]);
         }
         averageEdgeSize /= numberOfVertices;
-        if ( averageEdgeSize < Numeric.EPSILON ) {
+        if ( averageEdgeSize < epsilon ) {
             averageEdgeSize = 0.1;
         }
 
@@ -306,7 +305,8 @@ public final class GlutDebugPatchHierarchy {
         RendererConfiguration renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
-        int hierarchyLevel)
+        int hierarchyLevel,
+        double epsilon)
     {
         if ( renderOptions == null ) {
             return;
@@ -336,7 +336,7 @@ public final class GlutDebugPatchHierarchy {
             selected.trace = renderOptions.trace;
 
             renderElementAtLevel(primaryTopLevelElement, clampedLevel, selected);
-            drawSelectedPatchCenterMarker(primaryTopLevelElement, renderOptions);
+            drawSelectedPatchCenterMarker(primaryTopLevelElement, renderOptions, epsilon);
         }
     }
 

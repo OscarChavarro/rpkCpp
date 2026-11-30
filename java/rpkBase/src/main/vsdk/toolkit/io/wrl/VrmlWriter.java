@@ -1,13 +1,15 @@
 /**
-Saves the result of a radiosity computation as a VRML file
+Saves a model as a VRML 2.0 file: the viewpoints of the camera and one
+IndexedFaceSet with a color per vertex, taken from a VrmlFaceSet. Building the
+face set from the result of a radiance computation is the caller's work
 */
 
 package vsdk.toolkit.io.wrl;
 
 import java.io.OutputStream;
 import java.util.Locale;
-import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.skin.Numeric;
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -76,13 +78,13 @@ have been iterated over, nullptr is returned
 Compute a rotation that will rotate the current "up"-direction to the Y axis.
 Y-axis positions up in VRML2.0
 */
-    private static Matrix4x4d transformModel(Camera camera, Vector3Dd[] modelRotationAxis, double[] modelRotationAngle) {
+    private static Matrix4x4d transformModel(Camera camera, Vector3Dd[] modelRotationAxis, double[] modelRotationAngle, double epsilon) {
         Vector3Dd upAxis = new Vector3Dd(0.0, 1.0, 0.0);
         double cosA = camera.upDirection.dotProduct(upAxis);
-        if (cosA < 1.0 - VSDK.EPSILON) {
+        if (cosA < 1.0 - epsilon) {
             modelRotationAngle[0] = (double)Math.acos(cosA);
             modelRotationAxis[0] = camera.upDirection.crossProduct(upAxis);
-            modelRotationAxis[0] = modelRotationAxis[0].normalized(Numeric.EPSILON);
+            modelRotationAxis[0] = modelRotationAxis[0].normalized(epsilon);
             return new Matrix4x4d().axisRotation(modelRotationAngle[0], modelRotationAxis[0]);
         }
 
@@ -97,13 +99,13 @@ Y-axis positions up in VRML2.0
     There is no check whether the transform really is a rotation.
     angle and axis are one-element output holders.
     */
-    private static void recoverRotationParameters(Matrix4x4d rotation, double[] angle, Vector3Dd[] axis) {
+    private static void recoverRotationParameters(Matrix4x4d rotation, double[] angle, Vector3Dd[] axis, double epsilon) {
         final double c = (rotation.get(0, 0) + rotation.get(1, 1) + rotation.get(2, 2) - 1.0) * 0.5;
-        if ( c > 1.0 - VSDK.EPSILON ) {
+        if ( c > 1.0 - epsilon ) {
             angle[0] = 0.0;
             axis[0] = new Vector3Dd(0.0, 0.0, 1.0);
         }
-        else if ( c < -1.0 + VSDK.EPSILON ) {
+        else if ( c < -1.0 + epsilon ) {
             angle[0] = (double)Math.PI;
             double x = (double)Math.sqrt((rotation.get(0, 0) + 1.0) * 0.5);
             double y = (double)Math.sqrt((rotation.get(1, 1) + 1.0) * 0.5);
@@ -136,7 +138,8 @@ Write VRML ViewPoint node for the given camera position
         OutputStream outputStream,
         Matrix4x4d modelTransform,
         Camera camera,
-        String viewPointName) {
+        String viewPointName,
+        double epsilon) {
         Vector3Dd X;
         Vector3Dd Y;
         Vector3Dd Z;
@@ -161,7 +164,7 @@ Write VRML ViewPoint node for the given camera position
             {X.z(), Y.z(), Z.z(), 0.0},
             {0.0, 0.0, 0.0, 1.0}
         };
-        recoverRotationParameters(new Matrix4x4d(orientation), viewRotationAngle, viewRotationAxis);
+        recoverRotationParameters(new Matrix4x4d(orientation), viewRotationAngle, viewRotationAxis, epsilon);
 
         // Apply model transform to eye point
         eyePosition = modelRotation.multiply(camera.eyePosition);
@@ -183,25 +186,24 @@ Write VRML ViewPoint node for the given camera position
     private static void writeViewPoints(
         Camera camera,
         OutputStream outputStream,
-        Matrix4x4d modelTransform) {
+        Matrix4x4d modelTransform,
+        double epsilon) {
         Camera localCamera = null;
         int count = 1;
-        writeViewPoint(outputStream, modelTransform, camera, "ViewPoint 1");
+        writeViewPoint(outputStream, modelTransform, camera, "ViewPoint 1", epsilon);
         while ( (localCamera = nextSavedCamera(localCamera)) != null ) {
             count++;
             StringBuilder viewPointNameBuilder = new StringBuilder();
             viewPointNameBuilder.append("ViewPoint ").append(count);
-            writeViewPoint(outputStream, modelTransform, localCamera, viewPointNameBuilder.toString());
+            writeViewPoint(outputStream, modelTransform, localCamera, viewPointNameBuilder.toString(), epsilon);
         }
     }
 
-    /**
-Can also be used by radiance-method specific VRML savers.
-*/
-    public static void writeHeader(
+    private static void writeHeader(
         Camera camera,
         OutputStream outputStream,
-        RendererConfiguration renderOptions) {
+        RendererConfiguration renderOptions,
+        double epsilon) {
         Vector3Dd[] modelRotationAxis = {new Vector3Dd()};
         double[] modelRotationAngle = new double[] {0.0};
 
@@ -215,8 +217,8 @@ Can also be used by radiance-method specific VRML savers.
 
         writeFormatted(outputStream, "NavigationInfo {\n type \"WALK\"\n headlight FALSE\n}\n\n");
 
-        Matrix4x4d modelTransform = transformModel(camera, modelRotationAxis, modelRotationAngle);
-        writeViewPoints(camera, outputStream, modelTransform);
+        Matrix4x4d modelTransform = transformModel(camera, modelRotationAxis, modelRotationAngle, epsilon);
+        writeViewPoints(camera, outputStream, modelTransform, epsilon);
 
         writeFormatted(
             outputStream,
@@ -229,7 +231,96 @@ Can also be used by radiance-method specific VRML savers.
         writeFormatted(outputStream, "\tsolid %s\n", renderOptions.backfaceCulling ? "TRUE" : "FALSE");
     }
 
-    public static void writeTrailer(OutputStream outputStream) {
+    private static void writeTrailer(OutputStream outputStream) {
         writeFormatted(outputStream, "      }\n    }\n  ]\n}\n\n");
+    }
+
+    /**
+    Writes the vertex positions, four per line
+    */
+    private static void writeCoordinates(OutputStream outputStream, VrmlFaceSet faceSet) {
+        writeFormatted(outputStream, "%s", "\tcoord Coordinate {\n\t  point [ ");
+        for ( int i = 0; i < faceSet.getNumberOfVertices(); i++ ) {
+            if ( i > 0 ) {
+                writeFormatted(outputStream, "%s", ", ");
+            }
+            if ( (i + 1) % 4 == 0 ) {
+                writeFormatted(outputStream, "%s", "\n\t  ");
+            }
+            final Vector3Dd point = faceSet.getPoint(i);
+            writeFormatted(outputStream, "%g %g %g", point.x(), point.y(), point.z());
+        }
+        writeFormatted(outputStream, "%s", " ] ");
+        writeFormatted(outputStream, "%s", "\n\t}\n");
+    }
+
+    /**
+    Writes the color of each vertex, four per line
+    */
+    private static void writeColors(OutputStream outputStream, RendererConfiguration renderOptions, VrmlFaceSet faceSet) {
+        if ( !renderOptions.smoothShading ) {
+            Logger.reportMessage(null, Logger.WARNING, "", "I assume you want a smooth shaded model ...");
+        }
+        writeFormatted(outputStream, "\tcolorPerVertex %s\n", "TRUE");
+        writeFormatted(outputStream, "%s", "\tcolor Color {\n\t  color [ ");
+        for ( int i = 0; i < faceSet.getNumberOfVertices(); i++ ) {
+            if ( i > 0 ) {
+                writeFormatted(outputStream, "%s", ", ");
+            }
+            if ( (i + 1) % 4 == 0 ) {
+                writeFormatted(outputStream, "%s", "\n\t  ");
+            }
+            final ColorRgb color = faceSet.getColor(i);
+            writeFormatted(outputStream, "%.3g %.3g %.3g", color.getR(), color.getG(), color.getB());
+        }
+        writeFormatted(outputStream, "%s", " ] ");
+        writeFormatted(outputStream, "%s", "\n\t}\n");
+    }
+
+    /**
+    Writes one entry of the coordIndex list, twenty per line (numberOfWrites
+    is a one-element in/out counter)
+    */
+    private static void writeCoordinateIndex(OutputStream outputStream, int index, int[] numberOfWrites) {
+        numberOfWrites[0]++;
+        if ( numberOfWrites[0] % 20 == 0 ) {
+            writeFormatted(outputStream, "%s", "\n\t  ");
+        }
+        writeFormatted(outputStream, "%d ", index);
+    }
+
+    /**
+    Writes the faces: the indices of their vertices, which follow one another in
+    the coordinate list, each face closed by -1
+    */
+    private static void writeCoordinateIndices(OutputStream outputStream, VrmlFaceSet faceSet) {
+        int[] numberOfWrites = {0};
+        int vertex = 0;
+        writeFormatted(outputStream, "%s", "\tcoordIndex [ ");
+        for ( int face = 0; face < faceSet.getNumberOfFaces(); face++ ) {
+            for ( int i = 0; i < faceSet.getFaceSize(face); i++ ) {
+                writeCoordinateIndex(outputStream, vertex, numberOfWrites);
+                vertex++;
+            }
+            writeCoordinateIndex(outputStream, -1, numberOfWrites);
+        }
+        writeFormatted(outputStream, "%s", " ]\n");
+    }
+
+    public static void write(
+        Camera camera,
+        OutputStream outputStream,
+        RendererConfiguration renderOptions,
+        VrmlFaceSet faceSet,
+        double epsilon)
+    {
+        if ( outputStream == null ) {
+            return;
+        }
+        writeHeader(camera, outputStream, renderOptions, epsilon);
+        writeCoordinates(outputStream, faceSet);
+        writeColors(outputStream, renderOptions, faceSet);
+        writeCoordinateIndices(outputStream, faceSet);
+        writeTrailer(outputStream);
     }
 }

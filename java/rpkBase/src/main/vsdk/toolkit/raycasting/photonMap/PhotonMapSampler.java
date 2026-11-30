@@ -7,7 +7,6 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 
 package vsdk.toolkit.raycasting.photonMap;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
@@ -47,7 +46,8 @@ Returns true a component was chosen, false if absorbed
         boolean doRR,
         double[] x,
         double[] probabilityDensityFunction,
-        boolean[] chose1)
+        boolean[] chose1,
+        double epsilon)
     {
         ColorRgb color = new ColorRgb();
         double power1;
@@ -58,19 +58,19 @@ Returns true a component was chosen, false if absorbed
         color = new ColorRgb(0.0, 0.0, 0.0);
 
         if ( bsdf != null ) {
-            color = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(), flags1 & 0xFF));
+            color = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon), flags1 & 0xFF));
         }
         power1 = (double)color.average();
 
         color = new ColorRgb(0.0, 0.0, 0.0);
         if ( bsdf != null ) {
-            color = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(), flags2 & 0xFF));
+            color = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon), flags2 & 0xFF));
         }
         power2 = (double)color.average();
 
         totalPower = power1 + power2;
 
-        if ( totalPower < VSDK.EPSILON ) {
+        if ( totalPower < epsilon ) {
             // No significant scattering
             return false;
         }
@@ -114,6 +114,7 @@ Returns true a component was chosen, false if absorbed
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -143,7 +144,7 @@ Returns true a component was chosen, false if absorbed
             doRR,
             x2a,
             pdfChoice,
-            sChosen) ) {
+            sChosen, epsilon) ) {
             return false; // Absorbed
         }
 
@@ -151,10 +152,10 @@ Returns true a component was chosen, false if absorbed
         boolean ok;
 
         if ( sChosen[0] ) {
-            ok = fresnelSample(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x2a[0], flags);
+            ok = fresnelSample(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x2a[0], flags, epsilon);
         } else {
             flags = (byte)(gdFLAGS & flags);
-            ok = gdSample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2a[0], flags);
+            ok = gdSample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2a[0], flags, epsilon);
         }
 
         if ( ok ) {
@@ -180,7 +181,7 @@ Returns true a component was chosen, false if absorbed
 7. node filled in.
 */
     private static RefractionIndex
-    bsdfGeometricIOR(PhongBidirectionalScatteringDistributionFunction bsdf) {
+    bsdfGeometricIOR(PhongBidirectionalScatteringDistributionFunction bsdf, double epsilon) {
         RefractionIndex nc = new RefractionIndex();
 
         if ( bsdf == null ) {
@@ -190,7 +191,7 @@ Returns true a component was chosen, false if absorbed
         }
 
         // Convert to geometric IOR if necessary
-        if ( nc.getNi() > VSDK.EPSILON ) {
+        if ( nc.getNi() > epsilon ) {
             nc.set(nc.complexToGeometricRefractionIndex(), 0.0);
         }
 
@@ -205,11 +206,12 @@ Returns true a component was chosen, false if absorbed
         Vector3Dd[] dir,
         double[] pdfDir,
         ColorRgb[] scatteringColor,
-        boolean[] doCosInverse)
+        boolean[] doCosInverse,
+        double epsilon)
     {
         // Index of refractions are taken
-        RefractionIndex nc_in = bsdfGeometricIOR(thisNode.m_inBsdf);
-        RefractionIndex nc_out = bsdfGeometricIOR(thisNode.m_outBsdf);
+        RefractionIndex nc_in = bsdfGeometricIOR(thisNode.m_inBsdf, epsilon);
+        RefractionIndex nc_out = bsdfGeometricIOR(thisNode.m_outBsdf, epsilon);
 
         // Reflectance and Transmittance values are taken. Normally one of the two
         // would be zero
@@ -217,19 +219,19 @@ Returns true a component was chosen, false if absorbed
         ColorRgb reflectance = new ColorRgb();
         reflectance = new ColorRgb(0.0, 0.0, 0.0);
         if ( bsdf != null ) {
-            reflectance = new ColorRgb(bsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(),
+            reflectance = new ColorRgb(bsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(epsilon),
                 BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT));
         }
 
         ColorRgb transmittance = new ColorRgb();
         transmittance = new ColorRgb(0.0, 0.0, 0.0);
         if ( bsdf != null ) {
-            transmittance = new ColorRgb(bsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(),
+            transmittance = new ColorRgb(bsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(epsilon),
                 BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT));
         }
 
-        boolean reflective = (reflectance.average() > VSDK.EPSILON);
-        boolean trans = (transmittance.average() > VSDK.EPSILON);
+        boolean reflective = (reflectance.average() > epsilon);
+        boolean trans = (transmittance.average() > epsilon);
 
         if ( reflective && trans ) {
             Logger.reportMessage(null, Logger.ERROR, "FresnelFactor", "Cannot deal with simultaneous reflective & transit materials");
@@ -314,7 +316,7 @@ Returns true a component was chosen, false if absorbed
             F = 0;
         }
 
-        if ( sum < VSDK.EPSILON ) {
+        if ( sum < epsilon ) {
             return false;
         }
 
@@ -356,7 +358,8 @@ Returns true a component was chosen, false if absorbed
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double x2,
-        byte flags)
+        byte flags,
+        double epsilon)
     {
         Vector3Dd[] dirHolder = {new Vector3Dd()};
         double[] pdfDir = new double[1];
@@ -364,7 +367,7 @@ Returns true a component was chosen, false if absorbed
         final ColorRgb[] scatteringColorHolder = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
 
         if ( !chooseFresnelDirection(thisNode, flags, x2, dirHolder, pdfDir,
-                                 scatteringColorHolder, doCosInverse) ) {
+                                 scatteringColorHolder, doCosInverse, epsilon) ) {
             return false;
         }
         final ColorRgb scatteringColor = scatteringColorHolder[0];
@@ -374,7 +377,7 @@ Returns true a component was chosen, false if absorbed
         DetermineRayType(thisNode, newNode, dir);
 
         // Transfer
-        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]) ) {
+        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0], epsilon) ) {
             thisNode.m_rayType = PathRayType.STOPS;
             return false;
         }
@@ -415,7 +418,8 @@ Returns true a component was chosen, false if absorbed
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
-        byte flags)
+        byte flags,
+        double epsilon)
     {
         boolean ok;
         double[] x1Holder = new double[] {x1};
@@ -425,7 +429,7 @@ Returns true a component was chosen, false if absorbed
         if ( m_photonMap == null ) {
             // We can just use standard bsdf sampling
             ok = super.sample(
-                camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, false, flags);
+                camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, flags);
             thisNode.m_usedComponents = flags;
             return ok;
         }
@@ -445,7 +449,7 @@ Returns true a component was chosen, false if absorbed
                           false,
                           x1Holder,
                           pdfChoice,
-                          dChosen) ) {
+                          dChosen, epsilon) ) {
             return false;
         }
 
@@ -457,7 +461,7 @@ Returns true a component was chosen, false if absorbed
         if ( dChosen[0] ) {
             // Equation [ARVO1995b](6) in CoordinateSystem::setFromZAxis builds the
             // local tangent basis used by the spherical importance map.
-            coord.setFromZAxis(thisNode.m_normal, VSDK.EPSILON);
+            coord.setFromZAxis(thisNode.m_normal, epsilon);
             glossy_exponent = 1;
             flags = (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT;
         } else {
@@ -467,7 +471,7 @@ Returns true a component was chosen, false if absorbed
             return false;
         }
 
-        double photonMapPdf = m_photonMap.sample(thisNode.m_hit.getPoint(), x1Holder, x2Holder, coord, flags, glossy_exponent);
+        double photonMapPdf = m_photonMap.sample(thisNode.m_hit.getPoint(), x1Holder, x2Holder, coord, flags, epsilon, glossy_exponent);
 
         // Do real sampling
         ok = super.sample(
@@ -480,6 +484,7 @@ Returns true a component was chosen, false if absorbed
             newNode,
             x1Holder[0],
             x2Holder[0],
+            epsilon,
             false,
             flags);
 

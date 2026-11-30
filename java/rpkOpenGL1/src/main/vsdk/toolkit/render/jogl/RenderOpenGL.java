@@ -1,10 +1,10 @@
 package vsdk.toolkit.render.jogl;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.Camera;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.RpkGeometry;
 
 public final class RenderOpenGL {
@@ -15,7 +15,7 @@ public final class RenderOpenGL {
         if ( geometry == null ) {
             return;
         }
-        RpkAxisAlignedBoundingBox geometryBoundingBox = geometry.getBoundingBox();
+        AxisAlignedBoundingBox geometryBoundingBox = geometry.getBoundingBox();
         if ( geometry.bounded ) {
             renderBoundingBox(geometryBoundingBox);
         }
@@ -28,8 +28,8 @@ public final class RenderOpenGL {
         }
     }
 
-    public static void renderGetNearFar(Camera camera, ArrayList<RpkGeometry> sceneGeometries) {
-        RpkAxisAlignedBoundingBox bounds = new RpkAxisAlignedBoundingBox();
+    public static void renderGetNearFar(Camera camera, ArrayList<RpkGeometry> sceneGeometries, double epsilon) {
+        AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox.empty();
 
         if ( sceneGeometries == null || sceneGeometries.isEmpty() ) {
             camera.far = 10.0;
@@ -37,11 +37,11 @@ public final class RenderOpenGL {
             return;
         }
 
-        RpkGeometry.listBounds(sceneGeometries, bounds);
-        camera.fitClippingPlanes(bounds);
+        bounds = RpkGeometry.listBounds(sceneGeometries, bounds);
+        camera.fitClippingPlanes(bounds, epsilon);
     }
 
-    public static void renderBoundingBox(RpkAxisAlignedBoundingBox boundingBox) {
+    public static void renderBoundingBox(AxisAlignedBoundingBox boundingBox) {
         if ( boundingBox == null ) {
             return;
         }
@@ -51,12 +51,12 @@ public final class RenderOpenGL {
             p[i] = new Vector3Dd();
         }
 
-        double minX = boundingBox.minX();
-        double minY = boundingBox.minY();
-        double minZ = boundingBox.minZ();
-        double maxX = boundingBox.maxX();
-        double maxY = boundingBox.maxY();
-        double maxZ = boundingBox.maxZ();
+        double minX = boundingBox.getMin().x();
+        double minY = boundingBox.getMin().y();
+        double minZ = boundingBox.getMin().z();
+        double maxX = boundingBox.getMax().x();
+        double maxY = boundingBox.getMax().y();
+        double maxZ = boundingBox.getMax().z();
 
         p[0] = new Vector3Dd(minX, minY, minZ);
         p[1] = new Vector3Dd(maxX, minY, minZ);

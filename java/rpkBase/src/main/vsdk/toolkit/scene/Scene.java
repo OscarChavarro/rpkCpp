@@ -9,7 +9,7 @@ import vsdk.toolkit.skin.GeometryClassId;
 import vsdk.toolkit.skin.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.environment.geometry.elements.PatchSet;
+import vsdk.toolkit.skin.PatchSet;
 
 public class Scene {
     private static final String compoundType = "Compound";

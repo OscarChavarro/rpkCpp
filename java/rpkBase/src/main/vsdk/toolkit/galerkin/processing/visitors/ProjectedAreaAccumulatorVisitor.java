@@ -14,8 +14,9 @@ public final class ProjectedAreaAccumulatorVisitor implements ClusterLeafVisitor
     @Override
     public void visit(
         GalerkinElement galerkinElement,
-        GalerkinState galerkinState) {
-        totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement);
+        GalerkinState galerkinState,
+        double epsilon) {
+        totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon);
     }
 
     public double getTotalProjectedArea() {

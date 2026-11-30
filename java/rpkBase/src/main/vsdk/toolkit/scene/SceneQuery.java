@@ -1,5 +1,6 @@
 package vsdk.toolkit.scene;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -16,7 +17,6 @@ import vsdk.toolkit.environment.geometry.spatialIndex.SpatialGroupTree;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndex;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialQueryMode;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialQueryResult;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.RpkGeometry;
 
@@ -38,13 +38,13 @@ public final class SceneQuery {
     private final SceneAccelerationMethod method;
     private SpatialIndex index; // Owned
 
-    private static void boxValues(RpkAxisAlignedBoundingBox box, double[] values) {
-        values[0] = box.minX();
-        values[1] = box.minY();
-        values[2] = box.minZ();
-        values[3] = box.maxX();
-        values[4] = box.maxY();
-        values[5] = box.maxZ();
+    private static void boxValues(AxisAlignedBoundingBox box, double[] values) {
+        values[0] = box.getMin().x();
+        values[1] = box.getMin().y();
+        values[2] = box.getMin().z();
+        values[3] = box.getMax().x();
+        values[4] = box.getMax().y();
+        values[5] = box.getMax().z();
     }
 
     /**
@@ -100,14 +100,14 @@ public final class SceneQuery {
             double[] low = new double[3];
             double[] high = new double[3];
             for (int i = 0; i < numberOfFaces; i++) {
-                RpkAxisAlignedBoundingBox box = faceBounds.get(i);
+                AxisAlignedBoundingBox box = faceBounds.get(i);
                 final double extent = box.maxExtent();
-                low[0] = box.minX();
-                low[1] = box.minY();
-                low[2] = box.minZ();
-                high[0] = box.maxX();
-                high[1] = box.maxY();
-                high[2] = box.maxZ();
+                low[0] = box.getMin().x();
+                low[1] = box.getMin().y();
+                low[2] = box.getMin().z();
+                high[0] = box.getMax().x();
+                high[1] = box.getMax().y();
+                high[2] = box.getMax().z();
                 final double tolerance = scene.getFace(i).getTolerance();
                 for (int axis = 0; axis < 3; axis++) {
                     final double magnitude = Math.max(Math.abs(low[axis]), Math.abs(high[axis]));

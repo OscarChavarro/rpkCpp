@@ -1,21 +1,40 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
+import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.dataStructures.CircularList;
-import vsdk.toolkit.common.dataStructures.CircularListIterator;
 
-public final class SparList extends CircularList<Spar> {
+/**
+Sequence of the Spar objects that handle a path, visited in order. It does
+not own them.
+*/
+public final class SparList {
+    private final ArrayList<Spar> spars;
+
+    public SparList() {
+        spars = new ArrayList<>();
+    }
+
+    /**
+    Inserts spar before the current first one (as Java's List.addFirst)
+    */
+    public void addFirst(Spar spar) {
+        spars.add(0, spar);
+    }
+
+    public void clear() {
+        spars.clear();
+    }
+
     public SparContribution
     handlePath(
         SparConfig config,
         BiPath path)
     {
-        CircularListIterator<Spar> iter = new CircularListIterator<>(this);
-        Spar spar;
         ColorRgb radiance = new ColorRgb(0.0, 0.0, 0.0);
         ColorRgb bptRadiance = new ColorRgb(0.0, 0.0, 0.0);
 
-        while ( (spar = iter.nextOnSequence()) != null ) {
+        for ( int i = 0; i < spars.size(); i++ ) {
+            final Spar spar = spars.get(i);
             final ColorRgb contribution = spar.handlePath(config, path);
 
             if ( spar == config.leSpar ) {

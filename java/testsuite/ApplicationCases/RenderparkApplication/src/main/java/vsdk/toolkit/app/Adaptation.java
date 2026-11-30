@@ -5,7 +5,6 @@ import java.util.Arrays;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.XxdfComponentFlag;
@@ -56,23 +55,23 @@ A-priori estimate of a patch's radiance
         return radiance;
     }
 
-    private static double patchBrightnessEstimate(Patch patch, Cie colorSpace) {
+    private static double patchBrightnessEstimate(Patch patch, Cie colorSpace, double epsilon) {
         ColorRgb radiance = patchRadianceEstimate.apply(patch);
         double brightness = colorSpace.spectrumLuminance(radiance.getR(), radiance.getG(), radiance.getB());
-        if ( brightness < Numeric.EPSILON ) {
-            brightness = Numeric.EPSILON;
+        if ( brightness < epsilon ) {
+            brightness = epsilon;
         }
         return brightness;
     }
 
-    private static void patchComputeLogAreaLum(Patch patch, Cie colorSpace) {
-        double brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace);
+    private static void patchComputeLogAreaLum(Patch patch, Cie colorSpace, double epsilon) {
+        double brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace, epsilon);
         // Equation [TUMB1999b](7): log(Lwa) as mean(log(Lw)), here area-weighted over patches
         logAreaLum += patch.getArea() * (double)Math.log(brightness);
     }
 
-    private static void patchFillLumArea(Patch patch, Cie colorSpace) {
-        double brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace);
+    private static void patchFillLumArea(Patch patch, Cie colorSpace, double epsilon) {
+        double brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace, epsilon);
 
         LuminanceArea entry = lumArea[lumAreaIndex];
         entry.luminance = brightness;
@@ -121,7 +120,8 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
     private static void estimateSceneAdaptation(
         PatchRadianceEstimateFn patchRadiance,
         ArrayList<Patch> scenePatches,
-        ToneMappingContext toneMapOptions)
+        ToneMappingContext toneMapOptions,
+        double epsilon)
     {
         patchRadianceEstimate = patchRadiance;
 
@@ -132,7 +132,7 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
                 // Gibson's static adaptation after [TUMB1999b]
                 logAreaLum = 0.0;
                 for ( int i = 0; scenePatches != null && i < scenePatches.size(); i++ ) {
-                    Adaptation.patchComputeLogAreaLum(scenePatches.get(i), toneMapOptions.getColorSpace());
+                    Adaptation.patchComputeLogAreaLum(scenePatches.get(i), toneMapOptions.getColorSpace(), epsilon);
                 }
                 // Equation [TUMB1999b](7): convert mean log-luminance back to luminance domain
                 toneMapOptions.realWorldAdaptionLuminance =
@@ -154,7 +154,7 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
                 lumAreaIndex = 0;
                 numEntries = 0;
                 for ( int i = 0; scenePatches != null && i < scenePatches.size() && lumAreaIndex < pairCount; i++ ) {
-                    Adaptation.patchFillLumArea(scenePatches.get(i), toneMapOptions.getColorSpace());
+                    Adaptation.patchFillLumArea(scenePatches.get(i), toneMapOptions.getColorSpace(), epsilon);
                 }
                 toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, numEntries);
                 break;
@@ -170,8 +170,9 @@ Used when loading a new scene
 */
     public static void initSceneAdaptation(
         ArrayList<Patch> scenePatches,
-        ToneMappingContext toneMapOptions)
+        ToneMappingContext toneMapOptions,
+        double epsilon)
     {
-        Adaptation.estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, toneMapOptions);
+        Adaptation.estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, toneMapOptions, epsilon);
     }
 }

@@ -4,7 +4,6 @@ Many routines borrowed from Density Estimation master thesis by Olivier Ceuleman
 
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.render.ScreenBuffer;
@@ -109,6 +108,7 @@ public class Kernel2D {
         ScreenBuffer dest,
         int totalSamples,
         int scaleSamples,
+        double epsilon,
         double baseSize)
     {
         double screenScale = Math.max(ref.getPixXSize(), ref.getPixYSize());
@@ -130,7 +130,7 @@ public class Kernel2D {
         double avgFe = (double)fe.average();
         double avgG = (double)color.average();
 
-        if ( avgFe > VSDK.EPSILON ) {
+        if ( avgFe > epsilon ) {
             h = (double)(Bn * Math.sqrt(avgG / avgFe));
             // printf("fe %f G %f, h = %f\n", avgFe, avgG, h/screenScale);
         } else {

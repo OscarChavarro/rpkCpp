@@ -10,11 +10,11 @@ TODO: lines and line bundles.
 
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.Random;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
@@ -99,7 +99,7 @@ public final class StochasticJacobi {
     /**
 Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
 */
-    private static double stochasticJacobiProbability(StochasticRadiosityElement elem) {
+    private static double stochasticJacobiProbability(StochasticRadiosityElement elem, double epsilon) {
         double prob = 0.0;
 
         if ( getRadianceCallback != null ) {
@@ -120,7 +120,7 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
 
         if ( getImportanceCallback != null && StochasticRelaxation.activeState().importanceDriven != 0 ) {
             double prob2 = elem.getArea() * Math.abs(getImportanceCallback.apply(elem)) *
-                StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(elem);
+                StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(elem, epsilon);
 
             if ( StochasticRelaxation.activeState().radianceDriven != 0 ) {
                 // Received-radiance weighted importance transport
@@ -166,7 +166,7 @@ sampling probabilities at leaf elements
         if ( !stochasticRadiosityElement.traverseAllChildren(StochasticJacobi::stochasticJacobiElementSetup) ) {
             // Elem is a leaf element. We need to compute the sum of the un-normalized
             // sampling "probabilities" at the leaf elements
-            stochasticRadiosityElement.samplingProbability = (double)stochasticJacobiProbability(stochasticRadiosityElement);
+            stochasticRadiosityElement.samplingProbability = (double)stochasticJacobiProbability(stochasticRadiosityElement, Numeric.EPSILON);
             sumOfProbabilities += stochasticRadiosityElement.samplingProbability;
         }
         if ( stochasticRadiosityElement.getParent() != null ) {
@@ -182,7 +182,7 @@ sampling probabilities at leaf elements
     /**
 Returns true if success, that is: sum of sampling probabilities is nonzero
 */
-    private static boolean stochasticJacobiSetup(ArrayList<Patch> scenePatches) {
+    private static boolean stochasticJacobiSetup(ArrayList<Patch> scenePatches, double epsilon) {
         // Determine constant control radiosity if required
         StochasticRelaxation.activeState().controlRadiance = new ColorRgb(0.0, 0.0, 0.0);
         if ( useControlVariate != 0 ) {
@@ -192,7 +192,7 @@ Returns true if success, that is: sum of sampling probabilities is nonzero
         sumOfProbabilities = 0.0;
         stochasticJacobiElementSetup(ElementHierarchyState.activeState().topCluster);
 
-        if ( sumOfProbabilities < VSDK.EPSILON * VSDK.EPSILON ) {
+        if ( sumOfProbabilities < epsilon * epsilon ) {
             Logger.reportMessage(null, Logger.WARNING, "Iteration", "No sources");
             return false;
         }
@@ -350,7 +350,8 @@ the receiver is a cluster
         double srcProb,
         double rcvProb,
         Ray ray,
-        double dir)
+        double dir,
+        double epsilon)
     {
         ColorRgb radiance;
         ColorRgb rayPower = new ColorRgb();
@@ -358,8 +359,8 @@ the receiver is a cluster
         double weight = sumOfProbabilities / srcProb; // src area / normalised src prob
         double fraction = srcProb / (srcProb + rcvProb); // 1 for uni-directional transfers
 
-        if ( srcProb < VSDK.EPSILON * VSDK.EPSILON /* this should never happen */
-             || fraction < VSDK.EPSILON ) {
+        if ( srcProb < epsilon * epsilon /* this should never happen */
+             || fraction < epsilon ) {
             // Reverse transfer from a black surface
             return;
         }
@@ -382,7 +383,7 @@ the receiver is a cluster
                     break;
                 case ORIENTED_CLUSTERING:
                     area = stochasticJacobiReceiverProjectedArea(rcv, ray, dir);
-                    if ( area > VSDK.EPSILON ) {
+                    if ( area > epsilon ) {
                         stochasticJacobiPropagateRadianceToClusterOriented(
                             rcv, rayPower, ray, dir, src, area, fraction, weight);
                     }
@@ -407,14 +408,15 @@ Idem but for importance
         double srcProb,
         double rcvProb,
         Ray ray,
-        double dir)
+        double dir,
+        double epsilon)
     {
         if ( ray == null || us < -1 || vs < -1 || ur < -1 || vr < -1 || dir < -2 ) {
             // Keep parameters used in C++ signature.
         }
         double w = sumOfProbabilities / (srcProb + rcvProb) / rcv.getArea() / (double)numberOfRaysToShoot;
         rcv.receivedImportance += (double)(
-            w * StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(src) * getImportanceCallback.apply(src));
+            w * StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(src, epsilon) * getImportanceCallback.apply(src));
 
         if ( ElementHierarchyState.activeState().do_h_meshing != 0 ||
              ElementHierarchyState.activeState().clustering != HierarchyClusteringMode.NO_CLUSTERING ) {
@@ -441,7 +443,8 @@ is from P to Q
         double rcvProb,
         Ray ray,
         double dir,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         Link link = Hierarchy.topLink(Q, P);
         double[] rcvU = new double[] {uq};
@@ -452,7 +455,7 @@ is from P to Q
             link, Q, rcvU, rcvV, P, srcU, srcV,
             ElementHierarchyState.activeState().oracle, renderOptions);
         // Propagate from the leaf element src to the admissible receiver element containing/contained by Q
-        stochasticJacobiPropagateRadiance(src, us, vs, link.rcv, rcvU[0], rcvV[0], srcProb, rcvProb, ray, dir);
+        stochasticJacobiPropagateRadiance(src, us, vs, link.rcv, rcvU[0], rcvV[0], srcProb, rcvProb, ray, dir, epsilon);
     }
 
     private static void stochasticJacobiRefineAndPropagateImportance(
@@ -465,10 +468,11 @@ is from P to Q
         double srcProb,
         double rcvProb,
         Ray ray,
-        double dir)
+        double dir,
+        double epsilon)
     {
         // No refinement (yet) for importance: propagate between toplevel surfaces
-        stochasticJacobiPropagateImportance(P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, dir);
+        stochasticJacobiPropagateImportance(P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, dir, epsilon);
     }
 
     /**
@@ -486,7 +490,8 @@ bi-directionality if requested
         double uq,
         double vq,
         Ray ray,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         double srcProb;
         double[] us = new double[] {up};
@@ -505,21 +510,21 @@ bi-directionality if requested
 
             if ( getRadianceCallback != null ) {
                 stochasticJacobiRefineAndPropagateRadiance(
-                    src, us[0], vs[0], P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, +1.0, renderOptions);
+                    src, us[0], vs[0], P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, +1.0, renderOptions, epsilon);
                 stochasticJacobiRefineAndPropagateRadiance(
-                    rcv, ur[0], vr[0], Q, uq, vq, P, up, vp, rcvProb, srcProb, ray, -1.0, renderOptions);
+                    rcv, ur[0], vr[0], Q, uq, vq, P, up, vp, rcvProb, srcProb, ray, -1.0, renderOptions, epsilon);
             }
             if ( getImportanceCallback != null ) {
-                stochasticJacobiRefineAndPropagateImportance(P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, +1.0);
-                stochasticJacobiRefineAndPropagateImportance(Q, uq, vq, P, up, vp, rcvProb, srcProb, ray, -1.0);
+                stochasticJacobiRefineAndPropagateImportance(P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, +1.0, epsilon);
+                stochasticJacobiRefineAndPropagateImportance(Q, uq, vq, P, up, vp, rcvProb, srcProb, ray, -1.0, epsilon);
             }
         } else {
             if ( getRadianceCallback != null ) {
                 stochasticJacobiRefineAndPropagateRadiance(
-                    src, us[0], vs[0], P, up, vp, Q, uq, vq, srcProb, 0.0, ray, +1.0, renderOptions);
+                    src, us[0], vs[0], P, up, vp, Q, uq, vq, srcProb, 0.0, ray, +1.0, renderOptions, epsilon);
             }
             if ( getImportanceCallback != null ) {
-                stochasticJacobiRefineAndPropagateImportance(P, up, vp, Q, uq, vq, srcProb, 0.0, ray, +1.0);
+                stochasticJacobiRefineAndPropagateImportance(P, up, vp, Q, uq, vq, srcProb, 0.0, ray, +1.0, epsilon);
             }
         }
     }
@@ -561,7 +566,7 @@ bi-directionality if requested
     /**
 Determines uniform (u,v) parameters of hit point on hit patch
 */
-    private static void stochasticJacobiUniformHitCoordinates(RpkRayHit hit, double[] uHit, double[] vHit) {
+    private static void stochasticJacobiUniformHitCoordinates(RpkRayHit hit, double[] uHit, double[] vHit, double epsilon) {
         if ( (hit.getFlags() & RayHitFlag.UV) != 0 ) {
             // (u,v) coordinates obtained as side result of intersection test
             uHit[0] = hit.getUv().x;
@@ -575,17 +580,17 @@ Determines uniform (u,v) parameters of hit point on hit patch
         }
 
         // Clip uv coordinates to lay strictly inside the hit patch
-        if ( uHit[0] < VSDK.EPSILON ) {
-            uHit[0] = VSDK.EPSILON;
+        if ( uHit[0] < epsilon ) {
+            uHit[0] = epsilon;
         }
-        if ( vHit[0] < VSDK.EPSILON ) {
-            vHit[0] = VSDK.EPSILON;
+        if ( vHit[0] < epsilon ) {
+            vHit[0] = epsilon;
         }
-        if ( uHit[0] > 1.0 - VSDK.EPSILON ) {
-            uHit[0] = 1.0 - VSDK.EPSILON;
+        if ( uHit[0] > 1.0 - epsilon ) {
+            uHit[0] = 1.0 - epsilon;
         }
-        if ( vHit[0] > 1.0 - VSDK.EPSILON ) {
-            vHit[0] = 1.0 - VSDK.EPSILON;
+        if ( vHit[0] > 1.0 - epsilon ) {
+            vHit[0] = 1.0 - epsilon;
         }
     }
 
@@ -600,7 +605,8 @@ hit patch (and back for bidirectional transfers)
         int nMostSignificantBit,
         long mostSignificantBit1,
         long rMostSignificantBit2,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if ( getRadianceCallback != null ) {
             StochasticRelaxation.activeState().tracedRays++;
@@ -612,18 +618,18 @@ hit patch (and back for bidirectional transfers)
         double[] zeta = new double[4];
         Ray ray = Localline.mcrGenerateLocalLine(
             src.patch,
-            stochasticJacobiNextSample(src, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, zeta));
+            stochasticJacobiNextSample(src, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, zeta), epsilon);
 
         RpkRayHit hitStore = new RpkRayHit();
-        RpkRayHit hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, src.patch, ray, hitStore);
+        RpkRayHit hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, src.patch, ray, hitStore, epsilon);
 
         if ( hit != null ) {
             double[] uHit = new double[] {0.0};
             double[] vHit = new double[] {0.0};
-            stochasticJacobiUniformHitCoordinates(hit, uHit, vHit);
+            stochasticJacobiUniformHitCoordinates(hit, uHit, vHit, epsilon);
             stochasticJacobiRefineAndPropagate(
                 McradP.topLevelStochasticRadiosityElement(src.patch), zeta[0], zeta[1],
-                McradP.topLevelStochasticRadiosityElement(hit.getPatch()), uHit[0], vHit[0], ray, renderOptions);
+                McradP.topLevelStochasticRadiosityElement(hit.getPatch()), uHit[0], vHit[0], ray, renderOptions, epsilon);
         } else {
             StochasticRelaxation.activeState().numberOfMisses++;
         }
@@ -650,7 +656,8 @@ Determines nr of rays to shoot from element and shoots this number of rays
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         StochasticRadiosityElement element,
         int raysThisElem,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         int[] sampleRange = new int[1]; // Determines a range in which to generate a sample
         long[] mostSignificantBit1 = new long[1]; // See monteCarloRadiosityElementRange() and NextSample()
@@ -662,7 +669,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
         // Shoot the rays
         for ( int i = 0; i < raysThisElem; i++ ) {
             stochasticJacobiElementShootRay(
-                sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange[0], mostSignificantBit1[0], rMostSignificantBit2[0], renderOptions);
+                sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange[0], mostSignificantBit1[0], rMostSignificantBit2[0], renderOptions, epsilon);
         }
 
         if ( element != null && !element.isLeaf() ) {
@@ -678,7 +685,8 @@ Determines nr of rays to shoot from element and shoots this number of rays
         double rnd,
         long[] rayCount,
         double[] cumulative,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if ( element.getRegularSubElements() == null ) {
             // Trivial case
@@ -687,7 +695,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
                 (long)Math.floor((cumulative[0] + p) * (double)numberOfRaysToShoot + rnd) - rayCount[0];
 
             if ( raysThisLeaf > 0 ) {
-                stochasticJacobiElementShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, (int)raysThisLeaf, renderOptions);
+                stochasticJacobiElementShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, (int)raysThisLeaf, renderOptions, epsilon);
             }
 
             cumulative[0] += p;
@@ -702,7 +710,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
                     rnd,
                     rayCount,
                     cumulative,
-                    renderOptions);
+                    renderOptions, epsilon);
             }
         }
     }
@@ -714,7 +722,8 @@ Fire off rays from the leaf elements, propagate radiance/importance
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         ArrayList<Patch> scenePatches,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         double rnd = Random.drand48();
         long[] rayCount = new long[] {0};
@@ -729,7 +738,7 @@ Fire off rays from the leaf elements, propagate radiance/importance
                 rnd,
                 rayCount,
                 cumulative,
-                renderOptions);
+                renderOptions, epsilon);
         }
 
         System.err.printf("\n");
@@ -901,14 +910,15 @@ propagation of importance and radiance does not work yet.
         GetImportanceCallback getImportanceCallBack,
         UpdateCallback updateCallBack,
         ArrayList<Patch> scenePatches,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         stochasticJacobiInitGlobals((int)numberOfRays, getRadianceCallBack, getImportanceCallBack, updateCallBack);
         stochasticJacobiPrintMessage(numberOfRays);
-        if ( !stochasticJacobiSetup(scenePatches) ) {
+        if ( !stochasticJacobiSetup(scenePatches, epsilon) ) {
             return;
         }
-        stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, renderOptions);
+        stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, renderOptions, epsilon);
         stochasticJacobiPushUpdatePullSweep();
     }
 }

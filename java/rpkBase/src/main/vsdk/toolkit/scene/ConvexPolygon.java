@@ -1,7 +1,7 @@
 package vsdk.toolkit.scene;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
 /**
@@ -13,7 +13,7 @@ MAXIMUM_VERTICES_PER_PATCH or less (namely, triangles and quads only)
 public class ConvexPolygon {
     public Vector3Dd normal;
     public double planeConstant;
-    public RpkAxisAlignedBoundingBox bounds;
+    public AxisAlignedBoundingBox bounds;
     public Vector3Dd[] vertex;
     public int numberOfVertices;
     public byte index;
@@ -21,7 +21,7 @@ public class ConvexPolygon {
     public ConvexPolygon() {
         normal = new Vector3Dd();
         planeConstant = 0.0;
-        bounds = new RpkAxisAlignedBoundingBox();
+        bounds = AxisAlignedBoundingBox.empty();
         vertex = new Vector3Dd[Patch.MAXIMUM_VERTICES_PER_PATCH];
         for (int i = 0; i < vertex.length; i++) {
             vertex[i] = new Vector3Dd();

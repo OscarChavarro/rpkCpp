@@ -1,6 +1,5 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.material.XxdfComponentFlag;
@@ -32,6 +31,7 @@ public class ImportantLightSampler extends NextEventSampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -65,7 +65,7 @@ public class ImportantLightSampler extends NextEventSampler {
                 invNormal = thisNode.m_normal.multiply(-1.0);
 
                 Vector3Dd position = thisNode.m_hit.getPoint();
-                light = lightList.sampleImportant(position, invNormal, localX1, outPdfLight);
+                light = lightList.sampleImportant(position, invNormal, localX1, outPdfLight, epsilon);
             } else {
                 // No (important) light sampling inside a material
                 light = null;
@@ -73,7 +73,7 @@ public class ImportantLightSampler extends NextEventSampler {
         } else {
             if ( thisNode.m_inBsdf == null ) {
                 Vector3Dd position = thisNode.m_hit.getPoint();
-                light = lightList.sampleImportant(position, thisNode.m_normal, localX1, outPdfLight);
+                light = lightList.sampleImportant(position, thisNode.m_normal, localX1, outPdfLight, epsilon);
             } else {
                 light = null;
             }
@@ -116,7 +116,7 @@ public class ImportantLightSampler extends NextEventSampler {
             // Fake a hit record
             newNode.m_hit.init(light, point, light.getNormal(), light.getMaterial());
             Vector3Dd[] normal = {new Vector3Dd()};
-            newNode.m_hit.shadingNormal(normal);
+            newNode.m_hit.shadingNormal(normal, epsilon);
             newNode.m_hit.setNormal(normal[0]);
             newNode.m_normal = newNode.m_hit.getNormal();
         }
@@ -133,6 +133,7 @@ public class ImportantLightSampler extends NextEventSampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] pdf,
         double[] pdfRR)
@@ -150,7 +151,7 @@ public class ImportantLightSampler extends NextEventSampler {
             newNode.m_hit.getPatch(),
             newPosition,
             thisPosition,
-            thisNode.m_normal);
+            thisNode.m_normal, epsilon);
 
         // Prob for choosing this point(/direction)
         if ( newNode.m_hit.getPatch().hasZeroVertices() ) {
@@ -171,7 +172,7 @@ public class ImportantLightSampler extends NextEventSampler {
             localPdf *= pdfDir;
         } else {
             // Normal patch, choosing point uniformly
-            if ( localPdf >= VSDK.EPSILON && newNode.m_hit.getPatch().getArea() > VSDK.EPSILON ) {
+            if ( localPdf >= epsilon && newNode.m_hit.getPatch().getArea() > epsilon ) {
                 localPdf = localPdf / newNode.m_hit.getPatch().getArea();
             } else {
                 localPdf = 0.0;

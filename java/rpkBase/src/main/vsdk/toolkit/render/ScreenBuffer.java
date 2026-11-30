@@ -4,7 +4,6 @@ import java.io.OutputStream;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
@@ -409,7 +408,7 @@ Screen resolution
         return camera.ySize;
     }
 
-    public static double computeFluxToRadFactor(Camera camera, int pixX, int pixY) {
+    public static double computeFluxToRadFactor(Camera camera, int pixX, int pixY, double epsilon) {
         Vector3Dd dir = new Vector3Dd();
         double h = camera.pixelWidth;
         double v = camera.pixelHeight;
@@ -423,7 +422,7 @@ Screen resolution
         dir = camera.Z.add(camera.X.multiply((double)xSample)).add(camera.Y.multiply((double)ySample));
         double distPixel2 = dir.lengthSquared();
         double distPixel = Math.sqrt(distPixel2);
-        dir = dir.multiplyByInverse((double)distPixel, Numeric.EPSILON);
+        dir = dir.multiplyByInverse((double)distPixel, epsilon);
 
         double factor = 1.0 / (h * v);
 

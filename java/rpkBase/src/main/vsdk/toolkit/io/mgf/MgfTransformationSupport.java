@@ -2,10 +2,10 @@ package vsdk.toolkit.io.mgf;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.context.EntityTypeContext;
-import vsdk.toolkit.io.context.FilePositionContext;
 import vsdk.toolkit.io.context.ParseErrorContext;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.TokenValidationContext;
@@ -57,29 +57,32 @@ public class MgfTransformationSupport {
     /**
     Check argument list against format string
     */
-    private static int checkForBadArguments(int ac, String[] av, String fl) {
+    private static int checkForBadArguments(ArrayList<String> av, int first, String fl) {
+        // The arguments av[first], av[first + 1], ... against the format string
+        final int ac = av.size() - first;
         if (fl == null) {
             // No arguments?
             fl = "";
         }
         for (int formatIndex = 0; formatIndex < fl.length(); formatIndex++) {
             final int argumentIndex = formatIndex + 1;
-            if (argumentIndex > ac || av[formatIndex] == null) {
+            if (argumentIndex > ac) {
                 return -1;
             }
+            final String argument = av.get(first + formatIndex);
             switch (fl.charAt(formatIndex)) {
                 case 's': // String
-                    if (av[formatIndex].isEmpty() || Character.isWhitespace(av[formatIndex].charAt(0))) {
+                    if (argument.isEmpty() || Character.isWhitespace(argument.charAt(0))) {
                         return argumentIndex;
                     }
                     break;
                 case 'i': // Integer
-                    if (!TokenValidationContext.isIntDelimited(av[formatIndex], " \t\r\n")) {
+                    if (!TokenValidationContext.isIntDelimited(argument, " \t\r\n")) {
                         return argumentIndex;
                     }
                     break;
                 case 'f': // Float
-                    if (!TokenValidationContext.isFloatDelimited(av[formatIndex], " \t\r\n")) {
+                    if (!TokenValidationContext.isFloatDelimited(argument, " \t\r\n")) {
                         return argumentIndex;
                     }
                     break;
@@ -90,15 +93,8 @@ public class MgfTransformationSupport {
         return 0; // All's well
     }
 
-    private static boolean checkArgument(int a, String l, int ac, String[] av, int i) {
-        if (av[i].length() != a) {
-            return false;
-        }
-        String[] tail = new String[Math.max(0, ac - i - 1)];
-        if (tail.length > 0) {
-            System.arraycopy(av, i + 1, tail, 0, tail.length);
-        }
-        if (checkForBadArguments(ac - i - 1, tail, l) != 0) {
+    private static boolean checkArgument(int a, String l, ArrayList<String> av, int i) {
+        if (av.get(i).length() != a || checkForBadArguments(av, i + 1, l) != 0) {
             return false;
         }
         return true;
@@ -108,95 +104,115 @@ public class MgfTransformationSupport {
     Put out name for this instance
     */
     private static int transformName(TransformSequenceContext ap, ParseRuntimeContext context) {
-        String[] oav = new String[] {
-            context.entityNames[EntityTypeContext.OBJECT],
-            null
-        };
-        if (ap == null) {
-            return MgfEntityControl.mgfHandle(EntityTypeContext.OBJECT, 1, oav, context);
+        // Entity "o" (end of the instance) or "o aI.J." (start of instance I, J)
+        ArrayList<String> objectEntity = new ArrayList<>(2);
+        objectEntity.add(context.entityNames[EntityTypeContext.OBJECT]);
+        if (ap != null) {
+            StringBuilder name = new StringBuilder(10 * TransformSequenceContext.TRANSFORM_MAXIMUM_DIMENSIONS);
+            name.append('a');
+            for (int i = 0; i < ap.numberOfDimensions; i++) {
+                name.append(ap.transformArguments[i].arg);
+                name.append('.');
+            }
+            objectEntity.add(name.toString());
         }
-        StringBuilder oName = new StringBuilder(10 * TransformSequenceContext.TRANSFORM_MAXIMUM_DIMENSIONS);
-        oName.append('a');
-        for (int i = 0; i < ap.numberOfDimensions; i++) {
-            oName.append(ap.transformArguments[i].arg);
-            oName.append('.');
-        }
-        oav[1] = oName.toString();
-        return MgfEntityControl.mgfHandle(EntityTypeContext.OBJECT, 2, oav, context);
+        return MgfEntityControl.mgfHandle(EntityTypeContext.OBJECT, objectEntity, context);
     }
 
     /**
-    Allocate new transform structure
+    Number of arrays "-a n" in the arguments of an "xf" entity, or -1 when an
+    array has no size
     */
-    private static TransformStackContext newTransform(int ac, String[] av, ParseRuntimeContext context) {
-        TransformScopeContext stack = context.transformStack;
+    private static int arrayDimensions(ArrayList<String> av) {
         int nDim = 0;
-        final int previousArgumentCount = stack.argumentCountFor(context.transformContext);
-
-        // Compute space required by arguments
-        for (int i = 0; i < ac; i++) {
-            if ("-a".equals(av[i])) {
+        for (int i = 1; i < av.size(); i++) {
+            if (av.get(i).equals("-a")) {
+                if (i + 1 >= av.size()) {
+                    return -1;
+                }
                 nDim++;
                 i++;
             }
         }
+        return nDim;
+    }
+
+    /**
+    Allocate new transform structure for the "xf" entity av
+    */
+    private static TransformStackContext newTransform(ArrayList<String> av, ParseRuntimeContext context) {
+        final int nDim = arrayDimensions(av);
         if (nDim > TransformSequenceContext.TRANSFORM_MAXIMUM_DIMENSIONS) {
             return null;
         }
 
         TransformStackContext spec = new TransformStackContext();
-        spec.ownedArgumentCount = (short)ac;
-        if (ac > 0) {
-            spec.ownedArgumentCopies = new String[ac];
+        spec.arguments.ensureCapacity(av.size() - 1);
+        for (int i = 1; i < av.size(); i++) {
+            spec.arguments.add(av.get(i));
         }
 
         if (nDim != 0) {
-            spec.transformationArray = new TransformSequenceContext();
-            FilePositionContext fp = spec.transformationArray.startingPosition;
-            MgfEntityControl.mgfGetFilePosition(fp, context);
-            spec.transformationArray.numberOfDimensions = 0; // Incremented below
+            TransformSequenceContext array = new TransformSequenceContext();
+            spec.transformationArray = array;
+            MgfEntityControl.mgfGetFilePosition(array.startingPosition, context);
+            array.numberOfDimensions = 0;
+            for (int i = 0; i < spec.arguments.size(); i++) {
+                if (spec.arguments.get(i).equals("-a")) {
+                    i++;
+                    TransformArrayContext dimension = array.transformArguments[array.numberOfDimensions++];
+                    dimension.arg = "0";
+                    dimension.i = 0;
+                    dimension.n = (short)parseLongPrefix(spec.arguments.get(i));
+                }
+            }
         } else {
             spec.transformationArray = null;
         }
-        spec.xac = (short)(ac + previousArgumentCount);
-
-        // Allocate the argument list with the new arguments first and inherited
-        // arguments appended after them.
-        String[] newArgumentList = null;
-        if (spec.xac > 0) {
-            newArgumentList = new String[spec.xac + 1];
-
-            final int previousStartIndex = stack.argumentCount - previousArgumentCount;
-            for (int i = 0; i < previousArgumentCount; i++) {
-                newArgumentList[ac + i] = stack.argumentList[previousStartIndex + i];
-            }
-            newArgumentList[spec.xac] = null;
-        }
-        stack.argumentList = newArgumentList;
-        stack.argumentCount = spec.xac;
-
-        // Use memory allocated above
-        for (int i = 0; i < ac; i++) {
-            if ("-a".equals(av[i])) {
-                stack.argumentList[i] = stack.iterateArgument;
-                spec.ownedArgumentCopies[i] = null;
-                i++;
-                TransformArrayContext transformArgument =
-                    spec.transformationArray.transformArguments[spec.transformationArray.numberOfDimensions];
-                transformArgument.arg = "0";
-                transformArgument.argumentIndex = (short)i;
-                spec.ownedArgumentCopies[i] = null;
-                stack.argumentList[i] = transformArgument.arg;
-                transformArgument.i = 0;
-                transformArgument.n = (short)Integer.parseInt(av[i]);
-                spec.transformationArray.numberOfDimensions++;
-            } else {
-                String argumentCopy = av[i];
-                stack.argumentList[i] = argumentCopy;
-                spec.ownedArgumentCopies[i] = argumentCopy;
-            }
-        }
+        spec.xac = (short)(spec.arguments.size() + context.transformStack.argumentCountFor(context.transformContext));
         return spec;
+    }
+
+    /**
+    As strtol(text, nullptr, 10): the value of the leading decimal integer of
+    text, 0 when there is none
+    */
+    private static long parseLongPrefix(String text) {
+        int index = 0;
+        final int length = text.length();
+        while (index < length && Character.isWhitespace(text.charAt(index))) {
+            index++;
+        }
+        boolean negative = false;
+        if (index < length && (text.charAt(index) == '+' || text.charAt(index) == '-')) {
+            negative = text.charAt(index) == '-';
+            index++;
+        }
+        long value = 0;
+        while (index < length && text.charAt(index) >= '0' && text.charAt(index) <= '9') {
+            value = value * 10 + (text.charAt(index) - '0');
+            index++;
+        }
+        return negative ? -value : value;
+    }
+
+    /**
+    The arguments of an "xf" entity as they are applied: each array "-a n"
+    becomes the iteration "-i counter", with the current counter of the array
+    */
+    private static ArrayList<String> appliedArguments(TransformStackContext spec) {
+        ArrayList<String> applied = new ArrayList<>(spec.arguments.size());
+        int dimension = 0;
+        for (int i = 0; i < spec.arguments.size(); i++) {
+            if (spec.arguments.get(i).equals("-a")) {
+                applied.add("-i");
+                applied.add(spec.transformationArray.transformArguments[dimension++].arg);
+                i++;
+            } else {
+                applied.add(spec.arguments.get(i));
+            }
+        }
+        return applied;
     }
 
     /**
@@ -255,7 +271,8 @@ public class MgfTransformationSupport {
     /**
     Get transform specification
     */
-    private static int xf(TransformContext ret, int ac, String[] av) {
+    private static int xf(TransformContext ret, ArrayList<String> av) {
+        final int ac = av.size();
         ret.transformMatrix = Matrix4x4d.identityMatrix();
         ret.scaleFactor = 1.0;
 
@@ -265,68 +282,68 @@ public class MgfTransformationSupport {
 
         int i;
         double tmp;
-        for (i = 0; i < ac && av[i] != null && av[i].length() > 0 && av[i].charAt(0) == '-'; i++) {
+        for (i = 0; i < ac && av.get(i) != null && av.get(i).length() > 0 && av.get(i).charAt(0) == '-'; i++) {
             double[][] m4 = Matrix4x4d.identityMatrix().toArrayCopy();
 
-            if (av[i].length() < 2) {
+            if (av.get(i).length() < 2) {
                 finish(counter, ret, transformMatrix, scaTransform);
                 return i;
             }
 
-            switch (av[i].charAt(1)) {
+            switch (av.get(i).charAt(1)) {
 
                 case 't':
                     // Translate
-                    if (!checkArgument(2, "fff", ac, av, i)) {
+                    if (!checkArgument(2, "fff", av, i)) {
                         finish(counter, ret, transformMatrix, scaTransform);
                         return i;
                     }
-                    m4[3][0] = Double.parseDouble(av[++i]);
-                    m4[3][1] = Double.parseDouble(av[++i]);
-                    m4[3][2] = Double.parseDouble(av[++i]);
+                    m4[3][0] = Double.parseDouble(av.get(++i));
+                    m4[3][1] = Double.parseDouble(av.get(++i));
+                    m4[3][2] = Double.parseDouble(av.get(++i));
                     break;
 
                 case 'r':
                     // Rotate
                     {
-                        char suffix = av[i].length() > 2 ? av[i].charAt(2) : '\0';
+                        char suffix = av.get(i).length() > 2 ? av.get(i).charAt(2) : '\0';
                         switch (suffix) {
                             case 'x':
-                                if (!checkArgument(3, "f", ac, av, i)) {
+                                if (!checkArgument(3, "f", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                tmp = d2r(Double.parseDouble(av[++i]));
+                                tmp = d2r(Double.parseDouble(av.get(++i)));
                                 m4[1][1] = m4[2][2] = Math.cos(tmp);
                                 m4[2][1] = -(m4[1][2] = Math.sin(tmp));
                                 break;
                             case 'y':
-                                if (!checkArgument(3, "f", ac, av, i)) {
+                                if (!checkArgument(3, "f", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                tmp = d2r(Double.parseDouble(av[++i]));
+                                tmp = d2r(Double.parseDouble(av.get(++i)));
                                 m4[0][0] = m4[2][2] = Math.cos(tmp);
                                 m4[0][2] = -(m4[2][0] = Math.sin(tmp));
                                 break;
                             case 'z':
-                                if (!checkArgument(3, "f", ac, av, i)) {
+                                if (!checkArgument(3, "f", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                tmp = d2r(Double.parseDouble(av[++i]));
+                                tmp = d2r(Double.parseDouble(av.get(++i)));
                                 m4[0][0] = m4[1][1] = Math.cos(tmp);
                                 m4[1][0] = -(m4[0][1] = Math.sin(tmp));
                                 break;
                             default: {
-                                if (!checkArgument(2, "ffff", ac, av, i)) {
+                                if (!checkArgument(2, "ffff", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                double x = Double.parseDouble(av[++i]);
-                                double y = Double.parseDouble(av[++i]);
-                                double z = Double.parseDouble(av[++i]);
-                                double a = (double)d2r(Double.parseDouble(av[++i]));
+                                double x = Double.parseDouble(av.get(++i));
+                                double y = Double.parseDouble(av.get(++i));
+                                double z = Double.parseDouble(av.get(++i));
+                                double a = (double)d2r(Double.parseDouble(av.get(++i)));
                                 double s = (double)Math.sqrt(x * x + y * y + z * z);
                                 x /= s;
                                 y /= s;
@@ -357,14 +374,14 @@ public class MgfTransformationSupport {
                 case 's':
                     // Scale
                     {
-                        char suffix = av[i].length() > 2 ? av[i].charAt(2) : '\0';
+                        char suffix = av.get(i).length() > 2 ? av.get(i).charAt(2) : '\0';
                         switch (suffix) {
                             case 'x':
-                                if (!checkArgument(3, "f", ac, av, i)) {
+                                if (!checkArgument(3, "f", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                tmp = Double.parseDouble(av[i + 1]);
+                                tmp = Double.parseDouble(av.get(i + 1));
                                 if (tmp == 0.0) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
@@ -372,11 +389,11 @@ public class MgfTransformationSupport {
                                 m4[0][0] = tmp;
                                 break;
                             case 'y':
-                                if (!checkArgument(3, "f", ac, av, i)) {
+                                if (!checkArgument(3, "f", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                tmp = Double.parseDouble(av[i + 1]);
+                                tmp = Double.parseDouble(av.get(i + 1));
                                 if (tmp == 0.0) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
@@ -384,11 +401,11 @@ public class MgfTransformationSupport {
                                 m4[1][1] = tmp;
                                 break;
                             case 'z':
-                                if (!checkArgument(3, "f", ac, av, i)) {
+                                if (!checkArgument(3, "f", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                tmp = Double.parseDouble(av[i + 1]);
+                                tmp = Double.parseDouble(av.get(i + 1));
                                 if (tmp == 0.0) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
@@ -396,11 +413,11 @@ public class MgfTransformationSupport {
                                 m4[2][2] = tmp;
                                 break;
                             default:
-                                if (!checkArgument(2, "f", ac, av, i)) {
+                                if (!checkArgument(2, "f", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
-                                tmp = Double.parseDouble(av[i + 1]);
+                                tmp = Double.parseDouble(av.get(i + 1));
                                 if (tmp == 0.0) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
@@ -418,10 +435,10 @@ public class MgfTransformationSupport {
                 case 'm':
                     // Mirror
                     {
-                        char suffix = av[i].length() > 2 ? av[i].charAt(2) : '\0';
+                        char suffix = av.get(i).length() > 2 ? av.get(i).charAt(2) : '\0';
                         switch (suffix) {
                             case 'x':
-                                if (!checkArgument(3, "", ac, av, i)) {
+                                if (!checkArgument(3, "", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
@@ -429,7 +446,7 @@ public class MgfTransformationSupport {
                                 m4[0][0] = -1.0;
                                 break;
                             case 'y':
-                                if (!checkArgument(3, "", ac, av, i)) {
+                                if (!checkArgument(3, "", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
@@ -437,7 +454,7 @@ public class MgfTransformationSupport {
                                 m4[1][1] = -1.0;
                                 break;
                             case 'z':
-                                if (!checkArgument(3, "", ac, av, i)) {
+                                if (!checkArgument(3, "", av, i)) {
                                     finish(counter, ret, transformMatrix, scaTransform);
                                     return i;
                                 }
@@ -453,7 +470,7 @@ public class MgfTransformationSupport {
 
                 case 'i':
                     // Iterate
-                    if (!checkArgument(2, "i", ac, av, i)) {
+                    if (!checkArgument(2, "i", av, i)) {
                         finish(counter, ret, transformMatrix, scaTransform);
                         return i;
                     }
@@ -461,7 +478,7 @@ public class MgfTransformationSupport {
                         ret.transformMatrix = ret.transformMatrix.multiply(transformMatrix);
                         ret.scaleFactor *= scaTransform;
                     }
-                    counter = Integer.parseInt(av[++i]);
+                    counter = Integer.parseInt(av.get(++i));
                     transformMatrix = Matrix4x4d.identityMatrix();
                     scaTransform = 1.0;
                     continue;
@@ -478,14 +495,11 @@ public class MgfTransformationSupport {
         return i;
     }
 
-    private static boolean compactTransformArguments(ParseRuntimeContext context, TransformStackContext stackContext) {
-        return context.transformStack.compactTo(stackContext);
-    }
-
     /**
     Handle xf entity
     */
-    public static int handleTransformationEntity(int ac, String[] av, ParseRuntimeContext context) {
+    public static int handleTransformationEntity(ArrayList<String> av, ParseRuntimeContext context) {
+        final int ac = av.size();
         TransformScopeContext stack = context.transformStack;
         TransformStackContext spec;
         int n;
@@ -508,10 +522,6 @@ public class MgfTransformationSupport {
                         break;
                     }
                     ap.transformArguments[n].arg = "0";
-                    if (ap.transformArguments[n].argumentIndex >= 0
-                        && ap.transformArguments[n].argumentIndex < stack.argumentCount) {
-                        stack.argumentList[ap.transformArguments[n].argumentIndex] = ap.transformArguments[n].arg;
-                    }
                     ap.transformArguments[n].i = 0;
                 }
                 if (n >= 0) {
@@ -520,27 +530,21 @@ public class MgfTransformationSupport {
                         return rv;
                     }
                     ap.transformArguments[n].arg = Integer.toString(ap.transformArguments[n].i);
-                    if (ap.transformArguments[n].argumentIndex >= 0
-                        && ap.transformArguments[n].argumentIndex < stack.argumentCount) {
-                        stack.argumentList[ap.transformArguments[n].argumentIndex] = ap.transformArguments[n].arg;
-                    }
                     transformName(ap, context);
                 }
             }
             if (n < 0) {
                 // Pop transform
-                if (!compactTransformArguments(context, spec.prev)) {
-                    return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-                }
                 context.transformContext = spec.prev;
                 context.transformStack.freeTransformContext(spec);
                 return ParseErrorContext.MGF_OK;
             }
         } else {
             // Allocate transform
-            String[] slice = new String[ac - 1];
-            System.arraycopy(av, 1, slice, 0, ac - 1);
-            spec = newTransform(ac - 1, slice, context);
+            if (arrayDimensions(av) < 0) {
+                return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+            }
+            spec = newTransform(av, context);
             if (spec == null) {
                 return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
             }
@@ -554,8 +558,7 @@ public class MgfTransformationSupport {
         // Translate new specification
         n = stack.argumentCountFor(spec);
         n -= stack.argumentCountFor(spec.prev); // Incremental comp. is more eff.
-        String[] specAv = stack.argumentVectorFor(spec);
-        if (xf(spec.xf, n, specAv) != n) {
+        if (xf(spec.xf, appliedArguments(spec)) != n) {
             return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
         }
 
@@ -576,8 +579,6 @@ public class MgfTransformationSupport {
     }
 
     public static void mgfTransformFreeMemory(ParseRuntimeContext context) {
-        if (context != null) {
-            context.transformStack.clearArguments();
-        }
+        // Each transform context owns its arguments
     }
 }

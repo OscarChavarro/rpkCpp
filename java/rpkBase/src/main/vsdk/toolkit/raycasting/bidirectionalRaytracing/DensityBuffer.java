@@ -4,7 +4,6 @@ Density estimation on screen
 
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.render.ScreenBuffer;
@@ -54,12 +53,12 @@ public class DensityBuffer {
     /**
     Add a hit
     */
-    public void add(double x, double y, ColorRgb color) {
+    public void add(double x, double y, ColorRgb color, double epsilon) {
         double factor = screenBuffer.getPixXSize() * screenBuffer.getPixYSize()
             * (double)baseConfig.totalSamples;
         ColorRgb tmpCol = new ColorRgb();
 
-        if ( color.average() > VSDK.EPSILON ) {
+        if ( color.average() > epsilon ) {
             tmpCol = (new ColorRgb(color)).multiply(factor); // Undo part of flux to rad factor
 
             DensityHit hit = new DensityHit(x, y, new ColorRgb(tmpCol));
@@ -108,7 +107,7 @@ public class DensityBuffer {
     }
 
 
-    public ScreenBuffer reconstructVariable(ScreenBuffer dest, double baseSize) {
+    public ScreenBuffer reconstructVariable(ScreenBuffer dest, double epsilon, double baseSize) {
         // For all samples -> compute pixel coverage
 
         // Base Kernel size. Now spread over a number of pixels
@@ -131,7 +130,7 @@ public class DensityBuffer {
                     center = center.withY(hit.m_y);
 
                     kernel.varCover(center, hit.color, screenBuffer, dest, (int)baseConfig.totalSamples,
-                        baseConfig.samplesPerPixel, baseSize);
+                        baseConfig.samplesPerPixel, epsilon, baseSize);
                 }
             }
         }
@@ -139,7 +138,7 @@ public class DensityBuffer {
         return dest;
     }
 
-    public ScreenBuffer reconstructVariable(ScreenBuffer dest) {
-        return reconstructVariable(dest, 4.0);
+    public ScreenBuffer reconstructVariable(ScreenBuffer dest, double epsilon) {
+        return reconstructVariable(dest, epsilon, 4.0);
     }
 }

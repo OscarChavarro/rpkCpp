@@ -8,8 +8,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.context.ParseSnapshotContext;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
-import vsdk.toolkit.skin.BoundingBoxCoordinateIndex;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 
 public class BinaryModelReadPrimitives {
     public static class Out<T> {
@@ -229,19 +228,18 @@ public class BinaryModelReadPrimitives {
         return true;
     }
 
-    public static boolean setBoundingBoxFromCoordinates(RpkAxisAlignedBoundingBox boundingBox, double[] coordinates) {
+    /**
+    boundingBox is an output holder (AxisAlignedBoundingBox is an immutable value)
+    */
+    public static boolean setBoundingBoxFromCoordinates(Out<AxisAlignedBoundingBox> boundingBox, double[] coordinates) {
         if (boundingBox == null || coordinates == null || coordinates.length < 6) {
             return reportReadError("BinaryModelReadPrimitives::setBoundingBoxFromCoordinates", "Invalid bounding box assignment");
         }
-
-        RpkAxisAlignedBoundingBox parsed = new RpkAxisAlignedBoundingBox();
-        Vector3Dd minPoint = new Vector3Dd();
-        Vector3Dd maxPoint = new Vector3Dd();
-        minPoint = new Vector3Dd(coordinates[BoundingBoxCoordinateIndex.MIN_X], coordinates[BoundingBoxCoordinateIndex.MIN_Y], coordinates[BoundingBoxCoordinateIndex.MIN_Z]);
-        maxPoint = new Vector3Dd(coordinates[BoundingBoxCoordinateIndex.MAX_X], coordinates[BoundingBoxCoordinateIndex.MAX_Y], coordinates[BoundingBoxCoordinateIndex.MAX_Z]);
-        parsed.enlargeToIncludePoint(minPoint);
-        parsed.enlargeToIncludePoint(maxPoint);
-        boundingBox.copyFrom(parsed);
+        // Layout written by BinaryModelSerializer.writeBoundingBox: the minimum
+        // corner, then the maximum corner
+        final Vector3Dd minPoint = new Vector3Dd(coordinates[0], coordinates[1], coordinates[2]);
+        final Vector3Dd maxPoint = new Vector3Dd(coordinates[3], coordinates[4], coordinates[5]);
+        boundingBox.value = AxisAlignedBoundingBox.empty().expandedBy(minPoint).expandedBy(maxPoint);
         return true;
     }
 
@@ -346,22 +344,10 @@ public class BinaryModelReadPrimitives {
             return reportReadError("BinaryModelReadPrimitives::populateModelStrings", "Null model in string population");
         }
 
-        String[] tmp = new String[1];
-
-        if (!duplicateNullableString(record.hasCurrentMaterialName, record.currentMaterialName, tmp)) {
-            return false;
-        }
-        model.currentMaterialName = tmp[0];
-
-        if (!duplicateNullableString(record.hasCurrentObjectName, record.currentObjectName, tmp)) {
-            return false;
-        }
-        model.currentObjectName = tmp[0];
-
-        if (!duplicateNullableString(record.hasCurrentVertexName, record.currentVertexName, tmp)) {
-            return false;
-        }
-        model.currentVertexName = tmp[0];
+        // An absent name is an empty one in the model
+        model.currentMaterialName = record.hasCurrentMaterialName ? record.currentMaterialName : "";
+        model.currentObjectName = record.hasCurrentObjectName ? record.currentObjectName : "";
+        model.currentVertexName = record.hasCurrentVertexName ? record.currentVertexName : "";
 
         return true;
     }

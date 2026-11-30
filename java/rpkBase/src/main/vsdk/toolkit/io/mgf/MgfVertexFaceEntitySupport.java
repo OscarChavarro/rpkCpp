@@ -3,9 +3,8 @@ package vsdk.toolkit.io.mgf;
 import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.dataStructures.LookUpEntity;
 import vsdk.toolkit.common.linealAlgebra.CoordinateAxis;
-import vsdk.toolkit.skin.Numeric;
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.context.EntityTypeContext;
@@ -14,6 +13,7 @@ import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.TokenValidationContext;
 import vsdk.toolkit.io.context.TransformStackContext;
 import vsdk.toolkit.io.context.VertexContext;
+import vsdk.toolkit.io.context.VertexRegistryContext;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
@@ -29,22 +29,22 @@ public class MgfVertexFaceEntitySupport {
 Turns a surface primitive (sphere, torus, cylinder, ring, cone or prism)
 into faces, through the VITRAL geometry of MgfVitralPrimitiveTessellator
     */
-    private static int doDiscreteConic(int argc, String[] argv, ParseRuntimeContext context) {
-        int en = MgfEntityControl.mgfEntity(argv[0], context);
+    private static int doDiscreteConic(ArrayList<String> argv, ParseRuntimeContext context) {
+        int en = MgfEntityControl.mgfEntity(argv.get(0), context);
 
         switch (en) {
             case EntityTypeContext.SPHERE:
-                return MgfVitralPrimitiveTessellator.handleSphere(argc, argv, context);
+                return MgfVitralPrimitiveTessellator.handleSphere(argv, context);
             case EntityTypeContext.TORUS:
-                return MgfVitralPrimitiveTessellator.handleTorus(argc, argv, context);
+                return MgfVitralPrimitiveTessellator.handleTorus(argv, context);
             case EntityTypeContext.CYLINDER:
-                return MgfVitralPrimitiveTessellator.handleCylinder(argc, argv, context);
+                return MgfVitralPrimitiveTessellator.handleCylinder(argv, context);
             case EntityTypeContext.RING:
-                return MgfVitralPrimitiveTessellator.handleRing(argc, argv, context);
+                return MgfVitralPrimitiveTessellator.handleRing(argv, context);
             case EntityTypeContext.CONE:
-                return MgfVitralPrimitiveTessellator.handleCone(argc, argv, context);
+                return MgfVitralPrimitiveTessellator.handleCone(argv, context);
             case EntityTypeContext.PRISM:
-                return MgfVitralPrimitiveTessellator.handlePrism(argc, argv, context);
+                return MgfVitralPrimitiveTessellator.handlePrism(argv, context);
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "mgf.c: doDiscreteConic", String.format("Unsupported geometry entity number %d", en));
                 return ParseErrorContext.MGF_ERROR_UNKNOWN_ENTITY;
@@ -70,7 +70,7 @@ into faces, through the VITRAL geometry of MgfVitralPrimitiveTessellator
         return v;
     }
 
-    private static RpkVertex getVertex(String name, ParseRuntimeContext context) {
+    private static RpkVertex getVertex(String name, ParseRuntimeContext context, double epsilon) {
         VertexContext vp = MgfVertexFaceEntitySupport.getNamedVertex(name, context);
         if (vp == null) {
             return null;
@@ -80,14 +80,14 @@ into faces, through the VITRAL geometry of MgfVitralPrimitiveTessellator
         if (theVertex == null
          || vp.clock >= 1
          || vp.xid != MgfVertexFaceEntitySupport.transformXid(context.transformContext)
-         || MgfTessellationMath.isNull(vp.n, VSDK.EPSILON)) {
+         || MgfTessellationMath.isNull(vp.n, epsilon)) {
             // New vertex, or updated vertex or same vertex, but other transform, or
             // vertex without normal: create a new Vertex
             Vector3Dd theNormal;
 
             Vector3Dd vert = MgfTransformationSupport.mgfTransformPoint(vp.p, context);
             Vector3Dd thePoint = installPoint((double)vert.x(), (double)vert.y(), (double)vert.z(), context);
-            if (MgfTessellationMath.isNull(vp.n, VSDK.EPSILON)) {
+            if (MgfTessellationMath.isNull(vp.n, epsilon)) {
                 theNormal = null;
             } else {
                 Vector3Dd norm = MgfTransformationSupport.mgfTransformVector(vp.n, context);
@@ -124,7 +124,7 @@ the given vertex. For back-faces of two-sided surfaces
         return back;
     }
 
-    private static Patch newFace(RpkVertex v1, RpkVertex v2, RpkVertex v3, RpkVertex v4, ParseRuntimeContext context) {
+    private static Patch newFace(RpkVertex v1, RpkVertex v2, RpkVertex v3, RpkVertex v4, ParseRuntimeContext context, double epsilon) {
         Patch theFace;
         int numberOfVertices = v4 != null ? 4 : 3;
 
@@ -133,9 +133,9 @@ the given vertex. For back-faces of two-sided surfaces
         }
 
         if (context.transformContext != null && context.transformContext.rev != 0) {
-            theFace = new Patch(numberOfVertices, v3, v2, v1, v4);
+            theFace = new Patch(numberOfVertices, v3, v2, v1, v4, epsilon);
         } else {
-            theFace = new Patch(numberOfVertices, v1, v2, v3, v4);
+            theFace = new Patch(numberOfVertices, v1, v2, v3, v4, epsilon);
         }
 
         // If we are doing radiance computations, create radiance data for the patch
@@ -151,7 +151,7 @@ the given vertex. For back-faces of two-sided surfaces
     /**
 Computes the normal to the patch plane (null for a degenerate polygon)
     */
-    private static Vector3Dd faceNormal(int numberOfVertices, RpkVertex[] v) {
+    private static Vector3Dd faceNormal(int numberOfVertices, RpkVertex[] v, double epsilon) {
         Vector3Dd n = new Vector3Dd(0, 0, 0);
         Vector3Dd cur = v[numberOfVertices - 1].point.subtract(v[0].point);
         for (int i = 0; i < numberOfVertices; i++) {
@@ -164,11 +164,11 @@ Computes the normal to the patch plane (null for a degenerate polygon)
         }
         double localNorm = n.length();
 
-        if (localNorm < VSDK.EPSILON) {
+        if (localNorm < epsilon) {
             // Degenerate normal --> degenerate polygon
             return null;
         }
-        return n.multiplyByInverse((double)localNorm, Numeric.EPSILON);
+        return n.multiplyByInverse((double)localNorm, epsilon);
     }
 
     /**
@@ -229,7 +229,7 @@ the cross product of succeeding edges: the signs are all equal for a convex poly
     /**
 Returns true if the 2D point p is inside the 2D triangle p1-p2-p3
     */
-    private static boolean pointInsideTriangle2D(Vector2Dd p, Vector2Dd p1, Vector2Dd p2, Vector2Dd p3) {
+    private static boolean pointInsideTriangle2D(Vector2Dd p, Vector2Dd p1, Vector2Dd p2, Vector2Dd p3, double epsilon) {
         // From Graphics Gems I, Didier Badouel, An Efficient Ray-Polygon Intersection, p390
         double u0 = p.x() - p1.x();
         double v0 = p.y() - p1.y();
@@ -240,10 +240,10 @@ Returns true if the 2D point p is inside the 2D triangle p1-p2-p3
 
         double a = 10.0;
         double b = 10.0; // Values large enough so the result would be false
-        if (Math.abs(u1) < VSDK.EPSILON) {
-            if (Math.abs(u2) > VSDK.EPSILON && Math.abs(v1) > VSDK.EPSILON) {
+        if (Math.abs(u1) < epsilon) {
+            if (Math.abs(u2) > epsilon && Math.abs(v1) > epsilon) {
                 b = u0 / u2;
-                if (b < VSDK.EPSILON || b > 1.0 - VSDK.EPSILON) {
+                if (b < epsilon || b > 1.0 - epsilon) {
                     return false;
                 } else {
                     a = (v0 - b * v2) / v1;
@@ -251,9 +251,9 @@ Returns true if the 2D point p is inside the 2D triangle p1-p2-p3
             }
         } else {
             b = v2 * u1 - u2 * v1;
-            if (Math.abs(b) > VSDK.EPSILON) {
+            if (Math.abs(b) > epsilon) {
                 b = (v0 * u1 - u0 * v1) / b;
-                if (b < VSDK.EPSILON || b > 1.0 - VSDK.EPSILON) {
+                if (b < epsilon || b > 1.0 - epsilon) {
                     return false;
                 } else {
                     a = (u0 - b * u2) / u1;
@@ -261,13 +261,13 @@ Returns true if the 2D point p is inside the 2D triangle p1-p2-p3
             }
         }
 
-        return (a >= VSDK.EPSILON && a <= 1.0 - VSDK.EPSILON && (a + b) <= 1.0 - VSDK.EPSILON);
+        return (a >= epsilon && a <= 1.0 - epsilon && (a + b) <= 1.0 - epsilon);
     }
 
     /**
 Returns true if the 2D segments p1-p2 and p3-p4 intersect
     */
-    private static boolean segmentsIntersect2D(Vector2Dd p1, Vector2Dd p2, Vector2Dd p3, Vector2Dd p4) {
+    private static boolean segmentsIntersect2D(Vector2Dd p1, Vector2Dd p2, Vector2Dd p3, Vector2Dd p4, double epsilon) {
         double a;
         double b;
         double c;
@@ -276,7 +276,7 @@ Returns true if the 2D segments p1-p2 and p3-p4 intersect
         // From Graphics Gems II, Mukesh Prasad, Intersection of Line Segments, p7
         double du = Math.abs(p2.x() - p1.x());
         double dv = Math.abs(p2.y() - p1.y());
-        if (du > VSDK.EPSILON || dv > VSDK.EPSILON) {
+        if (du > epsilon || dv > epsilon) {
             if (dv > du) {
                 a = 1.0;
                 b = -(p2.x() - p1.x()) / (p2.y() - p1.y());
@@ -290,9 +290,9 @@ Returns true if the 2D segments p1-p2 and p3-p4 intersect
             double r3 = a * p3.x() + b * p3.y() + c;
             double r4 = a * p4.x() + b * p4.y() + c;
 
-            if (Math.abs(r3) < VSDK.EPSILON && Math.abs(r4) < VSDK.EPSILON) {
+            if (Math.abs(r3) < epsilon && Math.abs(r4) < epsilon) {
                 coLinear = true;
-            } else if ((r3 > -VSDK.EPSILON && r4 > -VSDK.EPSILON) || (r3 < VSDK.EPSILON && r4 < VSDK.EPSILON)) {
+            } else if ((r3 > -epsilon && r4 > -epsilon) || (r3 < epsilon && r4 < epsilon)) {
                 return false;
             }
         }
@@ -300,7 +300,7 @@ Returns true if the 2D segments p1-p2 and p3-p4 intersect
         if (coLinear == false) {
             du = Math.abs(p4.x() - p3.x());
             dv = Math.abs(p4.y() - p3.y());
-            if (du > VSDK.EPSILON || dv > VSDK.EPSILON) {
+            if (du > epsilon || dv > epsilon) {
                 if (dv > du) {
                     a = 1.0;
                     b = -(p4.x() - p3.x()) / (p4.y() - p3.y());
@@ -314,9 +314,9 @@ Returns true if the 2D segments p1-p2 and p3-p4 intersect
                 double r1 = a * p1.x() + b * p1.y() + c;
                 double r2 = a * p2.x() + b * p2.y() + c;
 
-                if (Math.abs(r1) < VSDK.EPSILON && Math.abs(r2) < VSDK.EPSILON) {
+                if (Math.abs(r1) < epsilon && Math.abs(r2) < epsilon) {
                     coLinear = true;
-                } else if ((r1 > -VSDK.EPSILON && r2 > -VSDK.EPSILON) || (r1 < VSDK.EPSILON && r2 < VSDK.EPSILON)) {
+                } else if ((r1 > -epsilon && r2 > -epsilon) || (r1 < epsilon && r2 < epsilon)) {
                     return false;
                 }
             }
@@ -336,13 +336,13 @@ ANSI-C version of face2tri, but I changed it a lot to make it more robust.
 Inspiration comes from Burger and Gillis, Interactive Computer Graphics and
 the (indispensable) Graphics Gems books
     */
-    private static void doComplexFace(int n, RpkVertex[] v, Vector3Dd normal, RpkVertex[] backVertex, ParseRuntimeContext context) {
+    private static void doComplexFace(int n, RpkVertex[] v, Vector3Dd normal, RpkVertex[] backVertex, ParseRuntimeContext context, double epsilon) {
         Vector3Dd center = new Vector3Dd();
         center = new Vector3Dd(0.0, 0.0, 0.0);
         for (int i = 0; i < n; i++) {
             center = center.add(v[i].point);
         }
-        center = center.multiplyByInverse((double)n, Numeric.EPSILON);
+        center = center.multiplyByInverse((double)n, epsilon);
 
         double maxD = center.distance(v[0].point);
         int max = 0;
@@ -366,7 +366,7 @@ the (indispensable) Graphics Gems books
         }
         int p2 = (p1 + 1) % n;
         normal = v[p2].point.subtract(v[p1].point).crossProduct(v[p0].point.subtract(v[p1].point));
-        normal = normal.normalized(Numeric.EPSILON);
+        normal = normal.normalized(epsilon);
         CoordinateAxis index = CoordinateAxis.values()[normal.dominantAxis()];
 
         Vector2Dd[] q = new Vector2Dd[MAXIMUM_FACE_VERTICES + 1];
@@ -407,7 +407,7 @@ the (indispensable) Graphics Gems books
 
                 nn = v[p2].point.subtract(v[p1].point).crossProduct(v[p0].point.subtract(v[p1].point));
                 a = nn.length();
-                nn = nn.multiplyByInverse((double)a, Numeric.EPSILON);
+                nn = nn.multiplyByInverse((double)a, epsilon);
                 d = nn.distance(normal);
 
                 good = true;
@@ -417,7 +417,7 @@ the (indispensable) Graphics Gems books
                             continue;
                         }
 
-                        if (pointInsideTriangle2D(q[i], q[p0], q[p1], q[p2])) {
+                        if (pointInsideTriangle2D(q[i], q[p0], q[p1], q[p2], epsilon)) {
                             good = false;
                         }
 
@@ -426,7 +426,7 @@ the (indispensable) Graphics Gems books
                             continue;
                         }
 
-                        if (segmentsIntersect2D(q[p2], q[p0], q[i], q[j])) {
+                        if (segmentsIntersect2D(q[p2], q[p0], q[i], q[j], epsilon)) {
                             good = false;
                         }
                     }
@@ -438,11 +438,11 @@ the (indispensable) Graphics Gems books
                 return;
             }
 
-            if (Math.abs(a) > VSDK.EPSILON) {
+            if (Math.abs(a) > epsilon) {
                 // Avoid degenerate faces
-                Patch face = newFace(v[p0], v[p1], v[p2], null, context);
+                Patch face = newFace(v[p0], v[p1], v[p2], null, context, epsilon);
                 if (context.currentMaterial.isSided() == false && face != null) {
-                    Patch twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], null, context);
+                    Patch twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], null, context, epsilon);
                     face.setTwin(twin);
                     if (twin != null) {
                         twin.setTwin(face);
@@ -455,7 +455,8 @@ the (indispensable) Graphics Gems books
         }
     }
 
-    public static int handleFaceEntity(int argc, String[] argv, ParseRuntimeContext context) {
+    public static int handleFaceEntity(ArrayList<String> argv, ParseRuntimeContext context) {
+        final int argc = argv.size();
         if (argc < 4) {
             MgfEntityControl.doError("too few vertices in face", context);
             return ParseErrorContext.MGF_OK; // Don't stop parsing the input
@@ -470,11 +471,11 @@ the (indispensable) Graphics Gems books
 
         if (context.inComplex == false && MgfMaterialEntitySupport.mgfMaterialChanged(context.currentMaterial, context)) {
             if (context.inSurface) {
-                MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+                MgfObjectNameSupport.mgfObjectSurfaceDone(context, Numeric.EPSILON);
             }
             MgfObjectNameSupport.mgfObjectNewSurface(context);
             RpkMaterial[] holder = new RpkMaterial[] {context.currentMaterial};
-            MgfMaterialEntitySupport.mgfGetCurrentMaterial(holder, context.singleSided, context);
+            MgfMaterialEntitySupport.mgfGetCurrentMaterial(holder, context.singleSided, context, Numeric.EPSILON);
             context.currentMaterial = holder[0];
             context.materialState.currentMaterial = holder[0];
         }
@@ -483,7 +484,7 @@ the (indispensable) Graphics Gems books
         RpkVertex[] backV = new RpkVertex[MAXIMUM_FACE_VERTICES + 1];
 
         for (int i = 0; i < argc - 1; i++) {
-            v[i] = getVertex(argv[i + 1], context);
+            v[i] = getVertex(argv.get(i + 1), context, Numeric.EPSILON);
             if (v[i] == null) {
                 // This is however a reason to stop parsing the input
                 return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
@@ -494,7 +495,7 @@ the (indispensable) Graphics Gems books
             }
         }
 
-        Vector3Dd normal = faceNormal(argc - 1, v);
+        Vector3Dd normal = faceNormal(argc - 1, v, Numeric.EPSILON);
 
         if (normal == null) {
             MgfEntityControl.doWarning("degenerate face", context);
@@ -508,9 +509,9 @@ the (indispensable) Graphics Gems books
 
         if (argc == 4) {
             // Triangles
-            face = newFace(v[0], v[1], v[2], null, context);
+            face = newFace(v[0], v[1], v[2], null, context, Numeric.EPSILON);
             if (context.currentMaterial.isSided() == false && face != null) {
-                twin = newFace(backV[2], backV[1], backV[0], null, context);
+                twin = newFace(backV[2], backV[1], backV[0], null, context, Numeric.EPSILON);
                 face.setTwin(twin);
                 if (twin != null) {
                     twin.setTwin(face);
@@ -519,46 +520,46 @@ the (indispensable) Graphics Gems books
         } else if (argc == 5) {
             // Quadrilaterals
             if (context.inComplex || faceIsConvex(argc - 1, v, normal)) {
-                face = newFace(v[0], v[1], v[2], v[3], context);
+                face = newFace(v[0], v[1], v[2], v[3], context, Numeric.EPSILON);
                 if (context.currentMaterial.isSided() == false && face != null) {
-                    twin = newFace(backV[3], backV[2], backV[1], backV[0], context);
+                    twin = newFace(backV[3], backV[2], backV[1], backV[0], context, Numeric.EPSILON);
                     face.setTwin(twin);
                     if (twin != null) {
                         twin.setTwin(face);
                     }
                 }
             } else {
-                doComplexFace(argc - 1, v, normal, backV, context);
+                doComplexFace(argc - 1, v, normal, backV, context, Numeric.EPSILON);
                 errorCode = ParseErrorContext.MGF_OK;
             }
         } else {
             // More than 4 vertices
-            doComplexFace(argc - 1, v, normal, backV, context);
+            doComplexFace(argc - 1, v, normal, backV, context, Numeric.EPSILON);
             errorCode = ParseErrorContext.MGF_OK;
         }
 
         return errorCode;
     }
 
-    public static int handleSurfaceEntity(int argc, String[] argv, ParseRuntimeContext context) {
+    public static int handleSurfaceEntity(ArrayList<String> argv, ParseRuntimeContext context) {
         if (context.inComplex) {
             // mgfEntitySphere calls mgfEntityCone
-            return doDiscreteConic(argc, argv, context);
+            return doDiscreteConic(argv, context);
         } else {
             context.inComplex = true;
             context.geometryBuildState.inComplex = true;
             if (context.inSurface) {
-                MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+                MgfObjectNameSupport.mgfObjectSurfaceDone(context, Numeric.EPSILON);
             }
             MgfObjectNameSupport.mgfObjectNewSurface(context);
             RpkMaterial[] holder = new RpkMaterial[] {context.currentMaterial};
-            MgfMaterialEntitySupport.mgfGetCurrentMaterial(holder, context.singleSided, context);
+            MgfMaterialEntitySupport.mgfGetCurrentMaterial(holder, context.singleSided, context, Numeric.EPSILON);
             context.currentMaterial = holder[0];
             context.materialState.currentMaterial = holder[0];
 
-            int errcode = doDiscreteConic(argc, argv, context);
+            int errcode = doDiscreteConic(argv, context);
 
-            MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport.mgfObjectSurfaceDone(context, Numeric.EPSILON);
             context.inComplex = false;
             context.geometryBuildState.inComplex = false;
 
@@ -571,19 +572,21 @@ Eliminates the holes by creating seems to the nearest vertex
 on another contour. Creates an argument list for the face
 without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntity() and calls it
     */
-    public static int handleFaceWithHolesEntity(int argc, String[] argv, ParseRuntimeContext context) {
+    public static int handleFaceWithHolesEntity(ArrayList<String> argv, ParseRuntimeContext context) {
         // Delegate to existing simplified seam generator implementation.
-        return MgfFaceWithHolesEntityExpander.handleEntity(argc, argv, context);
+        return MgfFaceWithHolesEntityExpander.handleEntity(argv, context);
     }
 
     /**
     Handle a vertex entity
     */
-    public static int handleVertexEntity(int ac, String[] av, ParseRuntimeContext context) {
-        LookUpEntity<VertexContext> lp;
-        VertexContext currentVertexContext = context.vertexRepository.currentVertex;
+    public static int handleVertexEntity(ArrayList<String> av, ParseRuntimeContext context) {
+        final int ac = av.size();
+        VertexRegistryContext vertices = context.vertexRepository;
+        VertexContext currentVertexContext = vertices.currentVertex;
+        VertexContext templateVertex;
 
-        switch (MgfEntityControl.mgfEntity(av[0], context)) {
+        switch (MgfEntityControl.mgfEntity(av.get(0), context)) {
             case EntityTypeContext.VERTEX:
                 // get/set vertex context
                 if (ac > 4) {
@@ -594,21 +597,16 @@ without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntit
                     context.vertexRepository.unNamedVertexContext.copy(context.vertexRepository.defaultVertexContext);
                     currentVertexContext = context.vertexRepository.unNamedVertexContext;
                     context.vertexRepository.currentVertex = currentVertexContext;
-                    context.currentVertexName = null;
-                    context.geometryBuildState.currentVertexName = null;
+                    context.currentVertexName = "";
+                    context.geometryBuildState.currentVertexName = "";
                     return ParseErrorContext.MGF_OK;
                 }
-                if (TokenValidationContext.isName(av[1]) == false) {
+                if (TokenValidationContext.isName(av.get(1)) == false) {
                     return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
                 }
-                lp = context.vertexRepository.vertexLookUpTable.lookUpFind(av[1]);
-                // Lookup context
-                if (lp == null) {
-                    return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-                }
-                context.currentVertexName = lp.key;
+                currentVertexContext = vertices.find(av.get(1)); // Lookup context
+                context.currentVertexName = currentVertexContext != null ? av.get(1) : "";
                 context.geometryBuildState.currentVertexName = context.currentVertexName;
-                currentVertexContext = lp.data;
                 context.vertexRepository.currentVertex = currentVertexContext;
                 if (ac == 2) {
                     // Re-establish previous context
@@ -617,16 +615,14 @@ without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntit
                     }
                     return ParseErrorContext.MGF_OK;
                 }
-                if (av[2].length() != 1 || av[2].charAt(0) != '=') {
+                if (av.get(2).length() != 1 || av.get(2).charAt(0) != '=') {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
                 if (currentVertexContext == null) {
                     // Create new vertex context
-                    context.currentVertexName = av[1];
+                    context.currentVertexName = av.get(1);
                     context.geometryBuildState.currentVertexName = context.currentVertexName;
-                    lp.key = context.currentVertexName;
-                    currentVertexContext = new VertexContext();
-                    lp.data = currentVertexContext;
+                    currentVertexContext = vertices.create(context.currentVertexName);
                     context.vertexRepository.currentVertex = currentVertexContext;
                 }
                 if (ac == 3) {
@@ -634,15 +630,11 @@ without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntit
                     currentVertexContext.copy(context.vertexRepository.defaultVertexContext);
                     return ParseErrorContext.MGF_OK;
                 }
-                lp = context.vertexRepository.vertexLookUpTable.lookUpFind(av[3]);
-                // Lookup template
-                if (lp == null) {
-                    return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-                }
-                if (lp.data == null) {
+                templateVertex = vertices.find(av.get(3)); // Lookup template
+                if (templateVertex == null) {
                     return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
                 }
-                currentVertexContext.copy(lp.data);
+                currentVertexContext.copy(templateVertex);
                 currentVertexContext.clock++;
                 return ParseErrorContext.MGF_OK;
             case EntityTypeContext.MGF_POINT:
@@ -650,10 +642,10 @@ without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntit
                 if (ac != 4) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (TokenValidationContext.isFloat(av[1]) == false || TokenValidationContext.isFloat(av[2]) == false || TokenValidationContext.isFloat(av[3]) == false) {
+                if (TokenValidationContext.isFloat(av.get(1)) == false || TokenValidationContext.isFloat(av.get(2)) == false || TokenValidationContext.isFloat(av.get(3)) == false) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
-                currentVertexContext.p = new Vector3Dd(Double.parseDouble(av[1]), Double.parseDouble(av[2]), Double.parseDouble(av[3]));
+                currentVertexContext.p = new Vector3Dd(Double.parseDouble(av.get(1)), Double.parseDouble(av.get(2)), Double.parseDouble(av.get(3)));
                 currentVertexContext.clock++;
                 return ParseErrorContext.MGF_OK;
             case EntityTypeContext.MGF_NORMAL:
@@ -661,11 +653,11 @@ without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntit
                 if (ac != 4) {
                     return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
                 }
-                if (TokenValidationContext.isFloat(av[1]) == false || TokenValidationContext.isFloat(av[2]) == false || TokenValidationContext.isFloat(av[3]) == false) {
+                if (TokenValidationContext.isFloat(av.get(1)) == false || TokenValidationContext.isFloat(av.get(2)) == false || TokenValidationContext.isFloat(av.get(3)) == false) {
                     return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
                 }
                 Vector3Dd[] normalHolder = new Vector3Dd[] {
-                    new Vector3Dd(Double.parseDouble(av[1]), Double.parseDouble(av[2]), Double.parseDouble(av[3]))
+                    new Vector3Dd(Double.parseDouble(av.get(1)), Double.parseDouble(av.get(2)), Double.parseDouble(av.get(3)))
                 };
                 MgfTessellationMath.normalizeAndGivePreviousNorm(normalHolder, VSDK.EPSILON);
                 currentVertexContext.n = normalHolder[0];
@@ -681,17 +673,12 @@ without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntit
     Get a named vertex
     */
     public static VertexContext getNamedVertex(String name, ParseRuntimeContext context) {
-        LookUpEntity<VertexContext> lp = context.vertexRepository.vertexLookUpTable.lookUpFind(name);
-
-        if (lp == null) {
-            return null;
-        }
-        return lp.data;
+        return context.vertexRepository.find(name);
     }
 
     public static void initGeometryContextTables(ParseRuntimeContext context) {
         context.vertexRepository.reset();
-        context.currentVertexName = null;
-        context.geometryBuildState.currentVertexName = null;
+        context.currentVertexName = "";
+        context.geometryBuildState.currentVertexName = "";
     }
 }

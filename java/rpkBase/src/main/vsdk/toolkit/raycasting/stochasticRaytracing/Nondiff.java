@@ -73,7 +73,7 @@ public final class Nondiff {
         zeta[3] = xi[3];
     }
 
-    static Ray sampleLightRay(Patch patch, ColorRgb[] emittedRad, double[] pointSelectionPdf, double[] dirSelectionPdf) {
+    static Ray sampleLightRay(Patch patch, ColorRgb[] emittedRad, double[] pointSelectionPdf, double[] dirSelectionPdf, double epsilon) {
         Ray ray = new Ray();
         do {
             double[] zeta = new double[4];
@@ -87,7 +87,7 @@ public final class Nondiff {
             ray = ray.withDirection(new Vector3Dd(0.0, 0.0, 0.0));
             if ( patch.getMaterial().getEdf() != null ) {
                 ray = ray.withDirection(patch.getMaterial().getEdf().phongEdfSample(
-                    hit.shadingContext(), 0x01 | 0x02 | 0x04, zeta[2], zeta[3], emittedRad, dirSelectionPdf));
+                    hit.shadingContext(epsilon), 0x01 | 0x02 | 0x04, zeta[2], zeta[3], emittedRad, dirSelectionPdf));
             }
         } while ( dirSelectionPdf[0] == 0.0 );
 
@@ -98,16 +98,16 @@ public final class Nondiff {
         return ray;
     }
 
-    static void sampleLight(SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, LightSourceTable light, double lightSelectionPdf) {
+    static void sampleLight(SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, LightSourceTable light, double lightSelectionPdf, double epsilon) {
         final ColorRgb[] radHolder = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
         double[] pointSelectionPdf = new double[1];
         double[] dirSelectionPdf = new double[1];
-        Ray ray = sampleLightRay(light.patch, radHolder, pointSelectionPdf, dirSelectionPdf);
+        Ray ray = sampleLightRay(light.patch, radHolder, pointSelectionPdf, dirSelectionPdf, epsilon);
         final ColorRgb rad = radHolder[0];
         RpkRayHit hitStore = new RpkRayHit();
 
         StochasticRelaxation.activeState().tracedRays++;
-        RpkRayHit hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, light.patch, ray, hitStore);
+        RpkRayHit hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, light.patch, ray, hitStore, epsilon);
         if ( hit != null ) {
             double pdf = lightSelectionPdf * pointSelectionPdf[0] * dirSelectionPdf[0];
             double outCos = ray.getDirection().dotProduct(light.patch.getNormal());
@@ -121,7 +121,7 @@ public final class Nondiff {
         }
     }
 
-    static void sampleLightSources(SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, int samplesCount) {
+    static void sampleLightSources(SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, int samplesCount, double epsilon) {
         double rnd = Random.drand48();
         int count = 0;
         double pCumulative = 0.0;
@@ -134,7 +134,7 @@ public final class Nondiff {
                 (int)Math.floor((pCumulative + p) * (double)Nondiff.numberOfSamples + rnd) - count;
 
             for ( int j = 0; j < samplesThisLight; j++ ) {
-                sampleLight(sceneQuery, sceneWorldSceneQueryWorkspace, lights[i], p);
+                sampleLight(sceneQuery, sceneWorldSceneQueryWorkspace, lights[i], p, epsilon);
             }
 
             pCumulative += p;
@@ -168,13 +168,14 @@ Initial shooting pass handling non-diffuse light sources
     public static void doNonDiffuseFirstShot(
         Scene scene,
         RadianceMethod radianceMethod,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         makeLightSourceTable(scene.patchList, scene.lightSourcePatchList);
         sampleLightSources(
             scene.getSceneQuery(),
             scene.getSceneQueryWorkspace(),
-            StochasticRelaxation.activeState().initialLightSourceSamples * numberOfLights);
+            StochasticRelaxation.activeState().initialLightSourceSamples * numberOfLights, epsilon);
         summarize(scene.patchList, scene.getFaceColors());
         lights = null;
     }

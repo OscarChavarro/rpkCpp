@@ -94,6 +94,7 @@ vsdk/toolkit/common/statistics/RaytraceCounters.java
 vsdk/toolkit/common/statistics/RaytraceStatistics.java
 vsdk/toolkit/environment/geometry/Geometry.java
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceVisitor.java
@@ -103,6 +104,7 @@ vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWork
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBox.java

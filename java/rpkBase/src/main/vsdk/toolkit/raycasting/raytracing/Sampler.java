@@ -9,7 +9,6 @@ path nodes and have to possible actions :
 
 package vsdk.toolkit.raycasting.raytracing;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.BsdfComponent;
@@ -49,7 +48,8 @@ public abstract class Sampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         Vector3Dd dir,
-        double pdfDir)
+        double pdfDir,
+        double epsilon)
     {
         Ray ray = new Ray();
         ray = ray.withOrigin(thisNode.m_hit.getPoint());
@@ -64,7 +64,7 @@ public abstract class Sampler {
             ray,
             thisNode.m_hit.getPatch(),
             newNode.m_inBsdf,
-            newNode.m_hit);
+            newNode.m_hit, epsilon);
 
         if ( hit == null ) {
             if ( sceneBackground != null ) {
@@ -112,7 +112,7 @@ public abstract class Sampler {
         tmpVec = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
         double dist2 = tmpVec.lengthSquared();
 
-        if ( dist2 < VSDK.EPSILON ) {
+        if ( dist2 < epsilon ) {
             // Next node is useless, gives rise to numeric errors (Inf)
             return false;
         }
@@ -139,6 +139,7 @@ public abstract class Sampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags);
 
@@ -152,9 +153,10 @@ public abstract class Sampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double x1,
-        double x2)
+        double x2,
+        double epsilon)
     {
-        return sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, false, BSDF_ALL_COMPONENTS);
+        return sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, BSDF_ALL_COMPONENTS);
     }
 
     public abstract double
@@ -162,6 +164,7 @@ public abstract class Sampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR);
@@ -170,8 +173,9 @@ public abstract class Sampler {
     evalPDF(
         Camera camera,
         SimpleRaytracingPathNode thisNode,
-        SimpleRaytracingPathNode newNode)
+        SimpleRaytracingPathNode newNode,
+        double epsilon)
     {
-        return evalPDF(camera, thisNode, newNode, BSDF_ALL_COMPONENTS, null, null);
+        return evalPDF(camera, thisNode, newNode, epsilon, BSDF_ALL_COMPONENTS, null, null);
     }
 }

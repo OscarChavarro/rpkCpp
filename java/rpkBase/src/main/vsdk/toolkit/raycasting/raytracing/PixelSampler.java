@@ -2,7 +2,6 @@ package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.raycasting.common.PathRayType;
@@ -29,6 +28,7 @@ public class PixelSampler extends Sampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -43,7 +43,7 @@ public class PixelSampler extends Sampler {
         dir = camera.Z.add(camera.X.multiply((double)xSample)).add(camera.Y.multiply((double)ySample));
         double distPixel2 = dir.lengthSquared();
         double distPixel = Math.sqrt(distPixel2);
-        dir = dir.multiplyByInverse((double)distPixel, Numeric.EPSILON);
+        dir = dir.multiplyByInverse((double)distPixel, epsilon);
 
         double cosPixel = Math.abs(camera.Z.dotProduct(dir));
 
@@ -55,7 +55,7 @@ public class PixelSampler extends Sampler {
         newNode.m_inBsdf = thisNode.m_outBsdf; // Camera can be placed in a medium
 
         // Transfer
-        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir) ) {
+        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon) ) {
             thisNode.m_rayType = PathRayType.STOPS;
             return false;
         }
@@ -95,6 +95,7 @@ public class PixelSampler extends Sampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] pdf,
         double[] pdfRR)
@@ -110,7 +111,7 @@ public class PixelSampler extends Sampler {
         outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
         dist2 = outDir.lengthSquared();
         dist = Math.sqrt(dist2);
-        outDir = outDir.multiplyByInverse((double)dist, Numeric.EPSILON);
+        outDir = outDir.multiplyByInverse((double)dist, epsilon);
 
         // pdf = 1 / A_pixel transformed to area measure
 

@@ -18,7 +18,7 @@ public final class LeSpar extends Spar {
 
         if ( sparConfig.baseConfig.doWeighted != 0 ) {
             parseAndInit(SparPathGroup.LD_GROUP, sparConfig.baseConfig.wleRegExp);
-            m_sparList[SparPathGroup.LD_GROUP].add(sparConfig.ldSpar);
+            m_sparList[SparPathGroup.LD_GROUP].addFirst(sparConfig.ldSpar);
         }
     }
 }

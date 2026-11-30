@@ -11,7 +11,6 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.raycasting.common.PathRayType;
@@ -121,7 +120,8 @@ public class SamplerConfig {
         SimpleRaytracingPathNode nextNode,
         double x1,
         double x2,
-        byte flags)
+        byte flags,
+        double epsilon)
     {
         SimpleRaytracingPathNode lastNode;
 
@@ -133,14 +133,14 @@ public class SamplerConfig {
 
         if ( lastNode == null ) {
             // Fill in first node
-            if ( !pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, nextNode, x1, x2) ) {
+            if ( !pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, nextNode, x1, x2, epsilon) ) {
                 Logger.reportMessage(this, Logger.WARNING, "SamplerConfig::traceNode", "Point sampler failed");
                 return null;
             }
         } else if ( lastNode.m_depth == 0 ) {
             // Fill in second node : dir sampler
             if ( (lastNode.m_depth + 1) < maxDepth ) {
-                if ( !dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, lastNode, nextNode, x1, x2) ) {
+                if ( !dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, lastNode, nextNode, x1, x2, epsilon) ) {
                     // No point !
                     lastNode.m_rayType = PathRayType.STOPS;
                     return null;
@@ -162,6 +162,7 @@ public class SamplerConfig {
                     nextNode,
                     x1,
                     x2,
+                    epsilon,
                     lastNode.m_depth >= minDepth,
                     flags) ) {
                     lastNode.m_rayType = PathRayType.STOPS;
@@ -189,6 +190,7 @@ public class SamplerConfig {
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
         SimpleRaytracingPathNode nextNode,
+        double epsilon,
         byte flags)
     {
         double[] x1 = new double[1];
@@ -200,7 +202,7 @@ public class SamplerConfig {
             getRand(nextNode.previous().m_depth + 1, x1, x2);
         }
 
-        nextNode = traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1[0], x2[0], flags);
+        nextNode = traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1[0], x2[0], flags, epsilon);
 
         boolean continueTrace = nextNode != null;
         if ( continueTrace && sceneBackground != null && nextNode.ends() ) {
@@ -211,7 +213,7 @@ public class SamplerConfig {
             nextNode.ensureNext();
 
             // Recursive call
-            tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode.next(), flags);
+            tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode.next(), epsilon, flags);
         }
 
         return nextNode;
@@ -223,9 +225,10 @@ public class SamplerConfig {
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
-        SimpleRaytracingPathNode nextNode)
+        SimpleRaytracingPathNode nextNode,
+        double epsilon)
     {
-        return tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, Sampler.BSDF_ALL_COMPONENTS);
+        return tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, Sampler.BSDF_ALL_COMPONENTS);
     }
 
     /**
@@ -256,6 +259,7 @@ public class SamplerConfig {
         SamplerConfig eyeConfig,
         SamplerConfig lightConfig,
         int flags,
+        double epsilon,
         byte bsdfFlagsE,
         byte bsdfFlagsL,
         Vector3Dd[] pDirEl)
@@ -273,7 +277,7 @@ public class SamplerConfig {
         dirEL = nodeY.m_hit.getPoint().subtract(nodeX.m_hit.getPoint());
         dist2 = dirEL.lengthSquared();
         dist = Math.sqrt(dist2);
-        dirEL = dirEL.multiplyByInverse((double)dist, Numeric.EPSILON);
+        dirEL = dirEL.multiplyByInverse((double)dist, epsilon);
         dirLE = dirEL.multiply(-1.0);
 
         if ( pDirEl != null ) {
@@ -292,10 +296,10 @@ public class SamplerConfig {
                 if ( nodeEP == null ) {
                     // nodeE is the eye -> use the pixel sampler !
                     // -- Which pixel?
-                    pdf[0] = eyeConfig.dirSampler.evalPDF(camera, nodeX, nodeY);
+                    pdf[0] = eyeConfig.dirSampler.evalPDF(camera, nodeX, nodeY, epsilon);
                     pdfRR[0] = 1.0;
                 } else {
-                    eyeConfig.surfaceSampler.evalPDF(camera, nodeX, nodeY, bsdfFlagsE, pdf, pdfRR);
+                    eyeConfig.surfaceSampler.evalPDF(camera, nodeX, nodeY, epsilon, bsdfFlagsE, pdf, pdfRR);
                 }
             } else {
                 pdf[0] = 0.0;
@@ -309,7 +313,7 @@ public class SamplerConfig {
                 if ( nodeX.m_depth < (eyeConfig.maxDepth - 2) ) {
                     lightConfig.surfaceSampler.EvalPDFPrev(nodeX, nodeY, nodeLP,
                                                            bsdfFlagsE,
-                                                           pdf, pdfRR);
+                                                           pdf, pdfRR, epsilon);
                 } else {
                     // nodeLP is too many bounces from the light
                     pdf[0] = 0.0;
@@ -329,10 +333,10 @@ public class SamplerConfig {
 
                 if ( nodeLP == null ) {
                     // nodeE is the light point -> use the dir sampler!
-                    pdf[0] = lightConfig.dirSampler.evalPDF(camera, nodeY, nodeX);
+                    pdf[0] = lightConfig.dirSampler.evalPDF(camera, nodeY, nodeX, epsilon);
                     pdfRR[0] = 1.0;
                 } else {
-                    lightConfig.surfaceSampler.evalPDF(camera, nodeY, nodeX, bsdfFlagsL, pdf, pdfRR);
+                    lightConfig.surfaceSampler.evalPDF(camera, nodeY, nodeX, epsilon, bsdfFlagsL, pdf, pdfRR);
                 }
             } else {
                 pdf[0] = 0.0;
@@ -346,7 +350,7 @@ public class SamplerConfig {
                 if ( nodeY.m_depth < (lightConfig.maxDepth - 2) ) {
                     lightConfig.surfaceSampler.EvalPDFPrev(nodeY, nodeX, nodeEP,
                                                            bsdfFlagsL,
-                                                           pdf, pdfRR);
+                                                           pdf, pdfRR, epsilon);
                 } else {
                     // nodeEP is too many bounces from the light
                     pdf[0] = 0.0;
@@ -375,7 +379,7 @@ public class SamplerConfig {
                 nodeX.m_inDirF,
                 dirEL,
                 bsdfFlagsE,
-                nodeX.m_bsdfComp);
+                nodeX.m_bsdfComp, epsilon);
         }
 
         // bsdf LP->L->E reciprocity assumed!
@@ -385,7 +389,7 @@ public class SamplerConfig {
                 nodeY.m_bsdfEval = new ColorRgb();
             } else {
                 nodeY.m_bsdfEval = new ColorRgb(nodeY.m_hit.getMaterial().getEdf().phongEdfEval(
-                    nodeY.m_hit.shadingContext(), dirLE, bsdfFlagsL & 0xFF, null));
+                    nodeY.m_hit.shadingContext(epsilon), dirLE, bsdfFlagsL & 0xFF, null));
             }
             nodeY.m_bsdfComp.Clear();
             nodeY.m_bsdfComp.Fill(nodeY.m_bsdfEval, (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT);
@@ -396,7 +400,7 @@ public class SamplerConfig {
                 nodeY.m_inBsdf, nodeY.m_outBsdf,
                 nodeY.m_inDirF, dirLE,
                 bsdfFlagsL,
-                nodeY.m_bsdfComp);
+                nodeY.m_bsdfComp, epsilon);
         }
 
         double cosA = -dirEL.dotProduct(nodeY.m_normal);
@@ -416,7 +420,8 @@ public class SamplerConfig {
         SamplerConfig eyeConfig,
         SamplerConfig lightConfig,
         int flags,
-        Vector3Dd[] pDirEl)
+        Vector3Dd[] pDirEl,
+        double epsilon)
     {
         return pathNodeConnect(
             camera,
@@ -425,6 +430,7 @@ public class SamplerConfig {
             eyeConfig,
             lightConfig,
             flags,
+            epsilon,
             Sampler.BSDF_ALL_COMPONENTS,
             Sampler.BSDF_ALL_COMPONENTS,
             pDirEl);

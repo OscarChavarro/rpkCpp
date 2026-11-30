@@ -1,5 +1,6 @@
 package vsdk.toolkit.app.options;
 
+import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.commandLineOptions.OptionBase;
 import vsdk.toolkit.common.commandLineOptions.OptionGroup;
@@ -17,22 +18,22 @@ public final class OptionsGroupCamera {
     private static Camera cameraState = new Camera();
 
     private static void cameraSetEyePositionOption(TypedOption.MutableValue<Vector3Dd> val) {
-        cameraState.setEyePosition((double)val.value.x(), (double)val.value.y(), (double)val.value.z());
+        cameraState.setEyePosition((double)val.value.x(), (double)val.value.y(), (double)val.value.z(), VSDK.EPSILON);
     }
 
     private static void cameraSetLookPositionOption(TypedOption.MutableValue<Vector3Dd> val) {
-        cameraState.setLookPosition((double)val.value.x(), (double)val.value.y(), (double)val.value.z());
+        cameraState.setLookPosition((double)val.value.x(), (double)val.value.y(), (double)val.value.z(), VSDK.EPSILON);
     }
 
     private static void cameraSetUpDirectionOption(TypedOption.MutableValue<Vector3Dd> val) {
-        cameraState.setUpDirection((double)val.value.x(), (double)val.value.y(), (double)val.value.z());
+        cameraState.setUpDirection((double)val.value.x(), (double)val.value.y(), (double)val.value.z(), VSDK.EPSILON);
     }
 
     private static void cameraSetFieldOfViewOption(TypedOption.MutableValue<Double> val) {
-        cameraState.setFieldOfView(val.value);
+        cameraState.setFieldOfView(val.value, VSDK.EPSILON);
     }
 
-    private static void cameraDefaults(Camera camera, int imageWidth, int imageHeight) {
+    private static void cameraDefaults(Camera camera, int imageWidth, int imageHeight, double epsilon) {
         Vector3Dd eyePosition = new Vector3Dd(DEFAULT_CAMERA_EYE_POSITION.x(), DEFAULT_CAMERA_EYE_POSITION.y(), DEFAULT_CAMERA_EYE_POSITION.z());
         Vector3Dd lookPosition = new Vector3Dd(DEFAULT_CAMERA_LOOK_POSITION.x(), DEFAULT_CAMERA_LOOK_POSITION.y(), DEFAULT_CAMERA_LOOK_POSITION.z());
         Vector3Dd upDirection = new Vector3Dd(DEFAULT_CAMERA_UP_DIRECTION.x(), DEFAULT_CAMERA_UP_DIRECTION.y(), DEFAULT_CAMERA_UP_DIRECTION.z());
@@ -48,7 +49,7 @@ public final class OptionsGroupCamera {
             DEFAULT_CAMERA_FIELD_OF_VIEW,
             imageWidth,
             imageHeight,
-            backgroundColorSelected);
+            backgroundColorSelected, epsilon);
     }
 
     private static boolean parseVector3(
@@ -75,7 +76,8 @@ public final class OptionsGroupCamera {
         String[] argv,
         Camera camera,
         int imageWidth,
-        int imageHeight)
+        int imageHeight,
+        double epsilon)
     {
         TypedOption<Vector3Dd> eyePointOpt = new TypedOption<>(
             "-eyepoint",
@@ -108,7 +110,7 @@ public final class OptionsGroupCamera {
             TypedOption.REGISTER_OPTION(fovOpt, 4)
         };
 
-        OptionsGroupCamera.cameraDefaults(cameraState, imageWidth, imageHeight);
+        OptionsGroupCamera.cameraDefaults(cameraState, imageWidth, imageHeight, epsilon);
         OptionGroup[] cameraGroups = new OptionGroup[] {
             new OptionGroup("camera", cameraOptions, 4)
         };
@@ -120,6 +122,6 @@ public final class OptionsGroupCamera {
             cameraState.fieldOfVision,
             cameraState.xSize,
             cameraState.ySize,
-            cameraState.background);
+            cameraState.background, epsilon);
     }
 }

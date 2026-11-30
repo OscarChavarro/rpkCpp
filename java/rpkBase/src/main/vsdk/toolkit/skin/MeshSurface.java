@@ -65,7 +65,8 @@ public final class MeshSurface extends RpkGeometry {
         ArrayList<Vector3Dd> texCoords,
         ArrayList<RpkVertex> inVertices,
         ArrayList<Patch> inFaces,
-        int inFlags) {
+        int inFlags,
+        double epsilon) {
         super();
 
         Statistics.instance().reader.numberOfSurfaces++;
@@ -102,10 +103,10 @@ public final class MeshSurface extends RpkGeometry {
 
         colorFlags = MaterialColorFlags.NO_COLORS;
 
-        patchListBounds(faces, boundingBox);
+        boundingBox = patchListBounds(faces, boundingBox);
 
         // Enlarge bounding box a tiny bit for more conservative bounding box culling
-        boundingBox.enlargeTinyBit();
+        boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
         bounded = true;
         shaftCullGeometry = false;
         radianceData = null;
@@ -172,7 +173,8 @@ public final class MeshSurface extends RpkGeometry {
         double[] maximumDistance,
         int hitFlags,
         RpkRayHit hitStore,
-        RayExclusionSet exclusions) {
+        RayExclusionSet exclusions,
+        double epsilon) {
         return patchListIntersect(faces, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
     }
 }

@@ -29,7 +29,7 @@ public class GeometryAssemblyContext {
 
     @SuppressWarnings("unchecked")
     public GeometryAssemblyContext() {
-        currentVertexName = null;
+        currentVertexName = "";
         geometryStackHeadIndex = 0;
         geometryStack = (ArrayList<RpkGeometry>[])new ArrayList[MAXIMUM_GEOMETRY_STACK_DEPTH];
         currentPointList = null;
@@ -37,7 +37,7 @@ public class GeometryAssemblyContext {
         currentVertexList = null;
         currentFaceList = null;
         currentGeometryList = null;
-        currentObjectName = null;
+        currentObjectName = "";
         inSurface = false;
         inComplex = false;
         allGeometries = new ArrayList<>();
@@ -45,7 +45,6 @@ public class GeometryAssemblyContext {
     }
 
     public void destroy() {
-        currentObjectName = null;
         if (allGeometries != null) {
             allGeometries.clear();
             allGeometries = null;

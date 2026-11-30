@@ -1,12 +1,12 @@
 package vsdk.toolkit.galerkin.processing;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.IntConsumer;
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -28,7 +28,6 @@ import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.scene.ConvexPolygon;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
@@ -55,7 +54,8 @@ public class HierarchicalRefinementStrategy {
         ArrayList<RpkGeometry>[] candidatesList,
         Interaction interaction,
         boolean isClusteredGeometry,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         if ( candidatesList[0] == null ) {
             return;
@@ -66,18 +66,18 @@ public class HierarchicalRefinementStrategy {
             Shaft shaft = new Shaft(scene.getFaceBounds());
             ConvexPolygon rcvPolygon = new ConvexPolygon();
             ConvexPolygon srcPolygon = new ConvexPolygon();
-            RpkAxisAlignedBoundingBox srcBounds = new RpkAxisAlignedBoundingBox();
-            RpkAxisAlignedBoundingBox rcvBounds = new RpkAxisAlignedBoundingBox();
+            AxisAlignedBoundingBox srcBounds = AxisAlignedBoundingBox.empty();
+            AxisAlignedBoundingBox rcvBounds = AxisAlignedBoundingBox.empty();
 
             if ( galerkinState.exactVisibility != 0
                 && !interaction.getReceiverElement().isCluster()
                 && !interaction.getSourceElement().isCluster() ) {
                 interaction.getReceiverElement().initPolygon(rcvPolygon);
                 interaction.getSourceElement().initPolygon(srcPolygon);
-                shaft.constructFromPolygonToPolygon(rcvPolygon, srcPolygon);
+                shaft.constructFromPolygonToPolygon(rcvPolygon, srcPolygon, epsilon);
             }
             else {
-                shaft.constructFromBoundingBoxes( interaction.getReceiverElement().bounds(rcvBounds), interaction.getSourceElement().bounds(srcBounds));
+                shaft.constructFromBoundingBoxes( interaction.getReceiverElement().bounds(rcvBounds), interaction.getSourceElement().bounds(srcBounds), epsilon);
             }
 
             if ( interaction.getReceiverElement().isCluster() ) {
@@ -96,10 +96,10 @@ public class HierarchicalRefinementStrategy {
 
             ArrayList<RpkGeometry> arr = new ArrayList<>();
             if ( isClusteredGeometry ) {
-                shaft.cullGeometry(scene.clusteredRootGeometry, arr, galerkinState.shaftCullStrategy);
+                shaft.cullGeometry(scene.clusteredRootGeometry, arr, galerkinState.shaftCullStrategy, epsilon);
             }
             else {
-                shaft.doCulling(candidatesList[0], arr, galerkinState.shaftCullStrategy);
+                shaft.doCulling(candidatesList[0], arr, galerkinState.shaftCullStrategy, epsilon);
             }
             candidatesList[0] = arr;
         }
@@ -149,7 +149,8 @@ public class HierarchicalRefinementStrategy {
         ColorRgb srcRho,
         ColorRgb rcvRho,
         ScratchVisibilityWorkspace scratch,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         ColorRgb error = new ColorRgb(0.0, 0.0, 0.0);
         ColorRgb srcRad = new ColorRgb(0.0, 0.0, 0.0);
@@ -162,7 +163,7 @@ public class HierarchicalRefinementStrategy {
             case PARALLEL_JACOBI:
                 if ( interaction.getSourceElement().isCluster()
                     && interaction.getSourceElement() != interaction.getReceiverElement() ) {
-                    srcRad = ClusterTraversalStrategy.maxRadiance(interaction.getSourceElement(), galerkinState);
+                    srcRad = ClusterTraversalStrategy.maxRadiance(interaction.getSourceElement(), galerkinState, epsilon);
                 }
                 else {
                     srcRad = interaction.getSourceElement().getRadiance()[0].toColorRgb();
@@ -174,7 +175,7 @@ public class HierarchicalRefinementStrategy {
             case SOUTH_WELL:
                 if ( interaction.getSourceElement().isCluster()
                     && interaction.getSourceElement() != interaction.getReceiverElement() ) {
-                    srcRad = ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState);
+                    srcRad = ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState, epsilon);
                 }
                 else {
                     srcRad = interaction.getSourceElement().getUnShotRadiance()[0].toColorRgb();
@@ -214,7 +215,8 @@ public class HierarchicalRefinementStrategy {
         ColorRgb rcvRho,
         double receiverArea,
         ScratchVisibilityWorkspace scratch,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         double K = interaction.getK(0);
         if ( K == 0.0 || rcvRho.isBlack() || interaction.getSourceElement().getRadiance()[0].isBlack() ) {
@@ -234,7 +236,7 @@ public class HierarchicalRefinementStrategy {
         maximumSourceRadiance = new ColorRgb(-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE);
         for ( int i = 0; i < numberOfReceiverVertices; i++ ) {
             ColorRgb radiance = ClusterTraversalStrategy.clusterRadianceToSamplePoint(
-                interaction.getSourceElement(), rcVertices[i], scratch, galerkinState);
+                interaction.getSourceElement(), rcVertices[i], scratch, galerkinState, epsilon);
             minimumSourceRadiance = minimumSourceRadiance.minimum(radiance);
             maximumSourceRadiance = maximumSourceRadiance.maximum(radiance);
         }
@@ -247,7 +249,8 @@ public class HierarchicalRefinementStrategy {
     private static InteractionEvaluationCode hierarchicRefinementEvaluateInteraction(
         Interaction interaction,
         ScratchVisibilityWorkspace scratch,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         if ( !galerkinState.hierarchical ) {
             return InteractionEvaluationCode.ACCURATE_ENOUGH;
@@ -257,7 +260,7 @@ public class HierarchicalRefinementStrategy {
         ColorRgb rcvRho = new ColorRgb();
         if ( interaction.getReceiverElement().isCluster() ) {
             rcvRho = new ColorRgb(1.0, 1.0, 1.0);
-            receiveArea = ClusterTraversalStrategy.receiverArea(interaction, scratch, galerkinState);
+            receiveArea = ClusterTraversalStrategy.receiverArea(interaction, scratch, galerkinState, epsilon);
         }
         else {
             rcvRho = interaction.getReceiverElement().getGalerkinState().topLevelElement(interaction.getReceiverElement().getPatch()).getRd().toColorRgb();
@@ -273,12 +276,12 @@ public class HierarchicalRefinementStrategy {
         }
 
         double threshold = hierarchicRefinementLinkErrorThreshold(interaction, receiveArea, galerkinState);
-        double error = hierarchicRefinementApproximationError(interaction, srcRho, rcvRho, scratch, galerkinState);
+        double error = hierarchicRefinementApproximationError(interaction, srcRho, rcvRho, scratch, galerkinState, epsilon);
 
         if ( interaction.getSourceElement().isCluster()
             && error < threshold
             && galerkinState.clusteringStrategy != GalerkinClusteringStrategy.ISOTROPIC ) {
-            error += sourceClusterRadianceVariationError(interaction, rcvRho, receiveArea, scratch, galerkinState);
+            error += sourceClusterRadianceVariationError(interaction, rcvRho, receiveArea, scratch, galerkinState, epsilon);
         }
 
         double minimumArea = galerkinState.refinementMinimumArea;
@@ -313,9 +316,10 @@ public class HierarchicalRefinementStrategy {
     private static void hierarchicRefinementComputeLightTransport(
         Interaction interaction,
         ScratchVisibilityWorkspace scratch,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
-        receiverLightTransport(interaction, scratch, null, null, galerkinState);
+        receiverLightTransport(interaction, scratch, null, null, galerkinState, epsilon);
         sourceLightTransport(interaction, galerkinState);
     }
 
@@ -330,7 +334,8 @@ public class HierarchicalRefinementStrategy {
         ScratchVisibilityWorkspace scratch,
         ClusterTransportPlan plan,
         ArrayList<ArrayList<ElementSamples>> samplePools,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         int a = Math.min(interaction.getNumberOfBasisFunctionsOnReceiver(), interaction.getReceiverElement().getBasisSize());
         int b = Math.min(interaction.getNumberOfBasisFunctionsOnSource(), interaction.getSourceElement().getBasisSize());
@@ -352,7 +357,7 @@ public class HierarchicalRefinementStrategy {
                 linkClusterRad = plan.getSourceRadiance();
             }
             else {
-                linkClusterRad = ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState);
+                linkClusterRad = ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState, epsilon);
             }
             // C++ points srcRad at the local linkClusterRad
             srcRad = ColorRgbCell.newArray(1);
@@ -366,7 +371,7 @@ public class HierarchicalRefinementStrategy {
                     samplePools.get(plan.getPool()), plan.getFirstSample(), plan.getNumberOfSamples());
             }
             else {
-                ClusterTraversalStrategy.gatherRadiance(interaction, srcRad, scratch, galerkinState);
+                ClusterTraversalStrategy.gatherRadiance(interaction, srcRad, scratch, galerkinState, epsilon);
             }
         }
         else {
@@ -442,7 +447,8 @@ public class HierarchicalRefinementStrategy {
         GalerkinElement sourceElement,
         Interaction interaction,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         interaction.setReceiverElement(receiverElement);
         interaction.setSourceElement(sourceElement);
@@ -461,7 +467,7 @@ public class HierarchicalRefinementStrategy {
 
         boolean isSceneGeometry = (candidatesList == scene.geometryList);
         boolean isClusteredGeometry = (candidatesList == scene.clusteredGeometryList);
-        FormFactorStrategy.computeAreaToAreaFormFactorVisibility( scene.getSceneQuery(), workspace.getSceneQueryWorkspace(), workspace.getFormFactorWorkspace(), candidatesList, isSceneGeometry, isClusteredGeometry, interaction, galerkinState);
+        FormFactorStrategy.computeAreaToAreaFormFactorVisibility( scene.getSceneQuery(), workspace.getSceneQueryWorkspace(), workspace.getFormFactorWorkspace(), candidatesList, isSceneGeometry, isClusteredGeometry, interaction, galerkinState, epsilon);
 
         // Warnings kept by a parallel worker become events, in their order
         RefinementRecord record = workspace.getRecord();
@@ -502,17 +508,17 @@ public class HierarchicalRefinementStrategy {
     frozen state of the parent) and record the event: the ids of new children are
     0 until the commit gives them the ids of the serial order
     */
-    private static void regularSubDivide(GalerkinElement element, RefinementWorkspace workspace) {
+    private static void regularSubDivide(GalerkinElement element, RefinementWorkspace workspace, double epsilon) {
         ReentrantLock lock = workspace.getSubdivisionLock();
         if ( lock == null ) {
-            element.regularSubDivide();
+            element.regularSubDivide(epsilon);
             return;
         }
 
         lock.lock();
         try {
             if ( element.getRegularSubElements() == null ) {
-                element.regularSubDivide();
+                element.regularSubDivide(epsilon);
                 for ( int i = 0; i < 4; i++ ) {
                     element.getRegularSubElements()[i].setId(0);
                 }
@@ -536,7 +542,8 @@ public class HierarchicalRefinementStrategy {
         GalerkinElement receiverElement,
         GalerkinElement sourceElement,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         RefinementScheduler scheduler = workspace.getScheduler();
         if ( scheduler != null && scheduler.wantsMoreTasks() ) {
@@ -544,7 +551,7 @@ public class HierarchicalRefinementStrategy {
             workspace.getRecord().getEvents().add(RefinementEvent.fork(task));
             return;
         }
-        refineSubInteraction(scene, candidatesList, receiverElement, sourceElement, galerkinState, workspace);
+        refineSubInteraction(scene, candidatesList, receiverElement, sourceElement, galerkinState, workspace, epsilon);
     }
 
     private static void refineSubInteraction(
@@ -553,7 +560,8 @@ public class HierarchicalRefinementStrategy {
         GalerkinElement receiverElement,
         GalerkinElement sourceElement,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         Interaction subInteraction = Interaction.createWork(galerkinState);
 
@@ -566,8 +574,8 @@ public class HierarchicalRefinementStrategy {
                 sourceElement,
                 subInteraction,
                 galerkinState,
-                workspace) != 0
-            && !refineRecursive(scene, candidates, subInteraction, galerkinState, workspace) ) {
+                workspace, epsilon) != 0
+            && !refineRecursive(scene, candidates, subInteraction, galerkinState, workspace, epsilon) ) {
             hierarchicRefinementStoreInteraction(subInteraction, galerkinState, workspace);
         }
 
@@ -580,17 +588,18 @@ public class HierarchicalRefinementStrategy {
         Interaction interaction,
         boolean isClusteredGeometry,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         ArrayList<RpkGeometry> backup = candidatesList[0];
-        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
+        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
         GalerkinElement sourceElement = interaction.getSourceElement();
         GalerkinElement receiverElement = interaction.getReceiverElement();
 
-        regularSubDivide(sourceElement, workspace);
+        regularSubDivide(sourceElement, workspace, epsilon);
         for ( int i = 0; i < 4; i++ ) {
             GalerkinElement child = (GalerkinElement)sourceElement.getRegularSubElements()[i];
-            refineOrForkSubInteraction(scene, candidatesList[0], receiverElement, child, galerkinState, workspace);
+            refineOrForkSubInteraction(scene, candidatesList[0], receiverElement, child, galerkinState, workspace, epsilon);
         }
         hierarchicRefinementUnCull(candidatesList, galerkinState);
         candidatesList[0] = backup;
@@ -602,17 +611,18 @@ public class HierarchicalRefinementStrategy {
         Interaction interaction,
         boolean isClusteredGeometry,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         ArrayList<RpkGeometry> backup = candidatesList[0];
-        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
+        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
         GalerkinElement sourceElement = interaction.getSourceElement();
         GalerkinElement receiverElement = interaction.getReceiverElement();
 
-        regularSubDivide(receiverElement, workspace);
+        regularSubDivide(receiverElement, workspace, epsilon);
         for ( int i = 0; i < 4; i++ ) {
             GalerkinElement child = (GalerkinElement)receiverElement.getRegularSubElements()[i];
-            refineOrForkSubInteraction(scene, candidatesList[0], child, sourceElement, galerkinState, workspace);
+            refineOrForkSubInteraction(scene, candidatesList[0], child, sourceElement, galerkinState, workspace, epsilon);
         }
         hierarchicRefinementUnCull(candidatesList, galerkinState);
         candidatesList[0] = backup;
@@ -624,10 +634,11 @@ public class HierarchicalRefinementStrategy {
         Interaction interaction,
         boolean isClusteredGeometry,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         ArrayList<RpkGeometry> backup = candidatesList[0];
-        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
+        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
         GalerkinElement sourceElement = interaction.getSourceElement();
         GalerkinElement receiverElement = interaction.getReceiverElement();
 
@@ -638,12 +649,12 @@ public class HierarchicalRefinementStrategy {
             if ( !childElement.isCluster() ) {
                 Patch patch = childElement.getPatch();
                 if ( (receiverElement.isCluster()
-                        && receiverElement.getGeometry().getBoundingBox().behindPlane(patch.getNormal(), patch.getPlaneConstant()))
+                        && receiverElement.getGeometry().getBoundingBox().isBehindPlane(patch.getNormal(), patch.getPlaneConstant()))
                     || (!receiverElement.isCluster() && !receiverElement.getPatch().facing(patch)) ) {
                     continue;
                 }
             }
-            refineOrForkSubInteraction(scene, candidatesList[0], receiverElement, childElement, galerkinState, workspace);
+            refineOrForkSubInteraction(scene, candidatesList[0], receiverElement, childElement, galerkinState, workspace, epsilon);
         }
         hierarchicRefinementUnCull(candidatesList, galerkinState);
         candidatesList[0] = backup;
@@ -655,10 +666,11 @@ public class HierarchicalRefinementStrategy {
         Interaction interaction,
         boolean isClusteredGeometry,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         ArrayList<RpkGeometry> backup = candidatesList[0];
-        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState);
+        hierarchicRefinementCull(scene, candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
         GalerkinElement sourceElement = interaction.getSourceElement();
         GalerkinElement receiverElement = interaction.getReceiverElement();
 
@@ -669,12 +681,12 @@ public class HierarchicalRefinementStrategy {
             if ( !child.isCluster() ) {
                 Patch patch = child.getPatch();
                 if ( (sourceElement.isCluster()
-                        && sourceElement.getGeometry().getBoundingBox().behindPlane(patch.getNormal(), patch.getPlaneConstant()))
+                        && sourceElement.getGeometry().getBoundingBox().isBehindPlane(patch.getNormal(), patch.getPlaneConstant()))
                     || (!sourceElement.isCluster() && !sourceElement.getPatch().facing(patch)) ) {
                     continue;
                 }
             }
-            refineOrForkSubInteraction(scene, candidatesList[0], child, sourceElement, galerkinState, workspace);
+            refineOrForkSubInteraction(scene, candidatesList[0], child, sourceElement, galerkinState, workspace, epsilon);
         }
         hierarchicRefinementUnCull(candidatesList, galerkinState);
         candidatesList[0] = backup;
@@ -685,37 +697,38 @@ public class HierarchicalRefinementStrategy {
         ArrayList<RpkGeometry>[] candidatesList,
         Interaction interaction,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         boolean refined = false;
 
         boolean isClusteredGeometry = (candidatesList[0] == scene.clusteredGeometryList);
-        switch ( hierarchicRefinementEvaluateInteraction(interaction, workspace.getScratchVisibilityWorkspace(), galerkinState) ) {
+        switch ( hierarchicRefinementEvaluateInteraction(interaction, workspace.getScratchVisibilityWorkspace(), galerkinState, epsilon) ) {
             case ACCURATE_ENOUGH:
                 // A parallel Jacobi worker leaves light transport to the commit
                 if ( workspace.getRecord() == null ) {
-                    hierarchicRefinementComputeLightTransport(interaction, workspace.getScratchVisibilityWorkspace(), galerkinState);
+                    hierarchicRefinementComputeLightTransport(interaction, workspace.getScratchVisibilityWorkspace(), galerkinState, epsilon);
                 }
                 refined = false;
                 break;
             case REGULAR_SUBDIVIDE_SOURCE:
                 hierarchicRefinementRegularSubdivideSource(
-                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace);
+                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
                 refined = true;
                 break;
             case REGULAR_SUBDIVIDE_RECEIVER:
                 hierarchicRefinementRegularSubdivideReceiver(
-                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace);
+                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
                 refined = true;
                 break;
             case SUBDIVIDE_SOURCE_CLUSTER:
                 hierarchicRefinementSubdivideSourceCluster(
-                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace);
+                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
                 refined = true;
                 break;
             case SUBDIVIDE_RECEIVER_CLUSTER:
                 hierarchicRefinementSubdivideReceiverCluster(
-                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace);
+                    scene, candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
                 refined = true;
                 break;
             default:
@@ -729,7 +742,8 @@ public class HierarchicalRefinementStrategy {
         Scene scene,
         Interaction interaction,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         ArrayList<RpkGeometry> candidateOccluderList = scene.clusteredGeometryList;
 
@@ -739,13 +753,14 @@ public class HierarchicalRefinementStrategy {
 
         @SuppressWarnings("unchecked")
         ArrayList<RpkGeometry>[] arr = new ArrayList[] {candidateOccluderList};
-        return refineRecursive(scene, arr, interaction, galerkinState, workspace);
+        return refineRecursive(scene, arr, interaction, galerkinState, workspace, epsilon);
     }
 
     public static void refineInteractions(
         Scene scene,
         GalerkinElement parentElement,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         prepareRefinementIterationState(galerkinState);
         RefinementWorkspace workspace = new RefinementWorkspace(
@@ -755,14 +770,15 @@ public class HierarchicalRefinementStrategy {
             null,
             null,
             null);
-        refineInteractionsRecursive(scene, parentElement, galerkinState, workspace);
+        refineInteractionsRecursive(scene, parentElement, galerkinState, workspace, epsilon);
     }
 
     private static void refineInteractionsRecursive(
         Scene scene,
         GalerkinElement parentElement,
         GalerkinState galerkinState,
-        RefinementWorkspace workspace)
+        RefinementWorkspace workspace,
+        double epsilon)
     {
         for ( int i = 0;
               parentElement.getIrregularSubElements() != null && i < parentElement.getIrregularSubElements().size();
@@ -771,7 +787,7 @@ public class HierarchicalRefinementStrategy {
                 scene,
                 (GalerkinElement)parentElement.getIrregularSubElements().get(i),
                 galerkinState,
-                workspace);
+                workspace, epsilon);
         }
 
         if ( parentElement.getRegularSubElements() != null ) {
@@ -780,7 +796,7 @@ public class HierarchicalRefinementStrategy {
                     scene,
                     (GalerkinElement)parentElement.getRegularSubElements()[i],
                     galerkinState,
-                    workspace);
+                    workspace, epsilon);
             }
         }
 
@@ -796,7 +812,7 @@ public class HierarchicalRefinementStrategy {
         int writeIndex = 0;
         for ( int readIndex = 0; readIndex < parentElement.getNumberOfInteractions(); readIndex++ ) {
             Interaction interaction = parentElement.getInteraction(readIndex);
-            if ( readIndex < numberOfInteractions && refineInteraction(scene, interaction, galerkinState, workspace) ) {
+            if ( readIndex < numberOfInteractions && refineInteraction(scene, interaction, galerkinState, workspace, epsilon) ) {
                 Interaction.interactionDestroy(interaction);
             } else {
                 if ( writeIndex != readIndex ) {
@@ -959,16 +975,17 @@ public class HierarchicalRefinementStrategy {
     private static void applyLightTransports(
         ArrayList<Interaction> transports,
         GalerkinState galerkinState,
-        int numberOfThreads)
+        int numberOfThreads,
+        double epsilon)
     {
         final int n = transports.size();
         if ( numberOfThreads > 1 && galerkinState.clusteringStrategy == GalerkinClusteringStrategy.Z_VISIBILITY ) {
-            applyClusterLightTransports(transports, galerkinState, numberOfThreads);
+            applyClusterLightTransports(transports, galerkinState, numberOfThreads, epsilon);
             return;
         }
         if ( numberOfThreads <= 1 || n < 4096 || galerkinState.clusteringStrategy != GalerkinClusteringStrategy.ISOTROPIC ) {
             for ( int i = 0; i < n; i++ ) {
-                hierarchicRefinementComputeLightTransport(transports.get(i), galerkinState.scratchVisibilityWorkspace, galerkinState);
+                hierarchicRefinementComputeLightTransport(transports.get(i), galerkinState.scratchVisibilityWorkspace, galerkinState, epsilon);
             }
             return;
         }
@@ -995,7 +1012,7 @@ public class HierarchicalRefinementStrategy {
             for ( int slice = 0; slice < W; slice++ ) {
                 IntList part = receiverParts[slice * W + owner];
                 for ( int k = 0; k < part.size(); k++ ) {
-                    receiverLightTransport(transports.get(part.get(k)), null, null, null, galerkinState);
+                    receiverLightTransport(transports.get(part.get(k)), null, null, null, galerkinState, epsilon);
                 }
             }
         });
@@ -1024,16 +1041,17 @@ public class HierarchicalRefinementStrategy {
         int pool,
         ArrayList<ElementSamples> samplePool,
         double[] pixelArea,
-        ClusterTransportPlan plan)
+        ClusterTransportPlan plan,
+        double epsilon)
     {
         if ( interaction.getSourceElement() == interaction.getReceiverElement() ) {
             return;
         }
         if ( interaction.getSourceElement().isCluster() ) {
-            plan.setSourceRadiance(ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState));
+            plan.setSourceRadiance(ClusterTraversalStrategy.sourceClusterRadiance(interaction, scratch, galerkinState, epsilon));
         }
         if ( interaction.getReceiverElement().isCluster()
-          && ClusterTraversalStrategy.receiverSamples(interaction, scratch, galerkinState, pixelArea) ) {
+          && ClusterTraversalStrategy.receiverSamples(interaction, scratch, galerkinState, pixelArea, epsilon) ) {
             final ArrayList<ElementSamples> visible = scratch.getVisibleElements();
             plan.setReceiverSamples(pixelArea[0], pool, samplePool.size(), visible.size());
             for ( int i = 0; i < visible.size(); i++ ) {
@@ -1054,7 +1072,8 @@ public class HierarchicalRefinementStrategy {
     private static void applyClusterLightTransports(
         ArrayList<Interaction> transports,
         GalerkinState galerkinState,
-        int numberOfThreads)
+        int numberOfThreads,
+        double epsilon)
     {
         final int n = transports.size();
         final int batchSize = 16384;
@@ -1083,12 +1102,12 @@ public class HierarchicalRefinementStrategy {
                 samplePool.clear();
                 for ( long i = next.getAndAdd(1); i < end; i = next.getAndAdd(1) ) {
                     planClusterTransport(
-                        transports.get((int)i), workspaces[w], galerkinState, w, samplePool, pixelArea, plans[(int)i - first]);
+                        transports.get((int)i), workspaces[w], galerkinState, w, samplePool, pixelArea, plans[(int)i - first], epsilon);
                 }
             });
             for ( int i = first; i < end; i++ ) {
                 receiverLightTransport(
-                    transports.get(i), galerkinState.scratchVisibilityWorkspace, plans[i - first], samplePools, galerkinState);
+                    transports.get(i), galerkinState.scratchVisibilityWorkspace, plans[i - first], samplePools, galerkinState, epsilon);
                 sourceLightTransport(transports.get(i), galerkinState);
             }
         }
@@ -1160,13 +1179,14 @@ public class HierarchicalRefinementStrategy {
     public static void refineInteractionsInParallel(
         Scene scene,
         GalerkinElement parentElement,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         if ( !parallelRefinementSupported(galerkinState) ) {
             if ( galerkinState.iterationNumber <= 1 ) {
                 Logger.reportMessage(null, Logger.WARNING, "refineInteractionsInParallel", "Parallel Jacobi needs isotropic or Z-visibility clustering, no shaft culling " + "and no multi-resolution visibility: refining serially");
             }
-            refineInteractions(scene, parentElement, galerkinState);
+            refineInteractions(scene, parentElement, galerkinState, epsilon);
             return;
         }
         prepareRefinementIterationState(galerkinState);
@@ -1216,7 +1236,7 @@ public class HierarchicalRefinementStrategy {
                     for ( long i = range[0]; i < range[1]; i++ ) {
                         RefinementTask task = scheduler.getItem(i);
                         final long firstEvent = events.size();
-                        final boolean refined = refineInteraction(scene, task.getInteraction(), galerkinState, workspace);
+                        final boolean refined = refineInteraction(scene, task.getInteraction(), galerkinState, workspace, epsilon);
                         task.setResult(w, firstEvent, events.size(), refined);
                     }
                 }
@@ -1229,7 +1249,7 @@ public class HierarchicalRefinementStrategy {
                         task.getReceiver(),
                         task.getSource(),
                         galerkinState,
-                        workspace);
+                        workspace, epsilon);
                     task.setResult(w, firstEvent, events.size(), false);
                     scheduler.done();
                 }
@@ -1276,7 +1296,7 @@ public class HierarchicalRefinementStrategy {
             }
             element.truncateInteractions(writeIndex);
         }
-        applyLightTransports(transports, galerkinState, numberOfThreads);
+        applyLightTransports(transports, galerkinState, numberOfThreads, epsilon);
 
         if ( nextElementId[0] != GalerkinElement.getNumberOfElements() + 1 ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "refineInteractionsInParallel", "Element ids out of the serial order");

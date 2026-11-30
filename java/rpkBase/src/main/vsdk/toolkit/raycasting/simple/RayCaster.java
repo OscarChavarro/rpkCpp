@@ -6,11 +6,9 @@ package vsdk.toolkit.raycasting.simple;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.statistics.Statistics;
@@ -62,13 +60,14 @@ public final class RayCaster extends RayTracer {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         if (rayCaster != null) {
             rayCaster = null;
         }
         rayCaster = new RayCaster(null, scene.camera, toneMapOptions);
-        rayCaster.render(scene, radianceMethod, toneMapOptions, renderOptions);
+        rayCaster.render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
         if (rayCaster != null && ip != null) {
             rayCaster.save(ip);
         }
@@ -89,26 +88,26 @@ public final class RayCaster extends RayTracer {
         rayCaster = null;
     }
 
-    private static void clipUv(int numberOfVertices, double[] u, double[] v) {
-        if (u[0] > 1.0 - VSDK.EPSILON) {
-            u[0] = 1.0 - VSDK.EPSILON;
+    private static void clipUv(int numberOfVertices, double[] u, double[] v, double epsilon) {
+        if (u[0] > 1.0 - epsilon) {
+            u[0] = 1.0 - epsilon;
         }
-        if (v[0] > 1.0 - VSDK.EPSILON) {
-            v[0] = 1.0 - VSDK.EPSILON;
+        if (v[0] > 1.0 - epsilon) {
+            v[0] = 1.0 - epsilon;
         }
-        if (numberOfVertices == 3 && (u[0] + v[0]) > 1.0 - VSDK.EPSILON) {
+        if (numberOfVertices == 3 && (u[0] + v[0]) > 1.0 - epsilon) {
             if (u[0] > v[0]) {
-                u[0] = 1.0 - v[0] - VSDK.EPSILON;
+                u[0] = 1.0 - v[0] - epsilon;
             }
             else {
-                v[0] = 1.0 - u[0] - VSDK.EPSILON;
+                v[0] = 1.0 - u[0] - epsilon;
             }
         }
-        if (u[0] < VSDK.EPSILON) {
-            u[0] = VSDK.EPSILON;
+        if (u[0] < epsilon) {
+            u[0] = epsilon;
         }
-        if (v[0] < VSDK.EPSILON) {
-            v[0] = VSDK.EPSILON;
+        if (v[0] < epsilon) {
+            v[0] = epsilon;
         }
     }
 
@@ -123,7 +122,8 @@ Determines the radiance of the nearest patch visible through the pixel
         int y,
         Patch patch,
         RadianceMethod radianceMethod,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         ColorRgb radiance = new ColorRgb();
         radiance = new ColorRgb(0.0, 0.0, 0.0);
@@ -133,7 +133,7 @@ Determines the radiance of the nearest patch visible through the pixel
             Ray ray = new Ray();
             ray = ray.withOrigin(camera.eyePosition);
             ray = ray.withDirection(screenBuffer.getPixelVector(x, y));
-            ray = ray.withDirection(ray.getDirection().normalized(Numeric.EPSILON));
+            ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
             // Find intersection point of ray with patch
             Vector3Dd point = new Vector3Dd();
@@ -149,11 +149,11 @@ Determines the radiance of the nearest patch visible through the pixel
             // Boundary check is necessary because Z-buffer algorithm does
             // not yield exactly the same result as ray tracing at patch
             // boundaries.
-            clipUv(patch.getNumberOfVertices(), u, v);
+            clipUv(patch.getNumberOfVertices(), u, v, epsilon);
 
             // Reverse ray direction and get radiance emitted at hit point towards the eye
             Vector3Dd dir = new Vector3Dd(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-            radiance = radianceMethod.getRadiance(camera, patch, u[0], v[0], dir, renderOptions);
+            radiance = radianceMethod.getRadiance(camera, patch, u[0], v[0], dir, renderOptions, epsilon);
         }
         return radiance;
     }
@@ -163,12 +163,13 @@ Determines the radiance of the nearest patch visible through the pixel
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         screenBuffer.setToneMappingContext(toneMapOptions);
         long t = System.nanoTime();
 
-        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, renderOptions);
+        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
         long[] width = new long[1];
         long[] height = new long[1];
@@ -182,7 +183,7 @@ Determines the radiance of the nearest patch visible through the pixel
             for (int x = 0; x < width[0]; x++) {
                 Patch patch = idRenderer.getPatchAtPixel(x, y);
                 if (patch != null) {
-                    ColorRgb rad = getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, renderOptions);
+                    ColorRgb rad = getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, renderOptions, epsilon);
                     screenBuffer.add(x, y, rad);
                 }
             }

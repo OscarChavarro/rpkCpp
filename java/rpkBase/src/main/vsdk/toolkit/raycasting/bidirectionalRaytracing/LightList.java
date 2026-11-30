@@ -7,19 +7,19 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.dataStructures.CircularList;
-import vsdk.toolkit.common.dataStructures.CircularListIterator;
-import vsdk.toolkit.skin.Numeric;
+import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
-public class LightList extends CircularList<LightInfo> {
+public class LightList {
+    // Lights in insertion order (the order in which they are sampled)
+    private final ArrayList<LightInfo> lights;
+
     // Total flux ( sum(L * A * PI))
     private double totalFlux;
     private double totalImp;
@@ -33,6 +33,7 @@ public class LightList extends CircularList<LightInfo> {
     // A getPatchList must be supplied for building a light list.
     // Non emitting patches (edf == nullptr) are NOT put in the list.
     public LightList(ArrayList<Patch> list, boolean includeVirtualPatches) {
+        lights = new ArrayList<>();
         LightInfo info = new LightInfo();
         ColorRgb lightColor;
 
@@ -64,7 +65,7 @@ public class LightList extends CircularList<LightInfo> {
 
                 totalFlux += info.emittedFlux;
                 lightCount++;
-                append(info);
+                lights.add(info);
             }
         }
     }
@@ -73,41 +74,50 @@ public class LightList extends CircularList<LightInfo> {
         this(list, false);
     }
 
-    public CircularList<LightInfo> entries() {
-        return this;
+    public long size() {
+        return lights.size();
+    }
+
+    public Patch lightAt(long index) {
+        return lights.get((int)index).light;
+    }
+
+    /**
+    Index of the first light at or after `from` that the sampling routines
+    consider (virtual lights only when they are included), or size() when none
+    */
+    private int nextSampledIndex(int from) {
+        final int count = lights.size();
+        int index = from;
+        while ( index < count && lights.get(index).light.hasZeroVertices() && !includeVirtual ) {
+            index++;
+        }
+        return index;
     }
 
     /**
     Returns sampled patch, scales x_1 back to a random in 0..1
     */
     public Patch sample(double[] x1, double[] pdf) {
-        LightInfo info;
-        LightInfo lastInfo = null;
-        CircularListIterator<LightInfo> iterator = new CircularListIterator<>(this);
-
+        final int count = lights.size();
         double rnd = x1[0] * totalFlux;
         double currentSum;
 
-        info = iterator.nextOnSequence();
-        while ( (info != null) && (info.light.hasZeroVertices()) && (!includeVirtual) ) {
-            info = iterator.nextOnSequence();
-        }
-
-        if ( info == null ) {
+        int index = nextSampledIndex(0);
+        if ( index >= count ) {
             Logger.reportMessage(this, Logger.WARNING, "CLightList::sample", "No lights available");
             return null;
         }
+        LightInfo info = lights.get(index);
 
         currentSum = info.emittedFlux;
 
-        while ( (rnd > currentSum) && (info != null) ) {
-            lastInfo = info;
-            info = iterator.nextOnSequence();
-            while ( (info != null) && (info.light.hasZeroVertices()) && (!includeVirtual) ) {
-                info = iterator.nextOnSequence();
-            }
+        while ( rnd > currentSum ) {
+            final LightInfo lastInfo = info;
+            index = nextSampledIndex(index + 1);
 
-            if ( info != null ) {
+            if ( index < count ) {
+                info = lights.get(index);
                 currentSum += info.emittedFlux;
             } else {
                 info = lastInfo;
@@ -115,16 +125,12 @@ public class LightList extends CircularList<LightInfo> {
             }
         }
 
-        if ( info != null ) {
-            x1[0] = ((x1[0] - ((currentSum - info.emittedFlux) / totalFlux)) /
-                (info.emittedFlux / totalFlux));
-            if ( pdf != null && pdf.length > 0 ) {
-                pdf[0] = info.emittedFlux / totalFlux;
-            }
-            return info.light;
+        x1[0] = ((x1[0] - ((currentSum - info.emittedFlux) / totalFlux)) /
+            (info.emittedFlux / totalFlux));
+        if ( pdf != null && pdf.length > 0 ) {
+            pdf[0] = info.emittedFlux / totalFlux;
         }
-
-        return null;
+        return info.light;
     }
 
     private double evalPdfVirtual(Patch light, Vector3Dd point) {
@@ -158,11 +164,11 @@ public class LightList extends CircularList<LightInfo> {
         return pdf;
     }
 
-    public double evalPdf(Patch light, Vector3Dd point) {
+    public double evalPdf(Patch light, Vector3Dd point, double epsilon) {
         // TODO!!!  1) patch should become class
         //          2) virtual patch should become child-class
         //          3) this method should be handled by specialisation
-        if ( totalFlux < VSDK.EPSILON ) {
+        if ( totalFlux < epsilon ) {
             return 0.0;
         }
         if ( light.hasZeroVertices() ) {
@@ -274,77 +280,50 @@ public class LightList extends CircularList<LightInfo> {
     private Vector3Dd lastPoint = new Vector3Dd();
     private Vector3Dd lastNormal = new Vector3Dd();
 
-    public void computeLightImportance(Vector3Dd point, Vector3Dd normal) {
-        if ( (Numeric.vectorsEqual(point, lastPoint, Numeric.EPSILON)) &&
-            (Numeric.vectorsEqual(normal, lastNormal, Numeric.EPSILON)) ) {
+    private void computeLightImportance(Vector3Dd point, Vector3Dd normal, double epsilon) {
+        if ( (Numeric.vectorsEqual(point, lastPoint, epsilon)) &&
+            (Numeric.vectorsEqual(normal, lastNormal, epsilon)) ) {
             return; // Still ok !!
         }
 
-
-        LightInfo info;
-        CircularListIterator<LightInfo> iterator = new CircularListIterator<>(this);
-        double imp;
+        final int count = lights.size();
 
         totalImp = 0.0;
 
-        // next
-        info = iterator.nextOnSequence();
-        while ( (info != null) && (info.light.hasZeroVertices()) && (!includeVirtual) ) {
-            info = iterator.nextOnSequence();
-        }
-
-        while ( info != null ) {
-            imp = computeOneLightImportance(info.light, point, normal, info.emittedFlux);
-            totalImp += (double)imp;
-            info.importance = (double)imp;
-
-            // next
-            info = iterator.nextOnSequence();
-            while ( (info != null) && (info.light.hasZeroVertices()) && (!includeVirtual) ) {
-                info = iterator.nextOnSequence();
-            }
+        for ( int index = nextSampledIndex(0); index < count; index = nextSampledIndex(index + 1) ) {
+            LightInfo info = lights.get(index);
+            final double imp = computeOneLightImportance(info.light, point, normal, info.emittedFlux);
+            totalImp += imp;
+            info.importance = imp;
         }
     }
 
-    public Patch sampleImportant(Vector3Dd point, Vector3Dd normal, double[] x1, double[] pdf) {
-        LightInfo info;
-        LightInfo lastInfo = null;
-        CircularListIterator<LightInfo> iterator = new CircularListIterator<>(this);
-        double rnd;
-        double currentSum;
-
-        computeLightImportance(point, normal);
+    public Patch sampleImportant(Vector3Dd point, Vector3Dd normal, double[] x1, double[] pdf, double epsilon) {
+        computeLightImportance(point, normal, epsilon);
 
         if ( totalImp == 0 ) {
             // No light is important, but we must return one (->optimize ?)
             return sample(x1, pdf);
         }
 
-        rnd = x1[0] * totalImp;
+        final int count = lights.size();
+        double rnd = x1[0] * totalImp;
 
-        // Next
-        info = iterator.nextOnSequence();
-        while ( (info != null) && (info.light.hasZeroVertices()) && (!includeVirtual) ) {
-            info = iterator.nextOnSequence();
-        }
-
-        if ( info == null ) {
+        int index = nextSampledIndex(0);
+        if ( index >= count ) {
             Logger.reportMessage(this, Logger.WARNING, "CLightList::sample", "No lights available");
             return null;
         }
+        LightInfo info = lights.get(index);
 
-        currentSum = info.importance;
+        double currentSum = info.importance;
 
-        while ( (rnd > currentSum) && (info != null) ) {
-            lastInfo = info;
+        while ( rnd > currentSum ) {
+            final LightInfo lastInfo = info;
+            index = nextSampledIndex(index + 1);
 
-            // next
-            info = iterator.nextOnSequence();
-            while ( info != null && info.light.hasZeroVertices() && !includeVirtual ) {
-                info = iterator.nextOnSequence();
-            }
-
-            if ( info != null ) {
+            if ( index < count ) {
+                info = lights.get(index);
                 currentSum += info.importance;
             } else {
                 info = lastInfo;
@@ -352,16 +331,12 @@ public class LightList extends CircularList<LightInfo> {
             }
         }
 
-        if ( info != null ) {
-            x1[0] = ((x1[0] - ((currentSum - info.importance) / totalImp)) /
-                (info.importance / totalImp));
-            if ( pdf != null && pdf.length > 0 ) {
-                pdf[0] = info.importance / totalImp;
-            }
-            return info.light;
+        x1[0] = ((x1[0] - ((currentSum - info.importance) / totalImp)) /
+            (info.importance / totalImp));
+        if ( pdf != null && pdf.length > 0 ) {
+            pdf[0] = info.importance / totalImp;
         }
-
-        return null;
+        return info.light;
     }
 
     public double
@@ -369,30 +344,30 @@ public class LightList extends CircularList<LightInfo> {
         Patch light,
         Vector3Dd lightPoint,
         Vector3Dd litPoint,
-        Vector3Dd normal)
+        Vector3Dd normal,
+        double epsilon)
     {
         double pdf;
-        LightInfo info;
-        CircularListIterator<LightInfo> iterator = new CircularListIterator<>(this);
 
-        computeLightImportance(litPoint, normal);
+        computeLightImportance(litPoint, normal, epsilon);
 
         // Search the light in the list :-(
+        final int count = lights.size();
+        int index = 0;
+        while ( index < count && lights.get(index).light != light ) {
+            index++;
+        }
 
-        do {
-            info = iterator.nextOnSequence();
-        } while ( info != null && info.light != light );
-
-        if ( info == null ) {
+        if ( index >= count ) {
             Logger.reportMessage(this, Logger.WARNING, "CLightList::evalPdfImportant", "Could not find light");
             return 0.0;
         }
 
         // Prob for choosing this light
-        if ( totalImp < VSDK.EPSILON ) {
+        if ( totalImp < epsilon ) {
             pdf = 0.0;
         } else {
-            pdf = info.importance / totalImp;
+            pdf = lights.get(index).importance / totalImp;
         }
 
         return pdf;

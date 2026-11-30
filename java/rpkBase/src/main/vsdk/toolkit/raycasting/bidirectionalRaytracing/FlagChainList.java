@@ -1,32 +1,48 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
+import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.dataStructures.CircularList;
-import vsdk.toolkit.common.dataStructures.CircularListIterator;
 
-// A linked list of flag chains.
-// Chains in the list are of fixed length !
-public final class FlagChainList extends CircularList<FlagChain> {
-    public int length;
-    public int count;
+/**
+List of flag chains, in insertion order. All chains in a list have the same
+length. The list owns copies of the chains added to it.
+*/
+public final class FlagChainList {
+    private final ArrayList<FlagChain> chains;
+    private int length;
+    private int count;
 
     public FlagChainList() {
+        chains = new ArrayList<>();
+        length = 0;
+        count = 0;
+    }
+
+    public int getLength() {
+        return length;
+    }
+
+    public int getCount() {
+        return count;
+    }
+
+    public void clear() {
+        chains.clear();
         count = 0;
         length = 0;
     }
 
     public void add(FlagChainList list) {
-        // Add all chains in 'list'
-        CircularListIterator<FlagChain> iter = new CircularListIterator<>(list);
-        FlagChain tmpChain;
+        // Add all chains in 'list' (the size is read once, so a list may be
+        // added to itself)
+        final int listSize = list.chains.size();
 
-        while ( (tmpChain = iter.nextOnSequence()) != null ) {
-            add(tmpChain);
+        for ( int i = 0; i < listSize; i++ ) {
+            add(list.chains.get(i));
         }
     }
 
-    @Override
     public void add(FlagChain chain) {
         if ( count > 0 ) {
             if ( chain.length != length ) {
@@ -39,7 +55,7 @@ public final class FlagChainList extends CircularList<FlagChain> {
         }
 
         count++;
-        append(new FlagChain(chain));
+        chains.add(new FlagChain(chain));
     }
 
     public void addDisjoint(FlagChain chain) {
@@ -53,31 +69,23 @@ public final class FlagChainList extends CircularList<FlagChain> {
             length = chain.length;
         }
 
-        CircularListIterator<FlagChain> iter = new CircularListIterator<>(this);
-        FlagChain tmpChain;
         boolean found = false;
 
-        while ( (tmpChain = iter.nextOnSequence()) != null && !found ) {
-            found = FlagChain.compare(tmpChain, chain);
+        for ( int i = 0; i < chains.size() && !found; i++ ) {
+            found = FlagChain.compare(chains.get(i), chain);
         }
 
         if ( !found ) {
             count++;
-            append(new FlagChain(chain));
+            chains.add(new FlagChain(chain));
         }
     }
 
     public ColorRgb compute(BiPath path) {
-        ColorRgb result = new ColorRgb();
-        ColorRgb tmpCol;
+        ColorRgb result = new ColorRgb(0.0, 0.0, 0.0);
 
-        result = new ColorRgb(0.0, 0.0, 0.0);
-
-        CircularListIterator<FlagChain> iter = new CircularListIterator<>(this);
-        FlagChain chain;
-
-        while ( (chain = iter.nextOnSequence()) != null ) {
-            tmpCol = chain.compute(path);
+        for ( int i = 0; i < chains.size(); i++ ) {
+            final ColorRgb tmpCol = chains.get(i).compute(path);
             result = (new ColorRgb(tmpCol)).add(result);
         }
 
@@ -92,16 +100,14 @@ public final class FlagChainList extends CircularList<FlagChain> {
     public FlagChainList simplify() {
         // Try a simple simplification scheme, just comparing pair wise chains
         FlagChainList newList = new FlagChainList();
-        FlagChain c1;
-        FlagChain c2;
-        FlagChain cCombined;
-        CircularListIterator<FlagChain> iter = new CircularListIterator<>(this);
+        final int listSize = chains.size();
 
-        c1 = iter.nextOnSequence();
+        if ( listSize > 0 ) {
+            FlagChain c1 = chains.get(0);
 
-        if ( c1 != null ) {
-            while ( (c2 = iter.nextOnSequence()) != null ) {
-                cCombined = FlagChain.combine(c1, c2);
+            for ( int i = 1; i < listSize; i++ ) {
+                final FlagChain c2 = chains.get(i);
+                final FlagChain cCombined = FlagChain.combine(c1, c2);
                 if ( cCombined != null ) {
                     c1 = cCombined; // Combined
                 } else {

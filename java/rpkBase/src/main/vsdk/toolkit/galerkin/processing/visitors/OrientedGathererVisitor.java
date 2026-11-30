@@ -25,9 +25,10 @@ cluster
     @Override
     public void visit(
         GalerkinElement galerkinElement,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
-        double areaFactor = ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement) /
+        double areaFactor = ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon) /
                             (0.25 * link.getReceiverElement().getArea());
 
         ClusterTraversalStrategy.isotropicGatherRadiance(galerkinElement, areaFactor, link, sourceRadiance);

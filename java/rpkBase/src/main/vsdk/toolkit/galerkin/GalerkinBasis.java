@@ -4,7 +4,6 @@ Higher order approximations for Galerkin radiosity
 
 package vsdk.toolkit.galerkin;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
@@ -63,7 +62,8 @@ public class GalerkinBasis {
         GalerkinElement element,
         ColorRgbCell[] parentCoefficients,
         GalerkinElement child,
-        ColorRgbCell[] childCoefficients)
+        ColorRgbCell[] childCoefficients,
+        double epsilon)
     {
         int sigma = child.getChildNumber() & 0xFF;
 
@@ -88,18 +88,18 @@ public class GalerkinBasis {
             childCoefficients[beta].clear();
             for ( int alpha = 0; alpha < element.getBasisSize(); alpha++ ) {
                 double f = basis.regularFilter[sigma][alpha][beta];
-                if ( f < -VSDK.EPSILON || f > VSDK.EPSILON ) {
+                if ( f < -epsilon || f > epsilon ) {
                     childCoefficients[beta].set(childCoefficients[beta].addScaled((double)f, parentCoefficients[alpha]));
                 }
             }
         }
     }
 
-    public static void pushPullRadiance(GalerkinElement top, GalerkinState galerkinState) {
+    public static void pushPullRadiance(GalerkinElement top, GalerkinState galerkinState, double epsilon) {
         ColorRgbCell[] bdown = ColorRgbCell.newArray(MAX_BASIS_SIZE);
         ColorRgbCell[] bup = ColorRgbCell.newArray(MAX_BASIS_SIZE);
         ColorRgbMath.arrayClear(bdown, top.getBasisSize());
-        pushPullRadianceRecursive(top, bdown, bup, galerkinState);
+        pushPullRadianceRecursive(top, bdown, bup, galerkinState, epsilon);
     }
 
     public static void computeRegularFilterCoefficients(
@@ -134,7 +134,8 @@ public class GalerkinBasis {
         GalerkinElement parent,
         ColorRgbCell[] parentCoefficients,
         GalerkinElement child,
-        ColorRgbCell[] childCoefficients)
+        ColorRgbCell[] childCoefficients,
+        double epsilon)
     {
         int sigma = child.getChildNumber() & 0xFF;
 
@@ -159,7 +160,7 @@ public class GalerkinBasis {
             parentCoefficients[alpha].clear();
             for ( int beta = 0; beta < child.getBasisSize(); beta++ ) {
                 double f = basis.regularFilter[sigma][alpha][beta];
-                if ( f < -VSDK.EPSILON || f > VSDK.EPSILON ) {
+                if ( f < -epsilon || f > epsilon ) {
                     parentCoefficients[alpha].set(parentCoefficients[alpha].addScaled((double)f, childCoefficients[beta]));
                 }
             }
@@ -171,7 +172,8 @@ public class GalerkinBasis {
         GalerkinElement element,
         ColorRgbCell[] bdown,
         ColorRgbCell[] bup,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         // Re-normalize the received radiance at this level and add to Bdown
         for ( int i = 0; i < element.getBasisSize(); i++ ) {
@@ -206,13 +208,13 @@ public class GalerkinBasis {
                 ColorRgbCell[] bup2 = freshColorArray();
 
                 // 1. Push B-down to the i-th sub-element
-                push(element, bdown, child, bdown2);
+                push(element, bdown, child, bdown2, epsilon);
 
                 // 2. Recursive call the push-pull for the sub-element
-                pushPullRadianceRecursive(child, bdown2, btmp, galerkinState);
+                pushPullRadianceRecursive(child, bdown2, btmp, galerkinState, epsilon);
 
                 // 3. Pull the radiance of the sub-element up to this level again
-                pull(element, bup2, child, btmp);
+                pull(element, bup2, child, btmp, epsilon);
 
                 // 4. Add to Bup
                 ColorRgbMath.arrayAdd(bup, bup2, element.getBasisSize());
@@ -230,17 +232,17 @@ public class GalerkinBasis {
                 // 1. Push Bdown to the sub-element if a cluster (don't push to irregular
                 // surface sub-elements)
                 if ( element.isCluster() ) {
-                    push(element, bdown, subElement, bdown2);
+                    push(element, bdown, subElement, bdown2, epsilon);
                 }
                 else {
                     ColorRgbMath.arrayClear(bdown2, element.getBasisSize());
                 }
 
                 // 2. Recursive call the push-pull for the sub-element
-                pushPullRadianceRecursive(subElement, bdown2, btmp, galerkinState);
+                pushPullRadianceRecursive(subElement, bdown2, btmp, galerkinState, epsilon);
 
                 // 3. Pull the radiance of the sub-element up to this level again
-                pull(element, bup2, subElement, btmp);
+                pull(element, bup2, subElement, btmp, epsilon);
 
                 // 4. Add to Bup
                 ColorRgbMath.arrayAdd(bup, bup2, element.getBasisSize());

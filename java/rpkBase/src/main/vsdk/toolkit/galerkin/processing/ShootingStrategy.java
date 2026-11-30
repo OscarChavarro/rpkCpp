@@ -83,7 +83,8 @@ public class ShootingStrategy {
     private static void patchPropagateUnShotRadianceAndPotential(
         Scene scene,
         Patch patch,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         GalerkinElement topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
 
@@ -92,12 +93,12 @@ public class ShootingStrategy {
                 LinkingClusteredStrategy.createInitialLinks(topLevelElement, GalerkinRole.SOURCE, galerkinState);
             }
             else {
-                LinkingSimpleStrategy.createInitialLinks(scene, galerkinState, GalerkinRole.SOURCE, topLevelElement);
+                LinkingSimpleStrategy.createInitialLinks(scene, galerkinState, GalerkinRole.SOURCE, topLevelElement, epsilon);
             }
             topLevelElement.setFlags(topLevelElement.getFlags() | (ElementFlags.INTERACTIONS_CREATED_MASK));
         }
 
-        HierarchicalRefinementStrategy.refineInteractions(scene, topLevelElement, galerkinState);
+        HierarchicalRefinementStrategy.refineInteractions(scene, topLevelElement, galerkinState, epsilon);
         clearUnShotRadianceAndPotential(topLevelElement);
     }
 
@@ -132,20 +133,20 @@ public class ShootingStrategy {
         return up;
     }
 
-    private static void patchUpdateRadianceAndPotential(Patch patch, GalerkinState galerkinState) {
+    private static void patchUpdateRadianceAndPotential(Patch patch, GalerkinState galerkinState, double epsilon) {
         GalerkinElement topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
 
         if ( galerkinState.importanceDriven != 0 ) {
             shootingPushPullPotential(topLevelElement, 0.0);
         }
-        GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState);
+        GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState, epsilon);
 
         galerkinState.ambientRadiance = galerkinState.ambientRadiance.addScaled(patch.getArea(), galerkinState.topLevelElement(patch).getUnShotRadiance()[0].toColorRgb());
     }
 
-    private static void doPropagate(Scene scene, Patch shootingPatch, GalerkinState galerkinState) {
+    private static void doPropagate(Scene scene, Patch shootingPatch, GalerkinState galerkinState, double epsilon) {
         // Propagate the un-shot power of the shooting patch into the environment.
-        patchPropagateUnShotRadianceAndPotential(scene, shootingPatch, galerkinState);
+        patchPropagateUnShotRadianceAndPotential(scene, shootingPatch, galerkinState, epsilon);
 
         // Recompute the colors of all patches, not only the patches that received
         // radiance from the shooting patch, since the ambient term has also changed.
@@ -153,13 +154,13 @@ public class ShootingStrategy {
             if ( galerkinState.importanceDriven != 0 ) {
                 shootingPushPullPotential(galerkinState.topCluster, 0.0);
             }
-            GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState);
+            GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState, epsilon);
             galerkinState.ambientRadiance = galerkinState.topCluster.getUnShotRadiance()[0].toColorRgb();
         }
         else {
             galerkinState.ambientRadiance = new ColorRgb(0.0, 0.0, 0.0);
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
-                patchUpdateRadianceAndPotential(scene.patchList.get(i), galerkinState);
+                patchUpdateRadianceAndPotential(scene.patchList.get(i), galerkinState, epsilon);
             }
             galerkinState.ambientRadiance = galerkinState.ambientRadiance.multiply(1.0 / Statistics.instance().radiance.totalArea);
         }
@@ -169,13 +170,13 @@ public class ShootingStrategy {
         }
     }
 
-    private static boolean propagateRadiance(Scene scene, GalerkinState galerkinState) {
+    private static boolean propagateRadiance(Scene scene, GalerkinState galerkinState, double epsilon) {
         Patch shootingPatch = chooseRadianceShootingPatch(scene.patchList, scene.getDirectPotentials(), galerkinState);
         if ( shootingPatch == null ) {
             return true;
         }
 
-        doPropagate(scene, shootingPatch, galerkinState);
+        doPropagate(scene, shootingPatch, galerkinState, epsilon);
         return false;
     }
 
@@ -210,10 +211,10 @@ public class ShootingStrategy {
         return shootingPatch;
     }
 
-    private static void propagatePotential(Scene scene, GalerkinState galerkinState) {
+    private static void propagatePotential(Scene scene, GalerkinState galerkinState, double epsilon) {
         Patch shootingPatch = choosePotentialShootingPatch(scene.patchList, galerkinState);
         if ( shootingPatch != null ) {
-            doPropagate(scene, shootingPatch, galerkinState);
+            doPropagate(scene, shootingPatch, galerkinState, epsilon);
         }
         else {
             System.err.printf("No patches with un-shot potential??\n");
@@ -231,10 +232,10 @@ public class ShootingStrategy {
         galerkinElement.setUnShotPotential(galerkinElement.getUnShotPotential() + (potentialIncrement));
     }
 
-    public static boolean doShootingStep(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions) {
+    public static boolean doShootingStep(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions, double epsilon) {
         if ( galerkinState.importanceDriven != 0 ) {
             if ( galerkinState.iterationNumber <= 1 || scene.camera.changed != 0 ) {
-                Potential.updateDirectPotential(scene, renderOptions);
+                Potential.updateDirectPotential(scene, renderOptions, epsilon);
                 for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                     Patch patch = scene.patchList.get(i);
                     GalerkinElement topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
@@ -246,8 +247,8 @@ public class ShootingStrategy {
                     clusterUpdatePotential(galerkinState.topCluster);
                 }
             }
-            propagatePotential(scene, galerkinState);
+            propagatePotential(scene, galerkinState, epsilon);
         }
-        return propagateRadiance(scene, galerkinState);
+        return propagateRadiance(scene, galerkinState, epsilon);
     }
 }

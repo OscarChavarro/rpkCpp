@@ -1,6 +1,5 @@
 package vsdk.toolkit.scene;
 
-import java.io.OutputStream;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.material.RendererConfiguration;
@@ -27,7 +26,7 @@ public abstract class RadianceMethod {
     // Does one step or iteration of the radiance computation, typically a unit
     // of computations after which the scene is to be redrawn. Returns TRUE when
     // done
-    public abstract boolean doStep(Scene scene, RendererConfiguration renderOptions);
+    public abstract boolean doStep(Scene scene, RendererConfiguration renderOptions, double epsilon);
 
     // Terminates radiance computations on the current scene
     public abstract void terminate(ArrayList<Patch> scenePatches);
@@ -40,7 +39,8 @@ public abstract class RadianceMethod {
         double u,
         double v,
         Vector3Dd dir,
-        RendererConfiguration renderOptions);
+        RendererConfiguration renderOptions,
+        double epsilon);
 
     // Allocates memory for the radiance data for the given patch. Fills in the pointer in patch->radianceData
     public abstract Element createPatchData(Patch patch);
@@ -50,12 +50,4 @@ public abstract class RadianceMethod {
 
     // Returns a string with statistics information about the current run so far
     public abstract String getStats();
-
-    // If defined, this routine will save the current model in VRML format.
-    // If not defined, the default method implemented in write vrml.[ch] will
-    // be used
-    public abstract void writeVRML(
-        Camera camera,
-        OutputStream outputStream,
-        RendererConfiguration renderOptions);
 }

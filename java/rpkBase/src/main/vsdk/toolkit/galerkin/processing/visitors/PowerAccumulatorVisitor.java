@@ -1,6 +1,5 @@
 package vsdk.toolkit.galerkin.processing.visitors;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.galerkin.GalerkinElement;
@@ -32,13 +31,14 @@ and ignores intra-cluster visibility.
     @Override
     public void visit(
         GalerkinElement galerkinElement,
-        GalerkinState galerkinState)
+        GalerkinState galerkinState,
+        double epsilon)
     {
         Vector3Dd dir = new Vector3Dd();
         dir = samplePoint.subtract(galerkinElement.getPatch().midPoint());
         double dist = dir.length();
         double srcOs;
-        if ( dist < VSDK.EPSILON ) {
+        if ( dist < epsilon ) {
             srcOs = 1.0;
         }
         else {

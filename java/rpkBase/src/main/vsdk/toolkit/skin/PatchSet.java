@@ -1,21 +1,21 @@
-package vsdk.toolkit.environment.geometry.elements;
-
-import vsdk.toolkit.skin.RpkGeometry;
-import vsdk.toolkit.skin.GeometryClassId;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
+package vsdk.toolkit.skin;
 
 import java.util.ArrayList;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.element.Ray;
+import vsdk.toolkit.environment.geometry.elements.Patch;
+import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
+import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
 public final class PatchSet extends RpkGeometry {
     private ArrayList<Patch> patchList;
     private boolean memoryPoolManaged;
 
-    public PatchSet(ArrayList<Patch> input) {
+    public PatchSet(ArrayList<Patch> input, double epsilon) {
         super(GeometryClassId.PATCH_SET);
         memoryPoolManaged = false;
         patchList = new ArrayList<>();
-        resetFrom(input);
+        resetFrom(input, epsilon);
     }
 
     /**
@@ -23,11 +23,11 @@ public final class PatchSet extends RpkGeometry {
     has (for instance from the scene's FaceBoundsTable); the set is then
     bounded exactly as by the first constructor, without visiting vertices
     */
-    public PatchSet(ArrayList<Patch> input, RpkAxisAlignedBoundingBox patchBounds) {
+    public PatchSet(ArrayList<Patch> input, AxisAlignedBoundingBox patchBounds, double epsilon) {
         super(GeometryClassId.PATCH_SET);
         memoryPoolManaged = false;
         patchList = new ArrayList<>();
-        resetFrom(input, patchBounds);
+        resetFrom(input, patchBounds, epsilon);
     }
 
     @Override
@@ -53,8 +53,9 @@ public final class PatchSet extends RpkGeometry {
         double[] maximumDistance,
         int hitFlags,
         RpkRayHit hitStore,
-        RayExclusionSet exclusions) {
-        if (!discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions)) {
+        RayExclusionSet exclusions,
+        double epsilon) {
+        if (!discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
             return null;
         }
 
@@ -65,7 +66,7 @@ public final class PatchSet extends RpkGeometry {
         return patchList;
     }
 
-    public void resetFrom(ArrayList<Patch> input) {
+    public void resetFrom(ArrayList<Patch> input, double epsilon) {
         if (patchList == null) {
             patchList = new ArrayList<>();
         }
@@ -76,8 +77,8 @@ public final class PatchSet extends RpkGeometry {
             patchList.add(input.get(i));
         }
 
-        RpkGeometry.patchListBounds(getPatchList(), boundingBox);
-        boundingBox.enlargeTinyBit();
+        boundingBox = RpkGeometry.patchListBounds(getPatchList(), boundingBox);
+        boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
         bounded = true;
     }
 
@@ -85,7 +86,7 @@ public final class PatchSet extends RpkGeometry {
     Pooled counterpart of the bounded constructor: reuses this set for a new
     patch list whose bounds the caller already has
     */
-    public void resetFrom(ArrayList<Patch> input, RpkAxisAlignedBoundingBox patchBounds) {
+    public void resetFrom(ArrayList<Patch> input, AxisAlignedBoundingBox patchBounds, double epsilon) {
         if (patchList == null) {
             patchList = new ArrayList<>();
         }
@@ -97,9 +98,8 @@ public final class PatchSet extends RpkGeometry {
         }
 
         // A pooled set gets a fresh box, as a newly constructed one has
-        boundingBox = new RpkAxisAlignedBoundingBox();
-        boundingBox.enlarge(patchBounds);
-        boundingBox.enlargeTinyBit();
+        boundingBox = AxisAlignedBoundingBox.empty().enclosing(patchBounds);
+        boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
         bounded = true;
     }
 

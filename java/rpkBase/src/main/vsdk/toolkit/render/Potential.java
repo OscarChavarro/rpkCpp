@@ -23,11 +23,11 @@ public class Potential {
     /**
 Updates directly received potential for all patches
 */
-    public static void updateDirectPotential(Scene scene, RendererConfiguration renderOptions) {
+    public static void updateDirectPotential(Scene scene, RendererConfiguration renderOptions, double epsilon) {
         Canvas.canvasPushMode();
 
         FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
-        SoftIds.renderVisibleFaces(scene, renderOptions, target);
+        SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
         long[] x = {target.getWidth()};
         long[] y = {target.getHeight()};
 
@@ -116,10 +116,10 @@ Updates directly received potential for all patches
         Statistics.instance().potential.averageDirectPotential /= Statistics.instance().radiance.totalArea;
     }
 
-    private static void softUpdateDirectVisibility(Scene scene, RendererConfiguration renderOptions) {
+    private static void softUpdateDirectVisibility(Scene scene, RendererConfiguration renderOptions, double epsilon) {
         long t = System.nanoTime();
         FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
-        SoftIds.renderVisibleFaces(scene, renderOptions, target);
+        SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
 
         FaceVisibilityTable faceVisibility = scene.getFaceVisibility();
         for ( int i = 0; i < faceVisibility.getNumberOfFaces(); i++ ) {
@@ -141,9 +141,9 @@ Updates directly received potential for all patches
     /**
 Updates view visibility status of all patches
 */
-    public static void updateDirectVisibility(Scene scene, RendererConfiguration renderOptions) {
+    public static void updateDirectVisibility(Scene scene, RendererConfiguration renderOptions, double epsilon) {
         Canvas.canvasPushMode();
-        Potential.softUpdateDirectVisibility(scene, renderOptions);
+        Potential.softUpdateDirectVisibility(scene, renderOptions, epsilon);
         Canvas.canvasPullMode();
     }
 }

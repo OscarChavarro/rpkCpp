@@ -3,8 +3,8 @@ package vsdk.toolkit.io.mgf;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.dataStructures.LookUpEntity;
 import vsdk.toolkit.io.context.EntityTypeContext;
 import vsdk.toolkit.io.context.FilePositionContext;
 import vsdk.toolkit.io.context.ParseErrorContext;
@@ -48,7 +48,7 @@ public class MgfEntityControl {
     /**
     Default handler for unknown entities
     */
-    private static int mgfDefaultHandlerForUnknownEntities(int ac, String[] av, ParseRuntimeContext context) {
+    private static int mgfDefaultHandlerForUnknownEntities(ArrayList<String> arguments, ParseRuntimeContext context) {
         // Just ignore line
         return ParseErrorContext.MGF_OK;
     }
@@ -113,51 +113,26 @@ public class MgfEntityControl {
     Get entity number from its name
     */
     public static int mgfEntity(String name, ParseRuntimeContext context) {
-        if (context.entityLookUpTable.getCurrentTableSize() == 0) {
-            // Initialize hash table
-            if (context.entityLookUpTable.lookUpInit(EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES) == 0) {
-                return -1;
-            }
-
-            for (int i = EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES - 1; i >= 0; i--) {
-                String entityName = context.entityNames[i];
-                LookUpEntity<String> entity = context.entityLookUpTable.lookUpFind(entityName);
-                if (entity != null) {
-                    entity.key = entityName;
-                }
-            }
-        }
-
-        LookUpEntity<String> found = context.entityLookUpTable.lookUpFind(name);
-        if (found == null || found.key == null) {
-            return -1;
-        }
-        String entityName = found.key;
-        for (int i = 0; i < EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES; i++) {
-            if (context.entityNames[i] == entityName || context.entityNames[i].equals(entityName)) {
-                return i;
-            }
-        }
-        return -1;
+        return context.readerStackState.entityNumber(name);
     }
 
     /**
     Pass entity to appropriate handler
     */
-    public static int mgfHandle(int entityIndex, int argc, String[] argv, ParseRuntimeContext context) {
-        entityIndex = MgfEntityControl.mgfEntity(argv[0], context);
+    public static int mgfHandle(int entityIndex, ArrayList<String> arguments, ParseRuntimeContext context) {
+        entityIndex = MgfEntityControl.mgfEntity(arguments.get(0), context);
         if (entityIndex < 0) {
             // Unknown entity
-            return MgfEntityControl.mgfDefaultHandlerForUnknownEntities(argc, argv, context);
+            return MgfEntityControl.mgfDefaultHandlerForUnknownEntities(arguments, context);
         }
         if (context.readerStackState.supportCallbacks[entityIndex] != null) {
             // Support handler
-            int rv = context.readerStackState.supportCallbacks[entityIndex].handle(argc, argv, context);
+            int rv = context.readerStackState.supportCallbacks[entityIndex].handle(arguments, context);
             if (rv != ParseErrorContext.MGF_OK) {
                 return rv;
             }
         }
-        return context.readerStackState.handleCallbacks[entityIndex].handle(argc, argv, context); // Assigned handler
+        return context.readerStackState.handleCallbacks[entityIndex].handle(arguments, context); // Assigned handler
     }
 
     /**
@@ -187,19 +162,14 @@ public class MgfEntityControl {
             return ParseErrorContext.MGF_OK;
         }
 
-        // Get name relative to this context
+        // Get name relative to this context: the directory of the enclosing file
+        readerContext.fileName = functionCallback;
         if (context.readerContext != null) {
-            String currentFileName = context.readerContext.fileName;
-            int slashIndex = currentFileName.lastIndexOf('/');
+            final String currentFileName = context.readerContext.fileName;
+            final int slashIndex = currentFileName.lastIndexOf('/');
             if (slashIndex >= 0) {
                 readerContext.fileName = currentFileName.substring(0, slashIndex + 1) + functionCallback;
             }
-            else {
-                readerContext.fileName = functionCallback;
-            }
-        }
-        else {
-            readerContext.fileName = functionCallback;
         }
 
         int[] pipeFlag = new int[] {0};
@@ -235,12 +205,6 @@ public class MgfEntityControl {
             catch (Exception ignored) {
             }
             ctx.inputStream = null;
-        }
-    }
-
-    public static void mgfLookUpFreeMemory(ParseRuntimeContext context) {
-        if (context != null) {
-            context.entityLookUpTable.lookUpDone();
         }
     }
 }

@@ -32,7 +32,8 @@ public abstract class RayTracer {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions);
+        RendererConfiguration renderOptions,
+        double epsilon);
 
     // Saves last ray-traced image in the file describe dby the image output handle
     public abstract boolean saveImage(ImageOutputTarget imageOutputTarget);
@@ -53,7 +54,8 @@ and performs raytracing
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RendererConfiguration renderOptions,
+        double epsilon)
     {
         ImageOutputTarget img = null;
 
@@ -65,7 +67,7 @@ and performs raytracing
         }
 
         if (rayTracer != null) {
-            rayTracer.execute(img, scene, radianceMethod, toneMapOptions, renderOptions);
+            rayTracer.execute(img, scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
         }
     }
 }

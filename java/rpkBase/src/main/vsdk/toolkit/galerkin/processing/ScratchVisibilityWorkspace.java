@@ -1,11 +1,11 @@
 package vsdk.toolkit.galerkin.processing;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 import java.util.Arrays;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.render.raster.polygonScanConverter.PolygonVisibilityBuffer;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 
 /**
 Scratch of the Z-visibility clustering strategy: the software renderer the
@@ -30,7 +30,7 @@ public final class ScratchVisibilityWorkspace {
     private final PolygonVisibilityBuffer<GalerkinElement> buffer;
     private GalerkinElement lastCluster;
     private Vector3Dd lastEye;
-    private final RpkAxisAlignedBoundingBox bounds;
+    private AxisAlignedBoundingBox bounds;
 
     // Visible elements of the last counting, and for each element id the
     // counting that last saw it (countingStamp) and its index in the list.
@@ -46,7 +46,7 @@ public final class ScratchVisibilityWorkspace {
         buffer = new PolygonVisibilityBuffer<>(frameBufferSize, frameBufferSize, null);
         lastCluster = null;
         lastEye = new Vector3Dd();
-        bounds = new RpkAxisAlignedBoundingBox();
+        bounds = AxisAlignedBoundingBox.empty();
         visibleElements = new ArrayList<>();
         countingStamps = new int[16];
         visibleIndices = new int[16];
@@ -69,8 +69,16 @@ public final class ScratchVisibilityWorkspace {
     }
 
     /** Virtual screen of the last rendering, in the coordinates of its eye */
-    public RpkAxisAlignedBoundingBox getBounds() {
+    public AxisAlignedBoundingBox getBounds() {
         return bounds;
+    }
+
+    /**
+    AxisAlignedBoundingBox is an immutable value: the C++ port writes through
+    the reference getBounds() returns, Java replaces the box
+    */
+    public void setBounds(AxisAlignedBoundingBox value) {
+        bounds = value;
     }
 
     /** Starts a new counting: no element is visible */

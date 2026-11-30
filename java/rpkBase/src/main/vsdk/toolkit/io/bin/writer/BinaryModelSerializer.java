@@ -1,5 +1,6 @@
 package vsdk.toolkit.io.bin.writer;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -20,13 +21,12 @@ import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.environment.material.PhongLobe;
 import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.environment.material.Texture;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.skin.GeometryClassId;
 import vsdk.toolkit.skin.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.environment.geometry.elements.PatchSet;
+import vsdk.toolkit.skin.PatchSet;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 
 public class BinaryModelSerializer {
@@ -159,6 +159,20 @@ public class BinaryModelSerializer {
         return true;
     }
 
+    /**
+    A text field of fixed width: the text (cut to width - 1 characters) padded with zeros
+    */
+    private static void writeFixedText(OutputStream output, String text, int width) {
+        PersistenceElement.writeBytes(output, fixedCStringBytes(text, width), width);
+    }
+
+    /**
+    As writeString, with an empty text written as a null one
+    */
+    private static boolean writeOptionalString(OutputStream output, String text) {
+        return writeString(output, (text == null || text.isEmpty()) ? null : text);
+    }
+
     private static boolean writeString(OutputStream output, String text) {
         if (text == null) {
             writeInt32LE(output, -1);
@@ -190,10 +204,9 @@ public class BinaryModelSerializer {
         writeFloatLE(output, vector.z());
     }
 
-    private static void writeBoundingBox(OutputStream output, RpkAxisAlignedBoundingBox boundingBox) {
-        for (int i = 0; i < 6; i++) {
-            writeFloatLE(output, boundingBox.valueAt(i));
-        }
+    private static void writeBoundingBox(OutputStream output, AxisAlignedBoundingBox boundingBox) {
+        writeVector(output, boundingBox.getMin());
+        writeVector(output, boundingBox.getMax());
     }
 
     private static <T> boolean indexOfPointer(
@@ -334,13 +347,11 @@ public class BinaryModelSerializer {
         OutputStream output,
         ReaderContext readerContext,
         BinaryModelSerializationGraph context) {
-        byte[] fileName = fixedCStringBytes(readerContext.fileName, 96);
-        PersistenceElement.writeBytes(output, fileName, 96);
+        writeFixedText(output, readerContext.fileName, ReaderContext.BINARY_FILE_NAME_FIELD_LENGTH);
         writeBool(output, readerContext.inputStream != null);
         writeInt32LE(output, readerContext.fileContextId);
 
-        byte[] inputLine = fixedCStringBytes(readerContext.inputLine, ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH);
-        PersistenceElement.writeBytes(output, inputLine, ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH);
+        writeFixedText(output, readerContext.inputLine, ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH);
 
         writeInt32LE(output, readerContext.lineNumber);
         writeByte(output, readerContext.isPipe);
@@ -452,8 +463,7 @@ public class BinaryModelSerializer {
         }
 
         // The format keeps the patch's box; it is derived from the vertices
-        RpkAxisAlignedBoundingBox patchBounds = new RpkAxisAlignedBoundingBox();
-        patch.computeBounds(patchBounds);
+        final AxisAlignedBoundingBox patchBounds = patch.computeBounds();
         writeBool(output, true);
         writeBoundingBox(output, patchBounds);
 
@@ -564,13 +574,13 @@ public class BinaryModelSerializer {
         }
         writeInt32LE(output, currentColorIndex[0]);
 
-        if (!writeString(output, model.currentMaterialName)) {
+        if (!writeOptionalString(output, model.currentMaterialName)) {
             return false;
         }
-        if (!writeString(output, model.currentObjectName)) {
+        if (!writeOptionalString(output, model.currentObjectName)) {
             return false;
         }
-        if (!writeString(output, model.currentVertexName)) {
+        if (!writeOptionalString(output, model.currentVertexName)) {
             return false;
         }
 

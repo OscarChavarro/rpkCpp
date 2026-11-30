@@ -4,6 +4,7 @@ Hierarchical refinement stuff (includes Jan's elementP.h)
 
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
+import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.scene.RadianceElementTable;
 import java.util.ArrayList;
 
@@ -127,7 +128,7 @@ Refinement action 2: subdivide the receiver using regular quadtree subdivision
             rcv = (StochasticRadiosityElement)rcv.childContainingElement(rcvtop);
         } else {
             if ( rcv.getRegularSubElements() == null ) {
-                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions);
+                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions, VSDK.EPSILON);
             }
             rcv = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr);
         }
@@ -153,7 +154,7 @@ Refinement action 3: subdivide the source using regular quadtree subdivision
             src = (StochasticRadiosityElement)src.childContainingElement(srcTop);
         } else {
             if ( src.getRegularSubElements() == null ) {
-                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions);
+                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions, VSDK.EPSILON);
             }
             src = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs);
         }
@@ -187,7 +188,7 @@ as in Hanrahan SIGGRAPH'91
         return (double)(f * c1 * c2);
     }
 
-    static boolean lowPowerLink(Link link, Statistics statistics) {
+    static boolean lowPowerLink(Link link, Statistics statistics, double epsilon) {
         StochasticRadiosityElement rcv = link.rcv;
         StochasticRadiosityElement src = link.src;
         ColorRgb rhoSrcRad = new ColorRgb();
@@ -207,7 +208,7 @@ as in Hanrahan SIGGRAPH'91
         if ( StochasticRelaxation.activeState().importanceDriven != 0 ) {
             propagatedPower *= rcv.importance;
             if ( !rcv.isCluster() ) {
-                propagatedPower *= StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(rcv);
+                propagatedPower *= StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(rcv, epsilon);
             }
         }
 
@@ -231,7 +232,7 @@ a la [SMIT1992] Smits'92 when importance-driven sampling is enabled)
     public static REFINE_ACTION powerOracle(Link link) {
         if ( selfLink(link) ) {
             return Hierarchy::subdivideReceiverCallBack;
-        } else if ( lowPowerLink(link, Statistics.instance()) ) {
+        } else if ( lowPowerLink(link, Statistics.instance(), VSDK.EPSILON) ) {
             return DONT_REFINE_ACTION;
         } else {
             return subDivideLargest(link);

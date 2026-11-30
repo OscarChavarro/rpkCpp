@@ -149,7 +149,7 @@ algorithm described in
 This hierarchy is often much more efficient for tracing rays and clustering radiosity algorithms
 than the given hierarchy of bounding boxes. A pointer to the toplevel "cluster" is returned
 */
-    private static RpkGeometry sceneBuilderCreateClusterHierarchy(ArrayList<Patch> patches) {
+    private static RpkGeometry sceneBuilderCreateClusterHierarchy(ArrayList<Patch> patches, double epsilon) {
         PatchClusterOctreeNode rootCluster;
         RpkGeometry rootGeometry;
 
@@ -157,11 +157,11 @@ than the given hierarchy of bounding boxes. A pointer to the toplevel "cluster" 
         rootCluster = new PatchClusterOctreeNode(patches);
 
         // Split the toplevel cluster recursively into sub-clusters
-        rootCluster.splitCluster();
+        rootCluster.splitCluster(epsilon);
         //rootCluster->print(0);
 
         // Convert to a geometry hierarchy, disposing of clusters
-        rootGeometry = rootCluster.convertClusterToGeometry();
+        rootGeometry = rootCluster.convertClusterToGeometry(epsilon);
 
         rootCluster.destroy();
         return rootGeometry;
@@ -292,7 +292,7 @@ they are primitive or not
         mgfContext.transformStack.transformContext = mgfContext.transformContext;
 
         mgfContext.currentMaterial = null;
-        if ( mgfContext.materials != null && mgfContext.currentMaterialName != null ) {
+        if ( mgfContext.materials != null && !mgfContext.currentMaterialName.isEmpty() ) {
             for ( int i = 0; i < mgfContext.materials.size(); i++ ) {
                 RpkMaterial material = mgfContext.materials.get(i);
                 if ( material != null
@@ -425,7 +425,8 @@ Returns true if successful
         String fileName,
         ParseRuntimeContext mgfContext,
         Scene scene,
-        ToneMappingContext toneMapOptions)
+        ToneMappingContext toneMapOptions,
+        double epsilon)
     {
         BatchOptions batchOptions = Batch.batchGetOptions();
         boolean importBinaryOption =
@@ -488,13 +489,13 @@ Returns true if successful
         ParseSnapshotContext mgfModel = null;
 
         if ( readBinaryModel ) {
-            mgfModel = BinaryModelDeserializer.read(inputName);
+            mgfModel = BinaryModelDeserializer.read(inputName, epsilon);
             if ( mgfModel != null ) {
                 SceneBuilder.sceneBuilderApplyModelToMgfContext(mgfContext, mgfModel);
             }
         }
         else {
-            mgfModel = MgfParserLoader.readMgf(fileName, mgfContext);
+            mgfModel = MgfParserLoader.readMgf(fileName, mgfContext, epsilon);
             if ( mgfModel != null
                  && batchOptions != null
                  && batchOptions.exportBinary
@@ -554,7 +555,7 @@ Returns true if successful
         System.err.printf("Building cluster hierarchy ... ");
         System.err.flush();
 
-        scene.clusteredRootGeometry = SceneBuilder.sceneBuilderCreateClusterHierarchy(scene.patchList);
+        scene.clusteredRootGeometry = SceneBuilder.sceneBuilderCreateClusterHierarchy(scene.patchList, epsilon);
 
         // The top-level clusters, as RenderPark's ClusteredWorld: the children of
         // the root cluster, or the root itself when it is not a compound
@@ -600,7 +601,7 @@ Returns true if successful
         System.err.printf("Initializing tone mapping ... ");
         System.err.flush();
 
-        Adaptation.initSceneAdaptation(scene.patchList, toneMapOptions);
+        Adaptation.initSceneAdaptation(scene.patchList, toneMapOptions, epsilon);
 
         t = System.nanoTime();
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);
@@ -649,14 +650,15 @@ Returns true if successful
         String[] argv,
         ParseRuntimeContext mgfContext,
         Scene scene,
-        ToneMappingContext toneMapOptions)
+        ToneMappingContext toneMapOptions,
+        double epsilon)
     {
         BatchOptions batchOptions = Batch.batchGetOptions();
         if ( batchOptions != null
              && batchOptions.importBinary
              && batchOptions.binaryInputFilename != null
              && !batchOptions.binaryInputFilename.isEmpty() ) {
-            if ( !SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, scene, toneMapOptions) ) {
+            if ( !SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, scene, toneMapOptions, epsilon) ) {
                 System.exit(1);
             }
             return;
@@ -667,7 +669,7 @@ Returns true if successful
             if ( argv[1] != null && argv[1].startsWith("-") ) {
                 Logger.reportMessage(null, Logger.ERROR, "", String.format("Unrecognized option '%s'", argv[1]));
             }
-            else if ( !SceneBuilder.sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions) ) {
+            else if ( !SceneBuilder.sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions, epsilon) ) {
                 System.exit(1);
             }
         }

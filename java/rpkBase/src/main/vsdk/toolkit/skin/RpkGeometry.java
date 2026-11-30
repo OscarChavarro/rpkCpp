@@ -1,8 +1,9 @@
 package vsdk.toolkit.skin;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.environment.geometry.elements.PatchSet;
+
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
@@ -36,7 +37,7 @@ public class RpkGeometry {
     private int lastFaceIndex;
 
     public int id; // Unique ID number
-    public RpkAxisAlignedBoundingBox boundingBox;
+    public AxisAlignedBoundingBox boundingBox;
     public Element radianceData; // Data specific to the radiance algorithm being used
     public int itemCount;
     public boolean bounded; // A flag indicating if the geometry has a bounding box, non-zero if bounded geometry
@@ -49,7 +50,7 @@ public class RpkGeometry {
         firstFaceIndex = 0;
         lastFaceIndex = -1;
         id = 0;
-        boundingBox = new RpkAxisAlignedBoundingBox();
+        boundingBox = AxisAlignedBoundingBox.empty();
         radianceData = null;
         itemCount = 0;
         bounded = false;
@@ -74,7 +75,7 @@ public class RpkGeometry {
         shaftCullGeometry = false;
         radianceData = null;
         itemCount = 0;
-        boundingBox = new RpkAxisAlignedBoundingBox();
+        boundingBox = AxisAlignedBoundingBox.empty();
     }
 
     public void destroy() {
@@ -86,7 +87,7 @@ public class RpkGeometry {
     /**
     This function returns a bounding box for the geometry.
     */
-    public RpkAxisAlignedBoundingBox getBoundingBox() {
+    public AxisAlignedBoundingBox getBoundingBox() {
         return boundingBox;
     }
 
@@ -167,12 +168,12 @@ public class RpkGeometry {
     This routine creates and returns a duplicate of the given geometry. Needed for
     shaft culling.
     */
-    public RpkGeometry clone() {
+    public RpkGeometry clone(double epsilon) {
         if (className != GeometryClassId.PATCH_SET) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "duplicateIfPatchSet", "this should not happen");
         }
 
-        PatchSet newPatchSet = new PatchSet(RpkGeometry.patchListReference(this));
+        PatchSet newPatchSet = new PatchSet(RpkGeometry.patchListReference(this), epsilon);
         newPatchSet.id = Statistics.instance().reader.numberOfGeometries;
         newPatchSet.boundingBox = boundingBox;
         newPatchSet.radianceData = radianceData;
@@ -191,9 +192,10 @@ public class RpkGeometry {
     // Scratch storage reused across pre-test calls (this method runs billions
     // of times per scene on the single threaded rendering core; the C++ port
     // keeps these on the stack)
-    private static final double[] preTestScratchDistance = new double[1];
+    private static final double[] preTestScratchMinimum = new double[1];
+    private static final double[] preTestScratchMaximum = new double[1];
 
-    public boolean discretizationIntersectPreTest(Ray ray, double minimumDistance, double[] maximumDistance, RayExclusionSet exclusions) {
+    public boolean discretizationIntersectPreTest(Ray ray, double minimumDistance, double[] maximumDistance, RayExclusionSet exclusions, double epsilon) {
         if (exclusions.excludesGeometry(this)) {
             return false;
         }
@@ -201,10 +203,12 @@ public class RpkGeometry {
         if (bounded) {
             // Check ray/bounding volume intersection
             final Vector3Dd vTmp = ray.getOrigin().add(ray.getDirection().multiply(minimumDistance));
-            if (boundingBox.outOfBounds(vTmp)) {
-                double[] nMaximumDistance = preTestScratchDistance;
-                nMaximumDistance[0] = maximumDistance[0];
-                if (!boundingBox.intersect(ray, minimumDistance, nMaximumDistance)) {
+            if (!boundingBox.containsPointWithTolerance(vTmp, 0.0)) {
+                double[] tMinimum = preTestScratchMinimum;
+                double[] tMaximum = preTestScratchMaximum;
+                tMinimum[0] = minimumDistance;
+                tMaximum[0] = maximumDistance[0];
+                if (!boundingBox.clipRaySegment(ray, tMinimum, tMaximum, epsilon)) {
                     return false;
                 }
             }
@@ -224,19 +228,20 @@ public class RpkGeometry {
         double[] maximumDistance,
         int hitFlags,
         RpkRayHit hitStore,
-        RayExclusionSet exclusions) {
-        if (!discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions)) {
+        RayExclusionSet exclusions,
+        double epsilon) {
+        if (!discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
             return null;
         }
 
         if (className == GeometryClassId.SURFACE_MESH) {
-            return ((MeshSurface)this).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+            return ((MeshSurface)this).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
         }
         else if (className == GeometryClassId.COMPOUND) {
-            return ((Compound)this).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+            return ((Compound)this).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
         }
         else if (className == GeometryClassId.PATCH_SET) {
-            return ((PatchSet)this).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+            return ((PatchSet)this).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
         }
         return null;
     }
@@ -248,11 +253,12 @@ public class RpkGeometry {
         double[] maximumDistance,
         int hitFlags,
         RpkRayHit hitStore,
-        RayExclusionSet exclusions) {
+        RayExclusionSet exclusions,
+        double epsilon) {
         RpkRayHit hit = null;
 
         for (int i = 0; geometryList != null && i < geometryList.size(); i++) {
-            RpkRayHit h = geometryList.get(i).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+            RpkRayHit h = geometryList.get(i).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
             if (h != null) {
                 if ((hitFlags & RayHitFlag.ANY) != 0) {
                     return h;
@@ -264,12 +270,15 @@ public class RpkGeometry {
     }
 
     /**
-    This function computes a bounding box for a list of geometries.
+    This function computes a bounding box for a list of geometries: the given
+    box enlarged to enclose every geometry's box (AxisAlignedBoundingBox is a
+    value, so the result is returned)
     */
-    public static void listBounds(ArrayList<RpkGeometry> geometryList, RpkAxisAlignedBoundingBox boundingBox) {
+    public static AxisAlignedBoundingBox listBounds(ArrayList<RpkGeometry> geometryList, AxisAlignedBoundingBox boundingBox) {
         for (int i = 0; geometryList != null && i < geometryList.size(); i++) {
-            boundingBox.enlarge(geometryList.get(i).boundingBox);
+            boundingBox = boundingBox.enclosing(geometryList.get(i).boundingBox);
         }
+        return boundingBox;
     }
 
     /**
@@ -296,12 +305,10 @@ public class RpkGeometry {
         return hit;
     }
 
-    protected static RpkAxisAlignedBoundingBox patchListBounds(ArrayList<Patch> patchList, RpkAxisAlignedBoundingBox boundingBox) {
-        RpkAxisAlignedBoundingBox currentPatchBoundingBox = new RpkAxisAlignedBoundingBox();
-
+    protected static AxisAlignedBoundingBox patchListBounds(ArrayList<Patch> patchList, AxisAlignedBoundingBox boundingBox) {
         for (int i = 0; patchList != null && i < patchList.size(); i++) {
-            patchList.get(i).computeBounds(currentPatchBoundingBox);
-            boundingBox.enlarge(currentPatchBoundingBox);
+            final AxisAlignedBoundingBox currentPatchBoundingBox = patchList.get(i).computeBounds();
+            boundingBox = boundingBox.enclosing(currentPatchBoundingBox);
         }
 
         return boundingBox;

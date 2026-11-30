@@ -1,6 +1,5 @@
 package vsdk.toolkit.io.mgf;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 /**
@@ -87,14 +86,14 @@ public final class MgfSurfaceNormalModel {
     @return the (outwards, not necessarily unit) normal of the surface at the
     vertex, in the local frame
     */
-    public Vector3Dd vertexNormal(Vector3Dd localPoint) {
+    public Vector3Dd vertexNormal(Vector3Dd localPoint, double epsilon) {
         double radial = Math.sqrt(localPoint.x() * localPoint.x() + localPoint.y() * localPoint.y());
 
         switch ( kind ) {
             case SPHERE:
                 return localPoint;
             case CONE_LAMINA:
-                if ( radial <= VSDK.EPSILON * (bottomRadius + topRadius) ) {
+                if ( radial <= epsilon * (bottomRadius + topRadius) ) {
                     // The apex: the classic tessellation gives it the axis
                     return new Vector3Dd(0.0, 0.0, 1.0);
                 }
@@ -119,12 +118,12 @@ public final class MgfSurfaceNormalModel {
     @param localFaceNormal normal of the face (following its loop)
     @return true if the face becomes a patch
     */
-    public boolean selectsFace(Vector3Dd localCentroid, Vector3Dd localFaceNormal) {
+    public boolean selectsFace(Vector3Dd localCentroid, Vector3Dd localFaceNormal, double epsilon) {
         switch ( kind ) {
             case FLAT_LAMINA:
                 return localFaceNormal.z() > 0.0;
             case CONE_LAMINA:
-                return localFaceNormal.dotProduct(vertexNormal(localCentroid)) > 0.0;
+                return localFaceNormal.dotProduct(vertexNormal(localCentroid, epsilon)) > 0.0;
             default:
                 return true;
         }

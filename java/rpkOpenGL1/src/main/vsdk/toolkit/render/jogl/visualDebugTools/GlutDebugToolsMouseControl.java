@@ -1,17 +1,16 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.render.jogl.RenderOpenGL;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.ElementTypes;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -56,7 +55,7 @@ public final class GlutDebugToolsMouseControl {
         return true;
     }
 
-    private static void syncCameraToViewport(GlutDebugToolsModel model) {
+    private static void syncCameraToViewport(GlutDebugToolsModel model, double epsilon) {
         if ( model.scene == null || model.scene.camera == null ) {
             return;
         }
@@ -67,8 +66,8 @@ public final class GlutDebugToolsMouseControl {
         Camera camera = model.scene.camera;
         if ( camera.xSize == model.width
              && camera.ySize == model.height
-             && camera.pixelWidth > Numeric.EPSILON
-             && camera.pixelHeight > Numeric.EPSILON ) {
+             && camera.pixelWidth > epsilon
+             && camera.pixelHeight > epsilon ) {
             return;
         }
 
@@ -79,7 +78,7 @@ public final class GlutDebugToolsMouseControl {
             camera.fieldOfVision,
             model.width,
             model.height,
-            camera.background);
+            camera.background, epsilon);
     }
 
     private static int clampCoord(int value, int maxExclusive) {
@@ -118,19 +117,19 @@ public final class GlutDebugToolsMouseControl {
         }
 
         if ( scene.clusteredRootGeometry != null && scene.clusteredRootGeometry.bounded ) {
-            return scene.clusteredRootGeometry.boundingBox.center();
+            return scene.clusteredRootGeometry.boundingBox.centroid();
         }
 
         if ( scene.geometryList != null && !scene.geometryList.isEmpty() ) {
-            RpkAxisAlignedBoundingBox sceneBounds = new RpkAxisAlignedBoundingBox();
-            RpkGeometry.listBounds(scene.geometryList, sceneBounds);
-            return sceneBounds.center();
+            AxisAlignedBoundingBox sceneBounds = AxisAlignedBoundingBox.empty();
+            sceneBounds = RpkGeometry.listBounds(scene.geometryList, sceneBounds);
+            return sceneBounds.centroid();
         }
 
         return new Vector3Dd(0.0, 0.0, 0.0);
     }
 
-    private static void viewportAxesInWorld(Scene scene, Vector3Dd[] axisU, Vector3Dd[] axisV) {
+    private static void viewportAxesInWorld(Scene scene, Vector3Dd[] axisU, Vector3Dd[] axisV, double epsilon) {
         if ( axisU == null || axisV == null ) {
             return;
         }
@@ -149,49 +148,49 @@ public final class GlutDebugToolsMouseControl {
         Vector3Dd cameraV = new Vector3Dd();
         cameraV = camera.Y;
 
-        if ( cameraU.lengthSquared() < Numeric.EPSILON || cameraV.lengthSquared() < Numeric.EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
             Vector3Dd viewDirection = new Vector3Dd();
             viewDirection = camera.lookPosition.subtract(camera.eyePosition);
-            if ( viewDirection.lengthSquared() < Numeric.EPSILON ) {
+            if ( viewDirection.lengthSquared() < epsilon ) {
                 return;
             }
-            viewDirection = viewDirection.normalized(Numeric.EPSILON);
+            viewDirection = viewDirection.normalized(epsilon);
 
             Vector3Dd upDirection = new Vector3Dd();
             upDirection = camera.upDirection;
-            if ( upDirection.lengthSquared() < Numeric.EPSILON ) {
+            if ( upDirection.lengthSquared() < epsilon ) {
                 upDirection = new Vector3Dd(0.0, 0.0, 1.0);
             }
             else {
-                upDirection = upDirection.normalized(Numeric.EPSILON);
+                upDirection = upDirection.normalized(epsilon);
             }
 
             cameraU = viewDirection.crossProduct(upDirection);
-            if ( cameraU.lengthSquared() < Numeric.EPSILON ) {
+            if ( cameraU.lengthSquared() < epsilon ) {
                 upDirection = new Vector3Dd(0.0, 1.0, 0.0);
                 cameraU = viewDirection.crossProduct(upDirection);
             }
-            if ( cameraU.lengthSquared() < Numeric.EPSILON ) {
+            if ( cameraU.lengthSquared() < epsilon ) {
                 return;
             }
 
-            cameraU = cameraU.normalized(Numeric.EPSILON);
+            cameraU = cameraU.normalized(epsilon);
             cameraV = viewDirection.crossProduct(cameraU);
         }
 
-        if ( cameraU.lengthSquared() < Numeric.EPSILON || cameraV.lengthSquared() < Numeric.EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
             return;
         }
 
-        cameraU = cameraU.normalized(Numeric.EPSILON);
-        cameraV = cameraV.normalized(Numeric.EPSILON);
+        cameraU = cameraU.normalized(epsilon);
+        cameraV = cameraV.normalized(epsilon);
         axisU[0] = cameraU;
         axisV[0] = cameraV;
     }
 
     /** Returns the rotated vector (the vector itself when nothing is to be done) */
-    private static Vector3Dd rotateVectorAroundAxis(Vector3Dd vector, Vector3Dd axis, double angleDegrees) {
-        if ( vector == null || axis == null || axis.lengthSquared() < Numeric.EPSILON || angleDegrees == 0.0 ) {
+    private static Vector3Dd rotateVectorAroundAxis(Vector3Dd vector, Vector3Dd axis, double angleDegrees, double epsilon) {
+        if ( vector == null || axis == null || axis.lengthSquared() < epsilon || angleDegrees == 0.0 ) {
             return vector;
         }
 
@@ -201,7 +200,7 @@ public final class GlutDebugToolsMouseControl {
 
     // Java adaptation: the C++ port changes the ray through a pointer; Java rays
     // are immutable, so the changed ray is returned
-    private static Ray applyInverseDebugRotationToRay(GlutDebugToolsModel model, Ray ray) {
+    private static Ray applyInverseDebugRotationToRay(GlutDebugToolsModel model, Ray ray, double epsilon) {
         if ( ray == null || model.debugState == null ) {
             return ray;
         }
@@ -215,21 +214,21 @@ public final class GlutDebugToolsMouseControl {
         Vector3Dd pivot = sceneRotationPivot(model.scene);
         Vector3Dd[] axisU = {new Vector3Dd()};
         Vector3Dd[] axisV = {new Vector3Dd()};
-        viewportAxesInWorld(model.scene, axisU, axisV);
+        viewportAxesInWorld(model.scene, axisU, axisV, epsilon);
 
         Vector3Dd translatedOrigin = ray.getOrigin().subtract(pivot);
-        translatedOrigin = rotateVectorAroundAxis(translatedOrigin, axisU[0], -angleAroundU);
-        translatedOrigin = rotateVectorAroundAxis(translatedOrigin, axisV[0], -angleAroundV);
+        translatedOrigin = rotateVectorAroundAxis(translatedOrigin, axisU[0], -angleAroundU, epsilon);
+        translatedOrigin = rotateVectorAroundAxis(translatedOrigin, axisV[0], -angleAroundV, epsilon);
         ray = ray.withOrigin(pivot.add(translatedOrigin));
 
-        ray = ray.withDirection(rotateVectorAroundAxis(ray.getDirection(), axisU[0], -angleAroundU));
-        ray = ray.withDirection(rotateVectorAroundAxis(ray.getDirection(), axisV[0], -angleAroundV));
-        ray = ray.withDirection(ray.getDirection().normalized(Numeric.EPSILON));
+        ray = ray.withDirection(rotateVectorAroundAxis(ray.getDirection(), axisU[0], -angleAroundU, epsilon));
+        ray = ray.withDirection(rotateVectorAroundAxis(ray.getDirection(), axisV[0], -angleAroundV, epsilon));
+        ray = ray.withDirection(ray.getDirection().normalized(epsilon));
         return ray;
     }
 
     // Java adaptation: returns the ray the C++ port writes through its pointer
-    private static Ray buildPickRay(GlutDebugToolsModel model, int x, int y) {
+    private static Ray buildPickRay(GlutDebugToolsModel model, int x, int y, double epsilon) {
         Ray ray = new Ray();
         ray = ray.withOrigin(new Vector3Dd(0.0, 0.0, 0.0));
         ray = ray.withDirection(new Vector3Dd(0.0, 0.0, 1.0));
@@ -238,14 +237,14 @@ public final class GlutDebugToolsMouseControl {
             return ray;
         }
 
-        syncCameraToViewport(model);
+        syncCameraToViewport(model, epsilon);
 
         Camera camera = model.scene.camera;
-        RenderOpenGL.renderGetNearFar(camera, model.scene.geometryList);
+        RenderOpenGL.renderGetNearFar(camera, model.scene.geometryList, epsilon);
 
         double nearDistance = camera.near;
-        if ( nearDistance < Numeric.EPSILON ) {
-            if ( camera.viewDistance > Numeric.EPSILON ) {
+        if ( nearDistance < epsilon ) {
+            if ( camera.viewDistance > epsilon ) {
                 nearDistance = camera.viewDistance / 100.0;
             }
             else {
@@ -269,12 +268,12 @@ public final class GlutDebugToolsMouseControl {
 
         ray = ray.withOrigin(new Vector3Dd(camera.eyePosition.x(), camera.eyePosition.y(), camera.eyePosition.z()));
         ray = ray.withDirection(camera.Z.add(camera.X.multiply(uAtUnitDepth)).add(camera.Y.multiply(vAtUnitDepth)));
-        ray = ray.withDirection(ray.getDirection().normalized(Numeric.EPSILON));
+        ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
-        return applyInverseDebugRotationToRay(model, ray);
+        return applyInverseDebugRotationToRay(model, ray, epsilon);
     }
 
-    private static boolean pickPatchAtMousePosition(GlutDebugToolsModel model, int x, int y, int[] patchIndex) {
+    private static boolean pickPatchAtMousePosition(GlutDebugToolsModel model, int x, int y, int[] patchIndex, double epsilon) {
         if ( patchIndex == null || patchIndex.length == 0 ) {
             return false;
         }
@@ -284,7 +283,7 @@ public final class GlutDebugToolsMouseControl {
             return false;
         }
 
-        Ray ray = buildPickRay(model, x, y);
+        Ray ray = buildPickRay(model, x, y, epsilon);
 
         ArrayList<PatchHitCandidate> hitCandidates = new ArrayList<>();
 
@@ -302,7 +301,7 @@ public final class GlutDebugToolsMouseControl {
             final RayExclusionSet noExclusions = new RayExclusionSet();
             RpkRayHit intersection = patch.intersect(
                 ray,
-                Numeric.EPSILON,
+                epsilon,
                 maxDistance,
                 RayHitFlag.FRONT | RayHitFlag.BACK,
                 hit,
@@ -349,7 +348,7 @@ public final class GlutDebugToolsMouseControl {
         return true;
     }
 
-    public static boolean handleMouseButton(int button, int state, int x, int y, boolean shiftDown, GlutDebugToolsModel model) {
+    public static boolean handleMouseButton(int button, int state, int x, int y, boolean shiftDown, GlutDebugToolsModel model, double epsilon) {
         if ( button != MouseEvent.BUTTON1 ) {
             return false;
         }
@@ -381,7 +380,7 @@ public final class GlutDebugToolsMouseControl {
         }
 
         int[] patchIndex = new int[] {-1};
-        if ( !pickPatchAtMousePosition(model, clampedX, clampedY, patchIndex) ) {
+        if ( !pickPatchAtMousePosition(model, clampedX, clampedY, patchIndex, epsilon) ) {
             patchIndex[0] = -1;
         }
 
@@ -409,7 +408,7 @@ public final class GlutDebugToolsMouseControl {
         return true;
     }
 
-    public static boolean handleMouseMotion(int x, int y, GlutDebugToolsModel model) {
+    public static boolean handleMouseMotion(int x, int y, GlutDebugToolsModel model, double epsilon) {
         if ( !leftButtonDown ) {
             return false;
         }

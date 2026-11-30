@@ -10,7 +10,6 @@ import vsdk.toolkit.common.Random;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -115,7 +114,8 @@ when no longer needed
         Patch origin,
         double birthProb,
         PatchProbabilityCallback survivalProbabilityCallBack,
-        Path path)
+        Path path,
+        double epsilon)
     {
         Vector3Dd inPoint = new Vector3Dd(0.0, 0.0, 0.0);
         Vector3Dd outpoint = new Vector3Dd(0.0, 0.0, 0.0);
@@ -130,7 +130,7 @@ when no longer needed
         pathAddNode(path, origin, birthProb, inPoint, outpoint);
         do {
             StochasticRelaxation.activeState().tracedRays++;
-            ray = Localline.mcrGenerateLocalLine(P, Sample4d.sample4D((int)McradP.topLevelStochasticRadiosityElement(P).rayIndex));
+            ray = Localline.mcrGenerateLocalLine(P, Sample4d.sample4D((int)McradP.topLevelStochasticRadiosityElement(P).rayIndex), epsilon);
             McradP.topLevelStochasticRadiosityElement(P).rayIndex++;
             if ( path.numberOfNodes > 1 && StochasticRelaxation.activeState().continuousRandomWalk != 0 ) {
                 // Scattered ray originates at point of incidence of previous ray
@@ -138,7 +138,7 @@ when no longer needed
             }
             path.nodes[path.numberOfNodes - 1].outpoint = ray.getOrigin();
 
-            hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, P, ray, hitStore);
+            hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, P, ray, hitStore, epsilon);
             if ( hit == null ) {
                 // Path disappears into background
                 break;
@@ -167,7 +167,8 @@ Traces 'numberOfPaths' paths with given birth probabilities
         PatchProbabilityCallback survivalProbabilityCallBack,
         ScorePathCallback scorePathCallBack,
         UpdatePatchCallback updateCallBack,
-        ArrayList<Patch> scenePatches)
+        ArrayList<Patch> scenePatches,
+        double epsilon)
     {
         double rnd;
         double pCumulative;
@@ -184,7 +185,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
             sumProbabilities += birthProbabilityCallBack.apply(patch);
             Coefficientsmcrad.stochasticRadiosityClearCoefficients(McradP.getTopLevelPatchReceivedRad(patch), McradP.getTopLevelPatchBasis(patch));
         }
-        if ( sumProbabilities < VSDK.EPSILON ) {
+        if ( sumProbabilities < epsilon ) {
             Logger.reportMessage(null, Logger.WARNING, "tracePaths", "No sources");
             return;
         }
@@ -199,7 +200,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
             double p = birthProbabilityCallBack.apply(patch) / sumProbabilities;
             long pathsThisPatch = (long)Math.floor((pCumulative + p) * (double)numberOfPaths + rnd) - pathCount;
             for ( int j = 0; j < pathsThisPatch; j++ ) {
-                tracePath(sceneQuery, sceneWorldSceneQueryWorkspace, patch, p, survivalProbabilityCallBack, path);
+                tracePath(sceneQuery, sceneWorldSceneQueryWorkspace, patch, p, survivalProbabilityCallBack, path, epsilon);
                 scorePathCallBack.apply(path, numberOfPaths, Tracepath::patchNormalisedBirthProbability);
             }
             pCumulative += p;

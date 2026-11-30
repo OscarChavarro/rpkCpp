@@ -84,7 +84,7 @@ public final class GlutDebugToolsKeyControl {
         }
     }
 
-    public static boolean handleKeypress(char keyChar, GlutDebugToolsModel model, BiConsumer<Scene, Integer> printGalerkinElementForPatch) {
+    public static boolean handleKeypress(char keyChar, GlutDebugToolsModel model, BiConsumer<Scene, Integer> printGalerkinElementForPatch, double epsilon) {
         GlutDebugState debugState = model.debugState;
 
         switch ( keyChar ) {
@@ -160,7 +160,7 @@ public final class GlutDebugToolsKeyControl {
                 break;
             case ' ':
                 if ( model.radianceMethod != null && model.scene != null && model.renderOptions != null ) {
-                    model.radianceMethod.doStep(model.scene, model.renderOptions);
+                    model.radianceMethod.doStep(model.scene, model.renderOptions, epsilon);
                 }
                 break;
             case 'e':

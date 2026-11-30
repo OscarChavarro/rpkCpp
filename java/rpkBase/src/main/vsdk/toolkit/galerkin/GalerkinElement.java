@@ -4,6 +4,7 @@ Galerkin finite elements: one structure for both surface and cluster elements
 
 package vsdk.toolkit.galerkin;
 
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
@@ -17,7 +18,6 @@ import vsdk.toolkit.numericalAnalysis.QuadCubatureRule;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.numericalAnalysis.TriangleCubatureRule;
 import vsdk.toolkit.scene.ConvexPolygon;
-import vsdk.toolkit.skin.RpkAxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
 import vsdk.toolkit.environment.geometry.elements.ElementTypes;
@@ -259,7 +259,7 @@ public class GalerkinElement extends Element {
         return renderCode;
     }
 
-    public void regularSubDivide() {
+    public void regularSubDivide(double epsilon) {
         if ( isCluster() ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementRegularSubDivide", "Cannot regularly subdivide cluster elements");
         }
@@ -282,11 +282,11 @@ public class GalerkinElement extends Element {
             child.setBlockerSize(2.0 * (double)Math.sqrt(child.getArea() / Math.PI));
             child.setChildNumber(i);
             child.reAllocCoefficients();
-            GalerkinBasis.push(this, getRadiance(), child, child.getRadiance());
+            GalerkinBasis.push(this, getRadiance(), child, child.getRadiance(), epsilon);
             child.setPotential(getPotential());
             child.setDirectPotential(getDirectPotential());
             if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
-                GalerkinBasis.push(this, getUnShotRadiance(), child, child.getUnShotRadiance());
+                GalerkinBasis.push(this, getUnShotRadiance(), child, child.getUnShotRadiance(), epsilon);
                 child.setUnShotPotential(getUnShotPotential());
             }
             child.setFlags(child.getFlags() | ((getFlags() & ElementFlags.IS_LIGHT_SOURCE_MASK)));
@@ -362,8 +362,8 @@ public class GalerkinElement extends Element {
 
     public int vertices(Vector3Dd[] p) {
         if ( isCluster() ) {
-            RpkAxisAlignedBoundingBox boundingBox = new RpkAxisAlignedBoundingBox();
-            bounds(boundingBox);
+            AxisAlignedBoundingBox boundingBox = AxisAlignedBoundingBox.empty();
+            boundingBox = bounds(boundingBox);
             boundingBox.corners(p);
             return 8;
         }
@@ -401,23 +401,60 @@ public class GalerkinElement extends Element {
         return patch.getNumberOfVertices();
     }
 
-    public RpkAxisAlignedBoundingBox bounds(RpkAxisAlignedBoundingBox boundingBox) {
+    /**
+    Computes a bounding box for the element: the cluster's box, or the given
+    box enlarged to the vertices of a surface element. AxisAlignedBoundingBox
+    is an immutable value, so the box is returned
+    */
+    public AxisAlignedBoundingBox bounds(AxisAlignedBoundingBox boundingBox) {
         if ( isCluster() ) {
-            boundingBox.copyFrom(geometry.boundingBox);
-            return boundingBox;
+            return geometry.boundingBox;
         }
 
         Vector3Dd[] p = new Vector3Dd[] {new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()};
         int numberOfVertices = vertices(p);
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            boundingBox.enlargeToIncludePoint(p[i]);
+            boundingBox = boundingBox.expandedBy(p[i]);
         }
         return boundingBox;
     }
 
+    /**
+    Evaluates the radiance of a surface element at its vertices, in the order of
+    vertices(), adding the ambient term when the state uses ambient radiance.
+    Returns the number of vertices: 3 or 4
+    */
+    public int vertexRadiances(ColorRgb[] radiances) {
+        final int numberOfVertices = getPatch().getNumberOfVertices();
+
+        if ( numberOfVertices == 3 ) {
+            radiances[0] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 0.0, 0.0);
+            radiances[1] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 1.0, 0.0);
+            radiances[2] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 0.0, 1.0);
+        } else {
+            radiances[0] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 0.0, 0.0);
+            radiances[1] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 1.0, 0.0);
+            radiances[2] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 1.0, 1.0);
+            radiances[3] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 0.0, 1.0);
+        }
+
+        if ( galerkinState.useAmbientRadiance != 0 ) {
+            final ColorRgb reflectivity = galerkinState.topLevelElement(getPatch()).getRd().toColorRgb();
+            final ColorRgb ambientRadiance = galerkinState.ambientRadiance;
+            final ColorRgb ambient = new ColorRgb(reflectivity.getR() * ambientRadiance.getR(),
+                                                  reflectivity.getG() * ambientRadiance.getG(),
+                                                  reflectivity.getB() * ambientRadiance.getB());
+            for ( int i = 0; i < numberOfVertices; i++ ) {
+                radiances[i] = radiances[i].add(ambient);
+            }
+        }
+
+        return numberOfVertices;
+    }
+
     public Vector3Dd midPoint() {
         if ( isCluster() ) {
-            return geometry.getBoundingBox().center();
+            return geometry.getBoundingBox().centroid();
         }
 
         Vector3Dd[] p = new Vector3Dd[] {new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()};
@@ -438,9 +475,9 @@ public class GalerkinElement extends Element {
         polygon.planeConstant = patch.getPlaneConstant();
         polygon.index = (byte)patch.getDominantAxisIndex();
         polygon.numberOfVertices = vertices(polygon.vertex);
-        polygon.bounds = new RpkAxisAlignedBoundingBox();
+        polygon.bounds = AxisAlignedBoundingBox.empty();
         for ( int i = 0; i < polygon.numberOfVertices; i++ ) {
-            polygon.bounds.enlargeToIncludePoint(polygon.vertex[i]);
+            polygon.bounds = polygon.bounds.expandedBy(polygon.vertex[i]);
         }
     }
 

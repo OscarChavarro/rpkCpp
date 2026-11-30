@@ -3,7 +3,6 @@ package vsdk.toolkit.raycasting.photonMap;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.BsdfComponent;
 
@@ -49,13 +48,13 @@ public class Photon {
     // Importance sampling utility functions
 
     // Find the r,s values in a [0,1[^2 square corresponding to the photon
-    public void findRS(double[] r, double[] s, CoordinateSystem coord, byte flag, double n) {
+    public void findRS(double[] r, double[] s, CoordinateSystem coord, byte flag, double n, double epsilon) {
         // Determine angles
         double[] phi = new double[1];
         double[] theta = new double[1];
         // Equation [ARVO1995b](6): rectangularToSphericalCoord projects onto the
         // plane orthogonal to the local Z-axis before recovering (phi, theta).
-        coord.rectangularToSphericalCoord(m_dir, phi, theta, Numeric.EPSILON);
+        coord.rectangularToSphericalCoord(m_dir, phi, theta, epsilon);
 
         // Compute r, s
         if ( flag == (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT ) {

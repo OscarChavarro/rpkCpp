@@ -7,9 +7,7 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.skin.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.XxdfComponentFlag;
@@ -36,6 +34,7 @@ public class LightDirSampler extends Sampler {
         SimpleRaytracingPathNode newNode,
         double x1,
         double x2,
+        double epsilon,
         boolean doRR,
         byte flags)
     {
@@ -50,11 +49,11 @@ public class LightDirSampler extends Sampler {
         Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
         if ( thisNode.m_hit.getMaterial().getEdf() != null ) {
             final ColorRgb[] emittedRadiance = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
-            dir = thisNode.m_hit.getMaterial().getEdf().phongEdfSample(thisNode.m_hit.shadingContext(), XxdfComponentFlag.DIFFUSE_COMPONENT, x1, x2, emittedRadiance, pdfDir);
+            dir = thisNode.m_hit.getMaterial().getEdf().phongEdfSample(thisNode.m_hit.shadingContext(epsilon), XxdfComponentFlag.DIFFUSE_COMPONENT, x1, x2, emittedRadiance, pdfDir);
             thisNode.m_bsdfEval = emittedRadiance[0];
         }
 
-        if ( pdfDir[0] < VSDK.EPSILON ) {
+        if ( pdfDir[0] < epsilon ) {
             return false;
         } // Zero probabilityDensityFunction event, no valid sample
 
@@ -63,7 +62,7 @@ public class LightDirSampler extends Sampler {
         newNode.m_inBsdf = thisNode.m_outBsdf; // Light can be placed in a medium
 
         // Transfer
-        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]) ) {
+        if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0], epsilon) ) {
             thisNode.m_rayType = PathRayType.STOPS;
             return false;
         }
@@ -86,6 +85,7 @@ public class LightDirSampler extends Sampler {
         Camera camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
+        double epsilon,
         byte flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)
@@ -105,14 +105,14 @@ public class LightDirSampler extends Sampler {
         outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
         dist2 = outDir.lengthSquared();
         dist = Math.sqrt(dist2);
-        outDir = outDir.multiplyByInverse((double)dist, Numeric.EPSILON);
+        outDir = outDir.multiplyByInverse((double)dist, epsilon);
 
         // EDF sampling
         if ( thisNode.m_hit.getMaterial().getEdf() == null ) {
             pdfDir = 0.0;
         } else {
             double[] outPdf = new double[] {0.0};
-            thisNode.m_hit.getMaterial().getEdf().phongEdfEval(thisNode.m_hit.shadingContext(), outDir, XxdfComponentFlag.DIFFUSE_COMPONENT, outPdf);
+            thisNode.m_hit.getMaterial().getEdf().phongEdfEval(thisNode.m_hit.shadingContext(epsilon), outDir, XxdfComponentFlag.DIFFUSE_COMPONENT, outPdf);
             pdfDir = outPdf[0];
         }
 
