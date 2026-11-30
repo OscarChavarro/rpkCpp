@@ -3,6 +3,7 @@ import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { RayHit } from "../environment/geometry/elements/RayHit";
 import { Niederreiter31 } from "./quasiMonteCarlo/Niederreiter31";
+import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 export class PatchVisitor {
   private static getNumberOfSamples(patch: Patch): number {
@@ -43,7 +44,7 @@ export class PatchVisitor {
       sample = new ColorRgbMutable();
       sample.clear();
       if (patch.material !== null && patch.material.getBsdf() !== null) {
-        sample = patch.material.getBsdf()!.splitBsdfScatteredPower(hit.shadingContext(), components);
+        sample = patch.material.getBsdf()!.splitBsdfScatteredPower(hit.shadingContext(null, VSDK.EPSILON), components);
       }
       albedo.add(albedo, sample);
     }
@@ -69,7 +70,7 @@ export class PatchVisitor {
         sample.clear();
       }
       else {
-        sample = patch.material.getEdf().phongEmittance(hit.shadingContext(), components);
+        sample = patch.material.getEdf().phongEmittance(hit.shadingContext(null, VSDK.EPSILON), components);
       }
       emittance.add(emittance, sample);
     }

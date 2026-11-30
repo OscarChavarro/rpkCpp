@@ -1,7 +1,7 @@
 import { ParseErrorContext } from "./ParseErrorContext";
 
 export class ObjectScopeContext {
-  private readonly objectNamesList: string[];
+  private readonly objectNamesList: string[]; // Innermost object last
 
   public constructor() {
     this.objectNamesList = [];
@@ -11,10 +11,7 @@ export class ObjectScopeContext {
     this.clear();
   }
 
-  public pushName(name: string | null): number {
-    if (name === null) {
-      return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
-    }
+  public pushName(name: string): number {
     this.objectNamesList.push(name);
     return ParseErrorContext.MGF_OK;
   }

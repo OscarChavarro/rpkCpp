@@ -74,13 +74,13 @@ export class SampleGrid2D {
     }
   }
 
-  public sample(x: number[], y: number[], probabilityDensityFunction: number[]): void {
+  public sample(x: number[], y: number[], probabilityDensityFunction: number[], epsilon: number): void {
     let xIndex: number;
     let yIndex: number;
     const xPdf = [0.0];
     const yPdf = [0.0];
 
-    if (this.totalSum < VSDK.EPSILON) {
+    if (this.totalSum < epsilon) {
       probabilityDensityFunction[0] = 1.0;
       return;
     }

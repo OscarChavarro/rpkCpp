@@ -12,6 +12,7 @@ import { Patch } from "../../environment/geometry/elements/Patch";
 import { Vertex } from "../../environment/geometry/elements/Vertex";
 import { Material } from "../../material/Material";
 import { MgfEntityControl } from "./MgfEntityControl";
+import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 /**
 Hierarchical object names tracking.
@@ -86,7 +87,8 @@ export class MgfObjectNameSupport {
   /**
   Handle object entity statement.
   */
-  private static handleObject2Entity(ac: number, av: string[], context: ParseRuntimeContext): number {
+  private static handleObject2Entity(av: string[], context: ParseRuntimeContext): number {
+    const ac = av.length;
     if (ac === 1) {
       // Just pop top object
       return context.objectHierarchyState.popName();
@@ -100,7 +102,7 @@ export class MgfObjectNameSupport {
     return context.objectHierarchyState.pushName(av[1]!);
   }
 
-  public static mgfObjectSurfaceDone(context: ParseRuntimeContext): void {
+  public static mgfObjectSurfaceDone(context: ParseRuntimeContext, epsilon: number): void {
     if (context.currentGeometryList === null) {
       context.currentGeometryList = [];
       context.geometryBuildState.currentGeometryList = context.currentGeometryList;
@@ -111,9 +113,6 @@ export class MgfObjectNameSupport {
       if (head.length >= 2 && head.charAt(0) === "o" && head.charAt(1) === " ") {
         let tail = head.substring(2);
         if (tail.length > 0) {
-          if (context.currentObjectName !== null) {
-            context.currentObjectName = null;
-          }
           tail = tail.trim();
           context.currentObjectName = tail;
           context.geometryBuildState.currentObjectName = tail;
@@ -122,27 +121,28 @@ export class MgfObjectNameSupport {
     }
 
     if (context.currentFaceList !== null && context.currentFaceList.length > 0) {
+      // The mesh gets the object name (null when there is none)
       const newGeometry = new MeshSurface(
-        context.currentObjectName as unknown as string,
+        (context.currentObjectName.length > 0 ? context.currentObjectName : null) as unknown as string,
         context.currentMaterial as unknown as Material,
         context.currentPointList,
         context.currentNormalList,
         null, // texture coordinate list
         context.currentVertexList,
         context.currentFaceList,
-        MaterialColorFlags.NO_COLORS,
+        MaterialColorFlags.NO_COLORS, epsilon
       );
       MeshSurfaceVisitor.initializeFacesDefaults(newGeometry);
       context.currentGeometryList.push(newGeometry);
       (context.allGeometries as Geometry[]).push(newGeometry);
       context.geometryBuildState.allGeometries = context.allGeometries;
-      context.currentObjectName = null;
+      context.currentObjectName = "";
       context.currentPointList = null;
       context.currentNormalList = null;
       context.currentVertexList = null;
       context.currentFaceList = null;
 
-      context.geometryBuildState.currentObjectName = null;
+      context.geometryBuildState.currentObjectName = "";
       context.geometryBuildState.currentPointList = null;
       context.geometryBuildState.currentNormalList = null;
       context.geometryBuildState.currentVertexList = null;
@@ -159,11 +159,12 @@ export class MgfObjectNameSupport {
     context.geometryBuildState.inSurface = false;
   }
 
-  public static handleObjectEntity(argc: number, argv: string[], context: ParseRuntimeContext): number {
+  public static handleObjectEntity(argv: string[], context: ParseRuntimeContext): number {
+    const argc = argv.length;
     if (argc > 1) {
       // Beginning of a new object
       if (context.inSurface) {
-        MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+        MgfObjectNameSupport.mgfObjectSurfaceDone(context, VSDK.EPSILON);
       }
 
       MgfObjectNameSupport.pushCurrentGeometryList(context);
@@ -174,7 +175,7 @@ export class MgfObjectNameSupport {
       let newGeometry: Geometry | null = null;
 
       if (context.inSurface) {
-        MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+        MgfObjectNameSupport.mgfObjectSurfaceDone(context, VSDK.EPSILON);
       }
 
       let listSize = 0;
@@ -183,7 +184,7 @@ export class MgfObjectNameSupport {
       }
 
       if (listSize > 0) {
-        newGeometry = new Compound(context.currentGeometryList);
+        newGeometry = new Compound(context.currentGeometryList, VSDK.EPSILON);
       }
 
       MgfObjectNameSupport.popCurrentGeometryList(context);
@@ -197,7 +198,7 @@ export class MgfObjectNameSupport {
       }
     }
 
-    return MgfObjectNameSupport.handleObject2Entity(argc, argv, context);
+    return MgfObjectNameSupport.handleObject2Entity(argv, context);
   }
 
   public static mgfObjectFreeMemory(context: ParseRuntimeContext): void {

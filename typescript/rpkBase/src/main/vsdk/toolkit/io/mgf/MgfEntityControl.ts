@@ -3,7 +3,6 @@ import { File } from "../../../../java/io/File";
 import { FileInputStream } from "../../../../java/io/FileInputStream";
 import { InputStream } from "vitral/dist/java/io/InputStream";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { LookUpEntity } from "../../common/dataStructures/LookUpEntity";
 import { EntityTypeContext } from "../context/EntityTypeContext";
 import { FilePositionContext } from "../context/FilePositionContext";
 import { ParseErrorContext } from "../context/ParseErrorContext";
@@ -50,9 +49,7 @@ export class MgfEntityControl {
   /**
   Default handler for unknown entities
   */
-  private static mgfDefaultHandlerForUnknownEntities(ac: number, av: string[], context: ParseRuntimeContext): number {
-    void ac;
-    void av;
+  private static mgfDefaultHandlerForUnknownEntities(_argumentList: string[], context: ParseRuntimeContext): number {
     void context;
     // Just ignore line
     return ParseErrorContext.MGF_OK;
@@ -129,47 +126,22 @@ export class MgfEntityControl {
   Get entity number from its name
   */
   public static mgfEntity(name: string, context: ParseRuntimeContext): number {
-    if (context.entityLookUpTable.getCurrentTableSize() === 0) {
-      // Initialize hash table
-      if (context.entityLookUpTable.lookUpInit(EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES) === 0) {
-        return -1;
-      }
-
-      for (let i = EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES - 1; i >= 0; i--) {
-        const entityName = context.entityNames[i]!;
-        const entity = context.entityLookUpTable.lookUpFind(entityName);
-        if (entity !== null) {
-          entity.key = entityName;
-        }
-      }
-    }
-
-    const found = context.entityLookUpTable.lookUpFind(name) as LookUpEntity<string> | null;
-    if (found === null || found.key === null) {
-      return -1;
-    }
-    const entityName = found.key;
-    for (let i = 0; i < EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES; i++) {
-      if (context.entityNames[i] === entityName) {
-        return i;
-      }
-    }
-    return -1;
+    return context.readerStackState.entityNumber(name);
   }
 
   /**
   Pass entity to appropriate handler
   */
-  public static mgfHandle(entityIndex: number, argc: number, argv: string[], context: ParseRuntimeContext): number {
-    entityIndex = MgfEntityControl.mgfEntity(argv[0]!, context);
+  public static mgfHandle(entityIndex: number, argumentList: string[], context: ParseRuntimeContext): number {
+    entityIndex = MgfEntityControl.mgfEntity(argumentList[0]!, context);
     if (entityIndex < 0) {
       // Unknown entity
-      return MgfEntityControl.mgfDefaultHandlerForUnknownEntities(argc, argv, context);
+      return MgfEntityControl.mgfDefaultHandlerForUnknownEntities(argumentList, context);
     }
     const supportHandler = context.readerStackState.supportCallbacks[entityIndex];
     if (supportHandler !== null) {
       // Support handler
-      const rv = supportHandler!.handle(argc, argv, context);
+      const rv = supportHandler!.handle(argumentList, context);
       if (rv !== ParseErrorContext.MGF_OK) {
         return rv;
       }
@@ -178,7 +150,7 @@ export class MgfEntityControl {
     if (handler === null) {
       return ParseErrorContext.MGF_OK;
     }
-    return handler!.handle(argc, argv, context); // Assigned handler
+    return handler!.handle(argumentList, context); // Assigned handler
   }
 
   /**
@@ -256,12 +228,6 @@ export class MgfEntityControl {
       catch (_ignored) {
       }
       ctx.inputStream = null;
-    }
-  }
-
-  public static mgfLookUpFreeMemory(context: ParseRuntimeContext): void {
-    if (context !== null) {
-      context.entityLookUpTable.lookUpDone();
     }
   }
 }

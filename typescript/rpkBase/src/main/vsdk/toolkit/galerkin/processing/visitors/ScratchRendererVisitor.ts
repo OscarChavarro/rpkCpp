@@ -20,12 +20,13 @@ export class ScratchRendererVisitor implements ClusterLeafVisitor {
   public visit(
     galerkinElement: GalerkinElement,
     _galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     const patch = galerkinElement.getPatch()!;
 
     // Backface culling test: only render the element if it is turned towards
     // the current eye point
-    if (patch.getNormal().dotProduct(this.eyePoint) + patch.getPlaneConstant() < VSDK.EPSILON) {
+    if (patch.getNormal().dotProduct(this.eyePoint) + patch.getPlaneConstant() < epsilon) {
       return;
     }
 

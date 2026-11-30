@@ -1,4 +1,4 @@
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { BsdfComponent } from "../../material/BsdfComponent";
 import { Background } from "../../scene/Background";
@@ -29,6 +29,7 @@ export class PixelSampler extends Sampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = Sampler.BSDF_ALL_COMPONENTS
   ): boolean {
@@ -44,7 +45,7 @@ export class PixelSampler extends Sampler {
     dir = camera.Z.add(camera.X.multiply(xSample)).add(camera.Y.multiply(ySample));
     const distPixel2 = dir.lengthSquared();
     const distPixel = globalThis.Math.sqrt(distPixel2);
-    dir = dir.multiplyByInverse(distPixel, Numeric.EPSILON);
+    dir = dir.multiplyByInverse(distPixel, epsilon);
 
     const cosPixel = globalThis.Math.abs(camera.Z.dotProduct(dir));
 
@@ -53,7 +54,7 @@ export class PixelSampler extends Sampler {
     thisNode.m_rayType = PathRayType.STARTS;
     newNode.m_inBsdf = thisNode.m_outBsdf;
 
-    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir)) {
+    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon)) {
       thisNode.m_rayType = PathRayType.STOPS;
       return false;
     }
@@ -82,6 +83,7 @@ export class PixelSampler extends Sampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags = Sampler.BSDF_ALL_COMPONENTS,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
@@ -98,7 +100,7 @@ export class PixelSampler extends Sampler {
     outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = globalThis.Math.sqrt(dist2);
-    outDir = outDir.multiplyByInverse(dist, Numeric.EPSILON);
+    outDir = outDir.multiplyByInverse(dist, epsilon);
 
     cosA = thisNode.m_normal.dotProduct(outDir);
 

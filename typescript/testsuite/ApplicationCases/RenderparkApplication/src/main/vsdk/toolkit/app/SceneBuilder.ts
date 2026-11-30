@@ -156,15 +156,15 @@ export class SceneBuilder {
   This hierarchy is often much more efficient for tracing rays and clustering radiosity algorithms
   than the given hierarchy of bounding boxes. A pointer to the toplevel "cluster" is returned
   */
-  private static sceneBuilderCreateClusterHierarchy(patches: Patch[]): Geometry {
+  private static sceneBuilderCreateClusterHierarchy(patches: Patch[], epsilon: number): Geometry {
     // Create a toplevel cluster containing (references to) all the patches in the scene
     const rootCluster = new PatchClusterOctreeNode(patches);
 
     // Split the toplevel cluster recursively into sub-clusters
-    rootCluster.splitCluster();
+    rootCluster.splitCluster(epsilon);
 
     // Convert to a geometry hierarchy, disposing of clusters
-    const rootGeometry = rootCluster.convertClusterToGeometry();
+    const rootGeometry = rootCluster.convertClusterToGeometry(epsilon);
     rootCluster.destroy();
     return rootGeometry;
   }
@@ -294,7 +294,7 @@ export class SceneBuilder {
     mgfContext.transformStack.transformContext = mgfContext.transformContext;
 
     mgfContext.currentMaterial = null;
-    if (mgfContext.materials !== null && mgfContext.currentMaterialName !== null) {
+    if (mgfContext.materials !== null && mgfContext.currentMaterialName.length > 0) {
       for (let i = 0; i < mgfContext.materials.length; i++) {
       const material = mgfContext.materials[i]!;
         if (
@@ -443,7 +443,8 @@ export class SceneBuilder {
     fileName: string,
     mgfContext: ParseRuntimeContext,
     scene: Scene,
-    toneMapOptions: ToneMappingContext
+    toneMapOptions: ToneMappingContext,
+    epsilon: number
   ): boolean {
     const batchOptions = Batch.batchGetOptions();
     const importBinaryOption =
@@ -510,13 +511,13 @@ export class SceneBuilder {
     let mgfModel: ParseSnapshotContext | null = null;
 
     if (readBinaryModel) {
-      mgfModel = BinaryModelDeserializer.read(inputName);
+      mgfModel = BinaryModelDeserializer.read(inputName, epsilon);
       if (mgfModel !== null) {
         SceneBuilder.sceneBuilderApplyModelToMgfContext(mgfContext, mgfModel);
       }
     }
     else {
-      mgfModel = MgfParserLoader.readMgf(fileName, mgfContext);
+      mgfModel = MgfParserLoader.readMgf(fileName, mgfContext, epsilon);
       if (
         mgfModel !== null
         && batchOptions !== null
@@ -577,7 +578,7 @@ export class SceneBuilder {
     // Build a cluster hierarchy for the new scene
     process.stderr.write("Building cluster hierarchy ... ");
 
-    scene.clusteredRootGeometry = SceneBuilder.sceneBuilderCreateClusterHierarchy(scene.patchList);
+    scene.clusteredRootGeometry = SceneBuilder.sceneBuilderCreateClusterHierarchy(scene.patchList, epsilon);
 
     // The top-level clusters, as RenderPark's ClusteredWorld: the children of
     // the root cluster, or the root itself when it is not a compound
@@ -637,7 +638,7 @@ export class SceneBuilder {
     // Initialize tone mapping
     process.stderr.write("Initializing tone mapping ... ");
 
-    Adaptation.initSceneAdaptation(scene.patchList, toneMapOptions);
+    Adaptation.initSceneAdaptation(scene.patchList, toneMapOptions, epsilon);
 
     t = process.hrtime.bigint();
     System.err.printf("%g secs.\n", Number(t - last) / 1_000_000_000.0);
@@ -684,7 +685,8 @@ export class SceneBuilder {
     argv: string[],
     mgfContext: ParseRuntimeContext,
     scene: Scene,
-    toneMapOptions: ToneMappingContext
+    toneMapOptions: ToneMappingContext,
+    epsilon: number
   ): void {
     const batchOptions = Batch.batchGetOptions();
     if (
@@ -693,7 +695,7 @@ export class SceneBuilder {
       && batchOptions.binaryInputFilename !== null
       && batchOptions.binaryInputFilename.length > 0
     ) {
-      if (!SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, scene, toneMapOptions)) {
+      if (!SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, scene, toneMapOptions, epsilon)) {
         process.exit(1);
       }
       return;
@@ -704,7 +706,7 @@ export class SceneBuilder {
       if (argv[1] !== null && argv[1]!.startsWith("-")) {
         VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat("Unrecognized option '%s'", [argv[1]]));
       }
-      else if (!SceneBuilder.sceneBuilderReadFile(argv[1]!, mgfContext, scene, toneMapOptions)) {
+      else if (!SceneBuilder.sceneBuilderReadFile(argv[1]!, mgfContext, scene, toneMapOptions, epsilon)) {
         process.exit(1);
       }
     }

@@ -1,15 +1,14 @@
-import { Numeric } from "../skin/Numeric";
+import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
 import { ConvexPolygon } from "../scene/ConvexPolygon";
-import { BoundingBox } from "../skin/AxisAlignedBoundingBox";
-import { BoundingBoxCoordinateIndex } from "../skin/BoundingBoxCoordinateIndex";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Compound } from "../skin/Compound";
 import { Geometry } from "../skin/Geometry";
 import { GeometryClassId } from "../skin/GeometryClassId";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { PatchSet } from "../environment/geometry/elements/PatchSet";
+import { PatchSet } from "../skin/PatchSet";
 import { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
 import { RayHit } from "../environment/geometry/elements/RayHit";
 import type { FaceBoundsTable } from "../scene/FaceBoundsTable";
@@ -21,14 +20,98 @@ import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 export class Shaft {
   private static readonly NO_EXCLUSIONS = new RayExclusionSet();
 
-  private createPatchSetWithPool(patches: Patch[] | null): PatchSet {
+  private static lowerBoundContribution(own: number, other: number, epsilon: number, ownFlag: boolean[], otherFlag: boolean[], index: number): void {
+    if (own < other) {
+      ownFlag[index] = true;
+    }
+    else {
+      const difference = own - other;
+      if (!(difference > -epsilon && difference < epsilon)) {
+        otherFlag[index] = true;
+      }
+    }
+  }
+
+  private static upperBoundContribution(own: number, other: number, epsilon: number, ownFlag: boolean[], otherFlag: boolean[], index: number): void {
+    if (own > other) {
+      ownFlag[index] = true;
+    }
+    else {
+      const difference = own - other;
+      if (!(difference > -epsilon && difference < epsilon)) {
+        otherFlag[index] = true;
+      }
+    }
+  }
+
+  /**
+  Returns one of the six bounds of a box: bounds 0, 1 and 2 are the x, y and z
+  components of its minimum corner, bounds 3, 4 and 5 those of its maximum corner
+  */
+  private static boundValue(box: AxisAlignedBoundingBox, bound: number): number {
+    return bound < Shaft.NUMBER_OF_AXES ? box.getMin().component(bound) : box.getMax().component(bound - Shaft.NUMBER_OF_AXES);
+  }
+
+  /**
+  Evaluates n . c + d for the corner c of the box nearest to the negative side of
+  the plane: on each axis, the minimum bound where the normal is positive and the
+  maximum bound elsewhere
+  */
+  private static nearestCornerValue(plane: ShaftPlane, box: AxisAlignedBoundingBox): number {
+    const min = box.getMin();
+    const max = box.getMax();
+    return plane.n[0]! * (plane.n[0]! > 0.0 ? min.x() : max.x()) +
+      plane.n[1]! * (plane.n[1]! > 0.0 ? min.y() : max.y()) +
+      plane.n[2]! * (plane.n[2]! > 0.0 ? min.z() : max.z()) +
+      plane.d;
+  }
+
+  /**
+  Evaluates n . c + d for the corner c of the box farthest from the negative side
+  of the plane, the one opposite to the nearest corner
+  */
+  private static farthestCornerValue(plane: ShaftPlane, box: AxisAlignedBoundingBox): number {
+    const min = box.getMin();
+    const max = box.getMax();
+    return plane.n[0]! * (plane.n[0]! > 0.0 ? max.x() : min.x()) +
+      plane.n[1]! * (plane.n[1]! > 0.0 ? max.y() : min.y()) +
+      plane.n[2]! * (plane.n[2]! > 0.0 ? max.z() : min.z()) +
+      plane.d;
+  }
+
+  /**
+  For each of the six bounds of the boxes (indexed as in boundValue), flags in
+  hasMinMax1 when box1 extends further than box2, and in hasMinMax2 when box2
+  extends further by more than epsilon. These flags mark the culled edges of the
+  extent box [HAIN1991]. C++ passes each flag by pointer; here the flag arrays
+  and the index
+  */
+  private static computeContributionFlags(
+    box1: AxisAlignedBoundingBox,
+    box2: AxisAlignedBoundingBox,
+    hasMinMax1: boolean[],
+    hasMinMax2: boolean[],
+    epsilon: number,
+  ): void {
+    const min1 = box1.getMin();
+    const min2 = box2.getMin();
+    const max1 = box1.getMax();
+    const max2 = box2.getMax();
+    for (let axis = 0; axis < Shaft.NUMBER_OF_AXES; axis++) {
+      const upper = axis + Shaft.NUMBER_OF_AXES;
+      Shaft.lowerBoundContribution(min1.component(axis), min2.component(axis), epsilon, hasMinMax1, hasMinMax2, axis);
+      Shaft.upperBoundContribution(max1.component(axis), max2.component(axis), epsilon, hasMinMax1, hasMinMax2, upper);
+    }
+  }
+
+  private createPatchSetWithPool(patches: Patch[] | null, epsilon: number): PatchSet {
     // The union of the face bounds, from the scene's table: the same box
     // Geometry.patchListBounds computes from the vertices
-    const patchBounds = new BoundingBox();
+    let patchBounds = AxisAlignedBoundingBox.empty();
     for (let i = 0; patches !== null && i < patches.length; i++) {
-      patchBounds.enlarge(this.faceBounds.get(patches[i]!.getFaceIndex()));
+      patchBounds = patchBounds.enclosing(this.faceBounds.get(patches[i]!.getFaceIndex()));
     }
-    const p = new PatchSet(patches, patchBounds);
+    const p = new PatchSet(patches, patchBounds, epsilon);
     p.setMemoryPoolManaged(true);
     return p;
   }
@@ -37,12 +120,13 @@ export class Shaft {
 
   private static readonly MAX_SKIP_ELEMENTS = 2;
   private static readonly SHAFT_MAX_PLANES = 16;
-  private static readonly MIN_MAX_DIMENSIONS = 6;
+  private static readonly NUMBER_OF_AXES = 3;
+  private static readonly MIN_MAX_DIMENSIONS = 2 * Shaft.NUMBER_OF_AXES; // Bounds of a box: minimum then maximum corner
   private static readonly NONE = -1;
 
-  private referenceItem1: BoundingBox | null;
-  private referenceItem2: BoundingBox | null;
-  private readonly extentBoundingBox: BoundingBox;
+  private referenceItem1: AxisAlignedBoundingBox | null;
+  private referenceItem2: AxisAlignedBoundingBox | null;
+  private extentBoundingBox: AxisAlignedBoundingBox;
   private readonly planeSet: ShaftPlane[];
   private numberOfPlanesInSet: number;
 
@@ -59,7 +143,7 @@ export class Shaft {
     this.faceBounds = inFaceBounds;
     this.referenceItem1 = null;
     this.referenceItem2 = null;
-    this.extentBoundingBox = new BoundingBox();
+    this.extentBoundingBox = AxisAlignedBoundingBox.empty();
     this.planeSet = new Array<ShaftPlane>(Shaft.SHAFT_MAX_PLANES);
     for (let i = 0; i < this.planeSet.length; i++) {
       this.planeSet[i] = new ShaftPlane();
@@ -110,7 +194,7 @@ export class Shaft {
     this.geometryIdsToAvoidOpening[this.numberOfGeometriesToAvoidOpen++] = geometry.id;
   }
 
-  public constructFromBoundingBoxes(boundingBox1: BoundingBox | null, boundingBox2: BoundingBox | null): void {
+  public constructFromBoundingBoxes(boundingBox1: AxisAlignedBoundingBox | null, boundingBox2: AxisAlignedBoundingBox | null, epsilon: number): void {
     this.numberOfGeometriesToOmit = 0;
     this.numberOfGeometriesToAvoidOpen = 0;
     this.cut = false;
@@ -122,14 +206,14 @@ export class Shaft {
       return;
     }
 
-    this.center1 = (this.referenceItem1 as BoundingBox).center();
-    this.center2 = (this.referenceItem2 as BoundingBox).center();
+    this.center1 = this.referenceItem1.centroid();
+    this.center2 = this.referenceItem2.centroid();
 
     const hasMinMax1 = new Array<boolean>(Shaft.MIN_MAX_DIMENSIONS).fill(false);
     const hasMinMax2 = new Array<boolean>(Shaft.MIN_MAX_DIMENSIONS).fill(false);
 
-    this.extentBoundingBox.setAsUnion(this.referenceItem1, this.referenceItem2);
-    this.referenceItem1.computeContributionFlags(this.referenceItem2, hasMinMax1, hasMinMax2);
+    this.extentBoundingBox = this.referenceItem1.enclosing(this.referenceItem2);
+    Shaft.computeContributionFlags(this.referenceItem1, this.referenceItem2, hasMinMax1, hasMinMax2, epsilon);
 
     let localPlaneIndex = 0;
     for (let i = 0; i < Shaft.MIN_MAX_DIMENSIONS; i++) {
@@ -138,25 +222,23 @@ export class Shaft {
       }
 
       for (let j = 0; j < Shaft.MIN_MAX_DIMENSIONS; j++) {
-        const a = i % 3;
-        const b = j % 3;
+        const a = i % Shaft.NUMBER_OF_AXES; // Directions
+        const b = j % Shaft.NUMBER_OF_AXES;
 
         if (!hasMinMax2[j] || a === b) {
           continue;
         }
 
-        const u1 = this.referenceItem1.valueAt(i);
-        const v1 = this.referenceItem1.valueAt(j);
-        const u2 = this.referenceItem2.valueAt(i);
-        const v2 = this.referenceItem2.valueAt(j);
+        const u1 = Shaft.boundValue(this.referenceItem1, i);
+        const v1 = Shaft.boundValue(this.referenceItem1, j);
+        const u2 = Shaft.boundValue(this.referenceItem2, i);
+        const v2 = Shaft.boundValue(this.referenceItem2, j);
 
         let du: number;
         let dv: number;
 
-        if (
-          (i <= BoundingBoxCoordinateIndex.MIN_Z && j <= BoundingBoxCoordinateIndex.MIN_Z)
-          || (i >= BoundingBoxCoordinateIndex.MAX_X && j >= BoundingBoxCoordinateIndex.MAX_X)
-        ) {
+        if ((i < Shaft.NUMBER_OF_AXES) === (j < Shaft.NUMBER_OF_AXES)) {
+          // Both bounds on the minimum corner, or both on the maximum one
           du = v2 - v1;
           dv = u1 - u2;
         }
@@ -179,17 +261,13 @@ export class Shaft {
         }
         localPlane.d = dResolved;
 
-        localPlane.coordinateOffset[0] = (localPlane.n[0] ?? 0.0) > 0.0 ? BoundingBoxCoordinateIndex.MIN_X : BoundingBoxCoordinateIndex.MAX_X;
-        localPlane.coordinateOffset[1] = (localPlane.n[1] ?? 0.0) > 0.0 ? BoundingBoxCoordinateIndex.MIN_Y : BoundingBoxCoordinateIndex.MAX_Y;
-        localPlane.coordinateOffset[2] = (localPlane.n[2] ?? 0.0) > 0.0 ? BoundingBoxCoordinateIndex.MIN_Z : BoundingBoxCoordinateIndex.MAX_Z;
-
         localPlaneIndex++;
       }
     }
     this.numberOfPlanesInSet = localPlaneIndex;
   }
 
-  private static testPolygonWithRespectToPlane(polygon: ConvexPolygon, normal: Vector3Dd, d: number): ShaftPlanePosition {
+  private static testPolygonWithRespectToPlane(polygon: ConvexPolygon, normal: Vector3Dd, d: number, epsilon: number): ShaftPlanePosition {
     let out = false;
     let inside = false;
 
@@ -199,7 +277,7 @@ export class Shaft {
         continue;
       }
       const e = normal.dotProduct(vtx) + d;
-      const tolerance = Math.abs(d) * VSDK.EPSILON + (Numeric.EPSILON * vtx.manhattanLength());
+      const tolerance = Math.abs(d) * epsilon + (epsilon * vtx.manhattanLength());
       out = out || (e > tolerance);
       inside = inside || (e < -tolerance);
       if (out && inside) {
@@ -218,6 +296,7 @@ export class Shaft {
     normal: Vector3Dd,
     d: number,
     side: ShaftPlanePosition,
+    epsilon: number,
   ): boolean {
     let out = false;
     let inside = false;
@@ -228,7 +307,7 @@ export class Shaft {
         continue;
       }
       const e = normal.dotProduct(vtx) + d;
-      const tolerance = Math.abs(d) * VSDK.EPSILON + (Numeric.EPSILON * vtx.manhattanLength());
+      const tolerance = Math.abs(d) * epsilon + (epsilon * vtx.manhattanLength());
       out = out || e > tolerance;
       if (out && side === ShaftPlanePosition.INSIDE) {
         return false;
@@ -252,8 +331,8 @@ export class Shaft {
     return false;
   }
 
-  private static testPointWithRespectToPlane(p: Vector3Dd, normal: Vector3Dd, d: number): ShaftPlanePosition {
-    const tolerance = Math.abs(d * VSDK.EPSILON) + (Numeric.EPSILON * p.manhattanLength());
+  private static testPointWithRespectToPlane(p: Vector3Dd, normal: Vector3Dd, d: number, epsilon: number): ShaftPlanePosition {
+    const tolerance = Math.abs(d * epsilon) + (epsilon * p.manhattanLength());
     const e = normal.dotProduct(p) + d;
     if (e < -tolerance) {
       return ShaftPlanePosition.INSIDE;
@@ -264,29 +343,29 @@ export class Shaft {
     return ShaftPlanePosition.COPLANAR;
   }
 
-  private static compareShaftPlanes(plane1: ShaftPlane, plane2: ShaftPlane): number {
-    if ((plane1.n[0] ?? 0.0) < (plane2.n[0] ?? 0.0) - VSDK.EPSILON) {
+  private static compareShaftPlanes(plane1: ShaftPlane, plane2: ShaftPlane, epsilon: number): number {
+    if ((plane1.n[0] ?? 0.0) < (plane2.n[0] ?? 0.0) - epsilon) {
       return -1;
     }
-    else if ((plane1.n[0] ?? 0.0) > (plane2.n[0] ?? 0.0) + VSDK.EPSILON) {
+    else if ((plane1.n[0] ?? 0.0) > (plane2.n[0] ?? 0.0) + epsilon) {
       return +1;
     }
 
-    if ((plane1.n[1] ?? 0.0) < (plane2.n[1] ?? 0.0) - VSDK.EPSILON) {
+    if ((plane1.n[1] ?? 0.0) < (plane2.n[1] ?? 0.0) - epsilon) {
       return -1;
     }
-    else if ((plane1.n[1] ?? 0.0) > (plane2.n[1] ?? 0.0) + VSDK.EPSILON) {
+    else if ((plane1.n[1] ?? 0.0) > (plane2.n[1] ?? 0.0) + epsilon) {
       return +1;
     }
 
-    if ((plane1.n[2] ?? 0.0) < (plane2.n[2] ?? 0.0) - VSDK.EPSILON) {
+    if ((plane1.n[2] ?? 0.0) < (plane2.n[2] ?? 0.0) - epsilon) {
       return -1;
     }
-    else if ((plane1.n[2] ?? 0.0) > (plane2.n[2] ?? 0.0) + VSDK.EPSILON) {
+    else if ((plane1.n[2] ?? 0.0) > (plane2.n[2] ?? 0.0) + epsilon) {
       return +1;
     }
 
-    const tolerance = Math.abs(Math.max(plane1.d, plane2.d) * VSDK.EPSILON);
+    const tolerance = Math.abs(Math.max(plane1.d, plane2.d) * epsilon);
     if (plane1.d < plane2.d - tolerance) {
       return -1;
     }
@@ -296,9 +375,9 @@ export class Shaft {
     return 0;
   }
 
-  private uniqueShaftPlane(parameterPlane: ShaftPlane): boolean {
+  private uniqueShaftPlane(parameterPlane: ShaftPlane, epsilon: number): boolean {
     for (let i = 0; this.planeSet[i] !== parameterPlane; i++) {
-      if (Shaft.compareShaftPlanes(this.planeSet[i]!, parameterPlane) === 0) {
+      if (Shaft.compareShaftPlanes(this.planeSet[i]!, parameterPlane, epsilon) === 0) {
         return false;
       }
     }
@@ -310,29 +389,25 @@ export class Shaft {
     plane.n[1] = ny;
     plane.n[2] = nz;
     plane.d = d;
-
-    plane.coordinateOffset[0] = plane.n[0] > 0.0 ? BoundingBoxCoordinateIndex.MIN_X : BoundingBoxCoordinateIndex.MAX_X;
-    plane.coordinateOffset[1] = plane.n[1] > 0.0 ? BoundingBoxCoordinateIndex.MIN_Y : BoundingBoxCoordinateIndex.MAX_Y;
-    plane.coordinateOffset[2] = plane.n[2] > 0.0 ? BoundingBoxCoordinateIndex.MIN_Z : BoundingBoxCoordinateIndex.MAX_Z;
   }
 
-  private constructPolygonToPolygonPlanes(polygon1: ConvexPolygon, polygon2: ConvexPolygon): void {
+  private constructPolygonToPolygonPlanes(polygon1: ConvexPolygon, polygon2: ConvexPolygon, epsilon: number): void {
     let normal = new Vector3Dd();
     let localPlaneIndex = this.numberOfPlanesInSet;
     let maxPlanesPerEdge: number;
 
     normal = polygon1.normal;
-    switch (Shaft.testPolygonWithRespectToPlane(polygon2, normal, polygon1.planeConstant)) {
+    switch (Shaft.testPolygonWithRespectToPlane(polygon2, normal, polygon1.planeConstant, epsilon)) {
       case ShaftPlanePosition.INSIDE:
         Shaft.fillInPlane(this.planeSet[localPlaneIndex]!, polygon1.normal.x(), polygon1.normal.y(), polygon1.normal.z(), polygon1.planeConstant);
-        if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!)) {
+        if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!, epsilon)) {
           localPlaneIndex++;
         }
         maxPlanesPerEdge = 1;
         break;
       case ShaftPlanePosition.OUTSIDE:
         Shaft.fillInPlane(this.planeSet[localPlaneIndex]!, -polygon1.normal.x(), -polygon1.normal.y(), -polygon1.normal.z(), -polygon1.planeConstant);
-        if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!)) {
+        if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!, epsilon)) {
           localPlaneIndex++;
         }
         maxPlanesPerEdge = 1;
@@ -360,10 +435,10 @@ export class Shaft {
 
         normal = other.subtract(next).crossProduct(current.subtract(next));
         const localNorm = normal.length();
-        if (localNorm < VSDK.EPSILON) {
+        if (localNorm < epsilon) {
           continue;
         }
-        normal = normal.multiplyByInverse(localNorm, Numeric.EPSILON);
+        normal = normal.multiplyByInverse(localNorm, epsilon);
         const dNaive = -normal.dotProduct(current);
         const dExtended = -((normal.x() * current.x()) + (normal.y() * current.y()) + (normal.z() * current.z()));
         const dFma = -Shaft.fma(normal.z(), current.z(), normal.x() * current.x() + normal.y() * current.y());
@@ -380,10 +455,10 @@ export class Shaft {
         let side = Shaft.testPointWithRespectToPlane(
           polygon1.vertex[(i + 2) % polygon1.numberOfVertices] ?? current,
           normal,
-          d,
+          d, epsilon
         );
         for (let k = (i + 3) % polygon1.numberOfVertices; k !== i; k = (k + 1) % polygon1.numberOfVertices) {
-          const nSide = Shaft.testPointWithRespectToPlane(polygon1.vertex[k] ?? current, normal, d);
+          const nSide = Shaft.testPointWithRespectToPlane(polygon1.vertex[k] ?? current, normal, d, epsilon);
           if (side === ShaftPlanePosition.COPLANAR) {
             side = nSide;
           }
@@ -395,14 +470,14 @@ export class Shaft {
           continue;
         }
 
-        if (Shaft.verifyPolygonWithRespectToPlane(polygon2, normal, d, side)) {
+        if (Shaft.verifyPolygonWithRespectToPlane(polygon2, normal, d, side, epsilon)) {
           if (side === ShaftPlanePosition.INSIDE) {
             Shaft.fillInPlane(this.planeSet[localPlaneIndex]!, normal.x(), normal.y(), normal.z(), d);
           }
           else {
             Shaft.fillInPlane(this.planeSet[localPlaneIndex]!, -normal.x(), -normal.y(), -normal.z(), -d);
           }
-          if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!)) {
+          if (this.uniqueShaftPlane(this.planeSet[localPlaneIndex]!, epsilon)) {
             localPlaneIndex++;
           }
           planesFoundForEdge++;
@@ -413,12 +488,12 @@ export class Shaft {
     this.numberOfPlanesInSet = localPlaneIndex;
   }
 
-  public constructFromPolygonToPolygon(polygon1: ConvexPolygon, polygon2: ConvexPolygon): void {
+  public constructFromPolygonToPolygon(polygon1: ConvexPolygon, polygon2: ConvexPolygon, epsilon: number): void {
     this.referenceItem1 = null;
     this.referenceItem2 = null;
 
-    this.extentBoundingBox.copyFrom(polygon1.bounds);
-    this.extentBoundingBox.enlarge(polygon2.bounds);
+    this.extentBoundingBox = polygon1.bounds;
+    this.extentBoundingBox = this.extentBoundingBox.enclosing(polygon2.bounds);
 
     this.patchIdsToOmit[0] = Shaft.NONE;
     this.patchIdsToOmit[1] = Shaft.NONE;
@@ -439,7 +514,7 @@ export class Shaft {
         this.center1 = this.center1.add(v);
       }
     }
-    this.center1 = this.center1.multiplyByInverse(polygon1.numberOfVertices, Numeric.EPSILON);
+    this.center1 = this.center1.multiplyByInverse(polygon1.numberOfVertices, epsilon);
 
     const poly2v0 = polygon2.vertex[0];
     if (poly2v0 === undefined) {
@@ -452,51 +527,46 @@ export class Shaft {
         this.center2 = this.center2.add(v);
       }
     }
-    this.center2 = this.center2.multiplyByInverse(polygon2.numberOfVertices, Numeric.EPSILON);
+    this.center2 = this.center2.multiplyByInverse(polygon2.numberOfVertices, epsilon);
 
     this.numberOfPlanesInSet = 0;
-    this.constructPolygonToPolygonPlanes(polygon1, polygon2);
-    this.constructPolygonToPolygonPlanes(polygon2, polygon1);
+    this.constructPolygonToPolygonPlanes(polygon1, polygon2, epsilon);
+    this.constructPolygonToPolygonPlanes(polygon2, polygon1, epsilon);
   }
 
   private static evaluatePlane(plane: ShaftPlane, x: number, y: number, z: number): number {
     return Shaft.fma(plane.n[1] ?? 0.0, y, Shaft.fma(plane.n[0] ?? 0.0, x, Shaft.fma(plane.n[2] ?? 0.0, z, plane.d)));
   }
 
-  private boundingBoxTest(parameterBoundingBox: BoundingBox): ShaftPlanePosition {
-    if (parameterBoundingBox.disjointToOtherBoundingBox(this.extentBoundingBox)) {
+  private boundingBoxTest(parameterBoundingBox: AxisAlignedBoundingBox, epsilon: number): ShaftPlanePosition {
+    // Test against extent box
+    if (parameterBoundingBox.isDisjointFrom(this.extentBoundingBox)) {
       return ShaftPlanePosition.OUTSIDE;
     }
 
+    // Test against plane set: if nearest corner of the bounding box is on or
+    // outside any shaft plane, the object is outside the shaft
     for (let i = 0; i < this.numberOfPlanesInSet; i++) {
       const localPlane = this.planeSet[i]!;
-      const e = Shaft.evaluatePlane(
-        localPlane,
-        parameterBoundingBox.valueAt(localPlane.coordinateOffset[0] ?? BoundingBoxCoordinateIndex.MIN_X),
-        parameterBoundingBox.valueAt(localPlane.coordinateOffset[1] ?? BoundingBoxCoordinateIndex.MIN_Y),
-        parameterBoundingBox.valueAt(localPlane.coordinateOffset[2] ?? BoundingBoxCoordinateIndex.MIN_Z),
-      );
-      if (e > -Math.abs(localPlane.d * VSDK.EPSILON)) {
+      if (Shaft.nearestCornerValue(localPlane, parameterBoundingBox) > -Math.abs(localPlane.d * epsilon)) {
         return ShaftPlanePosition.OUTSIDE;
       }
     }
 
+    // Test against reference volumeListsOfItems
     if (
-      (this.referenceItem1 !== null && !parameterBoundingBox.disjointToOtherBoundingBox(this.referenceItem1))
-      || (this.referenceItem2 !== null && !parameterBoundingBox.disjointToOtherBoundingBox(this.referenceItem2))
+      (this.referenceItem1 !== null && !parameterBoundingBox.isDisjointFrom(this.referenceItem1))
+      || (this.referenceItem2 !== null && !parameterBoundingBox.isDisjointFrom(this.referenceItem2))
     ) {
       return ShaftPlanePosition.OVERLAP;
     }
 
+    // If the bounding box survives all previous tests, it must overlap or be inside the
+    // shaft. If the farthest corner of the bounding box is outside any shaft-plane, it
+    // overlaps the shaft, otherwise it is inside the shaft
     for (let i = 0; i < this.numberOfPlanesInSet; i++) {
       const localPlane = this.planeSet[i]!;
-      const e = Shaft.evaluatePlane(
-        localPlane,
-        parameterBoundingBox.valueAt(((localPlane.coordinateOffset[0] ?? BoundingBoxCoordinateIndex.MIN_X) + 3) % 6),
-        parameterBoundingBox.valueAt(((localPlane.coordinateOffset[1] ?? BoundingBoxCoordinateIndex.MIN_Y) + 3) % 6),
-        parameterBoundingBox.valueAt(((localPlane.coordinateOffset[2] ?? BoundingBoxCoordinateIndex.MIN_Z) + 3) % 6),
-      );
-      if (e > Math.abs(localPlane.d * VSDK.EPSILON)) {
+      if (Shaft.farthestCornerValue(localPlane, parameterBoundingBox) > Math.abs(localPlane.d * epsilon)) {
         return ShaftPlanePosition.OVERLAP;
       }
     }
@@ -517,7 +587,7 @@ export class Shaft {
   private static readonly shaftPatchTestScratchHitStore = new RayHit();
   private static readonly shaftPatchTestScratchDistance = [0.0];
 
-  private shaftPatchTest(patch: Patch): ShaftPlanePosition {
+  private shaftPatchTest(patch: Patch, epsilon: number): ShaftPlanePosition {
     const inAll = Shaft.shaftPatchTestScratchInAll;
     const tMin = Shaft.shaftPatchTestScratchTMin;
     const tMax = Shaft.shaftPatchTestScratchTMax;
@@ -529,7 +599,7 @@ export class Shaft {
       inAll[j] = 1;
       tMin[j] = 0.0;
       tMax[j] = 1.0;
-      pTol[j] = Numeric.EPSILON * patch.vertex[j]!.point.manhattanLength();
+      pTol[j] = epsilon * patch.vertex[j]!.point.manhattanLength();
     }
 
     for (let i = 0; i < this.numberOfPlanesInSet; i++) {
@@ -542,7 +612,7 @@ export class Shaft {
       for (let j = 0; j < patch.numberOfVertices; j++) {
         const v = patch.vertex[j]!.point;
         e[j] = Shaft.evaluatePlane(localPlane, v.x(), v.y(), v.z());
-        const tolerance = Math.abs(localPlane.d) * VSDK.EPSILON + (pTol[j] ?? 0.0);
+        const tolerance = Math.abs(localPlane.d) * epsilon + (pTol[j] ?? 0.0);
         side[j] = ShaftPlanePosition.COPLANAR;
         if ((e[j] ?? 0.0) > tolerance) {
           side[j] = ShaftPlanePosition.OUTSIDE;
@@ -577,7 +647,7 @@ export class Shaft {
                 }
               }
               else {
-                tMax[j] = -VSDK.EPSILON;
+                tMax[j] = -epsilon;
               }
             }
             else if ((side[j] ?? ShaftPlanePosition.COPLANAR) === ShaftPlanePosition.OUTSIDE) {
@@ -590,12 +660,12 @@ export class Shaft {
                 }
               }
               else {
-                tMin[j] = 1.0 + VSDK.EPSILON;
+                tMin[j] = 1.0 + epsilon;
               }
             }
           }
           else if ((side[j] ?? ShaftPlanePosition.COPLANAR) === ShaftPlanePosition.OUTSIDE) {
-            tMax[j] = -VSDK.EPSILON;
+            tMax[j] = -epsilon;
           }
         }
       }
@@ -616,18 +686,18 @@ export class Shaft {
     }
 
     for (let j = 0; j < patch.numberOfVertices; j++) {
-      if ((tMin[j] ?? 0.0) + VSDK.EPSILON < (tMax[j] ?? 0.0) - VSDK.EPSILON) {
+      if ((tMin[j] ?? 0.0) + epsilon < (tMax[j] ?? 0.0) - epsilon) {
         return ShaftPlanePosition.OVERLAP;
       }
     }
 
     const ray = Ray.fromAffine(this.center1, this.center2.subtract(this.center1));
     const dist = Shaft.shaftPatchTestScratchDistance;
-    dist[0] = 1.0 - Numeric.EPSILON;
+    dist[0] = 1.0 - epsilon;
     if (
       patch.intersect(
         ray,
-        Numeric.EPSILON,
+        epsilon,
         dist,
         RayHitFlag.FRONT | RayHitFlag.BACK,
         hitStore,
@@ -659,7 +729,7 @@ export class Shaft {
     return false;
   }
 
-  private cullPatches(patchList: Patch[] | null, culledPatchList: Patch[]): void {
+  private cullPatches(patchList: Patch[] | null, culledPatchList: Patch[], epsilon: number): void {
     culledPatchList.length = 0;
     for (let i = 0; patchList !== null && i < patchList.length && !this.cut; i++) {
       const patch = patchList[i];
@@ -667,24 +737,24 @@ export class Shaft {
         continue;
       }
 
-      const boundingBoxSide = this.boundingBoxTest(this.faceBounds.get(patch.getFaceIndex()));
+      const boundingBoxSide = this.boundingBoxTest(this.faceBounds.get(patch.getFaceIndex()), epsilon);
       if (
         boundingBoxSide !== ShaftPlanePosition.OUTSIDE
-        && (boundingBoxSide === ShaftPlanePosition.INSIDE || this.shaftPatchTest(patch) !== ShaftPlanePosition.OUTSIDE)
+        && (boundingBoxSide === ShaftPlanePosition.INSIDE || this.shaftPatchTest(patch, epsilon) !== ShaftPlanePosition.OUTSIDE)
       ) {
         culledPatchList.push(patch);
       }
     }
   }
 
-  private keep(geometry: Geometry | null, candidateList: Geometry[] | null): void {
+  private keep(geometry: Geometry | null, candidateList: Geometry[] | null, epsilon: number): void {
     if (geometry === null || candidateList === null) {
       return;
     }
 
     if (geometry.shaftCullGeometry && geometry.className === GeometryClassId.PATCH_SET) {
       const oldPatchSet = geometry as PatchSet;
-      const newGeometry = this.createPatchSetWithPool(oldPatchSet.getPatchList());
+      const newGeometry = this.createPatchSetWithPool(oldPatchSet.getPatchList(), epsilon);
       newGeometry.shaftCullGeometry = true;
       newGeometry.isDuplicate = true;
       candidateList.push(newGeometry);
@@ -694,22 +764,22 @@ export class Shaft {
     }
   }
 
-  private shaftCullOpen(geometry: Geometry | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy): void {
+  private shaftCullOpen(geometry: Geometry | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
     if (geometry === null || candidateList === null) {
       return;
     }
 
     if (geometry.isCompound()) {
       const compound = geometry as Compound;
-      this.doCulling(compound.children, candidateList, strategy);
+      this.doCulling(compound.children, candidateList, strategy, epsilon);
     }
     else {
       const geometryPatchesList = Geometry.patchListReference(geometry);
       const culledPatches: Patch[] = [];
-      this.cullPatches(geometryPatchesList, culledPatches);
+      this.cullPatches(geometryPatchesList, culledPatches, epsilon);
 
       if (culledPatches.length > 0) {
-        const newGeometry = this.createPatchSetWithPool(culledPatches);
+        const newGeometry = this.createPatchSetWithPool(culledPatches, epsilon);
         newGeometry.shaftCullGeometry = true;
         newGeometry.isDuplicate = false;
         candidateList.push(newGeometry);
@@ -718,7 +788,7 @@ export class Shaft {
     }
   }
 
-  public cullGeometry(geometry: Geometry | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy): void {
+  public cullGeometry(geometry: Geometry | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
     if (geometry === null || candidateList === null) {
       return;
     }
@@ -726,22 +796,22 @@ export class Shaft {
     // The omit set holds patch ids and is honoured for patches by cullPatches;
     // reading a patch id from a geometry (the former reinterpret_cast of the C++
     // port) was undefined behaviour
-    const side = geometry.bounded ? this.boundingBoxTest(geometry.boundingBox) : ShaftPlanePosition.OVERLAP;
+    const side = geometry.bounded ? this.boundingBoxTest(geometry.boundingBox, epsilon) : ShaftPlanePosition.OVERLAP;
     switch (side) {
       case ShaftPlanePosition.INSIDE:
         if (strategy === ShaftCullStrategy.ALWAYS_OPEN && !this.closedGeometry(geometry)) {
-          this.shaftCullOpen(geometry, candidateList, strategy);
+          this.shaftCullOpen(geometry, candidateList, strategy, epsilon);
         }
         else {
-          this.keep(geometry, candidateList);
+          this.keep(geometry, candidateList, epsilon);
         }
         break;
       case ShaftPlanePosition.OVERLAP:
         if (this.closedGeometry(geometry)) {
-          this.keep(geometry, candidateList);
+          this.keep(geometry, candidateList, epsilon);
         }
         else {
-          this.shaftCullOpen(geometry, candidateList, strategy);
+          this.shaftCullOpen(geometry, candidateList, strategy, epsilon);
         }
         break;
       default:
@@ -749,12 +819,12 @@ export class Shaft {
     }
   }
 
-  public doCulling(world: Geometry[] | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy): void {
+  public doCulling(world: Geometry[] | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
     if (candidateList === null) {
       return;
     }
     for (let i = 0; world !== null && i < world.length && !this.cut; i++) {
-      this.cullGeometry(world[i] ?? null, candidateList, strategy);
+      this.cullGeometry(world[i] ?? null, candidateList, strategy, epsilon);
     }
   }
 }

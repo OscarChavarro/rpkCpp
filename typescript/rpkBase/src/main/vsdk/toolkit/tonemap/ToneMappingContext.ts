@@ -27,7 +27,7 @@ export class ToneMappingContext {
   private static readonly DEFAULT_TM_LD_MAXIMUM = 100.0;
   private static readonly DEFAULT_TM_C_MAXIMUM = 50.0;
 
-  public constructor() {
+  public constructor(epsilon: number) {
     this.brightness_adjust = 0.0;
     this.pow_bright_adjust = globalThis.Math.pow(2.0, this.brightness_adjust);
 
@@ -50,7 +50,7 @@ export class ToneMappingContext {
       new Array<number>(ToneMappingContext.GAMMA_TABLE_SIZE).fill(0.0),
       new Array<number>(ToneMappingContext.GAMMA_TABLE_SIZE).fill(0.0)
     ];
-    ToneMap.recomputeGammaTables(this, this.gamma);
+    ToneMap.recomputeGammaTables(this, this.gamma, epsilon);
   }
 
   public getColorSpace(): Cie {

@@ -1,9 +1,7 @@
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { CircularList } from "../../common/dataStructures/CircularList";
-import { CircularListIterator } from "../../common/dataStructures/CircularListIterator";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { XxdfComponentFlag } from "../../material/XxdfComponentFlag";
 import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
@@ -11,7 +9,9 @@ import { Patch } from "../../environment/geometry/elements/Patch";
 import { LightInfo } from "./LightInfo";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
-export class LightList extends CircularList<LightInfo> {
+export class LightList {
+  // Lights in insertion order (the order in which they are sampled)
+  private lights: LightInfo[];
   private totalFlux: number;
   private totalImp: number;
   private includeVirtual: boolean;
@@ -21,8 +21,7 @@ export class LightList extends CircularList<LightInfo> {
   private lastNormal: Vector3Dd;
 
   public constructor(list: ArrayList<Patch>, includeVirtualPatches = false) {
-    super();
-
+    this.lights = [];
     this.totalFlux = 0.0;
     this.lightCount = 0;
     this.includeVirtual = includeVirtualPatches;
@@ -55,59 +54,66 @@ export class LightList extends CircularList<LightInfo> {
 
         this.totalFlux += info.emittedFlux;
         this.lightCount++;
-        this.append(info);
+        this.lights.push(info);
       }
     }
   }
 
-  public entries(): CircularList<LightInfo> {
-    return this;
+  public size(): number {
+    return this.lights.length;
+  }
+
+  public lightAt(index: number): Patch | null {
+    return this.lights[index]!.light;
+  }
+
+  /**
+  Index of the first light at or after `from` that the sampling routines
+  consider (virtual lights only when they are included), or size() when none
+  */
+  public nextSampledIndex(from: number): number {
+    const count = this.lights.length;
+    let index = from;
+    while (index < count && this.lights[index]!.light!.hasZeroVertices() && !this.includeVirtual) {
+      index++;
+    }
+    return index;
   }
 
   public sample(x1: number[], pdf: number[] | null): Patch | null {
-    let lastInfo: LightInfo | null = null;
-    const iterator = new CircularListIterator<LightInfo>(this);
+    const count = this.lights.length;
+    let rnd = x1[0]! * this.totalFlux;
+    let currentSum: number;
 
-      const rnd = x1[0]! * this.totalFlux;
-
-    let info = iterator.nextOnSequence();
-    while (info !== null && info.light !== null && info.light.hasZeroVertices() && !this.includeVirtual) {
-      info = iterator.nextOnSequence();
-    }
-
-    if (info === null) {
+    let index = this.nextSampledIndex(0);
+    if (index >= count) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CLightList::sample", "No lights available");
       return null;
     }
+    let info = this.lights[index]!;
 
-    let currentSum = info.emittedFlux;
+    currentSum = info.emittedFlux;
 
-    while (rnd > currentSum && info !== null) {
-      lastInfo = info;
-      info = iterator.nextOnSequence();
-      while (info !== null && info.light !== null && info.light.hasZeroVertices() && !this.includeVirtual) {
-        info = iterator.nextOnSequence();
-      }
+    while (rnd > currentSum) {
+      const lastInfo = info;
+      index = this.nextSampledIndex(index + 1);
 
-      if (info !== null) {
+      if (index < count) {
+        info = this.lights[index]!;
         currentSum += info.emittedFlux;
       }
       else {
         info = lastInfo;
-        currentSum = currentSum - 1.0;
+        rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
       }
     }
 
-    if (info !== null) {
-      x1[0] = (x1[0]! - ((currentSum - info.emittedFlux) / this.totalFlux))
-        / (info.emittedFlux / this.totalFlux);
-      if (pdf !== null && pdf.length > 0) {
-        pdf[0] = info.emittedFlux / this.totalFlux;
-      }
-      return info.light;
+    x1[0] = (x1[0]! - ((currentSum - info.emittedFlux) / this.totalFlux))
+      / (info.emittedFlux / this.totalFlux);
+    if (pdf !== null && pdf.length > 0) {
+      pdf[0] = info.emittedFlux / this.totalFlux;
     }
-
-    return null;
+    return info.light;
   }
 
   private evalPdfVirtual(light: Patch, point: Vector3Dd): number {
@@ -137,8 +143,8 @@ export class LightList extends CircularList<LightInfo> {
     return color.average() * light.getArea() / this.totalFlux;
   }
 
-  public evalPdf(light: Patch, point: Vector3Dd): number {
-    if (this.totalFlux < VSDK.EPSILON) {
+  public evalPdf(light: Patch, point: Vector3Dd, epsilon: number): number {
+    if (this.totalFlux < epsilon) {
       return 0.0;
     }
     if (light.hasZeroVertices()) {
@@ -229,116 +235,95 @@ export class LightList extends CircularList<LightInfo> {
     return LightList.computeOneLightImportanceReal(light, point, normal, emittedFlux);
   }
 
-  public computeLightImportance(point: Vector3Dd, normal: Vector3Dd): void {
-    if (Numeric.vectorsEqual(point, this.lastPoint, Numeric.EPSILON)
-      && Numeric.vectorsEqual(normal, this.lastNormal, Numeric.EPSILON)) {
+  public computeLightImportance(point: Vector3Dd, normal: Vector3Dd, epsilon: number): void {
+    if (Numeric.vectorsEqual(point, this.lastPoint, epsilon)
+      && Numeric.vectorsEqual(normal, this.lastNormal, epsilon)) {
       return;
     }
 
-    const iterator = new CircularListIterator<LightInfo>(this);
+    const count = this.lights.length;
 
     this.totalImp = 0.0;
 
-    let info = iterator.nextOnSequence();
-    while (info !== null && info.light !== null && info.light.hasZeroVertices() && !this.includeVirtual) {
-      info = iterator.nextOnSequence();
-    }
-
-    while (info !== null) {
+    for (let index = this.nextSampledIndex(0); index < count; index = this.nextSampledIndex(index + 1)) {
+      const info = this.lights[index]!;
       const imp = LightList.computeOneLightImportance(info.light as Patch, point, normal, info.emittedFlux);
       this.totalImp += imp;
       info.importance = imp;
-
-      info = iterator.nextOnSequence();
-      while (info !== null && info.light !== null && info.light.hasZeroVertices() && !this.includeVirtual) {
-        info = iterator.nextOnSequence();
-      }
     }
 
     this.lastPoint = point;
     this.lastNormal = normal;
   }
 
-  public sampleImportant(point: Vector3Dd, normal: Vector3Dd, x1: number[], pdf: number[] | null): Patch | null {
-    let lastInfo: LightInfo | null = null;
-    const iterator = new CircularListIterator<LightInfo>(this);
-
-    this.computeLightImportance(point, normal);
+  public sampleImportant(point: Vector3Dd, normal: Vector3Dd, x1: number[], pdf: number[] | null, epsilon: number): Patch | null {
+    this.computeLightImportance(point, normal, epsilon);
 
     if (this.totalImp === 0) {
       return this.sample(x1, pdf);
     }
 
-    const rnd = x1[0]! * this.totalImp;
+    const count = this.lights.length;
+    let rnd = x1[0]! * this.totalImp;
 
-    let info = iterator.nextOnSequence();
-    while (info !== null && info.light !== null && info.light.hasZeroVertices() && !this.includeVirtual) {
-      info = iterator.nextOnSequence();
-    }
-
-    if (info === null) {
+    let index = this.nextSampledIndex(0);
+    if (index >= count) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CLightList::sample", "No lights available");
       return null;
     }
+    let info = this.lights[index]!;
 
     let currentSum = info.importance;
 
-    while (rnd > currentSum && info !== null) {
-      lastInfo = info;
+    while (rnd > currentSum) {
+      const lastInfo = info;
+      index = this.nextSampledIndex(index + 1);
 
-      info = iterator.nextOnSequence();
-      while (info !== null && info.light !== null && info.light.hasZeroVertices() && !this.includeVirtual) {
-        info = iterator.nextOnSequence();
-      }
-
-      if (info !== null) {
+      if (index < count) {
+        info = this.lights[index]!;
         currentSum += info.importance;
       }
       else {
         info = lastInfo;
-        currentSum = currentSum - 1.0;
+        rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
       }
     }
 
-    if (info !== null) {
-      x1[0] = (x1[0]! - ((currentSum - info.importance) / this.totalImp))
-        / (info.importance / this.totalImp);
-      if (pdf !== null && pdf.length > 0) {
-        pdf[0] = info.importance / this.totalImp;
-      }
-      return info.light;
+    x1[0] = (x1[0]! - ((currentSum - info.importance) / this.totalImp))
+      / (info.importance / this.totalImp);
+    if (pdf !== null && pdf.length > 0) {
+      pdf[0] = info.importance / this.totalImp;
     }
-
-    return null;
+    return info.light;
   }
 
   public evalPdfImportant(
     light: Patch,
     lightPoint: Vector3Dd,
     litPoint: Vector3Dd,
-    normal: Vector3Dd
+    normal: Vector3Dd,
+    epsilon: number
   ): number {
     void lightPoint;
-    this.computeLightImportance(litPoint, normal);
+    this.computeLightImportance(litPoint, normal, epsilon);
 
-    const iterator = new CircularListIterator<LightInfo>(this);
+    const count = this.lights.length;
+    let index = 0;
+    while (index < count && this.lights[index]!.light !== light) {
+      index++;
+    }
 
-    let info: LightInfo | null;
-    do {
-      info = iterator.nextOnSequence();
-    } while (info !== null && info.light !== light);
-
-    if (info === null) {
+    if (index >= count) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CLightList::evalPdfImportant", "Could not find light");
       return 0.0;
     }
 
     let pdf: number;
-    if (this.totalImp < VSDK.EPSILON) {
+    if (this.totalImp < epsilon) {
       pdf = 0.0;
     }
     else {
-      pdf = info.importance / this.totalImp;
+      pdf = this.lights[index]!.importance / this.totalImp;
     }
 
     return pdf;

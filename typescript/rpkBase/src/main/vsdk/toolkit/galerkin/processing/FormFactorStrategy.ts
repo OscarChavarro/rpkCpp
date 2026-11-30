@@ -1,5 +1,5 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -16,7 +16,7 @@ import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { CubatureRule } from "../../numericalAnalysis/CubatureRule";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { BoundingBox } from "../../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Geometry } from "../../skin/Geometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
@@ -32,10 +32,11 @@ export class FormFactorStrategy {
     shortenedDistance: number,
     exclusions: RayExclusionSet,
     workspace: FormFactorWorkspace,
+    epsilon: number,
   ): boolean {
     const distance = workspace.getKernelDistance();
     distance[0] = shortenedDistance;
-    return shadowCache.cacheHit(ray, distance, workspace.getKernelHitStore(), exclusions) !== null;
+    return shadowCache.cacheHit(ray, distance, workspace.getKernelHitStore(), exclusions, epsilon) !== null;
   }
 
   private static shadowTestDiscretization(
@@ -50,12 +51,13 @@ export class FormFactorStrategy {
     isClusteredGeometry: boolean,
     exclusions: RayExclusionSet,
     workspace: FormFactorWorkspace,
+    epsilon: number,
   ): RayHit | null {
     const shadowStatistics = workspace.getShadowStatistics();
     shadowStatistics.numberOfShadowRays++;
     const dist = workspace.getShadowTestDistance();
     dist[0] = minimumDistance;
-    let hit = shadowCache.cacheHit(ray, dist, hitStore, exclusions);
+    let hit = shadowCache.cacheHit(ray, dist, hitStore, exclusions, epsilon);
     if (hit !== null) {
       shadowStatistics.numberOfShadowCacheHits++;
       return hit;
@@ -66,17 +68,17 @@ export class FormFactorStrategy {
       hit = Geometry.listDiscretizationIntersect(
         geometrySceneList,
         ray,
-        Numeric.EPSILON * dist[0]!,
+        epsilon * dist[0]!,
         dist,
         RayHitFlag.FRONT | RayHitFlag.ANY,
         hitStore,
-        exclusions,
+        exclusions, epsilon
       );
     }
     else if (sceneQuery !== null) {
       hit = sceneQuery.intersect(
         ray,
-        Numeric.EPSILON * dist[0]!,
+        epsilon * dist[0]!,
         dist,
         RayHitFlag.FRONT | RayHitFlag.ANY,
         hitStore,
@@ -104,14 +106,13 @@ export class FormFactorStrategy {
 
     if (element.isCluster()) {
       cr[0] = galerkinState.clusterRule;
-      const bb = new BoundingBox();
-      element.bounds(bb);
-      const dx = bb.dx();
-      const dy = bb.dy();
-      const dz = bb.dz();
-      const minX = bb.minX();
-      const minY = bb.minY();
-      const minZ = bb.minZ();
+      const bb = element.bounds(AxisAlignedBoundingBox.empty());
+      const dx = bb.extent(0);
+      const dy = bb.extent(1);
+      const dz = bb.extent(2);
+      const minX = bb.getMin().x();
+      const minY = bb.getMin().y();
+      const minZ = bb.getMin().z();
       for (let k = 0; cr[0] !== null && k < (cr[0] as CubatureRule).numberOfNodes && k < x.length; k++) {
         if (x[k] === null) {
           x[k] = new Vector3Dd();
@@ -165,13 +166,14 @@ export class FormFactorStrategy {
     galerkinState: GalerkinState,
     exclusions: RayExclusionSet,
     workspace: FormFactorWorkspace,
+    epsilon: number,
   ): number {
     let ray = Ray.fromAffine(y, x.subtract(y));
     const distance = ray.getDirection().length();
-    if (distance < VSDK.EPSILON) {
+    if (distance < epsilon) {
       return 0.0;
     }
-    ray = ray.withDirection(ray.getDirection().multiplyByInverse(distance, Numeric.EPSILON));
+    ray = ray.withDirection(ray.getDirection().multiplyByInverse(distance, epsilon));
 
     let cosThetaY: number;
     if (sourceElement.isCluster()) {
@@ -196,7 +198,7 @@ export class FormFactorStrategy {
     }
 
     const formFactorKernelTerm = cosThetaX * cosThetaY / (globalThis.Math.PI * distance * distance);
-    const shortenedDistance = distance * (1.0 - VSDK.EPSILON);
+    const shortenedDistance = distance * (1.0 - epsilon);
 
     let visibilityFactor: number;
     if (shadowGeometryList === null || shadowGeometryList.length === 0) {
@@ -215,11 +217,11 @@ export class FormFactorStrategy {
         isSceneGeometry,
         isClusteredGeometry,
         exclusions,
-        workspace,
+        workspace, epsilon
       );
       visibilityFactor = (h === null) ? 1.0 : 0.0;
     }
-    else if (FormFactorStrategy.cachedShadowTest(shadowCache, ray, shortenedDistance, exclusions, workspace)) {
+    else if (FormFactorStrategy.cachedShadowTest(shadowCache, ray, shortenedDistance, exclusions, workspace, epsilon)) {
       visibilityFactor = 0.0;
     }
     else {
@@ -232,7 +234,7 @@ export class FormFactorStrategy {
         shortenedDistance,
         sourceElement.getBlockerSize(),
         minimumFeatureSize,
-        exclusions,
+        exclusions, epsilon
       );
     }
 
@@ -248,6 +250,7 @@ export class FormFactorStrategy {
     isClusteredGeometry: boolean,
     link: Interaction,
     galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     const receiverElement = link.getReceiverElement();
     const sourceElement = link.getSourceElement();
@@ -266,11 +269,9 @@ export class FormFactorStrategy {
     }
 
     if (receiverElement.isCluster() || sourceElement.isCluster()) {
-      const sourceBoundingBox = new BoundingBox();
-      const receiverBoundingBox = new BoundingBox();
-      receiverElement.bounds(receiverBoundingBox);
-      sourceElement.bounds(sourceBoundingBox);
-      if (!receiverBoundingBox.disjointToOtherBoundingBox(sourceBoundingBox)) {
+      const receiverBoundingBox = receiverElement.bounds(AxisAlignedBoundingBox.empty());
+      const sourceBoundingBox = sourceElement.bounds(AxisAlignedBoundingBox.empty());
+      if (!receiverBoundingBox.isDisjointFrom(sourceBoundingBox)) {
         link.setDeltaK(1.0);
         link.setNumberOfReceiverCubaturePositions(1);
         link.setVisibility(128);
@@ -318,13 +319,19 @@ export class FormFactorStrategy {
     if (!sameReceiver || !sameSource) {
       const shadowCache = new ShadowCache();
       // Exclude the patches in order to avoid immediate self-intersections
+      const receiverGeometry = receiverElement.isCluster() ? receiverElement.getGeometry() : null;
+      const sourceGeometry = sourceElement.isCluster() ? sourceElement.getGeometry() : null;
       const exclusions = new RayExclusionSet(
         receiverElement.isCluster() ? null : receiverElement.getPatch(),
         (receiverElement.isCluster() || receiverElement.getPatch() === null) ? null : receiverElement.getPatch()!.twin,
         sourceElement.isCluster() ? null : sourceElement.getPatch(),
         (sourceElement.isCluster() || sourceElement.getPatch() === null) ? null : sourceElement.getPatch()!.twin,
-        receiverElement.isCluster() ? receiverElement.getGeometry() : null,
-        sourceElement.isCluster() ? sourceElement.getGeometry() : null,
+        receiverGeometry,
+        receiverGeometry !== null ? receiverGeometry.getFirstFaceIndex() : 0,
+        receiverGeometry !== null ? receiverGeometry.getLastFaceIndex() : -1,
+        sourceGeometry,
+        sourceGeometry !== null ? sourceGeometry.getFirstFaceIndex() : 0,
+        sourceGeometry !== null ? sourceGeometry.getLastFaceIndex() : -1
       );
 
 
@@ -345,12 +352,12 @@ export class FormFactorStrategy {
             isClusteredGeometry,
             galerkinState,
             exclusions,
-            formFactorWorkspace,
+            formFactorWorkspace, epsilon
           );
           if (cachedGxy[r]![s]! > cachedMaximumKernelValue) {
             cachedMaximumKernelValue = cachedGxy[r]![s]!;
           }
-          if (globalThis.Math.abs(cachedGxy[r]![s]!) > VSDK.EPSILON) {
+          if (globalThis.Math.abs(cachedGxy[r]![s]!) > epsilon) {
             cachedVisibilityCount++;
           }
         }

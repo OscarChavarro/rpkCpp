@@ -4,7 +4,7 @@ import { ParseContext } from "../context/ParseContext";
 import { ParseErrorContext } from "../context/ParseErrorContext";
 import { ParseRuntimeContext } from "../context/ParseRuntimeContext";
 
-export type HandlerFunction = (argc: number, argv: string[], context: ParseRuntimeContext) => number;
+export type HandlerFunction = (argumentList: string[], context: ParseRuntimeContext) => number;
 
 export class MgfEntityHandlerAdapter extends EntityDispatchContext {
   private readonly handlerType: HandlerRoleContext;
@@ -16,11 +16,11 @@ export class MgfEntityHandlerAdapter extends EntityDispatchContext {
     this.handlerFunction = handlerFunction;
   }
 
-  public override handle(argc: number, argv: string[], context: ParseContext): number {
+  public override handle(argumentList: string[], context: ParseContext): number {
     if (this.handlerFunction === null) {
       return ParseErrorContext.MGF_OK;
     }
-    return this.handlerFunction(argc, argv, context as ParseRuntimeContext);
+    return this.handlerFunction(argumentList, context as ParseRuntimeContext);
   }
 
   public override type(): HandlerRoleContext {

@@ -31,6 +31,7 @@ export class ImportantLightSampler extends NextEventSampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = Sampler.BSDF_ALL_COMPONENTS
   ): boolean {
@@ -65,7 +66,7 @@ export class ImportantLightSampler extends NextEventSampler {
         invNormal = thisNode.m_normal.multiply(-1.0);
 
         const position = thisNode.m_hit.getPoint();
-        light = this.lightList.sampleImportant(position, invNormal, localX1, outPdfLight);
+        light = this.lightList.sampleImportant(position, invNormal, localX1, outPdfLight, epsilon);
       }
       else {
         light = null;
@@ -73,7 +74,7 @@ export class ImportantLightSampler extends NextEventSampler {
     }
     else if (thisNode.m_inBsdf === null) {
       const position = thisNode.m_hit.getPoint();
-      light = this.lightList.sampleImportant(position, thisNode.m_normal, localX1, outPdfLight);
+      light = this.lightList.sampleImportant(position, thisNode.m_normal, localX1, outPdfLight, epsilon);
     }
     else {
       light = null;
@@ -111,7 +112,7 @@ export class ImportantLightSampler extends NextEventSampler {
 
       newNode.m_hit.init(light, point, light.getNormal(), light.material);
       const normal = [new Vector3Dd()];
-      newNode.m_hit.shadingNormal(normal);
+      newNode.m_hit.shadingNormal(normal, epsilon);
       newNode.m_hit.setNormal(normal[0]!);
       newNode.m_normal = newNode.m_hit.getNormal();
     }
@@ -125,6 +126,7 @@ export class ImportantLightSampler extends NextEventSampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags = Sampler.BSDF_ALL_COMPONENTS,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
@@ -143,7 +145,7 @@ export class ImportantLightSampler extends NextEventSampler {
       newNode.m_hit.getPatch() as Patch,
       newPosition,
       thisPosition,
-      thisNode.m_normal
+      thisNode.m_normal, epsilon
     );
 
     if ((newNode.m_hit.getPatch() as Patch).hasZeroVertices()) {
@@ -164,7 +166,7 @@ export class ImportantLightSampler extends NextEventSampler {
       localPdf *= pdfDir;
     }
     else {
-      if (localPdf >= VSDK.EPSILON && (newNode.m_hit.getPatch() as Patch).getArea() > VSDK.EPSILON) {
+      if (localPdf >= epsilon && (newNode.m_hit.getPatch() as Patch).getArea() > epsilon) {
         localPdf = localPdf / (newNode.m_hit.getPatch() as Patch).getArea();
       }
       else {

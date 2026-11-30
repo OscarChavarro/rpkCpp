@@ -93,7 +93,7 @@ export class MgfBoundaryFaceEmitter {
       const k = this.reversed ? numberOfVertices - 1 - i : i;
       const name = `_bv${i}`;
       vertexEntity[1] = name;
-      let errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.VERTEX, 3, vertexEntity, context);
+      let errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.VERTEX, vertexEntity, context);
       if (errorCode !== ParseErrorContext.MGF_OK) {
         return errorCode;
       }
@@ -105,7 +105,7 @@ export class MgfBoundaryFaceEmitter {
       pointEntity[1] = p[0]![0]!;
       pointEntity[2] = p[1]![0]!;
       pointEntity[3] = p[2]![0]!;
-      errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_POINT, 4, pointEntity, context);
+      errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_POINT, pointEntity, context);
       if (errorCode !== ParseErrorContext.MGF_OK) {
         return errorCode;
       }
@@ -119,14 +119,14 @@ export class MgfBoundaryFaceEmitter {
         normalEntity[1] = n[0]![0]!;
         normalEntity[2] = n[1]![0]!;
         normalEntity[3] = n[2]![0]!;
-        errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_NORMAL, 4, normalEntity, context);
+        errorCode = MgfEntityControl.mgfHandle(EntityTypeContext.MGF_NORMAL, normalEntity, context);
         if (errorCode !== ParseErrorContext.MGF_OK) {
           return errorCode;
         }
       }
       faceEntity.push(name);
     }
-    return MgfEntityControl.mgfHandle(EntityTypeContext.FACE, numberOfVertices + 1, faceEntity, context);
+    return MgfEntityControl.mgfHandle(EntityTypeContext.FACE, faceEntity, context);
   }
 
   /**
@@ -134,7 +134,7 @@ export class MgfBoundaryFaceEmitter {
   it gives.
   @return the MGF error code
   */
-  public emitSolid(solid: PolyhedralBoundedSolid, model: MgfSurfaceNormalModel, context: ParseRuntimeContext): number {
+  public emitSolid(solid: PolyhedralBoundedSolid, model: MgfSurfaceNormalModel, context: ParseRuntimeContext, epsilon: number): number {
     const points: Vector3Dd[] = [];
     const normals: Vector3Dd[] = [];
 
@@ -150,14 +150,14 @@ export class MgfBoundaryFaceEmitter {
         centroid = centroid.add(points[k]!);
       }
       centroid = centroid.multiply(1.0 / numberOfVertices);
-      if (!model.selectsFace(centroid, MgfBoundaryFaceEmitter.polygonNormal(numberOfVertices, points))) {
+      if (!model.selectsFace(centroid, MgfBoundaryFaceEmitter.polygonNormal(numberOfVertices, points), epsilon)) {
         continue;
       }
 
       let faceNormals: Vector3Dd[] | null = null;
       if (model.hasVertexNormals()) {
         for (let k = 0; k < numberOfVertices; k++) {
-          normals[k] = this.toMgfDirection(model.vertexNormal(points[k]!));
+          normals[k] = this.toMgfDirection(model.vertexNormal(points[k]!, epsilon));
         }
         faceNormals = normals;
       }

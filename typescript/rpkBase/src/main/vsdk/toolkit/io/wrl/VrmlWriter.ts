@@ -1,11 +1,19 @@
+/**
+Saves a model as a VRML 2.0 file: the viewpoints of the camera and one
+IndexedFaceSet with a color per vertex, taken from a VrmlFaceSet. Building the
+face set from the result of a radiance computation is the caller's work
+*/
+
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { RendererConfiguration } from "../../material/RendererConfiguration";
 import { Matrix4x4d } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Camera } from "../../scene/Camera";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { VrmlFaceSet } from "./VrmlFaceSet";
 
 export class VrmlWriter {
   private static readonly MAXIMUM_CAMERA_STACK = 20;
@@ -76,14 +84,14 @@ export class VrmlWriter {
   @param modelRotationAxis one-element holder (C++ `Vector3Dd *`)
   @param modelRotationAngle one-element holder (C++ `double *`)
   */
-  private static transformModel(camera: Camera, modelRotationAxis: Vector3Dd[], modelRotationAngle: number[]): Matrix4x4d {
+  private static transformModel(camera: Camera, modelRotationAxis: Vector3Dd[], modelRotationAngle: number[], epsilon: number): Matrix4x4d {
     let upAxis = new Vector3Dd();
     upAxis = new Vector3Dd(0.0, 1.0, 0.0);
     const cosA = camera.upDirection.dotProduct(upAxis);
-    if (cosA < 1.0 - VSDK.EPSILON) {
+    if (cosA < 1.0 - epsilon) {
       modelRotationAngle[0] = globalThis.Math.acos(cosA);
       modelRotationAxis[0] = camera.upDirection.crossProduct(upAxis);
-      modelRotationAxis[0] = modelRotationAxis[0].normalized(Numeric.EPSILON);
+      modelRotationAxis[0] = modelRotationAxis[0].normalized(epsilon);
       return new Matrix4x4d().axisRotation(modelRotationAngle[0], modelRotationAxis[0]);
     }
 
@@ -98,13 +106,13 @@ export class VrmlWriter {
   @param angle one-element holder (C++ `double *`)
   @param axis one-element holder (C++ `Vector3Dd *`)
   */
-  private static recoverRotationParameters(rotation: Matrix4x4d, angle: number[], axis: Vector3Dd[]): void {
+  private static recoverRotationParameters(rotation: Matrix4x4d, angle: number[], axis: Vector3Dd[], epsilon: number): void {
     const c = (((rotation.get(0, 0) + rotation.get(1, 1)) + rotation.get(2, 2)) - 1.0) * 0.5;
-    if (c > 1.0 - VSDK.EPSILON) {
+    if (c > 1.0 - epsilon) {
       angle[0] = 0.0;
       axis[0] = new Vector3Dd(0.0, 0.0, 1.0);
     }
-    else if (c < -1.0 + VSDK.EPSILON) {
+    else if (c < -1.0 + epsilon) {
       angle[0] = globalThis.Math.PI;
       const x = globalThis.Math.sqrt((rotation.get(0, 0) + 1.0) * 0.5);
       let y = globalThis.Math.sqrt((rotation.get(1, 1) + 1.0) * 0.5);
@@ -134,7 +142,8 @@ export class VrmlWriter {
     outputStream: OutputStream | null,
     modelTransform: Matrix4x4d,
     camera: Camera,
-    viewPointName: string
+    viewPointName: string,
+    epsilon: number
   ): void {
     let X = new Vector3Dd();
     let Y = new Vector3Dd();
@@ -158,7 +167,7 @@ export class VrmlWriter {
       [X.z(), Y.z(), Z.z(), 0.0],
       [0.0, 0.0, 0.0, 1.0]
     ];
-    VrmlWriter.recoverRotationParameters(new Matrix4x4d(orientation), viewRotationAngle, viewRotationAxisHolder);
+    VrmlWriter.recoverRotationParameters(new Matrix4x4d(orientation), viewRotationAngle, viewRotationAxisHolder, epsilon);
     const viewRotationAxis = viewRotationAxisHolder[0]!;
 
     const eyePosition = modelRotation.multiply(camera.eyePosition);
@@ -178,18 +187,18 @@ export class VrmlWriter {
     );
   }
 
-  private static writeViewPoints(camera: Camera, outputStream: OutputStream | null, modelTransform: Matrix4x4d): void {
+  private static writeViewPoints(camera: Camera, outputStream: OutputStream | null, modelTransform: Matrix4x4d, epsilon: number): void {
     let localCamera: Camera | null = null;
     let count = 1;
-    VrmlWriter.writeViewPoint(outputStream, modelTransform, camera, "ViewPoint 1");
+    VrmlWriter.writeViewPoint(outputStream, modelTransform, camera, "ViewPoint 1", epsilon);
     while ((localCamera = VrmlWriter.nextSavedCamera(localCamera)) !== null) {
       count++;
       const viewPointName = `ViewPoint ${count}`;
-      VrmlWriter.writeViewPoint(outputStream, modelTransform, localCamera, viewPointName);
+      VrmlWriter.writeViewPoint(outputStream, modelTransform, localCamera, viewPointName, epsilon);
     }
   }
 
-  public static writeHeader(camera: Camera, outputStream: OutputStream | null, renderOptions: RendererConfiguration): void {
+  private static writeHeader(camera: Camera, outputStream: OutputStream | null, renderOptions: RendererConfiguration, epsilon: number): void {
     const modelRotationAxisHolder = [new Vector3Dd()];
     const modelRotationAngle = [0.0];
 
@@ -202,9 +211,9 @@ export class VrmlWriter {
     );
     VrmlWriter.writeFormatted(outputStream, "NavigationInfo {\n type \"WALK\"\n headlight FALSE\n}\n\n");
 
-    const modelTransform = VrmlWriter.transformModel(camera, modelRotationAxisHolder, modelRotationAngle);
+    const modelTransform = VrmlWriter.transformModel(camera, modelRotationAxisHolder, modelRotationAngle, epsilon);
     const modelRotationAxis = modelRotationAxisHolder[0]!;
-    VrmlWriter.writeViewPoints(camera, outputStream, modelTransform);
+    VrmlWriter.writeViewPoints(camera, outputStream, modelTransform, epsilon);
 
     VrmlWriter.writeFormatted(
       outputStream,
@@ -217,7 +226,96 @@ export class VrmlWriter {
     VrmlWriter.writeFormatted(outputStream, "\tsolid %s\n", renderOptions.backfaceCulling ? "TRUE" : "FALSE");
   }
 
-  public static writeTrailer(outputStream: OutputStream | null): void {
+  private static writeTrailer(outputStream: OutputStream | null): void {
     VrmlWriter.writeFormatted(outputStream, "      }\n    }\n  ]\n}\n\n");
+  }
+
+  /**
+  Writes the vertex positions, four per line
+  */
+  private static writeCoordinates(outputStream: OutputStream | null, faceSet: VrmlFaceSet): void {
+    VrmlWriter.writeFormatted(outputStream, "%s", "\tcoord Coordinate {\n\t  point [ ");
+    for (let i = 0; i < faceSet.getNumberOfVertices(); i++) {
+      if (i > 0) {
+        VrmlWriter.writeFormatted(outputStream, "%s", ", ");
+      }
+      if ((i + 1) % 4 === 0) {
+        VrmlWriter.writeFormatted(outputStream, "%s", "\n\t  ");
+      }
+      const point = faceSet.getPoint(i);
+      VrmlWriter.writeFormatted(outputStream, "%g %g %g", point.x(), point.y(), point.z());
+    }
+    VrmlWriter.writeFormatted(outputStream, "%s", " ] ");
+    VrmlWriter.writeFormatted(outputStream, "%s", "\n\t}\n");
+  }
+
+  /**
+  Writes the color of each vertex, four per line
+  */
+  private static writeColors(outputStream: OutputStream | null, renderOptions: RendererConfiguration, faceSet: VrmlFaceSet): void {
+    if (!renderOptions.smoothShading) {
+      VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "", "I assume you want a smooth shaded model ...");
+    }
+    VrmlWriter.writeFormatted(outputStream, "\tcolorPerVertex %s\n", "TRUE");
+    VrmlWriter.writeFormatted(outputStream, "%s", "\tcolor Color {\n\t  color [ ");
+    for (let i = 0; i < faceSet.getNumberOfVertices(); i++) {
+      if (i > 0) {
+        VrmlWriter.writeFormatted(outputStream, "%s", ", ");
+      }
+      if ((i + 1) % 4 === 0) {
+        VrmlWriter.writeFormatted(outputStream, "%s", "\n\t  ");
+      }
+      const color = faceSet.getColor(i);
+      VrmlWriter.writeFormatted(outputStream, "%.3g %.3g %.3g", color.r, color.g, color.b);
+    }
+    VrmlWriter.writeFormatted(outputStream, "%s", " ] ");
+    VrmlWriter.writeFormatted(outputStream, "%s", "\n\t}\n");
+  }
+
+  /**
+  Writes one entry of the coordIndex list, twenty per line
+  @param numberOfWrites one-element holder (C++ `int *`)
+  */
+  private static writeCoordinateIndex(outputStream: OutputStream | null, index: number, numberOfWrites: number[]): void {
+    numberOfWrites[0]!++;
+    if (numberOfWrites[0]! % 20 === 0) {
+      VrmlWriter.writeFormatted(outputStream, "%s", "\n\t  ");
+    }
+    VrmlWriter.writeFormatted(outputStream, "%d ", index);
+  }
+
+  /**
+  Writes the faces: the indices of their vertices, which follow one another in
+  the coordinate list, each face closed by -1
+  */
+  private static writeCoordinateIndices(outputStream: OutputStream | null, faceSet: VrmlFaceSet): void {
+    const numberOfWrites = [0];
+    let vertex = 0;
+    VrmlWriter.writeFormatted(outputStream, "%s", "\tcoordIndex [ ");
+    for (let face = 0; face < faceSet.getNumberOfFaces(); face++) {
+      for (let i = 0; i < faceSet.getFaceSize(face); i++) {
+        VrmlWriter.writeCoordinateIndex(outputStream, vertex, numberOfWrites);
+        vertex++;
+      }
+      VrmlWriter.writeCoordinateIndex(outputStream, -1, numberOfWrites);
+    }
+    VrmlWriter.writeFormatted(outputStream, "%s", " ]\n");
+  }
+
+  public static write(
+    camera: Camera,
+    outputStream: OutputStream | null,
+    renderOptions: RendererConfiguration,
+    faceSet: VrmlFaceSet,
+    epsilon: number
+  ): void {
+    if (outputStream === null) {
+      return;
+    }
+    VrmlWriter.writeHeader(camera, outputStream, renderOptions, epsilon);
+    VrmlWriter.writeCoordinates(outputStream, faceSet);
+    VrmlWriter.writeColors(outputStream, renderOptions, faceSet);
+    VrmlWriter.writeCoordinateIndices(outputStream, faceSet);
+    VrmlWriter.writeTrailer(outputStream);
   }
 }

@@ -47,7 +47,8 @@ Returns true a component was chosen, false if absorbed
     doRR: boolean,
     x: number[],
     probabilityDensityFunction: number[],
-    chose1: boolean[]
+    chose1: boolean[],
+    epsilon: number
   ): boolean {
     let color = new ColorRgbMutable();
     let power1: number;
@@ -56,19 +57,19 @@ Returns true a component was chosen, false if absorbed
 
     color.clear();
     if (bsdf !== null) {
-      color = bsdf.splitBsdfScatteredPower(hit.shadingContext(), flags1 & 0xFF);
+      color = bsdf.splitBsdfScatteredPower(hit.shadingContext(null, epsilon), flags1 & 0xFF);
     }
     power1 = color.average();
 
     color.clear();
     if (bsdf !== null) {
-      color = bsdf.splitBsdfScatteredPower(hit.shadingContext(), flags2 & 0xFF);
+      color = bsdf.splitBsdfScatteredPower(hit.shadingContext(null, epsilon), flags2 & 0xFF);
     }
     power2 = color.average();
 
     totalPower = power1 + power2;
 
-    if (totalPower < VSDK.EPSILON) {
+    if (totalPower < epsilon) {
       return false;
     }
 
@@ -108,6 +109,7 @@ Returns true a component was chosen, false if absorbed
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = Sampler.BSDF_ALL_COMPONENTS
   ): boolean {
@@ -135,7 +137,7 @@ Returns true a component was chosen, false if absorbed
       doRR,
       x2a,
       pdfChoice,
-      sChosen
+      sChosen, epsilon
     )) {
       return false;
     }
@@ -143,11 +145,11 @@ Returns true a component was chosen, false if absorbed
     let ok: boolean;
 
     if (sChosen[0]) {
-      ok = this.fresnelSample(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x2a[0]!, flags);
+      ok = this.fresnelSample(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x2a[0]!, flags, epsilon);
     }
     else {
       flags = gdFLAGS & flags;
-      ok = this.gdSample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2a[0]!, flags);
+      ok = this.gdSample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2a[0]!, flags, epsilon);
     }
 
     if (ok) {
@@ -170,7 +172,7 @@ The Fresnel sampler works as follows:
 6. fresnel reflection/refraction multiplied by appropriate scattering powers
 7. node filled in.
 */
-  private static bsdfGeometricIOR(bsdf: PhongBidirectionalScatteringDistributionFunction | null): RefractionIndex {
+  private static bsdfGeometricIOR(bsdf: PhongBidirectionalScatteringDistributionFunction | null, epsilon: number): RefractionIndex {
     const nc = new RefractionIndex();
 
     if (bsdf === null) {
@@ -180,7 +182,7 @@ The Fresnel sampler works as follows:
       bsdf.indexOfRefraction(nc);
     }
 
-    if (nc.getNi() > VSDK.EPSILON) {
+    if (nc.getNi() > epsilon) {
       nc.set(nc.complexToGeometricRefractionIndex(), 0.0);
     }
 
@@ -194,17 +196,18 @@ The Fresnel sampler works as follows:
     dir: Vector3Dd[], // One-element holder (C++ `Vector3Dd *`)
     pdfDir: number[],
     scatteringColor: ColorRgbMutable,
-    doCosInverse: boolean[]
+    doCosInverse: boolean[],
+    epsilon: number
   ): boolean {
-    const ncIn = PhotonMapSampler.bsdfGeometricIOR(thisNode.m_inBsdf);
-    const ncOut = PhotonMapSampler.bsdfGeometricIOR(thisNode.m_outBsdf);
+    const ncIn = PhotonMapSampler.bsdfGeometricIOR(thisNode.m_inBsdf, epsilon);
+    const ncOut = PhotonMapSampler.bsdfGeometricIOR(thisNode.m_outBsdf, epsilon);
 
     const bsdf = thisNode.m_useBsdf;
     let reflectance = new ColorRgbMutable();
     reflectance.clear();
     if (bsdf !== null) {
       reflectance = bsdf.splitBsdfScatteredPower(
-        thisNode.m_hit.shadingContext(),
+        thisNode.m_hit.shadingContext(null, epsilon),
         BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT
       );
     }
@@ -213,13 +216,13 @@ The Fresnel sampler works as follows:
     transmittance.clear();
     if (bsdf !== null) {
       transmittance = bsdf.splitBsdfScatteredPower(
-        thisNode.m_hit.shadingContext(),
+        thisNode.m_hit.shadingContext(null, epsilon),
         BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT
       );
     }
 
-    const reflective = reflectance.average() > VSDK.EPSILON;
-    const trans = transmittance.average() > VSDK.EPSILON;
+    const reflective = reflectance.average() > epsilon;
+    const trans = transmittance.average() > epsilon;
 
     if (reflective && trans) {
       VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "FresnelFactor", "Cannot deal with simultaneous reflective & transit materials");
@@ -304,7 +307,7 @@ The Fresnel sampler works as follows:
       F = 0.0;
     }
 
-    if (sum < VSDK.EPSILON) {
+    if (sum < epsilon) {
       return false;
     }
 
@@ -345,21 +348,22 @@ The Fresnel sampler works as follows:
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     x2: number,
-    flags: number
+    flags: number,
+    epsilon: number
   ): boolean {
     const dirHolder = [new Vector3Dd()];
     const pdfDir = [0.0];
     const doCosInverse = [false];
     const scatteringColor = new ColorRgbMutable();
 
-    if (!PhotonMapSampler.chooseFresnelDirection(thisNode, flags, x2, dirHolder, pdfDir, scatteringColor, doCosInverse)) {
+    if (!PhotonMapSampler.chooseFresnelDirection(thisNode, flags, x2, dirHolder, pdfDir, scatteringColor, doCosInverse, epsilon)) {
       return false;
     }
     const dir = dirHolder[0]!;
 
     PhotonMapSampler.DetermineRayType(thisNode, newNode, dir);
 
-    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!)) {
+    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!, epsilon)) {
       thisNode.m_rayType = PathRayType.STOPS;
       return false;
     }
@@ -396,14 +400,15 @@ The Fresnel sampler works as follows:
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
-    flags: number
+    flags: number,
+    epsilon: number
   ): boolean {
     let ok: boolean;
     const x1Holder = [x1];
     const x2Holder = [x2];
 
     if (this.m_photonMap === null) {
-      ok = super.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, false, flags);
+      ok = super.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, flags);
       thisNode.m_usedComponents = flags;
       return ok;
     }
@@ -422,7 +427,7 @@ The Fresnel sampler works as follows:
       false,
       x1Holder,
       pdfChoice,
-      dChosen
+      dChosen, epsilon
     )) {
       return false;
     }
@@ -431,7 +436,7 @@ The Fresnel sampler works as follows:
     let glossyExponent: number;
 
     if (dChosen[0]) {
-      coord.setFromZAxis(thisNode.m_normal, VSDK.EPSILON);
+      coord.setFromZAxis(thisNode.m_normal, epsilon);
       glossyExponent = 1;
       flags = BsdfComponent.BRDF_DIFFUSE_COMPONENT;
     }
@@ -441,7 +446,7 @@ The Fresnel sampler works as follows:
       return false;
     }
 
-    const photonMapPdf = this.m_photonMap.sample(thisNode.m_hit.getPoint(), x1Holder, x2Holder, coord, flags, glossyExponent);
+    const photonMapPdf = this.m_photonMap.sample(thisNode.m_hit.getPoint(), x1Holder, x2Holder, coord, flags, epsilon, glossyExponent);
 
     ok = super.sample(
       camera,
@@ -453,6 +458,7 @@ The Fresnel sampler works as follows:
       newNode,
       x1Holder[0]!,
       x2Holder[0]!,
+      epsilon,
       false,
       flags
     );

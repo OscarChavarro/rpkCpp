@@ -7,7 +7,7 @@ import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { RendererConfiguration } from "../../material/RendererConfiguration";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { BsdfComponent } from "../../material/BsdfComponent";
 import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
@@ -172,7 +172,7 @@ export class StochasticRadiosityElement extends Element {
     elem.getRd().setMonochrome(1.0);
     elem.getEd().clear();
 
-    elem.midPoint = geometry.boundingBox.center();
+    elem.midPoint = geometry.boundingBox.centroid();
 
     Coefficientsmcrad.allocCoefficients(elem);
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getRadiance(), elem.basis);
@@ -561,12 +561,12 @@ found.
     return v;
   }
 
-  private static galerkinElementMidpoint(elem: StochasticRadiosityElement): Vector3Dd {
+  private static galerkinElementMidpoint(elem: StochasticRadiosityElement, epsilon: number): Vector3Dd {
     elem.midPoint = new Vector3Dd(0.0, 0.0, 0.0);
     for (let i = 0; i < elem.numberOfVertices; i++) {
       elem.midPoint = elem.midPoint.add(elem.vertices[i]!.point);
     }
-    elem.midPoint = elem.midPoint.multiplyByInverse(elem.numberOfVertices, Numeric.EPSILON);
+    elem.midPoint = elem.midPoint.multiplyByInverse(elem.numberOfVertices, epsilon);
 
     return elem.midPoint;
   }
@@ -588,7 +588,7 @@ Only for surface elements
   /**
 Uses elem->Rd for surface elements
 */
-  public static stochasticRadiosityElementScalarReflectance(elem: StochasticRadiosityElement): number {
+  public static stochasticRadiosityElementScalarReflectance(elem: StochasticRadiosityElement, epsilon: number): number {
     let rd: number;
 
     if (elem.isCluster()) {
@@ -596,8 +596,8 @@ Uses elem->Rd for surface elements
     }
 
     rd = elem.getRd().maximumComponent();
-    if (rd < VSDK.EPSILON) {
-      rd = Numeric.EPSILON;
+    if (rd < epsilon) {
+      rd = epsilon;
     }
     return rd;
   }
@@ -605,7 +605,7 @@ Uses elem->Rd for surface elements
   /**
 Computes average reflectance and emittance of a surface sub-element
 */
-  private static monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(elem: StochasticRadiosityElement): void {
+  private static monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(elem: StochasticRadiosityElement, epsilon: number): void {
     const patch = elem.patch!;
     const nbits = [0];
     const msb1 = [0n];
@@ -632,11 +632,11 @@ Computes average reflectance and emittance of a surface sub-element
       const position = patch.uniformPoint(hit.getUv().x, hit.getUv().y) ?? hit.getPoint();
       hit.setPoint(position);
       if (patch.material !== null && patch.material.getBsdf() !== null) {
-        sample = patch.material.getBsdf().splitBsdfScatteredPower(hit.shadingContext(), BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+        sample = patch.material.getBsdf().splitBsdfScatteredPower(hit.shadingContext(null, epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT);
         albedo.add(albedo, sample);
       }
       if (patch.material !== null && patch.material.getEdf() !== null) {
-        sample = patch.material.getEdf().phongEmittance(hit.shadingContext(), XxdfComponentFlag.DIFFUSE_COMPONENT);
+        sample = patch.material.getEdf().phongEmittance(hit.shadingContext(null, epsilon), XxdfComponentFlag.DIFFUSE_COMPONENT);
         emittance.add(emittance, sample);
       }
     }
@@ -647,7 +647,7 @@ Computes average reflectance and emittance of a surface sub-element
   /**
 Initial push operation for surface sub-elements
 */
-  private static monteCarloRadiosityInitSurfacePush(parent: StochasticRadiosityElement, child: StochasticRadiosityElement): void {
+  private static monteCarloRadiosityInitSurfacePush(parent: StochasticRadiosityElement, child: StochasticRadiosityElement, epsilon: number): void {
     child.sourceRad = new ColorRgbMutable(parent.sourceRad.r, parent.sourceRad.g, parent.sourceRad.b);
     StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getRadiance()!, child.getRadiance()!);
     StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getUnShotRadiance()!, child.getUnShotRadiance()!);
@@ -673,7 +673,7 @@ Initial push operation for surface sub-elements
 
     child.setRd(new ColorRgbMutable(parent.getRd().r, parent.getRd().g, parent.getRd().b));
     child.setEd(new ColorRgbMutable(parent.getEd().r, parent.getEd().g, parent.getEd().b));
-    StochasticRadiosityElement.monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(child);
+    StochasticRadiosityElement.monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(child, epsilon);
   }
 
   /**
@@ -687,7 +687,8 @@ process of triangle subdivision.
     v0: Vertex,
     v1: Vertex,
     v2: Vertex,
-    v3: Vertex | null
+    v3: Vertex | null,
+    epsilon: number
   ): StochasticRadiosityElement {
     const basisState = StochasticRadiosityBasisState.activeState();
     const elem = StochasticRadiosityElement.createElement();
@@ -704,7 +705,7 @@ process of triangle subdivision.
     }
 
     elem.setArea(0.25 * parent.getArea());
-    elem.midPoint = StochasticRadiosityElement.galerkinElementMidpoint(elem);
+    elem.midPoint = StochasticRadiosityElement.galerkinElementMidpoint(elem, epsilon);
 
     elem.setParent(parent);
     elem.childNumber = childNumber;
@@ -719,7 +720,7 @@ process of triangle subdivision.
     elem.importance = 0.0;
     elem.unShotImportance = 0.0;
     elem.receivedImportance = 0.0;
-    StochasticRadiosityElement.monteCarloRadiosityInitSurfacePush(parent, elem);
+    StochasticRadiosityElement.monteCarloRadiosityInitSurfacePush(parent, elem, epsilon);
 
     return elem;
   }
@@ -727,7 +728,7 @@ process of triangle subdivision.
   /**
 Create sub-elements: regular subdivision, see drawings above
 */
-  private static monteCarloRadiosityRegularSubdivideTriangle(element: StochasticRadiosityElement, renderOptions: RendererConfiguration): StochasticRadiosityElement[] {
+  private static monteCarloRadiosityRegularSubdivideTriangle(element: StochasticRadiosityElement, renderOptions: RendererConfiguration, epsilon: number): StochasticRadiosityElement[] {
     void renderOptions;
 
     const v0 = element.vertices[0]!;
@@ -737,15 +738,15 @@ Create sub-elements: regular subdivision, see drawings above
     const m1 = StochasticRadiosityElement.monteCarloRadiosityNewEdgeMidpointVertex(element, 1);
     const m2 = StochasticRadiosityElement.monteCarloRadiosityNewEdgeMidpointVertex(element, 2);
 
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 0, v0, m0, m2, null);
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 1, m0, v1, m1, null);
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 2, m2, m1, v2, null);
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 3, m1, m2, m0, null);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 0, v0, m0, m2, null, epsilon);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 1, m0, v1, m1, null, epsilon);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 2, m2, m1, v2, null, epsilon);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 3, m1, m2, m0, null, epsilon);
 
     return StochasticRadiosityElement.castElementArray(element.getRegularSubElements())!;
   }
 
-  private static monteCarloRadiosityRegularSubdivideQuad(element: StochasticRadiosityElement, renderOptions: RendererConfiguration): StochasticRadiosityElement[] {
+  private static monteCarloRadiosityRegularSubdivideQuad(element: StochasticRadiosityElement, renderOptions: RendererConfiguration, epsilon: number): StochasticRadiosityElement[] {
     void renderOptions;
 
     const v0 = element.vertices[0]!;
@@ -758,10 +759,10 @@ Create sub-elements: regular subdivision, see drawings above
     const m3 = StochasticRadiosityElement.monteCarloRadiosityNewEdgeMidpointVertex(element, 3);
     const mm = StochasticRadiosityElement.monteCarloRadiosityNewMidpointVertex(element, m0, m2);
 
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 0, v0, m0, mm, m3);
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 1, m0, v1, m1, mm);
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 2, m3, mm, m2, v3);
-    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 3, mm, m1, v2, m2);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 0, v0, m0, mm, m3, epsilon);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 1, m0, v1, m1, mm, epsilon);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 2, m3, mm, m2, v3, epsilon);
+    StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceSubElement(element, 3, mm, m1, v2, m2, epsilon);
 
     return StochasticRadiosityElement.castElementArray(element.getRegularSubElements())!;
   }
@@ -772,7 +773,8 @@ done so before. Returns the list of created sub-elements
 */
   public static stochasticRadiosityElementRegularSubdivideElement(
     element: StochasticRadiosityElement,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): StochasticRadiosityElement[] | null {
     if (element.getRegularSubElements() !== null) {
       return StochasticRadiosityElement.castElementArray(element.getRegularSubElements());
@@ -790,10 +792,10 @@ done so before. Returns the list of created sub-elements
     element.setRegularSubElements(new Array<Element | null>(4));
     switch (element.numberOfVertices) {
       case 3:
-        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideTriangle(element, renderOptions);
+        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideTriangle(element, renderOptions, epsilon);
         break;
       case 4:
-        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideQuad(element, renderOptions);
+        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideQuad(element, renderOptions, epsilon);
         break;
       default:
         VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");

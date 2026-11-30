@@ -42,6 +42,9 @@
 # RGBImageFloatUncompressed, RGBImageUncompressed) and the CoordinateSystem
 # and CoordinateAxis of the Java port (xAxis/yAxis/zAxis, setFromZAxis and
 # rectangularToSphericalCoord with their epsilon), which replace RenderPark's.
+# Then VITRAL 29d98de3 (All ports: sync with cpp latest version): the
+# AxisAlignedBoundingBox and RaySlabReciprocals of boundingVolumeHierarchy,
+# which replace RenderPark's own bounding box, as in C++.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -151,6 +154,8 @@ vsdk/toolkit/common/statistics/RaytraceCounters.ts
 vsdk/toolkit/common/statistics/RaytraceStatistics.ts
 vsdk/toolkit/environment/geometry/Geometry.ts
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceHierarchy.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahInstanceVisitor.ts

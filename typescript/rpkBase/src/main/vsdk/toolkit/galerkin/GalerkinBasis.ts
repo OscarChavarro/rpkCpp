@@ -58,6 +58,7 @@ export class GalerkinBasis {
     parentCoefficients: ColorRgbMutable[] | null,
     child: GalerkinElement | null,
     childCoefficients: ColorRgbMutable[] | null,
+    epsilon: number,
   ): void {
     if (element === null || child === null || parentCoefficients === null || childCoefficients === null) {
       return;
@@ -83,14 +84,14 @@ export class GalerkinBasis {
       childCoefficients[beta]!.clear();
       for (let alpha = 0; alpha < element.getBasisSize(); alpha++) {
         const f = basis.regularFilter[sigma]![alpha]![beta]!;
-        if (f < -VSDK.EPSILON || f > VSDK.EPSILON) {
+        if (f < -epsilon || f > epsilon) {
           childCoefficients[beta]!.addScaled(childCoefficients[beta]!, f, parentCoefficients[alpha]!);
         }
       }
     }
   }
 
-  public static pushPullRadiance(top: GalerkinElement | null, galerkinState: GalerkinState | null): void {
+  public static pushPullRadiance(top: GalerkinElement | null, galerkinState: GalerkinState | null, epsilon: number): void {
     if (top === null || galerkinState === null) {
       return;
     }
@@ -100,7 +101,7 @@ export class GalerkinBasis {
       bdown[i] = new ColorRgbMutable();
       bup[i] = new ColorRgbMutable();
     }
-    GalerkinBasis.pushPullRadianceRecursive(top, bdown, bup, galerkinState);
+    GalerkinBasis.pushPullRadianceRecursive(top, bdown, bup, galerkinState, epsilon);
   }
 
   public static computeRegularFilterCoefficients(
@@ -140,6 +141,7 @@ export class GalerkinBasis {
     parentCoefficients: ColorRgbMutable[] | null,
     child: GalerkinElement | null,
     childCoefficients: ColorRgbMutable[] | null,
+    epsilon: number,
   ): void {
     if (parent === null || parentCoefficients === null || child === null || childCoefficients === null) {
       return;
@@ -167,7 +169,7 @@ export class GalerkinBasis {
       parentCoefficients[alpha]!.clear();
       for (let beta = 0; beta < child.getBasisSize(); beta++) {
         const f = basis.regularFilter[sigma]![alpha]![beta]!;
-        if (f < -VSDK.EPSILON || f > VSDK.EPSILON) {
+        if (f < -epsilon || f > epsilon) {
           parentCoefficients[alpha]!.addScaled(parentCoefficients[alpha]!, f, childCoefficients[beta]!);
         }
       }
@@ -180,6 +182,7 @@ export class GalerkinBasis {
     bdown: ColorRgbMutable[],
     bup: ColorRgbMutable[],
     galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     const receivedRadiance = element.getReceivedRadiance() as ColorRgbMutable[];
     const radiance = element.getRadiance() as ColorRgbMutable[];
@@ -217,9 +220,9 @@ export class GalerkinBasis {
         const btmp = GalerkinBasis.freshColorArray();
         const bdown2 = GalerkinBasis.freshColorArray();
         const bup2 = GalerkinBasis.freshColorArray();
-        GalerkinBasis.push(element, bdown, child, bdown2);
-        GalerkinBasis.pushPullRadianceRecursive(child, bdown2, btmp, galerkinState);
-        GalerkinBasis.pull(element, bup2, child, btmp);
+        GalerkinBasis.push(element, bdown, child, bdown2, epsilon);
+        GalerkinBasis.pushPullRadianceRecursive(child, bdown2, btmp, galerkinState, epsilon);
+        GalerkinBasis.pull(element, bup2, child, btmp, epsilon);
         ColorRgbMutable.arrayAdd(bup, bup2, n);
       }
     }
@@ -234,13 +237,13 @@ export class GalerkinBasis {
         const bdown2 = GalerkinBasis.freshColorArray();
         const bup2 = GalerkinBasis.freshColorArray();
         if (element.isCluster()) {
-          GalerkinBasis.push(element, bdown, subElement, bdown2);
+          GalerkinBasis.push(element, bdown, subElement, bdown2, epsilon);
         }
         else {
           ColorRgbMutable.arrayClear(bdown2, n);
         }
-        GalerkinBasis.pushPullRadianceRecursive(subElement, bdown2, btmp, galerkinState);
-        GalerkinBasis.pull(element, bup2, subElement, btmp);
+        GalerkinBasis.pushPullRadianceRecursive(subElement, bdown2, btmp, galerkinState, epsilon);
+        GalerkinBasis.pull(element, bup2, subElement, btmp, epsilon);
         ColorRgbMutable.arrayAdd(bup, bup2, n);
       }
     }

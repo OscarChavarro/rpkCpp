@@ -7,7 +7,6 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { RendererConfiguration } from "../material/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Statistics } from "../common/statistics/Statistics";
-import { VrmlWriter } from "../io/wrl/VrmlWriter";
 import { BsdfComponent } from "../material/BsdfComponent";
 import { XxdfComponentFlag } from "../material/XxdfComponentFlag";
 import { PatchVisitor } from "../numericalAnalysis/PatchVisitor";
@@ -48,9 +47,6 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
   private gatheringStrategy: GatheringStrategy | null;
-  private static vrmlOutputStream: OutputStream | null = null;
-  private static numberOfWrites = 0;
-  private static vertexId = 0;
 
   public static galerkinState = new GalerkinState();
 
@@ -211,7 +207,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     }
   }
 
-  public override doStep(scene: Scene, renderOptions: RendererConfiguration): boolean {
+  public override doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean {
     if (GalerkinRadianceMethod.galerkinState.iterationNumber < 0) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "doGalerkinOneStep", "method not initialized");
       return true;
@@ -231,11 +227,11 @@ export class GalerkinRadianceMethod extends RadianceMethod {
         done = (this.gatheringStrategy as GatheringStrategy).doGatheringIteration(
           scene,
           GalerkinRadianceMethod.galerkinState,
-          renderOptions,
+          renderOptions, epsilon
         );
         break;
       case GalerkinIterationMethod.SOUTH_WELL:
-        done = ShootingStrategy.doShootingStep(scene, GalerkinRadianceMethod.galerkinState, renderOptions);
+        done = ShootingStrategy.doShootingStep(scene, GalerkinRadianceMethod.galerkinState, renderOptions, epsilon);
         break;
       default:
         VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "doGalerkinOneStep", JavaString.vformat("Invalid iteration method %s\n", [GalerkinRadianceMethod.galerkinState.galerkinIterationMethod, ]));
@@ -356,6 +352,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     v: number,
     dir: Vector3Dd,
     renderOptions: RendererConfiguration,
+    epsilon: number,
   ): ColorRgbMutable {
     if (camera !== null || dir !== null || renderOptions !== null) {
       // Parameters intentionally unused in this method.
@@ -407,211 +404,5 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     stats += `Clustered: ${GalerkinRadianceMethod.galerkinState.clustered}\n`;
     stats += `Importance driven: ${GalerkinRadianceMethod.galerkinState.importanceDriven}\n`;
     return stats;
-  }
-
-  public override writeVRML(
-    camera: Camera,
-    outputStream: OutputStream,
-    renderOptions: RendererConfiguration,
-  ): void {
-    if (camera === null || outputStream === null || renderOptions === null) {
-      return;
-    }
-
-    VrmlWriter.writeHeader(camera, outputStream, renderOptions);
-    GalerkinRadianceMethod.vrmlOutputStream = outputStream;
-    GalerkinRadianceMethod.writeCoords();
-    GalerkinRadianceMethod.writeColors(renderOptions);
-    GalerkinRadianceMethod.writeCoordIndicesTopCluster();
-    VrmlWriter.writeTrailer(outputStream);
-  }
-
-  private static formatToString(format: string | null, ...argumentsList: unknown[]): string {
-    if (format === null) {
-      return "";
-    }
-    return JavaString.vformat(format, argumentsList);
-  }
-
-  private static writeFormatted(format: string | null, ...argumentsList: unknown[]): void {
-    if (GalerkinRadianceMethod.vrmlOutputStream === null || format === null) {
-      return;
-    }
-
-    let text = "";
-    try {
-      text = GalerkinRadianceMethod.formatToString(format, ...argumentsList);
-    }
-    catch (_ignored) {
-      text = "";
-    }
-
-    if (text.length <= 0) {
-      return;
-    }
-
-    const bytes = Buffer.from(text, "utf8");
-    try {
-      GalerkinRadianceMethod.vrmlOutputStream.writeBytes(bytes, 0, bytes.length);
-    }
-    catch (_ignored) {
-    }
-  }
-
-  private static writeVertexCoord(p: Vector3Dd): void {
-    if (p === null) {
-      return;
-    }
-    if (GalerkinRadianceMethod.numberOfWrites > 0) {
-      GalerkinRadianceMethod.writeFormatted("%s", ", ");
-    }
-    GalerkinRadianceMethod.numberOfWrites++;
-    if (GalerkinRadianceMethod.numberOfWrites % 4 === 0) {
-      GalerkinRadianceMethod.writeFormatted("%s", "\n\t  ");
-    }
-    GalerkinRadianceMethod.writeFormatted("%g %g %g", p.x(), p.y(), p.z());
-    GalerkinRadianceMethod.vertexId++;
-  }
-
-  private static writeVertexCoords(element: Element): void {
-    if (!(element instanceof GalerkinElement)) {
-      return;
-    }
-    const galerkinElement = element as GalerkinElement;
-    const v: Vector3Dd[] = [
-      new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(),
-      new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(),
-    ];
-    const numberOfVertices = galerkinElement.vertices(v);
-    for (let i = 0; i < numberOfVertices; i++) {
-      GalerkinRadianceMethod.writeVertexCoord(v[i]!);
-    }
-  }
-
-  private static writeCoords(): void {
-    if (GalerkinRadianceMethod.galerkinState.topCluster === null) {
-      return;
-    }
-    GalerkinRadianceMethod.numberOfWrites = 0;
-    GalerkinRadianceMethod.vertexId = 0;
-    GalerkinRadianceMethod.writeFormatted("%s", "\tcoord Coordinate {\n\t  point [ ");
-    GalerkinRadianceMethod.galerkinState.topCluster.traverseAllLeafElements(GalerkinRadianceMethod.writeVertexCoords);
-    GalerkinRadianceMethod.writeFormatted("%s", " ] ");
-    GalerkinRadianceMethod.writeFormatted("%s", "\n\t}\n");
-  }
-
-  private static writeVertexColor(color: ColorRgbMutable): void {
-    if (color === null) {
-      return;
-    }
-    if (GalerkinRadianceMethod.numberOfWrites > 0) {
-      GalerkinRadianceMethod.writeFormatted("%s", ", ");
-    }
-    GalerkinRadianceMethod.numberOfWrites++;
-    if (GalerkinRadianceMethod.numberOfWrites % 4 === 0) {
-      GalerkinRadianceMethod.writeFormatted("%s", "\n\t  ");
-    }
-    GalerkinRadianceMethod.writeFormatted("%.3g %.3g %.3g", color.r, color.g, color.b);
-    GalerkinRadianceMethod.vertexId++;
-  }
-
-  private static writeVertexColors(element: Element): void {
-    if (!(element instanceof GalerkinElement)) {
-      return;
-    }
-    const galerkinElement = element as GalerkinElement;
-    if (galerkinElement.getPatch() === null) {
-      return;
-    }
-
-    const vertexRadiosity: ColorRgbMutable[] = [new ColorRgbMutable(), new ColorRgbMutable(), new ColorRgbMutable(), new ColorRgbMutable()];
-    const numberOfVertices = galerkinElement.getPatch()!.numberOfVertices;
-    if (numberOfVertices === 3) {
-      vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
-      vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
-      vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
-    }
-    else {
-      vertexRadiosity[0] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 0.0);
-      vertexRadiosity[1] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 0.0);
-      vertexRadiosity[2] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 1.0, 1.0);
-      vertexRadiosity[3] = GalerkinBasis.radianceAtPoint(galerkinElement, galerkinElement.getRadiance(), 0.0, 1.0);
-    }
-
-    if (GalerkinRadianceMethod.galerkinState.useAmbientRadiance !== 0) {
-      const reflectivity = galerkinElement.getGalerkinState().topLevelElement(galerkinElement.getPatch()!).getRd();
-      const ambient = new ColorRgbMutable();
-      ambient.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.ambientRadiance);
-      for (let i = 0; i < numberOfVertices; i++) {
-        vertexRadiosity[i]!.add(vertexRadiosity[i]!, ambient);
-      }
-    }
-
-    for (let i = 0; i < numberOfVertices; i++) {
-      const col = new ColorRgbMutable();
-      ToneMap.radianceToRgb(
-        vertexRadiosity[i]!,
-        col,
-        GalerkinRadianceMethod.galerkinState.toneMapOptions as ToneMappingContext,
-      );
-      GalerkinRadianceMethod.writeVertexColor(col);
-    }
-  }
-
-  private static writeVertexColorsTopCluster(): void {
-    if (GalerkinRadianceMethod.galerkinState.topCluster === null) {
-      return;
-    }
-    GalerkinRadianceMethod.vertexId = 0;
-    GalerkinRadianceMethod.numberOfWrites = 0;
-    GalerkinRadianceMethod.writeFormatted("%s", "\tcolor Color {\n\t  color [ ");
-    GalerkinRadianceMethod.galerkinState.topCluster.traverseAllLeafElements(GalerkinRadianceMethod.writeVertexColors);
-    GalerkinRadianceMethod.writeFormatted("%s", " ] ");
-    GalerkinRadianceMethod.writeFormatted("%s", "\n\t}\n");
-  }
-
-  private static writeColors(renderOptions: RendererConfiguration): void {
-    if (renderOptions === null) {
-      return;
-    }
-    if (!renderOptions.smoothShading) {
-      VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "", "I assume you want a smooth shaded model ...");
-    }
-    GalerkinRadianceMethod.writeFormatted("\tcolorPerVertex %s\n", "TRUE");
-    GalerkinRadianceMethod.writeVertexColorsTopCluster();
-  }
-
-  private static writeCoordIndex(index: number): void {
-    GalerkinRadianceMethod.numberOfWrites++;
-    if (GalerkinRadianceMethod.numberOfWrites % 20 === 0) {
-      GalerkinRadianceMethod.writeFormatted("%s", "\n\t  ");
-    }
-    GalerkinRadianceMethod.writeFormatted("%d ", index);
-  }
-
-  private static writeCoordIndices(element: Element): void {
-    if (!(element instanceof GalerkinElement)) {
-      return;
-    }
-    const galerkinElement = element as GalerkinElement;
-    if (galerkinElement.getPatch() === null) {
-      return;
-    }
-    for (let i = 0; i < galerkinElement.getPatch()!.numberOfVertices; i++) {
-      GalerkinRadianceMethod.writeCoordIndex(GalerkinRadianceMethod.vertexId);
-      GalerkinRadianceMethod.vertexId++;
-    }
-    GalerkinRadianceMethod.writeCoordIndex(-1);
-  }
-
-  private static writeCoordIndicesTopCluster(): void {
-    if (GalerkinRadianceMethod.galerkinState.topCluster === null) {
-      return;
-    }
-    GalerkinRadianceMethod.vertexId = 0;
-    GalerkinRadianceMethod.numberOfWrites = 0;
-    GalerkinRadianceMethod.writeFormatted("%s", "\tcoordIndex [ ");
-    GalerkinRadianceMethod.galerkinState.topCluster.traverseAllLeafElements(GalerkinRadianceMethod.writeCoordIndices);
-    GalerkinRadianceMethod.writeFormatted("%s", " ]\n");
   }
 }

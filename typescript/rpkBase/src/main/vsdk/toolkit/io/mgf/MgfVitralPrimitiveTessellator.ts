@@ -7,7 +7,7 @@ import { Prism } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Pris
 import { Sphere } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Sphere";
 import { Torus } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Torus";
 import { Tube } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Tube";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { EntityTypeContext } from "../context/EntityTypeContext";
 import { ParseErrorContext } from "../context/ParseErrorContext";
 import type { ParseRuntimeContext } from "../context/ParseRuntimeContext";
@@ -63,7 +63,8 @@ export class MgfVitralPrimitiveTessellator {
   /**
   sph center radius
   */
-  public static handleSphere(argumentCount: number, argumentValues: string[], context: ParseRuntimeContext): number {
+  public static handleSphere(argumentValues: string[], context: ParseRuntimeContext): number {
+    const argumentCount = argumentValues.length;
     if (argumentCount !== 3) {
       return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -87,24 +88,24 @@ export class MgfVitralPrimitiveTessellator {
     const sphere = new Sphere(Math.abs(radius));
     const solid = sphere.exportToPolyhedralBoundedSolid(n, Math.trunc(n / 2), true);
     const emitter = new MgfBoundaryFaceEmitter(center.p, u!, v!, w, radius < 0.0);
-    return emitter.emitSolid(solid, MgfSurfaceNormalModel.sphere(), context);
+    return emitter.emitSolid(solid, MgfSurfaceNormalModel.sphere(), context, Numeric.EPSILON);
   }
 
   /**
   cyl bottomCenter radius topCenter: a cone with equal radii
   */
-  public static handleCylinder(argumentCount: number, argumentValues: string[], context: ParseRuntimeContext): number {
+  public static handleCylinder(argumentValues: string[], context: ParseRuntimeContext): number {
+    const argumentCount = argumentValues.length;
     if (argumentCount !== 4) {
       return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    const coneArguments: string[] = [
-      context.entityNames[EntityTypeContext.CONE]!,
-      argumentValues[1]!,
-      argumentValues[2]!,
-      argumentValues[3]!,
-      argumentValues[2]!,
-    ];
-    return MgfVitralPrimitiveTessellator.handleCone(5, coneArguments, context);
+    const coneArguments: string[] = [];
+    coneArguments.push(context.entityNames[EntityTypeContext.CONE]!);
+    coneArguments.push(argumentValues[1]!);
+    coneArguments.push(argumentValues[2]!);
+    coneArguments.push(argumentValues[3]!);
+    coneArguments.push(argumentValues[2]!);
+    return MgfVitralPrimitiveTessellator.handleCone(coneArguments, context);
   }
 
   /**
@@ -112,7 +113,8 @@ export class MgfVitralPrimitiveTessellator {
   Radii of opposite signs are illegal, one radius may be 0 (the apex) and
   negative radii turn the surface inwards
   */
-  public static handleCone(argumentCount: number, argumentValues: string[], context: ParseRuntimeContext): number {
+  public static handleCone(argumentValues: string[], context: ParseRuntimeContext): number {
+    const argumentCount = argumentValues.length;
     if (argumentCount !== 5) {
       return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -137,9 +139,9 @@ export class MgfVitralPrimitiveTessellator {
     // The base of the VITRAL cone is the end with the non zero radius,
     // the classic tessellation took the end 2 when it could
     if (radius2 === 0.0) {
-      return MgfVitralPrimitiveTessellator.emitCone(v1Context.p, radius1, v2Context.p, radius2, context);
+      return MgfVitralPrimitiveTessellator.emitCone(v1Context.p, radius1, v2Context.p, radius2, context, Numeric.EPSILON);
     }
-    return MgfVitralPrimitiveTessellator.emitCone(v2Context.p, radius2, v1Context.p, radius1, context);
+    return MgfVitralPrimitiveTessellator.emitCone(v2Context.p, radius2, v1Context.p, radius1, context, Numeric.EPSILON);
   }
 
   private static emitCone(
@@ -147,13 +149,14 @@ export class MgfVitralPrimitiveTessellator {
     bottomRadius: number,
     topCenter: Vector3Dd,
     topRadius: number,
-    context: ParseRuntimeContext): number {
+    context: ParseRuntimeContext,
+    epsilon: number): number {
     const axis: Vector3Dd[] = [new Vector3Dd(
       topCenter.x() - bottomCenter.x(),
       topCenter.y() - bottomCenter.y(),
       topCenter.z() - bottomCenter.z())];
-    const height = MgfTessellationMath.normalizeAndGivePreviousNorm(axis, VSDK.EPSILON);
-    if (Numeric.doubleEqual(height, 0.0, VSDK.EPSILON)) {
+    const height = MgfTessellationMath.normalizeAndGivePreviousNorm(axis, epsilon);
+    if (Numeric.doubleEqual(height, 0.0, epsilon)) {
       return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
     const w = axis[0]!;
@@ -165,7 +168,7 @@ export class MgfVitralPrimitiveTessellator {
     const cone = new Cone(bottom, top, height);
     const solid = cone.exportToPolyhedralBoundedSolid(MgfVitralPrimitiveTessellator.circleDivisions(context), 1, false);
     const emitter = new MgfBoundaryFaceEmitter(bottomCenter, u!, v!, w, inwards);
-    return emitter.emitSolid(solid, MgfSurfaceNormalModel.coneLamina(bottom, top, height), context);
+    return emitter.emitSolid(solid, MgfSurfaceNormalModel.coneLamina(bottom, top, height), context, epsilon);
   }
 
   /**
@@ -173,7 +176,8 @@ export class MgfVitralPrimitiveTessellator {
   normal. The distance from the axis goes from the first radius to the second
   one; both negative turn the surface inwards
   */
-  public static handleTorus(argumentCount: number, argumentValues: string[], context: ParseRuntimeContext): number {
+  public static handleTorus(argumentValues: string[], context: ParseRuntimeContext): number {
+    const argumentCount = argumentValues.length;
     if (argumentCount !== 4) {
       return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -201,14 +205,15 @@ export class MgfVitralPrimitiveTessellator {
     const torus = new Torus(majorRadius, tubeRadius);
     const solid = torus.exportToPolyhedralBoundedSolid(n, n);
     const emitter = new MgfBoundaryFaceEmitter(center.p, u!, v!, center.n, minRadius < 0.0);
-    return emitter.emitSolid(solid, MgfSurfaceNormalModel.torus(majorRadius), context);
+    return emitter.emitSolid(solid, MgfSurfaceNormalModel.torus(majorRadius), context, Numeric.EPSILON);
   }
 
   /**
   ring center innerRadius outerRadius: a planar disk (inner radius 0) or
   annulus facing the normal of the center vertex
   */
-  public static handleRing(argumentCount: number, argumentValues: string[], context: ParseRuntimeContext): number {
+  public static handleRing(argumentValues: string[], context: ParseRuntimeContext): number {
+    const argumentCount = argumentValues.length;
     if (argumentCount !== 4) {
       return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
@@ -234,7 +239,7 @@ export class MgfVitralPrimitiveTessellator {
     const solid = Tube.createWasherLamina(
       innerRadius, maxRadius, 0.0, MgfVitralPrimitiveTessellator.circleDivisions(context), true);
     const emitter = new MgfBoundaryFaceEmitter(center.p, u!, v!, center.n, false);
-    return emitter.emitSolid(solid, MgfSurfaceNormalModel.flatLamina(), context);
+    return emitter.emitSolid(solid, MgfSurfaceNormalModel.flatLamina(), context, Numeric.EPSILON);
   }
 
   /**
@@ -243,7 +248,8 @@ export class MgfVitralPrimitiveTessellator {
   extrudes it along the normal, with the surface facing inwards. The walls
   take the normals of the vertices of the polygon, if any of them has one
   */
-  public static handlePrism(argumentCount: number, argumentValues: string[], context: ParseRuntimeContext): number {
+  public static handlePrism(argumentValues: string[], context: ParseRuntimeContext): number {
+    const argumentCount = argumentValues.length;
     const maximumVertices = ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT - 2;
     const polygon: VertexContext[] = [];
 

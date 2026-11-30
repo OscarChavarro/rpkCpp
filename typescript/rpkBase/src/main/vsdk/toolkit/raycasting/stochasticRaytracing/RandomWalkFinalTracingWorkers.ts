@@ -54,6 +54,7 @@ export interface RandomWalkFinalTracingSetup {
   readonly camera: Camera;
   readonly background: Background | null;
   readonly state: StochasticRayTracingState;
+  readonly epsilon: number; // The main thread's tolerance
 }
 
 /** Creates one worker; the application decides how (a Node worker module) */
@@ -132,6 +133,7 @@ export class RandomWalkFinalTracingWorkers {
     requested: number,
     scene: Scene,
     state: StochasticRayTracingState,
+    epsilon: number,
   ): RandomWalkFinalTracingWorkers {
     const camera = scene.camera as Camera;
     let workers = requested;
@@ -157,7 +159,7 @@ export class RandomWalkFinalTracingWorkers {
       return tracing;
     }
 
-    const input = RandomWalkFinalTracingWorkers.capture(scene, state);
+    const input = RandomWalkFinalTracingWorkers.capture(scene, state, epsilon);
     for (let w = 1; w < workers; w++) {
       const executor = RandomWalkFinalTracingWorkers.workerFactory!();
       tracing.executors.push(executor);
@@ -214,10 +216,10 @@ export class RandomWalkFinalTracingWorkers {
     this.executors.length = 0;
   }
 
-  private static capture(scene: Scene, state: StochasticRayTracingState): RandomWalkFinalTracingInputData {
+  private static capture(scene: Scene, state: StochasticRayTracingState, epsilon: number): RandomWalkFinalTracingInputData {
     const allocator = new SharedArrayAllocator(new SharedRegion());
     const nodeNumbers = new Map<Geometry, number>();
-    const sharedScene = SharedSceneInput.capture(scene, allocator, nodeNumbers);
+    const sharedScene = SharedSceneInput.capture(scene, allocator, nodeNumbers, epsilon);
 
     const sources = scene.lightSourcePatchList;
     const numberOfLights = sources === null ? 0 : sources.length;
@@ -290,7 +292,7 @@ export class RandomWalkFinalTracingWorkers {
     }
 
     Random48.seed48(input.random48);
-    return { scene, lights, camera, background, state };
+    return { scene, lights, camera, background, state, epsilon: input.scene.epsilon };
   }
 
   private static pushVector(vector: Vector3Dd, values: number[]): void {

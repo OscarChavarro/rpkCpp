@@ -7,7 +7,7 @@ import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { RendererConfiguration } from "../../material/RendererConfiguration";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Statistics } from "../../common/statistics/Statistics";
@@ -61,13 +61,14 @@ export class RayCaster extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     if (RayCaster.rayCaster !== null) {
       RayCaster.rayCaster = null;
     }
     RayCaster.rayCaster = new RayCaster(null, scene.camera, toneMapOptions);
-    RayCaster.rayCaster.render(scene, radianceMethod, toneMapOptions, renderOptions);
+    RayCaster.rayCaster.render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
     if (RayCaster.rayCaster !== null && ip !== null) {
       RayCaster.rayCaster.save(ip);
     }
@@ -86,26 +87,26 @@ export class RayCaster extends RayTracer {
     RayCaster.rayCaster = null;
   }
 
-  private static clipUv(numberOfVertices: number, u: number[], v: number[]): void {
-    if (u[0]! > 1.0 - VSDK.EPSILON) {
-      u[0] = 1.0 - VSDK.EPSILON;
+  private static clipUv(numberOfVertices: number, u: number[], v: number[], epsilon: number): void {
+    if (u[0]! > 1.0 - epsilon) {
+      u[0] = 1.0 - epsilon;
     }
-    if (v[0]! > 1.0 - VSDK.EPSILON) {
-      v[0] = 1.0 - VSDK.EPSILON;
+    if (v[0]! > 1.0 - epsilon) {
+      v[0] = 1.0 - epsilon;
     }
-    if (numberOfVertices === 3 && (u[0]! + v[0]!) > 1.0 - VSDK.EPSILON) {
+    if (numberOfVertices === 3 && (u[0]! + v[0]!) > 1.0 - epsilon) {
       if (u[0]! > v[0]!) {
-        u[0] = 1.0 - v[0]! - VSDK.EPSILON;
+        u[0] = 1.0 - v[0]! - epsilon;
       }
       else {
-        v[0] = 1.0 - u[0]! - VSDK.EPSILON;
+        v[0] = 1.0 - u[0]! - epsilon;
       }
     }
-    if (u[0]! < VSDK.EPSILON) {
-      u[0] = VSDK.EPSILON;
+    if (u[0]! < epsilon) {
+      u[0] = epsilon;
     }
-    if (v[0]! < VSDK.EPSILON) {
-      v[0] = VSDK.EPSILON;
+    if (v[0]! < epsilon) {
+      v[0] = epsilon;
     }
   }
 
@@ -119,7 +120,8 @@ export class RayCaster extends RayTracer {
     y: number,
     patch: Patch,
     radianceMethod: RadianceMethod | null,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): ColorRgbMutable {
     const radiance = new ColorRgbMutable();
     radiance.clear();
@@ -129,7 +131,7 @@ export class RayCaster extends RayTracer {
       let ray = new Ray();
       ray = ray.withOrigin(camera.eyePosition);
       ray = ray.withDirection(this.screenBuffer.getPixelVector(x, y));
-      ray = ray.withDirection(ray.getDirection().normalized(Numeric.EPSILON));
+      ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
       // Find intersection point of ray with patch
       let point = new Vector3Dd();
@@ -144,11 +146,11 @@ export class RayCaster extends RayTracer {
 
       // Boundary check is necessary because Z-buffer algorithm does
       // not yield exactly the same result as ray tracing at patch boundaries.
-      RayCaster.clipUv(patch.numberOfVertices, u, v);
+      RayCaster.clipUv(patch.numberOfVertices, u, v, epsilon);
 
       // Reverse ray direction and get radiance emitted at hit point towards the eye
       const dir = new Vector3Dd(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-      return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, dir, renderOptions);
+      return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, dir, renderOptions, epsilon);
     }
     return radiance;
   }
@@ -157,7 +159,8 @@ export class RayCaster extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     if (scene.camera === null) {
       VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "RayCaster::render", "Scene camera not set");
@@ -167,7 +170,7 @@ export class RayCaster extends RayTracer {
     this.screenBuffer.setToneMappingContext(toneMapOptions);
     const t = process.hrtime.bigint();
 
-    const idRenderer = new SoftIdsWrapper(scene, renderOptions);
+    const idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
     const width = [0];
     const height = [0];
@@ -181,7 +184,7 @@ export class RayCaster extends RayTracer {
       for (let x = 0; x < width[0]!; x++) {
         const patch = idRenderer.getPatchAtPixel(x, y);
         if (patch !== null) {
-          const rad = this.getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, renderOptions);
+          const rad = this.getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, renderOptions, epsilon);
           this.screenBuffer.add(x, y, rad);
         }
       }

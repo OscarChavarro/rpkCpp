@@ -89,9 +89,9 @@ export class BinaryModelReadCleanup {
     }
 
     if (model !== null) {
-      model.currentMaterialName = null;
-      model.currentObjectName = null;
-      model.currentVertexName = null;
+      model.currentMaterialName = "";
+      model.currentObjectName = "";
+      model.currentVertexName = "";
     }
   }
 

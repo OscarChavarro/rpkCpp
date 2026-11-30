@@ -1,7 +1,7 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Numeric } from "../skin/Numeric";
+import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "./ImageOutputTarget";
@@ -414,7 +414,7 @@ export class ScreenBuffer {
     return this.camera.ySize;
   }
 
-  public static computeFluxToRadFactor(camera: Camera, pixX: number, pixY: number): number {
+  public static computeFluxToRadFactor(camera: Camera, pixX: number, pixY: number, epsilon: number): number {
     let dir = new Vector3Dd();
     const h = camera.pixelWidth;
     const v = camera.pixelHeight;
@@ -428,7 +428,7 @@ export class ScreenBuffer {
     dir = camera.Z.add(camera.X.multiply(xSample)).add(camera.Y.multiply(ySample));
     const distPixel2 = dir.lengthSquared();
     const distPixel = globalThis.Math.sqrt(distPixel2);
-    dir = dir.multiplyByInverse(distPixel, Numeric.EPSILON);
+    dir = dir.multiplyByInverse(distPixel, epsilon);
 
     let factor = 1.0 / (h * v);
     factor *= distPixel2;

@@ -48,10 +48,10 @@ export class GatheringClusteredStrategy extends GatheringStrategy {
     super();
   }
 
-  public override doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration): boolean {
+  public override doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration, epsilon: number): boolean {
     if (galerkinState.importanceDriven !== 0
       && (galerkinState.iterationNumber <= 1 || (scene.camera as NonNullable<Scene["camera"]>).changed !== 0)) {
-      Potential.updateDirectPotential(scene, renderOptions);
+      Potential.updateDirectPotential(scene, renderOptions, epsilon);
       for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
         const patch = scene.patchList[i]!;
         const top = galerkinState.topLevelElement(patch);
@@ -74,14 +74,14 @@ export class GatheringClusteredStrategy extends GatheringStrategy {
 
     const userErrorThreshold = galerkinState.relLinkErrorThreshold;
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.PARALLEL_JACOBI) {
-      HierarchicalRefinementStrategy.refineInteractionsInParallel(scene, galerkinState.topCluster as GalerkinElement, galerkinState);
+      HierarchicalRefinementStrategy.refineInteractionsInParallel(scene, galerkinState.topCluster as GalerkinElement, galerkinState, epsilon);
     }
     else {
-      HierarchicalRefinementStrategy.refineInteractions(scene, galerkinState.topCluster as GalerkinElement, galerkinState);
+      HierarchicalRefinementStrategy.refineInteractions(scene, galerkinState.topCluster as GalerkinElement, galerkinState, epsilon);
     }
     galerkinState.relLinkErrorThreshold = userErrorThreshold;
 
-    GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState);
+    GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState, epsilon);
 
     if (galerkinState.importanceDriven !== 0) {
       GatheringStrategy.pushPullPotential(galerkinState.topCluster, 0.0, scene.getDirectPotentials()!);

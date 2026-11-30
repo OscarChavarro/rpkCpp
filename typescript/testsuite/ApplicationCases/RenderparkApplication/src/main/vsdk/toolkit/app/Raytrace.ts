@@ -155,7 +155,8 @@ export class Raytrace {
     radianceMethod: RadianceMethod,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     renderOptions.renderRayTracedImage = true;
     if (scene.camera !== null) {
@@ -171,7 +172,7 @@ export class Raytrace {
       scene,
       radianceMethod,
       toneMapOptions,
-      renderOptions
+      renderOptions, epsilon
     );
     Canvas.canvasPullMode();
   }

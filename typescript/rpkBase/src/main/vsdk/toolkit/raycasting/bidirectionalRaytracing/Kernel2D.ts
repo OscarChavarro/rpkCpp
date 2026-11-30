@@ -76,6 +76,7 @@ export class Kernel2D {
     dest: ScreenBuffer,
     totalSamples: number,
     scaleSamples: number,
+    epsilon: number,
     baseSize: number
   ): void {
     const screenScale = globalThis.Math.max(ref.getPixXSize(), ref.getPixYSize());
@@ -90,7 +91,7 @@ export class Kernel2D {
     const avgFe = fe.average();
     const avgG = color.average();
 
-    if (avgFe > VSDK.EPSILON) {
+    if (avgFe > epsilon) {
       h = Bn * globalThis.Math.sqrt(avgG / avgFe);
     }
     else {

@@ -3,14 +3,14 @@ Scratch renderer routines. Used for handling intra-cluster visibility
 with a Z-buffer visibility algorithm in software
 */
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
 import { GalerkinState } from "../GalerkinState";
 import { ScratchRendererVisitor } from "./visitors/ScratchRendererVisitor";
 import { Camera } from "../../scene/Camera";
-import { BoundingBox } from "../../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { ClusterTraversalStrategy } from "./ClusterTraversalStrategy";
 import { ScratchVisibilityWorkspace } from "./ScratchVisibilityWorkspace";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
@@ -46,18 +46,17 @@ export class ScratchVisibilityStrategy {
   box containing the size of the virtual screen. The cluster nicely fits
   into the virtual screen.
   TypeScript: the bounding box returned is the workspace's own (C++ returns a
-  copy), valid until the next rendering into the workspace
+  copy); the box is immutable, so it stays valid after the next rendering
   */
   public static scratchRenderElements(
     cluster: GalerkinElement,
     eye: Vector3Dd,
     scratchWorkspace: ScratchVisibilityWorkspace,
     galerkinState: GalerkinState,
-  ): BoundingBox {
-    const boundingBox = scratchWorkspace.getBounds();
-
+    epsilon: number,
+  ): AxisAlignedBoundingBox {
     if (scratchWorkspace.holdsRendering(cluster, eye)) {
-      return boundingBox;
+      return scratchWorkspace.getBounds();
     }
 
     // Cache previously rendered cluster and eye point in order to
@@ -69,21 +68,23 @@ export class ScratchVisibilityStrategy {
     let viewDirection = new Vector3Dd();
 
     viewDirection = center.subtract(eye);
-    viewDirection = viewDirection.normalized(Numeric.EPSILON);
-    if (globalThis.Math.abs(up.dotProduct(viewDirection)) > 1.0 - VSDK.EPSILON) {
+    viewDirection = viewDirection.normalized(epsilon);
+    if (globalThis.Math.abs(up.dotProduct(viewDirection)) > 1.0 - epsilon) {
       up = new Vector3Dd(0.0, 1.0, 0.0);
     }
 
-    const lookAt = Camera.lookAtMatrix(eye, center, up);
+    const lookAt = Camera.lookAtMatrix(eye, center, up, epsilon);
 
-    Camera.transformBoundingBox((cluster.getGeometry() as NonNullable<GalerkinElement["geometry"]>).getBoundingBox(), lookAt, boundingBox);
+    const boundingBox = Camera.transformBoundingBox(
+      (cluster.getGeometry() as NonNullable<GalerkinElement["geometry"]>).getBoundingBox(), lookAt, epsilon);
+    scratchWorkspace.setBounds(boundingBox);
 
     const scratch = scratchWorkspace.getBuffer();
     const projection = Camera.projectionMatrixFromBoundingBox(boundingBox);
     scratch.setTransform(projection.multiply(lookAt));
 
     // Choose a viewport based on the smallest surface element in the cluster.
-    let viewportSize = globalThis.Math.trunc((boundingBox.dx() * boundingBox.dy()) / cluster.getMinimumArea());
+    let viewportSize = globalThis.Math.trunc((boundingBox.extent(0) * boundingBox.extent(1)) / cluster.getMinimumArea());
     if (viewportSize < 32) {
       viewportSize = 32;
     }
@@ -94,7 +95,7 @@ export class ScratchVisibilityStrategy {
     scratch.clear();
 
     const leafVisitor = new ScratchRendererVisitor(eye, scratch);
-    ClusterTraversalStrategy.traverseAllLeafElements(leafVisitor, cluster, galerkinState);
+    ClusterTraversalStrategy.traverseAllLeafElements(leafVisitor, cluster, galerkinState, epsilon);
 
     return boundingBox;
   }
@@ -203,9 +204,9 @@ export class ScratchVisibilityStrategy {
   }
 
   /** Area of the virtual screen that one sample of the last rendering covers */
-  public static scratchPixelArea(boundingBox: BoundingBox, scratchWorkspace: ScratchVisibilityWorkspace): number {
+  public static scratchPixelArea(boundingBox: AxisAlignedBoundingBox, scratchWorkspace: ScratchVisibilityWorkspace): number {
     const scratch = scratchWorkspace.getBuffer();
-    return boundingBox.dx() * boundingBox.dy()
+    return boundingBox.extent(0) * boundingBox.extent(1)
       / (scratch.getViewportWidth() * scratch.getViewportHeight());
   }
 }

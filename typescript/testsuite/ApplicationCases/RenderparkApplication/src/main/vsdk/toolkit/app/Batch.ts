@@ -1,6 +1,6 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { Geometry } from "rpk-base/dist/vsdk/toolkit/skin/Geometry";
-import { BoundingBox } from "rpk-base/dist/vsdk/toolkit/skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { BatchOptions } from "./options/BatchOptions";
 import { OptionsGroupBatch } from "./options/OptionsGroupBatch";
 import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/material/RendererConfiguration";
@@ -13,6 +13,16 @@ import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod"
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { ToneMappingContext } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMappingContext";
 import { Raytrace } from "./Raytrace";
+import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
+import { Element } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Element";
+import { GalerkinElement } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinElement";
+import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
+import { VrmlFaceSet } from "rpk-base/dist/vsdk/toolkit/io/wrl/VrmlFaceSet";
+import { VrmlWriter } from "rpk-base/dist/vsdk/toolkit/io/wrl/VrmlWriter";
+import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
+import { ToneMap } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMap";
+import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 type ProcessFileCallback = (
   fileName: string,
@@ -36,7 +46,7 @@ export class Batch {
   Fits the camera's near and far clipping distances to the scene geometry, the
   same way with or without an OpenGL display
   */
-  private static fitCameraClippingPlanes(scene: Scene): void {
+  private static fitCameraClippingPlanes(scene: Scene, epsilon: number): void {
     if (scene.camera === null) {
       return;
     }
@@ -45,9 +55,8 @@ export class Batch {
       scene.camera.near = 0.1;
       return;
     }
-    const bounds = new BoundingBox();
-    Geometry.listBounds(scene.geometryList, bounds);
-    scene.camera.fitClippingPlanes(bounds);
+    const bounds = Geometry.listBounds(scene.geometryList, AxisAlignedBoundingBox.empty());
+    scene.camera.fitClippingPlanes(bounds, epsilon);
   }
 
   public static batchGetOptions(): BatchOptions {
@@ -141,13 +150,58 @@ export class Batch {
       scene,
       radianceMethod as RadianceMethod,
       toneMapOptions,
-      renderOptions
+      renderOptions,
+      VSDK.EPSILON
     );
 
     process.stdout.write(`${Number(process.hrtime.bigint() - t) / 1_000_000_000.0} secs.\n`);
     Canvas.canvasPullMode();
   }
 
+  /**
+  Adds the leaf elements of a Galerkin element hierarchy to the face set, in the
+  order of Element.traverseAllLeafElements: each leaf is one face, with the
+  radiance at its vertices mapped to display colors
+  */
+  private static addGalerkinLeafFaces(element: Element, toneMapOptions: ToneMappingContext, faceSet: VrmlFaceSet): void {
+    const irregularSubElements = element.getIrregularSubElements();
+    const regularSubElements = element.getRegularSubElements();
+
+    for (let i = 0; irregularSubElements !== null && i < irregularSubElements.length; i++) {
+      Batch.addGalerkinLeafFaces(irregularSubElements[i]!, toneMapOptions, faceSet);
+    }
+
+    if (regularSubElements !== null) {
+      for (let i = 0; i < 4; i++) {
+        Batch.addGalerkinLeafFaces(regularSubElements[i]!, toneMapOptions, faceSet);
+      }
+    }
+
+    if (irregularSubElements === null && regularSubElements === null) {
+      const leaf = element as GalerkinElement;
+      const points: Vector3Dd[] = [];
+      const radiances: ColorRgbMutable[] = [];
+      const colors: ColorRgbMutable[] = [];
+      for (let i = 0; i < 8; i++) {
+        points.push(new Vector3Dd());
+      }
+      for (let i = 0; i < 4; i++) {
+        radiances.push(new ColorRgbMutable());
+        colors.push(new ColorRgbMutable());
+      }
+      const numberOfVertices = leaf.vertices(points);
+      leaf.vertexRadiances(radiances);
+      for (let i = 0; i < numberOfVertices; i++) {
+        ToneMap.radianceToRgb(radiances[i]!, colors[i]!, toneMapOptions);
+      }
+      faceSet.addFace(numberOfVertices, points, colors);
+    }
+  }
+
+  /**
+  Saves the model of the radiance method as VRML: only the Galerkin method has
+  one, its element hierarchy, which is turned here into the writer's face set
+  */
   private static batchSaveRadianceModel(
     fileName: string,
     outputStream: OutputStream | null,
@@ -158,7 +212,7 @@ export class Batch {
     toneMapOptions: ToneMappingContext,
     renderOptions: RendererConfiguration
   ): void {
-    if (isPipe !== 0 || rayTracer !== null || toneMapOptions !== null) {
+    if (isPipe !== 0 || rayTracer !== null) {
       // Parameters intentionally unused in C++ implementation.
     }
 
@@ -170,8 +224,12 @@ export class Batch {
     process.stdout.write(`Saving VRML model to file '${fileName}' ... `);
     const t = process.hrtime.bigint();
 
-    if (radianceMethod !== null) {
-      radianceMethod.writeVRML(scene.camera!, outputStream, renderOptions);
+    if (radianceMethod !== null
+      && radianceMethod.className === RadianceMethodAlgorithm.GALERKIN
+      && GalerkinRadianceMethod.galerkinState.topCluster !== null) {
+      const faceSet = new VrmlFaceSet();
+      Batch.addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, faceSet);
+      VrmlWriter.write(scene.camera!, outputStream, renderOptions, faceSet, VSDK.EPSILON);
     }
 
     process.stdout.write(`${Number(process.hrtime.bigint() - t) / 1_000_000_000.0} secs.\n`);
@@ -199,7 +257,8 @@ export class Batch {
     radianceMethod: RadianceMethod | null,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     if (scene === null || scene.geometryList === null || scene.geometryList.length === 0) {
       process.stdout.write("Empty world? Missing argument to some command line parameter option?\n");
@@ -215,7 +274,7 @@ export class Batch {
       process.stdout.write(`Doing ${radianceMethod.getRadianceMethodName()} ...\n`);
 
       // The importance computations render patch IDs during the first step
-      Batch.fitCameraClippingPlanes(scene);
+      Batch.fitCameraClippingPlanes(scene, epsilon);
 
       let done = false;
       for (
@@ -230,12 +289,12 @@ export class Batch {
         );
 
         Canvas.canvasPushMode();
-        done = radianceMethod.doStep(scene, renderOptions);
+        done = radianceMethod.doStep(scene, renderOptions, epsilon);
         Canvas.canvasPullMode();
 
         process.stdout.write(`${radianceMethod.getStats()}`);
 
-        Batch.fitCameraClippingPlanes(scene);
+        Batch.fitCameraClippingPlanes(scene, epsilon);
 
         const wastedStart = process.hrtime.bigint();
 
@@ -308,7 +367,7 @@ export class Batch {
         radianceMethod as RadianceMethod,
         Batch.currentRayTracer,
         toneMapOptions,
-        renderOptions
+        renderOptions, epsilon
       );
 
       if (Batch.batchOptions.timings !== 0) {

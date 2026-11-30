@@ -1,10 +1,10 @@
-import { Numeric } from "../skin/Numeric";
+import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BoundingBox } from "../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Compound } from "../skin/Compound";
 import { Geometry } from "../skin/Geometry";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { PatchSet } from "../environment/geometry/elements/PatchSet";
+import { PatchSet } from "../skin/PatchSet";
 
 export class PatchClusterOctreeNode {
   private static readonly XYZ_EQUAL_MASK = 0x08;
@@ -12,12 +12,12 @@ export class PatchClusterOctreeNode {
 
   private patches: Patch[] | null;
   private children: Array<PatchClusterOctreeNode | null>;
-  private boundingBox: BoundingBox;
+  private boundingBox: AxisAlignedBoundingBox;
   private boundingBoxCentroid: Vector3Dd;
   private static clusterNodeGeometriesToDelete: Geometry[] | null = null;
 
   public constructor(inPatches?: Patch[] | null) {
-    this.boundingBox = new BoundingBox();
+    this.boundingBox = AxisAlignedBoundingBox.empty();
     this.boundingBoxCentroid = new Vector3Dd();
     this.boundingBoxCentroid = new Vector3Dd(0.0, 0.0, 0.0);
     this.patches = [];
@@ -32,7 +32,7 @@ export class PatchClusterOctreeNode {
     }
 
     if (inPatches !== undefined) {
-      this.boundingBoxCentroid = this.boundingBox.center();
+      this.boundingBoxCentroid = this.boundingBox.centroid();
     }
   }
 
@@ -73,14 +73,13 @@ export class PatchClusterOctreeNode {
     if (patch !== null && this.patches !== null) {
       this.patches.push(patch);
 
-      const patchBoundingBox = new BoundingBox();
-      patch.computeBounds(patchBoundingBox);
-      this.boundingBox.enlarge(patchBoundingBox);
+      const patchBoundingBox = patch.computeBounds();
+      this.boundingBox = this.boundingBox.enclosing(patchBoundingBox);
     }
   }
 
   private octantIndex(p: Vector3Dd): number {
-    const c = this.boundingBox.center();
+    const c = this.boundingBox.centroid();
     let index = 0;
 
     if (p.x() > c.x()) {
@@ -95,23 +94,22 @@ export class PatchClusterOctreeNode {
     return index;
   }
 
-  private movePatchToSubOctantCluster(patchIndexOnParent: number): boolean {
+  private movePatchToSubOctantCluster(patchIndexOnParent: number, epsilon: number): boolean {
     // All patches that were added to the top cluster, which is being split now,
     // have a bounding box computed for them
     const patch = (this.patches as Patch[])[patchIndexOnParent]!;
-    const patchBoundingBox = new BoundingBox();
-    patch.computeBounds(patchBoundingBox);
+    const patchBoundingBox = patch.computeBounds();
 
-    const smallestBoxDimension = 10.0 * Numeric.EPSILON;
+    const smallestBoxDimension = 10.0 * epsilon;
     if (
-      (patchBoundingBox.dx() > smallestBoxDimension && patchBoundingBox.dx() > this.boundingBox.dx() * 0.5) ||
-      (patchBoundingBox.dy() > smallestBoxDimension && patchBoundingBox.dy() > this.boundingBox.dy() * 0.5) ||
-      (patchBoundingBox.dz() > smallestBoxDimension && patchBoundingBox.dz() > this.boundingBox.dz() * 0.5)
+      (patchBoundingBox.extent(0) > smallestBoxDimension && patchBoundingBox.extent(0) > this.boundingBox.extent(0) * 0.5) ||
+      (patchBoundingBox.extent(1) > smallestBoxDimension && patchBoundingBox.extent(1) > this.boundingBox.extent(1) * 0.5) ||
+      (patchBoundingBox.extent(2) > smallestBoxDimension && patchBoundingBox.extent(2) > this.boundingBox.extent(2) * 0.5)
     ) {
       return false;
     }
 
-    const midPatch = patchBoundingBox.center();
+    const midPatch = patchBoundingBox.centroid();
     const selectedChildOctantIndex = this.octantIndex(midPatch);
 
     if (selectedChildOctantIndex === PatchClusterOctreeNode.XYZ_EQUAL_MASK) {
@@ -122,11 +120,11 @@ export class PatchClusterOctreeNode {
 
     (this.patches as Patch[]).splice(patchIndexOnParent, 1);
     (selectedChildCluster.patches as Patch[]).push(patch);
-    selectedChildCluster.boundingBox.enlarge(patchBoundingBox);
+    selectedChildCluster.boundingBox = selectedChildCluster.boundingBox.enclosing(patchBoundingBox);
     return true;
   }
 
-  public splitCluster(): void {
+  public splitCluster(epsilon: number): void {
     if (this.patches !== null && this.patches.length <= PatchClusterOctreeNode.MINIMUM_NUMBER_OF_PATCHES_PER_CLUSTER) {
       return;
     }
@@ -136,7 +134,7 @@ export class PatchClusterOctreeNode {
     }
 
     for (let i = 0; this.patches !== null && i < this.patches.length; i++) {
-      if (this.movePatchToSubOctantCluster(i)) {
+      if (this.movePatchToSubOctantCluster(i, epsilon)) {
         i--;
       }
     }
@@ -147,16 +145,16 @@ export class PatchClusterOctreeNode {
       }
       else {
         (this.children[i] as PatchClusterOctreeNode).boundingBoxCentroid =
-          (this.children[i] as PatchClusterOctreeNode).boundingBox.center();
-        (this.children[i] as PatchClusterOctreeNode).splitCluster();
+          (this.children[i] as PatchClusterOctreeNode).boundingBox.centroid();
+        (this.children[i] as PatchClusterOctreeNode).splitCluster(epsilon);
       }
     }
   }
 
-  public convertClusterToGeometry(): Geometry {
+  public convertClusterToGeometry(epsilon: number): Geometry {
     let parentPatchesGeometry: Geometry | null = null;
     if (this.patches !== null && this.patches.length > 0) {
-      parentPatchesGeometry = new PatchSet(this.patches);
+      parentPatchesGeometry = new PatchSet(this.patches, epsilon);
       PatchClusterOctreeNode.addToDeletionCache(parentPatchesGeometry);
     }
 
@@ -168,14 +166,14 @@ export class PatchClusterOctreeNode {
     for (let i = 0; i < 8; i++) {
       let child: Geometry | null = null;
       if (this.children[i] !== null) {
-        child = this.children[i]!.convertClusterToGeometry();
+        child = this.children[i]!.convertClusterToGeometry(epsilon);
       }
       if (child !== null) {
         patchesGeometryList.push(child);
       }
     }
 
-    const newGeometry = new Compound(patchesGeometryList);
+    const newGeometry = new Compound(patchesGeometryList, epsilon);
     PatchClusterOctreeNode.addToDeletionCache(newGeometry);
     return newGeometry;
   }

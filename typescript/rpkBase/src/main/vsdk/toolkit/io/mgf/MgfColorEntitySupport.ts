@@ -1,10 +1,10 @@
-import { LookUpEntity } from "../../common/dataStructures/LookUpEntity";
 import { ColorContext } from "../context/ColorContext";
 import { EntityTypeContext } from "../context/EntityTypeContext";
 import { ParseErrorContext } from "../context/ParseErrorContext";
 import { ParseRuntimeContext } from "../context/ParseRuntimeContext";
 import { TokenValidationContext } from "../context/TokenValidationContext";
 import { MgfEntityControl } from "./MgfEntityControl";
+import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 export class MgfColorEntitySupport {
   private constructor() {
@@ -13,10 +13,12 @@ export class MgfColorEntitySupport {
   /**
   Handle color entity
   */
-  public static handleColorEntity(ac: number, av: string[], context: ParseRuntimeContext): number {
+  public static handleColorEntity(av: string[], context: ParseRuntimeContext): number {
+    const ac = av.length;
     let i: number;
     let wSum: number;
-    let lp: LookUpEntity<ColorContext> | null;
+    const colors = context.colorRepository;
+    let templateColor: ColorContext | null;
 
     switch (MgfEntityControl.mgfEntity(av[0]!, context)) {
       case EntityTypeContext.COLOR:
@@ -34,12 +36,8 @@ export class MgfColorEntitySupport {
         if (!TokenValidationContext.isName(av[1]!)) {
           return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
-        lp = (context.colorRepository.colorLookUpTable as any).lookUpFind(av[1]!); // Lookup context
-        if (lp === null) {
-          return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-        }
-        context.currentColor = lp.data;
-        context.colorRepository.currentColor = context.currentColor;
+        context.currentColor = colors.find(av[1]!); // Lookup context
+        colors.currentColor = context.currentColor;
         if (ac === 2) {
           // Re-establish previous context
           if (context.currentColor === null) {
@@ -52,10 +50,8 @@ export class MgfColorEntitySupport {
         }
         if (context.currentColor === null) {
           // Create new color context
-          lp.key = av[1]!;
-          lp.data = new ColorContext();
-          context.currentColor = lp.data;
-          context.colorRepository.currentColor = context.currentColor;
+          context.currentColor = colors.create(av[1]!);
+          colors.currentColor = context.currentColor;
           context.currentColor.clock = 0;
         }
         i = context.currentColor.clock;
@@ -65,15 +61,11 @@ export class MgfColorEntitySupport {
           context.currentColor.clock = i + 1;
           return ParseErrorContext.MGF_OK;
         }
-        lp = (context.colorRepository.colorLookUpTable as any).lookUpFind(av[3]!);
-        // Lookup template
-        if (lp === null) {
-          return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-        }
-        if (lp.data === null) {
+        templateColor = colors.find(av[3]!); // Lookup template
+        if (templateColor === null) {
           return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
         }
-        context.currentColor.copy(lp.data);
+        context.currentColor.copy(templateColor);
         context.currentColor.clock = i + 1;
         return ParseErrorContext.MGF_OK;
       case EntityTypeContext.CXY:
@@ -113,8 +105,9 @@ export class MgfColorEntitySupport {
         return context.currentColor.setSpectrum(
           Number.parseFloat(av[1]!),
           Number.parseFloat(av[2]!),
-          ac - 3,
-          av.slice(3, ac),
+          av,
+          3,
+          VSDK.EPSILON
         );
       case EntityTypeContext.CCT:
         // Assign black body spectrum
@@ -137,31 +130,25 @@ export class MgfColorEntitySupport {
           return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
         }
         wSum = Number.parseFloat(av[1]!);
-        lp = (context.colorRepository.colorLookUpTable as any).lookUpFind(av[2]!);
-        if (lp === null) {
-          return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-        }
-        if (lp.data === null || context.currentColor === null) {
+        templateColor = colors.find(av[2]!);
+        if (templateColor === null || context.currentColor === null) {
           return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
         }
-        context.currentColor.copy(lp.data);
+        context.currentColor.copy(templateColor);
         for (i = 3; i < ac; i += 2) {
           if (!TokenValidationContext.isFloat(av[i]!)) {
             return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
           }
           const w = Number.parseFloat(av[i]!);
-          lp = (context.colorRepository.colorLookUpTable as any).lookUpFind(av[i + 1]!);
-          if (lp === null) {
-            return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-          }
-          if (lp.data === null) {
+          const mixedColor = colors.find(av[i + 1]!);
+          if (mixedColor === null) {
             return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
           }
           context.currentColor.mixColors(
             wSum,
             context.currentColor,
             w,
-            lp.data,
+            mixedColor,
           );
           wSum += w;
         }

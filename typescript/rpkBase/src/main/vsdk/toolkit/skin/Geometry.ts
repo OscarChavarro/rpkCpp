@@ -2,13 +2,13 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Statistics } from "../common/statistics/Statistics";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
-import { BoundingBox } from "./AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { GeometryClassId } from "./GeometryClassId";
 import type { Element } from "../environment/geometry/elements/Element";
 import type { Patch } from "../environment/geometry/elements/Patch";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
 import type { RayHit } from "../environment/geometry/elements/RayHit";
-import type { PatchSet } from "../environment/geometry/elements/PatchSet";
+import type { PatchSet } from "./PatchSet";
 import type { MeshSurface } from "./MeshSurface";
 import type { Compound } from "./Compound";
 
@@ -24,7 +24,7 @@ export class Geometry {
   private lastFaceIndex: number;
 
   public id: number;
-  public boundingBox: BoundingBox;
+  public boundingBox: AxisAlignedBoundingBox;
   public radianceData: Element | null;
   public itemCount: number;
   public bounded: boolean;
@@ -39,7 +39,7 @@ export class Geometry {
     this.lastFaceIndex = -1;
     if (inClassName === undefined) {
       this.id = 0;
-      this.boundingBox = new BoundingBox();
+      this.boundingBox = AxisAlignedBoundingBox.empty();
       this.radianceData = null;
       this.itemCount = 0;
       this.bounded = false;
@@ -58,7 +58,7 @@ export class Geometry {
     this.shaftCullGeometry = false;
     this.radianceData = null;
     this.itemCount = 0;
-    this.boundingBox = new BoundingBox();
+    this.boundingBox = AxisAlignedBoundingBox.empty();
   }
 
   public destroy(): void {
@@ -67,7 +67,7 @@ export class Geometry {
     }
   }
 
-  public getBoundingBox(): BoundingBox {
+  public getBoundingBox(): AxisAlignedBoundingBox {
     return this.boundingBox;
   }
 
@@ -126,13 +126,13 @@ export class Geometry {
     return null;
   }
 
-  public clone(): Geometry {
+  public clone(epsilon: number): Geometry {
     if (this.className !== GeometryClassId.PATCH_SET) {
       VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "duplicateIfPatchSet", "this should not happen");
     }
 
-    const PatchSetClass = require("../environment/geometry/elements/PatchSet").PatchSet as { new(input: Patch[]): PatchSet };
-    const newPatchSet = new PatchSetClass(Geometry.patchListReference(this) ?? []);
+    const PatchSetClass = require("./PatchSet").PatchSet as { new(input: Patch[] | null, epsilon: number): PatchSet };
+    const newPatchSet = new PatchSetClass(Geometry.patchListReference(this), epsilon);
 
     newPatchSet.id = Statistics.instance().reader.numberOfGeometries;
     newPatchSet.boundingBox = this.boundingBox;
@@ -148,22 +148,24 @@ export class Geometry {
     return newPatchSet as unknown as Geometry;
   }
 
-  // Scratch storage reused across pre-test calls (this method runs billions
-  // of times per scene on the single threaded rendering core; the C++ port
-  // keeps these on the stack)
-  private static readonly preTestScratchDistance = [0.0];
-
-  public discretizationIntersectPreTest(ray: Ray, minimumDistance: number, maximumDistance: number[], exclusions: RayExclusionSet): boolean {
+  public discretizationIntersectPreTest(
+    ray: Ray,
+    minimumDistance: number,
+    maximumDistance: number[],
+    exclusions: RayExclusionSet,
+    epsilon: number
+  ): boolean {
     if (exclusions.excludesGeometry(this)) {
       return false;
     }
 
     if (this.bounded) {
+      // Check ray/bounding volume intersection
       const vTmp = ray.getOrigin().add(ray.getDirection().multiply(minimumDistance));
-      if (this.boundingBox.outOfBounds(vTmp)) {
-        const nMaximumDistance = Geometry.preTestScratchDistance;
-        nMaximumDistance[0] = maximumDistance[0]!;
-        if (!this.boundingBox.intersect(ray, minimumDistance, nMaximumDistance)) {
+      if (!this.boundingBox.containsPointWithTolerance(vTmp, 0.0)) {
+        const tMinimum = [minimumDistance];
+        const tMaximum = [maximumDistance[0]!];
+        if (!this.boundingBox.clipRaySegment(ray, tMinimum, tMaximum, epsilon)) {
           return false;
         }
       }
@@ -178,20 +180,21 @@ export class Geometry {
     maximumDistance: number[],
     hitFlags: number,
     hitStore: RayHit | null,
-    exclusions: RayExclusionSet
+    exclusions: RayExclusionSet,
+    epsilon: number
   ): RayHit | null {
-    if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions)) {
+    if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
       return null;
     }
 
     if (this.className === GeometryClassId.SURFACE_MESH) {
-      return ((this as unknown) as MeshSurface).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+      return ((this as unknown) as MeshSurface).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
     }
     if (this.className === GeometryClassId.COMPOUND) {
-      return ((this as unknown) as Compound).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+      return ((this as unknown) as Compound).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
     }
     if (this.className === GeometryClassId.PATCH_SET) {
-      return ((this as unknown) as PatchSet).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+      return ((this as unknown) as PatchSet).discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
     }
     return null;
   }
@@ -203,12 +206,13 @@ export class Geometry {
     maximumDistance: number[],
     hitFlags: number,
     hitStore: RayHit | null,
-    exclusions: RayExclusionSet
+    exclusions: RayExclusionSet,
+    epsilon: number
   ): RayHit | null {
     let hit: RayHit | null = null;
 
     for (let i = 0; geometryList !== null && i < geometryList.length; i++) {
-      const h = geometryList[i]!.discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+      const h = geometryList[i]!.discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
       if (h !== null) {
         if ((hitFlags & RayHitFlag.ANY) !== 0) {
           return h;
@@ -219,10 +223,16 @@ export class Geometry {
     return hit;
   }
 
-  public static listBounds(geometryList: Geometry[] | null, boundingBox: BoundingBox): void {
+  /**
+  Box enclosing the given box and the boxes of the geometries in the list.
+  C++ updates the box through its pointer; the immutable box of the
+  TypeScript port is passed in and returned
+  */
+  public static listBounds(geometryList: Geometry[] | null, boundingBox: AxisAlignedBoundingBox): AxisAlignedBoundingBox {
     for (let i = 0; geometryList !== null && i < geometryList.length; i++) {
-      boundingBox.enlarge(geometryList[i]!.boundingBox);
+      boundingBox = boundingBox.enclosing(geometryList[i]!.boundingBox);
     }
+    return boundingBox;
   }
 
   public static patchListIntersect(
@@ -247,12 +257,16 @@ export class Geometry {
     return hit;
   }
 
-  protected static patchListBounds(patchList: Patch[] | null, boundingBox: BoundingBox): BoundingBox {
-    const currentPatchBoundingBox = new BoundingBox();
+  /**
+  Box enclosing the given box and the patches in the list (in and out as in
+  listBounds)
+  */
+  protected static patchListBounds(patchList: Patch[] | null, boundingBox: AxisAlignedBoundingBox): AxisAlignedBoundingBox {
+    let currentPatchBoundingBox = AxisAlignedBoundingBox.empty();
 
     for (let i = 0; patchList !== null && i < patchList.length; i++) {
-      patchList[i]!.computeBounds(currentPatchBoundingBox);
-      boundingBox.enlarge(currentPatchBoundingBox);
+      currentPatchBoundingBox = patchList[i]!.computeBounds();
+      boundingBox = boundingBox.enclosing(currentPatchBoundingBox);
     }
 
     return boundingBox;

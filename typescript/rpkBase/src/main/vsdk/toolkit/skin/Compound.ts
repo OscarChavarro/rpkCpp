@@ -8,12 +8,12 @@ import type { RayHit } from "../environment/geometry/elements/RayHit";
 export class Compound extends Geometry {
   public children: Geometry[] | null;
 
-  public constructor(geometryList: Geometry[] | null) {
+  public constructor(geometryList: Geometry[] | null, epsilon: number) {
     super(GeometryClassId.COMPOUND);
     Statistics.instance().reader.numberOfCompounds++;
     this.children = geometryList;
-    Geometry.listBounds(this.children, this.boundingBox);
-    this.boundingBox.enlargeTinyBit();
+    this.boundingBox = Geometry.listBounds(this.children, this.boundingBox);
+    this.boundingBox = this.boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     this.bounded = true;
   }
 
@@ -31,9 +31,10 @@ export class Compound extends Geometry {
     maximumDistance: number[],
     hitFlags: number,
     hitStore: RayHit | null,
-    exclusions: RayExclusionSet
+    exclusions: RayExclusionSet,
+    epsilon: number
   ): RayHit | null {
-    if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions)) {
+    if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
       return null;
     }
 
@@ -44,7 +45,8 @@ export class Compound extends Geometry {
       maximumDistance,
       hitFlags,
       hitStore,
-      exclusions
+      exclusions,
+      epsilon
     );
   }
 }

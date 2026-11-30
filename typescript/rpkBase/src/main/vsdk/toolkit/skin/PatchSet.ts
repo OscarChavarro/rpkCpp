@@ -1,10 +1,10 @@
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { BoundingBox } from "../../../skin/AxisAlignedBoundingBox";
-import { Geometry } from "../../../skin/Geometry";
-import { GeometryClassId } from "../../../skin/GeometryClassId";
-import type { Patch } from "./Patch";
-import type { RayExclusionSet } from "./RayExclusionSet";
-import type { RayHit } from "./RayHit";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { Geometry } from "./Geometry";
+import { GeometryClassId } from "./GeometryClassId";
+import type { Patch } from "../environment/geometry/elements/Patch";
+import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
+import type { RayHit } from "../environment/geometry/elements/RayHit";
 
 export class PatchSet extends Geometry {
   private patchList: Patch[] | null;
@@ -16,7 +16,9 @@ export class PatchSet extends Geometry {
   boxes the caller already has (for instance from the scene's
   FaceBoundsTable)
   */
-  public constructor(input: Patch[] | null, patchBounds: BoundingBox | null = null) {
+  public constructor(input: Patch[] | null, epsilon: number);
+  public constructor(input: Patch[] | null, patchBounds: AxisAlignedBoundingBox, epsilon: number);
+  public constructor(input: Patch[] | null, patchBoundsOrEpsilon: AxisAlignedBoundingBox | number, epsilonArgument?: number) {
     super(GeometryClassId.PATCH_SET);
     this.memoryPoolManaged = false;
     this.patchList = [];
@@ -27,13 +29,16 @@ export class PatchSet extends Geometry {
       }
     }
 
-    if (patchBounds === null) {
-      Geometry.patchListBounds(this.getPatchList(), this.boundingBox);
+    let epsilon: number;
+    if (typeof patchBoundsOrEpsilon === "number") {
+      epsilon = patchBoundsOrEpsilon;
+      this.boundingBox = Geometry.patchListBounds(this.getPatchList(), this.boundingBox);
     }
     else {
-      this.boundingBox.enlarge(patchBounds);
+      epsilon = epsilonArgument!;
+      this.boundingBox = this.boundingBox.enclosing(patchBoundsOrEpsilon);
     }
-    this.boundingBox.enlargeTinyBit();
+    this.boundingBox = this.boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     this.bounded = true;
   }
 
@@ -50,9 +55,10 @@ export class PatchSet extends Geometry {
     maximumDistance: number[],
     hitFlags: number,
     hitStore: RayHit | null,
-    exclusions: RayExclusionSet
+    exclusions: RayExclusionSet,
+    epsilon: number
   ): RayHit | null {
-    if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions)) {
+    if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
       return null;
     }
 

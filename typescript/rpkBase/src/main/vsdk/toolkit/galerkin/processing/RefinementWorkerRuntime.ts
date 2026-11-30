@@ -24,7 +24,7 @@ export class RefinementWorkerRuntime {
     return workers.serve(
       RefinementWorkerInput.restore,
       (setup: RefinementWorkerSetup): void => {
-        HierarchicalRefinementStrategy.refinementPhase(setup.scene, setup.galerkinState, workers, numberOfThreads);
+        HierarchicalRefinementStrategy.refinementPhase(setup.scene, setup.galerkinState, workers, numberOfThreads, setup.epsilon);
       },
     );
   }

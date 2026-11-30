@@ -9,7 +9,7 @@ import { Interaction } from "../Interaction";
 import { Shaft } from "../Shaft";
 import { ConvexPolygon } from "../../scene/ConvexPolygon";
 import { Scene } from "../../scene/Scene";
-import { BoundingBox } from "../../skin/AxisAlignedBoundingBox";
+import type { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { Geometry } from "../../skin/Geometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -22,8 +22,9 @@ export class LinkingSimpleStrategy {
     role: GalerkinRole,
     candidateList: Array<Geometry[] | null>,
     topElement: GalerkinElement,
-    topLevelBoundingBox: BoundingBox,
+    topLevelBoundingBox: AxisAlignedBoundingBox,
     patch: Patch,
+    epsilon: number,
   ): void {
     if (scene === null || galerkinState === null || candidateList === null || candidateList.length === 0
       || topElement === null || patch === null || topElement.getPatch() === null) {
@@ -66,18 +67,17 @@ export class LinkingSimpleStrategy {
         const sourcePolygon = new ConvexPolygon();
         receiverElement.initPolygon(receiverPolygon);
         sourceElement.initPolygon(sourcePolygon);
-        shaft.constructFromPolygonToPolygon(receiverPolygon, sourcePolygon);
+        shaft.constructFromPolygonToPolygon(receiverPolygon, sourcePolygon, epsilon);
       }
       else {
-        const boundingBox = new BoundingBox();
-        boundingBox.copyFrom(scene.getFaceBounds()!.get(patch.getFaceIndex()));
-        shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
+        const boundingBox = scene.getFaceBounds()!.get(patch.getFaceIndex());
+        shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
       }
 
       shaft.setShaftOmit(topElement.getPatch());
       shaft.setShaftOmit(patch);
       const arr: Geometry[] = [];
-      shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy);
+      shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy, epsilon);
       candidateList[0] = arr;
 
       if (shaft.isCut()) {
@@ -105,7 +105,7 @@ export class LinkingSimpleStrategy {
       isSceneGeometry,
       isClusteredGeometry,
       link,
-      galerkinState,
+      galerkinState, epsilon
     );
 
     if (galerkinState.exactVisibility !== 0
@@ -134,8 +134,9 @@ export class LinkingSimpleStrategy {
     role: GalerkinRole,
     candidateList: Array<Geometry[] | null>,
     topElement: GalerkinElement,
-    topLevelBoundingBox: BoundingBox,
+    topLevelBoundingBox: AxisAlignedBoundingBox,
     geometry: Geometry,
+    epsilon: number,
   ): void {
     if (scene === null || galerkinState === null || candidateList === null || candidateList.length === 0
       || topElement === null || topElement.getPatch() === null || geometry === null) {
@@ -143,7 +144,7 @@ export class LinkingSimpleStrategy {
     }
 
     if (geometry.bounded
-      && geometry.getBoundingBox().behindPlane(topElement.getPatch()!.getNormal(), topElement.getPatch()!.getPlaneConstant())) {
+      && geometry.getBoundingBox().isBehindPlane(topElement.getPatch()!.getNormal(), topElement.getPatch()!.getPlaneConstant())) {
       return;
     }
 
@@ -151,10 +152,10 @@ export class LinkingSimpleStrategy {
     if (geometry.bounded && oldCandidateList !== null) {
       const shaft = new Shaft(scene.getFaceBounds()!);
       const boundingBox = geometry.getBoundingBox();
-      shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox);
+      shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
       shaft.setShaftOmit(topElement.getPatch());
       const arr: Geometry[] = [];
-      shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy);
+      shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy, epsilon);
       candidateList[0] = arr;
     }
 
@@ -168,7 +169,7 @@ export class LinkingSimpleStrategy {
           candidateList,
           topElement,
           topLevelBoundingBox,
-          geometryList[i]!,
+          geometryList[i]!, epsilon
         );
       }
     }
@@ -182,7 +183,7 @@ export class LinkingSimpleStrategy {
           candidateList,
           topElement,
           topLevelBoundingBox,
-          patchList[i]!,
+          patchList[i]!, epsilon
         );
       }
     }
@@ -198,6 +199,7 @@ export class LinkingSimpleStrategy {
     galerkinState: GalerkinState,
     role: GalerkinRole,
     topElement: GalerkinElement,
+    epsilon: number,
   ): void {
     if (scene === null || galerkinState === null || topElement === null) {
       return;
@@ -211,8 +213,7 @@ export class LinkingSimpleStrategy {
       return;
     }
 
-    const topLevelBoundingBox = new BoundingBox();
-    topLevelBoundingBox.copyFrom(scene.getFaceBounds()!.get(topElement.getPatch()!.getFaceIndex()));
+    const topLevelBoundingBox = scene.getFaceBounds()!.get(topElement.getPatch()!.getFaceIndex());
 
     const candidateList: Array<Geometry[] | null> = [scene.clusteredGeometryList];
 
@@ -224,7 +225,7 @@ export class LinkingSimpleStrategy {
         candidateList,
         topElement,
         topLevelBoundingBox,
-        scene.geometryList[i]!,
+        scene.geometryList[i]!, epsilon
       );
     }
   }

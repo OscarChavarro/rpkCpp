@@ -28,7 +28,8 @@ export abstract class Sampler {
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     dir: Vector3Dd,
-    pdfDir: number
+    pdfDir: number,
+    epsilon: number
   ): boolean {
     let ray = new Ray();
     ray = ray.withOrigin(thisNode.m_hit.getPoint());
@@ -42,7 +43,7 @@ export abstract class Sampler {
       ray,
       thisNode.m_hit.getPatch(),
       newNode.m_inBsdf,
-      newNode.m_hit
+      newNode.m_hit, epsilon
     );
 
     if (hit === null) {
@@ -84,7 +85,7 @@ export abstract class Sampler {
     tmpVec = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
     const dist2 = tmpVec.lengthSquared();
 
-    if (dist2 < VSDK.EPSILON) {
+    if (dist2 < epsilon) {
       return false;
     }
 
@@ -105,6 +106,7 @@ export abstract class Sampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR?: boolean,
     flags?: number
   ): boolean;
@@ -113,6 +115,7 @@ export abstract class Sampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags?: number,
     probabilityDensityFunction?: number[] | null,
     probabilityDensityFunctionRR?: number[] | null

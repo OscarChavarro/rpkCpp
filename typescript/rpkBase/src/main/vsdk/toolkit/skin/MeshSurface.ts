@@ -30,7 +30,8 @@ export class MeshSurface extends Geometry {
     texCoords: Vector3Dd[] | null,
     inVertices: Vertex[] | null,
     inFaces: Patch[] | null,
-    inFlags: number
+    inFlags: number,
+    epsilon: number
   ) {
     super();
 
@@ -65,8 +66,10 @@ export class MeshSurface extends Geometry {
 
     MeshSurface.colorFlags = MaterialColorFlags.NO_COLORS;
 
-    Geometry.patchListBounds(this.faces, this.boundingBox);
-    this.boundingBox.enlargeTinyBit();
+    this.boundingBox = Geometry.patchListBounds(this.faces, this.boundingBox);
+
+    // Enlarge bounding box a tiny bit for more conservative bounding box culling
+    this.boundingBox = this.boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     this.bounded = true;
     this.shaftCullGeometry = false;
     this.radianceData = null;
@@ -126,7 +129,8 @@ export class MeshSurface extends Geometry {
     maximumDistance: number[],
     hitFlags: number,
     hitStore: RayHit | null,
-    exclusions: RayExclusionSet
+    exclusions: RayExclusionSet,
+    _epsilon: number
   ): RayHit | null {
     return Geometry.patchListIntersect(this.faces, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
   }

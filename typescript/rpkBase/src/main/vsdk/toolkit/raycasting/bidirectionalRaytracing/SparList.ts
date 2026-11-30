@@ -1,19 +1,34 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { CircularList } from "../../common/dataStructures/CircularList";
-import { CircularListIterator } from "../../common/dataStructures/CircularListIterator";
 import { BiPath } from "./BiPath";
 import { Spar } from "./Spar";
 import { SparConfig } from "./SparConfig";
 
-export class SparList extends CircularList<Spar> {
-  public handlePath(config: SparConfig, path: BiPath, fRad: ColorRgbMutable, fBpt: ColorRgbMutable): void {
-    const iter = new CircularListIterator<Spar>(this);
+/**
+Sequence of the Spar objects that handle a path, visited in order. It does
+not own them.
+*/
+export class SparList {
+  private spars: Spar[];
 
+  public constructor() {
+    this.spars = [];
+  }
+
+  // Inserts spar before the current first one (as Java's List.addFirst)
+  public addFirst(spar: Spar): void {
+    this.spars.unshift(spar);
+  }
+
+  public clear(): void {
+    this.spars.length = 0;
+  }
+
+  public handlePath(config: SparConfig, path: BiPath, fRad: ColorRgbMutable, fBpt: ColorRgbMutable): void {
     fBpt.clear();
     fRad.clear();
 
-    let spar: Spar | null;
-    while ((spar = iter.nextOnSequence()) !== null) {
+    for (let i = 0; i < this.spars.length; i++) {
+      const spar = this.spars[i]!;
       const col = spar.handlePath(config, path);
 
       if (spar === config.leSpar) {

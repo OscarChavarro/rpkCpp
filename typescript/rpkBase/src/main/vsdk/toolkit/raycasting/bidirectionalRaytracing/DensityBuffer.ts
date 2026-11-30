@@ -55,11 +55,11 @@ export class DensityBuffer {
     );
   }
 
-  public add(x: number, y: number, color: ColorRgbMutable): void {
+  public add(x: number, y: number, color: ColorRgbMutable, epsilon: number): void {
     const factor = this.screenBuffer.getPixXSize() * this.screenBuffer.getPixYSize() * this.baseConfig.totalSamples;
     const tmpCol = new ColorRgbMutable();
 
-    if (color.average() > VSDK.EPSILON) {
+    if (color.average() > epsilon) {
       tmpCol.scaledCopy(factor, color);
 
       const hit = new DensityHit(x, y, tmpCol);
@@ -99,7 +99,7 @@ export class DensityBuffer {
     return this.screenBuffer;
   }
 
-  public reconstructVariable(dest: ScreenBuffer, baseSize = 4.0): ScreenBuffer {
+  public reconstructVariable(dest: ScreenBuffer, epsilon: number, baseSize = 4.0): ScreenBuffer {
     dest.scaleRadiance(0.0);
 
     const kernel = new Kernel2D();
@@ -122,6 +122,7 @@ export class DensityBuffer {
             dest,
             this.baseConfig.totalSamples,
             this.baseConfig.samplesPerPixel,
+            epsilon,
             baseSize
           );
         }

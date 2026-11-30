@@ -61,6 +61,7 @@ export class UniformLightSampler extends NextEventSampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = Sampler.BSDF_ALL_COMPONENTS
   ): boolean {
@@ -116,7 +117,7 @@ export class UniformLightSampler extends NextEventSampler {
 
       if (light.material !== null && light.material.getEdf() !== null && thisNode !== null) {
         const thisContextOk = [false];
-        const thisContext = thisNode.m_hit.shadingContext(thisContextOk);
+        const thisContext = thisNode.m_hit.shadingContext(thisContextOk, epsilon);
         if (!thisContextOk[0]) {
           return false;
         }
@@ -139,7 +140,7 @@ export class UniformLightSampler extends NextEventSampler {
 
       newNode.m_hit.init(light, point, light.getNormal(), light.material);
       const normal = [new Vector3Dd()];
-      newNode.m_hit.shadingNormal(normal);
+      newNode.m_hit.shadingNormal(normal, epsilon);
       newNode.m_hit.setNormal(normal[0]!);
       newNode.m_normal = newNode.m_hit.getNormal();
     }
@@ -157,6 +158,7 @@ export class UniformLightSampler extends NextEventSampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags = Sampler.BSDF_ALL_COMPONENTS,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
@@ -174,7 +176,7 @@ export class UniformLightSampler extends NextEventSampler {
         return 0.0;
       }
       const position = newNode.m_hit.getPoint();
-      localPdf = this.lightList.evalPdf(newNode.m_hit.getPatch() as Patch, position);
+      localPdf = this.lightList.evalPdf(newNode.m_hit.getPatch() as Patch, position, epsilon);
     }
 
     if ((newNode.m_hit.getPatch() as Patch).hasZeroVertices()) {
@@ -196,7 +198,7 @@ export class UniformLightSampler extends NextEventSampler {
       localPdf *= pdfDir;
     }
     else {
-      if (localPdf >= VSDK.EPSILON && (newNode.m_hit.getPatch() as Patch).getArea() > VSDK.EPSILON) {
+      if (localPdf >= epsilon && (newNode.m_hit.getPatch() as Patch).getArea() > epsilon) {
         localPdf = localPdf / (newNode.m_hit.getPatch() as Patch).getArea();
       }
       else {

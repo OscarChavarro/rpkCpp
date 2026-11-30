@@ -24,7 +24,7 @@ export class Spar {
     void radianceMethod;
     for (let i = 0; i < SparPathGroupInfo.MAX_PATH_GROUPS; i++) {
       this.m_contrib[i]!.init(config.baseConfig!.maximumPathDepth);
-      this.m_sparList[i]!.removeAll();
+      this.m_sparList[i]!.clear();
     }
   }
 

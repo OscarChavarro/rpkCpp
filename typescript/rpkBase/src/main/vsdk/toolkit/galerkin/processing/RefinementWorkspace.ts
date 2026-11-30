@@ -615,10 +615,13 @@ export class RefinementWorkspace {
   private readonly scratchLinks: GalerkinLinkTable | null;
   private readonly uncommittedParents: GalerkinElement[] = [];
   private readonly subdivider: RefinementSubdivider;
+  private readonly epsilon: number;
 
   /**
   @param inGalerkinState the state whose tables the scratch tables extend
   (parallel Jacobi only: with a record), or null
+  @param inEpsilon tolerance of the uncommitted subdivisions (TypeScript only:
+  they are made by the subdivider callback of the event readers)
   */
   public constructor(
     inSceneQueryWorkspace: SceneQueryWorkspace | null,
@@ -626,8 +629,10 @@ export class RefinementWorkspace {
     inScratchVisibilityWorkspace: ScratchVisibilityWorkspace | null,
     inRecord: RefinementRecord | null,
     inScheduler: RefinementScheduler | null,
-    inGalerkinState: GalerkinState | null = null,
+    inGalerkinState: GalerkinState | null,
+    inEpsilon: number,
   ) {
+    this.epsilon = inEpsilon;
     this.sceneQueryWorkspace = inSceneQueryWorkspace;
     this.formFactorWorkspace = inFormFactorWorkspace;
     this.scratchVisibilityWorkspace = inScratchVisibilityWorkspace;
@@ -645,7 +650,7 @@ export class RefinementWorkspace {
       this.scratchLinks = null;
     }
     this.subdivider = (element: GalerkinElement): void => {
-      this.subdivideUncommitted(element);
+      this.subdivideUncommitted(element, this.epsilon);
     };
   }
 
@@ -695,11 +700,11 @@ export class RefinementWorkspace {
   thread (only the handle of the element points at them), until the commit
   makes the committed ones
   */
-  public subdivideUncommitted(element: GalerkinElement): void {
+  public subdivideUncommitted(element: GalerkinElement, epsilon: number): void {
     if (element.getRegularSubElements() !== null) {
       return;
     }
-    element.regularSubDivideUncommitted(this.scratchElements!);
+    element.regularSubDivideUncommitted(this.scratchElements!, epsilon);
     this.uncommittedParents.push(element);
   }
 

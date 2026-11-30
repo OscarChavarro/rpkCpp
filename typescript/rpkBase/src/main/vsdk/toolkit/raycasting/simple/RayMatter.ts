@@ -5,7 +5,7 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { RendererConfiguration } from "../../material/RendererConfiguration";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Statistics } from "../../common/statistics/Statistics";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
@@ -75,7 +75,8 @@ export class RayMatter extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     void radianceMethod;
     void renderOptions;
@@ -89,7 +90,7 @@ export class RayMatter extends RayTracer {
       this.rayMatterState,
       toneMapOptions
     );
-    RayMatter.rayMatter.doMatting(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace());
+    RayMatter.rayMatter.doMatting(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), epsilon);
     if (ip !== null && RayMatter.rayMatter !== null) {
       RayMatter.rayMatter.save(ip);
     }
@@ -127,7 +128,7 @@ export class RayMatter extends RayTracer {
     }
   }
 
-  public doMatting(camera: Camera | null, sceneQuery: SceneQuery | null, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace | null): void {
+  public doMatting(camera: Camera | null, sceneQuery: SceneQuery | null, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace | null, epsilon: number): void {
     if (camera === null || sceneQuery === null || sceneWorldSceneQueryWorkspace === null) {
       return;
     }
@@ -157,10 +158,10 @@ export class RayMatter extends RayTracer {
           let ray = new Ray();
           ray = ray.withOrigin(camera.eyePosition);
           ray = ray.withDirection(this.screenBuffer.getPixelVector(x, y, dx[0] ?? 0.0, dy[0] ?? 0.0));
-          ray = ray.withDirection(ray.getDirection().normalized(Numeric.EPSILON));
+          ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
           // Check if hit
-          if (RayTools.findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, ray, null, null, null) !== null) {
+          if (RayTools.findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, ray, null, null, null, epsilon) !== null) {
             hits++;
           }
         }

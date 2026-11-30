@@ -53,7 +53,8 @@ export abstract class SurfaceSampler extends Sampler {
     incoming: Vector3Dd,
     outgoing: Vector3Dd,
     flags: number,
-    bsdfComp: BsdfComp | null
+    bsdfComp: BsdfComp | null,
+    epsilon: number
   ): ColorRgbMutable {
     if (this.m_computeBsdfComponents) {
       if (bsdf === null) {
@@ -63,7 +64,7 @@ export abstract class SurfaceSampler extends Sampler {
       }
 
       const localBsdfComp = bsdfComp !== null ? bsdfComp : new BsdfComp();
-      return bsdf.bsdfEvalComponents(hit.shadingContext(), inBsdf, outBsdf, incoming, outgoing, flags, localBsdfComp.asArray());
+      return bsdf.bsdfEvalComponents(hit.shadingContext(null, epsilon), inBsdf, outBsdf, incoming, outgoing, flags, localBsdfComp.asArray());
     }
 
     if (bsdfComp !== null) {
@@ -74,7 +75,7 @@ export abstract class SurfaceSampler extends Sampler {
       radiance.clear();
     }
     else {
-      radiance = bsdf.evaluate(hit.shadingContext(), inBsdf, outBsdf, incoming, outgoing, flags);
+      radiance = bsdf.evaluate(hit.shadingContext(null, epsilon), inBsdf, outBsdf, incoming, outgoing, flags);
     }
     return radiance;
   }
@@ -89,6 +90,7 @@ export abstract class SurfaceSampler extends Sampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR?: boolean,
     flags?: number
   ): boolean;
@@ -97,6 +99,7 @@ export abstract class SurfaceSampler extends Sampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags?: number,
     probabilityDensityFunction?: number[] | null,
     probabilityDensityFunctionRR?: number[] | null
@@ -106,9 +109,10 @@ export abstract class SurfaceSampler extends Sampler {
     prevNode: SimpleRaytracingPathNode,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
-    flags?: number,
-    probabilityDensityFunction?: number[] | null,
-    probabilityDensityFunctionRR?: number[] | null
+    flags: number,
+    probabilityDensityFunction: number[] | null,
+    probabilityDensityFunctionRR: number[] | null,
+    epsilon: number
   ): number;
 
   public SetComputeFromNextPdf(computeFromNextPdf: boolean): void {

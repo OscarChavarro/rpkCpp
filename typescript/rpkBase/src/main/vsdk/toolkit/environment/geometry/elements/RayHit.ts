@@ -69,7 +69,7 @@ export class RayHit {
   /**
   @param inX, inY, inZ one-element holders (C++ `Vector3Dd *`), or null
   */
-  private pointShadingFrame(inX: Vector3Dd[] | null, inY: Vector3Dd[] | null, inZ: Vector3Dd[] | null): boolean {
+  private pointShadingFrame(inX: Vector3Dd[] | null, inY: Vector3Dd[] | null, inZ: Vector3Dd[] | null, epsilon: number): boolean {
     let success = false;
 
     if (!this.hitInitialised()) {
@@ -109,7 +109,7 @@ export class RayHit {
       const x = inX !== null ? inX : [new Vector3Dd()];
       const y = inY !== null ? inY : [new Vector3Dd()];
       const z = inZ !== null ? inZ : [new Vector3Dd()];
-      this.patch.interpolatedFrameAtUv(this.uv.x, this.uv.y, x, y, z);
+      this.patch.interpolatedFrameAtUv(this.uv.x, this.uv.y, x, y, z, epsilon);
       success = true;
     }
 
@@ -179,14 +179,14 @@ export class RayHit {
   /**
   @param inNormal one-element holder (C++ `Vector3Dd *`)
   */
-  public shadingNormal(inNormal: Vector3Dd[]): boolean {
+  public shadingNormal(inNormal: Vector3Dd[], epsilon: number): boolean {
     if (((this.flags & RayHitFlag.SHADING_FRAME) !== 0) || ((this.flags & RayHitFlag.NORMAL) !== 0)) {
       inNormal[0] = this.shadingFrame.getZAxis();
       return true;
     }
 
     const localNormal = [this.shadingFrame.getZAxis()];
-    if (!this.pointShadingFrame(null, null, localNormal)) {
+    if (!this.pointShadingFrame(null, null, localNormal, epsilon)) {
       return false;
     }
 
@@ -196,13 +196,13 @@ export class RayHit {
     return true;
   }
 
-  public shadingContext(ok: boolean[] | null = null): ShadingContext {
+  public shadingContext(ok: boolean[] | null, epsilon: number): ShadingContext {
     const normalHolder = [RayHit.ZERO_VECTOR];
     const texCoordHolder = [RayHit.ZERO_VECTOR];
     let localFlags = 0;
     let localOk = true;
 
-    if (!this.shadingNormal(normalHolder)) {
+    if (!this.shadingNormal(normalHolder, epsilon)) {
       localOk = false;
       normalHolder[0] = RayHit.UNIT_Z_VECTOR;
     }
@@ -235,11 +235,11 @@ export class RayHit {
     );
   }
 
-  public setShadingFrame(frame: CoordinateSystem): boolean;
+  public setShadingFrame(frame: CoordinateSystem, epsilon: number): boolean;
   public setShadingFrame(inX: Vector3Dd, inY: Vector3Dd, inZ: Vector3Dd): void;
   public setShadingFrame(
     frameOrX: CoordinateSystem | Vector3Dd,
-    inY?: Vector3Dd,
+    inYOrEpsilon: Vector3Dd | number,
     inZ?: Vector3Dd
   ): boolean | void {
     if (frameOrX instanceof CoordinateSystem) {
@@ -255,7 +255,7 @@ export class RayHit {
       const shadingY = [this.shadingFrame.getYAxis()];
       const shadingZ = [this.shadingFrame.getZAxis()];
 
-      if (!this.pointShadingFrame(shadingX, shadingY, shadingZ)) {
+      if (!this.pointShadingFrame(shadingX, shadingY, shadingZ, inYOrEpsilon as number)) {
         return false;
       }
 
@@ -271,7 +271,7 @@ export class RayHit {
     }
 
     this.shadingFrame.setXAxis(frameOrX);
-    this.shadingFrame.setYAxis(inY as Vector3Dd);
+    this.shadingFrame.setYAxis(inYOrEpsilon as Vector3Dd);
     this.shadingFrame.setZAxis(inZ as Vector3Dd);
     return;
   }

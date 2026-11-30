@@ -2,7 +2,7 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import type { Cie } from "vitral/dist/vsdk/toolkit/common/color/Cie";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Numeric } from "rpk-base/dist/vsdk/toolkit/skin/Numeric";
+import { Numeric } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Numeric";
 import { Statistics } from "rpk-base/dist/vsdk/toolkit/common/statistics/Statistics";
 import { BsdfComponent } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponent";
 import { XxdfComponentFlag } from "rpk-base/dist/vsdk/toolkit/material/XxdfComponentFlag";
@@ -50,23 +50,23 @@ export class Adaptation {
     return radiance;
   }
 
-  private static patchBrightnessEstimate(patch: Patch, colorSpace: Cie): number {
+  private static patchBrightnessEstimate(patch: Patch, colorSpace: Cie, epsilon: number): number {
     const radiance = (Adaptation.patchRadianceEstimate as (patch: Patch) => ColorRgbMutable)(patch);
     let brightness = colorSpace.spectrumLuminance(radiance.r, radiance.g, radiance.b);
-    if (brightness < Numeric.EPSILON) {
-      brightness = Numeric.EPSILON;
+    if (brightness < epsilon) {
+      brightness = epsilon;
     }
     return brightness;
   }
 
-  private static patchComputeLogAreaLum(patch: Patch, colorSpace: Cie): void {
-    const brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace);
+  private static patchComputeLogAreaLum(patch: Patch, colorSpace: Cie, epsilon: number): void {
+    const brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace, epsilon);
     // Equation [TUMB1999b](7): log(Lwa) as mean(log(Lw)), here area-weighted over patches
     Adaptation.logAreaLum += patch.getArea() * globalThis.Math.log(brightness);
   }
 
-  private static patchFillLumArea(patch: Patch, colorSpace: Cie): void {
-    const brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace);
+  private static patchFillLumArea(patch: Patch, colorSpace: Cie, epsilon: number): void {
+    const brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace, epsilon);
 
     const entry = (Adaptation.lumArea as LuminanceArea[])[Adaptation.lumAreaIndex]!;
     entry.luminance = brightness;
@@ -120,7 +120,8 @@ export class Adaptation {
   private static estimateSceneAdaptation(
     patchRadiance: (patch: Patch) => ColorRgbMutable,
     scenePatches: Patch[] | null,
-    toneMapOptions: ToneMappingContext
+    toneMapOptions: ToneMappingContext,
+    epsilon: number
   ): void {
     Adaptation.patchRadianceEstimate = patchRadiance;
 
@@ -131,7 +132,7 @@ export class Adaptation {
         // Gibson's static adaptation after [TUMB1999b]
         Adaptation.logAreaLum = 0.0;
         for (let i = 0; scenePatches !== null && i < scenePatches.length; i++) {
-          Adaptation.patchComputeLogAreaLum(scenePatches[i]!, toneMapOptions.getColorSpace());
+          Adaptation.patchComputeLogAreaLum(scenePatches[i]!, toneMapOptions.getColorSpace(), epsilon);
         }
         // Equation [TUMB1999b](7): convert mean log-luminance back to luminance domain
         toneMapOptions.realWorldAdaptionLuminance =
@@ -157,7 +158,7 @@ export class Adaptation {
           scenePatches !== null && i < scenePatches.length && Adaptation.lumAreaIndex < pairCount;
           i++
         ) {
-          Adaptation.patchFillLumArea(scenePatches[i]!, toneMapOptions.getColorSpace());
+          Adaptation.patchFillLumArea(scenePatches[i]!, toneMapOptions.getColorSpace(), epsilon);
         }
         toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, Adaptation.numEntries);
         break;
@@ -171,7 +172,7 @@ export class Adaptation {
   Same as Adaptation::estimateSceneAdaptation, but uses some a-priori estimate for the radiance emitted by a patch.
   Used when loading a new scene
   */
-  public static initSceneAdaptation(scenePatches: Patch[] | null, toneMapOptions: ToneMappingContext): void {
-    Adaptation.estimateSceneAdaptation(Adaptation.initRadianceEstimate, scenePatches, toneMapOptions);
+  public static initSceneAdaptation(scenePatches: Patch[] | null, toneMapOptions: ToneMappingContext, epsilon: number): void {
+    Adaptation.estimateSceneAdaptation(Adaptation.initRadianceEstimate, scenePatches, toneMapOptions, epsilon);
   }
 }

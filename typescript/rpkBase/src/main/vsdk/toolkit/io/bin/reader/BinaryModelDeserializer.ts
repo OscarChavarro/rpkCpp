@@ -22,7 +22,7 @@ import { GeometryClassId } from "../../../skin/GeometryClassId";
 import { MaterialColorFlags } from "../../../material/MaterialColorFlags";
 import { MeshSurface } from "../../../skin/MeshSurface";
 import { Patch } from "../../../environment/geometry/elements/Patch";
-import { PatchSet } from "../../../environment/geometry/elements/PatchSet";
+import { PatchSet } from "../../../skin/PatchSet";
 import { Vertex } from "../../../environment/geometry/elements/Vertex";
 import { BinaryModelGeometryRecordData } from "./BinaryModelGeometryRecordData";
 import { BinaryModelPatchRecordData } from "./BinaryModelPatchRecordData";
@@ -72,7 +72,7 @@ export class BinaryModelDeserializer {
     return BinaryModelDeserializer.decodeCString(bytes);
   }
 
-  public static read(fileName: string | null): ParseSnapshotContext | null {
+  public static read(fileName: string | null, epsilon: number): ParseSnapshotContext | null {
     if (fileName === null || fileName.length === 0) {
       return null;
     }
@@ -275,7 +275,7 @@ export class BinaryModelDeserializer {
       BinaryModelDeserializer.require(BinaryModelReadPrimitives.initializeArrayList(readerContextPrevIndex, readerContextCount, -1, "reader context prev index"));
       for (let i = 0; i < readerContextCount; i++) {
         const readerContext = new ReaderContext();
-        readerContext.fileName = BinaryModelDeserializer.readFixedCString(input, 96, 95);
+        readerContext.fileName = BinaryModelReadPrimitives.readFixedText(input, ReaderContext.BINARY_FILE_NAME_FIELD_LENGTH);
 
         const hasInputStream = BinaryModelReadPrimitives.readBool(input);
         readerContext.inputStream = null;
@@ -284,11 +284,7 @@ export class BinaryModelDeserializer {
         }
 
         readerContext.fileContextId = BinaryModelReadPrimitives.readInt32LE(input);
-        readerContext.inputLine = BinaryModelDeserializer.readFixedCString(
-          input,
-          ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH,
-          ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH - 1
-        );
+        readerContext.inputLine = BinaryModelReadPrimitives.readFixedText(input, ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH);
         readerContext.lineNumber = BinaryModelReadPrimitives.readInt32LE(input);
         readerContext.isPipe = BinaryModelReadPrimitives.readByte(input) & 0xFF;
         readerContextPrevIndex[i] = BinaryModelReadPrimitives.readInt32LE(input);
@@ -491,7 +487,7 @@ export class BinaryModelDeserializer {
           BinaryModelDeserializer.require(BinaryModelReadPrimitives.pointerFromIndex(vertices, record.vertexIndices[3]!, "patch.vertex[3]", v4Out));
         }
 
-        const patch = new Patch(record.numberOfVertices, v1Out.value, v2Out.value, v3Out.value, v4Out.value);
+        const patch = new Patch(record.numberOfVertices, v1Out.value, v2Out.value, v3Out.value, v4Out.value, epsilon);
         patch.id = record.id;
         // Plane constant is immutable after construction and recomputed from geometry.
         // Plane tolerance is immutable after construction and recomputed from geometry.
@@ -636,18 +632,18 @@ export class BinaryModelDeserializer {
             null,
             verticesOut.value as unknown as Array<Vertex>,
             facesOut.value as unknown as Array<Patch>,
-            MaterialColorFlags.NO_COLORS
+            MaterialColorFlags.NO_COLORS, epsilon
           );
           surface.meshId = record.meshId;
           geometry = surface;
         }
         else if (record.classId === GeometryClassId.COMPOUND) {
-          geometry = new Compound([]);
+          geometry = new Compound([], epsilon);
         }
         else if (record.classId === GeometryClassId.PATCH_SET) {
           const patchListOut = new BinaryModelReadPrimitives.Out<Array<Patch | null> | null>();
           BinaryModelDeserializer.require(BinaryModelReadPrimitives.arrayListFromIndices(record.patchSetPatches, patches, "patchSet.patchList", patchListOut));
-          geometry = new PatchSet(patchListOut.value as unknown as Array<Patch>);
+          geometry = new PatchSet(patchListOut.value as unknown as Array<Patch>, epsilon);
         }
 
         if (geometry === null) {
@@ -661,7 +657,9 @@ export class BinaryModelDeserializer {
         geometry.bounded = record.bounded;
         geometry.shaftCullGeometry = record.shaftCullGeometry;
         geometry.isDuplicate = record.isDuplicate;
-        BinaryModelDeserializer.require(BinaryModelReadPrimitives.setBoundingBoxFromCoordinates(geometry.boundingBox, record.boundingBoxCoordinates));
+        const boundingBox = [geometry.boundingBox];
+        BinaryModelDeserializer.require(BinaryModelReadPrimitives.setBoundingBoxFromCoordinates(boundingBox, record.boundingBoxCoordinates));
+        geometry.boundingBox = boundingBox[0]!;
 
         geometry.radianceData = null;
         geometries[i] = geometry;

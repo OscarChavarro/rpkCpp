@@ -31,6 +31,7 @@ import { StochasticRaytracingApproximation } from "./StochasticRaytracingApproxi
 import { StochasticRaytracingMethod } from "./StochasticRaytracingMethod";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 
 /**
 Stochastic Relaxation Radiosity (currently only stochastic Jacobi)
@@ -120,7 +121,8 @@ export class StochasticJacobiRadianceMethod extends RadianceMethod {
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): ColorRgbMutable {
     StochasticRelaxation.setActiveState(this.stochasticRelaxationState);
     ElementHierarchyState.setActiveState(this.elementHierarchyState);
@@ -128,7 +130,7 @@ export class StochasticJacobiRadianceMethod extends RadianceMethod {
     if (camera === null) {
       // camera is intentionally unused in C++ implementation.
     }
-    return Mcrad.monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions);
+    return Mcrad.monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions, epsilon);
   }
 
   public override createPatchData(patch: Patch): Element {
@@ -137,16 +139,6 @@ export class StochasticJacobiRadianceMethod extends RadianceMethod {
 
   public override destroyPatchData(patch: Patch): void {
     Mcrad.monteCarloRadiosityDestroyPatchData(patch);
-  }
-
-  public override writeVRML(
-    camera: Camera,
-    outputStream: OutputStream,
-    renderOptions: RendererConfiguration
-  ): void {
-    if (camera === null || outputStream === null || renderOptions === null) {
-      // Not implemented in C++ version either.
-    }
   }
 
   public override initialize(scene: Scene, toneMapOptions: ToneMappingContext): void {
@@ -214,11 +206,11 @@ Randomly returns floor(x) or ceil(x) so that the expected value is equal to x
   /**
 Computes quality factor on given leaf element.
 */
-  private static stochasticRelaxationRadiosityQualityFactor(elem: StochasticRadiosityElement, w: number): number {
+  private static stochasticRelaxationRadiosityQualityFactor(elem: StochasticRadiosityElement, w: number, epsilon: number): number {
     if (StochasticRelaxation.activeState().importanceDriven !== 0) {
       return w * elem.importance;
     }
-    return w / StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(elem);
+    return w / StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(elem, epsilon);
   }
 
   private static stochasticRelaxationRadiosityElementUnShotRadiance(elem: StochasticRadiosityElement): ColorRgbMutable[] {
@@ -234,7 +226,7 @@ Computes quality factor on given leaf element.
       StochasticJacobiRadianceMethod.repeatedDiscardIncrementalWarning = true;
     }
     else {
-      elem.quality = StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityQualityFactor(elem, w);
+      elem.quality = StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityQualityFactor(elem, w, Numeric.EPSILON);
     }
 
     Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
@@ -264,7 +256,8 @@ Computes quality factor on given leaf element.
   private static stochasticRelaxationRadiosityDoIncrementalRadianceIterations(
     scene: Scene,
     radianceMethod: RadianceMethod,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     let refUnShot: number;
     let stepNumber = 0;
@@ -313,7 +306,7 @@ Computes quality factor on given leaf element.
         null,
         StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityElementIncrementRadiance,
         StochasticJacobiRadianceMethod.toArrayList(scene.patchList),
-        renderOptions
+        renderOptions, epsilon
       );
 
       StochasticRelaxation.activeState().setSource = 0;
@@ -364,7 +357,8 @@ Computes quality factor on given leaf element.
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     scenePatches: ArrayList<Patch>,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     let stepNumber = 0;
     const radianceDriven = StochasticRelaxation.activeState().radianceDriven;
@@ -372,7 +366,7 @@ Computes quality factor on given leaf element.
     const clustering = ElementHierarchyState.activeState().clustering;
     const weightedSampling = StochasticRelaxation.activeState().weightedSampling;
 
-    if (StochasticRelaxation.activeState().sourceYmp < VSDK.EPSILON) {
+    if (StochasticRelaxation.activeState().sourceYmp < epsilon) {
       process.stderr.write("No source importance!!\n");
       return;
     }
@@ -407,7 +401,7 @@ Computes quality factor on given leaf element.
         StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityElementUnShotImportance,
         StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityElementIncrementImportance,
         scenePatches,
-        renderOptions
+        renderOptions, epsilon
       );
 
       Mcrad.monteCarloRadiosityUpdateCpuSecs();
@@ -429,7 +423,7 @@ Computes quality factor on given leaf element.
       (StochasticRelaxation.activeState().tracedRays > 0 ? StochasticRelaxation.activeState().tracedRays : 1);
 
     if (StochasticRelaxation.activeState().naiveMerging === 0) {
-      const quality = StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityQualityFactor(elem, w);
+      const quality = StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityQualityFactor(elem, w, Numeric.EPSILON);
       if (elem.quality < VSDK.EPSILON) {
         k = 0.0;
       }
@@ -481,7 +475,8 @@ Computes quality factor on given leaf element.
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     scenePatches: ArrayList<Patch>,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     System.err.printf("Regular radiance iteration %d:\n", StochasticRelaxation.activeState().currentIteration);
     StochasticJacobi.doStochasticJacobiIteration(
@@ -492,7 +487,7 @@ Computes quality factor on given leaf element.
       null,
       StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityElementUpdateRadiance,
       scenePatches,
-      renderOptions
+      renderOptions, epsilon
     );
 
     Mcrad.monteCarloRadiosityUpdateCpuSecs();
@@ -520,7 +515,8 @@ Computes quality factor on given leaf element.
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     scenePatches: ArrayList<Patch>,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     let numberOfRays: number;
     const doHierarchicMeshing = ElementHierarchyState.activeState().do_h_meshing;
@@ -541,7 +537,7 @@ Computes quality factor on given leaf element.
       StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityElementImportance,
       StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityElementUpdateImportance,
       scenePatches,
-      renderOptions
+      renderOptions, epsilon
     );
 
     Mcrad.monteCarloRadiosityUpdateCpuSecs();
@@ -576,17 +572,17 @@ iteration.
     );
   }
 
-  public override doStep(scene: Scene, renderOptions: RendererConfiguration): boolean {
+  public override doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean {
     StochasticRelaxation.setActiveState(this.stochasticRelaxationState);
     ElementHierarchyState.setActiveState(this.elementHierarchyState);
     StochasticRadiosityBasisState.setActiveState(this.stochasticRadiosityBasisState);
-    Mcrad.monteCarloRadiosityPreStep(scene, renderOptions);
+    Mcrad.monteCarloRadiosityPreStep(scene, renderOptions, epsilon);
 
     const scenePatches = StochasticJacobiRadianceMethod.toArrayList(scene.patchList);
 
     if (StochasticRelaxation.activeState().currentIteration === 1) {
       if (StochasticRelaxation.activeState().doNonDiffuseFirstShot !== 0) {
-        Nondiff.doNonDiffuseFirstShot(scene, this, renderOptions);
+        Nondiff.doNonDiffuseFirstShot(scene, this, renderOptions, epsilon);
       }
       const initialNrOfRays = StochasticRelaxation.activeState().tracedRays;
 
@@ -601,7 +597,7 @@ iteration.
             scene.getSceneQuery() as SceneQuery,
             scene.getSceneQueryWorkspace() as SceneQueryWorkspace,
             scenePatches,
-            renderOptions
+            renderOptions, epsilon
           );
           if (StochasticRelaxation.activeState().importanceUpdatedFromScratch !== 0) {
             StochasticRelaxation.activeState().importanceRaysPerIteration =
@@ -612,7 +608,7 @@ iteration.
       StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityDoIncrementalRadianceIterations(
         scene,
         this,
-        renderOptions
+        renderOptions, epsilon
       );
 
       StochasticRelaxation.activeState().raysPerIteration =
@@ -631,7 +627,7 @@ iteration.
             scene.getSceneQuery() as SceneQuery,
             scene.getSceneQueryWorkspace() as SceneQueryWorkspace,
             scenePatches,
-            renderOptions
+            renderOptions, epsilon
           );
           if (StochasticRelaxation.activeState().importanceUpdatedFromScratch !== 0) {
             StochasticRelaxation.activeState().importanceRaysPerIteration =
@@ -643,7 +639,7 @@ iteration.
             scene.getSceneQuery() as SceneQuery,
             scene.getSceneQueryWorkspace() as SceneQueryWorkspace,
             scenePatches,
-            renderOptions
+            renderOptions, epsilon
           );
         }
       }
@@ -651,7 +647,7 @@ iteration.
         scene.getSceneQuery() as SceneQuery,
         scene.getSceneQueryWorkspace() as SceneQueryWorkspace,
         scenePatches,
-        renderOptions
+        renderOptions, epsilon
       );
     }
 

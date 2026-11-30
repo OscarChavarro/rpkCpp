@@ -34,6 +34,7 @@ import { StochasticRaytracingMethod } from "./StochasticRaytracingMethod";
 import { StochasticJacobi } from "./StochasticJacobi";
 import { Tracepath } from "./Tracepath";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 
 export class RandomWalkRadianceMethod extends RadianceMethod {
   private static readonly STRING_LENGTH = 2000;
@@ -113,7 +114,8 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): ColorRgbMutable {
     StochasticRelaxation.setActiveState(this.stochasticRelaxationState);
     ElementHierarchyState.setActiveState(this.elementHierarchyState);
@@ -121,7 +123,7 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
     if (camera === null) {
       // camera is intentionally unused in C++ implementation.
     }
-    return Mcrad.monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions);
+    return Mcrad.monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions, epsilon);
   }
 
   public override createPatchData(patch: Patch): Element {
@@ -130,16 +132,6 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
 
   public override destroyPatchData(patch: Patch): void {
     Mcrad.monteCarloRadiosityDestroyPatchData(patch);
-  }
-
-  public override writeVRML(
-    camera: Camera,
-    outputStream: OutputStream,
-    renderOptions: RendererConfiguration
-  ): void {
-    if (camera === null || outputStream === null || renderOptions === null) {
-      // Not implemented in C++ version either.
-    }
   }
 
   public override initialize(scene: Scene, toneMapOptions: ToneMappingContext): void {
@@ -202,7 +194,7 @@ Returns a double instead of a float in order to make it useful as
 a survival stochasticJacobiProbability function
 */
   private static randomWalkRadiosityScalarReflectance(patch: Patch): number {
-    return Mcrad.monteCarloRadiosityScalarReflectance(patch);
+    return Mcrad.monteCarloRadiosityScalarReflectance(patch, Numeric.EPSILON);
   }
 
   private static randomWalkRadiosityGetSelfEmittedRadiance(elem: StochasticRadiosityElement): ColorRgbMutable[] {
@@ -367,7 +359,8 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
   private static randomWalkRadiosityDoShootingIteration(
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
-    scenePatches: ArrayList<Patch>
+    scenePatches: ArrayList<Patch>,
+    epsilon: number
   ): void {
     let numberOfWalks = StochasticRelaxation.activeState().initialNumberOfRays;
     const approx = (StochasticRelaxation.activeState().approximationOrderType
@@ -397,7 +390,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
       RandomWalkRadianceMethod.randomWalkRadiosityScalarReflectance,
       RandomWalkRadianceMethod.randomWalkRadiosityShootingScore,
       RandomWalkRadianceMethod.randomWalkRadiosityShootingUpdate,
-      scenePatches
+      scenePatches, epsilon
     );
   }
 
@@ -542,7 +535,8 @@ Determines control radiosity value for collision gathering estimator
   private static randomWalkRadiosityDoGatheringIteration(
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
-    scenePatches: ArrayList<Patch>
+    scenePatches: ArrayList<Patch>,
+    epsilon: number
   ): void {
     let numberOfWalks = StochasticRelaxation.activeState().initialNumberOfRays;
     const approx = (StochasticRelaxation.activeState().approximationOrderType
@@ -579,7 +573,7 @@ Determines control radiosity value for collision gathering estimator
       RandomWalkRadianceMethod.randomWalkRadiosityScalarReflectance,
       RandomWalkRadianceMethod.randomWalkRadiosityCollisionGatheringScore,
       RandomWalkRadianceMethod.randomWalkRadiosityGatheringUpdate,
-      scenePatches
+      scenePatches, epsilon
     );
   }
 
@@ -597,7 +591,8 @@ Determines control radiosity value for collision gathering estimator
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     scenePatches: ArrayList<Patch>,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     const approx = (StochasticRelaxation.activeState().approximationOrderType
       ?? StochasticRaytracingApproximation.CONSTANT) as number;
@@ -613,7 +608,7 @@ Determines control radiosity value for collision gathering estimator
       null,
       RandomWalkRadianceMethod.randomWalkRadiosityUpdateSourceIllumination,
       scenePatches,
-      renderOptions
+      renderOptions, epsilon
     );
     RandomWalkRadianceMethod.randomWalkRadiosityPrintStats();
   }
@@ -625,25 +620,25 @@ Determines control radiosity value for collision gathering estimator
     Mcrad.monteCarloRadiosityTerminate(RandomWalkRadianceMethod.toArrayList(scenePatches));
   }
 
-  public override doStep(scene: Scene, renderOptions: RendererConfiguration): boolean {
+  public override doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean {
     StochasticRelaxation.setActiveState(this.stochasticRelaxationState);
     ElementHierarchyState.setActiveState(this.elementHierarchyState);
     StochasticRadiosityBasisState.setActiveState(this.stochasticRadiosityBasisState);
-    Mcrad.monteCarloRadiosityPreStep(scene, renderOptions);
+    Mcrad.monteCarloRadiosityPreStep(scene, renderOptions, epsilon);
 
     const scenePatches = RandomWalkRadianceMethod.toArrayList(scene.patchList);
 
     if (StochasticRelaxation.activeState().currentIteration === 1
       && StochasticRelaxation.activeState().indirectOnly !== 0) {
-      RandomWalkRadianceMethod.randomWalkRadiosityDoFirstShot(scene.getSceneQuery() as SceneQuery, scene.getSceneQueryWorkspace() as SceneQueryWorkspace, scenePatches, renderOptions);
+      RandomWalkRadianceMethod.randomWalkRadiosityDoFirstShot(scene.getSceneQuery() as SceneQuery, scene.getSceneQueryWorkspace() as SceneQueryWorkspace, scenePatches, renderOptions, epsilon);
     }
 
     switch (StochasticRelaxation.activeState().randomWalkEstimatorType) {
       case RandomWalkEstimatorType.RW_SHOOTING:
-        RandomWalkRadianceMethod.randomWalkRadiosityDoShootingIteration(scene.getSceneQuery() as SceneQuery, scene.getSceneQueryWorkspace() as SceneQueryWorkspace, scenePatches);
+        RandomWalkRadianceMethod.randomWalkRadiosityDoShootingIteration(scene.getSceneQuery() as SceneQuery, scene.getSceneQueryWorkspace() as SceneQueryWorkspace, scenePatches, epsilon);
         break;
       case RandomWalkEstimatorType.RW_GATHERING:
-        RandomWalkRadianceMethod.randomWalkRadiosityDoGatheringIteration(scene.getSceneQuery() as SceneQuery, scene.getSceneQueryWorkspace() as SceneQueryWorkspace, scenePatches);
+        RandomWalkRadianceMethod.randomWalkRadiosityDoGatheringIteration(scene.getSceneQuery() as SceneQuery, scene.getSceneQueryWorkspace() as SceneQueryWorkspace, scenePatches, epsilon);
         break;
       default:
         VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "randomWalkRadiosityDoStep", JavaString.vformat("Unknown random walk estimator type %d", [StochasticRelaxation.activeState().randomWalkEstimatorType as number]));

@@ -18,6 +18,7 @@ import { McradP } from "./McradP";
 import { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { StochasticRaytracingMethod } from "./StochasticRaytracingMethod";
+import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 export class Hierarchy {
   private static readonly DEFAULT_EH_EPSILON = 5e-4;
@@ -130,7 +131,7 @@ export class Hierarchy {
     }
     else {
       if (rcv.getRegularSubElements() === null) {
-        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions);
+        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions, VSDK.EPSILON);
       }
       rcv = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr)!;
     }
@@ -158,7 +159,7 @@ export class Hierarchy {
     }
     else {
       if (src.getRegularSubElements() === null) {
-        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions);
+        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions, VSDK.EPSILON);
       }
       src = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs)!;
     }
@@ -188,7 +189,7 @@ export class Hierarchy {
     return f * c1 * c2;
   }
 
-  public static lowPowerLink(link: Link, statistics: Statistics): boolean {
+  public static lowPowerLink(link: Link, statistics: Statistics, epsilon: number): boolean {
     const rcv = link.rcv as StochasticRadiosityElement;
     const src = link.src as StochasticRadiosityElement;
     const rhoSrcRad = new ColorRgbMutable();
@@ -211,7 +212,7 @@ export class Hierarchy {
     if (StochasticRelaxation.activeState().importanceDriven !== 0) {
       propagatedPower *= rcv.importance;
       if (!rcv.isCluster()) {
-        propagatedPower *= StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(rcv);
+        propagatedPower *= StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(rcv, epsilon);
       }
     }
 
@@ -235,7 +236,7 @@ a la [SMIT1992] Smits'92 when importance-driven sampling is enabled)
     if (Hierarchy.selfLink(link)) {
       return Hierarchy.subdivideReceiverCallBack;
     }
-    else if (Hierarchy.lowPowerLink(link, Statistics.instance())) {
+    else if (Hierarchy.lowPowerLink(link, Statistics.instance(), VSDK.EPSILON)) {
       return Hierarchy.DONT_REFINE_ACTION;
     }
     else {

@@ -15,13 +15,13 @@ import { PhongBidirectionalScatteringDistributionFunction } from "../../../mater
 import { PhongBidirectionalTransmittanceDistributionFunction } from "../../../material/PhongBidirectionalTransmittanceDistributionFunction";
 import { PhongEmittanceDistributionFunction } from "../../../material/PhongEmittanceDistributionFunction";
 import { Texture } from "../../../material/Texture";
-import { BoundingBox } from "../../../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Compound } from "../../../skin/Compound";
 import { Geometry } from "../../../skin/Geometry";
 import { GeometryClassId } from "../../../skin/GeometryClassId";
 import { MeshSurface } from "../../../skin/MeshSurface";
 import { Patch } from "../../../environment/geometry/elements/Patch";
-import { PatchSet } from "../../../environment/geometry/elements/PatchSet";
+import { PatchSet } from "../../../skin/PatchSet";
 import { Vertex } from "../../../environment/geometry/elements/Vertex";
 import { BinaryModelSerializationGraph } from "./BinaryModelSerializationGraph";
 
@@ -182,6 +182,20 @@ export class BinaryModelSerializer {
     return true;
   }
 
+  /**
+  A text field of fixed width: the text (cut to width - 1 characters) padded with zeros
+  */
+  private static writeFixedText(output: OutputStream | null, text: string, width: number): void {
+    BinaryModelSerializer.writeBytes(output, BinaryModelSerializer.fixedCStringBytes(text, width), width);
+  }
+
+  /**
+  As writeString, with an empty text written as a null one
+  */
+  private static writeOptionalString(output: OutputStream | null, text: string): boolean {
+    return BinaryModelSerializer.writeString(output, text.length === 0 ? null : text);
+  }
+
   private static writeString(output: OutputStream | null, text: string | null): boolean {
     if (text === null) {
       BinaryModelSerializer.writeInt32LE(output, -1);
@@ -214,10 +228,10 @@ export class BinaryModelSerializer {
     BinaryModelSerializer.writeFloatLE(output, vector.z());
   }
 
-  private static writeBoundingBox(output: OutputStream | null, boundingBox: BoundingBox): void {
-    for (let i = 0; i < 6; i++) {
-      BinaryModelSerializer.writeFloatLE(output, boundingBox.valueAt(i));
-    }
+  private static writeBoundingBox(output: OutputStream | null, boundingBox: AxisAlignedBoundingBox): void {
+    // Six floats: the minimum corner, then the maximum corner
+    BinaryModelSerializer.writeVector(output, boundingBox.getMin());
+    BinaryModelSerializer.writeVector(output, boundingBox.getMax());
   }
 
   private static indexOfPointer<T>(
@@ -362,13 +376,11 @@ export class BinaryModelSerializer {
     readerContext: ReaderContext,
     context: BinaryModelSerializationGraph
   ): boolean {
-    const fileName = BinaryModelSerializer.fixedCStringBytes(readerContext.fileName, 96);
-    BinaryModelSerializer.writeBytes(output, fileName, 96);
+    BinaryModelSerializer.writeFixedText(output, readerContext.fileName, ReaderContext.BINARY_FILE_NAME_FIELD_LENGTH);
     BinaryModelSerializer.writeBool(output, readerContext.inputStream !== null);
     BinaryModelSerializer.writeInt32LE(output, readerContext.fileContextId);
 
-    const inputLine = BinaryModelSerializer.fixedCStringBytes(readerContext.inputLine, ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH);
-    BinaryModelSerializer.writeBytes(output, inputLine, ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH);
+    BinaryModelSerializer.writeFixedText(output, readerContext.inputLine, ReaderContext.MGF_MAXIMUM_INPUT_LINE_LENGTH);
 
     BinaryModelSerializer.writeInt32LE(output, readerContext.lineNumber);
     BinaryModelSerializer.writeByte(output, readerContext.isPipe);
@@ -493,8 +505,7 @@ export class BinaryModelSerializer {
     }
 
     // The format keeps the patch's box; it is derived from the vertices
-    const patchBounds = new BoundingBox();
-    patch.computeBounds(patchBounds);
+    const patchBounds = patch.computeBounds();
     BinaryModelSerializer.writeBool(output, true);
     BinaryModelSerializer.writeBoundingBox(output, patchBounds);
 
@@ -613,13 +624,13 @@ export class BinaryModelSerializer {
     }
     BinaryModelSerializer.writeInt32LE(output, currentColorIndex[0]!);
 
-    if (!BinaryModelSerializer.writeString(output, model.currentMaterialName)) {
+    if (!BinaryModelSerializer.writeOptionalString(output, model.currentMaterialName)) {
       return false;
     }
-    if (!BinaryModelSerializer.writeString(output, model.currentObjectName)) {
+    if (!BinaryModelSerializer.writeOptionalString(output, model.currentObjectName)) {
       return false;
     }
-    if (!BinaryModelSerializer.writeString(output, model.currentVertexName)) {
+    if (!BinaryModelSerializer.writeOptionalString(output, model.currentVertexName)) {
       return false;
     }
 

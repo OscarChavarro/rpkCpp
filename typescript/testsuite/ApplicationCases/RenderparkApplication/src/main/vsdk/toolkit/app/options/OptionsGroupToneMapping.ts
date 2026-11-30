@@ -135,7 +135,8 @@ export class OptionsGroupToneMapping {
     argc: number[],
     argv: string[],
     toneMapNameOut: string[],
-    toneMapOptionsContext: ToneMappingContext
+    toneMapOptionsContext: ToneMappingContext,
+    epsilon: number
   ): void {
     const toneMapMethodName = TypedOption.valueRef<string | null>(null);
     const adaptMethodName = TypedOption.valueRef<string | null>(null);
@@ -280,7 +281,7 @@ export class OptionsGroupToneMapping {
       new OptionGroup("toneMapping", toneMappingOptions, 12),
     ];
     OptionParser.parse(argc, argv, toneMappingGroups, 1);
-    ToneMap.recomputeGammaTables(toneMapOptionsContext, (OptionsGroupToneMapping.toneMapOptions as ToneMappingContext).gamma);
+    ToneMap.recomputeGammaTables(toneMapOptionsContext, (OptionsGroupToneMapping.toneMapOptions as ToneMappingContext).gamma, epsilon);
     OptionsGroupToneMapping.toneMapOptions = null;
     OptionsGroupToneMapping.toneMapName = null;
   }

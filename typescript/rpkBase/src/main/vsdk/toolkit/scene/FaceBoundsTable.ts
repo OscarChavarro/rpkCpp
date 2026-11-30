@@ -1,4 +1,4 @@
-import { BoundingBox } from "../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import type { Patch } from "../environment/geometry/elements/Patch";
 
 /**
@@ -9,16 +9,14 @@ afterwards: the voxel grid, the scene query and shaft culling (its patch
 tests and the bounds of the patch sets it creates) read it.
 */
 export class FaceBoundsTable {
-  private readonly bounds: BoundingBox[];
+  private readonly bounds: AxisAlignedBoundingBox[];
   private readonly numberOfFaces: number;
 
   public constructor(faces: Patch[], inNumberOfFaces: number) {
     this.numberOfFaces = inNumberOfFaces;
     this.bounds = [];
     for (let i = 0; i < this.numberOfFaces; i++) {
-      const box = new BoundingBox();
-      faces[i]!.computeBounds(box);
-      this.bounds.push(box);
+      this.bounds.push(faces[i]!.computeBounds());
     }
   }
 
@@ -26,7 +24,7 @@ export class FaceBoundsTable {
     return this.numberOfFaces;
   }
 
-  public get(faceIndex: number): BoundingBox {
+  public get(faceIndex: number): AxisAlignedBoundingBox {
     return this.bounds[faceIndex]!;
   }
 }

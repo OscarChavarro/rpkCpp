@@ -56,12 +56,12 @@ export class RpkApplication {
   private rayTracer: RayTracer | null;
   private glutDebugEnabled: boolean;
 
-  public constructor() {
+  public constructor(epsilon: number) {
     this.imageOutputWidth = 0;
     this.imageOutputHeight = 0;
     this.selectedRadianceMethod = null;
     this.selectedToneMap = null;
-    this.toneMapOptions = new ToneMappingContext();
+    this.toneMapOptions = new ToneMappingContext(epsilon);
     this.rayTracer = null;
     this.glutDebugEnabled = false;
 
@@ -119,7 +119,8 @@ export class RpkApplication {
     photonMapConfig: PhotonMapConfig,
     rayMatterState: RayMatterState,
     bidirectionalPathState: BidirectionalPathTracingState,
-    stochasticRayTracingState: StochasticRayTracingState
+    stochasticRayTracingState: StochasticRayTracingState,
+    epsilon: number
   ): void {
     const widthRef = [this.imageOutputWidth];
     const heightRef = [this.imageOutputHeight];
@@ -135,7 +136,7 @@ export class RpkApplication {
       widthRef,
       heightRef,
       glutDebugRef,
-      toneMapName
+      toneMapName, epsilon
     );
     this.imageOutputWidth = widthRef[0]!;
     this.imageOutputHeight = heightRef[0]!;
@@ -193,7 +194,8 @@ export class RpkApplication {
     rayMatterState: RayMatterState,
     bidirectionalPathState: BidirectionalPathTracingState,
     stochasticRayTracingState: StochasticRayTracingState,
-    lightList: Array<LightList | null>
+    lightList: Array<LightList | null>,
+    epsilon: number
   ): void {
     // Create the window in which to render (canvas window)
     this.mainCreateOffscreenCanvasWindow();
@@ -209,7 +211,7 @@ export class RpkApplication {
       lightList
     );
 
-    Batch.batchExecuteRadianceSimulation(this.scene, this.selectedRadianceMethod, this.rayTracer, this.toneMapOptions, this.renderOptions);
+    Batch.batchExecuteRadianceSimulation(this.scene, this.selectedRadianceMethod, this.rayTracer, this.toneMapOptions, this.renderOptions, epsilon);
   }
 
   private static freeMemory(mgfContext: ParseRuntimeContext): void {
@@ -226,7 +228,7 @@ export class RpkApplication {
   /**
   Runs the program for the given command line
   */
-  public entryPoint(argc: number, argv: string[]): number {
+  public entryPoint(argc: number, argv: string[], epsilon: number): number {
     // 1. Default empty scene
     RpkApplication.mainInitApplication();
 
@@ -260,7 +262,7 @@ export class RpkApplication {
       photonMapConfig,
       rayMatterState,
       bidirectionalPathState,
-      stochasticRayTracingState
+      stochasticRayTracingState, epsilon
     );
 
     // 3. Load scene elements from MGF file
@@ -277,7 +279,7 @@ export class RpkApplication {
       // so the same queries as a heap index)
       this.scene.setQueryArrayAllocator(new SharedArrayAllocator(new SharedRegion()));
     }
-    SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfContext, this.scene, this.toneMapOptions);
+    SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfContext, this.scene, this.toneMapOptions, epsilon);
     this.selectToneMapByName(renderToneMapName[0]!);
 
     // 4. Run main radiosity simulation and export result
@@ -286,7 +288,7 @@ export class RpkApplication {
       rayMatterState,
       bidirectionalPathState,
       stochasticRayTracingState,
-      lightList
+      lightList, epsilon
     );
 
     // X. Interactive visual debug GUI tool (JOGL + Swing)

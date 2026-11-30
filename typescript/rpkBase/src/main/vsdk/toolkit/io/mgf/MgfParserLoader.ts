@@ -91,8 +91,9 @@ export class MgfParserLoader {
   Parse current input line.
   */
   private static mgfParseCurrentLine(context: ParseRuntimeContext): number {
-    const argv = new Array<string>(ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT);
-    let argc = 0;
+    // The words of the line are local to each call: the lines of an included
+    // file are parsed while the words of its "i" entity are still in use
+    const words: string[] = [];
 
     // Copy line, removing escape chars.
     let buffer = "";
@@ -108,17 +109,16 @@ export class MgfParserLoader {
 
     const tokens = buffer.trim().length > 0 ? buffer.trim().split(/[ \t\r\n\f\v]+/) : [];
     for (let i = 0; i < tokens.length; i++) {
-      if (argc >= ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT - 1) {
+      if (words.length >= ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT - 1) {
         return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
       }
-      argv[argc] = tokens[i]!;
-      argc++;
+      words.push(tokens[i]!);
     }
-    if (argc === 0) {
+    if (words.length === 0) {
       return ParseErrorContext.MGF_OK; // No words in line
     }
 
-    return MgfEntityControl.mgfHandle(-1, argc, argv.slice(0, argc), context);
+    return MgfEntityControl.mgfHandle(-1, words, context);
   }
 
   /**
@@ -154,8 +154,7 @@ export class MgfParserLoader {
   /**
   Discard unneeded/unwanted entity.
   */
-  private static mgfDiscardUnNeededEntity(ac: number, av: string[], context: ParseRuntimeContext): number {
-    void ac;
+  private static mgfDiscardUnNeededEntity(av: string[], context: ParseRuntimeContext): number {
     void av;
     void context;
     return ParseErrorContext.MGF_OK;
@@ -165,30 +164,21 @@ export class MgfParserLoader {
   Put out current color spectrum.
   */
   private static mgfPutCSpec(context: ParseRuntimeContext): number {
-    const wl = ["", ""];
-    const buffer = new Array<string>(ColorContext.NUMBER_OF_SPECTRAL_SAMPLES);
-    const newAv = new Array<string>(ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 4);
 
     if (MgfParserLoader.mgfHandlerMatches(
       context.readerStackState.handleCallbacks[EntityTypeContext.C_SPEC]!,
       HandlerRoleContext.HANDLE_COLOR,
     ) === false) {
-      wl[0] = `${ColorContext.COLOR_MINIMUM_WAVE_LENGTH}`;
-      wl[1] = `${ColorContext.COLOR_MAXIMUM_WAVE_LENGTH}`;
-      newAv[0] = context.entityNames[EntityTypeContext.C_SPEC]!;
-      newAv[1] = wl[0];
-      newAv[2] = wl[1];
+      // Entity "cspec minimumWaveLength maximumWaveLength sample..."
+      const newAv: string[] = [];
+      newAv.push(context.entityNames[EntityTypeContext.C_SPEC]!);
+      newAv.push(`${ColorContext.COLOR_MINIMUM_WAVE_LENGTH}`);
+      newAv.push(`${ColorContext.COLOR_MAXIMUM_WAVE_LENGTH}`);
       const sf = ColorContext.NUMBER_OF_SPECTRAL_SAMPLES / (context.currentColor as ColorContext).spectralStraightSum;
       for (let i = 0; i < ColorContext.NUMBER_OF_SPECTRAL_SAMPLES; i++) {
-        buffer[i] = `${(sf * (context.currentColor as ColorContext).straightSamples[i]!).toFixed(4)}`;
-        newAv[i + 3] = buffer[i]!;
+        newAv.push(`${(sf * (context.currentColor as ColorContext).straightSamples[i]!).toFixed(4)}`);
       }
-      const status = MgfEntityControl.mgfHandle(
-        EntityTypeContext.C_SPEC,
-        ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 3,
-        newAv.slice(0, ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 3),
-        context,
-      );
+      const status = MgfEntityControl.mgfHandle(EntityTypeContext.C_SPEC, newAv, context);
       if (status !== ParseErrorContext.MGF_OK) {
         return status;
       }
@@ -200,19 +190,17 @@ export class MgfParserLoader {
   Put out current xy chromatic values.
   */
   private static mgfPutCxy(context: ParseRuntimeContext): number {
-    const cCom = [
-      context.entityNames[EntityTypeContext.CXY],
-      `${(context.currentColor as ColorContext).cx.toFixed(4)}`,
-      `${(context.currentColor as ColorContext).cy.toFixed(4)}`,
-    ];
-    return MgfEntityControl.mgfHandle(EntityTypeContext.CXY, 3, cCom as string[], context);
+    const cCom: string[] = []; // Entity "cxy x y"
+    cCom.push(context.entityNames[EntityTypeContext.CXY]!);
+    cCom.push(`${(context.currentColor as ColorContext).cx.toFixed(4)}`);
+    cCom.push(`${(context.currentColor as ColorContext).cy.toFixed(4)}`);
+    return MgfEntityControl.mgfHandle(EntityTypeContext.CXY, cCom, context);
   }
 
   /**
   Handle spectral color.
   */
-  private static mgfECSpec(ac: number, av: string[], context: ParseRuntimeContext): number {
-    void ac;
+  private static mgfECSpec(av: string[], context: ParseRuntimeContext): number {
     void av;
     // Convert to xy chromaticity
     (context.currentColor as ColorContext).fixColorRepresentation(ColorContext.COLOR_XY_IS_SET_FLAG);
@@ -228,8 +216,7 @@ export class MgfParserLoader {
   /**
   Handle mixing of colors.
   */
-  private static mgfECMix(ac: number, av: string[], context: ParseRuntimeContext): number {
-    void ac;
+  private static mgfECMix(av: string[], context: ParseRuntimeContext): number {
     void av;
     if (MgfParserLoader.mgfHandlerMatches(
       context.readerStackState.handleCallbacks[EntityTypeContext.C_SPEC]!,
@@ -252,8 +239,7 @@ export class MgfParserLoader {
   /**
   Handle color temperature.
   */
-  private static mgfColorTemperature(ac: number, av: string[], context: ParseRuntimeContext): number {
-    void ac;
+  private static mgfColorTemperature(av: string[], context: ParseRuntimeContext): number {
     void av;
     if (MgfParserLoader.mgfHandlerMatches(
       context.readerStackState.handleCallbacks[EntityTypeContext.C_SPEC]!,
@@ -271,8 +257,11 @@ export class MgfParserLoader {
     return ParseErrorContext.MGF_OK;
   }
 
-  private static handleIncludedFile(ac: number, av: string[], context: ParseRuntimeContext): number {
-    const transformArgument = new Array<string>(ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT);
+  private static handleIncludedFile(av: string[], context: ParseRuntimeContext): number {
+    const ac = av.length;
+    // Entity "xf arguments...", the transform arguments of the include
+    const transformArgument: string[] = [];
+    const transformClose: string[] = [];
     const readerContext = new ReaderContext();
     const originTransform = context.transformContext;
 
@@ -285,16 +274,12 @@ export class MgfParserLoader {
       return rv;
     }
     if (ac > 2) {
-      transformArgument[0] = context.entityNames[EntityTypeContext.TRANSFORM]!;
+      transformArgument.push(context.entityNames[EntityTypeContext.TRANSFORM]!);
+      transformClose.push(context.entityNames[EntityTypeContext.TRANSFORM]!);
       for (let i = 1; i < ac - 1; i++) {
-        transformArgument[i] = av[i + 1]!;
+        transformArgument.push(av[i + 1]!);
       }
-      rv = MgfEntityControl.mgfHandle(
-        EntityTypeContext.TRANSFORM,
-        ac - 1,
-        transformArgument.slice(0, ac - 1),
-        context,
-      );
+      rv = MgfEntityControl.mgfHandle(EntityTypeContext.TRANSFORM, transformArgument, context);
       if (rv !== ParseErrorContext.MGF_OK) {
         MgfEntityControl.mgfClose(context);
         return rv;
@@ -321,12 +306,7 @@ export class MgfParserLoader {
         }
       }
       if (ac > 2) {
-        rv = MgfEntityControl.mgfHandle(
-          EntityTypeContext.TRANSFORM,
-          1,
-          transformArgument.slice(0, 1),
-          context,
-        );
+        rv = MgfEntityControl.mgfHandle(EntityTypeContext.TRANSFORM, transformClose, context);
         if (rv !== ParseErrorContext.MGF_OK) {
           MgfEntityControl.mgfClose(context);
           return rv;
@@ -633,7 +613,7 @@ export class MgfParserLoader {
   /**
   Reads an mgf file and returns a parser snapshot.
   */
-  public static readMgf(filename: string, context: ParseRuntimeContext): ParseSnapshotContext | null {
+  public static readMgf(filename: string, context: ParseRuntimeContext, epsilon: number): ParseSnapshotContext | null {
     MgfParserLoader.mgfSetNrQuartCircDivs(context.numberOfQuarterCircleDivisions);
     MgfParserLoader.mgfSetMonochrome(context.monochrome, context);
 
@@ -680,7 +660,7 @@ export class MgfParserLoader {
     MgfParserLoader.mgfClear(context);
 
     if (context.inSurface) {
-      MgfObjectNameSupport.mgfObjectSurfaceDone(context);
+      MgfObjectNameSupport.mgfObjectSurfaceDone(context, epsilon);
     }
     context.geometries = context.currentGeometryList;
     context.geometryBuildState.geometries = context.geometries;
@@ -738,7 +718,7 @@ export class MgfParserLoader {
       context.materials = null;
     }
 
-    context.currentObjectName = null;
+    context.currentObjectName = "";
 
     if (context.model !== null) {
       context.model = null;
@@ -746,6 +726,5 @@ export class MgfParserLoader {
 
     MgfObjectNameSupport.mgfObjectFreeMemory(context);
     MgfTransformationSupport.mgfTransformFreeMemory(context);
-    MgfEntityControl.mgfLookUpFreeMemory(context);
   }
 }

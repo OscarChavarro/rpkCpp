@@ -92,14 +92,14 @@ export class MgfSurfaceNormalModel {
   @return the (outwards, not necessarily unit) normal of the surface at the
   vertex, in the local frame
   */
-  public vertexNormal(localPoint: Vector3Dd): Vector3Dd {
+  public vertexNormal(localPoint: Vector3Dd, epsilon: number): Vector3Dd {
     const radial = Math.sqrt(localPoint.x() * localPoint.x() + localPoint.y() * localPoint.y());
 
     switch (this.kind) {
       case MgfSurfaceNormalModelKind.SPHERE:
         return localPoint;
       case MgfSurfaceNormalModelKind.CONE_LAMINA:
-        if (radial <= VSDK.EPSILON * (this.bottomRadius + this.topRadius)) {
+        if (radial <= epsilon * (this.bottomRadius + this.topRadius)) {
           // The apex: the classic tessellation gives it the axis
           return new Vector3Dd(0.0, 0.0, 1.0);
         }
@@ -127,12 +127,12 @@ export class MgfSurfaceNormalModel {
   @param localFaceNormal normal of the face (following its loop)
   @return true if the face becomes a patch
   */
-  public selectsFace(localCentroid: Vector3Dd, localFaceNormal: Vector3Dd): boolean {
+  public selectsFace(localCentroid: Vector3Dd, localFaceNormal: Vector3Dd, epsilon: number): boolean {
     switch (this.kind) {
       case MgfSurfaceNormalModelKind.FLAT_LAMINA:
         return localFaceNormal.z() > 0.0;
       case MgfSurfaceNormalModelKind.CONE_LAMINA:
-        return localFaceNormal.dotProduct(this.vertexNormal(localCentroid)) > 0.0;
+        return localFaceNormal.dotProduct(this.vertexNormal(localCentroid, epsilon)) > 0.0;
       default:
         return true;
     }

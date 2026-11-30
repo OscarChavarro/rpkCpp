@@ -11,7 +11,7 @@ import { Geometry } from "../../../skin/Geometry";
 import { GeometryClassId } from "../../../skin/GeometryClassId";
 import { MeshSurface } from "../../../skin/MeshSurface";
 import { Patch } from "../../../environment/geometry/elements/Patch";
-import { PatchSet } from "../../../environment/geometry/elements/PatchSet";
+import { PatchSet } from "../../../skin/PatchSet";
 import { Vertex } from "../../../environment/geometry/elements/Vertex";
 
 export class BinaryModelSerializationGraph {

@@ -11,8 +11,8 @@ export abstract class ToneMap {
     return globalThis.Math.trunc(x * (1 << ToneMappingContext.GAMMA_TABLE_BITS));
   }
 
-  private static recomputeGammaTable(toneMapOptions: ToneMappingContext, index: number, gamma: number): void {
-    if (gamma <= VSDK.EPSILON) {
+  private static recomputeGammaTable(toneMapOptions: ToneMappingContext, index: number, gamma: number, epsilon: number): void {
+    if (gamma <= epsilon) {
       gamma = 1.0;
     }
     for (let i = 0; i <= (1 << ToneMappingContext.GAMMA_TABLE_BITS); i++) {
@@ -84,10 +84,10 @@ export abstract class ToneMap {
     rgb.b = toneMapOptions.gammaTab[2]![ToneMap.gammaTableEntry(rgb.b)]!;
   }
 
-  public static recomputeGammaTables(toneMapOptions: ToneMappingContext, gamma: ColorRgbMutable): void {
-    ToneMap.recomputeGammaTable(toneMapOptions, 0, gamma.r);
-    ToneMap.recomputeGammaTable(toneMapOptions, 1, gamma.g);
-    ToneMap.recomputeGammaTable(toneMapOptions, 2, gamma.b);
+  public static recomputeGammaTables(toneMapOptions: ToneMappingContext, gamma: ColorRgbMutable, epsilon: number): void {
+    ToneMap.recomputeGammaTable(toneMapOptions, 0, gamma.r, epsilon);
+    ToneMap.recomputeGammaTable(toneMapOptions, 1, gamma.g, epsilon);
+    ToneMap.recomputeGammaTable(toneMapOptions, 2, gamma.b, epsilon);
   }
 
   public static radianceToRgb(color: ColorRgbMutable, rgb: ColorRgbMutable, toneMapOptions: ToneMappingContext): ColorRgbMutable {

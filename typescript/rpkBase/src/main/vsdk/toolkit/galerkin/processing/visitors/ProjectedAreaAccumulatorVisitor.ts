@@ -13,8 +13,9 @@ export class ProjectedAreaAccumulatorVisitor implements ClusterLeafVisitor {
   public visit(
     galerkinElement: GalerkinElement,
     _galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
-    this.totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement);
+    this.totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon);
   }
 
   public getTotalProjectedArea(): number {

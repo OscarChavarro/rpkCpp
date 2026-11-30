@@ -19,6 +19,7 @@ export class MaximumRadianceVisitor implements ClusterLeafVisitor {
   public visit(
     galerkinElement: GalerkinElement,
     galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     let rad: ColorRgbMutable;
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL

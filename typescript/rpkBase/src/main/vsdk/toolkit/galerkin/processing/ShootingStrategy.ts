@@ -90,6 +90,7 @@ export class ShootingStrategy {
     scene: Scene,
     patch: Patch,
     galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     if (scene === null || patch === null || galerkinState === null) {
       return;
@@ -109,13 +110,13 @@ export class ShootingStrategy {
           scene,
           galerkinState,
           GalerkinRole.SOURCE,
-          topLevelElement,
+          topLevelElement, epsilon
         );
       }
       topLevelElement.setFlags(topLevelElement.getFlags() | (ElementFlags.INTERACTIONS_CREATED_MASK));
     }
 
-    HierarchicalRefinementStrategy.refineInteractions(scene, topLevelElement, galerkinState);
+    HierarchicalRefinementStrategy.refineInteractions(scene, topLevelElement, galerkinState, epsilon);
 
     ShootingStrategy.clearUnShotRadianceAndPotential(topLevelElement);
   }
@@ -167,7 +168,7 @@ export class ShootingStrategy {
     return up;
   }
 
-  private static patchUpdateRadianceAndPotential(patch: Patch, galerkinState: GalerkinState): void {
+  private static patchUpdateRadianceAndPotential(patch: Patch, galerkinState: GalerkinState, epsilon: number): void {
     if (patch === null || galerkinState === null) {
       return;
     }
@@ -180,7 +181,7 @@ export class ShootingStrategy {
     if (galerkinState.importanceDriven !== 0) {
       ShootingStrategy.shootingPushPullPotential(topLevelElement, 0.0);
     }
-    GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState);
+    GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState, epsilon);
 
     galerkinState.ambientRadiance.addScaled(
       galerkinState.ambientRadiance,
@@ -189,25 +190,25 @@ export class ShootingStrategy {
     );
   }
 
-  private static doPropagate(scene: Scene, shootingPatch: Patch, galerkinState: GalerkinState): void {
+  private static doPropagate(scene: Scene, shootingPatch: Patch, galerkinState: GalerkinState, epsilon: number): void {
     if (scene === null || galerkinState === null || shootingPatch === null) {
       return;
     }
 
-    ShootingStrategy.patchPropagateUnShotRadianceAndPotential(scene, shootingPatch, galerkinState);
+    ShootingStrategy.patchPropagateUnShotRadianceAndPotential(scene, shootingPatch, galerkinState, epsilon);
 
     if (galerkinState.clustered !== 0) {
       if (galerkinState.importanceDriven !== 0) {
         ShootingStrategy.shootingPushPullPotential(galerkinState.topCluster as GalerkinElement, 0.0);
       }
-      GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState);
+      GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState, epsilon);
       const ambient = galerkinState.topCluster!.getUnShotRadiance()![0]!;
       galerkinState.ambientRadiance.set(ambient.r, ambient.g, ambient.b);
     }
     else {
       galerkinState.ambientRadiance.clear();
       for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
-        ShootingStrategy.patchUpdateRadianceAndPotential(scene.patchList[i]!, galerkinState);
+        ShootingStrategy.patchUpdateRadianceAndPotential(scene.patchList[i]!, galerkinState, epsilon);
       }
       galerkinState.ambientRadiance.scale(1.0 / Statistics.instance().radiance.totalArea);
     }
@@ -217,13 +218,13 @@ export class ShootingStrategy {
     }
   }
 
-  private static propagateRadiance(scene: Scene, galerkinState: GalerkinState): boolean {
+  private static propagateRadiance(scene: Scene, galerkinState: GalerkinState, epsilon: number): boolean {
     const shootingPatch = ShootingStrategy.chooseRadianceShootingPatch(scene.patchList, scene.getDirectPotentials()!, galerkinState);
     if (shootingPatch === null) {
       return true;
     }
 
-    ShootingStrategy.doPropagate(scene, shootingPatch, galerkinState);
+    ShootingStrategy.doPropagate(scene, shootingPatch, galerkinState, epsilon);
     return false;
   }
 
@@ -270,10 +271,10 @@ export class ShootingStrategy {
     return shootingPatch;
   }
 
-  private static propagatePotential(scene: Scene, galerkinState: GalerkinState): void {
+  private static propagatePotential(scene: Scene, galerkinState: GalerkinState, epsilon: number): void {
     const shootingPatch = ShootingStrategy.choosePotentialShootingPatch(scene.patchList, galerkinState);
     if (shootingPatch !== null) {
-      ShootingStrategy.doPropagate(scene, shootingPatch, galerkinState);
+      ShootingStrategy.doPropagate(scene, shootingPatch, galerkinState, epsilon);
     }
     else {
       process.stderr.write("No patches with un-shot potential??\n");
@@ -298,10 +299,10 @@ export class ShootingStrategy {
     galerkinElement.setUnShotPotential(galerkinElement.getUnShotPotential() + (potentialIncrement));
   }
 
-  public static doShootingStep(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration): boolean {
+  public static doShootingStep(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration, epsilon: number): boolean {
     if (galerkinState.importanceDriven !== 0) {
       if (galerkinState.iterationNumber <= 1 || (scene.camera as NonNullable<Scene["camera"]>).changed !== 0) {
-        Potential.updateDirectPotential(scene, renderOptions);
+        Potential.updateDirectPotential(scene, renderOptions, epsilon);
         for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
           const patch = scene.patchList[i]!;
           const topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
@@ -316,8 +317,8 @@ export class ShootingStrategy {
           ShootingStrategy.clusterUpdatePotential(galerkinState.topCluster as GalerkinElement);
         }
       }
-      ShootingStrategy.propagatePotential(scene, galerkinState);
+      ShootingStrategy.propagatePotential(scene, galerkinState, epsilon);
     }
-    return ShootingStrategy.propagateRadiance(scene, galerkinState);
+    return ShootingStrategy.propagateRadiance(scene, galerkinState, epsilon);
   }
 }

@@ -27,9 +27,9 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
   Converts the accumulated received radiance into exitant radiance, making the
   hierarchical representation consistent and computes a new color for the patch
   */
-  private static patchUpdateRadiance(patch: Patch, galerkinState: GalerkinState, faceColors: FaceColorTable): void {
+  private static patchUpdateRadiance(patch: Patch, galerkinState: GalerkinState, faceColors: FaceColorTable, epsilon: number): void {
     const topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
-    GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState);
+    GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState, epsilon);
     GalerkinRadianceMethod.recomputePatchColor(patch, faceColors);
   }
 
@@ -37,6 +37,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     scene: Scene,
     patch: Patch,
     galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     const topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
     if (topLevelElement === null) {
@@ -49,7 +50,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
         scene,
         galerkinState,
         GalerkinRole.SOURCE,
-        topLevelElement,
+        topLevelElement, epsilon
       );
       topLevelElement.setFlags(topLevelElement.getFlags() | (ElementFlags.INTERACTIONS_CREATED_MASK));
     }
@@ -59,6 +60,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     patch: Patch,
     scene: Scene,
     galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     const topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);
     if (topLevelElement === null) {
@@ -66,7 +68,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     }
 
     if (galerkinState.importanceDriven !== 0
-      && topLevelElement.getPotential() < Statistics.instance().potential.maxDirectPotential * VSDK.EPSILON) {
+      && topLevelElement.getPotential() < Statistics.instance().potential.maxDirectPotential * epsilon) {
       return;
     }
 
@@ -78,15 +80,15 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
         scene,
         galerkinState,
         GalerkinRole.RECEIVER,
-        topLevelElement,
+        topLevelElement, epsilon
       );
       topLevelElement.setFlags(topLevelElement.getFlags() | (ElementFlags.INTERACTIONS_CREATED_MASK));
     }
 
-    HierarchicalRefinementStrategy.refineInteractions(scene, topLevelElement, galerkinState);
+    HierarchicalRefinementStrategy.refineInteractions(scene, topLevelElement, galerkinState, epsilon);
 
     if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL) {
-      GatheringSimpleStrategy.patchUpdateRadiance(patch, galerkinState, scene.getFaceColors()!);
+      GatheringSimpleStrategy.patchUpdateRadiance(patch, galerkinState, scene.getFaceColors()!, epsilon);
     }
   }
 
@@ -94,10 +96,10 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     super();
   }
 
-  public override doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration): boolean {
+  public override doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration, epsilon: number): boolean {
     if (galerkinState.importanceDriven !== 0
       && (galerkinState.iterationNumber <= 1 || (scene.camera as NonNullable<Scene["camera"]>).changed !== 0)) {
-      Potential.updateDirectPotential(scene, renderOptions);
+      Potential.updateDirectPotential(scene, renderOptions, epsilon);
       (scene.camera as NonNullable<Scene["camera"]>).changed = 0;
     }
 
@@ -105,19 +107,19 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
       && galerkinState.lazyLinking !== 0
       && galerkinState.importanceDriven === 0) {
       for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
-        GatheringSimpleStrategy.patchLazyCreateInteractions(scene, scene.patchList[i]!, galerkinState);
+        GatheringSimpleStrategy.patchLazyCreateInteractions(scene, scene.patchList[i]!, galerkinState, epsilon);
       }
     }
 
     galerkinState.ambientRadiance.clear();
 
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
-      GatheringSimpleStrategy.patchGather(scene.patchList[i]!, scene, galerkinState);
+      GatheringSimpleStrategy.patchGather(scene.patchList[i]!, scene, galerkinState, epsilon);
     }
 
     if (galerkinState.isJacobi()) {
       for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
-        GatheringSimpleStrategy.patchUpdateRadiance(scene.patchList[i]!, galerkinState, scene.getFaceColors()!);
+        GatheringSimpleStrategy.patchUpdateRadiance(scene.patchList[i]!, galerkinState, scene.getFaceColors()!, epsilon);
       }
     }
 

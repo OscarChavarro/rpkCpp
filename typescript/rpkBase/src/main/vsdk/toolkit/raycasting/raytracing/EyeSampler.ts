@@ -19,6 +19,7 @@ export class EyeSampler extends Sampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = Sampler.BSDF_ALL_COMPONENTS
   ): boolean {
@@ -66,6 +67,7 @@ export class EyeSampler extends Sampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags = Sampler.BSDF_ALL_COMPONENTS,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null

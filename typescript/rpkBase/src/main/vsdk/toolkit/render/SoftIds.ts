@@ -24,9 +24,10 @@ export class SoftIds {
     renderOptions: RendererConfiguration,
     target: FaceVisibilityBuffer,
     vertices: Vector3Dd[],
+    epsilon: number,
   ): void {
     if (renderOptions.backfaceCulling &&
-      patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < VSDK.EPSILON) {
+      patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon) {
       return;
     }
 
@@ -38,7 +39,7 @@ export class SoftIds {
   }
 
   /** Renders into a cleared target with the camera's dimensions and full viewport. */
-  public static renderVisibleFaces(scene: Scene, renderOptions: RendererConfiguration | null, target: FaceVisibilityBuffer): void {
+  public static renderVisibleFaces(scene: Scene, renderOptions: RendererConfiguration | null, target: FaceVisibilityBuffer, epsilon: number): void {
     if (renderOptions === null) {
       return;
     }
@@ -50,7 +51,7 @@ export class SoftIds {
       camera.near,
       camera.far,
     );
-    const view = Camera.lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection);
+    const view = Camera.lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection, epsilon);
     target.setTransform(projection.multiply(view));
 
     // TypeScript: the vertices of the patch drawn, reused from one patch to the next
@@ -58,7 +59,7 @@ export class SoftIds {
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
       const patch = scene.patchList[i];
       if (patch !== null && patch !== undefined) {
-        SoftIds.drawPatch(patch, camera, renderOptions, target, vertices);
+        SoftIds.drawPatch(patch, camera, renderOptions, target, vertices, epsilon);
       }
     }
   }
@@ -66,10 +67,10 @@ export class SoftIds {
   /**
   Legacy patch ID export. Zero represents the background.
   */
-  public static softRenderIds(width: number[], height: number[], scene: Scene, renderOptions: RendererConfiguration | null): number[] {
+  public static softRenderIds(width: number[], height: number[], scene: Scene, renderOptions: RendererConfiguration | null, epsilon: number): number[] {
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
       scene.camera!.xSize, scene.camera!.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(scene, renderOptions, target);
+    SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
 
     width[0] = target.getWidth();
     height[0] = target.getHeight();

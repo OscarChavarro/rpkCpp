@@ -5,7 +5,7 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { KDTree } from "vitral/dist/vsdk/toolkit/common/dataStructures/KDTree";
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Statistics } from "../../common/statistics/Statistics";
 import { BsdfComponent } from "../../material/BsdfComponent";
@@ -122,7 +122,8 @@ export class PhotonMap {
   public static zeroAlbedo(
     bsdf: PhongBidirectionalScatteringDistributionFunction | null,
     hit: RayHit,
-    flags: number
+    flags: number,
+    epsilon: number
   ): boolean {
     let color: ColorRgbMutable;
     if (bsdf === null) {
@@ -131,7 +132,7 @@ export class PhotonMap {
     }
     else {
       const shctxOk = [false];
-      const shctx = hit.shadingContext(shctxOk);
+      const shctx = hit.shadingContext(shctxOk, epsilon);
       if (shctxOk[0]) {
         color = bsdf.splitBsdfScatteredPower(shctx, flags & 0xFF);
       }
@@ -140,7 +141,7 @@ export class PhotonMap {
         color.clear();
       }
     }
-    return color.average() < VSDK.EPSILON;
+    return color.average() < epsilon;
   }
 
   private static getFalseMonochrome(val: number, photonMapState: PhotonMapState): number {
@@ -420,7 +421,8 @@ Get a maximum radius^2 to be used when locating photons
     outDir: Vector3Dd,
     bsdf: PhongBidirectionalScatteringDistributionFunction | null,
     inBsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    outBsdf: PhongBidirectionalScatteringDistributionFunction | null
+    outBsdf: PhongBidirectionalScatteringDistributionFunction | null,
+    epsilon: number
   ): ColorRgbMutable {
     const result = new ColorRgbMutable();
     const evalColor = new ColorRgbMutable();
@@ -435,7 +437,7 @@ Get a maximum radius^2 to be used when locating photons
     glossyAlbedo.clear();
 
     const shctxOk = [false];
-    const shctx = hit.shadingContext(shctxOk);
+    const shctx = hit.shadingContext(shctxOk, epsilon);
     if (bsdf !== null && shctxOk[0]) {
       diffuseAlbedo = bsdf.splitBsdfScatteredPower(shctx, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
       glossyAlbedo = bsdf.splitBsdfScatteredPower(
@@ -448,8 +450,8 @@ Get a maximum radius^2 to be used when locating photons
 
     this.checkNBalance();
 
-    if (glossyAlbedo.average() < VSDK.EPSILON) {
-      if (diffuseAlbedo.average() < VSDK.EPSILON) {
+    if (glossyAlbedo.average() < epsilon) {
+      if (diffuseAlbedo.average() < epsilon) {
         return result;
       }
 
@@ -538,7 +540,7 @@ Return a color coded density of the photon map
     return PhotonMap.getFalseColor(density, this.photonMapState);
   }
 
-  public sample(position: Vector3Dd, r: number[], s: number[], coord: CoordinateSystem, flag: number, n: number): number {
+  public sample(position: Vector3Dd, r: number[], s: number[], coord: CoordinateSystem, flag: number, epsilon: number, n: number): number {
     if (!Numeric.vectorsEqual(this.m_sampleLastPos, position, 0.0001)) {
       this.m_grid.init();
 
@@ -553,7 +555,7 @@ Return a color coded density of the photon map
       const ps = [0.0];
 
       for (let i = 0; i < this.m_nrpFound; i++) {
-        this.m_photons[i]!.findRS(pr, ps, coord, flag, n);
+        this.m_photons[i]!.findRS(pr, ps, coord, flag, n, epsilon);
 
         const color = this.m_photons[i]!.power();
         this.m_grid.add(pr[0]!, ps[0]!, color.average() / this.m_nrPhotons);
@@ -564,7 +566,7 @@ Return a color coded density of the photon map
     }
 
     const probabilityDensityFunction = [0.0];
-    this.m_grid.sample(r, s, probabilityDensityFunction);
+    this.m_grid.sample(r, s, probabilityDensityFunction, epsilon);
 
     return probabilityDensityFunction[0]!;
   }

@@ -1,4 +1,3 @@
-import { LookUpTable } from "../../common/dataStructures/LookUpTable";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Material } from "../../material/Material";
 import { RadianceMethod } from "../../scene/RadianceMethod";
@@ -36,16 +35,15 @@ export class ParseRuntimeContext extends ParseContext {
 
   public radianceMethod: RadianceMethod | null;
   public singleSided: boolean;
-  public currentVertexName: string | null;
+  public currentVertexName: string;
   public numberOfQuarterCircleDivisions: number;
   public monochrome: boolean;
   public currentMaterial: Material | null;
   public entityNames: string[];
   public errorCodeMessages: string[];
-  public entityLookUpTable: LookUpTable<string>;
   public nextFileContextId: number;
   public readerContext: ReaderContext | null;
-  public currentMaterialName: string | null;
+  public currentMaterialName: string;
   public geometryStackHeadIndex: number;
   public geometryStack: Array<Geometry[] | null>;
   public currentPointList: Vector3Dd[] | null;
@@ -53,13 +51,12 @@ export class ParseRuntimeContext extends ParseContext {
   public currentVertexList: Vertex[] | null;
   public currentFaceList: Patch[] | null;
   public currentGeometryList: Geometry[] | null;
-  public currentObjectName: string | null;
+  public currentObjectName: string;
   public transformContext: TransformStackContext | null;
   public unNamedColorContext: ColorContext | null;
   public currentColor: ColorContext | null;
   public inSurface: boolean;
   public inComplex: boolean;
-  public vertexLookUpTable: LookUpTable<VertexContext> | null;
   public allGeometries: Geometry[] | null;
   public geometries: Geometry[] | null;
   public materials: Material[] | null;
@@ -85,7 +82,6 @@ export class ParseRuntimeContext extends ParseContext {
     this.currentMaterial = this.materialState.currentMaterial;
     this.entityNames = this.readerStackState.entityNames;
     this.errorCodeMessages = this.readerStackState.errorCodeMessages;
-    this.entityLookUpTable = this.readerStackState.entityLookUpTable;
     this.nextFileContextId = this.readerStackState.nextFileContextId;
     this.readerContext = this.readerStackState.readerContext;
     this.currentMaterialName = this.materialState.currentMaterialName;
@@ -102,7 +98,6 @@ export class ParseRuntimeContext extends ParseContext {
     this.currentColor = this.colorRepository.currentColor;
     this.inSurface = this.geometryBuildState.inSurface;
     this.inComplex = this.geometryBuildState.inComplex;
-    this.vertexLookUpTable = this.vertexRepository.vertexLookUpTable;
     this.allGeometries = this.geometryBuildState.allGeometries;
     this.geometries = this.geometryBuildState.geometries;
     this.materials = this.materialState.materials;

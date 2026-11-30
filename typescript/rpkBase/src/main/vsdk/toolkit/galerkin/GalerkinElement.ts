@@ -10,7 +10,7 @@ import { PatchVisitor } from "../numericalAnalysis/PatchVisitor";
 import { QuadCubatureRule } from "../numericalAnalysis/QuadCubatureRule";
 import { TriangleCubatureRule } from "../numericalAnalysis/TriangleCubatureRule";
 import { ConvexPolygon } from "../scene/ConvexPolygon";
-import { BoundingBox } from "../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Element } from "../environment/geometry/elements/Element";
 import { ElementFlags } from "../environment/geometry/elements/ElementFlags";
 import { ElementTypes } from "../environment/geometry/elements/ElementTypes";
@@ -385,8 +385,8 @@ export class GalerkinElement extends Element {
     return renderCode;
   }
 
-  public regularSubDivide(): void {
-    this.subdivide(this.table, GalerkinElement.COMMITTED);
+  public regularSubDivide(epsilon: number): void {
+    this.subdivide(this.table, GalerkinElement.COMMITTED, epsilon);
   }
 
   /**
@@ -395,11 +395,11 @@ export class GalerkinElement extends Element {
   only the handle of this element pointing at them (no column of its table
   changes); the commit makes the committed ones in the serial order
   */
-  public regularSubDivideUncommitted(scratch: GalerkinElementTable): void {
-    this.subdivide(scratch, GalerkinElement.UNCOMMITTED);
+  public regularSubDivideUncommitted(scratch: GalerkinElementTable, epsilon: number): void {
+    this.subdivide(scratch, GalerkinElement.UNCOMMITTED, epsilon);
   }
 
-  private subdivide(childTable: GalerkinElementTable, mode: number): void {
+  private subdivide(childTable: GalerkinElementTable, mode: number, epsilon: number): void {
     if (this.isCluster()) {
       VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "galerkinElementRegularSubDivide", "Cannot regularly subdivide cluster elements");
     }
@@ -422,11 +422,11 @@ export class GalerkinElement extends Element {
       child.setBlockerSize(2.0 * Math.sqrt(child.getArea() / Math.PI));
       child.setChildNumber(i);
       child.reAllocCoefficients();
-      GalerkinBasis.push(this, this.getRadiance(), child, child.getRadiance());
+      GalerkinBasis.push(this, this.getRadiance(), child, child.getRadiance(), epsilon);
       child.setPotential(this.getPotential());
       child.setDirectPotential(this.getDirectPotential());
       if (this.galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-        GalerkinBasis.push(this, this.getUnShotRadiance(), child, child.getUnShotRadiance());
+        GalerkinBasis.push(this, this.getUnShotRadiance(), child, child.getUnShotRadiance(), epsilon);
         child.setUnShotPotential(this.getUnShotPotential());
       }
       child.setFlags(child.getFlags() | ((this.getFlags() & ElementFlags.IS_LIGHT_SOURCE_MASK)));
@@ -521,8 +521,7 @@ export class GalerkinElement extends Element {
     }
 
     if (this.isCluster()) {
-      const boundingBox = new BoundingBox();
-      this.bounds(boundingBox);
+      const boundingBox = this.bounds(AxisAlignedBoundingBox.empty());
       boundingBox.corners(p);
       return 8;
     }
@@ -583,14 +582,47 @@ export class GalerkinElement extends Element {
     return this.patch.numberOfVertices;
   }
 
-  public bounds(boundingBox: BoundingBox | null): BoundingBox | null {
-    if (boundingBox === null) {
-      return null;
+  /**
+  Evaluates the radiance of a surface element at its vertices, in the order of
+  vertices(), adding the ambient term when the state uses ambient radiance.
+  Returns the number of vertices: 3 or 4
+  */
+  public vertexRadiances(radiances: ColorRgbMutable[]): number {
+    const numberOfVertices = this.getPatch()!.numberOfVertices;
+
+    if (numberOfVertices === 3) {
+      radiances[0] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 0.0);
+      radiances[1] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 0.0);
+      radiances[2] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 1.0);
+    }
+    else {
+      radiances[0] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 0.0);
+      radiances[1] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 0.0);
+      radiances[2] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 1.0, 1.0);
+      radiances[3] = GalerkinBasis.radianceAtPoint(this, this.getRadiance(), 0.0, 1.0);
     }
 
+    if (this.galerkinState.useAmbientRadiance !== 0) {
+      const reflectivity = this.galerkinState.topLevelElement(this.getPatch()!).getRd();
+      const ambient = new ColorRgbMutable();
+      ambient.scalarProduct(reflectivity, this.galerkinState.ambientRadiance);
+      for (let i = 0; i < numberOfVertices; i++) {
+        radiances[i]!.add(radiances[i]!, ambient);
+      }
+    }
+
+    return numberOfVertices;
+  }
+
+  /**
+  Computes a bounding box for the element: the box of its geometry for a
+  cluster, else the given box enlarged with the element vertices. C++
+  updates the box through its pointer; the immutable box of the TypeScript
+  port is passed in and returned
+  */
+  public bounds(boundingBox: AxisAlignedBoundingBox): AxisAlignedBoundingBox {
     if (this.isCluster() && this.geometry !== null) {
-      boundingBox.copyFrom(this.geometry.boundingBox);
-      return boundingBox;
+      return this.geometry.getBoundingBox();
     }
 
     const p: QuadPoints = [new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()];
@@ -598,7 +630,7 @@ export class GalerkinElement extends Element {
     for (let i = 0; i < numberOfVertices; i++) {
       const point = p[i];
       if (point !== undefined) {
-        boundingBox.enlargeToIncludePoint(point);
+        boundingBox = boundingBox.expandedBy(point);
       }
     }
     return boundingBox;
@@ -606,7 +638,7 @@ export class GalerkinElement extends Element {
 
   public midPoint(): Vector3Dd {
     if (this.isCluster()) {
-      return this.geometry !== null ? this.geometry.boundingBox.center() : new Vector3Dd();
+      return this.geometry !== null ? this.geometry.getBoundingBox().centroid() : new Vector3Dd();
     }
 
     const p: OctPoints = [new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd(), new Vector3Dd()];
@@ -639,11 +671,11 @@ export class GalerkinElement extends Element {
     polygon.normal = new Vector3Dd(this.patch.getNormal().x(), this.patch.getNormal().y(), this.patch.getNormal().z());
     polygon.planeConstant = this.patch.getPlaneConstant();
     polygon.numberOfVertices = this.vertices(polygon.vertex);
-    polygon.bounds = new BoundingBox();
+    polygon.bounds = AxisAlignedBoundingBox.empty();
     for (let i = 0; i < polygon.numberOfVertices; i++) {
       const vertex = polygon.vertex[i];
       if (vertex !== undefined) {
-        polygon.bounds.enlargeToIncludePoint(vertex);
+        polygon.bounds = polygon.bounds.expandedBy(vertex);
       }
     }
   }

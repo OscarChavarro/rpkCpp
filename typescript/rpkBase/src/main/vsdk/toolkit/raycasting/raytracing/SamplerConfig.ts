@@ -1,6 +1,6 @@
 import { Random48 } from "../../common/Random48";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { BsdfComponent } from "../../material/BsdfComponent";
 import { Niederreiter31 } from "../../numericalAnalysis/quasiMonteCarlo/Niederreiter31";
@@ -113,7 +113,8 @@ export class SamplerConfig {
     nextNode: SimpleRaytracingPathNode | null,
     x1: number,
     x2: number,
-    flags: number
+    flags: number,
+    epsilon: number
   ): SimpleRaytracingPathNode | null {
     if (nextNode === null) {
       nextNode = new SimpleRaytracingPathNode();
@@ -126,7 +127,7 @@ export class SamplerConfig {
         VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "SamplerConfig::traceNode", "Point sampler not configured");
         return null;
       }
-      if (!this.pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, nextNode, x1, x2)) {
+      if (!this.pointSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, null, nextNode, x1, x2, epsilon)) {
         VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "SamplerConfig::traceNode", "Point sampler failed");
         return null;
       }
@@ -138,7 +139,7 @@ export class SamplerConfig {
           lastNode.m_rayType = PathRayType.STOPS;
           return null;
         }
-        if (!this.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, lastNode, nextNode, x1, x2)) {
+        if (!this.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, lastNode, nextNode, x1, x2, epsilon)) {
           lastNode.m_rayType = PathRayType.STOPS;
           return null;
         }
@@ -165,6 +166,7 @@ export class SamplerConfig {
           nextNode,
           x1,
           x2,
+          epsilon,
           lastNode.m_depth >= this.minDepth,
           flags
         )) {
@@ -191,6 +193,7 @@ export class SamplerConfig {
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
     nextNode: SimpleRaytracingPathNode | null,
+    epsilon: number,
     flags: number
   ): SimpleRaytracingPathNode | null {
     const x1 = [0.0];
@@ -203,7 +206,7 @@ export class SamplerConfig {
       this.getRand(nextNode.previous()!.m_depth + 1, x1, x2);
     }
 
-    const sampledNode = this.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1[0]!, x2[0]!, flags);
+    const sampledNode = this.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1[0]!, x2[0]!, flags, epsilon);
 
     let continueTrace = sampledNode !== null;
     if (continueTrace && sceneBackground !== null && sampledNode!.ends()) {
@@ -212,7 +215,7 @@ export class SamplerConfig {
 
     if (continueTrace) {
       sampledNode!.ensureNext();
-      this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, sampledNode!.next(), flags);
+      this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, sampledNode!.next(), epsilon, flags);
     }
 
     return sampledNode;
@@ -223,9 +226,10 @@ export class SamplerConfig {
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
-    nextNode: SimpleRaytracingPathNode | null
+    nextNode: SimpleRaytracingPathNode | null,
+    epsilon: number
   ): SimpleRaytracingPathNode | null {
-    return this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, Sampler.BSDF_ALL_COMPONENTS);
+    return this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, Sampler.BSDF_ALL_COMPONENTS);
   }
 
   public static pathNodeConnect(
@@ -235,6 +239,7 @@ export class SamplerConfig {
     eyeConfig: SamplerConfig,
     lightConfig: SamplerConfig,
     flags: number,
+    epsilon: number,
     bsdfFlagsE: number,
     bsdfFlagsL: number,
     pDirEl: Vector3Dd | null
@@ -246,6 +251,7 @@ export class SamplerConfig {
     eyeConfig: SamplerConfig,
     lightConfig: SamplerConfig,
     flags: number,
+    epsilon: number,
     pDirEl: Vector3Dd | null
   ): number;
   public static pathNodeConnect(
@@ -255,6 +261,7 @@ export class SamplerConfig {
     eyeConfig: SamplerConfig,
     lightConfig: SamplerConfig,
     flags: number,
+    epsilon: number,
     bsdfFlagsEOrDir: number | Vector3Dd | null,
     bsdfFlagsL?: number,
     pDirEl?: Vector3Dd | null
@@ -285,7 +292,7 @@ export class SamplerConfig {
     dirEL = nodeY.m_hit.getPoint().subtract(nodeX.m_hit.getPoint());
     const dist2 = dirEL.lengthSquared();
     const dist = globalThis.Math.sqrt(dist2);
-    dirEL = dirEL.multiplyByInverse(dist, Numeric.EPSILON);
+    dirEL = dirEL.multiplyByInverse(dist, epsilon);
     dirLE = dirEL.multiply(-1.0);
 
     if (outDirEl !== null) {
@@ -299,7 +306,7 @@ export class SamplerConfig {
             pdf[0] = 0.0;
           }
           else {
-            pdf[0] = eyeConfig.dirSampler.evalPDF(camera, nodeX, nodeY);
+            pdf[0] = eyeConfig.dirSampler.evalPDF(camera, nodeX, nodeY, epsilon);
           }
           pdfRR[0] = 1.0;
         }
@@ -308,7 +315,7 @@ export class SamplerConfig {
           pdfRR[0] = 0.0;
         }
         else {
-          eyeConfig.surfaceSampler.evalPDF(camera, nodeX, nodeY, bsdfFlagsE, pdf, pdfRR);
+          eyeConfig.surfaceSampler.evalPDF(camera, nodeX, nodeY, epsilon, bsdfFlagsE, pdf, pdfRR);
         }
       }
       else {
@@ -321,7 +328,7 @@ export class SamplerConfig {
 
       if ((flags & SampleConnectionFlags.FILL_OTHER_PDF) !== 0 && nodeLP !== null) {
         if (nodeX.m_depth < eyeConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
-          lightConfig.surfaceSampler.EvalPDFPrev(nodeX, nodeY, nodeLP, bsdfFlagsE, pdf, pdfRR);
+          lightConfig.surfaceSampler.EvalPDFPrev(nodeX, nodeY, nodeLP, bsdfFlagsE, pdf, pdfRR, epsilon);
         }
         else {
           pdf[0] = 0.0;
@@ -340,7 +347,7 @@ export class SamplerConfig {
             pdf[0] = 0.0;
           }
           else {
-            pdf[0] = lightConfig.dirSampler.evalPDF(camera, nodeY, nodeX);
+            pdf[0] = lightConfig.dirSampler.evalPDF(camera, nodeY, nodeX, epsilon);
           }
           pdfRR[0] = 1.0;
         }
@@ -349,7 +356,7 @@ export class SamplerConfig {
           pdfRR[0] = 0.0;
         }
         else {
-          lightConfig.surfaceSampler.evalPDF(camera, nodeY, nodeX, bsdfFlagsLValue, pdf, pdfRR);
+          lightConfig.surfaceSampler.evalPDF(camera, nodeY, nodeX, epsilon, bsdfFlagsLValue, pdf, pdfRR);
         }
       }
       else {
@@ -362,7 +369,7 @@ export class SamplerConfig {
 
       if ((flags & SampleConnectionFlags.FILL_OTHER_PDF) !== 0 && nodeEP !== null) {
         if (nodeY.m_depth < lightConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
-          lightConfig.surfaceSampler.EvalPDFPrev(nodeY, nodeX, nodeEP, bsdfFlagsLValue, pdf, pdfRR);
+          lightConfig.surfaceSampler.EvalPDFPrev(nodeY, nodeX, nodeEP, bsdfFlagsLValue, pdf, pdfRR, epsilon);
         }
         else {
           pdf[0] = 0.0;
@@ -388,7 +395,7 @@ export class SamplerConfig {
         nodeX.m_inDirF,
         dirEL,
         bsdfFlagsE,
-        nodeX.m_bsdfComp
+        nodeX.m_bsdfComp, epsilon
       );
     }
     else {
@@ -402,7 +409,7 @@ export class SamplerConfig {
       }
       else {
         const lightContextOk = [false];
-        const lightContext = nodeY.m_hit.shadingContext(lightContextOk);
+        const lightContext = nodeY.m_hit.shadingContext(lightContextOk, epsilon);
         if (!lightContextOk[0]) {
           nodeY.m_bsdfEval.clear();
         }
@@ -427,7 +434,7 @@ export class SamplerConfig {
         nodeY.m_inDirF,
         dirLE,
         bsdfFlagsLValue,
-        nodeY.m_bsdfComp
+        nodeY.m_bsdfComp, epsilon
       );
     }
     else {

@@ -177,7 +177,9 @@ export class ColorContext {
   /**
   Convert a spectrum.
   */
-  public setSpectrum(wlMinimum: number, wlMaximum: number, ac: number, av: string[] | null): number {
+  // The samples are av[firstSample] to the last argument
+  public setSpectrum(wlMinimum: number, wlMaximum: number, av: string[], firstSample: number, epsilon: number): number {
+    let ac = av.length - firstSample;
     let scale: number;
     const va = new Array<number>(ColorContext.NUMBER_OF_SPECTRAL_SAMPLES + 1).fill(0.0);
     let pos: number;
@@ -188,11 +190,7 @@ export class ColorContext {
     let wlStep: number;
     let boxPos: number;
     let boxStep: number;
-    let argumentStartIndex = 0;
-
-    if (av === null || ac < 2 || av.length < ac) {
-      return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
-    }
+    let argumentStartIndex = firstSample;
 
     if (
       wlMaximum <= ColorContext.COLOR_MINIMUM_WAVE_LENGTH
@@ -216,7 +214,7 @@ export class ColorContext {
     boxPos = 0.0;
     boxStep = 1.0;
     if (wlStep < ColorContext.colorWaveLengthDeltaI()) {
-      imax = Math.round((wlMaximum - wlMinimum) / ColorContext.colorWaveLengthDeltaI() + (1 - VSDK.EPSILON));
+      imax = Math.round((wlMaximum - wlMinimum) / ColorContext.colorWaveLengthDeltaI() + (1 - epsilon));
       boxPos = (wlMinimum - ColorContext.COLOR_MINIMUM_WAVE_LENGTH) / ColorContext.colorWaveLengthDeltaI();
       boxStep = wlStep / ColorContext.colorWaveLengthDeltaI();
       wlStep = ColorContext.colorWaveLengthDeltaI();
@@ -248,7 +246,7 @@ export class ColorContext {
       }
     }
 
-    if (scale <= VSDK.EPSILON) {
+    if (scale <= epsilon) {
       return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
 
@@ -266,11 +264,11 @@ export class ColorContext {
         this.straightSamples[i] = 0;
       }
       else {
-        while (wl0 + wlStep < wl + VSDK.EPSILON) {
+        while (wl0 + wlStep < wl + epsilon) {
           wl0 += wlStep;
           pos++;
         }
-        if (wl + VSDK.EPSILON >= wl0 && wl - VSDK.EPSILON <= wl0) {
+        if (wl + epsilon >= wl0 && wl - epsilon <= wl0) {
           this.straightSamples[i] = Math.round(scale * va[pos]! + 0.5);
         }
         else {

@@ -1,4 +1,4 @@
-import { Numeric } from "../skin/Numeric";
+import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RefractionIndex } from "./RefractionIndex";
 

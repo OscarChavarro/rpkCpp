@@ -101,7 +101,8 @@ when no longer needed
     origin: Patch,
     birthProb: number,
     survivalProbabilityCallBack: (patch: Patch) => number,
-    path: Path
+    path: Path,
+    epsilon: number
   ): Path {
     const inPoint = new Vector3Dd(0.0, 0.0, 0.0);
     const outpoint = new Vector3Dd(0.0, 0.0, 0.0);
@@ -116,14 +117,14 @@ when no longer needed
     Tracepath.pathAddNode(path, origin, birthProb, inPoint, outpoint);
     do {
       StochasticRelaxation.activeState().tracedRays++;
-      ray = Localline.mcrGenerateLocalLine(P, Sample4d.sample4D((McradP.topLevelStochasticRadiosityElement(P) as any).rayIndex));
+      ray = Localline.mcrGenerateLocalLine(P, Sample4d.sample4D((McradP.topLevelStochasticRadiosityElement(P) as any).rayIndex), epsilon);
       (McradP.topLevelStochasticRadiosityElement(P) as any).rayIndex++;
       if (path.numberOfNodes > 1 && StochasticRelaxation.activeState().continuousRandomWalk !== 0) {
         ray = ray.withOrigin(path.nodes![path.numberOfNodes - 1]!.inPoint);
       }
       path.nodes![path.numberOfNodes - 1]!.outpoint = ray.getOrigin();
 
-      hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, P, ray, hitStore);
+      hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, P, ray, hitStore, epsilon);
       if (hit === null) {
         break;
       }
@@ -151,7 +152,8 @@ Traces 'numberOfPaths' paths with given birth probabilities
     survivalProbabilityCallBack: (patch: Patch) => number,
     scorePathCallBack: (path: Path, numberOfPaths: number, birthProb: (patch: Patch) => number) => void,
     updateCallBack: (patch: Patch, w: number) => void,
-    scenePatches: ArrayList<Patch>
+    scenePatches: ArrayList<Patch>,
+    epsilon: number
   ): void {
     let rnd: number;
     let pCumulative: number;
@@ -167,7 +169,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
       Tracepath.sumProbabilities += birthProbabilityCallBack(patch);
       Coefficientsmcrad.stochasticRadiosityClearCoefficients(McradP.getTopLevelPatchReceivedRad(patch), McradP.getTopLevelPatchBasis(patch));
     }
-    if (Tracepath.sumProbabilities < VSDK.EPSILON) {
+    if (Tracepath.sumProbabilities < epsilon) {
       VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "tracePaths", "No sources");
       return;
     }
@@ -182,7 +184,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
       const pathsThisPatch =
         globalThis.Math.floor((pCumulative + p) * numberOfPaths + rnd) - pathCount;
       for (let j = 0; j < pathsThisPatch; j++) {
-        Tracepath.tracePath(sceneQuery, sceneWorldSceneQueryWorkspace, patch, p, survivalProbabilityCallBack, path);
+        Tracepath.tracePath(sceneQuery, sceneWorldSceneQueryWorkspace, patch, p, survivalProbabilityCallBack, path, epsilon);
         scorePathCallBack(path, numberOfPaths, Tracepath.patchNormalisedBirthProbability);
       }
       pCumulative += p;

@@ -1,6 +1,6 @@
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Statistics } from "../../common/statistics/Statistics";
@@ -27,7 +27,8 @@ export class RayTools {
     patch: Patch | null,
     flags: number,
     extraPatch: Patch | null,
-    hitStore: RayHit | null
+    hitStore: RayHit | null,
+    epsilon: number
   ): RayHit | null {
     const myHitStore = new RayHit();
     const dist = [Double.MAX_VALUE];
@@ -38,7 +39,7 @@ export class RayTools {
 
     if (result !== null) {
       const frame = result.getShadingFrame();
-      result.setShadingFrame(frame);
+      result.setShadingFrame(frame, epsilon);
     }
 
     return result;
@@ -50,7 +51,8 @@ export class RayTools {
     ray: Ray,
     patch: Patch | null,
     currentBsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    hitStore: RayHit | null
+    hitStore: RayHit | null,
+    epsilon: number
   ): RayHit | null {
     let hitFlags: number;
 
@@ -61,7 +63,7 @@ export class RayTools {
       hitFlags = RayTools.pathFrontHitFlags() | RayHitFlag.BACK;
     }
 
-    let newHit = RayTools.traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, null, hitStore);
+    let newHit = RayTools.traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, null, hitStore, epsilon);
     Statistics.instance().rayTracer.rayCount++;
 
     if (newHit !== null
@@ -69,7 +71,7 @@ export class RayTools {
       && newHit.getPatch() !== null
       && newHit.getPatch()!.material !== null
       && newHit.getPatch()!.material!.getBsdf() !== currentBsdf) {
-      newHit = RayTools.traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit.getPatch(), hitStore);
+      newHit = RayTools.traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit.getPatch(), hitStore, epsilon);
       Statistics.instance().rayTracer.rayCount++;
     }
 
@@ -80,7 +82,8 @@ export class RayTools {
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     node1: SimpleRaytracingPathNode,
-    node2: SimpleRaytracingPathNode
+    node2: SimpleRaytracingPathNode,
+    epsilon: number
   ): boolean {
     const patch1 = node1.m_hit.getPatch();
     const patch2 = node2.m_hit.getPatch();
@@ -97,9 +100,9 @@ export class RayTools {
 
     const dist2 = dir.lengthSquared();
     let dist = globalThis.Math.sqrt(dist2);
-    dir = dir.multiplyByInverse(dist, Numeric.EPSILON);
+    dir = dir.multiplyByInverse(dist, epsilon);
 
-    dist = dist * (1.0 - VSDK.EPSILON);
+    dist = dist * (1.0 - epsilon);
 
     ray = ray.withOrigin(node1.m_hit.getPoint());
     ray = ray.withDirection(dir);
@@ -167,7 +170,8 @@ export class RayTools {
     eyeNode: SimpleRaytracingPathNode,
     node: SimpleRaytracingPathNode,
     pixX: number[] | null,
-    pixY: number[] | null
+    pixY: number[] | null,
+    epsilon: number
   ): boolean {
     let dir = new Vector3Dd();
     let ray = new Ray();
@@ -179,7 +183,7 @@ export class RayTools {
     const dist2 = dir.lengthSquared();
     let dist = globalThis.Math.sqrt(dist2);
 
-    dir = dir.multiplyByInverse(dist, Numeric.EPSILON);
+    dir = dir.multiplyByInverse(dist, epsilon);
 
     const z = dir.dotProduct(camera.Z);
 
@@ -193,7 +197,7 @@ export class RayTools {
         const yz = y / z;
 
         if (globalThis.Math.abs(yz) < camera.pixelHeightTangent) {
-          dist = dist * (1.0 - VSDK.EPSILON);
+          dist = dist * (1.0 - epsilon);
 
           ray = ray.withOrigin(eyeNode.m_hit.getPoint());
           ray = ray.withDirection(dir);

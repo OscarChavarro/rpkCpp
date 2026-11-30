@@ -11,12 +11,12 @@ export class ParseSnapshotContext {
   public currentColor: ColorContext | null;
   public currentFaceList: Patch[] | null;
   public currentGeometryList: Geometry[] | null;
-  public currentMaterialName: string | null;
+  public currentMaterialName: string; // Empty when there is none
   public currentNormalList: Vector3Dd[] | null;
-  public currentObjectName: string | null;
+  public currentObjectName: string; // Empty when there is none
   public currentPointList: Vector3Dd[] | null;
   public currentVertexList: Vertex[] | null;
-  public currentVertexName: string | null;
+  public currentVertexName: string; // Empty when there is none
   public geometries: Geometry[] | null;
   public geometryStackHeadIndex: number;
   public inComplex: boolean;
@@ -32,12 +32,12 @@ export class ParseSnapshotContext {
     this.currentColor = null;
     this.currentFaceList = null;
     this.currentGeometryList = null;
-    this.currentMaterialName = null;
+    this.currentMaterialName = "";
     this.currentNormalList = null;
-    this.currentObjectName = null;
+    this.currentObjectName = "";
     this.currentPointList = null;
     this.currentVertexList = null;
-    this.currentVertexName = null;
+    this.currentVertexName = "";
     this.geometries = null;
     this.geometryStackHeadIndex = 0;
     this.inComplex = false;

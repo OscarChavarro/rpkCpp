@@ -46,5 +46,5 @@ export abstract class GatheringStrategy {
   public constructor() {
   }
 
-  public abstract doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration): boolean;
+  public abstract doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration, epsilon: number): boolean;
 }

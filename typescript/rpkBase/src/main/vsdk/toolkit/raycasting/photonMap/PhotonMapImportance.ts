@@ -22,7 +22,7 @@ export class PhotonMapImportance {
   /**
 Store a importon/poton. Some acceptance tests are performed first
 **/
-  private static hasDiffuseOrGlossy(node: SimpleRaytracingPathNode): boolean {
+  private static hasDiffuseOrGlossy(node: SimpleRaytracingPathNode, epsilon: number): boolean {
     if (node.m_hit.getPatch() !== null && node.m_hit.getPatch()!.material !== null) {
       const bsdf = node.m_hit.getPatch()!.material!.getBsdf() as PhongBidirectionalScatteringDistributionFunction | null;
       return !PhotonMap.zeroAlbedo(
@@ -31,7 +31,7 @@ Store a importon/poton. Some acceptance tests are performed first
         BsdfComponent.BRDF_DIFFUSE_COMPONENT
           | BsdfComponent.BTDF_DIFFUSE_COMPONENT
           | BsdfComponent.BRDF_GLOSSY_COMPONENT
-          | BsdfComponent.BTDF_GLOSSY_COMPONENT
+          | BsdfComponent.BTDF_GLOSSY_COMPONENT, epsilon
       );
     }
     return false;
@@ -45,8 +45,8 @@ Store a importon/poton. Some acceptance tests are performed first
     return (node.m_usedComponents & mask) !== 0;
   }
 
-  private static doImportanceStore(map: ImportanceMap, node: SimpleRaytracingPathNode, importance: ColorRgbMutable): boolean {
-    if (PhotonMapImportance.hasDiffuseOrGlossy(node)) {
+  private static doImportanceStore(map: ImportanceMap, node: SimpleRaytracingPathNode, importance: ColorRgbMutable, epsilon: number): boolean {
+    if (PhotonMapImportance.hasDiffuseOrGlossy(node, epsilon)) {
       const importanceF = importance.average();
       const potentialF = 1.0;
       const footprintF = 1.0;
@@ -65,7 +65,8 @@ Store a importon/poton. Some acceptance tests are performed first
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
     photonMapState: PhotonMapState,
-    photonMapConfig: PhotonMapConfig
+    photonMapConfig: PhotonMapConfig,
+    epsilon: number
   ): boolean {
     let path = photonMapConfig.biPath.m_eyePath;
     const scfg: SamplerConfig = photonMapConfig.eyeConfig;
@@ -74,7 +75,7 @@ Store a importon/poton. Some acceptance tests are performed first
     // function arguments right to left: first draw is x2, second is x1.
     const eyeX2 = Random48.drand48();
     const eyeX1 = Random48.drand48();
-    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, Sampler.BSDF_ALL_COMPONENTS);
+    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, Sampler.BSDF_ALL_COMPONENTS, epsilon);
     if (path === null) {
       return false;
     }
@@ -105,7 +106,7 @@ Store a importon/poton. Some acceptance tests are performed first
         node,
         x1,
         x2,
-        indirectImportance ? specFlags : Sampler.BSDF_ALL_COMPONENTS
+        indirectImportance ? specFlags : Sampler.BSDF_ALL_COMPONENTS, epsilon
       ) !== null
     ) {
       const prev = node.previous() as SimpleRaytracingPathNode;
@@ -123,7 +124,7 @@ Store a importon/poton. Some acceptance tests are performed first
 
       const imap = indirectImportance ? photonMapConfig.importanceMap : photonMapConfig.importanceCMap;
       if (imap !== null) {
-        PhotonMapImportance.doImportanceStore(imap, node, accImportance);
+        PhotonMapImportance.doImportanceStore(imap, node, accImportance, epsilon);
       }
 
       node.ensureNext();
@@ -142,7 +143,8 @@ Store a importon/poton. Some acceptance tests are performed first
     sceneBackground: Background | null,
     numberOfPaths: number,
     photonMapState: PhotonMapState,
-    photonMapConfig: PhotonMapConfig
+    photonMapConfig: PhotonMapConfig,
+    epsilon: number
   ): void {
     photonMapConfig.eyeConfig.maxDepth = 7;
     photonMapConfig.eyeConfig.minDepth = 3;
@@ -154,7 +156,7 @@ Store a importon/poton. Some acceptance tests are performed first
         sceneSceneQueryWorkspace,
         sceneBackground,
         photonMapState,
-        photonMapConfig
+        photonMapConfig, epsilon
       );
     }
 

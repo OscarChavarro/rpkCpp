@@ -6,7 +6,7 @@ import { Vertex } from "../../environment/geometry/elements/Vertex";
 export class GeometryAssemblyContext {
   public static readonly MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
-  public currentVertexName: string | null;
+  public currentVertexName: string; // Empty when there is none
   public geometryStackHeadIndex: number;
   public geometryStack: Array<Geometry[] | null>;
 
@@ -15,7 +15,7 @@ export class GeometryAssemblyContext {
   public currentVertexList: Vertex[] | null;
   public currentFaceList: Patch[] | null;
   public currentGeometryList: Geometry[] | null;
-  public currentObjectName: string | null;
+  public currentObjectName: string; // Empty when there is none
   public inSurface: boolean;
   public inComplex: boolean;
   public allGeometries: Geometry[] | null;
@@ -23,7 +23,7 @@ export class GeometryAssemblyContext {
   public geometries: Geometry[] | null;
 
   public constructor() {
-    this.currentVertexName = null;
+    this.currentVertexName = "";
     this.geometryStackHeadIndex = 0;
     this.geometryStack = new Array<Geometry[] | null>(GeometryAssemblyContext.MAXIMUM_GEOMETRY_STACK_DEPTH).fill(null);
     this.currentPointList = null;
@@ -31,7 +31,7 @@ export class GeometryAssemblyContext {
     this.currentVertexList = null;
     this.currentFaceList = null;
     this.currentGeometryList = null;
-    this.currentObjectName = null;
+    this.currentObjectName = "";
     this.inSurface = false;
     this.inComplex = false;
     this.allGeometries = [];
@@ -39,7 +39,7 @@ export class GeometryAssemblyContext {
   }
 
   public destroy(): void {
-    this.currentObjectName = null;
+    this.currentObjectName = "";
     if (this.allGeometries !== null) {
       this.allGeometries.length = 0;
       this.allGeometries = null;

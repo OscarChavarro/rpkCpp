@@ -1,13 +1,11 @@
 export class TransformArrayContext {
-  public i: number;
-  public n: number;
-  public arg: string;
-  public argumentIndex: number;
+  public i: number; // Current count
+  public n: number; // Current maximum
+  public arg: string; // String argument value
 
   public constructor() {
     this.i = 0;
     this.n = 0;
     this.arg = "";
-    this.argumentIndex = -1;
   }
 }

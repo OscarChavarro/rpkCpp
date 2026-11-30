@@ -9,11 +9,11 @@ export class SoftIdsWrapper {
   private readonly scene: Scene;
   private readonly target: FaceVisibilityBuffer;
 
-  public constructor(inScene: Scene, renderOptions: RendererConfiguration | null) {
+  public constructor(inScene: Scene, renderOptions: RendererConfiguration | null, epsilon: number) {
     this.scene = inScene;
     this.target = new PolygonVisibilityBuffer<FaceIndexSample>(
       this.scene.camera!.xSize, this.scene.camera!.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(this.scene, renderOptions, this.target);
+    SoftIds.renderVisibleFaces(this.scene, renderOptions, this.target, epsilon);
   }
 
   public getSize(width: number[] | null, height: number[] | null): void {

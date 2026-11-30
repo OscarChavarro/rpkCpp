@@ -1,5 +1,5 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { BsdfComponent } from "../../material/BsdfComponent";
 import { XxdfComponentFlag } from "../../material/XxdfComponentFlag";
@@ -23,6 +23,7 @@ export class LightDirSampler extends Sampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = Sampler.BSDF_ALL_COMPONENTS
   ): boolean {
@@ -38,7 +39,7 @@ export class LightDirSampler extends Sampler {
 
     let dir = new Vector3Dd(0.0, 0.0, 0.0);
     const lightContextOk = [false];
-    const lightContext = thisNode.m_hit.shadingContext(lightContextOk);
+    const lightContext = thisNode.m_hit.shadingContext(lightContextOk, epsilon);
     if (!lightContextOk[0]) {
       return false;
     }
@@ -51,14 +52,14 @@ export class LightDirSampler extends Sampler {
       pdfDir
     );
 
-    if (pdfDir[0]! < VSDK.EPSILON) {
+    if (pdfDir[0]! < epsilon) {
       return false;
     }
 
     thisNode.m_rayType = PathRayType.STARTS;
     newNode.m_inBsdf = thisNode.m_outBsdf;
 
-    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!)) {
+    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!, epsilon)) {
       thisNode.m_rayType = PathRayType.STOPS;
       return false;
     }
@@ -78,6 +79,7 @@ export class LightDirSampler extends Sampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags = Sampler.BSDF_ALL_COMPONENTS,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
@@ -96,11 +98,11 @@ export class LightDirSampler extends Sampler {
     outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
     const dist2 = outDir.lengthSquared();
     const dist = globalThis.Math.sqrt(dist2);
-    outDir = outDir.multiplyByInverse(dist, Numeric.EPSILON);
+    outDir = outDir.multiplyByInverse(dist, epsilon);
 
     const outPdf = [0.0];
     thisNode.m_hit.getMaterial()!.getEdf()!.phongEdfEval(
-      thisNode.m_hit.shadingContext(),
+      thisNode.m_hit.shadingContext(null, epsilon),
       outDir,
       XxdfComponentFlag.DIFFUSE_COMPONENT,
       outPdf

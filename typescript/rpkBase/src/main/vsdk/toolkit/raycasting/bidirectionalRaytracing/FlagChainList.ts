@@ -1,29 +1,48 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { CircularList } from "../../common/dataStructures/CircularList";
-import { CircularListIterator } from "../../common/dataStructures/CircularListIterator";
 import { BiPath } from "./BiPath";
 import { FlagChain } from "./FlagChain";
 
-export class FlagChainList extends CircularList<FlagChain> {
+/**
+List of flag chains, in insertion order. All chains in a list have the same
+length. The list owns copies of the chains added to it.
+*/
+export class FlagChainList {
+  private chains: FlagChain[];
   public length: number;
   public count: number;
 
   public constructor() {
-    super();
+    this.chains = [];
+    this.length = 0;
+    this.count = 0;
+  }
+
+  public getLength(): number {
+    return this.length;
+  }
+
+  public getCount(): number {
+    return this.count;
+  }
+
+  public clear(): void {
+    this.chains.length = 0;
     this.count = 0;
     this.length = 0;
   }
 
-  public override add(list: FlagChainList): void;
-  public override add(chain: FlagChain): void;
-  public override add(listOrChain: FlagChainList | FlagChain): void {
+  public add(list: FlagChainList): void;
+  public add(chain: FlagChain): void;
+  public add(listOrChain: FlagChainList | FlagChain): void {
     if (listOrChain instanceof FlagChainList) {
-      const iter = new CircularListIterator<FlagChain>(listOrChain);
-      let tmpChain: FlagChain | null;
+      // Add all chains in 'list' (the size is read once, so a list may be
+      // added to itself)
+      const list = listOrChain;
+      const listSize = list.chains.length;
 
-      while ((tmpChain = iter.nextOnSequence()) !== null) {
-        this.add(tmpChain);
+      for (let i = 0; i < listSize; i++) {
+        this.add(list.chains[i]!);
       }
       return;
     }
@@ -40,7 +59,7 @@ export class FlagChainList extends CircularList<FlagChain> {
     }
 
     this.count++;
-    this.append(new FlagChain(chain));
+    this.chains.push(new FlagChain(chain));
   }
 
   public addDisjoint(chain: FlagChain): void {
@@ -54,17 +73,15 @@ export class FlagChainList extends CircularList<FlagChain> {
       this.length = chain.length;
     }
 
-    const iter = new CircularListIterator<FlagChain>(this);
-    let tmpChain: FlagChain | null;
     let found = false;
 
-    while ((tmpChain = iter.nextOnSequence()) !== null && !found) {
-      found = FlagChain.compare(tmpChain, chain);
+    for (let i = 0; i < this.chains.length && !found; i++) {
+      found = FlagChain.compare(this.chains[i]!, chain);
     }
 
     if (!found) {
       this.count++;
-      this.append(new FlagChain(chain));
+      this.chains.push(new FlagChain(chain));
     }
   }
 
@@ -72,28 +89,30 @@ export class FlagChainList extends CircularList<FlagChain> {
     const result = new ColorRgbMutable();
     result.clear();
 
-    const iter = new CircularListIterator<FlagChain>(this);
-    let chain: FlagChain | null;
-
-    while ((chain = iter.nextOnSequence()) !== null) {
-      const tmpCol = chain.compute(path);
+    for (let i = 0; i < this.chains.length; i++) {
+      const tmpCol = this.chains[i]!.compute(path);
       result.add(tmpCol, result);
     }
 
     return result;
   }
 
+  /**
+  The caller owns the returned list.
+  */
   public simplify(): FlagChainList {
+    // Try a simple simplification scheme, just comparing pair wise chains
     const newList = new FlagChainList();
-    const iter = new CircularListIterator<FlagChain>(this);
+    const listSize = this.chains.length;
 
-    let c1 = iter.nextOnSequence();
+    if (listSize > 0) {
+      let c1 = this.chains[0]!;
 
-    if (c1 !== null) {
-      let c2: FlagChain | null;
-      while ((c2 = iter.nextOnSequence()) !== null) {
+      for (let i = 1; i < listSize; i++) {
+        const c2 = this.chains[i]!;
         const cCombined = FlagChain.combine(c1, c2);
         if (cCombined !== null) {
+          // Combined
           c1 = cCombined;
         }
         else {
@@ -102,6 +121,7 @@ export class FlagChainList extends CircularList<FlagChain> {
         }
       }
 
+      // Add final chain still in c1
       newList.add(c1);
     }
 

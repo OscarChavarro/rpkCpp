@@ -4,7 +4,7 @@ Generate and trace a local line
 
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
@@ -22,11 +22,11 @@ export class Localline {
   /**
 Creates a coordinate system on the patch P with Z direction along the normal
 */
-  private static patchCoordSys(patch: Patch, coord: CoordinateSystem): void {
+  private static patchCoordSys(patch: Patch, coord: CoordinateSystem, epsilon: number): void {
     const z = patch.getNormal();
     let x = new Vector3Dd();
     x = patch.vertex[1]!.point.subtract(patch.vertex[0]!.point);
-    x = x.normalized(Numeric.EPSILON);
+    x = x.normalized(epsilon);
     let y = new Vector3Dd();
     y = z.crossProduct(x);
 
@@ -40,12 +40,12 @@ Constructs a ray with uniformly chosen origin on patch and cosine distributed
 direction with respect to patch normal. Origin and direction are uniquely determined
 by the 4-dimensional sample vector xi
 */
-  public static mcrGenerateLocalLine(patch: Patch, xi: number[]): Ray {
+  public static mcrGenerateLocalLine(patch: Patch, xi: number[], epsilon: number): Ray {
     let ray = new Ray();
     const pdf = [0.0];
 
     if (patch !== Localline.previousPatch) {
-      Localline.patchCoordSys(patch, Localline.coordSys);
+      Localline.patchCoordSys(patch, Localline.coordSys, epsilon);
       Localline.previousPatch = patch;
     }
 
@@ -67,13 +67,13 @@ In order to let the user have the impression that the computations are proceedin
   /**
 Determines nearest intersection point and patch
 */
-  public static mcrShootRay(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, P: Patch, ray: Ray, hitStore: RayHit): RayHit | null {
+  public static mcrShootRay(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, P: Patch, ray: Ray, hitStore: RayHit, epsilon: number): RayHit | null {
     const distance = [Double.MAX_VALUE];
 
     const exclusions = new RayExclusionSet(P, P.twin);
     const hit = sceneQuery.intersect(
       ray,
-      Numeric.EPSILON < P.getTolerance() ? Numeric.EPSILON : P.getTolerance(),
+      epsilon < P.getTolerance() ? epsilon : P.getTolerance(),
       distance,
       RayHitFlag.FRONT | RayHitFlag.POINT,
       hitStore,

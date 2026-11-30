@@ -25,12 +25,13 @@ export class PowerAccumulatorVisitor implements ClusterLeafVisitor {
   public visit(
     galerkinElement: GalerkinElement,
     galerkinState: GalerkinState,
+    epsilon: number,
   ): void {
     let dir = new Vector3Dd();
     dir = this.samplePoint.subtract((galerkinElement.getPatch() as NonNullable<GalerkinElement["patch"]>).midPoint());
     const dist = dir.length();
     let srcOs: number;
-    if (dist < VSDK.EPSILON) {
+    if (dist < epsilon) {
       srcOs = 1.0;
     }
     else {

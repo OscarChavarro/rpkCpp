@@ -11,11 +11,13 @@ export class MgfFaceWithHolesEntityExpander {
   /**
   Replace face + holes with single contour
   */
-  public static handleEntity(argumentCount: number, argumentValues: string[], context: ParseRuntimeContext): number {
-    const newArgumentValues = new Array<string>(ReaderContext.MGF_MAXIMUM_ARGUMENT_COUNT);
+  public static handleEntity(argumentValues: string[], context: ParseRuntimeContext): number {
+    const argumentCount = argumentValues.length;
+    // The face arguments, filled in order: newArgumentValues[i] is set at step i
+    const newArgumentValues: string[] = [];
     let lastPerimeterIndex = 0;
 
-    newArgumentValues[0] = context.entityNames[EntityTypeContext.FACE]!;
+    newArgumentValues.push(context.entityNames[EntityTypeContext.FACE]!);
     let i = 1;
     for (; i < argumentCount; i++) {
       if (argumentValues[i]!.charAt(0) === "-") {
@@ -35,17 +37,17 @@ export class MgfFaceWithHolesEntityExpander {
           return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
         // Connect hole loop
-        newArgumentValues[i] = argumentValues[j]!;
+        newArgumentValues.push(argumentValues[j]!);
       }
       else {
         // Hole or perimeter vertex
-        newArgumentValues[i] = argumentValues[i]!;
+        newArgumentValues.push(argumentValues[i]!);
       }
     }
     if (lastPerimeterIndex !== 0) {
       // Finish seam to outside
-      newArgumentValues[i++] = argumentValues[lastPerimeterIndex]!;
+      newArgumentValues.push(argumentValues[lastPerimeterIndex]!);
     }
-    return MgfEntityControl.mgfHandle(EntityTypeContext.FACE, i, newArgumentValues as string[], context);
+    return MgfEntityControl.mgfHandle(EntityTypeContext.FACE, newArgumentValues, context);
   }
 }

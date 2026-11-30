@@ -4,8 +4,7 @@ import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ParseSnapshotContext } from "../../context/ParseSnapshotContext";
-import { BoundingBox } from "../../../skin/AxisAlignedBoundingBox";
-import { BoundingBoxCoordinateIndex } from "../../../skin/BoundingBoxCoordinateIndex";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { BinaryModelIndexListRef } from "./BinaryModelIndexListRef";
 import { BinaryModelSnapshotRecordData } from "./BinaryModelSnapshotRecordData";
 
@@ -94,6 +93,19 @@ export class BinaryModelReadPrimitives {
       record.indices = null;
     }
     record.isNull = true;
+  }
+
+  /**
+  A text field of fixed width; the text ends at its first zero
+  */
+  public static readFixedText(input: InputStream | null, width: number): string {
+    const field = new Uint8Array(width);
+    BinaryModelReadPrimitives.readBytes(input, field, width);
+    let length = 0;
+    while (length < width && field[length] !== 0) {
+      length++;
+    }
+    return Buffer.from(field.subarray(0, length)).toString("utf8");
   }
 
   public static readBytes(input: InputStream | null, buffer: Uint8Array | null, length: number): void {
@@ -332,7 +344,12 @@ export class BinaryModelReadPrimitives {
     return true;
   }
 
-  public static setBoundingBoxFromCoordinates(boundingBox: BoundingBox | null, coordinates: number[] | null): boolean {
+  /**
+  Sets the box from the six coordinates BinaryModelSerializer.writeBoundingBox
+  writes. C++ writes the box through its pointer; the immutable box of the
+  TypeScript port goes back in the first element of the holder
+  */
+  public static setBoundingBoxFromCoordinates(boundingBox: AxisAlignedBoundingBox[] | null, coordinates: number[] | null): boolean {
     if (boundingBox === null || coordinates === null || coordinates.length < 6) {
       return BinaryModelReadPrimitives.reportReadError(
         "BinaryModelReadPrimitives::setBoundingBoxFromCoordinates",
@@ -340,16 +357,11 @@ export class BinaryModelReadPrimitives {
       );
     }
 
-    const parsed = new BoundingBox();
-    let minPoint = new Vector3Dd();
-    let maxPoint = new Vector3Dd();
-
-    minPoint = new Vector3Dd(coordinates[BoundingBoxCoordinateIndex.MIN_X]!, coordinates[BoundingBoxCoordinateIndex.MIN_Y]!, coordinates[BoundingBoxCoordinateIndex.MIN_Z]!);
-    maxPoint = new Vector3Dd(coordinates[BoundingBoxCoordinateIndex.MAX_X]!, coordinates[BoundingBoxCoordinateIndex.MAX_Y]!, coordinates[BoundingBoxCoordinateIndex.MAX_Z]!);
-
-    parsed.enlargeToIncludePoint(minPoint);
-    parsed.enlargeToIncludePoint(maxPoint);
-    boundingBox.copyFrom(parsed);
+    // Layout written by BinaryModelSerializer.writeBoundingBox: the minimum
+    // corner, then the maximum corner
+    const minPoint = new Vector3Dd(coordinates[0]!, coordinates[1]!, coordinates[2]!);
+    const maxPoint = new Vector3Dd(coordinates[3]!, coordinates[4]!, coordinates[5]!);
+    boundingBox[0] = AxisAlignedBoundingBox.empty().expandedBy(minPoint).expandedBy(maxPoint);
 
     return true;
   }
@@ -498,22 +510,10 @@ export class BinaryModelReadPrimitives {
       );
     }
 
-    const tmp: Array<string | null> = [null];
-
-    if (!BinaryModelReadPrimitives.duplicateNullableString(record.hasCurrentMaterialName, record.currentMaterialName, tmp)) {
-      return false;
-    }
-    model.currentMaterialName = tmp[0] ?? null;
-
-    if (!BinaryModelReadPrimitives.duplicateNullableString(record.hasCurrentObjectName, record.currentObjectName, tmp)) {
-      return false;
-    }
-    model.currentObjectName = tmp[0] ?? null;
-
-    if (!BinaryModelReadPrimitives.duplicateNullableString(record.hasCurrentVertexName, record.currentVertexName, tmp)) {
-      return false;
-    }
-    model.currentVertexName = tmp[0] ?? null;
+    // An absent name is an empty one in the model
+    model.currentMaterialName = record.hasCurrentMaterialName && record.currentMaterialName !== null ? record.currentMaterialName : "";
+    model.currentObjectName = record.hasCurrentObjectName && record.currentObjectName !== null ? record.currentObjectName : "";
+    model.currentVertexName = record.hasCurrentVertexName && record.currentVertexName !== null ? record.currentVertexName : "";
 
     return true;
   }

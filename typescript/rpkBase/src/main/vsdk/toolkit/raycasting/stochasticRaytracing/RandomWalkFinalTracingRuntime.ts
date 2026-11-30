@@ -22,7 +22,7 @@ export class RandomWalkFinalTracingRuntime {
     try {
       const setup = RandomWalkFinalTracingWorkers.restore(request.input);
       const config = new StochasticRaytracingConfiguration(
-        setup.camera, setup.state, setup.lights, null, new ToneMappingContext(), null, false);
+        setup.camera, setup.state, setup.lights, null, new ToneMappingContext(setup.epsilon), null, false);
       const callbackData = new StochasticRaytracerCallbackData(config, null, new RendererConfiguration());
       Statistics.instance().rayTracer.resetCounters();
       StochasticRaytracer.traceRows(setup.scene, config, callbackData, tracing.getWorker(),

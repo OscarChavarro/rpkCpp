@@ -1,30 +1,29 @@
-import { CircularListIterator } from "../../common/dataStructures/CircularListIterator";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { LightInfo } from "./LightInfo";
 import { LightList } from "./LightList";
 
+/**
+Forward cursor over the lights of a LightList, in insertion order. First()
+restarts it; Next() returns null after the last light.
+*/
 export class LightListIterator {
-  private iterator: CircularListIterator<LightInfo>;
+  private lightList: LightList;
+  private nextIndex: number;
 
   public constructor(list: LightList) {
-    this.iterator = new CircularListIterator<LightInfo>(list.entries());
+    this.lightList = list;
+    this.nextIndex = 0;
   }
 
   public First(list: LightList): Patch | null {
-    this.iterator.init(list.entries());
-
-    const li = this.iterator.nextOnSequence();
-    if (li !== null) {
-      return li.light;
-    }
-    return null;
+    this.lightList = list;
+    this.nextIndex = 0;
+    return this.Next();
   }
 
   public Next(): Patch | null {
-    const li = this.iterator.nextOnSequence();
-    if (li !== null) {
-      return li.light;
+    if (this.nextIndex >= this.lightList.size()) {
+      return null;
     }
-    return null;
+    return this.lightList.lightAt(this.nextIndex++);
   }
 }

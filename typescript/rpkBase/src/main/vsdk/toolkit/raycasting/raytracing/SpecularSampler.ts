@@ -16,6 +16,7 @@ export class SpecularSampler extends SurfaceSampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = 0
   ): boolean {
@@ -36,6 +37,7 @@ export class SpecularSampler extends SurfaceSampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags = 0,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
@@ -57,9 +59,10 @@ export class SpecularSampler extends SurfaceSampler {
     prevNode: SimpleRaytracingPathNode,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
-    flags = 0,
-    probabilityDensityFunction: number[] | null = null,
-    probabilityDensityFunctionRR: number[] | null = null
+    flags: number,
+    probabilityDensityFunction: number[] | null,
+    probabilityDensityFunctionRR: number[] | null,
+    epsilon: number
   ): number {
     void prevNode;
     void thisNode;

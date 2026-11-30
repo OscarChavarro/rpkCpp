@@ -18,20 +18,20 @@ import { SpatialGroupTree } from "vitral/dist/vsdk/toolkit/environment/geometry/
 import type { SpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex";
 import { SpatialIndexWorkspace } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace";
 import { SpatialQueryMode } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryMode";
-import type { BoundingBox } from "../skin/AxisAlignedBoundingBox";
+import type { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import type { Compound } from "../skin/Compound";
 import { Geometry } from "../skin/Geometry";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
 import { SceneFaceRayTest } from "./SceneFaceRayTest";
 import type { Scene } from "./Scene";
 
-function boxValues(box: BoundingBox, values: number[]): void {
-  values[0] = box.minX();
-  values[1] = box.minY();
-  values[2] = box.minZ();
-  values[3] = box.maxX();
-  values[4] = box.maxY();
-  values[5] = box.maxZ();
+function boxValues(box: AxisAlignedBoundingBox, values: number[]): void {
+  values[0] = box.getMin().x();
+  values[1] = box.getMin().y();
+  values[2] = box.getMin().z();
+  values[3] = box.getMax().x();
+  values[4] = box.getMax().y();
+  values[5] = box.getMax().z();
 }
 
 /**
@@ -151,12 +151,12 @@ export class SceneQuery {
       for (let i = 0; i < numberOfFaces; i++) {
         const box = faceBounds.get(i);
         const extent = box.maxExtent();
-        low[0] = box.minX();
-        low[1] = box.minY();
-        low[2] = box.minZ();
-        high[0] = box.maxX();
-        high[1] = box.maxY();
-        high[2] = box.maxZ();
+        low[0] = box.getMin().x();
+        low[1] = box.getMin().y();
+        low[2] = box.getMin().z();
+        high[0] = box.getMax().x();
+        high[1] = box.getMax().y();
+        high[2] = box.getMax().z();
         const tolerance = scene.getFace(i).getTolerance();
         for (let axis = 0; axis < 3; axis++) {
           const magnitude = globalThis.Math.max(globalThis.Math.abs(low[axis]!), globalThis.Math.abs(high[axis]!));

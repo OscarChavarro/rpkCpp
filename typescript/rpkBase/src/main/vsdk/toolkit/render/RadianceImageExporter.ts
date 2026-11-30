@@ -2,7 +2,7 @@ import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { RendererConfiguration } from "../material/RendererConfiguration";
-import { Numeric } from "../skin/Numeric";
+import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "./ImageOutputTarget";
 import { Camera } from "../scene/Camera";
@@ -25,7 +25,8 @@ export class RadianceImageExporter {
     scene: Scene | null,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext | null,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     if (outputStream === null || scene === null || scene.camera === null) {
       return;
@@ -37,7 +38,7 @@ export class RadianceImageExporter {
     }
 
     const screenBuffer = new ScreenBuffer(null, scene.camera, toneMapOptions);
-    const idRenderer = new SoftIdsWrapper(scene, renderOptions);
+    const idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
     const width = [0];
     const height = [0];
@@ -58,7 +59,7 @@ export class RadianceImageExporter {
             y,
             patch,
             radianceMethod,
-            renderOptions
+            renderOptions, epsilon
           );
           screenBuffer.add(x, y, radiance);
         }
@@ -73,26 +74,26 @@ export class RadianceImageExporter {
     screenBuffer.writeFile(imageOutputTarget);
   }
 
-  private static clipUv(numberOfVertices: number, u: number[], v: number[]): void {
-    if (u[0]! > 1.0 - VSDK.EPSILON) {
-      u[0]! = 1.0 - VSDK.EPSILON;
+  private static clipUv(numberOfVertices: number, u: number[], v: number[], epsilon: number): void {
+    if (u[0]! > 1.0 - epsilon) {
+      u[0]! = 1.0 - epsilon;
     }
-    if (v[0]! > 1.0 - VSDK.EPSILON) {
-      v[0]! = 1.0 - VSDK.EPSILON;
+    if (v[0]! > 1.0 - epsilon) {
+      v[0]! = 1.0 - epsilon;
     }
-    if (numberOfVertices === 3 && (u[0]! + v[0]!) > 1.0 - VSDK.EPSILON) {
+    if (numberOfVertices === 3 && (u[0]! + v[0]!) > 1.0 - epsilon) {
       if (u[0]! > v[0]!) {
-        u[0]! = 1.0 - v[0]! - VSDK.EPSILON;
+        u[0]! = 1.0 - v[0]! - epsilon;
       }
       else {
-        v[0]! = 1.0 - u[0]! - VSDK.EPSILON;
+        v[0]! = 1.0 - u[0]! - epsilon;
       }
     }
-    if (u[0]! < VSDK.EPSILON) {
-      u[0]! = VSDK.EPSILON;
+    if (u[0]! < epsilon) {
+      u[0]! = epsilon;
     }
-    if (v[0]! < VSDK.EPSILON) {
-      v[0]! = VSDK.EPSILON;
+    if (v[0]! < epsilon) {
+      v[0]! = epsilon;
     }
   }
 
@@ -103,7 +104,8 @@ export class RadianceImageExporter {
     y: number,
     patch: Patch | null,
     radianceMethod: RadianceMethod | null,
-    renderOptions: RendererConfiguration | null
+    renderOptions: RendererConfiguration | null,
+    epsilon: number
   ): ColorRgbMutable {
     const radiance = new ColorRgbMutable();
     radiance.clear();
@@ -113,10 +115,10 @@ export class RadianceImageExporter {
     }
 
     let rayDirection = screenBuffer.getPixelVector(x, y);
-    rayDirection = rayDirection.normalized(Numeric.EPSILON);
+    rayDirection = rayDirection.normalized(epsilon);
 
     const denominator = patch.getNormal().dotProduct(rayDirection);
-    if (denominator <= Numeric.EPSILON && denominator >= -Numeric.EPSILON) {
+    if (denominator <= epsilon && denominator >= -epsilon) {
       return radiance;
     }
 
@@ -127,9 +129,9 @@ export class RadianceImageExporter {
     const u = [0.0];
     const v = [0.0];
     patch.uv(hitPoint, u, v);
-    RadianceImageExporter.clipUv(patch.numberOfVertices, u, v);
+    RadianceImageExporter.clipUv(patch.numberOfVertices, u, v, epsilon);
 
     const eyeDirection = new Vector3Dd(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-    return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, eyeDirection, renderOptions);
+    return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, eyeDirection, renderOptions, epsilon);
   }
 }

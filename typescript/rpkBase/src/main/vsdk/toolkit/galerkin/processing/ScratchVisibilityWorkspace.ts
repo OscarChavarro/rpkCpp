@@ -1,6 +1,6 @@
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
-import { BoundingBox } from "../../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import type { GalerkinElement } from "../GalerkinElement";
 import { ElementSamples } from "./ElementSamples";
 
@@ -27,7 +27,7 @@ export class ScratchVisibilityWorkspace {
   private readonly buffer: ScratchVisibilityBuffer;
   private lastCluster: GalerkinElement | null;
   private lastEye: Vector3Dd;
-  private readonly bounds: BoundingBox;
+  private bounds: AxisAlignedBoundingBox;
 
   // Visible elements of the last counting, and for each element id the
   // counting that last saw it (countingStamp) and its index in the list
@@ -40,7 +40,7 @@ export class ScratchVisibilityWorkspace {
     this.buffer = new PolygonVisibilityBuffer<GalerkinElement | null>(frameBufferSize, frameBufferSize, null);
     this.lastCluster = null;
     this.lastEye = new Vector3Dd();
-    this.bounds = new BoundingBox();
+    this.bounds = AxisAlignedBoundingBox.empty();
     this.visibleElements = [];
     this.countingStamps = [];
     this.visibleIndices = [];
@@ -63,8 +63,16 @@ export class ScratchVisibilityWorkspace {
   }
 
   /** Virtual screen of the last rendering, in the coordinates of its eye */
-  public getBounds(): BoundingBox {
+  public getBounds(): AxisAlignedBoundingBox {
     return this.bounds;
+  }
+
+  /**
+  Replaces the virtual screen. C++ writes it through the reference getBounds()
+  returns; the immutable box of the TypeScript port needs a setter
+  */
+  public setBounds(bounds: AxisAlignedBoundingBox): void {
+    this.bounds = bounds;
   }
 
   /** Starts a new counting: no element is visible */

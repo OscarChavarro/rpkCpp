@@ -1,16 +1,22 @@
-import { LookUpBehaviors } from "../../common/dataStructures/LookUpBehaviors";
-import { LookUpTable } from "../../common/dataStructures/LookUpTable";
 import { ColorContext } from "./ColorContext";
 import { MaterialContext } from "./MaterialContext";
 
+/**
+Named MGF material contexts. The registry owns every named context (created
+by create(), dropped by reset()); the default and unnamed contexts are values
+of the registry, and currentMaterialContext points to one of them or to a
+named context (it never owns).
+*/
 export class MaterialRegistryContext {
-  public materialLookUpTable: LookUpTable<MaterialContext> | null;
+  private namedMaterials: Map<string, MaterialContext>;
+  private ownedMaterials: MaterialContext[];
   public defaultMaterialContext: MaterialContext;
   public unNamedMaterialContext: MaterialContext;
   public currentMaterialContext: MaterialContext | null;
 
   public constructor() {
-    this.materialLookUpTable = new LookUpTable<MaterialContext>(LookUpBehaviors.OWNING);
+    this.namedMaterials = new Map<string, MaterialContext>();
+    this.ownedMaterials = [];
     this.defaultMaterialContext = MaterialRegistryContext.createDefaultMgfMaterialContext();
     this.unNamedMaterialContext = MaterialRegistryContext.createDefaultMgfMaterialContext();
     this.unNamedMaterialContext.copy(this.defaultMaterialContext);
@@ -18,17 +24,30 @@ export class MaterialRegistryContext {
   }
 
   public destroy(): void {
-    if (this.materialLookUpTable !== null) {
-      this.materialLookUpTable.lookUpDone();
-      this.materialLookUpTable = null;
-    }
+    this.deleteNamedMaterials();
     this.currentMaterialContext = null;
+  }
+
+  private deleteNamedMaterials(): void {
+    this.ownedMaterials.length = 0;
+    this.namedMaterials.clear();
+  }
+
+  public find(name: string): MaterialContext | null {
+    return this.namedMaterials.get(name) ?? null;
+  }
+
+  public create(name: string): MaterialContext {
+    const material = new MaterialContext();
+    this.ownedMaterials.push(material);
+    this.namedMaterials.set(name, material);
+    return material;
   }
 
   public reset(): void {
     this.unNamedMaterialContext.copy(this.defaultMaterialContext);
     this.currentMaterialContext = this.unNamedMaterialContext;
-    (this.materialLookUpTable as LookUpTable<MaterialContext>).lookUpDone();
+    this.deleteNamedMaterials();
   }
 
   private static createDefaultMgfMaterialContext(): MaterialContext {

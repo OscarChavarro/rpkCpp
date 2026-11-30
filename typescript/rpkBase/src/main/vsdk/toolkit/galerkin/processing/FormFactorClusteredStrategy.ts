@@ -1,4 +1,4 @@
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { GalerkinElement } from "../GalerkinElement";
 import { Interaction } from "../Interaction";
@@ -66,6 +66,7 @@ export class FormFactorClusteredStrategy {
     _srcSize: number,
     _minimumFeatureSize: number,
     _exclusions: RayExclusionSet,
+    epsilon: number,
   ): number {
     return 1.0;
   }
@@ -78,6 +79,7 @@ export class FormFactorClusteredStrategy {
     _srcSize: number,
     _minimumFeatureSize: number,
     _exclusions: RayExclusionSet,
+    epsilon: number,
   ): number {
     return 1.0;
   }

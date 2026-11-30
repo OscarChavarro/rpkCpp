@@ -1,9 +1,9 @@
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Matrix4x4d } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { Numeric } from "../skin/Numeric";
+import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BoundingBox } from "../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Plane } from "./Plane";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
@@ -67,9 +67,9 @@ export class Camera {
   hardware renderer needs these before rendering, including the ID renders of
   the importance computations, which run before any image is drawn.
   */
-  public fitClippingPlanes(sceneBounds: BoundingBox): void {
-    const minimum = new Vector3Dd(sceneBounds.minX(), sceneBounds.minY(), sceneBounds.minZ());
-    const maximum = new Vector3Dd(sceneBounds.maxX(), sceneBounds.maxY(), sceneBounds.maxZ());
+  public fitClippingPlanes(sceneBounds: AxisAlignedBoundingBox, epsilon: number): void {
+    const minimum = new Vector3Dd(sceneBounds.getMin().x(), sceneBounds.getMin().y(), sceneBounds.getMin().z());
+    const maximum = new Vector3Dd(sceneBounds.getMax().x(), sceneBounds.getMax().y(), sceneBounds.getMax().z());
     let d = new Vector3Dd();
 
     this.far = -Double.MAX_VALUE;
@@ -95,15 +95,15 @@ export class Camera {
     // Take 2% extra distance for near as well as far clipping plane
     this.far = this.far + (0.02 * this.far);
     this.near = this.near - (0.02 * this.near);
-    if (this.far < VSDK.EPSILON) {
+    if (this.far < epsilon) {
       this.far = this.viewDistance;
     }
-    if (this.near < VSDK.EPSILON) {
+    if (this.near < epsilon) {
       this.near = this.viewDistance / 100.0;
     }
   }
 
-  private computeClippingPlanes(): void {
+  private computeClippingPlanes(epsilon: number): void {
     const x = this.pixelWidthTangent * this.viewDistance;
     const y = this.pixelHeightTangent * this.viewDistance;
     const vScreen = new Array<Vector3Dd>(4);
@@ -118,31 +118,31 @@ export class Camera {
 
     for (let i = 0; i < 4; i++) {
       this.viewPlanes[i]!.normal = vScreen[i]!.subtract(this.eyePosition).crossProduct(vScreen[(i + 1) % 4]!.subtract(this.eyePosition));
-      this.viewPlanes[i]!.normal = this.viewPlanes[i]!.normal.normalized(Numeric.EPSILON);
+      this.viewPlanes[i]!.normal = this.viewPlanes[i]!.normal.normalized(epsilon);
       this.viewPlanes[i]!.d = -this.viewPlanes[i]!.normal.dotProduct(this.eyePosition);
     }
   }
 
-  public complete(): Camera | null {
+  public complete(epsilon: number): Camera | null {
     this.Z = this.lookPosition.subtract(this.eyePosition);
 
     this.viewDistance = this.Z.length();
-    if (this.viewDistance < VSDK.EPSILON) {
+    if (this.viewDistance < epsilon) {
       Logger.reportMessage(this, Logger.ERROR, "SetCamera", "eye point and look-point coincide");
       return null;
     }
-    this.Z = this.Z.multiplyByInverse(this.viewDistance, Numeric.EPSILON);
+    this.Z = this.Z.multiplyByInverse(this.viewDistance, epsilon);
 
     this.X = this.Z.crossProduct(this.upDirection);
     const n = this.X.length();
-    if (n < VSDK.EPSILON) {
+    if (n < epsilon) {
       Logger.reportMessage(this, Logger.ERROR, "SetCamera", "up-direction and viewing direction coincide");
       return null;
     }
-    this.X = this.X.multiplyByInverse(n, Numeric.EPSILON);
+    this.X = this.X.multiplyByInverse(n, epsilon);
 
     this.Y = this.Z.crossProduct(this.X);
-    this.Y = this.Y.normalized(Numeric.EPSILON);
+    this.Y = this.Y.normalized(epsilon);
 
     if (this.xSize < this.ySize) {
       this.horizontalFov = this.fieldOfVision;
@@ -157,7 +157,7 @@ export class Camera {
       ) * 180.0 / globalThis.Math.PI;
     }
 
-    this.near = Numeric.EPSILON;
+    this.near = epsilon;
     this.far = 2.0 * this.viewDistance;
 
     this.pixelWidthTangent = globalThis.Math.tan((this.horizontalFov * globalThis.Math.PI) / 180.0);
@@ -166,7 +166,7 @@ export class Camera {
     this.pixelWidth = (2.0 * this.pixelWidthTangent) / this.xSize;
     this.pixelHeight = (2.0 * this.pixelHeightTangent) / this.ySize;
 
-    this.computeClippingPlanes();
+    this.computeClippingPlanes(epsilon);
     return this;
   }
 
@@ -177,7 +177,8 @@ export class Camera {
     inFieldOfVision: number,
     inXSize: number,
     inYSize: number,
-    inBackground: ColorRgbMutable
+    inBackground: ColorRgbMutable,
+    epsilon: number
   ): void {
     this.eyePosition = new Vector3Dd(inEyePosition.x(), inEyePosition.y(), inEyePosition.z());
     this.lookPosition = new Vector3Dd(inLoopPosition.x(), inLoopPosition.y(), inLoopPosition.z());
@@ -187,59 +188,60 @@ export class Camera {
     this.ySize = inYSize;
     this.background = new ColorRgbMutable(inBackground.r, inBackground.g, inBackground.b);
     this.changed = 1;
-    this.complete();
+    this.complete(epsilon);
   }
 
-  public setEyePosition(x: number, y: number, z: number): void {
+  public setEyePosition(x: number, y: number, z: number, epsilon: number): void {
     let newEyePosition = new Vector3Dd();
     newEyePosition = new Vector3Dd(x, y, z);
-    this.set(newEyePosition, this.lookPosition, this.upDirection, this.fieldOfVision, this.xSize, this.ySize, this.background);
+    this.set(newEyePosition, this.lookPosition, this.upDirection, this.fieldOfVision, this.xSize, this.ySize, this.background, epsilon);
   }
 
-  public setLookPosition(x: number, y: number, z: number): void {
+  public setLookPosition(x: number, y: number, z: number, epsilon: number): void {
     let newLookPosition = new Vector3Dd();
     newLookPosition = new Vector3Dd(x, y, z);
-    this.set(this.eyePosition, newLookPosition, this.upDirection, this.fieldOfVision, this.xSize, this.ySize, this.background);
+    this.set(this.eyePosition, newLookPosition, this.upDirection, this.fieldOfVision, this.xSize, this.ySize, this.background, epsilon);
   }
 
-  public setUpDirection(x: number, y: number, z: number): void {
+  public setUpDirection(x: number, y: number, z: number, epsilon: number): void {
     let newUpDirection = new Vector3Dd();
     newUpDirection = new Vector3Dd(x, y, z);
-    this.set(this.eyePosition, this.lookPosition, newUpDirection, this.fieldOfVision, this.xSize, this.ySize, this.background);
+    this.set(this.eyePosition, this.lookPosition, newUpDirection, this.fieldOfVision, this.xSize, this.ySize, this.background, epsilon);
   }
 
-  public setFieldOfView(fieldOfView: number): void {
-    this.set(this.eyePosition, this.lookPosition, this.upDirection, fieldOfView, this.xSize, this.ySize, this.background);
+  public setFieldOfView(fieldOfView: number, epsilon: number): void {
+    this.set(this.eyePosition, this.lookPosition, this.upDirection, fieldOfView, this.xSize, this.ySize, this.background, epsilon);
   }
 
+  /**
+  Box around the eight corners of the source box transformed as points, grown
+  by epsilon times its extent on each axis. C++ writes the box through its
+  pointer argument; the immutable box of the TypeScript port is returned
+  */
   public static transformBoundingBox(
-    sourceBoundingBox: BoundingBox,
+    sourceBoundingBox: AxisAlignedBoundingBox,
     transform: Matrix4x4d,
-    transformedBoundingBox: BoundingBox | null
-  ): void {
-    if (transformedBoundingBox === null) {
-      return;
-    }
-
+    epsilon: number
+  ): AxisAlignedBoundingBox {
     const corners = new Array<Vector3Dd>(8);
     for (let i = 0; i < 8; i++) {
       corners[i] = new Vector3Dd();
     }
     sourceBoundingBox.corners(corners);
 
-    transformedBoundingBox.copyFrom(new BoundingBox());
+    let transformedBoundingBox = AxisAlignedBoundingBox.empty();
     for (let i = 0; i < 8; i++) {
       // The corners are points: the translation applies too, as in the
       // TRANSFORM_POINT_3D of RenderPark's BoundsTransform
       corners[i] = transform.multiply(corners[i]!);
-      transformedBoundingBox.enlargeToIncludePoint(corners[i]!);
+      transformedBoundingBox = transformedBoundingBox.expandedBy(corners[i]!);
     }
 
-    const xDelta = transformedBoundingBox.dx() * Numeric.EPSILON;
-    const yDelta = transformedBoundingBox.dy() * Numeric.EPSILON;
-    const zDelta = transformedBoundingBox.dz() * Numeric.EPSILON;
-    let minPoint = transformedBoundingBox.minPoint();
-    let maxPoint = transformedBoundingBox.maxPoint();
+    const xDelta = transformedBoundingBox.extent(0) * epsilon;
+    const yDelta = transformedBoundingBox.extent(1) * epsilon;
+    const zDelta = transformedBoundingBox.extent(2) * epsilon;
+    let minPoint = transformedBoundingBox.getMin();
+    let maxPoint = transformedBoundingBox.getMax();
     minPoint = minPoint.withX(minPoint.x() - xDelta);
     minPoint = minPoint.withY(minPoint.y() - yDelta);
     minPoint = minPoint.withZ(minPoint.z() - zDelta);
@@ -247,10 +249,7 @@ export class Camera {
     maxPoint = maxPoint.withY(maxPoint.y() + yDelta);
     maxPoint = maxPoint.withZ(maxPoint.z() + zDelta);
 
-    const expandedBoundingBox = new BoundingBox();
-    expandedBoundingBox.enlargeToIncludePoint(minPoint);
-    expandedBoundingBox.enlargeToIncludePoint(maxPoint);
-    transformedBoundingBox.copyFrom(expandedBoundingBox);
+    return AxisAlignedBoundingBox.empty().expandedBy(minPoint).expandedBy(maxPoint);
   }
 
   /**
@@ -258,9 +257,9 @@ export class Camera {
   on the negative Z axis and the up direction on the positive Y axis (Y up,
   X right, Z towards the viewer)
   */
-  public static lookAtMatrix(eye: Vector3Dd, centre: Vector3Dd, up: Vector3Dd): Matrix4x4d {
-    const Z = eye.subtract(centre).normalized(Numeric.EPSILON); // Z positions towards viewer
-    const X = up.crossProduct(Z).normalized(Numeric.EPSILON); // X positions right
+  public static lookAtMatrix(eye: Vector3Dd, centre: Vector3Dd, up: Vector3Dd, epsilon: number): Matrix4x4d {
+    const Z = eye.subtract(centre).normalized(epsilon); // Z positions towards viewer
+    const X = up.crossProduct(Z).normalized(epsilon); // X positions right
     const Y = Z.crossProduct(X); // Y positions up
     const orientation = [
       [X.x(), X.y(), X.z(), 0.0],
@@ -290,14 +289,14 @@ export class Camera {
     return new Matrix4x4d(projection);
   }
 
-  public static projectionMatrixFromBoundingBox(boundingBox: BoundingBox): Matrix4x4d {
+  public static projectionMatrixFromBoundingBox(boundingBox: AxisAlignedBoundingBox): Matrix4x4d {
     return new Matrix4x4d().orthogonalProjection(
-      boundingBox.minX(),
-      boundingBox.maxX(),
-      boundingBox.minY(),
-      boundingBox.maxY(),
-      -boundingBox.maxZ(),
-      -boundingBox.minZ()
+      boundingBox.getMin().x(),
+      boundingBox.getMax().x(),
+      boundingBox.getMin().y(),
+      boundingBox.getMax().y(),
+      -boundingBox.getMax().z(),
+      -boundingBox.getMin().z()
     );
   }
 }

@@ -1,6 +1,5 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { LookUpEntity } from "../../common/dataStructures/LookUpEntity";
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { ColorContext } from "../context/ColorContext";
 import { EntityTypeContext } from "../context/EntityTypeContext";
 import { MaterialContext } from "../context/MaterialContext";
@@ -54,12 +53,12 @@ export class MgfMaterialEntitySupport {
     return desaturated;
   }
 
-  private static mgfGetColor(cin: ColorContext, intensity: number, colorOut: ColorRgbMutable, context: ParseRuntimeContext): void {
+  private static mgfGetColor(cin: ColorContext, intensity: number, colorOut: ColorRgbMutable, context: ParseRuntimeContext, epsilon: number): void {
     const xyz = [0.0, 0.0, 0.0];
     const rgb = [0.0, 0.0, 0.0];
 
     cin.fixColorRepresentation(ColorContext.COLOR_XY_IS_SET_FLAG);
-    if (cin.cy > VSDK.EPSILON) {
+    if (cin.cy > epsilon) {
       xyz[0] = cin.cx / cin.cy * intensity;
       xyz[1] = 1.0 * intensity;
       xyz[2] = (1.0 - cin.cx - cin.cy) / cin.cy * intensity;
@@ -115,7 +114,7 @@ export class MgfMaterialEntitySupport {
   Checks whether current MGF material changed and converts it to toolkit material.
   Returns true if material in use changed.
   */
-  public static mgfGetCurrentMaterial(material: Array<Material | null>, allSurfacesSided: boolean, context: ParseRuntimeContext): boolean {
+  public static mgfGetCurrentMaterial(material: Array<Material | null>, allSurfacesSided: boolean, context: ParseRuntimeContext, epsilon: number): boolean {
     const Ed = new ColorRgbMutable();
     const Es = new ColorRgbMutable();
     const Rd = new ColorRgbMutable();
@@ -124,10 +123,7 @@ export class MgfMaterialEntitySupport {
     const Ts = new ColorRgbMutable();
     const A = new ColorRgbMutable();
     const currentMaterialContext = context.materialRepository.currentMaterialContext as MaterialContext;
-    let materialName = context.currentMaterialName;
-    if (materialName === null || materialName.length <= 0) {
-      materialName = "unnamed";
-    }
+    const materialName = context.currentMaterialName.length === 0 ? "unnamed" : context.currentMaterialName;
 
     // If same material and unchanged context, keep it.
     if (material[0] !== null && materialName === material[0]!.getName() && currentMaterialContext.clock === 0) {
@@ -141,27 +137,27 @@ export class MgfMaterialEntitySupport {
     }
 
     // Convert intensities and chromaticities.
-    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ed_c, currentMaterialContext.ed, Ed, context);
-    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rd_c, currentMaterialContext.rd, Rd, context);
-    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.td_c, currentMaterialContext.td, Td, context);
-    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rs_c, currentMaterialContext.rs, Rs, context);
-    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ts_c, currentMaterialContext.ts, Ts, context);
+    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ed_c, currentMaterialContext.ed, Ed, context, epsilon);
+    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rd_c, currentMaterialContext.rd, Rd, context, epsilon);
+    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.td_c, currentMaterialContext.td, Td, context, epsilon);
+    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.rs_c, currentMaterialContext.rs, Rs, context, epsilon);
+    MgfMaterialEntitySupport.mgfGetColor(currentMaterialContext.ts_c, currentMaterialContext.ts, Ts, context, epsilon);
 
     // Check/correct reflectances/transmittances.
     A.add(Rd, Rs);
     let a = MgfMaterialEntitySupport.colorMax(A);
-    if (a > 1.0 - Numeric.EPSILON) {
+    if (a > 1.0 - epsilon) {
       MgfEntityControl.doWarning("invalid material specification: total reflectance shall be < 1", context);
-      a = (1.0 - Numeric.EPSILON) / a;
+      a = (1.0 - epsilon) / a;
       Rd.scale(a);
       Rs.scale(a);
     }
 
     A.add(Td, Ts);
     a = MgfMaterialEntitySupport.colorMax(A);
-    if (a > 1.0 - Numeric.EPSILON) {
+    if (a > 1.0 - epsilon) {
       MgfEntityControl.doWarning("invalid material specification: total transmittance shall be < 1", context);
-      a = (1.0 - Numeric.EPSILON) / a;
+      a = (1.0 - epsilon) / a;
       Td.scale(a);
       Ts.scale(a);
     }
@@ -243,18 +239,15 @@ export class MgfMaterialEntitySupport {
 
   public static initMaterialContextTables(context: ParseRuntimeContext): void {
     context.materialRepository.reset();
-    context.currentMaterialName = null;
-    context.materialState.currentMaterialName = null;
+    context.currentMaterialName = "";
+    context.materialState.currentMaterialName = "";
   }
 
   /**
   Returns true if current material has changed.
   */
   public static mgfMaterialChanged(material: Material | null, context: ParseRuntimeContext): boolean {
-    let materialName = context.currentMaterialName;
-    if (materialName === null || materialName.length <= 0) {
-      materialName = "unnamed";
-    }
+    const materialName = context.currentMaterialName.length === 0 ? "unnamed" : context.currentMaterialName;
 
     if (
       material !== null
@@ -270,10 +263,12 @@ export class MgfMaterialEntitySupport {
   /**
   Handle material entity.
   */
-  public static handleMaterialEntity(ac: number, av: string[], context: ParseRuntimeContext): number {
+  public static handleMaterialEntity(av: string[], context: ParseRuntimeContext): number {
+    const ac = av.length;
     let i: number;
-    let lp: LookUpEntity<MaterialContext> | null;
-    let currentMaterialContext = context.materialRepository.currentMaterialContext as MaterialContext;
+    const materials = context.materialRepository;
+    let currentMaterialContext = materials.currentMaterialContext as MaterialContext;
+    let templateMaterial: MaterialContext | null;
 
     switch (MgfEntityControl.mgfEntity(av[0]!, context)) {
       case EntityTypeContext.MGF_MATERIAL:
@@ -283,25 +278,20 @@ export class MgfMaterialEntitySupport {
         }
         if (ac === 1) {
           // Set unnamed material context
-          context.materialRepository.unNamedMaterialContext.copy(context.materialRepository.defaultMaterialContext);
-          currentMaterialContext = context.materialRepository.unNamedMaterialContext;
-          context.materialRepository.currentMaterialContext = currentMaterialContext;
-          context.currentMaterialName = null;
-          context.materialState.currentMaterialName = null;
+          materials.unNamedMaterialContext.copy(materials.defaultMaterialContext);
+          currentMaterialContext = materials.unNamedMaterialContext;
+          materials.currentMaterialContext = currentMaterialContext;
+          context.currentMaterialName = "";
+          context.materialState.currentMaterialName = "";
           return ParseErrorContext.MGF_OK;
         }
         if (!TokenValidationContext.isName(av[1]!)) {
           return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
-        lp = (context.materialRepository.materialLookUpTable as any).lookUpFind(av[1]!);
-        // Lookup context
-        if (lp === null) {
-          return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-        }
-        context.currentMaterialName = lp.key;
+        currentMaterialContext = materials.find(av[1]!) as MaterialContext; // Lookup context
+        materials.currentMaterialContext = currentMaterialContext;
+        context.currentMaterialName = currentMaterialContext !== null ? av[1]! : "";
         context.materialState.currentMaterialName = context.currentMaterialName;
-        currentMaterialContext = lp.data as MaterialContext;
-        context.materialRepository.currentMaterialContext = currentMaterialContext;
         if (ac === 2) {
           // Re-establish previous context
           if (currentMaterialContext === null) {
@@ -314,30 +304,24 @@ export class MgfMaterialEntitySupport {
         }
         if (currentMaterialContext === null) {
           // Create new material
-          lp.key = av[1]!;
-          lp.data = new MaterialContext();
-          context.currentMaterialName = lp.key;
+          context.currentMaterialName = av[1]!;
           context.materialState.currentMaterialName = context.currentMaterialName;
-          currentMaterialContext = lp.data;
-          context.materialRepository.currentMaterialContext = currentMaterialContext;
+          currentMaterialContext = materials.create(context.currentMaterialName);
+          materials.currentMaterialContext = currentMaterialContext;
           currentMaterialContext.clock = 0;
         }
         i = currentMaterialContext.clock;
         if (ac === 3) {
           // Use default template
-          currentMaterialContext.copy(context.materialRepository.defaultMaterialContext);
+          currentMaterialContext.copy(materials.defaultMaterialContext);
           currentMaterialContext.clock = i + 1;
           return ParseErrorContext.MGF_OK;
         }
-        lp = (context.materialRepository.materialLookUpTable as any).lookUpFind(av[3]);
-        // Lookup template
-        if (lp === null) {
-          return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-        }
-        if (lp.data === null) {
+        templateMaterial = materials.find(av[3]!); // Lookup template
+        if (templateMaterial === null) {
           return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
         }
-        currentMaterialContext.copy(lp.data);
+        currentMaterialContext.copy(templateMaterial);
         currentMaterialContext.clock = i + 1;
         return ParseErrorContext.MGF_OK;
 

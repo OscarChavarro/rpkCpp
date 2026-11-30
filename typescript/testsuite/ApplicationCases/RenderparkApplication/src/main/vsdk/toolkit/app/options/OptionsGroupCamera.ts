@@ -1,3 +1,4 @@
+import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { OptionBase } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionBase";
 import { OptionGroup } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionGroup";
@@ -18,22 +19,22 @@ export class OptionsGroupCamera {
   }
 
   private static cameraSetEyePositionOption(val: TypedOption.MutableValue<Vector3Dd>): void {
-    OptionsGroupCamera.cameraState.setEyePosition(val.value.x(), val.value.y(), val.value.z());
+    OptionsGroupCamera.cameraState.setEyePosition(val.value.x(), val.value.y(), val.value.z(), VSDK.EPSILON);
   }
 
   private static cameraSetLookPositionOption(val: TypedOption.MutableValue<Vector3Dd>): void {
-    OptionsGroupCamera.cameraState.setLookPosition(val.value.x(), val.value.y(), val.value.z());
+    OptionsGroupCamera.cameraState.setLookPosition(val.value.x(), val.value.y(), val.value.z(), VSDK.EPSILON);
   }
 
   private static cameraSetUpDirectionOption(val: TypedOption.MutableValue<Vector3Dd>): void {
-    OptionsGroupCamera.cameraState.setUpDirection(val.value.x(), val.value.y(), val.value.z());
+    OptionsGroupCamera.cameraState.setUpDirection(val.value.x(), val.value.y(), val.value.z(), VSDK.EPSILON);
   }
 
   private static cameraSetFieldOfViewOption(val: TypedOption.MutableValue<number>): void {
-    OptionsGroupCamera.cameraState.setFieldOfView(val.value);
+    OptionsGroupCamera.cameraState.setFieldOfView(val.value, VSDK.EPSILON);
   }
 
-  private static cameraDefaults(camera: Camera, imageWidth: number, imageHeight: number): void {
+  private static cameraDefaults(camera: Camera, imageWidth: number, imageHeight: number, epsilon: number): void {
     const eyePosition = new Vector3Dd(
       OptionsGroupCamera.DEFAULT_CAMERA_EYE_POSITION.x(),
       OptionsGroupCamera.DEFAULT_CAMERA_EYE_POSITION.y(),
@@ -62,7 +63,7 @@ export class OptionsGroupCamera {
       OptionsGroupCamera.DEFAULT_CAMERA_FIELD_OF_VIEW,
       imageWidth,
       imageHeight,
-      backgroundColorSelected
+      backgroundColorSelected, epsilon
     );
   }
 
@@ -91,7 +92,8 @@ export class OptionsGroupCamera {
     argv: string[],
     camera: Camera,
     imageWidth: number,
-    imageHeight: number
+    imageHeight: number,
+    epsilon: number
   ): void {
     const eyePointOpt = new TypedOption<Vector3Dd>(
       "-eyepoint",
@@ -148,7 +150,7 @@ export class OptionsGroupCamera {
       TypedOption.REGISTER_OPTION(fovOpt, 4),
     ];
 
-    OptionsGroupCamera.cameraDefaults(OptionsGroupCamera.cameraState, imageWidth, imageHeight);
+    OptionsGroupCamera.cameraDefaults(OptionsGroupCamera.cameraState, imageWidth, imageHeight, epsilon);
     const cameraGroups = [
       new OptionGroup("camera", cameraOptions, 4),
     ];
@@ -160,7 +162,7 @@ export class OptionsGroupCamera {
       OptionsGroupCamera.cameraState.fieldOfVision,
       OptionsGroupCamera.cameraState.xSize,
       OptionsGroupCamera.cameraState.ySize,
-      OptionsGroupCamera.cameraState.background
+      OptionsGroupCamera.cameraState.background, epsilon
     );
   }
 }

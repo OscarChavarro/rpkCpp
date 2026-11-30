@@ -3,7 +3,7 @@ import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { RendererConfiguration } from "../../material/RendererConfiguration";
-import { StratifiedSampling2D } from "../../raycasting/common/StratifiedSampling2D";
+import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { BsdfComponent } from "../../material/BsdfComponent";
@@ -43,6 +43,7 @@ import { LightList } from "./LightList";
 import { SparList } from "./SparList";
 import { UniformLightSampler } from "./UniformLightSampler";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 
 export class BidirectionalPathRaytracer extends RayTracer {
   private static readonly STRINGS_SIZE = 300;
@@ -108,7 +109,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     void renderOptions;
 
@@ -195,15 +197,15 @@ export class BidirectionalPathRaytracer extends RayTracer {
       leSpar.init(sc, radianceMethod);
       ldSpar.init(sc, radianceMethod);
 
-      config.sparList!.add(leSpar);
-      config.sparList!.add(ldSpar);
+      config.sparList!.addFirst(leSpar);
+      config.sparList!.addFirst(ldSpar);
     }
 
     if (this.bidirectionalPathState.saveSubsequentImages !== 0) {
       this.doBptAndSubsequentImages(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config);
     }
     else if (config.baseConfig.doDensityEstimation !== 0) {
-      this.doBptDensityEstimation(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config);
+      this.doBptDensityEstimation(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, epsilon);
     }
     else if (this.bidirectionalPathState.baseConfig.progressiveTracing === 0) {
       ScreenIterate.sequential(
@@ -297,6 +299,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     pixX: number,
     pixY: number,
     f: ColorRgbMutable,
+    epsilon: number,
     radSample = false
   ): void {
     void path;
@@ -321,7 +324,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       }
 
       if (config.deStoreHits && db !== null) {
-        db.add(pixX, pixY, f);
+        db.add(pixX, pixY, f, epsilon);
       }
       else {
         let center = new Vector2Dd();
@@ -332,7 +335,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
         const factor = rs.getPixXSize() * rs.getPixYSize() * config.baseConfig.totalSamples;
 
-        if (f.average() > VSDK.EPSILON) {
+        if (f.average() > epsilon) {
           g.scaledCopy(factor, f);
 
           config.kernel.varCover(
@@ -342,6 +345,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
             ds,
             config.baseConfig.totalSamples,
             config.scaleSamples,
+            epsilon,
             baseSize
           );
         }
@@ -363,7 +367,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
     camera: Camera,
     sceneBackground: Background | null,
     config: BidirectionalPathTracingConfiguration,
-    path: BiPath
+    path: BiPath,
+    epsilon: number
   ): void {
     if (config.baseConfig === null || path.m_eyeEndNode === null) {
       return;
@@ -419,7 +424,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
       if (endingEdf !== null) {
         const endingContextOk = [false];
-        const endingContext = eyeEndNode.m_hit.shadingContext(endingContextOk);
+        const endingContext = eyeEndNode.m_hit.shadingContext(endingContextOk, epsilon);
         eyeEndNode.m_bsdfEval = endingEdf.phongEdfEval(
           endingContextOk[0] ? endingContext : null,
           eyeEndNode.m_inDirF,
@@ -435,7 +440,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         );
 
         if (config.lightConfig.maxDepth > 0) {
-          eyeEndNode.m_pdfFromNext = (config.lightConfig.pointSampler as Sampler).evalPDF(camera, eyeEndNode, eyeEndNode);
+          eyeEndNode.m_pdfFromNext = (config.lightConfig.pointSampler as Sampler).evalPDF(camera, eyeEndNode, eyeEndNode, epsilon);
           eyeEndNode.m_rrPdfFromNext = 1.0;
         }
         else {
@@ -444,7 +449,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         }
 
         if (config.lightConfig.maxDepth > 1) {
-          eyePrevNode.m_pdfFromNext = (config.lightConfig.dirSampler as Sampler).evalPDF(camera, eyeEndNode, eyePrevNode);
+          eyePrevNode.m_pdfFromNext = (config.lightConfig.dirSampler as Sampler).evalPDF(camera, eyeEndNode, eyePrevNode, epsilon);
           eyePrevNode.m_rrPdfFromNext = 1.0;
         }
         else {
@@ -457,7 +462,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
           && config.lightConfig.maxDepth > 0
           && path.m_eyeSize > 2
         ) {
-          pdfLNE = (config.eyeConfig.neSampler as Sampler).evalPDF(camera, eyePrevNode, eyeEndNode);
+          pdfLNE = (config.eyeConfig.neSampler as Sampler).evalPDF(camera, eyePrevNode, eyeEndNode, epsilon);
         }
         else {
           pdfLNE = eyeEndNode.m_pdfFromNext;
@@ -510,6 +515,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
           config.xSample,
           config.ySample,
           fRad,
+          epsilon,
           true
         );
         f.scale(factor);
@@ -521,6 +527,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
           config.xSample,
           config.ySample,
           f,
+          epsilon,
           false
         );
       }
@@ -533,7 +540,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
           config.ny,
           config.xSample,
           config.ySample,
-          f
+          f, epsilon
         );
       }
 
@@ -551,6 +558,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     camera: Camera,
     config: BidirectionalPathTracingConfiguration,
     path: BiPath,
+    epsilon: number,
     pPdf: number[] | null,
     pWeight: number[] | null,
     fRad: ColorRgbMutable | null
@@ -600,6 +608,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       SampleConnectionFlags.CONNECT_EL
         | SampleConnectionFlags.CONNECT_LE
         | SampleConnectionFlags.FILL_OTHER_PDF,
+      epsilon,
       Sampler.BSDF_ALL_COMPONENTS,
       Sampler.BSDF_ALL_COMPONENTS,
       path.m_dirEL
@@ -655,7 +664,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
     config: BidirectionalPathTracingConfiguration,
-    path: BiPath
+    path: BiPath,
+    epsilon: number
   ): void {
     if (
       config.baseConfig === null
@@ -707,7 +717,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         path.m_eyeEndNode,
         newLightNode,
         lneX1,
-        lneX2
+        lneX2, epsilon
       )) {
         path.m_lightPath = oldLightPath;
         return;
@@ -715,13 +725,13 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
       oldPdfLNE = path.m_pdfLNE;
       path.m_pdfLNE = newLightNode.m_pdfFromPrev;
-      newLightNode.m_pdfFromPrev = (config.lightConfig.pointSampler as Sampler).evalPDF(camera, newLightNode, newLightNode);
+      newLightNode.m_pdfFromPrev = (config.lightConfig.pointSampler as Sampler).evalPDF(camera, newLightNode, newLightNode, epsilon);
 
       path.m_lightEndNode = newLightNode;
     }
 
-    if (RayTools.pathNodesVisible(sceneQuery, sceneWorldSceneQueryWorkspace, path.m_eyeEndNode, path.m_lightEndNode)) {
-      const f = BidirectionalPathRaytracer.computeNeFluxEstimate(camera, config, path, pdf, weight, fRad);
+    if (RayTools.pathNodesVisible(sceneQuery, sceneWorldSceneQueryWorkspace, path.m_eyeEndNode, path.m_lightEndNode, epsilon)) {
+      const f = BidirectionalPathRaytracer.computeNeFluxEstimate(camera, config, path, epsilon, pdf, weight, fRad);
 
       const factor = config.fluxToRadFactor / config.baseConfig.samplesPerPixel;
       f.scale(factor);
@@ -732,7 +742,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         config.ny,
         config.xSample,
         config.ySample,
-        f
+        f, epsilon
       );
 
       if (config.baseConfig.useSpars !== 0) {
@@ -745,6 +755,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
           config.xSample,
           config.ySample,
           fRad,
+          epsilon,
           true
         );
       }
@@ -763,7 +774,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     config: BidirectionalPathTracingConfiguration,
-    path: BiPath
+    path: BiPath,
+    epsilon: number
   ): void {
     if (
       config.baseConfig === null
@@ -792,7 +804,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       path.m_eyeEndNode,
       path.m_lightEndNode,
       pixX,
-      pixY
+      pixY, epsilon
     )) {
       const nx = [0];
       const ny = [0];
@@ -801,18 +813,18 @@ export class BidirectionalPathRaytracer extends RayTracer {
       const pdf = [0.0];
       const weight = [0.0];
 
-      const f = BidirectionalPathRaytracer.computeNeFluxEstimate(camera, config, path, pdf, weight, fRad);
+      const f = BidirectionalPathRaytracer.computeNeFluxEstimate(camera, config, path, epsilon, pdf, weight, fRad);
 
       config.screen.getPixel(pixX[0]!, pixY[0]!, nx, ny);
 
-      const factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0]!, ny[0]!) / config.baseConfig.totalSamples;
+      const factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0]!, ny[0]!, epsilon) / config.baseConfig.totalSamples;
       f.scale(factor);
 
-      BidirectionalPathRaytracer.addWithSpikeCheck(config, path, nx[0]!, ny[0]!, pixX[0]!, pixY[0]!, f);
+      BidirectionalPathRaytracer.addWithSpikeCheck(config, path, nx[0]!, ny[0]!, pixX[0]!, pixY[0]!, f, epsilon);
 
       if (config.baseConfig.useSpars !== 0) {
         fRad.scale(factor);
-        BidirectionalPathRaytracer.addWithSpikeCheck(config, path, nx[0]!, ny[0]!, pixX[0]!, pixY[0]!, fRad, true);
+        BidirectionalPathRaytracer.addWithSpikeCheck(config, path, nx[0]!, ny[0]!, pixX[0]!, pixY[0]!, fRad, epsilon, true);
       }
     }
 
@@ -824,7 +836,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
-    config: BidirectionalPathTracingConfiguration
+    config: BidirectionalPathTracingConfiguration,
+    epsilon: number
   ): void {
     if (config.eyePath === null || config.baseConfig === null) {
       return;
@@ -848,7 +861,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         config.pdfLNE = (config.eyeConfig.neSampler as Sampler).evalPDF(
           camera,
           lightPath!.next() as SimpleRaytracingPathNode,
-          lightPath as SimpleRaytracingPathNode
+          lightPath as SimpleRaytracingPathNode, epsilon
         );
       }
       else {
@@ -874,7 +887,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         path.m_lightSize = 0;
         path.m_lightEndNode = null;
 
-        BidirectionalPathRaytracer.handlePathX0(camera, sceneBackground, config, path);
+        BidirectionalPathRaytracer.handlePathX0(camera, sceneBackground, config, path, epsilon);
       }
 
       lightSubPathDone = lightPath === null;
@@ -888,10 +901,10 @@ export class BidirectionalPathRaytracer extends RayTracer {
         path.m_lightEndNode = lightEndNode;
 
         if (eyeSize > 1) {
-          BidirectionalPathRaytracer.handlePathXx(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, path);
+          BidirectionalPathRaytracer.handlePathXx(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, path, epsilon);
         }
         else {
-          BidirectionalPathRaytracer.handlePath1X(camera, sceneQuery, sceneSceneQueryWorkspace, config, path);
+          BidirectionalPathRaytracer.handlePath1X(camera, sceneQuery, sceneSceneQueryWorkspace, config, path, epsilon);
         }
 
         if ((lightEndNode as SimpleRaytracingPathNode).ends()) {
@@ -948,7 +961,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       null,
       config.eyePath,
       0,
-      0
+      0, Numeric.EPSILON
     );
 
     (config.eyeConfig.dirSampler as PixelSampler).SetPixel(camera, nx, ny, null);
@@ -968,7 +981,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
     config.nx = nx;
     config.ny = ny;
-    config.fluxToRadFactor = ScreenBuffer.computeFluxToRadFactor(camera, nx, ny);
+    config.fluxToRadFactor = ScreenBuffer.computeFluxToRadFactor(camera, nx, ny, Numeric.EPSILON);
 
     for (let i = 0; i < config.baseConfig.samplesPerPixel; i++) {
       if (config.eyeConfig.maxDepth > 1) {
@@ -989,10 +1002,10 @@ export class BidirectionalPathRaytracer extends RayTracer {
           config.eyePath,
           pixNode,
           x1[0]!,
-          x2[0]!
+          x2[0]!, Numeric.EPSILON
         )) {
           pixNode.assignBsdfAndNormal();
-          config.eyeConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode);
+          config.eyeConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, Numeric.EPSILON);
         }
       }
       else {
@@ -1000,13 +1013,13 @@ export class BidirectionalPathRaytracer extends RayTracer {
       }
 
       if (config.lightConfig.maxDepth > 0) {
-        config.lightPath = config.lightConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.lightPath);
+        config.lightPath = config.lightConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.lightPath, Numeric.EPSILON);
       }
       else {
         config.lightPath = null;
       }
 
-      BidirectionalPathRaytracer.bpCombinePaths(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config);
+      BidirectionalPathRaytracer.bpCombinePaths(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, Numeric.EPSILON);
     }
 
     let src: ColorRgbMutable;
@@ -1118,7 +1131,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
-    config: BidirectionalPathTracingConfiguration
+    config: BidirectionalPathTracingConfiguration,
+    epsilon: number
   ): void {
     if (config.baseConfig === null || config.toneMapOptions === null) {
       return;
@@ -1173,11 +1187,11 @@ export class BidirectionalPathRaytracer extends RayTracer {
       config.ref2!.render();
     }
 
-    config.dBuffer.reconstructVariable(config.dest, 5.0);
+    config.dBuffer.reconstructVariable(config.dest, epsilon, 5.0);
     config.dest.render();
 
     if (config.dBuffer2 !== null) {
-      config.dBuffer2.reconstructVariable(config.dest2 as ScreenBuffer, 1.5);
+      config.dBuffer2.reconstructVariable(config.dest2 as ScreenBuffer, epsilon, 1.5);
       config.dest2!.render();
     }
 

@@ -1,3 +1,4 @@
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import type { WorkerTransferValue } from "vitral/dist/java/concurrent/WorkerProtocol";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
@@ -5,7 +6,7 @@ import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManag
 import type { BinnedSahSpatialIndexArrays } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { PatchSet } from "../environment/geometry/elements/PatchSet";
+import { PatchSet } from "../skin/PatchSet";
 import { Vertex } from "../environment/geometry/elements/Vertex";
 import { Material } from "../material/Material";
 import { PhongBidirectionalReflectanceDistributionFunction } from "../material/PhongBidirectionalReflectanceDistributionFunction";
@@ -74,6 +75,7 @@ export interface SharedSceneInputData {
   readonly members: Int32Array; // Child nodes of a compound, faces of a patch set
   readonly rootNode: number;
   readonly clusteredNodes: Int32Array; // Scene.clusteredGeometryList
+  readonly epsilon: number; // The main thread's tolerance, for the constructors of restore
 }
 
 /**
@@ -118,7 +120,7 @@ export class SharedSceneInput {
   @param nodeNumbers out: the node number of every geometry of the cluster
   hierarchy (for the caller's references to geometries)
   */
-  public static capture(scene: Scene, allocator: ArrayAllocator, nodeNumbers: Map<Geometry, number>): SharedSceneInputData {
+  public static capture(scene: Scene, allocator: ArrayAllocator, nodeNumbers: Map<Geometry, number>, epsilon: number): SharedSceneInputData {
     const numberOfFaces = scene.getNumberOfFaces();
 
     // Vertices
@@ -251,12 +253,12 @@ export class SharedSceneInput {
         | (geometry.isDuplicate ? SharedSceneInput.NODE_DUPLICATE : 0);
       nodeItemCounts[n] = geometry.itemCount;
       const box = geometry.boundingBox;
-      nodeBoxes[6 * n] = box.minX();
-      nodeBoxes[6 * n + 1] = box.minY();
-      nodeBoxes[6 * n + 2] = box.minZ();
-      nodeBoxes[6 * n + 3] = box.maxX();
-      nodeBoxes[6 * n + 4] = box.maxY();
-      nodeBoxes[6 * n + 5] = box.maxZ();
+      nodeBoxes[6 * n] = box.getMin().x();
+      nodeBoxes[6 * n + 1] = box.getMin().y();
+      nodeBoxes[6 * n + 2] = box.getMin().z();
+      nodeBoxes[6 * n + 3] = box.getMax().x();
+      nodeBoxes[6 * n + 4] = box.getMax().y();
+      nodeBoxes[6 * n + 5] = box.getMax().z();
       const memberList = memberLists[n]!;
       nodeFirstMembers[n] = m;
       if (memberList.length === 1 && memberList[0] === -1) {
@@ -303,6 +305,7 @@ export class SharedSceneInput {
       members,
       rootNode,
       clusteredNodes,
+      epsilon,
     };
   }
 
@@ -392,6 +395,7 @@ export class SharedSceneInput {
   @param nodes out: the geometry of every node number
   */
   public static restore(data: SharedSceneInputData, nodes: Geometry[]): Scene {
+    const epsilon = data.epsilon;
     // Vertices
     const numberOfVertices = data.vertexIds.length;
     const vertices: Vertex[] = [];
@@ -416,7 +420,7 @@ export class SharedSceneInput {
       return v < 0 ? null : vertices[v]!;
     };
     for (let f = 0; f < numberOfFaces; f++) {
-      const patch = new Patch(data.faceVertexCounts[f]!, vertexOf(f, 0), vertexOf(f, 1), vertexOf(f, 2), vertexOf(f, 3));
+      const patch = new Patch(data.faceVertexCounts[f]!, vertexOf(f, 0), vertexOf(f, 1), vertexOf(f, 2), vertexOf(f, 3), epsilon);
       patch.id = data.faceIds[f]!;
       faces.push(patch);
     }
@@ -446,7 +450,7 @@ export class SharedSceneInput {
             children.push(nodes[data.members[first + i]!]!);
           }
         }
-        geometry = new Compound(children);
+        geometry = new Compound(children, epsilon);
       }
       else {
         let patches: Patch[] | null = null;
@@ -456,7 +460,7 @@ export class SharedSceneInput {
             patches.push(faces[data.members[first + i]!]!);
           }
         }
-        geometry = new PatchSet(patches);
+        geometry = new PatchSet(patches, epsilon);
       }
       const flags = data.nodeFlags[n]!;
       geometry.id = data.nodeIds[n]!;
@@ -465,9 +469,9 @@ export class SharedSceneInput {
       geometry.isDuplicate = (flags & SharedSceneInput.NODE_DUPLICATE) !== 0;
       geometry.itemCount = data.nodeItemCounts[n]!;
       const b = 6 * n;
-      geometry.boundingBox.setCoordinates(
-        data.nodeBoxes[b]!, data.nodeBoxes[b + 1]!, data.nodeBoxes[b + 2]!,
-        data.nodeBoxes[b + 3]!, data.nodeBoxes[b + 4]!, data.nodeBoxes[b + 5]!);
+      geometry.boundingBox = new AxisAlignedBoundingBox(
+        new Vector3Dd(data.nodeBoxes[b]!, data.nodeBoxes[b + 1]!, data.nodeBoxes[b + 2]!),
+        new Vector3Dd(data.nodeBoxes[b + 3]!, data.nodeBoxes[b + 4]!, data.nodeBoxes[b + 5]!));
       nodes.push(geometry);
     }
 

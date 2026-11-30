@@ -240,10 +240,10 @@ Re-init importance in the element hierarchy starting with the top cluster
   }
 
 
-  public static monteCarloRadiosityUpdateViewImportance(scene: Scene, renderOptions: RendererConfiguration): void {
+  public static monteCarloRadiosityUpdateViewImportance(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
     process.stderr.write("Updating direct visibility ... \n");
 
-    Potential.updateDirectVisibility(scene, renderOptions);
+    Potential.updateDirectVisibility(scene, renderOptions, epsilon);
 
     StochasticRelaxation.activeState().sourceYmp = 0.0;
     StochasticRelaxation.activeState().unShotYmp = 0.0;
@@ -320,7 +320,7 @@ Determines elementary ray power for the initial incremental iterations
   /**
 Really initialises: before the first iteration step
 */
-  public static monteCarloRadiosityReInit(scene: Scene, renderOptions: RendererConfiguration): void {
+  public static monteCarloRadiosityReInit(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
     if (StochasticRelaxation.activeState().inited !== 0) {
       return;
     }
@@ -390,17 +390,17 @@ Really initialises: before the first iteration step
     Hierarchy.elementHierarchyInit(scene.clusteredRootGeometry as Geometry);
 
     if (StochasticRelaxation.activeState().importanceDriven !== 0) {
-      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, renderOptions);
+      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
       StochasticRelaxation.activeState().importanceUpdatedFromScratch = 1;
     }
   }
 
-  public static monteCarloRadiosityPreStep(scene: Scene, renderOptions: RendererConfiguration): void {
+  public static monteCarloRadiosityPreStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
     if (StochasticRelaxation.activeState().inited === 0) {
-      Mcrad.monteCarloRadiosityReInit(scene, renderOptions);
+      Mcrad.monteCarloRadiosityReInit(scene, renderOptions, epsilon);
     }
     if (StochasticRelaxation.activeState().importanceDriven !== 0 && scene.camera !== null && scene.camera.changed !== 0) {
-      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, renderOptions);
+      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
     }
 
     StochasticRelaxation.activeState().lastClock = Number(process.hrtime.bigint());
@@ -415,7 +415,7 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
     StochasticRelaxation.activeState().inited = 0;
   }
 
-  private static monteCarloRadiosityDiffuseReflectanceAtPoint(patch: Patch, u: number, v: number): ColorRgbMutable {
+  private static monteCarloRadiosityDiffuseReflectanceAtPoint(patch: Patch, u: number, v: number, epsilon: number): ColorRgbMutable {
     const hit = new RayHit();
     const point = patch.uniformPoint(u, v) ?? new Vector3Dd();
     hit.init(patch, point, patch.getNormal(), patch.material);
@@ -423,7 +423,7 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
     let result = new ColorRgbMutable();
     result.clear();
     if (hit.getMaterial() !== null && hit.getMaterial()!.getBsdf() !== null) {
-      result = hit.getMaterial()!.getBsdf()!.splitBsdfScatteredPower(hit.shadingContext(), BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+      result = hit.getMaterial()!.getBsdf()!.splitBsdfScatteredPower(hit.shadingContext(null, epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT);
     }
     return result;
   }
@@ -494,11 +494,12 @@ Returns the radiance emitted from the patch at the point with parameters
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): ColorRgbMutable {
     void dir;
 
-    const trueRdAtPoint = Mcrad.monteCarloRadiosityDiffuseReflectanceAtPoint(patch, u, v);
+    const trueRdAtPoint = Mcrad.monteCarloRadiosityDiffuseReflectanceAtPoint(patch, u, v, epsilon);
     const uu = [u];
     const vv = [v];
     const leaf = StochasticRadiosityElement.stochasticRadiosityElementRegularLeafElementAtPoint(
@@ -532,7 +533,7 @@ Returns the radiance emitted from the patch at the point with parameters
   /**
 Returns scalar reflectance, for importance propagation
 */
-  public static monteCarloRadiosityScalarReflectance(P: Patch): number {
-    return StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(McradP.topLevelStochasticRadiosityElement(P));
+  public static monteCarloRadiosityScalarReflectance(P: Patch, epsilon: number): number {
+    return StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(McradP.topLevelStochasticRadiosityElement(P), epsilon);
   }
 }

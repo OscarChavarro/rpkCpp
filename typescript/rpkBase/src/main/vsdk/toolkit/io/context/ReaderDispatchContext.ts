@@ -1,5 +1,3 @@
-import { LookUpBehaviors } from "../../common/dataStructures/LookUpBehaviors";
-import { LookUpTable } from "../../common/dataStructures/LookUpTable";
 import { EntityDispatchContext } from "./EntityDispatchContext";
 import { EntityTypeContext } from "./EntityTypeContext";
 import { HandlerRoleContext } from "./HandlerRoleContext";
@@ -11,7 +9,8 @@ export class ReaderDispatchContext {
 
   public entityNames: string[];
   public errorCodeMessages: string[];
-  public entityLookUpTable: LookUpTable<string>;
+  // Entity number of each name in entityNames, built once by the constructor
+  private entityNumberByName: Map<string, number>;
   public nextFileContextId: number;
   public readerContext: ReaderContext | null;
   public handleCallbacks: Array<EntityDispatchContext | null>;
@@ -25,7 +24,7 @@ export class ReaderDispatchContext {
   public constructor() {
     this.entityNames = new Array<string>(EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES);
     this.errorCodeMessages = new Array<string>(ParseErrorContext.MGF_NUMBER_OF_ERRORS);
-    this.entityLookUpTable = new LookUpTable<string>(LookUpBehaviors.NON_OWNING);
+    this.entityNumberByName = new Map<string, number>();
     this.nextFileContextId = 0;
     this.readerContext = null;
     this.handleCallbacks = new Array<EntityDispatchContext | null>(EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES).fill(null);
@@ -61,6 +60,9 @@ export class ReaderDispatchContext {
     this.entityNames[26] = "v";
     this.entityNames[27] = "xf";
     this.entityNames[28] = "fh";
+    for (let i = 0; i < EntityTypeContext.TOTAL_NUMBER_OF_ENTITIES; i++) {
+      this.entityNumberByName.set(this.entityNames[i]!, i);
+    }
 
     this.errorCodeMessages[0] = "No error";
     this.errorCodeMessages[1] = "Unknown entity";
@@ -75,6 +77,11 @@ export class ReaderDispatchContext {
     this.errorCodeMessages[10] = "Illegal material specification";
     this.errorCodeMessages[11] = "Input line too long";
     this.errorCodeMessages[12] = "Unmatched context close";
+  }
+
+  // The entity number of a name, or -1 when it is not an MGF entity
+  public entityNumber(name: string): number {
+    return this.entityNumberByName.get(name) ?? -1;
   }
 
   public destroy(): void {

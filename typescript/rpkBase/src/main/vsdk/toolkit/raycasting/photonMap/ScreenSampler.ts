@@ -2,7 +2,7 @@
 Samples a random point on the view screen and traces the viewing ray.
 */
 
-import { Numeric } from "../../skin/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { BsdfComponent } from "../../material/BsdfComponent";
 import { Background } from "../../scene/Background";
@@ -24,6 +24,7 @@ export class ScreenSampler extends Sampler {
     newNode: SimpleRaytracingPathNode,
     x1: number,
     x2: number,
+    epsilon: number,
     doRR = false,
     flags = Sampler.BSDF_ALL_COMPONENTS
   ): boolean {
@@ -43,7 +44,7 @@ export class ScreenSampler extends Sampler {
     dir = camera.Z.add(camera.X.multiply(xSample)).add(camera.Y.multiply(ySample));
     const distScreen2 = dir.lengthSquared();
     const distScreen = globalThis.Math.sqrt(distScreen2);
-    dir = dir.multiplyByInverse(distScreen, Numeric.EPSILON);
+    dir = dir.multiplyByInverse(distScreen, epsilon);
 
     const cosScreen = globalThis.Math.abs(camera.Z.dotProduct(dir));
 
@@ -54,7 +55,7 @@ export class ScreenSampler extends Sampler {
     thisNode.m_rayType = PathRayType.STARTS;
     newNode.m_inBsdf = thisNode.m_outBsdf;
 
-    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir)) {
+    if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon)) {
       thisNode.m_rayType = PathRayType.STOPS;
       return false;
     }
@@ -72,6 +73,7 @@ export class ScreenSampler extends Sampler {
     camera: Camera,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
+    epsilon: number,
     flags = Sampler.BSDF_ALL_COMPONENTS,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
@@ -83,7 +85,7 @@ export class ScreenSampler extends Sampler {
     outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
     const dist2 = outDir.lengthSquared();
     const dist = globalThis.Math.sqrt(dist2);
-    outDir = outDir.multiplyByInverse(dist, Numeric.EPSILON);
+    outDir = outDir.multiplyByInverse(dist, epsilon);
 
     const cosA = thisNode.m_normal.dotProduct(outDir);
     let pdf = 1.0 /

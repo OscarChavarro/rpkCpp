@@ -1,13 +1,13 @@
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Numeric } from "../../../skin/Numeric";
+import { Numeric } from "./Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Statistics } from "../../../common/statistics/Statistics";
 import { Material } from "../../../material/Material";
 import type { FaceColorTable } from "./FaceColorTable";
-import { BoundingBox } from "../../../skin/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { PlanarFace } from "vitral/dist/vsdk/toolkit/environment/geometry/element/PlanarFace";
 import type { RayExclusionSet } from "./RayExclusionSet";
 import { RayHitFlag } from "./RayHitFlag";
@@ -91,7 +91,7 @@ export class Patch {
       ((v0.z() + (b * (v1.z() - v0.z()))) + (c * (v2.z() - v0.z()))) + (d * (v3.z() - v0.z())));
   }
 
-  private getInterpolatedNormalAtUv(u: number, v: number): Vector3Dd {
+  private getInterpolatedNormalAtUv(u: number, v: number, epsilon: number): Vector3Dd {
     let localNormal = new Vector3Dd();
     const v1 = this.vertex[0]?.normal as Vector3Dd;
     const v2 = this.vertex[1]?.normal as Vector3Dd;
@@ -111,7 +111,7 @@ export class Patch {
         break;
     }
 
-    localNormal = localNormal.normalized(Numeric.EPSILON);
+    localNormal = localNormal.normalized(epsilon);
     return localNormal;
   }
 
@@ -144,7 +144,7 @@ export class Patch {
   /**
   Creates a patch structure for a patch with given vertices
   */
-  public constructor(inNumberOfVertices: number, v1: Vertex | null, v2: Vertex | null, v3: Vertex | null, v4: Vertex | null) {
+  public constructor(inNumberOfVertices: number, v1: Vertex | null, v2: Vertex | null, v3: Vertex | null, v4: Vertex | null, epsilon: number) {
     this.faceIndex = -1;
     this.id = 0;
     this.twin = null;
@@ -186,7 +186,7 @@ export class Patch {
     }
     this.normal = this.face.getNormal();
     this.patchMidPoint = this.face.getMidPoint();
-    if (this.face.getArea() < VSDK.EPSILON * VSDK.EPSILON) {
+    if (this.face.getArea() < epsilon * epsilon) {
       process.stderr.write(JavaString.vformat("Warning: very small patch id %d area = %g\n", [this.id, this.face.getArea()]));
     }
 
@@ -237,24 +237,27 @@ export class Patch {
   /**
   Computes the patch's bounding box from its vertices, in vertex order. The
   vertices do not move after construction, so every call gives the same box;
-  runtime queries read the scene's FaceBoundsTable, built once from this
+  runtime queries read the scene's FaceBoundsTable, built once from this.
+  C++ writes the box through its pointer argument; the immutable box of the
+  TypeScript port is returned
   */
-  public computeBounds(bounds: BoundingBox): void {
-    bounds.copyFrom(new BoundingBox());
+  public computeBounds(): AxisAlignedBoundingBox {
+    let bounds = AxisAlignedBoundingBox.empty();
     for (let i = 0; i < this.numberOfVertices; i++) {
-      bounds.enlargeToIncludePoint(this.vertex[i]!.point);
+      bounds = bounds.expandedBy(this.vertex[i]!.point);
     }
+    return bounds;
   }
 
   /**
   Computes interpolated (= shading) normal at the point with given parameters
   on the patch
   */
-  private interpolatedNormalAtUv(u: number, v: number): Vector3Dd {
+  private interpolatedNormalAtUv(u: number, v: number, epsilon: number): Vector3Dd {
     if (!this.allVerticesHaveANormal()) {
       return this.normal;
     }
-    return this.getInterpolatedNormalAtUv(u, v);
+    return this.getInterpolatedNormalAtUv(u, v, epsilon);
   }
 
   /**
@@ -266,15 +269,15 @@ export class Patch {
   normal The X is determined by Z and the projection of the patch by
   the dominant axis (patch.getDominantAxisIndex())
   */
-  public interpolatedFrameAtUv(u: number, v: number, X: Vector3Dd[] | null, Y: Vector3Dd[] | null, Z: Vector3Dd[]): void {
+  public interpolatedFrameAtUv(u: number, v: number, X: Vector3Dd[] | null, Y: Vector3Dd[] | null, Z: Vector3Dd[], epsilon: number): void {
     // X, Y, Z: one-element holders (C++ `Vector3Dd *`)
-    const zAxis = this.interpolatedNormalAtUv(u, v);
+    const zAxis = this.interpolatedNormalAtUv(u, v, epsilon);
     Z[0] = zAxis;
 
     if (X !== null && Y !== null) {
       const zz = globalThis.Math.sqrt(1.0 - (zAxis.z() * zAxis.z()));
       let xAxis: Vector3Dd;
-      if (zz < VSDK.EPSILON) {
+      if (zz < epsilon) {
         xAxis = new Vector3Dd(1.0, 0.0, 0.0);
       }
       else {

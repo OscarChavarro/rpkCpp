@@ -102,16 +102,6 @@ export class PhotonMapRadianceMethod extends RadianceMethod {
     void argv;
   }
 
-  public override writeVRML(
-    camera: Camera,
-    outputStream: OutputStream,
-    renderOptions: RendererConfiguration
-  ): void {
-    void camera;
-    void outputStream;
-    void renderOptions;
-  }
-
   /**
 For counting how much CPU time was used for the computations
 */
@@ -236,7 +226,8 @@ Adapted from bi-directional path, this is a bit overkill for here
   private photonMapDoComputePixelFluxEstimate(
     camera: Camera,
     config: PhotonMapConfig,
-    radianceMethod: RadianceMethod
+    radianceMethod: RadianceMethod,
+    epsilon: number
   ): ColorRgbMutable {
     void radianceMethod;
     const bp = config.biPath;
@@ -278,6 +269,7 @@ Adapted from bi-directional path, this is a bit overkill for here
       config.eyeConfig,
       config.lightConfig,
       SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE,
+      epsilon,
       Sampler.BSDF_ALL_COMPONENTS,
       Sampler.BSDF_ALL_COMPONENTS,
       bp.m_dirEL
@@ -324,7 +316,8 @@ does not give correct display
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     config: PhotonMapConfig,
-    radianceMethod: RadianceMethod
+    radianceMethod: RadianceMethod,
+    epsilon: number
   ): void {
     if (config.currentMap === config.importanceMap) {
       return;
@@ -350,17 +343,17 @@ does not give correct display
       bp.m_eyeEndNode,
       bp.m_lightEndNode,
       pixX,
-      pixY
+      pixY, epsilon
     )) {
-      const f = this.photonMapDoComputePixelFluxEstimate(camera, config, radianceMethod);
+      const f = this.photonMapDoComputePixelFluxEstimate(camera, config, radianceMethod, epsilon);
       config.screen.getPixel(pixX[0]!, pixY[0]!, nx, ny);
 
       let factor: number;
       if (config.currentMap === config.map) {
-        factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0]!, ny[0]!) / this.photonMapState.totalGPaths;
+        factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0]!, ny[0]!, epsilon) / this.photonMapState.totalGPaths;
       }
       else {
-        factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0]!, ny[0]!) / this.photonMapState.totalCPaths;
+        factor = ScreenBuffer.computeFluxToRadFactor(camera, nx[0]!, ny[0]!, epsilon) / this.photonMapState.totalCPaths;
       }
 
       f.scale(factor);
@@ -374,7 +367,8 @@ Store a photon. Some acceptance tests are performed first
   private photonMapDoPhotonStore(
     camera: Camera,
     node: SimpleRaytracingPathNode,
-    power: ColorRgbMutable
+    power: ColorRgbMutable,
+    epsilon: number
   ): boolean {
     if (node.m_hit.getPatch() !== null && node.m_hit.getPatch()!.material !== null) {
       const bsdf = node.m_hit.getPatch()!.material!.getBsdf();
@@ -385,7 +379,7 @@ Store a photon. Some acceptance tests are performed first
         BsdfComponent.BRDF_DIFFUSE_COMPONENT
           | BsdfComponent.BTDF_DIFFUSE_COMPONENT
           | BsdfComponent.BRDF_GLOSSY_COMPONENT
-          | BsdfComponent.BTDF_GLOSSY_COMPONENT
+          | BsdfComponent.BTDF_GLOSSY_COMPONENT, epsilon
       )) {
         const photon = new Photon(node.m_hit.getPoint(), power, node.m_inDirF);
 
@@ -433,7 +427,8 @@ Handle one path : store at all end positions and for testing, connect to the eye
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     config: PhotonMapConfig,
-    radianceMethod: RadianceMethod
+    radianceMethod: RadianceMethod,
+    epsilon: number
   ): void {
     const bp: BiPath = config.biPath;
     const accPower = new ColorRgbMutable();
@@ -456,15 +451,15 @@ Handle one path : store at all end positions and for testing, connect to the eye
       accPower.scale(factor);
 
       if (config.currentMap === config.map) {
-        if (bp.m_lightSize > 1 && this.photonMapDoPhotonStore(camera, currentNode, accPower)) {
+        if (bp.m_lightSize > 1 && this.photonMapDoPhotonStore(camera, currentNode, accPower, epsilon)) {
           bp.m_lightEndNode = currentNode;
-          this.photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod);
+          this.photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
         }
       }
       else {
-        if (bp.m_lightSize > 2 && this.photonMapDoPhotonStore(camera, currentNode, accPower)) {
+        if (bp.m_lightSize > 2 && this.photonMapDoPhotonStore(camera, currentNode, accPower, epsilon)) {
           bp.m_lightEndNode = currentNode;
-          this.photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod);
+          this.photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
         }
       }
 
@@ -486,16 +481,17 @@ Handle one path : store at all end positions and for testing, connect to the eye
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
     config: PhotonMapConfig,
-    bsdfFlags: number
+    bsdfFlags: number,
+    epsilon: number
   ): void {
-    config.biPath.m_eyePath = config.eyeConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.biPath.m_eyePath);
+    config.biPath.m_eyePath = config.eyeConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.biPath.m_eyePath, epsilon);
 
     let path = config.biPath.m_lightPath;
 
     let x1 = Random48.drand48();
     let x2 = Random48.drand48();
 
-    path = config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, x1, x2, bsdfFlags);
+    path = config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, x1, x2, bsdfFlags, epsilon);
     if (path === null) {
       return;
     }
@@ -508,9 +504,9 @@ Handle one path : store at all end positions and for testing, connect to the eye
     x1 = Random48.drand48();
     x2 = Random48.drand48();
 
-    if (config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node, x1, x2, bsdfFlags) !== null) {
+    if (config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node, x1, x2, bsdfFlags, epsilon) !== null) {
       node.ensureNext();
-      config.lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node.next(), bsdfFlags);
+      config.lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node.next(), epsilon, bsdfFlags);
     }
   }
 
@@ -521,12 +517,13 @@ Handle one path : store at all end positions and for testing, connect to the eye
     sceneBackground: Background | null,
     config: PhotonMapConfig,
     numberOfPaths: number,
+    epsilon: number,
     bsdfFlags: number,
     radianceMethod: RadianceMethod
   ): void {
     for (let i = 0; i < numberOfPaths; i++) {
-      this.photonMapTracePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, sceneBackground, config, bsdfFlags);
-      this.photonMapHandlePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod);
+      this.photonMapTracePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, sceneBackground, config, bsdfFlags, epsilon);
+      this.photonMapHandlePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
     }
   }
 
@@ -535,7 +532,8 @@ Handle one path : store at all end positions and for testing, connect to the eye
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
-    radianceMethod: RadianceMethod
+    radianceMethod: RadianceMethod,
+    epsilon: number
   ): void {
     this.photonMapState.iterationNumber++;
 
@@ -562,7 +560,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         sceneBackground,
         this.photonMapState.iPathsPerIteration,
         this.photonMapState,
-        this.photonMapConfig
+        this.photonMapConfig, epsilon
       );
 
       process.stderr.write(
@@ -585,6 +583,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         sceneBackground,
         this.photonMapConfig,
         this.photonMapState.gPathsPerIteration,
+        epsilon,
         Sampler.BSDF_ALL_COMPONENTS,
         radianceMethod
       );
@@ -608,6 +607,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         sceneBackground,
         this.photonMapConfig,
         this.photonMapState.cPathsPerIteration,
+        epsilon,
         BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT,
         radianceMethod
       );
@@ -623,7 +623,7 @@ to fill in a RGB color for display of each patch and/or vertex. These
 colors are used for hardware rendering if the default hardware rendering
 method is not updated in this file
 */
-  public override doStep(scene: Scene, renderOptions: RendererConfiguration): boolean {
+  public override doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean {
     void renderOptions;
 
     if (scene.camera === null || scene.getSceneQuery() === null) {
@@ -633,7 +633,7 @@ method is not updated in this file
 
     this.photonMapState.lastClock = Number(process.hrtime.bigint());
 
-    this.photonMapBRRealIteration(scene.camera, scene.getSceneQuery()!, scene.getSceneQueryWorkspace()!, scene.background, this);
+    this.photonMapBRRealIteration(scene.camera, scene.getSceneQuery()!, scene.getSceneQueryWorkspace()!, scene.background, this, epsilon);
     this.photonMapRadiosityUpdateCpuSecs();
 
     this.photonMapState.runStopNumber++;
@@ -662,7 +662,7 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
   /**
 Returns the radiance emitted in the node related direction
 */
-  public getNodeGRadiance(node: SimpleRaytracingPathNode): ColorRgbMutable {
+  public getNodeGRadiance(node: SimpleRaytracingPathNode, epsilon: number): ColorRgbMutable {
     if (this.photonMapConfig.map === null) {
       const black = new ColorRgbMutable();
       black.clear();
@@ -674,14 +674,14 @@ Returns the radiance emitted in the node related direction
       node.m_inDirF,
       node.m_useBsdf,
       node.m_inBsdf,
-      node.m_outBsdf
+      node.m_outBsdf, epsilon
     );
   }
 
   /**
 Returns the radiance emitted in the node related direction
 */
-  public getNodeCRadiance(node: SimpleRaytracingPathNode): ColorRgbMutable {
+  public getNodeCRadiance(node: SimpleRaytracingPathNode, epsilon: number): ColorRgbMutable {
     if (this.photonMapConfig.causticMap === null) {
       const black = new ColorRgbMutable();
       black.clear();
@@ -694,7 +694,7 @@ Returns the radiance emitted in the node related direction
       node.m_inDirF,
       node.m_useBsdf,
       node.m_inBsdf,
-      node.m_outBsdf
+      node.m_outBsdf, epsilon
     );
   }
 
@@ -704,7 +704,8 @@ Returns the radiance emitted in the node related direction
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): ColorRgbMutable {
     void renderOptions;
 
@@ -716,7 +717,7 @@ Returns the radiance emitted in the node related direction
     const point = patch.pointBarycentricMapping(u, v) ?? new Vector3Dd();
     hit.init(patch, point, patch.getNormal(), patch.material);
     const normalHolder = [hit.getNormal()];
-    hit.shadingNormal(normalHolder);
+    hit.shadingNormal(normalHolder, epsilon);
     const normal = normalHolder[0]!;
     hit.setNormal(normal);
 
@@ -726,7 +727,7 @@ Returns the radiance emitted in the node related direction
       BsdfComponent.BRDF_DIFFUSE_COMPONENT
         | BsdfComponent.BTDF_DIFFUSE_COMPONENT
         | BsdfComponent.BRDF_GLOSSY_COMPONENT
-        | BsdfComponent.BTDF_GLOSSY_COMPONENT
+        | BsdfComponent.BTDF_GLOSSY_COMPONENT, epsilon
     )) {
       radiance.clear();
       return radiance;
@@ -775,7 +776,7 @@ Returns the radiance emitted in the node related direction
         break;
       case RadiosityReturnOption.GLOBAL_RADIANCE:
         if (this.photonMapConfig.map !== null) {
-          radiance = this.photonMapConfig.map.reconstruct(hit, dir, bsdf, null, bsdf);
+          radiance = this.photonMapConfig.map.reconstruct(hit, dir, bsdf, null, bsdf, epsilon);
         }
         else {
           radiance.clear();
@@ -783,7 +784,7 @@ Returns the radiance emitted in the node related direction
         break;
       case RadiosityReturnOption.CAUSTIC_RADIANCE:
         if (this.photonMapConfig.causticMap !== null) {
-          radiance = this.photonMapConfig.causticMap.reconstruct(hit, dir, bsdf, null, bsdf);
+          radiance = this.photonMapConfig.causticMap.reconstruct(hit, dir, bsdf, null, bsdf, epsilon);
         }
         else {
           radiance.clear();

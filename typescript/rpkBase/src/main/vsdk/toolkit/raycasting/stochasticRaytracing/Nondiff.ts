@@ -81,7 +81,8 @@ export class Nondiff {
     patch: Patch,
     emittedRad: ColorRgbMutable,
     pointSelectionPdf: number[],
-    dirSelectionPdf: number[]
+    dirSelectionPdf: number[],
+    epsilon: number
   ): Ray {
     let ray = new Ray();
     do {
@@ -96,7 +97,7 @@ export class Nondiff {
       ray = ray.withDirection(new Vector3Dd(0.0, 0.0, 0.0));
       if (patch.material !== null && patch.material.getEdf() !== null) {
         const shctxOk = [false];
-        const shctx = hit.shadingContext(shctxOk);
+        const shctx = hit.shadingContext(shctxOk, epsilon);
         if (!shctxOk[0]) {
           continue;
         }
@@ -115,16 +116,16 @@ export class Nondiff {
     return ray;
   }
 
-  public static sampleLight(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, light: LightSourceTable, lightSelectionPdf: number): void {
+  public static sampleLight(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, light: LightSourceTable, lightSelectionPdf: number, epsilon: number): void {
     const rad = new ColorRgbMutable();
     const pointSelectionPdf = [0.0];
     const dirSelectionPdf = [0.0];
     const lightPatch = light.patch as Patch;
-    const ray = Nondiff.sampleLightRay(lightPatch, rad, pointSelectionPdf, dirSelectionPdf);
+    const ray = Nondiff.sampleLightRay(lightPatch, rad, pointSelectionPdf, dirSelectionPdf, epsilon);
     const hitStore = new RayHit();
 
     StochasticRelaxation.activeState().tracedRays++;
-    const hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, lightPatch, ray, hitStore);
+    const hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, lightPatch, ray, hitStore, epsilon);
     if (hit !== null) {
       const hitPatch = hit.getPatch() as Patch;
       const topPatchRad = McradP.getTopLevelPatchRad(hitPatch)!;
@@ -144,7 +145,7 @@ export class Nondiff {
     }
   }
 
-  public static sampleLightSources(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, samplesCount: number): void {
+  public static sampleLightSources(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, samplesCount: number, epsilon: number): void {
     let rnd = Random48.drand48();
     let count = 0;
     let pCumulative = 0.0;
@@ -157,7 +158,7 @@ export class Nondiff {
         globalThis.Math.floor((pCumulative + p) * Nondiff.numberOfSamples + rnd) - count;
 
       for (let j = 0; j < samplesThisLight; j++) {
-        Nondiff.sampleLight(sceneQuery, sceneWorldSceneQueryWorkspace, lights[i]!, p);
+        Nondiff.sampleLight(sceneQuery, sceneWorldSceneQueryWorkspace, lights[i]!, p, epsilon);
       }
 
       pCumulative += p;
@@ -206,7 +207,8 @@ Initial shooting pass handling non-diffuse light sources
   public static doNonDiffuseFirstShot(
     scene: Scene,
     radianceMethod: RadianceMethod,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     void radianceMethod;
     void renderOptions;
@@ -225,7 +227,7 @@ Initial shooting pass handling non-diffuse light sources
     Nondiff.sampleLightSources(
       scene.getSceneQuery() as SceneQuery,
       scene.getSceneQueryWorkspace() as SceneQueryWorkspace,
-      StochasticRelaxation.activeState().initialLightSourceSamples * Nondiff.numberOfLights
+      StochasticRelaxation.activeState().initialLightSourceSamples * Nondiff.numberOfLights, epsilon
     );
     Nondiff.summarize(scenePatches, scene.getFaceColors()!);
     Nondiff.lights = null;

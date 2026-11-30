@@ -52,7 +52,8 @@ export class OptionsGroupCore {
     imageOutputWidth: number[],
     imageOutputHeight: number[],
     glutDebugEnabledOut: boolean[],
-    toneMapNameOut: string[]
+    toneMapNameOut: string[],
+    epsilon: number
   ): void {
     const oneSidedSurfaces = [parseSession.singleSided];
     const conicSubDivisions = [parseSession.numberOfQuarterCircleDivisions];
@@ -74,7 +75,7 @@ export class OptionsGroupCore {
     parseSession.parserConfig.numberOfQuarterCircleDivisions = conicSubDivisions[0]!;
 
     OptionsGroupRender.renderParseOptions(argc, argv, renderOptions);
-    OptionsGroupToneMapping.toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions);
+    OptionsGroupToneMapping.toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions, epsilon);
 
     if (scene.camera === null) {
       scene.camera = new Camera();
@@ -84,7 +85,7 @@ export class OptionsGroupCore {
       argv,
       scene.camera,
       imageOutputWidth[0]!,
-      imageOutputHeight[0]!
+      imageOutputHeight[0]!, epsilon
     );
   }
 

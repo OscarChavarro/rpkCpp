@@ -12,7 +12,9 @@ below it, wherever the spatial index stores that face: as part of the
 geometry, of a sub-geometry, or as a loose patch. Since faces are numbered
 depth-first over the cluster hierarchy (Scene.buildFaceTable()), the faces
 below a geometry are a contiguous interval of face indices, so the face test
-is two comparisons per excluded geometry and needs no references.
+is two comparisons per excluded geometry and needs no references. The caller
+gives each geometry together with its face index interval, so this class
+only knows geometries by identity and stays below the skin level.
 
 Shared, read-only: it has no setters, and every query is const.
 */
@@ -32,9 +34,10 @@ export class RayExclusionSet {
   private readonly excludedLastFace2: number;
 
   /**
-  Excludes up to four patches and up to two geometries. The face index
-  intervals of the geometries are taken at construction time, so the face
-  table must have been built (Scene.buildFaceTable()) before
+  Excludes up to four patches and up to two geometries. firstFace and lastFace
+  are the face index interval of each geometry (Geometry.getFirstFaceIndex()
+  and getLastFaceIndex(), valid once Scene.buildFaceTable() has run); a null
+  geometry must come with an empty interval (first > last)
   */
   public constructor(
     p0: Patch | null = null,
@@ -42,7 +45,11 @@ export class RayExclusionSet {
     p2: Patch | null = null,
     p3: Patch | null = null,
     geometry1: Geometry | null = null,
-    geometry2: Geometry | null = null
+    firstFace1: number = 0,
+    lastFace1: number = -1,
+    geometry2: Geometry | null = null,
+    firstFace2: number = 0,
+    lastFace2: number = -1
   ) {
     this.excludedPatch0 = p0;
     this.excludedPatch1 = p1;
@@ -50,10 +57,10 @@ export class RayExclusionSet {
     this.excludedPatch3 = p3;
     this.excludedGeometry1 = geometry1;
     this.excludedGeometry2 = geometry2;
-    this.excludedFirstFace1 = geometry1 !== null ? geometry1.getFirstFaceIndex() : 0;
-    this.excludedLastFace1 = geometry1 !== null ? geometry1.getLastFaceIndex() : -1;
-    this.excludedFirstFace2 = geometry2 !== null ? geometry2.getFirstFaceIndex() : 0;
-    this.excludedLastFace2 = geometry2 !== null ? geometry2.getLastFaceIndex() : -1;
+    this.excludedFirstFace1 = firstFace1;
+    this.excludedLastFace1 = lastFace1;
+    this.excludedFirstFace2 = firstFace2;
+    this.excludedLastFace2 = lastFace2;
   }
 
   public getExcludedPatch(index: number): Patch | null {

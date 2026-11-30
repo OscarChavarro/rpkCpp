@@ -22,13 +22,13 @@ export class Potential {
   /**
   Updates directly received potential for all patches
   */
-  public static updateDirectPotential(scene: Scene, renderOptions: RendererConfiguration): void {
+  public static updateDirectPotential(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
     Canvas.canvasPushMode();
 
     const camera = scene.camera!;
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
       camera.xSize, camera.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(scene, renderOptions, target);
+    SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
     const x = [target.getWidth()];
     const y = [target.getHeight()];
 
@@ -107,12 +107,12 @@ export class Potential {
     statistics.potential.averageDirectPotential /= statistics.radiance.totalArea;
   }
 
-  private static softUpdateDirectVisibility(scene: Scene, renderOptions: RendererConfiguration): void {
+  private static softUpdateDirectVisibility(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
     const t = process.hrtime.bigint();
 
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
       scene.camera!.xSize, scene.camera!.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(scene, renderOptions, target);
+    SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
 
     const faceVisibility = scene.getFaceVisibility()!;
     for (let i = 0; i < faceVisibility.getNumberOfFaces(); i++) {
@@ -134,9 +134,9 @@ export class Potential {
   /**
   Updates view visibility status of all patches
   */
-  public static updateDirectVisibility(scene: Scene, renderOptions: RendererConfiguration): void {
+  public static updateDirectVisibility(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
     Canvas.canvasPushMode();
-    Potential.softUpdateDirectVisibility(scene, renderOptions);
+    Potential.softUpdateDirectVisibility(scene, renderOptions, epsilon);
     Canvas.canvasPullMode();
   }
 }

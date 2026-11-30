@@ -19,7 +19,8 @@ export abstract class RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void;
 
   public abstract saveImage(imageOutputTarget: ImageOutputTarget): boolean;
@@ -34,7 +35,8 @@ export abstract class RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): void {
     let img: ImageOutputTarget | null = null;
 
@@ -49,7 +51,7 @@ export abstract class RayTracer {
     }
 
     if (rayTracer !== null) {
-      rayTracer.execute(img, scene, radianceMethod, toneMapOptions, renderOptions);
+      rayTracer.execute(img, scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
     }
   }
 }

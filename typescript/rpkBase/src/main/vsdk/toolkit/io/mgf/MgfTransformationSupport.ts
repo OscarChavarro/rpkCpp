@@ -57,143 +57,138 @@ export class MgfTransformationSupport {
   }
 
   /**
-  Check argument list against format string.
+  Check argument list against format string: the arguments av[first],
+  av[first + 1], ...
   */
-  private static checkForBadArguments(ac: number, av: string[], fl: string | null): number {
-    const format = fl ?? "";
+  private static checkForBadArguments(av: string[], first: number, fl: string | null): number {
+    const ac = av.length - first;
+    const format = fl ?? ""; // No arguments?
     for (let formatIndex = 0; formatIndex < format.length; formatIndex++) {
       const argumentIndex = formatIndex + 1;
-      const token = av[formatIndex];
-      if (argumentIndex > ac || token === undefined) {
+      if (argumentIndex > ac) {
         return -1;
       }
+      const argument = av[first + formatIndex]!;
       switch (format.charAt(formatIndex)) {
         case "s": // String
-          if (token.length <= 0 || /\s/.test(token.charAt(0))) {
+          if (argument.length <= 0 || /\s/.test(argument.charAt(0))) {
             return argumentIndex;
           }
           break;
         case "i": // Integer
-          if (!TokenValidationContext.isIntDelimited(token, " \t\r\n")) {
+          if (!TokenValidationContext.isIntDelimited(argument, " \t\r\n")) {
             return argumentIndex;
           }
           break;
         case "f": // Float
-          if (!TokenValidationContext.isFloatDelimited(token, " \t\r\n")) {
+          if (!TokenValidationContext.isFloatDelimited(argument, " \t\r\n")) {
             return argumentIndex;
           }
           break;
-        default:
+        default: // Bad call!
           return -1;
       }
     }
     return 0; // All's well
   }
 
-  private static checkArgument(a: number, l: string, ac: number, av: string[], i: number): boolean {
-    if (av[i] === undefined || av[i]!.length !== a) {
-      return false;
-    }
-    const tail = av.slice(i + 1, ac);
-    if (MgfTransformationSupport.checkForBadArguments(ac - i - 1, tail, l) !== 0) {
+  private static checkArgument(a: number, l: string, av: string[], i: number): boolean {
+    if (av[i]!.length !== a || MgfTransformationSupport.checkForBadArguments(av, i + 1, l) !== 0) {
       return false;
     }
     return true;
   }
 
   /**
-  Put out name for this instance.
+  Put out name for this instance
   */
   private static transformName(ap: TransformSequenceContext | null, context: ParseRuntimeContext): number {
-    const oav: string[] = [
-      context.entityNames[EntityTypeContext.OBJECT] ?? "",
-      "",
-    ];
-    if (ap === null) {
-      return MgfEntityControl.mgfHandle(EntityTypeContext.OBJECT, 1, oav, context);
+    // Entity "o" (end of the instance) or "o aI.J." (start of instance I, J)
+    const objectEntity: string[] = [];
+    objectEntity.push(context.entityNames[EntityTypeContext.OBJECT]!);
+    if (ap !== null) {
+      let name = "a";
+      for (let i = 0; i < ap.numberOfDimensions; i++) {
+        name += ap.transformArguments[i]!.arg;
+        name += ".";
+      }
+      objectEntity.push(name);
     }
-    let oName = "a";
-    for (let i = 0; i < ap.numberOfDimensions; i++) {
-      oName += `${ap.transformArguments[i]!.arg}.`;
-    }
-    oav[1] = oName;
-    return MgfEntityControl.mgfHandle(EntityTypeContext.OBJECT, 2, oav, context);
+    return MgfEntityControl.mgfHandle(EntityTypeContext.OBJECT, objectEntity, context);
   }
 
   /**
-  Allocate new transform structure.
+  Number of arrays "-a n" in the arguments of an "xf" entity, or -1 when an
+  array has no size
   */
-  private static newTransform(ac: number, av: string[], context: ParseRuntimeContext): TransformStackContext | null {
-    const stack = context.transformStack;
+  private static arrayDimensions(av: string[]): number {
     let nDim = 0;
-    const previousArgumentCount = stack.argumentCountFor(context.transformContext);
-
-    // Compute space required by arguments
-    for (let i = 0; i < ac; i++) {
+    for (let i = 1; i < av.length; i++) {
       if (av[i] === "-a") {
+        if (i + 1 >= av.length) {
+          return -1;
+        }
         nDim++;
         i++;
       }
     }
+    return nDim;
+  }
+
+  /**
+  Allocate new transform structure for the "xf" entity av
+  */
+  private static newTransform(av: string[], context: ParseRuntimeContext): TransformStackContext | null {
+    const nDim = MgfTransformationSupport.arrayDimensions(av);
     if (nDim > TransformSequenceContext.TRANSFORM_MAXIMUM_DIMENSIONS) {
       return null;
     }
 
     const spec = new TransformStackContext();
-    spec.ownedArgumentCount = ac;
-    if (ac > 0) {
-      spec.ownedArgumentCopies = new Array<string | null>(ac).fill(null);
+    for (let i = 1; i < av.length; i++) {
+      spec.arguments.push(av[i]!);
     }
 
     if (nDim !== 0) {
-      spec.transformationArray = new TransformSequenceContext();
-      const fp = spec.transformationArray.startingPosition;
-      MgfEntityControl.mgfGetFilePosition(fp, context);
-      spec.transformationArray.numberOfDimensions = 0;
+      const array = new TransformSequenceContext();
+      spec.transformationArray = array;
+      MgfEntityControl.mgfGetFilePosition(array.startingPosition, context);
+      array.numberOfDimensions = 0;
+      for (let i = 0; i < spec.arguments.length; i++) {
+        if (spec.arguments[i] === "-a") {
+          i++;
+          const dimension = array.transformArguments[array.numberOfDimensions++] as TransformArrayContext;
+          dimension.arg = "0";
+          dimension.i = 0;
+          dimension.n = Number.parseInt(spec.arguments[i]!, 10);
+        }
+      }
     }
     else {
       spec.transformationArray = null;
     }
-    spec.xac = ac + previousArgumentCount;
+    spec.xac = spec.arguments.length + context.transformStack.argumentCountFor(context.transformContext);
+    return spec;
+  }
 
-    // Allocate argument list with new arguments first and inherited after.
-    let newArgumentList: Array<string | null> | null = null;
-    if (spec.xac > 0) {
-      newArgumentList = new Array<string | null>(spec.xac + 1).fill(null);
-
-      const previousStartIndex = stack.argumentCount - previousArgumentCount;
-      for (let i = 0; i < previousArgumentCount; i++) {
-        newArgumentList[ac + i] = (stack.argumentList as Array<string | null>)[previousStartIndex + i]!;
-      }
-      newArgumentList[spec.xac] = null;
-    }
-    stack.argumentList = newArgumentList;
-    stack.argumentCount = spec.xac;
-
-    // Use memory allocated above
-    for (let i = 0; i < ac; i++) {
-      if (av[i] === "-a") {
-        (stack.argumentList as Array<string | null>)[i] = stack.iterateArgument;
-        (spec.ownedArgumentCopies as Array<string | null>)[i] = null;
+  /**
+  The arguments of an "xf" entity as they are applied: each array "-a n"
+  becomes the iteration "-i counter", with the current counter of the array
+  */
+  private static appliedArguments(spec: TransformStackContext): string[] {
+    const applied: string[] = [];
+    let dimension = 0;
+    for (let i = 0; i < spec.arguments.length; i++) {
+      if (spec.arguments[i] === "-a") {
+        applied.push("-i");
+        applied.push(spec.transformationArray!.transformArguments[dimension++]!.arg);
         i++;
-        const transformArgument = (spec.transformationArray as TransformSequenceContext).transformArguments[
-          (spec.transformationArray as TransformSequenceContext).numberOfDimensions
-        ] as TransformArrayContext;
-        transformArgument.arg = "0";
-        transformArgument.argumentIndex = i;
-        (spec.ownedArgumentCopies as Array<string | null>)[i] = null;
-        (stack.argumentList as Array<string | null>)[i] = transformArgument.arg;
-        transformArgument.i = 0;
-        transformArgument.n = Number.parseInt(av[i]!, 10);
-        (spec.transformationArray as TransformSequenceContext).numberOfDimensions++;
       }
       else {
-        const argumentCopy = av[i]!;
-        (stack.argumentList as Array<string | null>)[i] = argumentCopy;
-        (spec.ownedArgumentCopies as Array<string | null>)[i] = argumentCopy;
+        applied.push(spec.arguments[i]!);
       }
     }
-    return spec;
+    return applied;
   }
 
   /**
@@ -252,13 +247,10 @@ export class MgfTransformationSupport {
   /**
   Get transform specification.
   */
-  private static xf(ret: TransformContext, ac: number, av: string[] | null): number {
+  private static xf(ret: TransformContext, av: string[]): number {
+    const ac = av.length;
     ret.transformMatrix = Matrix4x4d.identityMatrix();
     ret.scaleFactor = 1.0;
-
-    if (av === null) {
-      return 0;
-    }
 
     let counter = 1;
     let transformMatrix = Matrix4x4d.identityMatrix();
@@ -281,7 +273,7 @@ export class MgfTransformationSupport {
       switch (cmd.charAt(1)) {
         case "t":
           // Translate
-          if (!MgfTransformationSupport.checkArgument(2, "fff", ac, av, i)) {
+          if (!MgfTransformationSupport.checkArgument(2, "fff", av, i)) {
             MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
             return i;
           }
@@ -295,7 +287,7 @@ export class MgfTransformationSupport {
           const suffix = cmd.length > 2 ? cmd.charAt(2) : "\0";
           switch (suffix) {
             case "x":
-              if (!MgfTransformationSupport.checkArgument(3, "f", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "f", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -304,7 +296,7 @@ export class MgfTransformationSupport {
               m4[2]![1] = -(m4[1]![2] = globalThis.Math.sin(tmp));
               break;
             case "y":
-              if (!MgfTransformationSupport.checkArgument(3, "f", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "f", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -313,7 +305,7 @@ export class MgfTransformationSupport {
               m4[0]![2] = -(m4[2]![0] = globalThis.Math.sin(tmp));
               break;
             case "z":
-              if (!MgfTransformationSupport.checkArgument(3, "f", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "f", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -322,7 +314,7 @@ export class MgfTransformationSupport {
               m4[1]![0] = -(m4[0]![1] = globalThis.Math.sin(tmp));
               break;
             default: {
-              if (!MgfTransformationSupport.checkArgument(2, "ffff", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(2, "ffff", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -362,7 +354,7 @@ export class MgfTransformationSupport {
           const suffix = cmd.length > 2 ? cmd.charAt(2) : "\0";
           switch (suffix) {
             case "x":
-              if (!MgfTransformationSupport.checkArgument(3, "f", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "f", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -374,7 +366,7 @@ export class MgfTransformationSupport {
               m4[0]![0] = tmp;
               break;
             case "y":
-              if (!MgfTransformationSupport.checkArgument(3, "f", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "f", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -386,7 +378,7 @@ export class MgfTransformationSupport {
               m4[1]![1] = tmp;
               break;
             case "z":
-              if (!MgfTransformationSupport.checkArgument(3, "f", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "f", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -398,7 +390,7 @@ export class MgfTransformationSupport {
               m4[2]![2] = tmp;
               break;
             default:
-              if (!MgfTransformationSupport.checkArgument(2, "f", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(2, "f", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -419,21 +411,21 @@ export class MgfTransformationSupport {
           const suffix = cmd.length > 2 ? cmd.charAt(2) : "\0";
           switch (suffix) {
             case "x":
-              if (!MgfTransformationSupport.checkArgument(3, "", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
               scaTransform *= (m4[0]![0] = -1.0);
               break;
             case "y":
-              if (!MgfTransformationSupport.checkArgument(3, "", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
               scaTransform *= (m4[1]![1] = -1.0);
               break;
             case "z":
-              if (!MgfTransformationSupport.checkArgument(3, "", ac, av, i)) {
+              if (!MgfTransformationSupport.checkArgument(3, "", av, i)) {
                 MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
                 return i;
               }
@@ -448,7 +440,7 @@ export class MgfTransformationSupport {
 
         case "i":
           // Iterate
-          if (!MgfTransformationSupport.checkArgument(2, "i", ac, av, i)) {
+          if (!MgfTransformationSupport.checkArgument(2, "i", av, i)) {
             MgfTransformationSupport.finish(counter, ret, transformMatrix, scaTransform);
             return i;
           }
@@ -472,14 +464,11 @@ export class MgfTransformationSupport {
     return i;
   }
 
-  private static compactTransformArguments(context: ParseRuntimeContext, stackContext: TransformStackContext | null): boolean {
-    return context.transformStack.compactTo(stackContext);
-  }
-
   /**
   Handle xf entity.
   */
-  public static handleTransformationEntity(ac: number, av: string[], context: ParseRuntimeContext): number {
+  public static handleTransformationEntity(av: string[], context: ParseRuntimeContext): number {
+    const ac = av.length;
     const stack = context.transformStack;
     let spec: TransformStackContext | null;
     let n: number;
@@ -503,10 +492,6 @@ export class MgfTransformationSupport {
             break;
           }
           transformArgument.arg = "0";
-          if (transformArgument.argumentIndex >= 0
-            && transformArgument.argumentIndex < stack.argumentCount) {
-            (stack.argumentList as Array<string | null>)[transformArgument.argumentIndex] = transformArgument.arg;
-          }
           transformArgument.i = 0;
         }
         if (n >= 0) {
@@ -516,18 +501,11 @@ export class MgfTransformationSupport {
           }
           const transformArgument = ap.transformArguments[n]!;
           transformArgument.arg = `${transformArgument.i}`;
-          if (transformArgument.argumentIndex >= 0
-            && transformArgument.argumentIndex < stack.argumentCount) {
-            (stack.argumentList as Array<string | null>)[transformArgument.argumentIndex] = transformArgument.arg;
-          }
           MgfTransformationSupport.transformName(ap, context);
         }
       }
       if (n < 0) {
         // Pop transform
-        if (!MgfTransformationSupport.compactTransformArguments(context, spec.prev)) {
-          return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
-        }
         context.transformContext = spec.prev;
         context.transformStack.transformContext = context.transformContext;
         context.transformStack.freeTransformContext(spec);
@@ -536,8 +514,10 @@ export class MgfTransformationSupport {
     }
     else {
       // Allocate transform
-      const slice = av.slice(1, ac);
-      spec = MgfTransformationSupport.newTransform(ac - 1, slice, context);
+      if (MgfTransformationSupport.arrayDimensions(av) < 0) {
+        return ParseErrorContext.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+      }
+      spec = MgfTransformationSupport.newTransform(av, context);
       if (spec === null) {
         return ParseErrorContext.MGF_ERROR_OUT_OF_MEMORY;
       }
@@ -552,8 +532,7 @@ export class MgfTransformationSupport {
     // Translate new specification
     n = stack.argumentCountFor(spec);
     n -= stack.argumentCountFor(spec.prev); // Incremental comp is more efficient
-    const specAv = stack.argumentVectorFor(spec) as string[] | null;
-    if (MgfTransformationSupport.xf(spec.xf, n, specAv) !== n) {
+    if (MgfTransformationSupport.xf(spec.xf, MgfTransformationSupport.appliedArguments(spec)) !== n) {
       return ParseErrorContext.MGF_ERROR_ARGUMENT_TYPE;
     }
 
@@ -573,9 +552,7 @@ export class MgfTransformationSupport {
     return ParseErrorContext.MGF_OK;
   }
 
-  public static mgfTransformFreeMemory(context: ParseRuntimeContext): void {
-    if (context !== null) {
-      context.transformStack.clearArguments();
-    }
+  public static mgfTransformFreeMemory(_context: ParseRuntimeContext): void {
+    // Each transform context owns its arguments
   }
 }

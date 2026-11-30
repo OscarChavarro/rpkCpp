@@ -21,7 +21,7 @@ export abstract class RadianceMethod {
 
   public abstract initialize(scene: Scene, toneMapOptions: ToneMappingContext): void;
 
-  public abstract doStep(scene: Scene, renderOptions: RendererConfiguration): boolean;
+  public abstract doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean;
 
   public abstract terminate(scenePatches: Patch[]): void;
 
@@ -31,7 +31,8 @@ export abstract class RadianceMethod {
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration
+    renderOptions: RendererConfiguration,
+    epsilon: number
   ): ColorRgbMutable;
 
   public abstract createPatchData(patch: Patch): Element | null;
@@ -39,10 +40,4 @@ export abstract class RadianceMethod {
   public abstract destroyPatchData(patch: Patch): void;
 
   public abstract getStats(): string;
-
-  public abstract writeVRML(
-    camera: Camera,
-    outputStream: OutputStream,
-    renderOptions: RendererConfiguration
-  ): void;
 }

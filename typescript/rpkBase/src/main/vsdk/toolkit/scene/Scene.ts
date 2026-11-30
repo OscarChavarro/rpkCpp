@@ -3,7 +3,7 @@ import { Geometry } from "../skin/Geometry";
 import { GeometryClassId } from "../skin/GeometryClassId";
 import { MeshSurface } from "../skin/MeshSurface";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { PatchSet } from "../environment/geometry/elements/PatchSet";
+import { PatchSet } from "../skin/PatchSet";
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";

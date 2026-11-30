@@ -37,6 +37,7 @@ export interface RefinementWorkerInputData {
 export interface RefinementWorkerSetup {
   readonly scene: Scene;
   readonly galerkinState: GalerkinState;
+  readonly epsilon: number; // The main thread's tolerance
 }
 
 /**
@@ -54,10 +55,10 @@ export class RefinementWorkerInput {
   }
 
   /** Main thread, first parallel Jacobi iteration: the input of the workers */
-  public static capture(scene: Scene, galerkinState: GalerkinState): RefinementWorkerInputData {
+  public static capture(scene: Scene, galerkinState: GalerkinState, epsilon: number): RefinementWorkerInputData {
     const allocator = new SharedArrayAllocator(new SharedRegion());
     const nodeNumbers = new Map<Geometry, number>();
-    const sceneData = SharedSceneInput.capture(scene, allocator, nodeNumbers);
+    const sceneData = SharedSceneInput.capture(scene, allocator, nodeNumbers, epsilon);
 
     const radianceElements = galerkinState.getRadianceElements();
     const numberOfFaces = scene.getNumberOfFaces();
@@ -188,6 +189,6 @@ export class RefinementWorkerInput {
       clusters[c]!.setIrregularSubElements(children);
     }
     galerkinState.topCluster = data.topCluster < 0 ? null : elements.getElement(data.topCluster);
-    return { scene, galerkinState };
+    return { scene, galerkinState, epsilon: data.scene.epsilon };
   }
 }
