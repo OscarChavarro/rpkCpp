@@ -1,14 +1,13 @@
-#include <string.h>
 #include <stdlib.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateAxis.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/common/dataStructures/LookUpEntity.h"
+
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfVitralPrimitiveTessellator.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
@@ -28,22 +27,22 @@ Turns a surface primitive (sphere, torus, cylinder, ring, cone or prism)
 into faces, through the VITRAL geometry of MgfVitralPrimitiveTessellator
 */
 int
-MgfVertexFaceEntitySupport::doDiscreteConic(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::doDiscreteConic(const ArrayList<String> &argv, ParseRuntimeContext *context) {
     int en = MgfEntityControl::mgfEntity(argv[0], context);
 
     switch ( en ) {
         case SPHERE:
-            return MgfVitralPrimitiveTessellator::handleSphere(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleSphere(argv, context);
         case TORUS:
-            return MgfVitralPrimitiveTessellator::handleTorus(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleTorus(argv, context);
         case CYLINDER:
-            return MgfVitralPrimitiveTessellator::handleCylinder(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleCylinder(argv, context);
         case RING:
-            return MgfVitralPrimitiveTessellator::handleRing(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleRing(argv, context);
         case CONE:
-            return MgfVitralPrimitiveTessellator::handleCone(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handleCone(argv, context);
         case PRISM:
-            return MgfVitralPrimitiveTessellator::handlePrism(argc, argv, context);
+            return MgfVitralPrimitiveTessellator::handlePrism(argv, context);
         default:
             Logger::reportMessage("MgfVertexFaceEntitySupport", Logger::FATAL_ERROR, "mgf.c: doDiscreteConic", LoggerFormat::format("Unsupported geometry entity number %d", en));
             return MGF_ERROR_UNKNOWN_ENTITY;
@@ -73,7 +72,7 @@ MgfVertexFaceEntitySupport::installVertex(Vector3Dd *coord, Vector3Dd *norm, con
 }
 
 RpkVertex *
-MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::getVertex(const String &name, ParseRuntimeContext *context, double epsilon) {
     VertexContext *vp = MgfVertexFaceEntitySupport::getNamedVertex(name, context);
     if ( vp == NULL ) {
         return NULL;
@@ -83,7 +82,7 @@ MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *con
     if ( !theVertex
          || vp->clock >= 1
          || vp->xid != MgfVertexFaceEntitySupport::transformXid(context->transformContext)
-         || MgfTessellationMath::isNull(vp->n, VSDK::EPSILON) ) {
+         || MgfTessellationMath::isNull(vp->n, epsilon) ) {
         // New vertex, or updated vertex or same vertex, but other transform, or
         // vertex without normal: create a new RpkVertex
         Vector3Dd vert;
@@ -92,7 +91,7 @@ MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *con
 
         MgfTransformationSupport::mgfTransformPoint(&vert, &vp->p, context);
         Vector3Dd *thePoint = installPoint(((double)(vert.x())), ((double)(vert.y())), ((double)(vert.z())), context);
-        if ( MgfTessellationMath::isNull(vp->n, VSDK::EPSILON) ) {
+        if ( MgfTessellationMath::isNull(vp->n, epsilon) ) {
             theNormal = NULL;
         } else {
             MgfTransformationSupport::mgfTransformVector(&norm, &vp->n, context);
@@ -130,7 +129,7 @@ MgfVertexFaceEntitySupport::getBackFaceVertex(RpkVertex *v, const ParseRuntimeCo
 }
 
 Patch *
-MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context, double epsilon) {
     Patch *theFace;
     int numberOfVertices = v4 ? 4 : 3;
 
@@ -139,9 +138,9 @@ MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3,
     }
 
     if ( context->transformContext && context->transformContext->rev ) {
-        theFace = new Patch(numberOfVertices, v3, v2, v1, v4);
+        theFace = new Patch(numberOfVertices, v3, v2, v1, v4, epsilon);
     } else {
-        theFace = new Patch(numberOfVertices, v1, v2, v3, v4);
+        theFace = new Patch(numberOfVertices, v1, v2, v3, v4, epsilon);
     }
 
     // If we are doing radiance computations, create radiance data for the patch
@@ -158,7 +157,7 @@ MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3,
 Computes the normal to the patch plane
 */
 Vector3Dd *
-MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal) {
+MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal, double epsilon) {
     Vector3Dd cur;
     Vector3Dd n;
 
@@ -173,11 +172,11 @@ MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, RpkVertex **v, Vect
     }
     double localNorm = n.length();
 
-    if ( localNorm < VSDK::EPSILON ) {
+    if ( localNorm < epsilon ) {
         // Degenerate normal --> degenerate polygon
         return NULL;
     }
-    n = n.multiplyByInverse(((double)(localNorm)), Numeric::Numeric::EPSILON);
+    n = n.multiplyByInverse(((double)(localNorm)), epsilon);
     *normal = n;
 
     return normal;
@@ -243,7 +242,7 @@ MgfVertexFaceEntitySupport::faceIsConvex(int numberOfVertices, RpkVertex **v, co
 Returns true if the 2D point p is inside the 2D triangle p1-p2-p3
 */
 bool
-MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3) {
+MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, double epsilon) {
     // From Graphics Gems I, Didier Badouel, An Efficient Ray-Polygon Intersection, p390
     double u0 = p->x - p1->x;
     double v0 = p->y - p1->y;
@@ -254,10 +253,10 @@ MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vect
 
     double a = 10.0;
     double b = 10.0; // Values large enough so the result would be false
-    if ( Math::abs(u1) < VSDK::EPSILON ) {
-        if ( Math::abs(u2) > VSDK::EPSILON && Math::abs(v1) > VSDK::EPSILON ) {
+    if ( Math::abs(u1) < epsilon ) {
+        if ( Math::abs(u2) > epsilon && Math::abs(v1) > epsilon ) {
             b = u0 / u2;
-            if ( b < VSDK::EPSILON || b > 1.0 - VSDK::EPSILON ) {
+            if ( b < epsilon || b > 1.0 - epsilon ) {
                 return false;
             } else {
                 a = (v0 - b * v2) / v1;
@@ -265,9 +264,9 @@ MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vect
         }
     } else {
         b = v2 * u1 - u2 * v1;
-        if ( Math::abs(b) > VSDK::EPSILON ) {
+        if ( Math::abs(b) > epsilon ) {
             b = (v0 * u1 - u0 * v1) / b;
-            if ( b < VSDK::EPSILON || b > 1.0 - VSDK::EPSILON ) {
+            if ( b < epsilon || b > 1.0 - epsilon ) {
                 return false;
             } else {
                 a = (u0 - b * u2) / u1;
@@ -275,14 +274,14 @@ MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vect
         }
     }
 
-    return (a >= VSDK::EPSILON && a <= 1.0 - VSDK::EPSILON && (a + b) <= 1.0 - VSDK::EPSILON);
+    return (a >= epsilon && a <= 1.0 - epsilon && (a + b) <= 1.0 - epsilon);
 }
 
 /**
 Returns true if the 2D segments p1-p2 and p3-p4 intersect
 */
 bool
-MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, const Vector2Dd *p4) {
+MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, const Vector2Dd *p4, double epsilon) {
     double a;
     double b;
     double c;
@@ -291,7 +290,7 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
     // From Graphics Gems II, Mukesh Prasad, Intersection of Line Segments, p7
     double du = Math::abs(p2->x - p1->x);
     double dv = Math::abs(p2->y - p1->y);
-    if ( du > VSDK::EPSILON || dv > VSDK::EPSILON ) {
+    if ( du > epsilon || dv > epsilon ) {
         if ( dv > du ) {
             a = 1.0;
             b = -(p2->x - p1->x) / (p2->y - p1->y);
@@ -305,9 +304,9 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
         double r3 = a * p3->x + b * p3->y + c;
         double r4 = a * p4->x + b * p4->y + c;
 
-        if ( Math::abs(r3) < VSDK::EPSILON && Math::abs(r4) < VSDK::EPSILON ) {
+        if ( Math::abs(r3) < epsilon && Math::abs(r4) < epsilon ) {
             coLinear = true;
-        } else if ((r3 > -VSDK::EPSILON && r4 > -VSDK::EPSILON) || (r3 < VSDK::EPSILON && r4 < VSDK::EPSILON) ) {
+        } else if ((r3 > -epsilon && r4 > -epsilon) || (r3 < epsilon && r4 < epsilon) ) {
             return false;
         }
     }
@@ -315,7 +314,7 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
     if ( !coLinear ) {
         du = Math::abs(p4->x - p3->x);
         dv = Math::abs(p4->y - p3->y);
-        if ( du > VSDK::EPSILON || dv > VSDK::EPSILON ) {
+        if ( du > epsilon || dv > epsilon ) {
             if ( dv > du ) {
                 a = 1.0;
                 b = -(p4->x - p3->x) / (p4->y - p3->y);
@@ -329,9 +328,9 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
             double r1 = a * p1->x + b * p1->y + c;
             double r2 = a * p2->x + b * p2->y + c;
 
-            if ( Math::abs(r1) < VSDK::EPSILON && Math::abs(r2) < VSDK::EPSILON ) {
+            if ( Math::abs(r1) < epsilon && Math::abs(r2) < epsilon ) {
                 coLinear = true;
-            } else if ( (r1 > -VSDK::EPSILON && r2 > -VSDK::EPSILON) || (r1 < VSDK::EPSILON && r2 < VSDK::EPSILON) ) {
+            } else if ( (r1 > -epsilon && r2 > -epsilon) || (r1 < epsilon && r2 < epsilon) ) {
                 return false;
             }
         }
@@ -352,14 +351,14 @@ Inspiration comes from Burger and Gillis, Interactive Computer Graphics and
 the (indispensable) Graphics Gems books
 */
 void
-MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *normal, RpkVertex **backVertex, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *normal, RpkVertex **backVertex, ParseRuntimeContext *context, double epsilon) {
     Vector3Dd center;
 
     center = Vector3Dd(0.0, 0.0, 0.0);
     for ( int i = 0; i < n; i++ ) {
         center = center.add(*(v[i]->point));
     }
-    center = center.multiplyByInverse(((double)(n)), Numeric::EPSILON);
+    center = center.multiplyByInverse(((double)(n)), epsilon);
 
     double maxD = center.distance(*(v[0]->point));
     int max = 0;
@@ -384,7 +383,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
     }
     int p2 = (p1 + 1) % n;
     *normal = (*(v[p2]->point)).subtract(*(v[p1]->point)).crossProduct((*(v[p0]->point)).subtract(*(v[p1]->point)));
-    *normal = normal->normalized(Numeric::EPSILON);
+    *normal = normal->normalized(epsilon);
     int index = ((CoordinateAxis)(normal->dominantAxis()));
 
     Vector2Dd q[MAXIMUM_FACE_VERTICES + 1];
@@ -424,7 +423,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
 
             nn = (*(v[p2]->point)).subtract(*(v[p1]->point)).crossProduct((*(v[p0]->point)).subtract(*(v[p1]->point)));
             a = nn.length();
-            nn = nn.multiplyByInverse(((double)(a)), Numeric::EPSILON);
+            nn = nn.multiplyByInverse(((double)(a)), epsilon);
             d = nn.distance(*normal);
 
             good = true;
@@ -434,7 +433,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
                         continue;
                     }
 
-                    if ( pointInsideTriangle2D(&q[i], &q[p0], &q[p1], &q[p2]) ) {
+                    if ( pointInsideTriangle2D(&q[i], &q[p0], &q[p1], &q[p2], epsilon) ) {
                         good = false;
                     }
 
@@ -443,7 +442,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
                         continue;
                     }
 
-                    if ( segmentsIntersect2D(&q[p2], &q[p0], &q[i], &q[j]) ) {
+                    if ( segmentsIntersect2D(&q[p2], &q[p0], &q[i], &q[j], epsilon) ) {
                         good = false;
                     }
                 }
@@ -455,11 +454,11 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
             return; // Don't stop parsing the input however
         }
 
-        if ( Math::abs(a) > VSDK::EPSILON ) {
+        if ( Math::abs(a) > epsilon ) {
             // Avoid degenerate faces
-            Patch *face = newFace(v[p0], v[p1], v[p2], NULL, context);
+            Patch *face = newFace(v[p0], v[p1], v[p2], NULL, context, epsilon);
             if ( !context->currentMaterial->isSided() && face != NULL ) {
-                Patch *twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], NULL, context);
+                Patch *twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], NULL, context, epsilon);
                 face->twin = twin;
                 if ( twin != NULL ) {
                     twin->twin = face;
@@ -473,7 +472,8 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
 }
 
 int
-MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::handleFaceEntity(const ArrayList<String> &argv, ParseRuntimeContext *context) {
+    const int argc = ((int)(argv.size()));
     if ( argc < 4 ) {
         MgfEntityControl::doError("too few vertices in face", context);
         return MGF_OK; // Don't stop parsing the input
@@ -488,17 +488,17 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 
     if ( !context->inComplex && MgfMaterialEntitySupport::mgfMaterialChanged(context->currentMaterial, context) ) {
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
         }
         MgfObjectNameSupport::mgfObjectNewSurface(context);
-        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context);
+        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context, Numeric::EPSILON);
     }
 
     RpkVertex *v[MAXIMUM_FACE_VERTICES + 1];
     RpkVertex *backV[MAXIMUM_FACE_VERTICES + 1];
 
     for ( int i = 0; i < argc - 1; i++ ) {
-        v[i] = getVertex(argv[i + 1], context);
+        v[i] = getVertex(argv[i + 1], context, Numeric::EPSILON);
         if ( v[i] == NULL ) {
             // This is however a reason to stop parsing the input
             return MGF_ERROR_UNDEFINED_REFERENCE;
@@ -510,7 +510,7 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 
     Vector3Dd normal;
 
-    if ( !faceNormal(argc - 1, v, &normal) ) {
+    if ( !faceNormal(argc - 1, v, &normal, Numeric::EPSILON) ) {
         MgfEntityControl::doWarning("degenerate face", context);
         return MGF_OK; // Just ignore the generated face
     }
@@ -526,9 +526,9 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 
     if ( argc == 4 ) {
         // Triangles
-        face = newFace(v[0], v[1], v[2], NULL, context);
+        face = newFace(v[0], v[1], v[2], NULL, context, Numeric::EPSILON);
         if ( !context->currentMaterial->isSided() && face != NULL ) {
-            twin = newFace(backV[2], backV[1], backV[0], NULL, context);
+            twin = newFace(backV[2], backV[1], backV[0], NULL, context, Numeric::EPSILON);
             face->twin = twin;
             if ( twin != NULL ) {
                 twin->twin = face;
@@ -537,21 +537,21 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
     } else if ( argc == 5 ) {
         // Quadrilaterals
         if ( context->inComplex || faceIsConvex(argc - 1, v, &normal) ) {
-            face = newFace(v[0], v[1], v[2], v[3], context);
+            face = newFace(v[0], v[1], v[2], v[3], context, Numeric::EPSILON);
             if ( !context->currentMaterial->isSided() && face != NULL ) {
-                twin = newFace(backV[3], backV[2], backV[1], backV[0], context);
+                twin = newFace(backV[3], backV[2], backV[1], backV[0], context, Numeric::EPSILON);
                 face->twin = twin;
                 if ( twin != NULL ) {
                     twin->twin = face;
                 }
             }
         } else {
-            doComplexFace(argc - 1, v, &normal, backV, context);
+            doComplexFace(argc - 1, v, &normal, backV, context, Numeric::EPSILON);
             errorCode = MGF_OK;
         }
     } else {
         // More than 4 vertices
-        doComplexFace(argc - 1, v, &normal, backV, context);
+        doComplexFace(argc - 1, v, &normal, backV, context, Numeric::EPSILON);
         errorCode = MGF_OK;
     }
 
@@ -559,21 +559,21 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 }
 
 int
-MgfVertexFaceEntitySupport::handleSurfaceEntity(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::handleSurfaceEntity(const ArrayList<String> &argv, ParseRuntimeContext *context) {
     if ( context->inComplex ) {
         // mgfEntitySphere calls mgfEntityCone
-        return doDiscreteConic(argc, argv, context);
+        return doDiscreteConic(argv, context);
     } else {
         context->inComplex = true;
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
         }
         MgfObjectNameSupport::mgfObjectNewSurface(context);
-        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context);
+        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context, Numeric::EPSILON);
 
-        int errcode = doDiscreteConic(argc, argv, context);
+        int errcode = doDiscreteConic(argv, context);
 
-        MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+        MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
         context->inComplex = false;
 
         return errcode;
@@ -586,10 +586,9 @@ on another contour. Creates an argument list for the face
 without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntity() and calls it
 */
 int
-MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **argv, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const ArrayList<String> &argv, ParseRuntimeContext *context) {
+    const int argc = ((int)(argv.size()));
     Vector3Dd v[MAXIMUM_FACE_VERTICES + 1]; // v[i] = location of vertex argv[i]
-    const char *argumentsToFaceWithoutHoles[MAXIMUM_FACE_VERTICES + 1]; // Arguments to be passed to the face
-                                            // without hole entity handler
     char copied[MAXIMUM_FACE_VERTICES + 1]; // copied[i] is 1 or 0 indicating if
                                        // the vertex argv[i] has been copied to new contour
     int newContour[MAXIMUM_FACE_VERTICES] = {0}; // newContour[i] will contain the i-th
@@ -606,7 +605,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
     // argv[i] is kept in v[i] (i=1 ... argc-1, and argv[i] not a contour
     // separator)
     for ( i = 1; i < argc; i++ ) {
-        if ( *argv[i] == '-' ) {
+        if ( argv[i][0] == '-' ) {
             // Skip contour separators
             continue;
         }
@@ -623,7 +622,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
 
     // Copy the outer contour
     int numberOfVerticesInNewContour = 0;
-    for ( i = 1; i < argc && *argv[i] != '-'; i++ ) {
+    for ( i = 1; i < argc && argv[i][0] != '-'; i++ ) {
         newContour[numberOfVerticesInNewContour++] = i;
         copied[i] = true;
     }
@@ -631,7 +630,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
     // Find next not yet copied vertex in argv (i++ should suffice, but
     // this way we can also skip multiple "-"s ...)
     for ( ; i < argc; i++ ) {
-        if ( *argv[i] == '-' ) {
+        if ( argv[i][0] == '-' ) {
             // Skip contour separators
             continue;
         }
@@ -654,7 +653,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
         int nearestCopied = nearestOther = 0;
         double minimumDistance = Numeric::HUGE_DOUBLE_VALUE;
         for ( j = i; j < argc; j++ ) {
-            if ( *argv[j] == '-' || copied[j] ) {
+            if ( argv[j][0] == '-' || copied[j] ) {
                 // Contour separator or already copied vertex
                 continue;
             }
@@ -671,11 +670,11 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
         }
 
         // Find first vertex of this nearest contour
-        for ( first = nearestOther; *argv[first] != '-'; first-- ) {}
+        for ( first = nearestOther; argv[first][0] != '-'; first-- ) {}
         first++;
 
         // Find last vertex in this nearest contour
-        for ( last = nearestOther; last < argc && *argv[last] != '-'; last++ ) {}
+        for ( last = nearestOther; last < argc && argv[last][0] != '-'; last++ ) {}
         last--;
 
         // Number of vertices in the nearest contour
@@ -710,7 +709,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
 
         // Find next not yet copied vertex in argv
         for ( ; i < argc; i++ ) {
-            if ( *argv[i] == '-' ) {
+            if ( argv[i][0] == '-' ) {
                 continue;
             }
             // Skip contour separators
@@ -722,23 +721,26 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(int argc, const char **arg
     }
 
     // Build an argument list for the new polygon without holes
-    argumentsToFaceWithoutHoles[0] = "f";
+    ArrayList<String> argumentsToFaceWithoutHoles;
+    argumentsToFaceWithoutHoles.reserve(numberOfVerticesInNewContour + 1);
+    argumentsToFaceWithoutHoles.add("f");
     for ( i = 0; i < numberOfVerticesInNewContour; i++ ) {
-        argumentsToFaceWithoutHoles[i + 1] = argv[newContour[i]];
+        argumentsToFaceWithoutHoles.add(argv[newContour[i]]);
     }
 
     // And handle the face without holes
-    return MgfVertexFaceEntitySupport::handleFaceEntity(numberOfVerticesInNewContour + 1, argumentsToFaceWithoutHoles, context);
+    return MgfVertexFaceEntitySupport::handleFaceEntity(argumentsToFaceWithoutHoles, context);
 }
 
 /**
 Handle a vertex entity
 */
 int
-MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRuntimeContext *context) {
-    LookUpEntity<char *> *lp;
-    VertexContext *&currentVertexContext = context->vertexRepository.currentVertex;
-    LookUpTable<char *> *vertexLookUpTable = context->vertexRepository.vertexLookUpTable;
+MgfVertexFaceEntitySupport::handleVertexEntity(const ArrayList<String> &av, ParseRuntimeContext *context) {
+    const int ac = ((int)(av.size()));
+    VertexRegistryContext &vertices = context->vertexRepository;
+    VertexContext *&currentVertexContext = vertices.currentVertex;
+    const VertexContext *templateVertex;
 
     switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
         case VERTEX:
@@ -750,19 +752,14 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
                 // Set unnamed vertex context
                 context->vertexRepository.unNamedVertexContext = context->vertexRepository.defaultVertexContext;
                 currentVertexContext = &context->vertexRepository.unNamedVertexContext;
-                context->currentVertexName = NULL;
+                context->currentVertexName = "";
                 return MGF_OK;
             }
             if ( !TokenValidationContext::isName(av[1]) ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
-            lp = vertexLookUpTable->lookUpFind(av[1]);
-            // Lookup context
-            if ( lp == NULL ) {
-                return MGF_ERROR_OUT_OF_MEMORY;
-            }
-            context->currentVertexName = lp->key;
-            currentVertexContext = ((VertexContext *)(lp->data));
+            currentVertexContext = vertices.find(av[1]); // Lookup context
+            context->currentVertexName = currentVertexContext != NULL ? av[1] : String();
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( currentVertexContext == NULL) {
@@ -775,32 +772,19 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
             }
             if ( currentVertexContext == NULL  ) {
                 // Create new vertex context
-                context->currentVertexName = new char[strlen(av[1]) + 1];
-                if ( context->currentVertexName == NULL ) {
-                    return MGF_ERROR_OUT_OF_MEMORY;
-                }
-                strcpy(context->currentVertexName, av[1]);
-                lp->key = context->currentVertexName;
-                currentVertexContext = ((VertexContext *)(new char[sizeof(VertexContext)]));
-                if ( currentVertexContext == NULL ) {
-                    return MGF_ERROR_OUT_OF_MEMORY;
-                }
-                lp->data = ((char *)(currentVertexContext));
+                context->currentVertexName = av[1];
+                currentVertexContext = vertices.create(context->currentVertexName);
             }
             if ( ac == 3 ) {
                 // Use default template
                 *currentVertexContext = context->vertexRepository.defaultVertexContext;
                 return MGF_OK;
             }
-            lp = vertexLookUpTable->lookUpFind(av[3]);
-            // Lookup template
-            if ( lp == NULL) {
-                return MGF_ERROR_OUT_OF_MEMORY;
-            }
-            if ( lp->data == NULL) {
+            templateVertex = vertices.find(av[3]); // Lookup template
+            if ( templateVertex == NULL) {
                 return MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            *currentVertexContext = *((VertexContext *)(lp->data));
+            *currentVertexContext = *templateVertex;
             currentVertexContext->clock++;
             return MGF_OK;
         case MGF_POINT:
@@ -811,7 +795,7 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) || !TokenValidationContext::isFloat(av[3]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentVertexContext->p = Vector3Dd(strtod(av[1], NULL), strtod(av[2], NULL), strtod(av[3], NULL));
+            currentVertexContext->p = Vector3Dd(strtod(av[1].c_str(), NULL), strtod(av[2].c_str(), NULL), strtod(av[3].c_str(), NULL));
             currentVertexContext->clock++;
             return MGF_OK;
         case MGF_NORMAL:
@@ -822,7 +806,7 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) || !TokenValidationContext::isFloat(av[3]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentVertexContext->n = Vector3Dd(strtod(av[1], NULL), strtod(av[2], NULL), strtod(av[3], NULL));
+            currentVertexContext->n = Vector3Dd(strtod(av[1].c_str(), NULL), strtod(av[2].c_str(), NULL), strtod(av[3].c_str(), NULL));
             MgfTessellationMath::normalizeAndGivePreviousNorm(&currentVertexContext->n, VSDK::EPSILON);
             currentVertexContext->clock++;
             return MGF_OK;
@@ -836,17 +820,12 @@ MgfVertexFaceEntitySupport::handleVertexEntity(int ac, const char **av, ParseRun
 Get a named vertex
 */
 VertexContext *
-MgfVertexFaceEntitySupport::getNamedVertex(const char *name, ParseRuntimeContext *context) {
-    LookUpEntity<char *> *lp = context->vertexRepository.vertexLookUpTable->lookUpFind(name);
-
-    if ( lp == NULL ) {
-        return NULL;
-    }
-    return ((VertexContext *)(lp->data));
+MgfVertexFaceEntitySupport::getNamedVertex(const String &name, ParseRuntimeContext *context) {
+    return context->vertexRepository.find(name);
 }
 
 void
 MgfVertexFaceEntitySupport::initGeometryContextTables(ParseRuntimeContext *context) {
     context->vertexRepository.reset();
-    context->currentVertexName = NULL;
+    context->currentVertexName = "";
 }

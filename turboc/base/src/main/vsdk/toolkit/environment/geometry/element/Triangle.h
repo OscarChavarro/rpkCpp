@@ -128,13 +128,6 @@ inline BOOLEAN Triangle::containsProjected(const Vector3Dd& p0, const Vector3Dd&
     return TRUE;
 }
 
-inline BOOLEAN Triangle::intersectRay(const Ray& ray, const Vector3Dd& v0,
-    const Vector3Dd& v1, const Vector3Dd& v2, double& t, double& u, double& v)
-{
-    return intersectRayCore(ray, v0, v1, v2, VSDK::EPSILON,
-        Double::POSITIVE_INFINITY, VSDK::EPSILON, FALSE, FALSE, t, u, v) == RayFirstHitStatus::Hit;
-}
-
 inline RayFirstHitStatus::Value Triangle::intersectRayCore(const Ray& ray, const Vector3Dd& v0,
     const Vector3Dd& v1, const Vector3Dd& v2, double minT, double maxT,
     double determinantTolerance, BOOLEAN includeMin, BOOLEAN checkArithmetic,
@@ -183,6 +176,13 @@ inline RayFirstHitStatus::Value Triangle::intersectRayCore(const Ray& ray, const
     if (checkArithmetic && !Double::isFinite(t)) return RayFirstHitStatus::Indeterminate;
     return (includeMin ? t >= minT : t > minT) && t <= maxT ?
         RayFirstHitStatus::Hit : RayFirstHitStatus::Miss;
+}
+
+inline BOOLEAN Triangle::intersectRay(const Ray& ray, const Vector3Dd& v0,
+    const Vector3Dd& v1, const Vector3Dd& v2, double& t, double& u, double& v)
+{
+    return intersectRayCore(ray, v0, v1, v2, VSDK::EPSILON,
+        Double::POSITIVE_INFINITY, VSDK::EPSILON, FALSE, FALSE, t, u, v) == RayFirstHitStatus::Hit;
 }
 
 inline Triangle::Triangle() : point0(0), point1(0), point2(0), normal(0, 0, 0)

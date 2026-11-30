@@ -1,3 +1,4 @@
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/context/MaterialRegistryContext.h"
 
 MaterialContext
@@ -23,7 +24,8 @@ MaterialRegistryContext::createDefaultMgfMaterialContext() {
 }
 
 MaterialRegistryContext::MaterialRegistryContext():
-    materialLookUpTable(new LookUpTable<char *>(OWNING)),
+    namedMaterials(),
+    ownedMaterials(),
     defaultMaterialContext(MaterialRegistryContext::createDefaultMgfMaterialContext()),
     unNamedMaterialContext(defaultMaterialContext),
     currentMaterialContext(&unNamedMaterialContext)
@@ -31,16 +33,36 @@ MaterialRegistryContext::MaterialRegistryContext():
 }
 
 MaterialRegistryContext::~MaterialRegistryContext() {
-    if ( materialLookUpTable != NULL ) {
-        delete materialLookUpTable;
-        materialLookUpTable = NULL;
-    }
+    deleteNamedMaterials();
     currentMaterialContext = NULL;
+}
+
+void
+MaterialRegistryContext::deleteNamedMaterials() {
+    for ( long i = 0; i < ownedMaterials.size(); i++ ) {
+        delete ownedMaterials[i];
+    }
+    ownedMaterials.clear();
+    namedMaterials.clear();
+}
+
+MaterialContext *
+MaterialRegistryContext::find(const String &name) const {
+    MaterialContext * const *found = namedMaterials.get(name);
+    return found != NULL ? *found : NULL;
+}
+
+MaterialContext *
+MaterialRegistryContext::create(const String &name) {
+    MaterialContext *material = new MaterialContext();
+    ownedMaterials.add(material);
+    namedMaterials.put(name, material);
+    return material;
 }
 
 void
 MaterialRegistryContext::reset() {
     unNamedMaterialContext = defaultMaterialContext;
     currentMaterialContext = &unNamedMaterialContext;
-    materialLookUpTable->lookUpDone();
+    deleteNamedMaterials();
 }

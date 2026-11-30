@@ -5,7 +5,7 @@
 
 class BinaryModelDeserializer {
   public:
-    static ParseSnapshotContext *read(const char *fileName);
+    static ParseSnapshotContext *read(const char *fileName, double epsilon);
 };
 
 #endif

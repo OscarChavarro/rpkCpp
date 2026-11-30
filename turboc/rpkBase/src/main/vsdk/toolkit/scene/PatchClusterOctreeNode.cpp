@@ -12,11 +12,12 @@ Reference:
   Univ. of Washington, 1995, p116-117 - section 6.7 "Creation of Clusters"
 */
 
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
 
 ArrayList<RpkGeometry *> *PatchClusterOctreeNode::clusterNodeGeometriesToDelete = NULL;
@@ -24,7 +25,9 @@ ArrayList<RpkGeometry *> *PatchClusterOctreeNode::clusterNodeGeometriesToDelete 
 /**
 Creates an empty cluster with initialized bounding box
 */
-PatchClusterOctreeNode::PatchClusterOctreeNode() {
+PatchClusterOctreeNode::PatchClusterOctreeNode():
+    boundingBox(AxisAlignedBoundingBox::empty())
+{
     boundingBoxCentroid = Vector3Dd(0.0, 0.0, 0.0);
     patches = new ArrayList<Patch *>();
 
@@ -36,7 +39,9 @@ PatchClusterOctreeNode::PatchClusterOctreeNode() {
 /**
 Creates a toplevel cluster. The patch list of the cluster contains all inPatches.
 */
-PatchClusterOctreeNode::PatchClusterOctreeNode(const ArrayList<Patch *> *inPatches) {
+PatchClusterOctreeNode::PatchClusterOctreeNode(const ArrayList<Patch *> *inPatches):
+    boundingBox(AxisAlignedBoundingBox::empty())
+{
     boundingBoxCentroid = Vector3Dd(0.0, 0.0, 0.0);
 
     for ( int i = 0; i < 8; i++ ) {
@@ -48,7 +53,7 @@ PatchClusterOctreeNode::PatchClusterOctreeNode(const ArrayList<Patch *> *inPatch
         clusterAddPatch(inPatches->get(i));
     }
 
-    boundingBoxCentroid = boundingBox.center();
+    boundingBoxCentroid = boundingBox.centroid();
 }
 
 PatchClusterOctreeNode::~PatchClusterOctreeNode() {
@@ -100,14 +105,14 @@ PatchClusterOctreeNode::clusterAddPatch(Patch *patch) {
     if ( patch != NULL ) {
         patches->add(patch);
 
-        RpkAxisAlignedBoundingBox patchBoundingBox = RpkAxisAlignedBoundingBox();
+        AxisAlignedBoundingBox patchBoundingBox = AxisAlignedBoundingBox::empty();
 
         if ( patch->boundingBox != NULL ) {
             patchBoundingBox = *patch->boundingBox;
         } else {
             patch->computeAndGetBoundingBox(&patchBoundingBox);
         }
-        boundingBox.enlarge(&patchBoundingBox);
+        boundingBox = boundingBox.enclosing(patchBoundingBox);
     }
 }
 
@@ -125,24 +130,24 @@ PatchClusterOctreeNode::clusterAddPatch(Patch *patch) {
   able to efficiently remove patches[patchIndexOnParent] from the patch list of cluster
 */
 bool
-PatchClusterOctreeNode::movePatchToSubOctantCluster(const int patchIndexOnParent) const {
+PatchClusterOctreeNode::movePatchToSubOctantCluster(const int patchIndexOnParent, double epsilon) const {
     // All patches that were added to the top cluster, which is being split now,
     // have a bounding box computed for them
     Patch *patch = patches->get(patchIndexOnParent);
-    const RpkAxisAlignedBoundingBox *patchBoundingBox = patch->boundingBox;
+    const AxisAlignedBoundingBox *patchBoundingBox = patch->boundingBox;
 
     // If the patch is larger than an octant, don´t move current patch from parent to sub-cluster
-    double smallestBoxDimension = 10.0 * Numeric::EPSILON;
+    double smallestBoxDimension = 10.0 * epsilon;
 
-    if ( (patchBoundingBox->dx() > smallestBoxDimension && patchBoundingBox->dx() > boundingBox.dx() * 0.5) ||
-         (patchBoundingBox->dy() > smallestBoxDimension && patchBoundingBox->dy() > boundingBox.dy() * 0.5) ||
-         (patchBoundingBox->dz() > smallestBoxDimension && patchBoundingBox->dz() > boundingBox.dz() * 0.5) ) {
+    if ( (patchBoundingBox->extent(0) > smallestBoxDimension && patchBoundingBox->extent(0) > boundingBox.extent(0) * 0.5) ||
+         (patchBoundingBox->extent(1) > smallestBoxDimension && patchBoundingBox->extent(1) > boundingBox.extent(1) * 0.5) ||
+         (patchBoundingBox->extent(2) > smallestBoxDimension && patchBoundingBox->extent(2) > boundingBox.extent(2) * 0.5) ) {
         return false;
     }
 
     // Check the position of the centroid of the bounding box of the patch with reference to the
     // centroid of the cluster
-    Vector3Dd midPatch = patchBoundingBox->center();
+    Vector3Dd midPatch = patchBoundingBox->centroid();
 
     int selectedChildOctantIndex = octantIndex(midPatch);
 
@@ -158,7 +163,7 @@ PatchClusterOctreeNode::movePatchToSubOctantCluster(const int patchIndexOnParent
     selectedChildCluster->patches->add(patch);
 
     // Enlarge the bounding box the of sub-cluster
-    selectedChildCluster->boundingBox.enlarge(patchBoundingBox);
+    selectedChildCluster->boundingBox = selectedChildCluster->boundingBox.enclosing(*patchBoundingBox);
 
     // Current patch was moved to the sub-cluster
     return true;
@@ -175,7 +180,7 @@ sub-clusters with zero patches are disposed off and the procedure recursively re
 for each sub-cluster
 */
 void
-PatchClusterOctreeNode::splitCluster() {
+PatchClusterOctreeNode::splitCluster(double epsilon) {
     // Don't split the cluster if it contains too few patches
     if ( patches != NULL && patches->size() <= MIN_NUM_O_PTCH_PER_CLST ) {
         return;
@@ -188,7 +193,7 @@ PatchClusterOctreeNode::splitCluster() {
 
     // Check and possibly move each of the patches in the cluster to a sub-cluster
     for ( int i = 0; patches != NULL && i < patches->size(); i++ ) {
-        if ( movePatchToSubOctantCluster(i) ) {
+        if ( movePatchToSubOctantCluster(i, epsilon) ) {
             i--;
         }
     }
@@ -199,8 +204,8 @@ PatchClusterOctreeNode::splitCluster() {
             delete children[i];
             children[i] = NULL;
         } else {
-            children[i]->boundingBoxCentroid = children[i]->boundingBox.center();
-            children[i]->splitCluster();
+            children[i]->boundingBoxCentroid = children[i]->boundingBox.centroid();
+            children[i]->splitCluster(epsilon);
         }
     }
 }
@@ -211,10 +216,10 @@ This lets the standard ray traversal code operate on clusters, including
 operations such as shaft culling, without specialized traversal code.
 */
 RpkGeometry *
-PatchClusterOctreeNode::convertClusterToGeometry() const {
+PatchClusterOctreeNode::convertClusterToGeometry(double epsilon) const {
     RpkGeometry *parentPatchesGeometry = NULL;
     if ( patches != NULL && patches->size() > 0) {
-        parentPatchesGeometry = new PatchSet(patches);
+        parentPatchesGeometry = new PatchSet(patches, epsilon);
         addToDeletionCache(parentPatchesGeometry);
     }
 
@@ -228,7 +233,7 @@ PatchClusterOctreeNode::convertClusterToGeometry() const {
     for ( int i = 0; i < 8; i++ ) {
         RpkGeometry *child = NULL;
         if ( children[i] != NULL ) {
-            child = children[i]->convertClusterToGeometry();
+            child = children[i]->convertClusterToGeometry(epsilon);
         }
 
         if ( child != NULL ) {
@@ -236,7 +241,7 @@ PatchClusterOctreeNode::convertClusterToGeometry() const {
         }
     }
 
-    RpkGeometry *newGeometry = new Compound(patchesGeometryList);
+    RpkGeometry *newGeometry = new Compound(patchesGeometryList, epsilon);
     addToDeletionCache(newGeometry);
     return newGeometry;
 }

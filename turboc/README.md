@@ -46,7 +46,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
 5. C++ casts (`static_cast`, `reinterpret_cast`) -> C-style casts
 6. Simplified C++11 initialization -> explicit C++98 forms
    - Uniform initialization: `Type obj{}` -> `Type obj = Type()`
-   - Delegating constructor removed in `LookUpTable`
+   - Deleted copy members (`= delete`) are declared and left undefined
 7. Template usage simplified in `HashMap`
    - Removed member-template hash overloads (`hashKeyValue<T>(...)`)
    - Kept a single class-template-aware helper: `hashKeyValue(const K&)`
@@ -64,8 +64,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - Visibility and tracing use VITRAL's `Ray` (`environment/geometry/element/Ray.h`)
      through `setOrigin`/`setDirection` and `getOrigin`/`getDirection`
    - RenderPark classes whose names collide with VITRAL's without namespaces carry
-     the cpp port's names: `RpkGeometry`, `RpkRayHit`, `RpkVertex`, `RpkMaterial`
-     and `RpkAxisAlignedBoundingBox`
+     the cpp port's names: `RpkGeometry`, `RpkRayHit`, `RpkVertex` and `RpkMaterial`
 13. Spatial index support code of the cpp port in the C++98 subset
    - It is VITRAL's turboc port's (`base/`): `SpatialQueryMode` is a plain enum nested
      in a class (`SpatialQueryMode::ANY_HIT`, of type `SpatialQueryMode::Value`), and
@@ -106,7 +105,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - Kept, unlike the cpp port, because this port has not taken the steps that retired
      them there: `Patch` keeps its own face data (`normal`, `midPoint`, the `Jacobian`
      class) since it does not hold a VITRAL `PlanarFace` yet, and `MinMaxBox` stays
-     for the legacy voxel grid (`scene/VoxelGrid`), which this port still offers
+     for the legacy voxel grid (`scene/VoxelGrid`), which this port still offers;
+     both now sit on VITRAL's `AxisAlignedBoundingBox` (item 24)
 
 17. The MGF reader builds sphere, cone, cylinder, ring, torus and prism patches
     from VITRAL primitives (`io/mgf/MgfVitralPrimitiveTessellator`,
@@ -158,7 +158,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
     (`common/linealAlgebra`), with the epsilon of `setFromZAxis` and
     `rectangularToSphericalCoord` a parameter (`VSDK::EPSILON` and
     `Numeric::EPSILON`, the values they used), and so is `PersistenceElement`
-    (`io/`, no longer `io/wrapper/`); RenderPark's `Numeric` is in `skin/`
+    (`io/`, no longer `io/wrapper/`); RenderPark's `Numeric` is in
+    `environment/geometry/elements/`, as in the cpp port (3f7ecaff)
    - The Phong materials still call `CoordinateSystem::setFromZAxis`, passing
      `VSDK::EPSILON`: they are RenderPark's in this port, which has not taken
      the cpp port's step to VITRAL's `PhongMaterial`
@@ -201,6 +202,31 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      each column stays below the 64 KB of one allocation of the large model and
      every row, segment and list index fits a 16 bit `int`; Turbo C++ 3.0 is not given placement new, so there the color
      columns are only cast (zero doubles are the default `ColorRgbMutable`)
+24. The cpp port's architecture revision of 3f7ecaff to aed1c7b4, taken as in the
+    cpp port
+   - Bounding boxes are VITRAL's `AxisAlignedBoundingBox` (with
+     `RaySlabReciprocals`, `environment/geometry/boundingVolumeHierarchy`):
+     RenderPark's `RpkAxisAlignedBoundingBox` and `BoundingBoxCoordinateIndex` were
+     removed (7c251f28). `MinMaxBox` and `VoxelGrid` (item 16) use it too:
+     `MinMaxBox::intersectingSegment` is `clipRaySegment` with `Numeric::EPSILON`, and
+     `enlargeByFactor` became `expandedByRelativeMargin(fraction, Numeric::EPSILON)`
+   - The geometric tolerance is a parameter (8c083427): `Main` passes
+     `VSDK::EPSILON` to `RpkApplication` and down to the solvers, ray hits
+     (`RpkRayHit::shadingContext(ok, epsilon)`), shafts and patches.
+     `PatchVisitor` and the legacy voxel grid, which the cpp port no longer has in
+     that form, keep `VSDK::EPSILON` and `Numeric::EPSILON` (the same value)
+   - VRML output is decoupled from rendering (73ab46fd): `Batch` turns the Galerkin
+     element hierarchy into a `VrmlFaceSet` (`GalerkinElement::vertices` and
+     `vertexRadiances`) that `VrmlWriter::write` writes, and the radiance methods
+     lost their VRML writers
+   - The data structures are VITRAL's `ArrayList` (aed1c7b4): RenderPark's
+     `CircularList` and `LookUpTable` families (`common/dataStructures`) were
+     removed, `PatchSet` moved to `skin/` and `RayExclusionSet` became header
+     only, and `io/context/ReaderContext.cpp` holds its constructor
+   - Unlike the cpp port: shafts keep the `Polygon` class and build plain
+     `PatchSet`s (no pool), `SparList::handlePath` keeps its output parameters, and
+     `Camera::fitClippingPlanes` with `Batch::fitCameraClippingPlanes` are not
+     offered (the near and far planes come from `RadianceImageExporter`, as before)
 
 ## Library layout
 

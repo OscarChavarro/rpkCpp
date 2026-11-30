@@ -33,7 +33,7 @@ class RpkRayHit {
 
     bool computeUv(Vector2Dd *inUv);
     bool hitInitialised() const;
-    bool pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ);
+    bool pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ, double epsilon);
 
 public:
     RpkRayHit();
@@ -46,8 +46,8 @@ public:
         const RpkMaterial *inMaterial);
 
     bool getTexCoord(Vector3Dd *outTexCoord);
-    bool shadingNormal(Vector3Dd *inNormal);
-    ShadingContext shadingContext(bool *ok) const;
+    bool shadingNormal(Vector3Dd *inNormal, double epsilon);
+    ShadingContext shadingContext(bool *ok, double epsilon) const;
 
     const Patch *getPatch() const;
     void setPatch(const Patch *inPatch);
@@ -61,7 +61,7 @@ public:
     unsigned int getFlags() const;
     void setFlags(unsigned int inFlags);
     Vector3Dd getGeometricNormal() const;
-    bool setShadingFrame(CoordinateSystem *frame);
+    bool setShadingFrame(CoordinateSystem *frame, double epsilon);
     Vector3Dd getNormal() const;
     void setNormal(const Vector3Dd *n);
     CoordinateSystem getShadingFrame() const;

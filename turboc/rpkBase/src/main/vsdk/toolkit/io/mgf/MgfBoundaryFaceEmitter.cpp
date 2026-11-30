@@ -1,3 +1,4 @@
+#include "java/util/ArrayList.txx"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/dataStructures/CircularArrayList.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
@@ -48,25 +49,37 @@ MgfBoundaryFaceEmitter::emitFace(
     const Vector3Dd *mgfNormals,
     ParseRuntimeContext *context) const
 {
-    char names[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT - 1][MgfTessellationMath::MGF_PV_SIZE];
+    char name[MgfTessellationMath::MGF_PV_SIZE];
     char p[3][MgfTessellationMath::MGF_PV_SIZE];
     char n[3][MgfTessellationMath::MGF_PV_SIZE];
-    const char *vertexEntity[4] = {context->entityNames[VERTEX], NULL, "=", NULL};
-    const char *pointEntity[5] = {context->entityNames[MGF_POINT], p[0], p[1], p[2], NULL};
-    const char *normalEntity[5] = {context->entityNames[MGF_NORMAL], n[0], n[1], n[2], NULL};
-    const char *faceEntity[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
 
     if ( numberOfVertices < 3 || numberOfVertices > ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT - 2 ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }
 
-    faceEntity[0] = context->entityNames[FACE];
+    // Entities "v _bvI =", "p x y z", "n x y z" and "f _bv0 _bv1 ..."
+    ArrayList<String> vertexEntity;
+    vertexEntity.add(context->entityNames[VERTEX]);
+    vertexEntity.add("");
+    vertexEntity.add("=");
+    ArrayList<String> pointEntity;
+    pointEntity.add(context->entityNames[MGF_POINT]);
+    ArrayList<String> normalEntity;
+    normalEntity.add(context->entityNames[MGF_NORMAL]);
+    for ( int i = 0; i < 3; i++ ) {
+        pointEntity.add("");
+        normalEntity.add("");
+    }
+    ArrayList<String> faceEntity;
+    faceEntity.reserve(numberOfVertices + 1);
+    faceEntity.add(context->entityNames[FACE]);
+
     for ( int i = 0; i < numberOfVertices; i++ ) {
         // The vertices of a reversed face are taken backwards
         int k = reversed ? numberOfVertices - 1 - i : i;
-        Formatter::format(names[i], MgfTessellationMath::MGF_PV_SIZE, "_bv%d", i);
-        vertexEntity[1] = names[i];
-        int errorCode = MgfEntityControl::mgfHandle(VERTEX, 3, vertexEntity, context);
+        Formatter::format(name, MgfTessellationMath::MGF_PV_SIZE, "_bv%d", i);
+        vertexEntity.set(1, name);
+        int errorCode = MgfEntityControl::mgfHandle(VERTEX, vertexEntity, context);
         if ( errorCode != MGF_OK ) {
             return errorCode;
         }
@@ -75,7 +88,10 @@ MgfBoundaryFaceEmitter::emitFace(
         MgfTessellationMath::formatFloat(p[0], MgfTessellationMath::MGF_PV_SIZE, point.x());
         MgfTessellationMath::formatFloat(p[1], MgfTessellationMath::MGF_PV_SIZE, point.y());
         MgfTessellationMath::formatFloat(p[2], MgfTessellationMath::MGF_PV_SIZE, point.z());
-        errorCode = MgfEntityControl::mgfHandle(MGF_POINT, 4, pointEntity, context);
+        for ( int axis = 0; axis < 3; axis++ ) {
+            pointEntity.set(axis + 1, p[axis]);
+        }
+        errorCode = MgfEntityControl::mgfHandle(MGF_POINT, pointEntity, context);
         if ( errorCode != MGF_OK ) {
             return errorCode;
         }
@@ -85,15 +101,17 @@ MgfBoundaryFaceEmitter::emitFace(
             MgfTessellationMath::formatFloat(n[0], MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormals[k].x());
             MgfTessellationMath::formatFloat(n[1], MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormals[k].y());
             MgfTessellationMath::formatFloat(n[2], MgfTessellationMath::MGF_PV_SIZE, sign * mgfNormals[k].z());
-            errorCode = MgfEntityControl::mgfHandle(MGF_NORMAL, 4, normalEntity, context);
+            for ( int axis = 0; axis < 3; axis++ ) {
+                normalEntity.set(axis + 1, n[axis]);
+            }
+            errorCode = MgfEntityControl::mgfHandle(MGF_NORMAL, normalEntity, context);
             if ( errorCode != MGF_OK ) {
                 return errorCode;
             }
         }
-        faceEntity[i + 1] = names[i];
+        faceEntity.add(name);
     }
-    faceEntity[numberOfVertices + 1] = NULL;
-    return MgfEntityControl::mgfHandle(FACE, numberOfVertices + 1, faceEntity, context);
+    return MgfEntityControl::mgfHandle(FACE, faceEntity, context);
 }
 
 int
@@ -139,7 +157,8 @@ int
 MgfBoundaryFaceEmitter::emitSolid(
     PolyhedralBoundedSolid *solid,
     const MgfSurfaceNormalModel &model,
-    ParseRuntimeContext *context) const
+    ParseRuntimeContext *context,
+    double epsilon) const
 {
     Vector3Dd points[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
     Vector3Dd normals[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
@@ -155,14 +174,14 @@ MgfBoundaryFaceEmitter::emitSolid(
             centroid = centroid.add(points[k]);
         }
         centroid = centroid.multiply(1.0 / numberOfVertices);
-        if ( !model.selectsFace(centroid, polygonNormal(numberOfVertices, points)) ) {
+        if ( !model.selectsFace(centroid, polygonNormal(numberOfVertices, points), epsilon) ) {
             continue;
         }
 
         const Vector3Dd *faceNormals = NULL;
         if ( model.hasVertexNormals() ) {
             for ( int k = 0; k < numberOfVertices; k++ ) {
-                normals[k] = toMgfDirection(model.vertexNormal(points[k]));
+                normals[k] = toMgfDirection(model.vertexNormal(points[k], epsilon));
             }
             faceNormals = normals;
         }

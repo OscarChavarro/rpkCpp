@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 #include "vsdk/toolkit/galerkin/ShadowCache.h"
 
@@ -21,11 +21,11 @@ Test ray against patches in the shadow cache. Returns NULL if the ray hits
 no patches in the shadow cache, or a pointer to the first hit patch otherwise
 */
 RpkRayHit *
-ShadowCache::cacheHit(const Ray *ray, double *distance, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const {
+ShadowCache::cacheHit(const Ray *ray, double *distance, RpkRayHit *hitStore, const RayExclusionSet &exclusions, double epsilon) const {
     for ( int i = 0; i < numberOfCachedPatches; i++ ) {
         RpkRayHit *hit = patchCache[i]->intersect(
             ray,
-            Numeric::EPSILON *(*distance),
+            epsilon *(*distance),
             distance,
             FRONT | ANY,
             hitStore,

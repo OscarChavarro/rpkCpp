@@ -62,7 +62,8 @@ class SamplerConfig {
         SimpleRaytracingPathNode *nextNode,
         double x1,
         double x2,
-        char flags) const;
+        char flags,
+        double epsilon) const;
 
     // photonMapTracePath : Traces a path using the samplers in the class
     // New nodes are allocated if necessary. TraceNode is used
@@ -76,6 +77,7 @@ class SamplerConfig {
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
         SimpleRaytracingPathNode *nextNode,
+        double epsilon,
         char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
 
     // Generate two random numbers. Depth needed for QMC sampling
@@ -89,6 +91,7 @@ class SamplerConfig {
         SamplerConfig *eyeConfig,
         SamplerConfig *lightConfig,
         CONNECT_FLAGS flags,
+        double epsilon,
         char bsdfFlagsE = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         char bsdfFlagsL = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         Vector3Dd *pDirEl = NULL);

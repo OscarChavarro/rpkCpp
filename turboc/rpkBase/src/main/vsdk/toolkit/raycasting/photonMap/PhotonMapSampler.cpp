@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 /**
@@ -30,7 +30,8 @@ PhotonMapSampler::chooseComponent(
     bool doRR,
     double *x,
     double *probabilityDensityFunction,
-    bool *chose1)
+    bool *chose1,
+    double epsilon)
 {
     ColorRgb color;
     double power1;
@@ -41,19 +42,19 @@ PhotonMapSampler::chooseComponent(
     color = ColorRgb(0.0, 0.0, 0.0);
 
     if ( bsdf != NULL ) {
-        color = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL), flags1);
+        color = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), flags1);
     }
     power1 = ColorRgbMutable(color).average();
 
     color = ColorRgb(0.0, 0.0, 0.0);
     if ( bsdf != NULL ) {
-        color = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL), flags2);
+        color = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), flags2);
     }
     power2 = ColorRgbMutable(color).average();
 
     totalPower = power1 + power2;
 
-    if ( totalPower < VSDK::EPSILON ) {
+    if ( totalPower < epsilon ) {
         // No significant scattering
         return false;
     }
@@ -93,6 +94,7 @@ PhotonMapSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool doRR,
     char flags)
 {
@@ -120,7 +122,8 @@ PhotonMapSampler::sample(
         doRR,
         &x2,
         &pdfChoice,
-        &sChosen) ) {
+        &sChosen,
+        epsilon) ) {
         return false; // Absorbed
     }
 
@@ -128,10 +131,10 @@ PhotonMapSampler::sample(
     bool ok;
 
     if ( sChosen ) {
-        ok = fresnelSample(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x2, flags);
+        ok = fresnelSample(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x2, flags, epsilon);
     } else {
         flags = ((char)(gdFLAGS & flags));
-        ok = gdSample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, flags);
+        ok = gdSample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, flags, epsilon);
     }
 
     if ( ok ) {
@@ -157,7 +160,7 @@ PhotonMapSampler::sample(
 7. node filled in.
 */
 RefractionIndex
-PhotonMapSampler::bsdfGeometricIOR(const PhongBidirScattDistFunc *bsdf) {
+PhotonMapSampler::bsdfGeometricIOR(const PhongBidirScattDistFunc *bsdf, double epsilon) {
     RefractionIndex nc = RefractionIndex();
 
     if ( bsdf == NULL ) {
@@ -167,7 +170,7 @@ PhotonMapSampler::bsdfGeometricIOR(const PhongBidirScattDistFunc *bsdf) {
     }
 
     // Convert to geometric IOR if necessary
-    if ( nc.getNi() > VSDK::EPSILON ) {
+    if ( nc.getNi() > epsilon ) {
         nc.set(nc.cmplxTGmtrcRfrctIndx(), 0.0);
     }
 
@@ -182,11 +185,12 @@ PhotonMapSampler::chooseFresnelDirection(
     Vector3Dd *dir,
     double *pdfDir,
     ColorRgb *scatteringColor,
-    bool *doCosInverse)
+    bool *doCosInverse,
+    double epsilon)
 {
     // Index of refractions are taken
-    RefractionIndex nc_in = PhotonMapSampler::bsdfGeometricIOR(thisNode->m_inBsdf);
-    RefractionIndex nc_out = PhotonMapSampler::bsdfGeometricIOR(thisNode->m_outBsdf);
+    RefractionIndex nc_in = PhotonMapSampler::bsdfGeometricIOR(thisNode->m_inBsdf, epsilon);
+    RefractionIndex nc_out = PhotonMapSampler::bsdfGeometricIOR(thisNode->m_outBsdf, epsilon);
 
     // Reflectance and Transmittance values are taken. Normally one of the two
     // would be zero
@@ -194,17 +198,17 @@ PhotonMapSampler::chooseFresnelDirection(
     ColorRgb reflectance;
     reflectance = ColorRgb(0.0, 0.0, 0.0);
     if ( bsdf != NULL ) {
-        reflectance = bsdf->splitBsdfScatteredPower(thisNode->m_hit.shadingContext(NULL), SPECULAR_COMPONENT);
+        reflectance = bsdf->splitBsdfScatteredPower(thisNode->m_hit.shadingContext(NULL, epsilon), SPECULAR_COMPONENT);
     }
 
     ColorRgb transmittance;
     transmittance = ColorRgb(0.0, 0.0, 0.0);
     if ( bsdf != NULL ) {
-        transmittance = bsdf->splitBsdfScatteredPower(thisNode->m_hit.shadingContext(NULL), SPECULAR_COMPONENT);
+        transmittance = bsdf->splitBsdfScatteredPower(thisNode->m_hit.shadingContext(NULL, epsilon), SPECULAR_COMPONENT);
     }
 
-    bool reflective = (ColorRgbMutable(reflectance).average() > VSDK::EPSILON);
-    bool trans = (ColorRgbMutable(transmittance).average() > VSDK::EPSILON);
+    bool reflective = (ColorRgbMutable(reflectance).average() > epsilon);
+    bool trans = (ColorRgbMutable(transmittance).average() > epsilon);
 
     if ( reflective && trans ) {
         Logger::reportMessage("PhotonMapSampler", Logger::ERROR, "FresnelFactor", "Cannot deal with simultaneous reflective & transit materials");
@@ -288,7 +292,7 @@ PhotonMapSampler::chooseFresnelDirection(
         F = 0;
     }
 
-    if ( sum < VSDK::EPSILON ) {
+    if ( sum < epsilon ) {
         return false;
     }
 
@@ -339,7 +343,8 @@ PhotonMapSampler::fresnelSample(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double x2,
-    char flags)
+    char flags,
+    double epsilon)
 {
     Vector3Dd dir;
     double pdfDir;
@@ -347,7 +352,7 @@ PhotonMapSampler::fresnelSample(
     ColorRgb scatteringColor;
 
     if ( !PhotonMapSampler::chooseFresnelDirection(thisNode, flags, x2, &dir, &pdfDir,
-                                 &scatteringColor, &doCosInverse) ) {
+                                 &scatteringColor, &doCosInverse, epsilon) ) {
         return false;
     }
 
@@ -355,7 +360,7 @@ PhotonMapSampler::fresnelSample(
     DetermineRayType(thisNode, newNode, &dir);
 
     // Transfer
-    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir) ) {
+    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
         thisNode->m_rayType = STOPS;
         return false;
     }
@@ -400,7 +405,8 @@ PhotonMapSampler::gdSample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
-    char flags)
+    char flags,
+    double epsilon)
 {
     bool ok;
 
@@ -408,7 +414,7 @@ PhotonMapSampler::gdSample(
     if ( m_photonMap == NULL ) {
         // We can just use standard bsdf sampling
         ok = BsdfSampler::sample(
-            camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, false, flags);
+            camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, flags);
         thisNode->m_usedComponents = flags;
         return ok;
     }
@@ -428,7 +434,8 @@ PhotonMapSampler::gdSample(
                           false,
                           &x1,
                           &pdfChoice,
-                          &dChosen) ) {
+                          &dChosen,
+                          epsilon) ) {
         return false;
     }
 
@@ -440,7 +447,7 @@ PhotonMapSampler::gdSample(
     if ( dChosen ) {
         // Equation [ARVO1995b](6) in CoordinateSystem::setFromZAxis builds the
         // local tangent basis used by the spherical importance map.
-        coord.setFromZAxis(&thisNode->m_normal, VSDK::EPSILON);
+        coord.setFromZAxis(&thisNode->m_normal, epsilon);
         glossy_exponent = 1;
         flags = BRDF_DIFFUSE_COMPONENT;
     } else {
@@ -450,7 +457,7 @@ PhotonMapSampler::gdSample(
         return false;
     }
 
-    double photonMapPdf = m_photonMap->sample(thisNode->m_hit.getPoint(), &x1, &x2, &coord, flags, glossy_exponent);
+    double photonMapPdf = m_photonMap->sample(thisNode->m_hit.getPoint(), &x1, &x2, &coord, flags, epsilon, glossy_exponent);
 
     // Do real sampling
     ok = BsdfSampler::sample(
@@ -463,6 +470,7 @@ PhotonMapSampler::gdSample(
         newNode,
         x1,
         x2,
+        epsilon,
         false,
         flags);
 

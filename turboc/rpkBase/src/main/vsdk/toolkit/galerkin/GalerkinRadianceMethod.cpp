@@ -10,15 +10,13 @@ Galerkin radiosity, with the following variants:
 #include <string.h>
 
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
-#include "vsdk/toolkit/io/wrl/VrmlWriter.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/galerkin/processing/ClusterCreationStrategy.h"
@@ -36,9 +34,6 @@ Galerkin radiosity, with the following variants:
 #endif
 
 GalerkinState GalerkinRadianceMethod::galerkinState;
-OutputStream *GalerkinRadianceMethod::vrmlOutputStream = NULL;
-int GalerkinRadianceMethod::numberOfWrites = 0;
-int GalerkinRadianceMethod::vertexId = 0;
 
 String
 GalerkinRadianceMethod::formatToString(const char *format, va_list arguments) {
@@ -70,27 +65,6 @@ GalerkinRadianceMethod::formatToString(const char *format, va_list arguments) {
 }
 
 void
-GalerkinRadianceMethod::writeFormatted(const char *format, ...) {
-    if ( vrmlOutputStream == NULL || format == NULL ) {
-        return;
-    }
-
-    va_list arguments;
-    va_start(arguments, format);
-    String text = GalerkinRadianceMethod::formatToString(format, arguments);
-    va_end(arguments);
-
-    if ( text.isEmpty() ) {
-        return;
-    }
-
-    PersistenceElement::writeBytes(
-        *vrmlOutputStream,
-        ((const unsigned char *)(text.toCString())),
-        text.length());
-}
-
-void
 GalerkinRadianceMethod::appendStatsText(char *buffer, int *offset, const char *format, ...) {
     if ( *offset >= STRING_LENGTH - 1 ) {
         return;
@@ -113,131 +87,6 @@ GalerkinRadianceMethod::appendStatsText(char *buffer, int *offset, const char *f
         *offset += copied;
         buffer[*offset] = '\0';
     }
-}
-
-void
-GalerkinRadianceMethod::writeVertexCoord(const Vector3Dd *p) {
-    if ( numberOfWrites > 0 ) {
-        writeFormatted("%s", ", ");
-    }
-    numberOfWrites++;
-    if ( numberOfWrites % 4 == 0 ) {
-        writeFormatted("%s", "\n\t  ");
-    }
-    writeFormatted("%g %g %g", p->x(), p->y(), p->z());
-    vertexId++;
-}
-
-void
-GalerkinRadianceMethod::writeVertexCoords(Element *element) {
-    const GalerkinElement *galerkinElement = ((GalerkinElement *)(element));
-    Vector3Dd v[8];
-    int numberOfVertices = galerkinElement->vertices(v);
-    for ( int i = 0; i < numberOfVertices; i++ ) {
-        writeVertexCoord(&v[i]);
-    }
-}
-
-void
-GalerkinRadianceMethod::writeCoords() {
-    numberOfWrites = vertexId = 0;
-    writeFormatted("%s", "\tcoord Coordinate {\n\t  point [ ");
-    GalerkinRadianceMethod::galerkinState.topCluster->traverseAllLeafElements(writeVertexCoords);
-    writeFormatted("%s", " ] ");
-    writeFormatted("%s", "\n\t}\n");
-}
-
-void
-GalerkinRadianceMethod::writeVertexColor(const ColorRgbMutable *color) {
-    if ( numberOfWrites > 0 ) {
-        writeFormatted("%s", ", ");
-    }
-    numberOfWrites++;
-    if ( numberOfWrites % 4 == 0 ) {
-        writeFormatted("%s", "\n\t  ");
-    }
-    writeFormatted("%.3g %.3g %.3g", color->getR(), color->getG(), color->getB());
-    vertexId++;
-}
-
-void
-GalerkinRadianceMethod::writeVertexColors(Element *element) {
-    const GalerkinElement *galerkinElement = ((GalerkinElement *)(element));
-    ColorRgbMutable vertexRadiosity[4];
-    int i;
-
-    if ( galerkinElement->getPatch()->numberOfVertices == 3 ) {
-        vertexRadiosity[0] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 0.0);
-        vertexRadiosity[1] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 1.0, 0.0);
-        vertexRadiosity[2] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 1.0);
-    } else {
-        vertexRadiosity[0] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 0.0);
-        vertexRadiosity[1] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 1.0, 0.0);
-        vertexRadiosity[2] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 1.0, 1.0);
-        vertexRadiosity[3] = GalerkinBasis::radianceAtPoint(galerkinElement, galerkinElement->getRadiance(), 0.0, 1.0);
-    }
-
-    if ( GalerkinRadianceMethod::galerkinState.useAmbientRadiance ) {
-        ColorRgbMutable reflectivity = galerkinElement->getGalerkinState()->topLevelElement(galerkinElement->getPatch())->getRd();
-        ColorRgbMutable ambient;
-
-        ambient.scalarProduct(reflectivity, GalerkinRadianceMethod::galerkinState.ambientRadiance);
-        for ( i = 0; i < galerkinElement->getPatch()->numberOfVertices; i++ ) {
-            vertexRadiosity[i].add(vertexRadiosity[i], ambient);
-        }
-    }
-
-    for ( i = 0; i < galerkinElement->getPatch()->numberOfVertices; i++ ) {
-        ColorRgb col;
-        ToneMap::radianceToRgb(ColorRgb(vertexRadiosity[i]), &col, *GalerkinRadianceMethod::galerkinState.toneMapOptions);
-        ColorRgbMutable out(col.getR(), col.getG(), col.getB());
-        writeVertexColor(&out);
-    }
-}
-
-void
-GalerkinRadianceMethod::writeVertexColorsTopCluster() {
-    vertexId = numberOfWrites = 0;
-    writeFormatted("%s", "\tcolor Color {\n\t  color [ ");
-    GalerkinRadianceMethod::galerkinState.topCluster->traverseAllLeafElements(writeVertexColors);
-    writeFormatted("%s", " ] ");
-    writeFormatted("%s", "\n\t}\n");
-}
-
-void
-GalerkinRadianceMethod::writeColors(const RenderOptions *renderOptions) {
-    if ( !renderOptions->isSmoothShading() ) {
-        Logger::reportMessage("GalerkinRadianceMethod", Logger::WARNING, "", "I assume you want a smooth shaded model ...");
-    }
-    writeFormatted("\tcolorPerVertex %s\n", "TRUE");
-    writeVertexColorsTopCluster();
-}
-
-void
-GalerkinRadianceMethod::writeCoordIndex(int index) {
-    numberOfWrites++;
-    if ( numberOfWrites % 20 == 0 ) {
-        writeFormatted("%s", "\n\t  ");
-    }
-    writeFormatted("%d ", index);
-}
-
-void
-GalerkinRadianceMethod::writeCoordIndices(Element *element) {
-    const GalerkinElement *galerkinElement = ((GalerkinElement *)(element));
-    for ( int i = 0; i < galerkinElement->getPatch()->numberOfVertices; i++ ) {
-        writeCoordIndex(vertexId);
-        vertexId++;
-    }
-    writeCoordIndex(-1);
-}
-
-void
-GalerkinRadianceMethod::writeCoordIndicesTopCluster() {
-    vertexId = numberOfWrites = 0;
-    writeFormatted("%s", "\tcoordIndex [ ");
-    GalerkinRadianceMethod::galerkinState.topCluster->traverseAllLeafElements(writeCoordIndices);
-    writeFormatted("%s", " ]\n");
 }
 
 void
@@ -379,7 +228,7 @@ GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpti
 }
 
 bool
-GalerkinRadianceMethod::doStep(Scene *scene, RenderOptions *renderOptions) {
+GalerkinRadianceMethod::doStep(Scene *scene, RenderOptions *renderOptions, double epsilon) {
     if ( galerkinState.iterationNumber < 0 ) {
         Logger::reportMessage("GalerkinRadianceMethod", Logger::ERROR, "doGalerkinOneStep", "method not initialized");
         return true; // Done, don't continue!
@@ -394,10 +243,10 @@ GalerkinRadianceMethod::doStep(Scene *scene, RenderOptions *renderOptions) {
     switch ( galerkinState.galerkinIterationMethod ) {
         case JACOBI:
         case GAUSS_SEIDEL:
-            done = gatheringStrategy->doGatheringIteration(scene, &galerkinState, renderOptions);
+            done = gatheringStrategy->doGatheringIteration(scene, &galerkinState, renderOptions, epsilon);
             break;
         case SOUTH_WELL:
-            done = ShootingStrategy::doShootingStep(scene, &galerkinState, renderOptions);
+            done = ShootingStrategy::doShootingStep(scene, &galerkinState, renderOptions, epsilon);
             break;
         default:
             Logger::reportMessage("GalerkinRadianceMethod", Logger::FATAL_ERROR, "doGalerkinOneStep", LoggerFormat::format("Invalid iteration method %d\n", galerkinState.galerkinIterationMethod));
@@ -468,7 +317,8 @@ GalerkinRadianceMethod::getRadiance(
     double u,
     double v,
     Vector3Dd /*dir*/,
-    const RenderOptions * /*renderOptions*/) const
+    const RenderOptions * /*renderOptions*/,
+    double /*epsilon*/) const
 {
     return computePatchRadiance(patch, u, v);
 }
@@ -525,23 +375,4 @@ GalerkinRadianceMethod::getStats() const {
          (galerkinState.errorNorm == RADIANCE_ERROR ? "lux" : "lumen"));
 
     return stats;
-}
-
-void
-GalerkinRadianceMethod::writeVRML(
-    const Camera *camera,
-    OutputStream *outputStream,
-    const RenderOptions *renderOptions) const
-{
-    if ( outputStream == NULL ) {
-        return;
-    }
-    VrmlWriter::writeHeader(camera, outputStream, renderOptions);
-
-    vrmlOutputStream = outputStream;
-    writeCoords();
-    writeColors(renderOptions);
-    writeCoordIndicesTopCluster();
-
-    VrmlWriter::writeTrailer(outputStream);
 }

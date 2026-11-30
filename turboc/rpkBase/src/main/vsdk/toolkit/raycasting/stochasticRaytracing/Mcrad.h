@@ -18,19 +18,26 @@ Monte Carlo radiosity
 
 class StochasticRadiosityElement;
 
-class Mcrad{ public:
-    static double mntCarloRadSclrRefl(const Patch *patch);
+class Mcrad {
+  public:
+    static double mntCarloRadSclrRefl(const Patch *patch, double epsilon);
     static void monteCarloRadiosityDefaults();
     static void mntCarloRadUpdCpuSecs();
     static Element *mntCarloRadCreatePtchData(Patch *patch);
     static void mntCarloRadDestroyPtchData(Patch *patch);
     static void mntCarloRadPtchCompNewClr(const Patch *patch, FaceColorTable *faceColors);
     static void monteCarloRadiosityInit();
-    static void mntCarloRadUpdViewImp(Scene *scene, const RenderOptions *renderOptions);
-    static void monteCarloRadiosityReInit(Scene *scene, const RenderOptions *renderOptions);
-    static void monteCarloRadiosityPreStep(Scene *scene, const RenderOptions *renderOptions);
+    static void mntCarloRadUpdViewImp(Scene *scene, const RenderOptions *renderOptions, double epsilon);
+    static void monteCarloRadiosityReInit(Scene *scene, const RenderOptions *renderOptions, double epsilon);
+    static void monteCarloRadiosityPreStep(Scene *scene, const RenderOptions *renderOptions, double epsilon);
     static void monteCarloRadiosityTerminate(const ArrayList<Patch *> *scenePatches);
-    static ColorRgb monteCarloRadiosityGetRadiance( const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions);
+    static ColorRgb monteCarloRadiosityGetRadiance(
+        const Patch *patch,
+        double u,
+        double v,
+        Vector3Dd dir,
+        const RenderOptions *renderOptions,
+        double epsilon);
 
   private:
     static void monteCarloRadiosityInitPatch(const Patch *patch);
@@ -42,9 +49,13 @@ class Mcrad{ public:
         const FaceVisibilityTable *faceVisibility);
     static void mntCarloRadUpdImp(Element *element, const FaceVisibilityTable *faceVisibility);
     static void mntCarloRadReInitImp(Element *element, const FaceVisibilityTable *faceVisibility);
-    static double mntCarloRadDetAreaFrac( const ArrayList<Patch *> *scenePatches, const ArrayList<RpkGeometry *> *sceneGeometries);
-    static void mntCarloRadDetInitNrRays( const ArrayList<Patch *> *scenePatches, const ArrayList<RpkGeometry *> *sceneGeometries);
-    static ColorRgb mntCarloRadDffsReflAPnt(const Patch *patch, double u, double v);
+    static double mntCarloRadDetAreaFrac(
+        const ArrayList<Patch *> *scenePatches,
+        const ArrayList<RpkGeometry *> *sceneGeometries);
+    static void mntCarloRadDetInitNrRays(
+        const ArrayList<Patch *> *scenePatches,
+        const ArrayList<RpkGeometry *> *sceneGeometries);
+    static ColorRgb mntCarloRadDffsReflAPnt(const Patch *patch, double u, double v, double epsilon);
     static ColorRgb vertexReflectance(const RpkVertex *vertex);
     static ColorRgb mntCarloRadInterpReflAPnt( const StochasticRadiosityElement *leaf, double u, double v);
 };

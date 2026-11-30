@@ -2,7 +2,8 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/io/context/ParseErrorContext.h"
 #include "vsdk/toolkit/io/context/ColorContext.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
@@ -88,7 +89,8 @@ ColorContext ColorContext::cie_zf = {
 Convert a spectrum
 */
 int
-ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char **av) {
+ColorContext::setSpectrum(double wlMinimum, double wlMaximum, const ArrayList<String> &arguments, int firstSample, double epsilon) {
+    int ac = ((int)(arguments.size())) - firstSample;
     double scale;
     double va[ColorContext::NUMBER_OF_SPECTRAL_SAMPLES];
     int i;
@@ -100,7 +102,7 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
     double wlStep;
     double boxPos;
     double boxStep;
-    int argumentStartIndex = 0;
+    int argumentStartIndex = firstSample;
 
     // Check getBoundingBox
     if ( wlMaximum <= COLOR_MINIMUM_WAVE_LENGTH || wlMaximum <= wlMinimum || wlMinimum >= COLOR_MAXIMUM_WAVE_LENGTH ) {
@@ -120,7 +122,7 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
     boxPos = 0;
     boxStep = 1;
     if ( wlStep < ((double)(colorWaveLengthDeltaI())) ) {
-        imax = ((int)(Math::round((wlMaximum - wlMinimum) / colorWaveLengthDeltaI() + (1 - VSDK::EPSILON))));
+        imax = ((int)(Math::round((wlMaximum - wlMinimum) / colorWaveLengthDeltaI() + (1 - epsilon))));
         boxPos = (wlMinimum - COLOR_MINIMUM_WAVE_LENGTH) / colorWaveLengthDeltaI();
         boxStep = wlStep / colorWaveLengthDeltaI();
         wlStep = colorWaveLengthDeltaI();
@@ -131,7 +133,7 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
         va[i] = 0.0;
         n = 0;
         while ( boxPos < i + 0.5 && pos < ac ) {
-            const char *value = av[argumentStartIndex + pos];
+            const char *value = arguments[argumentStartIndex + pos].c_str();
             if ( !TokenValidationContext::isFloat(value) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
@@ -149,7 +151,7 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
                 scale = -va[i];
             }
     }
-    if ( scale <= VSDK::EPSILON ) {
+    if ( scale <= epsilon ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }
     scale = ColorContext::CLR_NOM_MAX_SMP_VAL / scale;
@@ -160,11 +162,11 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
         if ( wl < wlMinimum || wl > wlMaximum ) {
             straightSamples[i] = 0;
         } else {
-            while ( wl0 + wlStep < wl + VSDK::EPSILON ) {
+            while ( wl0 + wlStep < wl + epsilon ) {
                 wl0 += wlStep;
                 pos++;
             }
-            if ( wl + VSDK::EPSILON >= wl0 && wl - VSDK::EPSILON <= wl0 ) {
+            if ( wl + epsilon >= wl0 && wl - epsilon <= wl0 ) {
                 straightSamples[i] = ((short)(Math::round(scale * va[pos] + 0.5)));
             } else {
                 // Interpolate if necessary

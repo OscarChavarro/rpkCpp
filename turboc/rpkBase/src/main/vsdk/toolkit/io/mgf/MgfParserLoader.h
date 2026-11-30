@@ -8,7 +8,7 @@
 
 class MgfParserLoader {
   public:
-    static ParseSnapshotContext *readMgf(const char *filename, ParseRuntimeContext *context);
+    static ParseSnapshotContext *readMgf(const char *filename, ParseRuntimeContext *context, double epsilon);
     static void mgfFreeMemory(ParseRuntimeContext *context);
 
   private:
@@ -18,13 +18,13 @@ class MgfParserLoader {
     static void mgfClear(ParseRuntimeContext *context);
     static void mgfSetNrQuartCircDivs(int divs);
     static void mgfSetMonochrome(bool yesno, ParseRuntimeContext *context);
-    static int mgfDiscardUnNeededEntity(int ac, const char **av, ParseRuntimeContext *context);
+    static int mgfDiscardUnNeededEntity(const ArrayList<String> &av, ParseRuntimeContext *context);
     static int mgfPutCSpec(ParseRuntimeContext *context);
     static int mgfPutCxy(ParseRuntimeContext *context);
-    static int mgfECSpec(int ac, const char **av, ParseRuntimeContext *context);
-    static int mgfECMix(int ac, const char **av, ParseRuntimeContext *context);
-    static int mgfColorTemperature(int ac, const char **av, ParseRuntimeContext *context);
-    static int handleIncludedFile(int ac, const char **av, ParseRuntimeContext *context);
+    static int mgfECSpec(const ArrayList<String> &av, ParseRuntimeContext *context);
+    static int mgfECMix(const ArrayList<String> &av, ParseRuntimeContext *context);
+    static int mgfColorTemperature(const ArrayList<String> &av, ParseRuntimeContext *context);
+    static int handleIncludedFile(const ArrayList<String> &av, ParseRuntimeContext *context);
     static void ensureSessionHandlerRegistry(ParseRuntimeContext *context);
     static EntityDispatchContext *mgfHandlerFromType(ParseRuntimeContext *context, HandlerRoleContext handlerType);
     static bool mgfHandlerMatches(const EntityDispatchContext *handler, HandlerRoleContext handlerType);

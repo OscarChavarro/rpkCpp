@@ -88,10 +88,11 @@ class GalerkinElement: public Element {
     static void initializeBasis();
     static int renderMode(const RenderOptions *renderOptions);
 
-    void regularSubDivide();
+    void regularSubDivide(double epsilon);
     GalerkinElement *regularLeafAtPoint(double *u, double *v);
     int vertices(Vector3Dd *p) const;
-    RpkAxisAlignedBoundingBox *bounds(RpkAxisAlignedBoundingBox *boundingBox) const;
+    int vertexRadiances(ColorRgb *radiances) const;
+    AxisAlignedBoundingBox *bounds(AxisAlignedBoundingBox *boundingBox) const;
     Vector3Dd midPoint() const;
     void initPolygon(Polygon *polygon) const;
     void reAllocCoefficients();

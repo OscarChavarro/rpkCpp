@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -44,12 +44,12 @@ DensityBuffer::~DensityBuffer() {
 Add a hit
 */
 void
-DensityBuffer::add(double x, double y, ColorRgb color) {
+DensityBuffer::add(double x, double y, ColorRgb color, double epsilon) {
     double factor = screenBuffer->getPixXSize() * screenBuffer->getPixYSize()
                    * ((double)(baseConfig->totalSamples));
     ColorRgb tmpCol;
 
-    if ( ColorRgbMutable(color).average() > VSDK::EPSILON ) {
+    if ( ColorRgbMutable(color).average() > epsilon ) {
         tmpCol = ColorRgb(
             factor * color.getR(),
             factor * color.getG(),
@@ -102,7 +102,7 @@ DensityBuffer::reconstruct() {
 
 
 ScreenBuffer *
-DensityBuffer::reconstructVariable(ScreenBuffer *dest, double baseSize) {
+DensityBuffer::reconstructVariable(ScreenBuffer *dest, double epsilon, double baseSize) {
     // For all samples -> compute pixel coverage
 
     // Base Kernel size. Now spread over a number of pixels
@@ -124,7 +124,7 @@ DensityBuffer::reconstructVariable(ScreenBuffer *dest, double baseSize) {
                 center = Vector2Dd(hit.m_x, hit.m_y);
 
                 kernel.varCover(center, hit.color, screenBuffer, dest, ((int)(baseConfig->totalSamples)),
-                                baseConfig->samplesPerPixel, baseSize);
+                                baseConfig->samplesPerPixel, epsilon, baseSize);
             }
         }
     }

@@ -1,10 +1,9 @@
-#include <string.h>
+#include "java/util/ArrayList.txx"
 
 #include "java/io/FileInputStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
-#include "vsdk/toolkit/common/dataStructures/LookUpEntity.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 
 const char *
@@ -40,19 +39,19 @@ MgfEntityControl::skipLines(InputStream *inputStream, int lineCount) {
 Default handler for unknown entities
 */
 int
-MgfEntityControl::mgfDfltHndlrFUnknwEntts(int /*ac*/, const char ** /*av*/, const ParseRuntimeContext * /*context*/) {
+MgfEntityControl::mgfDfltHndlrFUnknwEntts(const ArrayList<String> & /*arguments*/, const ParseRuntimeContext * /*context*/) {
     // Just ignore line
     return MGF_OK;
 }
 
 void
 MgfEntityControl::doError(const char *errmsg, ParseRuntimeContext *context) {
-    Logger::reportMessage("MgfEntityControl", Logger::ERROR, "", LoggerFormat::format("%s line %d: %s", context->readerContext->fileName, context->readerContext->lineNumber, errmsg));
+    Logger::reportMessage("MgfEntityControl", Logger::ERROR, "", LoggerFormat::format("%s line %d: %s", context->readerContext->fileName.c_str(), context->readerContext->lineNumber, errmsg));
 }
 
 void
 MgfEntityControl::doWarning(const char *errmsg, ParseRuntimeContext *context) {
-    Logger::reportMessage("MgfEntityControl", Logger::WARNING, "", LoggerFormat::format("%s line %d: %s", context->readerContext->fileName, context->readerContext->lineNumber, errmsg));
+    Logger::reportMessage("MgfEntityControl", Logger::WARNING, "", LoggerFormat::format("%s line %d: %s", context->readerContext->fileName.c_str(), context->readerContext->lineNumber, errmsg));
 }
 
 /**
@@ -79,12 +78,12 @@ MgfEntityControl::mgfGoToFilePosition(const FilePositionContext *pos, ParseRunti
     if ( context->readerContext->inputStream == NULL ) {
         return MGF_ERROR_FILE_SEEK_ERROR;
     }
-    if ( strcmp(context->readerContext->fileName, "<stdin>") == 0 || context->readerContext->isPipe ) {
+    if ( context->readerContext->fileName.equals("<stdin>") || context->readerContext->isPipe ) {
         // Cannot seek on standard input or pipes
         return MGF_ERROR_FILE_SEEK_ERROR;
     }
     int pipeFlag = 0;
-    InputStream *inputStream = FileUncompressWrapper::openInputStreamCompressWrapper(context->readerContext->fileName, &pipeFlag);
+    InputStream *inputStream = FileUncompressWrapper::openInputStreamCompressWrapper(context->readerContext->fileName.c_str(), &pipeFlag);
     if ( inputStream == NULL || pipeFlag != 0 ) {
         FileUncompressWrapper::closeInputStream(inputStream);
         return MGF_ERROR_FILE_SEEK_ERROR;
@@ -106,49 +105,28 @@ MgfEntityControl::mgfGoToFilePosition(const FilePositionContext *pos, ParseRunti
 Get entity number from its name
 */
 int
-MgfEntityControl::mgfEntity(const char *name, ParseRuntimeContext *context) {
-    if ( !context->entityLookUpTable.getCurrentTableSize() ) {
-        // Initialize hash table
-        if ( !context->entityLookUpTable.lookUpInit(TOTAL_NUMBER_OF_ENTITIES) ) {
-            return -1;
-        }
-
-        for ( int i = TOTAL_NUMBER_OF_ENTITIES - 1; i >= 0; i-- ) {
-            char *entityName = context->entityNames[i];
-            context->entityLookUpTable.lookUpFind(entityName)->key = entityName;
-        }
-    }
-
-    char *entityName = context->entityLookUpTable.lookUpFind(name)->key;
-    if ( entityName == NULL) {
-        return -1;
-    }
-    for ( int i = 0; i < TOTAL_NUMBER_OF_ENTITIES; i++ ) {
-        if ( context->entityNames[i] == entityName ) {
-            return i;
-        }
-    }
-    return -1;
+MgfEntityControl::mgfEntity(const String &name, const ParseRuntimeContext *context) {
+    return context->readerStackState.entityNumber(name);
 }
 
 /**
 Pass entity to appropriate handler
 */
 int
-MgfEntityControl::mgfHandle(int entityIndex, int argc, const char **argv, ParseRuntimeContext *context) {
-    entityIndex = MgfEntityControl::mgfEntity(argv[0], context);
+MgfEntityControl::mgfHandle(int entityIndex, const ArrayList<String> &arguments, ParseRuntimeContext *context) {
+    entityIndex = MgfEntityControl::mgfEntity(arguments[0], context);
     if ( entityIndex < 0 ) {
         // Unknown entity
-        return MgfEntityControl::mgfDfltHndlrFUnknwEntts(argc, argv, context);
+        return MgfEntityControl::mgfDfltHndlrFUnknwEntts(arguments, context);
     }
     if ( context->readerStackState.supportCallbacks[entityIndex] != NULL ) {
         // Support handler
-        int rv = context->readerStackState.supportCallbacks[entityIndex]->handle(argc, argv, context);
+        int rv = context->readerStackState.supportCallbacks[entityIndex]->handle(arguments, context);
         if ( rv != MGF_OK ) {
             return rv;
         }
     }
-    return context->readerStackState.handleCallbacks[entityIndex]->handle(argc, argv, context); // Assigned handler
+    return context->readerStackState.handleCallbacks[entityIndex]->handle(arguments, context); // Assigned handler
 }
 
 /**
@@ -161,7 +139,7 @@ MgfEntityControl::mgfOpen(ReaderContext *readerContext, const char *functionCall
     readerContext->isPipe = 0;
     readerContext->inputStream = NULL;
     if ( functionCallback == NULL ) {
-        strcpy(readerContext->fileName, "<stdin>");
+        readerContext->fileName = "<stdin>";
         File standardInputFile(standardInputPath());
         if ( !standardInputFile.exists() || !standardInputFile.canRead() ) {
             return MGF_ERRR_CAN_NOT_OPEN_INPT_FILE;
@@ -173,27 +151,18 @@ MgfEntityControl::mgfOpen(ReaderContext *readerContext, const char *functionCall
         return MGF_OK;
     }
 
-    // Get name relative to this context
+    // Get name relative to this context: the directory of the enclosing file
+    readerContext->fileName = functionCallback;
     if ( context->readerContext != NULL ) {
-        const char *currentFileName = context->readerContext->fileName;
-        int slashIndex = -1;
-        for ( int i = 0; currentFileName[i] != '\0'; i++ ) {
-            if ( currentFileName[i] == '/' ) {
-                slashIndex = i;
-            }
-        }
+        const String &currentFileName = context->readerContext->fileName;
+        const int slashIndex = currentFileName.find_last_of("/");
         if ( slashIndex >= 0 ) {
-            strcpy(readerContext->fileName, context->readerContext->fileName);
-            strcpy(&readerContext->fileName[slashIndex + 1], functionCallback);
-        } else {
-            strcpy(readerContext->fileName, functionCallback);
+            readerContext->fileName = currentFileName.substring(0, slashIndex + 1) + functionCallback;
         }
-    } else {
-        strcpy(readerContext->fileName, functionCallback);
     }
 
     int pipeFlag = false;
-    InputStream *inputStream = FileUncompressWrapper::openInputStreamCompressWrapper(readerContext->fileName, &pipeFlag);
+    InputStream *inputStream = FileUncompressWrapper::openInputStreamCompressWrapper(readerContext->fileName.c_str(), &pipeFlag);
     if ( inputStream == NULL ) {
         return MGF_ERRR_CAN_NOT_OPEN_INPT_FILE;
     }
@@ -221,12 +190,5 @@ MgfEntityControl::mgfClose(ParseRuntimeContext *context) {
         ctx->inputStream->dispose();
         delete ctx->inputStream;
         ctx->inputStream = NULL;
-    }
-}
-
-void
-MgfEntityControl::mgfLookUpFreeMemory(ParseRuntimeContext *context) {
-    if ( context != NULL ) {
-        context->entityLookUpTable.lookUpDone();
     }
 }

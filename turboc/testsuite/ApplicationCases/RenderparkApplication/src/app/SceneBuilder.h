@@ -5,8 +5,15 @@
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
 
-class SceneBuilder{ public:
-    static void sceneBuilderCreateModel( const int *argc, char *const *argv, ParseRuntimeContext *mgfContext, Scene *scene, ToneMappingContext &toneMapOptions);
+class SceneBuilder {
+  public:
+    static void sceneBuilderCreateModel(
+        const int *argc,
+        char *const *argv,
+        ParseRuntimeContext *mgfContext,
+        Scene *scene,
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
 
   private:
     static void sceneBldPtchAccumStats(Patch *patch);
@@ -14,7 +21,7 @@ class SceneBuilder{ public:
     static void sceneBldAddBgTLightSrcList(Scene *scene);
     static void sceBldAddPtcTLigSrcLisIfLigSrc(ArrayList<Patch *> *lights, Patch *patch);
     static void sceneBldFillLightSrcPtchList(Scene *scene);
-    static RpkGeometry *sceneBldCreateClustHier(const ArrayList<Patch *> *patches);
+    static RpkGeometry *sceneBldCreateClustHier(const ArrayList<Patch *> *patches, double epsilon);
     static void sceneBuilderPatchList(const ArrayList<RpkGeometry *> *geometryList, ArrayList<Patch *> *patchList);
     static void sceneBldFillFcsBackPntrs(const ArrayList<RpkGeometry *> *geometryList);
     static void sceneBldCollectGeomsRec( const ArrayList<RpkGeometry *> *source, ArrayList<RpkGeometry *> *target);
@@ -24,7 +31,12 @@ class SceneBuilder{ public:
     static char *sceneBldBldBnryFllbcPath(const char *mgfFileName);
     static bool sceneBldIReadRegFile(const char *fileName);
     static bool sceneBldValReadFile(const char *fileName, const char *fileRole);
-    static bool sceneBuilderReadFile( const char *fileName, ParseRuntimeContext *mgfContext, Scene *scene, ToneMappingContext &toneMapOptions);
+    static bool sceneBuilderReadFile(
+        const char *fileName,
+        ParseRuntimeContext *mgfContext,
+        Scene *scene,
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
 };
 
 #endif

@@ -10,7 +10,7 @@ class OrientedGathererVisitor: public ClusterLeafVisitor{ private:
     OrientedGathererVisitor(Interaction *inLink, ColorRgbMutable *inSourceRadiance);
     ~OrientedGathererVisitor();
 
-    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState);
+    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon);
 };
 
 #endif

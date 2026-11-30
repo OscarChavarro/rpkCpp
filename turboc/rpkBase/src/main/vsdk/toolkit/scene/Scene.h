@@ -2,7 +2,7 @@
 #define __SCENE__
 
 #include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
 #include "vsdk/toolkit/scene/Background.h"
 #include "vsdk/toolkit/scene/Camera.h"

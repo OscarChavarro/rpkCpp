@@ -18,8 +18,9 @@ class LinkingSimpleStrategy {
         GalerkinRole role,
         ArrayList<RpkGeometry *> **candidateList,
         GalerkinElement *topElement,
-        RpkAxisAlignedBoundingBox *topLevelBoundingBox,
-        Patch *patch);
+        AxisAlignedBoundingBox *topLevelBoundingBox,
+        Patch *patch,
+        double epsilon);
 
     static void
     geometryLink(
@@ -28,15 +29,17 @@ class LinkingSimpleStrategy {
         GalerkinRole role,
         ArrayList<RpkGeometry *> **candidateList,
         GalerkinElement *topElement,
-        RpkAxisAlignedBoundingBox *topLevelBoundingBox,
-        RpkGeometry *geometry);
+        AxisAlignedBoundingBox *topLevelBoundingBox,
+        RpkGeometry *geometry,
+        double epsilon);
   public:
     static void
     createInitialLinks(
         const Scene *scene,
         const GalerkinState *galerkinState,
         GalerkinRole role,
-        GalerkinElement *topElement);
+        GalerkinElement *topElement,
+        double epsilon);
 };
 
 #endif

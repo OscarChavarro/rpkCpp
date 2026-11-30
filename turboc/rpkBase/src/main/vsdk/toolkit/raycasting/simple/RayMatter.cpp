@@ -4,7 +4,7 @@
 
 #include <stdlib.h>
 
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 /**
@@ -73,7 +73,8 @@ RayMatter::execute(
     Scene *scene,
     RadianceMethod */*radianceMethod*/,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions * /*renderOptions*/) const
+    const RenderOptions * /*renderOptions*/,
+    double epsilon) const
 {
     if ( rayMatter != NULL ) {
         delete rayMatter;
@@ -83,7 +84,7 @@ RayMatter::execute(
         scene->camera,
         rayMatterState,
         toneMapOptions);
-    rayMatter->doMatting(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace());
+    rayMatter->doMatting(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), epsilon);
     if ( ip && rayMatter != NULL ) {
         rayMatter->save(ip);
     }
@@ -129,7 +130,7 @@ RayMatter::createFilter() {
 }
 
 void
-RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace) {
+RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon) {
     const long long t = System::nanoTime();
     unsigned short rayMatterRngState[3] = {0x1234, 0x5678, 0x9ABC};
 
@@ -154,10 +155,10 @@ RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQu
                 Ray ray;
                 ray.setOrigin(camera->eyePosition);
                 ray.setDirection(screenBuffer->getPixelVector(x, y, ((double)(dx)), ((double)(dy))));
-                ray.setDirection(ray.getDirection().normalized(Numeric::EPSILON));
+                ray.setDirection(ray.getDirection().normalized(epsilon));
 
                 // Check if hit
-                if ( RayTools::findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, &ray, NULL, NULL, NULL) != NULL ) {
+                if ( RayTools::findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, &ray, NULL, NULL, NULL, epsilon) != NULL ) {
                     hits++;
                 }
             }

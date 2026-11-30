@@ -5,11 +5,11 @@
 #include "vsdk/toolkit/io/context/EntityDispatchContext.h"
 
 class MgfEntityHandlerAdapter: public EntityDispatchContext{ public:
-    typedef int (*HandlerFunction)(int argc, const char **argv, ParseRuntimeContext *context);
+    typedef int (*HandlerFunction)(const ArrayList<String> &arguments, ParseRuntimeContext *context);
 
     MgfEntityHandlerAdapter(HandlerRoleContext handlerType, HandlerFunction handlerFunction);
 
-    int handle(int argc, const char **argv, ParseContext *context) const;
+    int handle(const ArrayList<String> &arguments, ParseContext *context) const;
     HandlerRoleContext type() const;
 
   private:

@@ -1,3 +1,4 @@
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfFaceWithHolesEntityExpander.h"
 
@@ -5,11 +6,14 @@
 Replace face + holes with single contour
 */
 int
-MgfFaceWithHolesEntityExpander::handleEntity(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
-    const char *newArgumentValues[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
+MgfFaceWithHolesEntityExpander::handleEntity(const ArrayList<String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = ((int)(argumentValues.size()));
+    // The face arguments, filled in order: newArgumentValues[i] is set at step i
+    ArrayList<String> newArgumentValues;
+    newArgumentValues.reserve(argumentCount + 1);
     int lastPerimeterIndex = 0;
 
-    newArgumentValues[0] = context->entityNames[FACE];
+    newArgumentValues.add(context->entityNames[FACE]);
     int i;
     for ( i = 1; i < argumentCount; i++ ) {
         if ( argumentValues[i][0] == '-' ) {
@@ -27,16 +31,15 @@ MgfFaceWithHolesEntityExpander::handleEntity(int argumentCount, const char **arg
             if ( j - i < 3 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            newArgumentValues[i] = argumentValues[j]; // Connect hole loop
+            newArgumentValues.add(argumentValues[j]); // Connect hole loop
         } else {
             // Hole or perimeter vertex
-            newArgumentValues[i] = argumentValues[i];
+            newArgumentValues.add(argumentValues[i]);
         }
     }
     if ( lastPerimeterIndex ) {
         // Finish seam to outside
-        newArgumentValues[i++] = argumentValues[lastPerimeterIndex];
+        newArgumentValues.add(argumentValues[lastPerimeterIndex]);
     }
-    newArgumentValues[i] = NULL;
-    return MgfEntityControl::mgfHandle(FACE, i, newArgumentValues, context);
+    return MgfEntityControl::mgfHandle(FACE, newArgumentValues, context);
 }

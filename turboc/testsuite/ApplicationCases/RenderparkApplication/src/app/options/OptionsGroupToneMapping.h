@@ -9,8 +9,14 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
 
-class OptionsGroupToneMapping{ public:
-    static void toneMapParseOptions( int *argc, char **argv, char *toneMapNameOut, ToneMappingContext &toneMapOptionsContext);
+class OptionsGroupToneMapping {
+  public:
+    static void toneMapParseOptions(
+        int *argc,
+        char **argv,
+        char *toneMapNameOut,
+        ToneMappingContext &toneMapOptionsContext,
+        double epsilon);
 
   private:
     #define TONE_MAP_MTHS_STR_LEN 1000

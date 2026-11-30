@@ -34,6 +34,10 @@
 # ImagePersistenceRgbe, the media images and palettes it needs,
 # RGBImageFloatUncompressed and java/io/BufferedOutputStream) replaced
 # RenderPark's Dkcolor and image output handles.
+# Added with cpp 7c251f28 (doc/aabbPlan.md, VITRAL 76eaaea5 and 29d98de3):
+# AxisAlignedBoundingBox and its RaySlabReciprocals replaced RenderPark's
+# RpkAxisAlignedBoundingBox; java/util/ArrayList.txx carries the add(int, E)
+# fix of VITRAL 6ccdf0ae.
 # Files of the cpp port's subset left out of this port, although VITRAL's
 # turboc port carries them: PlanarFace (plan step 3 part 2), the
 # environment/material files of step 2a (Material.h, PhongLobe, PhongMaterial,
@@ -173,6 +177,8 @@ vsdk/toolkit/environment/geometry/Geometry.cpp
 vsdk/toolkit/environment/geometry/Geometry.h
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.h
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.cpp
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.cpp
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.cpp
@@ -183,6 +189,8 @@ vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.cpp
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.h
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.cpp
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.cpp
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.h

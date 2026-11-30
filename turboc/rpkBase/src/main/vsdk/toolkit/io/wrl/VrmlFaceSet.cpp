@@ -1,0 +1,43 @@
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
+
+VrmlFaceSet::VrmlFaceSet():
+    points(),
+    colors(),
+    faceSizes()
+{
+}
+
+void
+VrmlFaceSet::addFace(int numberOfVertices, const Vector3Dd *facePoints, const ColorRgb *faceColors) {
+    for ( int i = 0; i < numberOfVertices; i++ ) {
+        points.add(facePoints[i]);
+        colors.add(faceColors[i]);
+    }
+    faceSizes.add(numberOfVertices);
+}
+
+int
+VrmlFaceSet::getNumberOfFaces() const {
+    return ((int)(faceSizes.size()));
+}
+
+int
+VrmlFaceSet::getFaceSize(int face) const {
+    return faceSizes[face];
+}
+
+int
+VrmlFaceSet::getNumberOfVertices() const {
+    return ((int)(points.size()));
+}
+
+const Vector3Dd &
+VrmlFaceSet::getPoint(int vertex) const {
+    return points[vertex];
+}
+
+const ColorRgb &
+VrmlFaceSet::getColor(int vertex) const {
+    return colors[vertex];
+}

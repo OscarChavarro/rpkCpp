@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/raycasting/photonMap/DiscreteSampling.h"
 #include "vsdk/toolkit/raycasting/photonMap/SampleGrid2D.h"
 
@@ -71,13 +71,13 @@ void SampleGrid2D::EnsureNonZeroEntries() {
 }
 
 void
-SampleGrid2D::sample(double *x, double *y, double *probabilityDensityFunction) const {
+SampleGrid2D::sample(double *x, double *y, double *probabilityDensityFunction, double epsilon) const {
     int xIndex;
     int yIndex;
     double xPdf;
     double yPdf;
 
-    if ( totalSum < VSDK::EPSILON ) {
+    if ( totalSum < epsilon ) {
         // No significant data in table, use uniform sampling
         *probabilityDensityFunction = 1.0;
         return;

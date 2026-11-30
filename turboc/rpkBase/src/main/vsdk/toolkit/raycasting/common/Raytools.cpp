@@ -1,7 +1,7 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -23,7 +23,8 @@ RayTools::traceWorld(
     const Patch *patch,
     unsigned int flags,
     const Patch *extraPatch,
-    RpkRayHit *hitStore)
+    RpkRayHit *hitStore,
+    double epsilon)
 {
     static RpkRayHit myHitStore;
     double dist;
@@ -39,7 +40,7 @@ RayTools::traceWorld(
     if ( result ) {
         // Compute shading frame (Z-axis = shading normal) at intersection point
         CoordinateSystem frame = result->getShadingFrame();
-        result->setShadingFrame(&frame);
+        result->setShadingFrame(&frame, epsilon);
     }
 
     return result;
@@ -52,7 +53,8 @@ RayTools::findRayIntersection(
     Ray *ray,
     const Patch *patch,
     const PhongBidirScattDistFunc *currentBsdf,
-    RpkRayHit *hitStore)
+    RpkRayHit *hitStore,
+    double epsilon)
 {
     int hitFlags;
     RpkRayHit *newHit;
@@ -65,7 +67,7 @@ RayTools::findRayIntersection(
     }
 
     // Trace the ray
-    newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, NULL, hitStore);
+    newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, NULL, hitStore, epsilon);
     Statistics::instance().rayTracer.rayCount++; // statistics
 
     // Robustness test : If a back is hit, check the current
@@ -74,7 +76,7 @@ RayTools::findRayIntersection(
     if ( newHit != NULL && (newHit->getFlags() & BACK) &&
          newHit->getPatch()->material->getBsdf() != currentBsdf ) {
         // Whoops, intersected with wrong patch (accuracy problem)
-        newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit->getPatch(), hitStore);
+        newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit->getPatch(), hitStore, epsilon);
         Statistics::instance().rayTracer.rayCount++; // Statistics
     }
 
@@ -89,7 +91,8 @@ RayTools::pathNodesVisible(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const SimpleRaytracingPathNode *node1,
-    const SimpleRaytracingPathNode *node2)
+    const SimpleRaytracingPathNode *node2,
+    double epsilon)
 {
     Vector3Dd dir;
     Ray ray;
@@ -115,9 +118,9 @@ RayTools::pathNodesVisible(
     dist2 = dir.lengthSquared();
     dist = Math::sqrt(dist2);
 
-    dir = dir.multiplyByInverse(((double)(dist)), Numeric::EPSILON);
+    dir = dir.multiplyByInverse(((double)(dist)), epsilon);
 
-    dist = dist * (1 - VSDK::EPSILON);
+    dist = dist * (1 - epsilon);
 
     ray.setOrigin(node1->m_hit.getPoint());
     ray.setDirection(dir);
@@ -189,7 +192,8 @@ RayTools::eyeNodeVisible(
     const SimpleRaytracingPathNode *eyeNode,
     const SimpleRaytracingPathNode *node,
     double *pixX,
-    double *pixY)
+    double *pixY,
+    double epsilon)
 {
     Vector3Dd dir;
     Ray ray;
@@ -213,7 +217,7 @@ RayTools::eyeNodeVisible(
     dist2 = dir.lengthSquared();
     dist = Math::sqrt(dist2);
 
-    dir = dir.multiplyByInverse(((double)(dist)), Numeric::EPSILON);
+    dir = dir.multiplyByInverse(((double)(dist)), epsilon);
 
     // Determine which pixel is visible
     z = dir.dotProduct(camera->Z);
@@ -231,7 +235,7 @@ RayTools::eyeNodeVisible(
                 // Point is within view pyramid
 
                 // Check normal directions
-                dist = dist * (1 - VSDK::EPSILON);
+                dist = dist * (1 - epsilon);
 
                 ray.setOrigin(eyeNode->m_hit.getPoint());
                 ray.setDirection(dir);

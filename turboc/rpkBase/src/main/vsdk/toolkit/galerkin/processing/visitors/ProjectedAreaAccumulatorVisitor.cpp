@@ -11,8 +11,9 @@ ProjectedAreaAccumulatorVisitor::~ProjectedAreaAccumulatorVisitor() {
 void
 ProjectedAreaAccumulatorVisitor::visit(
     GalerkinElement *galerkinElement,
-    const GalerkinState * /*galerkinState*/) {
-    totalProjectedArea += ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElement);
+    const GalerkinState * /*galerkinState*/,
+    double epsilon) {
+    totalProjectedArea += ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElement, epsilon);
 }
 
 double

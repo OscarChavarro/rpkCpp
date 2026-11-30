@@ -25,21 +25,7 @@ class GalerkinRadianceMethod: public RadianceMethod{ private:
     static void patchInit(Patch *patch, const DirectPotentialTable *directPotentials, FaceColorTable *faceColors);
     static void updateCpuSecs();
     static String formatToString(const char *format, va_list arguments);
-    static void writeFormatted(const char *format, ...);
     static void appendStatsText(char *buffer, int *offset, const char *format, ...);
-    static void writeVertexCoord(const Vector3Dd *point);
-    static void writeVertexCoords(Element *element);
-    static void writeCoords();
-    static void writeVertexColor(const ColorRgbMutable *color);
-    static void writeVertexColors(Element *element);
-    static void writeVertexColorsTopCluster();
-    static void writeColors(const RenderOptions *renderOptions);
-    static void writeCoordIndex(int index);
-    static void writeCoordIndices(Element *element);
-    static void writeCoordIndicesTopCluster();
-    static OutputStream *vrmlOutputStream;
-    static int numberOfWrites;
-    static int vertexId;
 
     static inline ColorRgbMutable
     galerkinGetRadiance(Patch *patch){ return galerkinState.topLevelElement(patch)->getRadiance()[0];
@@ -70,14 +56,12 @@ class GalerkinRadianceMethod: public RadianceMethod{ private:
     const char *getRadianceMethodName() const;
     void parseOptions(int *argc, char **argv);
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
-    bool doStep(Scene *scene, RenderOptions *renderOptions);
+    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
-    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *rendererConfiguration) const;
+    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *rendererConfiguration, double epsilon) const;
     Element *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;
-    void
-    writeVRML( const Camera *camera, OutputStream *outputStream, const RenderOptions *renderOptions) const;
     void setStrategy();
 };
 

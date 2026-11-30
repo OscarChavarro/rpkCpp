@@ -48,10 +48,10 @@ GatheringClusteredStrategy::updatePotential(GalerkinElement *cluster) {
 Note: clustering should not be turned off during the calculations
 */
 bool
-GatheringClusteredStrategy::doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, RenderOptions *renderOptions) {
+GatheringClusteredStrategy::doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, RenderOptions *renderOptions, double epsilon) {
     if ( galerkinState->importanceDriven &&
         ( galerkinState->iterationNumber <= 1 || scene->camera->changed ) ) {
-        Potential::updateDirectPotential(scene, renderOptions);
+        Potential::updateDirectPotential(scene, renderOptions, epsilon);
         for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
             Patch *patch = scene->patchList->get(i);
             GalerkinElement *top = galerkinState->topLevelElement(patch);
@@ -73,7 +73,7 @@ GatheringClusteredStrategy::doGatheringIteration(const Scene *scene, GalerkinSta
     double userErrorThreshold = galerkinState->relLinkErrorThreshold;
 
     // Refines and computes light transport over the refined links
-    HierarchicalRefinementStrategy::refineInteractions(scene, galerkinState->topCluster, galerkinState);
+    HierarchicalRefinementStrategy::refineInteractions(scene, galerkinState->topCluster, galerkinState, epsilon);
 
     // TODO: This makes galerkinState non const. Check if this can be changed
     galerkinState->relLinkErrorThreshold = ((double)(userErrorThreshold));
@@ -82,7 +82,7 @@ GatheringClusteredStrategy::doGatheringIteration(const Scene *scene, GalerkinSta
     // it is multiplied with the reflectivity and the self-emitted radiance added,
     // and finally pulls back up for a consistent multi-resolution representation
     // of radiance over all levels
-    GalerkinBasis::pushPullRadiance(galerkinState->topCluster, galerkinState);
+    GalerkinBasis::pushPullRadiance(galerkinState->topCluster, galerkinState, epsilon);
 
     if ( galerkinState->importanceDriven ) {
         GatheringStrategy::pushPullPotential(galerkinState->topCluster, 0.0, scene->getDirectPotentials());

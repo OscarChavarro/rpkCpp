@@ -24,16 +24,16 @@ faces are turned inside out.
 */
 class MgfVitralPrimitiveTessellator {
   public:
-    static int handleSphere(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleCylinder(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleCone(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleTorus(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handleRing(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
-    static int handlePrism(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
+    static int handleSphere(const ArrayList<String> &argumentValues, ParseRuntimeContext *context);
+    static int handleCylinder(const ArrayList<String> &argumentValues, ParseRuntimeContext *context);
+    static int handleCone(const ArrayList<String> &argumentValues, ParseRuntimeContext *context);
+    static int handleTorus(const ArrayList<String> &argumentValues, ParseRuntimeContext *context);
+    static int handleRing(const ArrayList<String> &argumentValues, ParseRuntimeContext *context);
+    static int handlePrism(const ArrayList<String> &argumentValues, ParseRuntimeContext *context);
 
   private:
     static int circleDivisions(const ParseRuntimeContext *context);
-    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, ParseRuntimeContext *context);
+    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, ParseRuntimeContext *context, double epsilon);
 };
 
 #endif

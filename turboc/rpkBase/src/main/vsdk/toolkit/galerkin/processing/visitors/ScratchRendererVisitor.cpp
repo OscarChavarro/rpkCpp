@@ -13,14 +13,15 @@ ScratchRendererVisitor::~ScratchRendererVisitor() {
 void
 ScratchRendererVisitor::visit(
     GalerkinElement *galerkinElement,
-    const GalerkinState * /*galerkinState*/)
+    const GalerkinState * /*galerkinState*/,
+    double epsilon)
 {
     const Patch *patch = galerkinElement->getPatch();
     Vector3Dd v[4];
 
     // Backface culling test: only render the element if it is turned towards
     // the current eye point
-    if ( patch->normal.dotProduct(eyePoint) + patch->planeConstant < VSDK::EPSILON ) {
+    if ( patch->normal.dotProduct(eyePoint) + patch->planeConstant < epsilon ) {
         return;
     }
 

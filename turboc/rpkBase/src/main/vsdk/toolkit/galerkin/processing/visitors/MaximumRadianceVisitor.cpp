@@ -14,7 +14,8 @@ MaximumRadianceVisitor::getAccumulatedRadiance() const {
 void
 MaximumRadianceVisitor::visit(
     GalerkinElement *galerkinElement,
-    const GalerkinState *galerkinState)
+    const GalerkinState *galerkinState,
+    double /*epsilon*/)
 {
     ColorRgbMutable rad;
     if ( galerkinState->galerkinIterationMethod == GAUSS_SEIDEL ||

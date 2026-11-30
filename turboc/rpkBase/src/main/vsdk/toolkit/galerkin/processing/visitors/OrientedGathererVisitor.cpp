@@ -19,11 +19,12 @@ cluster
 void
 OrientedGathererVisitor::visit(
     GalerkinElement *galerkinElement,
-    const GalerkinState */*galerkinState*/)
+    const GalerkinState */*galerkinState*/,
+    double epsilon)
 {
     // rcv is a cluster, so it's total area divided by 4 (average projected area)
     // was used to compute link->K
-    double areaFactor = ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElement) /
+    double areaFactor = ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElement, epsilon) /
                         (0.25 * link->getReceiverElement()->getArea());
 
     ClusterTraversalStrategy::isotropicGatherRadiance(galerkinElement, areaFactor, link, sourceRadiance);

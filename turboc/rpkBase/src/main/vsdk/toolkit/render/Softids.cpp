@@ -4,7 +4,7 @@ formats, etc.
 */
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
@@ -14,10 +14,11 @@ SoftIds::drawPatch(
     const Patch &patch,
     const Camera &camera,
     const RenderOptions &renderOptions,
-    FaceVisibilityBuffer &target)
+    FaceVisibilityBuffer &target,
+    double epsilon)
 {
     if ( renderOptions.isBackfaceCulling() &&
-         patch.normal.dotProduct(camera.eyePosition) + patch.planeConstant < VSDK::EPSILON ) {
+         patch.normal.dotProduct(camera.eyePosition) + patch.planeConstant < epsilon ) {
         return;
     }
 
@@ -30,7 +31,7 @@ SoftIds::drawPatch(
 }
 
 void
-SoftIds::renderVisibleFaces(const Scene &scene, const RenderOptions *renderOptions, FaceVisibilityBuffer &target) {
+SoftIds::renderVisibleFaces(const Scene &scene, const RenderOptions *renderOptions, FaceVisibilityBuffer &target, double epsilon) {
     if ( renderOptions == NULL ) {
         return;
     }
@@ -41,13 +42,13 @@ SoftIds::renderVisibleFaces(const Scene &scene, const RenderOptions *renderOptio
         ((double)(camera.xSize)) / ((double)(camera.ySize)),
         camera.near,
         camera.far);
-    const Matrix4x4d view = Camera::lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection);
+    const Matrix4x4d view = Camera::lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection, epsilon);
     target.setTransform(projection.multiply(view));
 
     for ( int i = 0; scene.patchList != NULL && i < scene.patchList->size(); i++ ) {
         const Patch *patch = scene.patchList->get(i);
         if ( patch != NULL ) {
-            drawPatch(*patch, camera, *renderOptions, target);
+            drawPatch(*patch, camera, *renderOptions, target, epsilon);
         }
     }
 }
@@ -56,9 +57,9 @@ SoftIds::renderVisibleFaces(const Scene &scene, const RenderOptions *renderOptio
 Legacy patch ID export. Zero represents the background.
 */
 unsigned long *
-SoftIds::softRenderIds(long *width, long *height, const Scene *scene, const RenderOptions *renderOptions) {
+SoftIds::softRenderIds(long *width, long *height, const Scene *scene, const RenderOptions *renderOptions, double epsilon) {
     FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
-    renderVisibleFaces(*scene, renderOptions, target);
+    renderVisibleFaces(*scene, renderOptions, target, epsilon);
 
     *width = target.getWidth();
     *height = target.getHeight();

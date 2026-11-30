@@ -12,7 +12,7 @@ class PowerAccumulatorVisitor: public ClusterLeafVisitor{ private:
     explicit
     PowerAccumulatorVisitor(ColorRgbMutable inSourceRadiance, Vector3Dd inSamplePoint);
     ~PowerAccumulatorVisitor();
-    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState);
+    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon);
     ColorRgbMutable getAccumulatedRadiance() const;
 };
 

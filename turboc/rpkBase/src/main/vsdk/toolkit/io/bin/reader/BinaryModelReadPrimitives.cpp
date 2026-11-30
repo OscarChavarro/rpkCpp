@@ -1,4 +1,5 @@
 #include <string.h>
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include <limits.h>
 
 #include "java/lang/Integer.h"
@@ -144,6 +145,16 @@ BinaryModelReadPrimitives::readNonNegativeCount(InputStream &input, const char *
     return true;
 }
 
+String
+BinaryModelReadPrimitives::readFixedText(InputStream &input, int width) {
+    char *field = new char[((size_t)(width)) + 1];
+    readBytes(input, ((unsigned char *)(field)), width);
+    field[width] = '\0';
+    String text(field);
+    delete[] field;
+    return text;
+}
+
 bool
 BinaryModelReadPrimitives::readNullableString(InputStream &input, char **value, bool *hasValue) {
     if ( value == NULL || hasValue == NULL ) {
@@ -224,18 +235,15 @@ BinaryModelReadPrimitives::readBoundingBoxCoordinates(InputStream &input, double
 }
 
 bool
-BinaryModelReadPrimitives::setBoundingBoxFromCoordinates(RpkAxisAlignedBoundingBox *boundingBox, const double coordinates[6]) {
+BinaryModelReadPrimitives::setBoundingBoxFromCoordinates(AxisAlignedBoundingBox *boundingBox, const double coordinates[6]) {
     if ( boundingBox == NULL || coordinates == NULL ) {
         return reportReadError("BinaryModelReadPrimitives::setBoundingBoxFromCoordinates", "Invalid bounding box assignment");
     }
-    RpkAxisAlignedBoundingBox parsed;
-    Vector3Dd minPoint;
-    Vector3Dd maxPoint;
-    minPoint = Vector3Dd(coordinates[MIN_X], coordinates[MIN_Y], coordinates[MIN_Z]);
-    maxPoint = Vector3Dd(coordinates[MAX_X], coordinates[MAX_Y], coordinates[MAX_Z]);
-    parsed.enlargeToIncludePoint(&minPoint);
-    parsed.enlargeToIncludePoint(&maxPoint);
-    boundingBox->copyFrom(&parsed);
+    // Layout written by BinaryModelSerializer::writeBoundingBox: the minimum
+    // corner, then the maximum corner
+    const Vector3Dd minPoint(coordinates[0], coordinates[1], coordinates[2]);
+    const Vector3Dd maxPoint(coordinates[3], coordinates[4], coordinates[5]);
+    *boundingBox = AxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
     return true;
 }
 
@@ -301,23 +309,9 @@ BinaryModelReadPrimitives::populateModelStrings(ParseSnapshotContext *model, con
         return reportReadError("BinaryModelReadPrimitives::populateModelStrings", "Null model in string population");
     }
 
-    if ( !duplicateNullableString(
-        record.hasCurrentMaterialName,
-        record.currentMaterialName,
-        &model->currentMaterialName) ) {
-        return false;
-    }
-    if ( !duplicateNullableString(
-        record.hasCurrentObjectName,
-        record.currentObjectName,
-        &model->currentObjectName) ) {
-        return false;
-    }
-    if ( !duplicateNullableString(
-        record.hasCurrentVertexName,
-        record.currentVertexName,
-        &model->currentVertexName) ) {
-        return false;
-    }
+    // An absent name is an empty one in the model
+    model->currentMaterialName = record.hasCurrentMaterialName ? record.currentMaterialName : NULL;
+    model->currentObjectName = record.hasCurrentObjectName ? record.currentObjectName : NULL;
+    model->currentVertexName = record.hasCurrentVertexName ? record.currentVertexName : NULL;
     return true;
 }

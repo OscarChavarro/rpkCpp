@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 
 #include "vsdk/toolkit/environment/geometry/elements/PatchConstants.h"
@@ -53,11 +53,11 @@ class Patch {
     static Vector3Dd *patchNormal(const Patch *patch, Vector3Dd *normal);
 
     void uniformToBiLinear(double *u, double *v) const;
-    Vector3Dd interpolatedNormalAtUv(double u, double v) const;
+    Vector3Dd interpolatedNormalAtUv(double u, double v, double epsilon) const;
     int getNumberOfSamples() const;
     bool hitInPatch(RpkRayHit *hit, const Patch *patch) const;
     bool allVerticesHaveANormal() const;
-    Vector3Dd getInterpolatedNormalAtUv(double u, double v) const;
+    Vector3Dd getInterpolatedNormalAtUv(double u, double v, double epsilon) const;
     double computeTolerance() const;
     bool triangleUv(const Vector3Dd *point, Vector2Dd *uv) const;
     bool isAtLeastPartlyInFront(const Patch *other) const;
@@ -71,7 +71,7 @@ class Patch {
     Patch *twin; // Twin face (for double-sided surfaces)
     RpkVertex *vertex[MAXIMUM_VERTICES_PER_PATCH]; // Pointers to the vertices
     char numberOfVertices; // Number of vertices: 3 or 4
-    RpkAxisAlignedBoundingBox *boundingBox;
+    AxisAlignedBoundingBox *boundingBox;
     Vector3Dd normal;
     double planeConstant;
     double tolerance; // Plane tolerance
@@ -90,7 +90,7 @@ class Patch {
     static int getNextId();
     static void setNextId(int id);
 
-    Patch(int inNumberOfVertices, RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4);
+    Patch(int inNumberOfVertices, RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, double epsilon);
     ~Patch();
 
     int getFaceIndex() const;
@@ -101,12 +101,12 @@ class Patch {
     Vector3Dd *uniformPoint(double u, double v, Vector3Dd *point) const;
     bool uv(const Vector3Dd *point, double *u, double *v) const;
     void biLinearToUniform(double *u, double *v) const;
-    void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z) const;
+    void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const;
     Vector3Dd textureCoordAtUv(double u, double v) const;
     void computeVertexColors(const FaceColorTable *faceColors) const;
     bool facing(const Patch *other) const;
     void computeBoundingBox();
-    void computeAndGetBoundingBox(RpkAxisAlignedBoundingBox *bounds);
+    void computeAndGetBoundingBox(AxisAlignedBoundingBox *bounds);
     RpkRayHit *intersect(const Ray *ray, double minimumDistance, double *maximumDistance, int hitFlags, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const;
 
 #ifdef RAYTRACING_ENABLED

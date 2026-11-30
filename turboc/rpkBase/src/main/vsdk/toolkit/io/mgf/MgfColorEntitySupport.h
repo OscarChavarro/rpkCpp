@@ -6,7 +6,7 @@
 class MgfColorEntitySupport {
   public:
     static void initColorContextTables(ParseRuntimeContext *context);
-    static int handleColorEntity(int ac, const char **av, ParseRuntimeContext *context);
+    static int handleColorEntity(const ArrayList<String> &av, ParseRuntimeContext *context);
 };
 
 #endif

@@ -24,7 +24,8 @@ class FormFactorClusteredStrategy {
         double rcvDist,
         double srcSize,
         double minimumFeatureSize,
-        const RayExclusionSet &exclusions);
+        const RayExclusionSet &exclusions,
+        double epsilon);
 
     static double
     geomMultiResVis(
@@ -34,7 +35,8 @@ class FormFactorClusteredStrategy {
         double rcvDist,
         double srcSize,
         double minimumFeatureSize,
-        const RayExclusionSet &exclusions);
+        const RayExclusionSet &exclusions,
+        double epsilon);
 };
 
 #endif

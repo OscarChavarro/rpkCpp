@@ -1,7 +1,8 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
-PatchSet::PatchSet(const ArrayList<Patch *> *input): RpkGeometry(PATCH_SET) {
+PatchSet::PatchSet(const ArrayList<Patch *> *input, double epsilon): RpkGeometry(PATCH_SET) {
     memoryPoolManaged = false;
     patchList = new ArrayList<Patch *>();
     for ( int i = 0; input != NULL && i < input->size(); i++ ) {
@@ -9,7 +10,7 @@ PatchSet::PatchSet(const ArrayList<Patch *> *input): RpkGeometry(PATCH_SET) {
     }
 
     RpkGeometry::patchListBounds(getPatchList(), &boundingBox);
-    boundingBox.enlargeTinyBit();
+    boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     bounded = true;
 }
 
@@ -35,9 +36,10 @@ PatchSet::discretizationIntersect(
     double *maximumDistance,
     int hitFlags,
     RpkRayHit *hitStore,
-    const RayExclusionSet &exclusions) const
+    const RayExclusionSet &exclusions,
+    double epsilon) const
 {
-    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions) ) {
+    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon) ) {
         return NULL;
     }
 

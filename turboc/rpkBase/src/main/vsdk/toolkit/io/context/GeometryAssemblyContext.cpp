@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/io/context/GeometryAssemblyContext.h"
 
 GeometryAssemblyContext::GeometryAssemblyContext():
-    currentVertexName(NULL),
+    currentVertexName(),
     geometryStackHeadIndex(0),
     geometryStack(),
     currentPointList(NULL),
@@ -11,7 +11,7 @@ GeometryAssemblyContext::GeometryAssemblyContext():
     currentVertexList(NULL),
     currentFaceList(NULL),
     currentGeometryList(NULL),
-    currentObjectName(NULL),
+    currentObjectName(),
     inSurface(false),
     inComplex(false),
     allGeometries(new ArrayList<RpkGeometry *>()),
@@ -20,10 +20,6 @@ GeometryAssemblyContext::GeometryAssemblyContext():
 }
 
 GeometryAssemblyContext::~GeometryAssemblyContext() {
-    if ( currentObjectName != NULL ) {
-        delete[] currentObjectName;
-        currentObjectName = NULL;
-    }
     if ( allGeometries != NULL ) {
         allGeometries->dispose();
         delete allGeometries;

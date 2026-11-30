@@ -21,14 +21,16 @@ class RayTools {
         Ray *ray,
         const Patch *patch,
         const PhongBidirScattDistFunc *currentBsdf,
-        RpkRayHit *hitStore);
+        RpkRayHit *hitStore,
+        double epsilon);
 
     static bool
     pathNodesVisible(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const SimpleRaytracingPathNode *node1,
-        const SimpleRaytracingPathNode *node2);
+        const SimpleRaytracingPathNode *node2,
+        double epsilon);
 
     static bool
     eyeNodeVisible(
@@ -38,7 +40,8 @@ class RayTools {
         const SimpleRaytracingPathNode *eyeNode,
         const SimpleRaytracingPathNode *node,
         double *pixX,
-        double *pixY);
+        double *pixY,
+        double epsilon);
 
   private:
     static int pathFrontHitFlags();
@@ -51,7 +54,8 @@ class RayTools {
         const Patch *patch,
         unsigned int flags,
         const Patch *extraPatch,
-        RpkRayHit *hitStore);
+        RpkRayHit *hitStore,
+        double epsilon);
 };
 
 #endif

@@ -7,7 +7,7 @@ const double ToneMappingContext::DEFAULT_TM_LWA = ((double)10.0);
 const double ToneMappingContext::DEFAULT_TM_LD_MAXIMUM = ((double)100.0);
 const double ToneMappingContext::DEFAULT_TM_C_MAXIMUM = ((double)50.0);
 
-ToneMappingContext::ToneMappingContext():
+ToneMappingContext::ToneMappingContext(double epsilon):
     brightness_adjust(),
     pow_bright_adjust(),
     staticAdaptationMethod(TMA_MEDIAN),
@@ -31,7 +31,7 @@ ToneMappingContext::ToneMappingContext():
     maximumDisplayContrast = ToneMappingContext::DEFAULT_TM_C_MAXIMUM;
 
     gamma = ColorRgb(ToneMappingContext::DEFAULT_GAMMA, ToneMappingContext::DEFAULT_GAMMA, ToneMappingContext::DEFAULT_GAMMA);
-    ToneMap::recomputeGammaTables(*this, gamma);
+    ToneMap::recomputeGammaTables(*this, gamma, epsilon);
 }
 
 ToneMappingContext::~ToneMappingContext() {

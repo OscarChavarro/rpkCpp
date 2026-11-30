@@ -547,10 +547,11 @@ IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const File& 
 {
     String* type = extractExtensionFromFile(inImageFd);
     if (type->equals("bw") || type->equals("sgi")) {
-        IndexedColorImageUncompressed* sgi = importSgiIndexed(inImageFd);
+        // Not named sgi: IRIX compilers predefine sgi (as mips and unix)
+        IndexedColorImageUncompressed* sgiImage = importSgiIndexed(inImageFd);
         delete type;
-        if (sgi != NULL) {
-            return sgi;
+        if (sgiImage != NULL) {
+            return sgiImage;
         }
         return new IndexedColorImageUncompressed(new GrayScalePalette());
     }

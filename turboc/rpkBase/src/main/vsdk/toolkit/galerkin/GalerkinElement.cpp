@@ -1,6 +1,7 @@
 #include "java/lang/Double.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
@@ -347,7 +348,7 @@ Regularly subdivides the given element. A pointer to an array of 4 pointers to s
 Only applicable to surface elements.
 */
 void
-GalerkinElement::regularSubDivide() {
+GalerkinElement::regularSubDivide(double epsilon) {
     if ( isCluster() ) {
         Logger::reportMessage("GalerkinElement", Logger::FATAL_ERROR, "galerkinElementRegularSubDivide", "Cannot regularly subdivide cluster elements");
     }
@@ -372,13 +373,13 @@ GalerkinElement::regularSubDivide() {
         child->setChildNumber(((GalerkinElementRenderMode)(i)));
         child->reAllocCoefficients();
 
-        GalerkinBasis::push(this, getRadiance(), child, child->getRadiance());
+        GalerkinBasis::push(this, getRadiance(), child, child->getRadiance(), epsilon);
 
         child->setPotential(getPotential());
         child->setDirectPotential(getDirectPotential());
 
         if ( galerkinState->galerkinIterationMethod == SOUTH_WELL ) {
-            GalerkinBasis::push(this, getUnShotRadiance(), child, child->getUnShotRadiance());
+            GalerkinBasis::push(this, getUnShotRadiance(), child, child->getUnShotRadiance(), epsilon);
             child->setUnShotPotential(getUnShotPotential());
         }
 
@@ -478,7 +479,7 @@ cluster element (8 vertices). The number of vertices is returned
 int
 GalerkinElement::vertices(Vector3Dd *p) const {
     if ( isCluster() ) {
-        RpkAxisAlignedBoundingBox boundingBox;
+        AxisAlignedBoundingBox boundingBox = AxisAlignedBoundingBox::empty();
         bounds(&boundingBox);
 
         boundingBox.corners(p);
@@ -530,12 +531,46 @@ GalerkinElement::vertices(Vector3Dd *p) const {
 }
 
 /**
+Evaluates the radiance of a surface element at its vertices, in the order of
+vertices(), adding the ambient term when the state uses ambient radiance.
+Returns the number of vertices: 3 or 4
+*/
+int
+GalerkinElement::vertexRadiances(ColorRgb *radiances) const {
+    const int numberOfVertices = getPatch()->numberOfVertices;
+
+    if ( numberOfVertices == 3 ) {
+        radiances[0] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 0.0);
+        radiances[1] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 1.0, 0.0);
+        radiances[2] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 1.0);
+    } else {
+        radiances[0] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 0.0);
+        radiances[1] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 1.0, 0.0);
+        radiances[2] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 1.0, 1.0);
+        radiances[3] = GalerkinBasis::radianceAtPoint(this, getRadiance(), 0.0, 1.0);
+    }
+
+    if ( galerkinState->useAmbientRadiance ) {
+        const ColorRgbMutable &reflectivity = galerkinState->topLevelElement(getPatch())->getRd();
+        const ColorRgbMutable &ambientRadiance = galerkinState->ambientRadiance;
+        const ColorRgb ambient(reflectivity.getR() * ambientRadiance.getR(),
+                               reflectivity.getG() * ambientRadiance.getG(),
+                               reflectivity.getB() * ambientRadiance.getB());
+        for ( int i = 0; i < numberOfVertices; i++ ) {
+            radiances[i] = radiances[i].add(ambient);
+        }
+    }
+
+    return numberOfVertices;
+}
+
+/**
 Computes the midpoint of the element
 */
 Vector3Dd
 GalerkinElement::midPoint() const {
     if ( isCluster() ) {
-        return geometry->getBoundingBox().center();
+        return geometry->getBoundingBox().centroid();
     } else {
         Vector3Dd p[8];
         int numberOfVertices = vertices(p);
@@ -554,18 +589,18 @@ GalerkinElement::midPoint() const {
 /**
 Computes a bounding box for the element
 */
-RpkAxisAlignedBoundingBox *
-GalerkinElement::bounds(RpkAxisAlignedBoundingBox *boundingBox) const {
+AxisAlignedBoundingBox *
+GalerkinElement::bounds(AxisAlignedBoundingBox *boundingBox) const {
     if ( isCluster() ) {
-        RpkAxisAlignedBoundingBox copy = geometry->getBoundingBox();
-        boundingBox->copyFrom(&copy);
+        AxisAlignedBoundingBox copy = geometry->getBoundingBox();
+        *boundingBox = copy;
     } else {
         Vector3Dd p[4];
 
         const int numberOfVertices = vertices(p);
 
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            boundingBox->enlargeToIncludePoint(&p[i]);
+            *boundingBox = boundingBox->expandedBy(p[i]);
         }
     }
 
@@ -588,7 +623,7 @@ GalerkinElement::initPolygon(Polygon *polygon) const {
     polygon->numberOfVertices = vertices(polygon->vertex);
 
     for ( int i = 0; i < polygon->numberOfVertices; i++ ) {
-        polygon->bounds.enlargeToIncludePoint(&polygon->vertex[i]);
+        polygon->bounds = polygon->bounds.expandedBy(polygon->vertex[i]);
     }
 }
 

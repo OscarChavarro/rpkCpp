@@ -16,7 +16,7 @@ class ShadowCache {
     ShadowCache();
     virtual ~ShadowCache();
 
-    RpkRayHit *cacheHit(const Ray *ray, double *distance, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const;
+    RpkRayHit *cacheHit(const Ray *ray, double *distance, RpkRayHit *hitStore, const RayExclusionSet &exclusions, double epsilon) const;
     void addToShadowCache(const Patch *patch);
 };
 

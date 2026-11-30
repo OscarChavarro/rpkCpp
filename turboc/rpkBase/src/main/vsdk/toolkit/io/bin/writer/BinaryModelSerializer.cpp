@@ -17,7 +17,7 @@
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/context/ColorContext.h"
@@ -79,6 +79,25 @@ BinaryModelSerializer::checkedLongToInt32(long value, const char *what, int &res
     return true;
 }
 
+void
+BinaryModelSerializer::writeFixedText(OutputStream &output, const String &text, int width) {
+    // At most width - 1 characters, then zeros up to the field width
+    int length = text.length();
+    if ( length > width - 1 ) {
+        length = width - 1;
+    }
+    if ( length > 0 ) {
+        PersistenceElement::writeBytes(output, ((const unsigned char *)(text.c_str())), length);
+    }
+    for ( int i = length; i < width; i++ ) {
+        PersistenceElement::writeByte(output, 0);
+    }
+}
+
+bool
+BinaryModelSerializer::writeOptionalString(OutputStream &output, const String &text) {
+    return writeString(output, text.isEmpty() ? NULL : text.c_str());
+}
 void
 BinaryModelSerializer::writeInt64LE(OutputStream &output, long value) {
     // Serialize a signed 64-bit integer from a 32-bit long by sign-extension.
@@ -143,10 +162,10 @@ BinaryModelSerializer::writeVector(OutputStream &output, const Vector3Dd &vector
 }
 
 void
-BinaryModelSerializer::writeBoundingBox(OutputStream &output, const RpkAxisAlignedBoundingBox &boundingBox) {
-    for ( int i = 0; i < 6; i++ ) {
-        PersistenceElement::writeFloatLE(output, boundingBox.valueAt(i));
-    }
+BinaryModelSerializer::writeBoundingBox(OutputStream &output, const AxisAlignedBoundingBox &boundingBox) {
+    // Six floats: the minimum corner, then the maximum corner
+    writeVector(output, boundingBox.getMin());
+    writeVector(output, boundingBox.getMax());
 }
 
 template <typename T>
@@ -291,16 +310,10 @@ BinaryModelSerializer::writeReaderContextRecord(
     const ReaderContext *readerContext,
     const BinaryModelSerializationGraph &context)
 {
-    PersistenceElement::writeBytes(
-        output,
-        ((const unsigned char *)(readerContext->fileName)),
-        96);
+    writeFixedText(output, readerContext->fileName, ReaderContext::BINARY_FILE_NAME_FIELD_LENGTH);
     PersistenceElement::writeBool(output, readerContext->inputStream != NULL);
     PersistenceElement::writeInt32LE(output, readerContext->fileContextId);
-    PersistenceElement::writeBytes(
-        output,
-        ((const unsigned char *)(readerContext->inputLine)),
-        ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
+    writeFixedText(output, readerContext->inputLine, ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
     PersistenceElement::writeInt32LE(output, readerContext->lineNumber);
     PersistenceElement::writeByte(output, ((unsigned char)(readerContext->isPipe)));
 
@@ -524,13 +537,13 @@ BinaryModelSerializer::writeModelRecord(OutputStream &output, const ParseSnapsho
     }
     PersistenceElement::writeInt32LE(output, currentColorIndex);
 
-    if ( !writeString(output, model->currentMaterialName) ) {
+    if ( !writeOptionalString(output, model->currentMaterialName) ) {
         return false;
     }
-    if ( !writeString(output, model->currentObjectName) ) {
+    if ( !writeOptionalString(output, model->currentObjectName) ) {
         return false;
     }
-    if ( !writeString(output, model->currentVertexName) ) {
+    if ( !writeOptionalString(output, model->currentVertexName) ) {
         return false;
     }
 

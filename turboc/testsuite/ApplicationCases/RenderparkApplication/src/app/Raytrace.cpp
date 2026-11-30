@@ -139,7 +139,8 @@ Raytrace::rayTraceExecute(
     RadianceMethod *radianceMethod,
     const RayTracer *rayTracer,
     ToneMappingContext *toneMapOptions,
-    RenderOptions *renderOptions)
+    RenderOptions *renderOptions,
+    double epsilon)
 {
     renderOptions->setRenderRayTracedImage(true);
     scene->camera->changed = false;
@@ -153,7 +154,8 @@ Raytrace::rayTraceExecute(
         scene,
         radianceMethod,
         toneMapOptions,
-        renderOptions);
+        renderOptions,
+        epsilon);
     Canvas::canvasPullMode();
 }
 

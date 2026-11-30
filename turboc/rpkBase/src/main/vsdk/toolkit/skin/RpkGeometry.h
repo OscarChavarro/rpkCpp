@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/skin/GeometryClassId.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -44,12 +44,13 @@ class RpkGeometry {
         const Ray *ray,
         double minimumDistance,
         const double *maximumDistance,
-        const RayExclusionSet &exclusions
+        const RayExclusionSet &exclusions,
+        double epsilon
     ) const;
 
   //public:
     int id; // Unique ID number
-    RpkAxisAlignedBoundingBox boundingBox;
+    AxisAlignedBoundingBox boundingBox;
     Element *radianceData; // Data specific to the radiance algorithm being used
     int itemCount;
     char bounded; // A flag indicating if the geometry has a bounding box, non-zero if bounded geometry
@@ -73,7 +74,8 @@ class RpkGeometry {
         double *maximumDistance,
         int hitFlags,
         RpkRayHit *hitStore,
-        const RayExclusionSet &exclusions) const;
+        const RayExclusionSet &exclusions,
+        double epsilon) const;
 
     static RpkRayHit *
     patchListIntersect(
@@ -85,13 +87,13 @@ class RpkGeometry {
         RpkRayHit *hitStore,
         const RayExclusionSet &exclusions);
 
-    RpkAxisAlignedBoundingBox getBoundingBox() const;
-    RpkGeometry *clone() const;
+    AxisAlignedBoundingBox getBoundingBox() const;
+    RpkGeometry *clone(double epsilon) const;
 
     static void destroy(RpkGeometry *geometry);
     static ArrayList<RpkGeometry *> *primitiveListCopy(const RpkGeometry *geometry);
     static ArrayList<Patch *> *patchListReference(const RpkGeometry *geometry);
-    static void listBounds(const ArrayList<RpkGeometry *> *geometryList, RpkAxisAlignedBoundingBox *boundingBox);
+    static void listBounds(const ArrayList<RpkGeometry *> *geometryList, AxisAlignedBoundingBox *boundingBox);
 
     static RpkRayHit *
     listDiscretizationIntersect(
@@ -101,11 +103,12 @@ class RpkGeometry {
         double *maximumDistance,
         int hitFlags,
         RpkRayHit *hitStore,
-        const RayExclusionSet &exclusions);
+        const RayExclusionSet &exclusions,
+        double epsilon);
 
   protected:
-    static RpkAxisAlignedBoundingBox *
-    patchListBounds(const ArrayList<Patch *> *patchList, RpkAxisAlignedBoundingBox *boundingBox);
+    static AxisAlignedBoundingBox *
+    patchListBounds(const ArrayList<Patch *> *patchList, AxisAlignedBoundingBox *boundingBox);
 };
 
 #endif

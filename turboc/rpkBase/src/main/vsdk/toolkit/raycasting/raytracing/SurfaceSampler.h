@@ -36,20 +36,20 @@ class SurfaceSampler : public Sampler {
         const Vector3Dd *in,
         const Vector3Dd *out,
         char flags,
-        BsdfComp *bsdfComp) const
+        BsdfComp *bsdfComp, double epsilon) const
     {
         if ( m_computeBsdfComponents ) {
             if ( bsdf == NULL ) {
                 return ColorRgb(0.0, 0.0, 0.0);
             } else {
-                return bsdf->bsdfEvalComponents(hit->shadingContext(NULL), inBsdf, outBsdf, in, out, flags, *bsdfComp);
+                return bsdf->bsdfEvalComponents(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags, *bsdfComp);
             }
         } else {
             bsdfComp->Clear();
             if ( bsdf == NULL ) {
                 return ColorRgb(0.0, 0.0, 0.0);
             } else {
-                return bsdf->evaluate(hit->shadingContext(NULL), inBsdf, outBsdf, in, out, flags);
+                return bsdf->evaluate(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags);
             }
         }
     }
@@ -68,6 +68,7 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
+        double epsilon,
         bool doRR,
         char flags) = 0;
 
@@ -78,6 +79,7 @@ class SurfaceSampler : public Sampler {
         Camera *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
+        double epsilon,
         char flags,
         double *probabilityDensityFunction = NULL,
         double *probabilityDensityFunctionRR = NULL) = 0;
@@ -93,7 +95,8 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *newNode,
         char flags,
         double *probabilityDensityFunction,
-        double *probabilityDensityFunctionRR) = 0;
+        double *probabilityDensityFunctionRR,
+        double epsilon) = 0;
 
     // bool computeFromNextPdf : if true the surface sampler will
     //   compute pdfFromNext in the prevNode. This is needed for

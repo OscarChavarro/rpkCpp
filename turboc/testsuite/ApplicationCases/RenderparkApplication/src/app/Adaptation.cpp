@@ -5,7 +5,7 @@ Estimate static adaptation for tone mapping
 #include <stdlib.h>
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -51,25 +51,25 @@ Adaptation::adaptationLumAreaComp(const void *la1, const void *la2) {
 }
 
 double
-Adaptation::patchBrightnessEstimate(Patch *patch, const Cie &colorSpace) {
+Adaptation::patchBrightnessEstimate(Patch *patch, const Cie &colorSpace, double epsilon) {
     ColorRgb radiance = patchRadianceEstimate(patch);
     double brightness = colorSpace.spectrumLuminance(radiance.getR(), radiance.getG(), radiance.getB());
-    if ( brightness < Numeric::EPSILON ) {
-        brightness = Numeric::EPSILON;
+    if ( brightness < epsilon ) {
+        brightness = epsilon;
     }
     return brightness;
 }
 
 void
-Adaptation::patchComputeLogAreaLum(Patch *patch, const Cie &colorSpace) {
-    double brightness = Adaptation::patchBrightnessEstimate(patch, colorSpace);
+Adaptation::patchComputeLogAreaLum(Patch *patch, const Cie &colorSpace, double epsilon) {
+    const double brightness = Adaptation::patchBrightnessEstimate(patch, colorSpace, epsilon);
     // Equation [TUMB1999b](7): log(Lwa) as mean(log(Lw)), here area-weighted over patches
     logAreaLum += patch->area * Math::log(brightness);
 }
 
 void
-Adaptation::patchFillLumArea(Patch *patch, const Cie &colorSpace) {
-    double brightness = Adaptation::patchBrightnessEstimate(patch, colorSpace);
+Adaptation::patchFillLumArea(Patch *patch, const Cie &colorSpace, double epsilon) {
+    const double brightness = Adaptation::patchBrightnessEstimate(patch, colorSpace, epsilon);
 
     LuminanceArea &entry = lumArea[lumAreaIndex];
     entry.luminance = brightness;
@@ -120,7 +120,8 @@ void
 Adaptation::estimateSceneAdaptation(
     PatchRadianceEstimateFn patchRadiance,
     const ArrayList<Patch *> *scenePatches,
-    ToneMappingContext &toneMapOptions)
+    ToneMappingContext &toneMapOptions,
+    double epsilon)
 {
     patchRadianceEstimate = patchRadiance;
 
@@ -131,7 +132,7 @@ Adaptation::estimateSceneAdaptation(
             // Gibson's static adaptation after [TUMB1999b]
             logAreaLum = 0.0;
             for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
-                Adaptation::patchComputeLogAreaLum(scenePatches->get(i), toneMapOptions.getColorSpace());
+                Adaptation::patchComputeLogAreaLum(scenePatches->get(i), toneMapOptions.getColorSpace(), epsilon);
             }
             // Equation [TUMB1999b](7): convert mean log-luminance back to luminance domain
             toneMapOptions.realWorldAdaptionLuminance = Math::exp(((double)(logAreaLum)) / Statistics::instance().radiance.totalArea + 0.84);
@@ -145,7 +146,7 @@ Adaptation::estimateSceneAdaptation(
             lumAreaIndex = 0;
             numEntries = 0;
             for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
-                Adaptation::patchFillLumArea(scenePatches->get(i), toneMapOptions.getColorSpace());
+                Adaptation::patchFillLumArea(scenePatches->get(i), toneMapOptions.getColorSpace(), epsilon);
             }
             toneMapOptions.realWorldAdaptionLuminance = Adaptation::meanAreaWeightedLuminance(la, Statistics::instance().reader.numberOfPatches);
 
@@ -164,7 +165,8 @@ Used when loading a new scene
 void
 Adaptation::initSceneAdaptation(
     const ArrayList<Patch *> *scenePatches,
-    ToneMappingContext &toneMapOptions)
+    ToneMappingContext &toneMapOptions,
+    double epsilon)
 {
-    Adaptation::estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, toneMapOptions);
+    Adaptation::estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, toneMapOptions, epsilon);
 }

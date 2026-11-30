@@ -1,7 +1,7 @@
 #ifndef __POLYGON__
 #define __POLYGON__
 
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 /**
@@ -14,7 +14,7 @@ class Polygon {
   public:
     Vector3Dd normal;
     double planeConstant;
-    RpkAxisAlignedBoundingBox bounds;
+    AxisAlignedBoundingBox bounds;
     Vector3Dd vertex[MAXIMUM_VERTICES_PER_PATCH];
     int numberOfVertices;
     char index;
@@ -26,7 +26,7 @@ inline
 Polygon::Polygon():
     normal(),
     planeConstant(),
-    bounds(),
+    bounds(AxisAlignedBoundingBox::empty()),
     vertex(),
     numberOfVertices(),
     index()

@@ -36,19 +36,20 @@ class ShootingStrategy {
     ptchPropUnShotRadnAPot(
         const Scene *scene,
         const Patch *patch,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 
     static double
     shootingPushPullPotential(GalerkinElement *element, double down);
 
     static void
-    patchUpdateRadianceAndPotential(const Patch *patch, GalerkinState *galerkinState);
+    patchUpdateRadianceAndPotential(const Patch *patch, GalerkinState *galerkinState, double epsilon);
 
     static void
-    doPropagate(const Scene *scene, const Patch *shootingPatch, GalerkinState *galerkinState);
+    doPropagate(const Scene *scene, const Patch *shootingPatch, GalerkinState *galerkinState, double epsilon);
 
     static bool
-    propagateRadiance(const Scene *scene, GalerkinState *galerkinState);
+    propagateRadiance(const Scene *scene, GalerkinState *galerkinState, double epsilon);
 
     static void
     clusterUpdatePotential(GalerkinElement *clusterElement);
@@ -56,13 +57,13 @@ class ShootingStrategy {
     static Patch *
     choosePotentialShootingPatch(const ArrayList<Patch *> *scenePatches, const GalerkinState *galerkinState);
 
-    static void propagatePotential(const Scene *scene, GalerkinState *galerkinState);
+    static void propagatePotential(const Scene *scene, GalerkinState *galerkinState, double epsilon);
 
     static void
     shootingUpdateDirectPotential(GalerkinElement *galerkinElement, double potentialIncrement);
 
   public:
-    static bool doShootingStep(Scene *scene, GalerkinState *galerkinState, const RenderOptions *renderOptions);
+    static bool doShootingStep(Scene *scene, GalerkinState *galerkinState, const RenderOptions *renderOptions, double epsilon);
 };
 
 #endif

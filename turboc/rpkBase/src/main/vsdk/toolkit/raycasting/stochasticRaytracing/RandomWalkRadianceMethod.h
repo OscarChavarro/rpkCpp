@@ -20,14 +20,12 @@ class RandomWalkRadianceMethod: public RadianceMethod{ public:
     const char *getRadianceMethodName() const;
     void parseOptions(int *argc, char **argv);
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
-    bool doStep(Scene *scene, RenderOptions *renderOptions);
+    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
-    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions) const;
+    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const;
     Element *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;
-    void
-    writeVRML( const Camera *camera, OutputStream *outputStream, const RenderOptions *renderOptions) const;
 
   private:
     static const int RANDOM_WALK_STRING_LENGTH = 2000;
@@ -45,13 +43,26 @@ class RandomWalkRadianceMethod: public RadianceMethod{ public:
     static double randomWalkRadiosityScoreWeight(const Path *path, int nodeIndex);
     static void rndmWalkRadShootScr( const Path *path, long numberOfPaths, double (*birthProbability)(const Patch *patch));
     static void rndmWalkRadShootUpd(const Patch *patch, double w);
-    static void rndmWalkRadDShootItrtn( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const ArrayList<Patch *> *scenePatches);
+    static void rndmWalkRadDShootItrtn(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        const ArrayList<Patch *> *scenePatches,
+        double epsilon);
     static ColorRgb rndmWalkRadDetGthrnCtrlRad(const ArrayList<Patch *> *scenePatches);
     static void rndmWalkRadCllsnGthrnScr( const Path *path, long numberOfPaths, double (*birthProbability)(const Patch *patch));
     static void rndmWalkRadGthrnUpd(const Patch *patch, double w);
-    static void rndmWalkRadDGthrnItrtn( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const ArrayList<Patch *> *scenePatches);
+    static void rndmWalkRadDGthrnItrtn(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        const ArrayList<Patch *> *scenePatches,
+        double epsilon);
     static void rndmWalkRadUpdSrcIllum(StochasticRadiosityElement *elem, double w);
-    static void randomWalkRadiosityDoFirstShot( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const ArrayList<Patch *> *scenePatches, RenderOptions *renderOptions);
+    static void randomWalkRadiosityDoFirstShot(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        const ArrayList<Patch *> *scenePatches,
+        RenderOptions *renderOptions,
+        double epsilon);
 };
 
 #endif

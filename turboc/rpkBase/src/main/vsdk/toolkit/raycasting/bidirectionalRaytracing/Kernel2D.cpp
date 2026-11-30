@@ -5,7 +5,7 @@ Olivier Ceulemans.
 */
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Kernel2D.h"
@@ -105,6 +105,7 @@ Kernel2D::varCover(
     ScreenBuffer *dest,
     int totalSamples,
     int scaleSamples,
+    double epsilon,
     double baseSize)
 {
     double screenScale = Math::max(ref->getPixXSize(), ref->getPixYSize());
@@ -126,7 +127,7 @@ Kernel2D::varCover(
     double avgFe = ColorRgbMutable(fe).average();
     double avgG = ColorRgbMutable(color).average();
 
-    if ( avgFe > VSDK::EPSILON ) {
+    if ( avgFe > epsilon ) {
         h = Bn * Math::sqrt(avgG / avgFe);
         // printf("fe %f G %f, h = %f\n", avgFe, avgG, h/screenScale);
     } else {

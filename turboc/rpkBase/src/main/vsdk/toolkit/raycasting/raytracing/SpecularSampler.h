@@ -31,13 +31,32 @@ class SpecularSampler: public SurfaceSampler{ public:
     // components, a scatter mode is chosen randomly !!
 
     virtual bool
-    sample( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, double x1, double x2, bool doRR, char flags);
+    sample(
+        Camera *camera,
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneSceneQueryWorkspace,
+        Background *sceneBackground,
+        SimpleRaytracingPathNode *prevNode,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double x1,
+        double x2,
+        double epsilon,
+        bool doRR,
+        char flags);
 
     // Use this for N.E.E.: connecting a light node with an eye node
 
     // Return value should be multiplied by infinity!
     virtual double
-    evalPDF( Camera *camera, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, char flags, double *probabilityDensityFunction = NULL, double *probabilityDensityFunctionRR = NULL);
+    evalPDF(
+        Camera *camera,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double epsilon,
+        char flags,
+        double *probabilityDensityFunction = NULL,
+        double *probabilityDensityFunctionRR = NULL);
 
     // Use this for calculating f.i. eyeEndNode->Previous probabilityDensityFunction(Next).
     // The newNode is calculated, thisNode should be and end node connecting
@@ -45,7 +64,14 @@ class SpecularSampler: public SurfaceSampler{ public:
     // endNode
     // Return value should be multiplied by infinity!
     double
-    EvalPDFPrev( SimpleRaytracingPathNode *prevNode, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, char flags, double *probabilityDensityFunction, double *probabilityDensityFunctionRR);
+    EvalPDFPrev(
+        SimpleRaytracingPathNode *prevNode,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        char flags,
+        double *probabilityDensityFunction,
+        double *probabilityDensityFunctionRR,
+        double epsilon);
 };
 
 #endif

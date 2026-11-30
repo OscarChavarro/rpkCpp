@@ -1,5 +1,5 @@
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 /**
 Generate and trace a local line
 */
@@ -18,11 +18,11 @@ Generate and trace a local line
 Creates a coordinate system on the patch P with Z direction along the normal
 */
 void
-Localline::patchCoordSys(const Patch *patch, CoordinateSystem *coord) {
+Localline::patchCoordSys(const Patch *patch, CoordinateSystem *coord, double epsilon) {
     Vector3Dd z = patch->normal;
     Vector3Dd x;
     x = (*patch->vertex[1]->point).subtract(*patch->vertex[0]->point);
-    x = x.normalized(Numeric::EPSILON);
+    x = x.normalized(epsilon);
     Vector3Dd y;
     y = z.crossProduct(x);
 
@@ -37,7 +37,7 @@ direction with respect to patch normal. Origin and direction are uniquely determ
 by the 4-dimensional sample vector xi
 */
 Ray
-Localline::mcrGenerateLocalLine(const Patch *patch, const double *xi) {
+Localline::mcrGenerateLocalLine(const Patch *patch, const double *xi, double epsilon) {
     const static Patch *previousPatch = NULL;
     static CoordinateSystem coordSys;
     Ray ray;
@@ -46,7 +46,7 @@ Localline::mcrGenerateLocalLine(const Patch *patch, const double *xi) {
     if ( patch != previousPatch ) {
         // Some work that does not need to be done over if the current patch is the
         // same as the previous one, which is often the case
-        patchCoordSys(patch, &coordSys);
+        patchCoordSys(patch, &coordSys, epsilon);
         previousPatch = patch;
     }
 
@@ -74,7 +74,7 @@ Localline::someFeedback() {
 Determines nearest intersection point and patch
 */
 RpkRayHit *
-Localline::mcrShootRay(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const Patch *P, Ray *ray, RpkRayHit *hitStore) {
+Localline::mcrShootRay(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const Patch *P, Ray *ray, RpkRayHit *hitStore, double epsilon) {
     double distance = Double::MAX_VALUE;
     RpkRayHit *hit;
 
@@ -82,7 +82,7 @@ Localline::mcrShootRay(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneW
     const RayExclusionSet exclusions(P, P->twin);
     hit = sceneQuery->intersect(
         ray,
-        Numeric::EPSILON < P->tolerance ? Numeric::EPSILON : P->tolerance,
+        epsilon < P->tolerance ? epsilon : P->tolerance,
         &distance,
         FRONT | POINT,
         hitStore,

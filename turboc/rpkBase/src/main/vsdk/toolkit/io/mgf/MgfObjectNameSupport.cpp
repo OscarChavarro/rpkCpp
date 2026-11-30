@@ -85,7 +85,8 @@ MgfObjectNameSupport::mgfObjectNewSurface(ParseRuntimeContext *context) {
 Handle an object entity statement
 */
 int
-MgfObjectNameSupport::handleObject2Entity(int ac, const char **av, ParseRuntimeContext *context) {
+MgfObjectNameSupport::handleObject2Entity(const ArrayList<String> &av, ParseRuntimeContext *context) {
+    const long ac = av.size();
     if ( ac == 1 ) {
         // Just pop top object
         return context->objectHierarchyState.popName();
@@ -100,41 +101,42 @@ MgfObjectNameSupport::handleObject2Entity(int ac, const char **av, ParseRuntimeC
 }
 
 void
-MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context) {
+MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context, double epsilon) {
     if ( context->currentGeometryList == NULL ) {
         context->currentGeometryList = new ArrayList<RpkGeometry *>();
     }
 
     if ( context->readerContext != NULL ) {
-        const char *head = context->readerContext->inputLine;
+        const char *head = context->readerContext->inputLine.c_str();
         if ( head[0] == 'o' && head[1] == ' ' ) {
-            char *tail = &context->readerContext->inputLine[2];
-            if ( strlen(tail) > 0 ) {
-                if ( context->currentObjectName != NULL ) {
-                    delete[] context->currentObjectName;
-                }
-                context->currentObjectName = NULL;
-                tail[strlen(tail) - 1] = '\0';
-                context->currentObjectName = new char[strlen(tail) + 1];
-                strcpy(context->currentObjectName, tail);
+            const String tail(&head[2]);
+            if ( tail.length() > 0 ) {
+                // The line keeps its end of line character
+                context->currentObjectName = tail.substring(0, tail.length() - 1);
             }
         }
     }
 
     if ( context->currentFaceList != NULL && context->currentFaceList->size() > 0 ) {
+        // The mesh owns a copy of the object name (null when there is none)
+        char *meshObjectName = NULL;
+        if ( !context->currentObjectName.isEmpty() ) {
+            meshObjectName = new char[context->currentObjectName.length() + 1];
+            strcpy(meshObjectName, context->currentObjectName.c_str());
+        }
         RpkGeometry *newGeometry = new MeshSurface(
-            context->currentObjectName,
+            meshObjectName,
             context->currentMaterial,
             context->currentPointList,
             context->currentNormalList,
             NULL, // null texture coordinate list
             context->currentVertexList,
             context->currentFaceList,
-            NO_COLORS);
+            NO_COLORS, epsilon);
         MeshSurfaceVisitor::initializeFacesDefaults(((MeshSurface *)(newGeometry)));
         context->currentGeometryList->add(newGeometry);
         context->allGeometries->add(newGeometry);
-        context->currentObjectName = NULL;
+        context->currentObjectName = "";
         context->currentPointList = NULL;
         context->currentNormalList = NULL;
         context->currentVertexList = NULL;
@@ -146,11 +148,11 @@ MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context) {
 }
 
 int
-MgfObjectNameSupport::handleObjectEntity(int argc, const char **argv, ParseRuntimeContext *context) {
-    if ( argc > 1 ) {
+MgfObjectNameSupport::handleObjectEntity(const ArrayList<String> &argv, ParseRuntimeContext *context) {
+    if ( argv.size() > 1 ) {
         // Beginning of a new object
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, VSDK::EPSILON);
         }
 
         MgfObjectNameSupport::pushCurrentGeometryList(context);
@@ -161,7 +163,7 @@ MgfObjectNameSupport::handleObjectEntity(int argc, const char **argv, ParseRunti
         RpkGeometry *newGeometry = NULL;
 
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, VSDK::EPSILON);
         }
 
         long listSize = 0;
@@ -170,7 +172,7 @@ MgfObjectNameSupport::handleObjectEntity(int argc, const char **argv, ParseRunti
         }
 
         if ( listSize > 0 ) {
-            newGeometry = new Compound(context->currentGeometryList);
+            newGeometry = new Compound(context->currentGeometryList, VSDK::EPSILON);
         }
 
         MgfObjectNameSupport::popCurrentGeometryList(context);
@@ -183,7 +185,7 @@ MgfObjectNameSupport::handleObjectEntity(int argc, const char **argv, ParseRunti
         }
     }
 
-    return MgfObjectNameSupport::handleObject2Entity(argc, argv, context);
+    return MgfObjectNameSupport::handleObject2Entity(argv, context);
 }
 
 void

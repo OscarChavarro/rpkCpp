@@ -3,7 +3,7 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
@@ -15,14 +15,14 @@
 #include "vsdk/toolkit/raycasting/photonMap/Photon.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 bool
-PhotonMap::zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, char flags) {
+PhotonMap::zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, char flags, double epsilon) {
     ColorRgb color;
     if ( bsdf == NULL ) {
         color = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        color = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL), flags);
+        color = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), flags);
     }
-    return (ColorRgbMutable(color).average() < VSDK::EPSILON);
+    return (ColorRgbMutable(color).average() < epsilon);
 }
 
 double
@@ -380,7 +380,8 @@ PhotonMap::reconstruct(
     Vector3Dd &outDir,
     PhongBidirScattDistFunc *bsdf,
     PhongBidirScattDistFunc *inBsdf,
-    PhongBidirScattDistFunc *outBsdf)
+    PhongBidirScattDistFunc *outBsdf,
+    double epsilon)
 {
     // Find the nearest photons
     ColorRgb result;
@@ -396,15 +397,15 @@ PhotonMap::reconstruct(
     glossyAlbedo = ColorRgb(0.0, 0.0, 0.0);
 
     if ( bsdf != NULL ) {
-        diffuseAlbedo = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL), BRDF_DIFFUSE_COMPONENT);
+        diffuseAlbedo = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), BRDF_DIFFUSE_COMPONENT);
         // -- TODO Irradiance pre-computation for diffuse transmission
-        glossyAlbedo = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL), BTDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+        glossyAlbedo = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), BTDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
     }
 
     checkNBalance();
 
-    if ( ColorRgbMutable(glossyAlbedo).average() < VSDK::EPSILON ) {
-        if ( ColorRgbMutable(diffuseAlbedo).average() < VSDK::EPSILON ) {
+    if ( ColorRgbMutable(glossyAlbedo).average() < epsilon ) {
+        if ( ColorRgbMutable(diffuseAlbedo).average() < epsilon ) {
             return result; // No reflectance
         } else {
             if ( m_precomputeIrradiance ) {
@@ -429,7 +430,7 @@ PhotonMap::reconstruct(
 
     // Construct radiance estimate
     double maxDistance = m_distances[0];
-    ShadingContext context = hit->shadingContext(NULL);
+    ShadingContext context = hit->shadingContext(NULL, epsilon);
 
     for ( int i = 0; i < m_nrpFound; i++ ) {
         Vector3Dd dir = m_photons[i]->dir();
@@ -514,6 +515,7 @@ PhotonMap::sample(
     double *s,
     const CoordinateSystem *coord,
     char flag,
+    double epsilon,
     double n)
 {
     // -- Epsilon in as a function of scene/camera measure ??
@@ -531,7 +533,7 @@ PhotonMap::sample(
         for ( int i = 0; i < m_nrpFound; i++ ) {
             // Section [ARVO1995b].2: each photon direction is re-parameterized
             // in a local spherical frame before building the 2D sampling grid.
-            m_photons[i]->findRS(&pr, &ps, coord, flag, n);
+            m_photons[i]->findRS(&pr, &ps, coord, flag, n, epsilon);
 
             ColorRgb color = m_photons[i]->power();
 
@@ -544,7 +546,7 @@ PhotonMap::sample(
 
     // Sample
     double probabilityDensityFunction;
-    m_grid->sample(r, s, &probabilityDensityFunction);
+    m_grid->sample(r, s, &probabilityDensityFunction, epsilon);
 
     return probabilityDensityFunction;
 }

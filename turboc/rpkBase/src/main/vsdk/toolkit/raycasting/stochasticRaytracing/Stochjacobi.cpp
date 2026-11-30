@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 /**
 Generic stochastic Jacobi iteration (local lines)
 TODO: combined radiance / importance propagation
@@ -86,7 +86,7 @@ StochasticJacobi::stochasticJacobiPrintMessage(long nr_rays) {
 Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
 */
 double
-StochasticJacobi::stochasticJacobiProbability(const StochasticRadiosityElement *elem) {
+StochasticJacobi::stochasticJacobiProbability(const StochasticRadiosityElement *elem, double epsilon) {
     double prob = 0.0;
 
     if ( getRadianceCallback ) {
@@ -108,7 +108,7 @@ StochasticJacobi::stochasticJacobiProbability(const StochasticRadiosityElement *
 
     if ( getImportanceCallback && StochasticRelaxation::activeState().importanceDriven ) {
         double prob2 = elem->getArea() * Math::abs(getImportanceCallback(elem)) *
-                StochasticRadiosityElement::stchsRadElemSclrRefl(elem);
+                StochasticRadiosityElement::stchsRadElemSclrRefl(elem, epsilon);
 
         if ( StochasticRelaxation::activeState().radianceDriven ) {
             // Received-radiance weighted importance transport
@@ -157,7 +157,7 @@ StochasticJacobi::stochasticJacobiElementSetup(Element *element) {
     if ( !stochasticRadiosityElement->traverseAllChildren(stochasticJacobiElementSetup) ) {
         // Elem is a leaf element. We need to compute the sum of the un-normalized
         // sampling "probabilities" at the leaf elements
-        stochasticRadiosityElement->samplingProbability = ((double)(stochasticJacobiProbability(stochasticRadiosityElement)));
+        stochasticRadiosityElement->samplingProbability = ((double)(stochasticJacobiProbability(stochasticRadiosityElement, Numeric::EPSILON)));
         sumOfProbabilities += stochasticRadiosityElement->samplingProbability;
     }
     if ( stochasticRadiosityElement->getParent() ) {
@@ -173,7 +173,7 @@ StochasticJacobi::stochasticJacobiElementSetup(Element *element) {
 Returns true if success, that is: sum of sampling probabilities is nonzero
 */
 bool
-StochasticJacobi::stochasticJacobiSetup(const ArrayList<Patch *> *scenePatches) {
+StochasticJacobi::stochasticJacobiSetup(const ArrayList<Patch *> *scenePatches, double epsilon) {
     // Determine constant control radiosity if required
     StochasticRelaxation::activeState().controlRadiance = ColorRgb(0.0, 0.0, 0.0);
     if ( useControlVariate ) {
@@ -184,7 +184,7 @@ StochasticJacobi::stochasticJacobiSetup(const ArrayList<Patch *> *scenePatches) 
     sumOfProbabilities = 0.0;
     stochasticJacobiElementSetup(ElementHierarchyState::activeState().topCluster);
 
-    if ( sumOfProbabilities < VSDK::EPSILON * VSDK::EPSILON ) {
+    if ( sumOfProbabilities < epsilon * epsilon ) {
         Logger::reportMessage("Stochjacobi", Logger::WARNING, "Iteration", "No sources");
         return false;
     }
@@ -334,7 +334,8 @@ StochasticJacobi::stchsJacPropRadn(
     double src_prob,
     double rcv_prob,
     Ray *ray,
-    double dir)
+    double dir,
+    double epsilon)
 {
     ColorRgbMutable radiance;
     ColorRgbMutable rayPower;
@@ -342,8 +343,8 @@ StochasticJacobi::stchsJacPropRadn(
     double weight = sumOfProbabilities / src_prob; // src area / normalised src prob
     double fraction = src_prob / (src_prob + rcv_prob); // 1 for uni-directional transfers
 
-    if ( src_prob < VSDK::EPSILON * VSDK::EPSILON /* this should never happen */
-         || fraction < VSDK::EPSILON ) {
+    if ( src_prob < epsilon * epsilon /* this should never happen */
+         || fraction < epsilon ) {
         // Reverse transfer from a black surface
         return;
     }
@@ -370,7 +371,7 @@ StochasticJacobi::stchsJacPropRadn(
                 break;
             case ORIENTED_CLUSTERING:
                 area = stchsJacRecvPrjctArea(rcv, ray, dir);
-                if ( area > VSDK::EPSILON ) {
+                if ( area > epsilon ) {
                     stchsJacPropRadnTClustOrntd(rcv, rayPower, ray, dir, src, area, fraction,
                                                                        weight);
                 }
@@ -395,10 +396,11 @@ StochasticJacobi::stchsJacPropImp(
     double src_prob,
     double rcv_prob,
     const Ray * /*ray*/,
-    double /*dir*/)
+    double /*dir*/,
+    double epsilon)
 {
     double w = sumOfProbabilities / (src_prob + rcv_prob) / rcv->getArea() / ((double)(numberOfRaysToShoot));
-    rcv->receivedImportance += ((double)(w * StochasticRadiosityElement::stchsRadElemSclrRefl(src) * getImportanceCallback(src)));
+    rcv->receivedImportance += ((double)(w * StochasticRadiosityElement::stchsRadElemSclrRefl(src, epsilon) * getImportanceCallback(src)));
 
     if ( ElementHierarchyState::activeState().do_h_meshing ||
          ElementHierarchyState::activeState().clustering != NO_CLUSTERING ) {
@@ -426,13 +428,14 @@ StochasticJacobi::stchsJacRfnAPropRadn(
     double rcv_prob,
     Ray *ray,
     double dir,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     Link link = Link();
     link = Hierarchy::topLink(Q, P);
     Hierarchy::hierarchyRefine(&link, Q, &uq, &vq, P, &up, &vp, ElementHierarchyState::activeState().oracle, renderOptions);
     // Propagate from the leaf element src to the admissible receiver element containing/contained by Q
-    stchsJacPropRadn(src, us, vs, link.rcv, uq, vq, src_prob, rcv_prob, ray, dir);
+    stchsJacPropRadn(src, us, vs, link.rcv, uq, vq, src_prob, rcv_prob, ray, dir, epsilon);
 }
 
 void
@@ -446,10 +449,11 @@ StochasticJacobi::stchsJacRfnAPropImp(
     double src_prob,
     double rcv_prob,
     const Ray *ray,
-    double dir)
+    double dir,
+    double epsilon)
 {
     // No refinement (yet) for importance: propagate between toplevel surfaces
-    stchsJacPropImp(P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, dir);
+    stchsJacPropImp(P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, dir, epsilon);
 }
 
 /**
@@ -468,7 +472,8 @@ StochasticJacobi::stchsJacRfnAProp(
     double uq,
     double vq,
     Ray *ray,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     double src_prob;
     double us = up;
@@ -483,19 +488,19 @@ StochasticJacobi::stchsJacRfnAProp(
         rcv_prob = ((double)(rcv->samplingProbability)) / ((double)(rcv->getArea()));
 
         if ( getRadianceCallback ) {
-            stchsJacRfnAPropRadn(src, us, vs, P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, +1, renderOptions);
-            stchsJacRfnAPropRadn(rcv, ur, vr, Q, uq, vq, P, up, vp, rcv_prob, src_prob, ray, -1, renderOptions);
+            stchsJacRfnAPropRadn(src, us, vs, P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, +1, renderOptions, epsilon);
+            stchsJacRfnAPropRadn(rcv, ur, vr, Q, uq, vq, P, up, vp, rcv_prob, src_prob, ray, -1, renderOptions, epsilon);
         }
         if ( getImportanceCallback ) {
-            stchsJacRfnAPropImp(P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, +1);
-            stchsJacRfnAPropImp(Q, uq, vq, P, up, vp, rcv_prob, src_prob, ray, -1);
+            stchsJacRfnAPropImp(P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, +1, epsilon);
+            stchsJacRfnAPropImp(Q, uq, vq, P, up, vp, rcv_prob, src_prob, ray, -1, epsilon);
         }
     } else {
         if ( getRadianceCallback ) {
-            stchsJacRfnAPropRadn(src, us, vs, P, up, vp, Q, uq, vq, src_prob, 0.0, ray, +1, renderOptions);
+            stchsJacRfnAPropRadn(src, us, vs, P, up, vp, Q, uq, vq, src_prob, 0.0, ray, +1, renderOptions, epsilon);
         }
         if ( getImportanceCallback ) {
-            stchsJacRfnAPropImp(P, up, vp, Q, uq, vq, src_prob, 0.0, ray, +1);
+            stchsJacRfnAPropImp(P, up, vp, Q, uq, vq, src_prob, 0.0, ray, +1, epsilon);
         }
     }
 }
@@ -533,7 +538,7 @@ StochasticJacobi::stochasticJacobiNextSample(
 Determines uniform (u,v) parameters of hit point on hit patch
 */
 void
-StochasticJacobi::stchsJacUnfrmHitCrdnt(const RpkRayHit *hit, double *uHit, double *vHit) {
+StochasticJacobi::stchsJacUnfrmHitCrdnt(const RpkRayHit *hit, double *uHit, double *vHit, double epsilon) {
     if ( hit->getFlags() & UV ) {
         // (u,v) coordinates obtained as side result of intersection test
         *uHit = hit->getUv().x;
@@ -547,17 +552,17 @@ StochasticJacobi::stchsJacUnfrmHitCrdnt(const RpkRayHit *hit, double *uHit, doub
     }
 
     // Clip uv coordinates to lay strictly inside the hit patch
-    if ( *uHit < VSDK::EPSILON ) {
-        *uHit = VSDK::EPSILON;
+    if ( *uHit < epsilon ) {
+        *uHit = epsilon;
     }
-    if ( *vHit < VSDK::EPSILON ) {
-        *vHit = VSDK::EPSILON;
+    if ( *vHit < epsilon ) {
+        *vHit = epsilon;
     }
-    if ( *uHit > 1.0 - VSDK::EPSILON ) {
-        *uHit = 1.0 - VSDK::EPSILON;
+    if ( *uHit > 1.0 - epsilon ) {
+        *uHit = 1.0 - epsilon;
     }
-    if ( *vHit > 1.0 - VSDK::EPSILON ) {
-        *vHit = 1.0 - VSDK::EPSILON;
+    if ( *vHit > 1.0 - epsilon ) {
+        *vHit = 1.0 - epsilon;
     }
 }
 
@@ -573,7 +578,8 @@ StochasticJacobi::stochasticJacobiElementShootRay(
     int nMostSignificantBit,
     NiederreiterIndex mostSignificantBit1,
     NiederreiterIndex rMostSignificantBit2,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     if ( getRadianceCallback != NULL ) {
         StochasticRelaxation::activeState().tracedRays++;
@@ -585,17 +591,18 @@ StochasticJacobi::stochasticJacobiElementShootRay(
 
     double zeta[4];
     Ray ray = Localline::mcrGenerateLocalLine(src->patch,
-                               stochasticJacobiNextSample(src, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, zeta));
+                               stochasticJacobiNextSample(src, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, zeta),
+                               epsilon);
 
     RpkRayHit hitStore;
-    const RpkRayHit *hit = Localline::mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, src->patch, &ray, &hitStore);
+    const RpkRayHit *hit = Localline::mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, src->patch, &ray, &hitStore, epsilon);
 
     if ( hit ) {
         double uHit = 0.0;
         double vHit = 0.0;
-        stchsJacUnfrmHitCrdnt(hit, &uHit, &vHit);
+        stchsJacUnfrmHitCrdnt(hit, &uHit, &vHit, epsilon);
         stchsJacRfnAProp(McradP::topLvlStochRadElem(src->patch), zeta[0], zeta[1],
-                                           McradP::topLvlStochRadElem(hit->getPatch()), uHit, vHit, &ray, renderOptions);
+                                           McradP::topLvlStochRadElem(hit->getPatch()), uHit, vHit, &ray, renderOptions, epsilon);
     } else {
         StochasticRelaxation::activeState().numberOfMisses++;
     }
@@ -622,7 +629,8 @@ StochasticJacobi::stchsJacElemShtRays(
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     StochasticRadiosityElement *element,
     int raysThisElem,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     int sampleRange; // Determines a range in which to generate a sample
     NiederreiterIndex mostSignificantBit1; // See monteCarloRadiosityElementRange() and NextSample()
@@ -633,7 +641,7 @@ StochasticJacobi::stchsJacElemShtRays(
 
     // Shoot the rays
     for ( int i = 0; i < raysThisElem; i++ ) {
-        stochasticJacobiElementShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange, mostSignificantBit1, rMostSignificantBit2, renderOptions);
+        stochasticJacobiElementShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange, mostSignificantBit1, rMostSignificantBit2, renderOptions, epsilon);
     }
 
     if ( element != NULL && !element->isLeaf() ) {
@@ -650,7 +658,8 @@ StochasticJacobi::stchsJacShtRaysRec(
     double rnd,
     long *rayCount,
     double *cumulative,
-    RenderOptions *renderOptions) {
+    RenderOptions *renderOptions,
+    double epsilon) {
     if ( element->getRegularSubElements() == NULL ) {
         // Trivial case
         double p = element->samplingProbability / sumOfProbabilities;
@@ -658,7 +667,7 @@ StochasticJacobi::stchsJacShtRaysRec(
                 ((long)(Math::floor((*cumulative + p) * ((double)(numberOfRaysToShoot)) + rnd))) - *rayCount;
 
         if ( rays_this_leaf > 0 ) {
-            stchsJacElemShtRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, ((int)(rays_this_leaf)), renderOptions);
+            stchsJacElemShtRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, ((int)(rays_this_leaf)), renderOptions, epsilon);
         }
 
         *cumulative += p;
@@ -673,7 +682,8 @@ StochasticJacobi::stchsJacShtRaysRec(
                 rnd,
                 rayCount,
                 cumulative,
-                renderOptions);
+                renderOptions,
+                epsilon);
         }
     }
 }
@@ -686,7 +696,8 @@ StochasticJacobi::stochasticJacobiShootRays(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const ArrayList<Patch *> *scenePatches,
-    RenderOptions *renderOptions)
+    RenderOptions *renderOptions,
+    double epsilon)
 {
     double rnd = drand48();
     long rayCount = 0;
@@ -701,7 +712,8 @@ StochasticJacobi::stochasticJacobiShootRays(
             rnd,
             &rayCount,
             &cumulative,
-            renderOptions);
+            renderOptions,
+            epsilon);
     }
 
     System::err.printf("\n");
@@ -890,14 +902,15 @@ StochasticJacobi::doStochasticJacobiIteration(
     GetImportanceCallback getImportanceCallBack,
     UpdateCallback updateCallBack,
     const ArrayList<Patch *> *scenePatches,
-    RenderOptions *renderOptions)
+    RenderOptions *renderOptions,
+    double epsilon)
 {
     stochasticJacobiInitGlobals(((int)(numberOfRays)), getRadianceCallBack, getImportanceCallBack, updateCallBack);
     stochasticJacobiPrintMessage(numberOfRays);
-    if ( !stochasticJacobiSetup(scenePatches) ) {
+    if ( !stochasticJacobiSetup(scenePatches, epsilon) ) {
         return;
     }
-    stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, renderOptions);
+    stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, renderOptions, epsilon);
     stchsJacPushUpdPullSwp();
 }
 

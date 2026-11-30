@@ -9,11 +9,18 @@ class PatchSet: public RpkGeometry{ private:
     bool memoryPoolManaged;
 
   public:
-    explicit PatchSet(const ArrayList<Patch *> *input);
+    explicit PatchSet(const ArrayList<Patch *> *input, double epsilon);
     ~PatchSet();
 
     RpkRayHit *
-    discretizationIntersect( Ray *ray, double minimumDistance, double *maximumDistance, int hitFlags, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const;
+    discretizationIntersect(
+        Ray *ray,
+        double minimumDistance,
+        double *maximumDistance,
+        int hitFlags,
+        RpkRayHit *hitStore,
+        const RayExclusionSet &exclusions,
+        double epsilon) const;
 
     ArrayList<Patch *> *getPatchList() const;
     bool isMemoryPoolManaged() const;

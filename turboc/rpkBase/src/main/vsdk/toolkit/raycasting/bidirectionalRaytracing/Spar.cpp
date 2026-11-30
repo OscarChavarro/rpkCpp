@@ -1,3 +1,4 @@
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Spar.h"
@@ -16,7 +17,7 @@ void
 Spar::init(SparConfig *config, RadianceMethod */*radianceMethod*/) {
     for ( int i = 0; i < SPAR_MAX_PATH_GROUPS; i++ ) {
         m_contrib[i].init(config->baseConfig->maximumPathDepth);
-        m_sparList[i].removeAll();
+        m_sparList[i].clear();
     }
 }
 
@@ -75,7 +76,7 @@ LeSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
 
     if ( sparConfig->baseConfig->doWeighted ) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wleRegExp);
-        m_sparList[LD_GROUP].add(sparConfig->ldSpar);
+        m_sparList[LD_GROUP].addFirst(sparConfig->ldSpar);
     }
 }
 
@@ -98,8 +99,26 @@ LDSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
 
     if ( sparConfig->baseConfig->doWeighted ) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wldRegExp);
-        m_sparList[LD_GROUP].add(sparConfig->leSpar);
+        m_sparList[LD_GROUP].addFirst(sparConfig->leSpar);
     }
+}
+
+SparList::SparList():
+    spars()
+{
+}
+
+SparList::~SparList() {
+}
+
+void
+SparList::addFirst(Spar *spar) {
+    spars.add(0, spar);
+}
+
+void
+SparList::clear() {
+    spars.clear();
 }
 
 void
@@ -109,8 +128,6 @@ SparList::handlePath(
     ColorRgb *fRad,
     ColorRgb *fBpt)
 {
-    CSparListIter iter(*this);
-    Spar **spar;
     ColorRgb col;
     double fBptR = 0.0;
     double fBptG = 0.0;
@@ -122,10 +139,11 @@ SparList::handlePath(
     *fBpt = ColorRgb(0.0, 0.0, 0.0);
     *fRad = ColorRgb(0.0, 0.0, 0.0);
 
-    while ( (spar = iter.nextOnSequence()) ) {
-        col = (*spar)->handlePath(config, path);
+    for ( long i = 0; i < spars.size(); i++ ) {
+        Spar *spar = spars[i];
+        col = spar->handlePath(config, path);
 
-        if ( *spar == config->leSpar ) {
+        if ( spar == config->leSpar ) {
             fBptR += col.getR();
             fBptG += col.getG();
             fBptB += col.getB();
@@ -138,7 +156,4 @@ SparList::handlePath(
 
     *fBpt = ColorRgb(fBptR, fBptG, fBptB);
     *fRad = ColorRgb(fRadR, fRadG, fRadB);
-}
-
-SparList::~SparList() {
 }

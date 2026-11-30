@@ -10,11 +10,11 @@ MgfEntityHandlerAdapter::MgfEntityHandlerAdapter(
 }
 
 int
-MgfEntityHandlerAdapter::handle(int argc, const char **argv, ParseContext *context) const {
+MgfEntityHandlerAdapter::handle(const ArrayList<String> &arguments, ParseContext *context) const {
     if ( handlerFunction == NULL ) {
         return MGF_OK;
     }
-    return handlerFunction(argc, argv, ((ParseRuntimeContext *)(context)));
+    return handlerFunction(arguments, ((ParseRuntimeContext *)(context)));
 }
 
 HandlerRoleContext

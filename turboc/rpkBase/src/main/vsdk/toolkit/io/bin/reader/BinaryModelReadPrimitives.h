@@ -12,7 +12,7 @@
 #include "vsdk/toolkit/io/bin/reader/BinaryModelIndexListRef.h"
 #include "vsdk/toolkit/io/bin/reader/BinaryModelSnapshotRecordData.h"
 #include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 class BinaryModelReadPrimitives {
   public:
@@ -34,11 +34,13 @@ class BinaryModelReadPrimitives {
     static bool expectTag(InputStream &input, const char expected[4]);
     static bool readNonNegativeCount(InputStream &input, const char *what, int *count);
     static bool readNullableString(InputStream &input, char **value, bool *hasValue);
+    // A text field of fixed width; the text ends at its first zero
+    static String readFixedText(InputStream &input, int width);
     static bool duplicateNullableString(bool hasValue, const char *value, char **text);
     static bool readColor(InputStream &input, ColorRgb *color);
     static bool readVector(InputStream &input, Vector3Dd *vector);
     static bool readBoundingBoxCoordinates(InputStream &input, double coordinates[6]);
-    static bool setBoundingBoxFromCoordinates(RpkAxisAlignedBoundingBox *boundingBox, const double coordinates[6]);
+    static bool setBoundingBoxFromCoordinates(AxisAlignedBoundingBox *boundingBox, const double coordinates[6]);
     static bool readIndexList(InputStream &input, const char *what, BinaryModelIndexListRef *record);
 
     template <typename T>

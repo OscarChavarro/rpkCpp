@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
@@ -25,7 +25,8 @@ Sampler::sampleTransfer(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     Vector3Dd *dir,
-    double pdfDir)
+    double pdfDir,
+    double epsilon)
 {
     Ray ray;
     ray.setOrigin(thisNode->m_hit.getPoint());
@@ -40,7 +41,8 @@ Sampler::sampleTransfer(
         &ray,
         thisNode->m_hit.getPatch(),
         newNode->m_inBsdf,
-        &newNode->m_hit);
+        &newNode->m_hit,
+        epsilon);
 
     if ( hit == NULL ) {
         if ( sceneBackground != NULL ) {
@@ -89,7 +91,7 @@ Sampler::sampleTransfer(
     tmpVec = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
     dist2 = tmpVec.lengthSquared();
 
-    if ( dist2 < VSDK::EPSILON ) {
+    if ( dist2 < epsilon ) {
         // Next node is useless, gives rise to numeric errors (Inf)
         return false;
     }

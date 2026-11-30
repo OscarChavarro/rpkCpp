@@ -23,7 +23,15 @@ class Kernel2D{ private:
     void cover(const Vector2Dd &point, double scale, const ColorRgb &col, ScreenBuffer *screen) const;
 
     void
-    varCover( const Vector2Dd &center, const ColorRgb &color, const ScreenBuffer *ref, ScreenBuffer *dest, int totalSamples, int scaleSamples, double baseSize = 4.0);
+    varCover(
+        const Vector2Dd &center,
+        const ColorRgb &color,
+        const ScreenBuffer *ref,
+        ScreenBuffer *dest,
+        int totalSamples,
+        int scaleSamples,
+        double epsilon,
+        double baseSize = 4.0);
 };
 
 #endif

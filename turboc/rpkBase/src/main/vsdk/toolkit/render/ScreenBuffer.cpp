@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
@@ -369,7 +369,7 @@ ScreenBuffer::getVRes() const {
 #ifdef RAYTRACING_ENABLED
 
 double
-ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY) {
+ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY, double epsilon) {
     Vector3Dd dir;
     double h = camera->pixelWidth;
     double v = camera->pixelHeight;
@@ -381,9 +381,9 @@ ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY) {
     double ySample = y + v * 0.5;
 
     dir = camera->Z.add(camera->X.multiply(((double)(xSample)))).add(camera->Y.multiply(((double)(ySample))));
-    double distPixel2 = dir.lengthSquared();
-    double distPixel = Math::sqrt(distPixel2);
-    dir = dir.multiplyByInverse(((double)(distPixel)), Numeric::EPSILON);
+    const double distPixel2 = dir.lengthSquared();
+    const double distPixel = Math::sqrt(distPixel2);
+    dir = dir.multiplyByInverse(((double)(distPixel)), epsilon);
 
     double factor = 1.0 / (h * v);
 

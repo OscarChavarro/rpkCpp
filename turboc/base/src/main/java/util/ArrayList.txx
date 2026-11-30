@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 
 /**
@@ -151,31 +153,43 @@ ArrayList<T>::reserve(long int n) {
     maxSize = n;
 }
 
+/**
+As `java.util.List.add(int, E)`: inserts `elem` at `pos` and shifts the
+elements from `pos` on one place to the right. `pos == size()` appends.
+@throws IndexOutOfBoundsException when `pos < 0` or `pos > size()`; the
+list is left unchanged
+*/
 template <class T> void
 ArrayList<T>::add(long int pos, T elem)
 {
-    if ( size() == 0 ) {
-        add(elem);
-        return;
+    if ( pos < 0 || pos > currentSize ) {
+        String msg = String("ArrayList.add: index ") + String::valueOf(pos) +
+            " in a list with " + String::valueOf(currentSize) + " elements";
+        throw IndexOutOfBoundsException(msg);
     }
-    T last = get(size() - 1);
-    add(last);
-    int i;
-    for ( i = size() - 1; i >= 1; i-- ) {
-        if ( i == pos ) {
-            Data[i] = elem;
-            break;
-        }
+    // Grows (when full) with the same policy as add(T), which copies `elem`
+    // before any storage is released
+    add(elem);
+    for ( long int i = currentSize - 1; i > pos; i-- ) {
         Data[i] = Data[i - 1];
     }
-    if ( i <= 0 ) {
-        Data[0] = elem;
-    }
+    Data[pos] = elem;
 }
 
+/**
+As `java.util.List.remove(int)`: removes the element at `pos` and shifts the
+following ones one place to the left.
+@throws IndexOutOfBoundsException when `pos < 0` or `pos >= size()`; the
+list is left unchanged
+*/
 template <class T> void
 ArrayList<T>::remove(long int pos)
 {
+    if ( pos < 0 || pos >= currentSize ) {
+        String msg = String("ArrayList.remove: index ") + String::valueOf(pos) +
+            " in a list with " + String::valueOf(currentSize) + " elements";
+        throw IndexOutOfBoundsException(msg);
+    }
     for ( long i = pos; i < size()-1; i++ ) {
         Data[i] = Data[i+1];
     }

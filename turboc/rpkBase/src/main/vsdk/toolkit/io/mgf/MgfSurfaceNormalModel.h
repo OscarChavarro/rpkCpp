@@ -64,14 +64,14 @@ class MgfSurfaceNormalModel {
     @return the (outwards, not necessarily unit) normal of the surface at the
     vertex, in the local frame
     */
-    Vector3Dd vertexNormal(const Vector3Dd &localPoint) const;
+    Vector3Dd vertexNormal(const Vector3Dd &localPoint, double epsilon) const;
 
     /**
     @param localCentroid centroid of a face of the boundary representation
     @param localFaceNormal normal of the face (following its loop)
     @return true if the face becomes a patch
     */
-    bool selectsFace(const Vector3Dd &localCentroid, const Vector3Dd &localFaceNormal) const;
+    bool selectsFace(const Vector3Dd &localCentroid, const Vector3Dd &localFaceNormal, double epsilon) const;
 };
 
 #endif

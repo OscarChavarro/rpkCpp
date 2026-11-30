@@ -1,7 +1,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateAxis.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -82,7 +83,7 @@ Patch::pointInQuadrilateral(
 }
 
 Vector3Dd
-Patch::getInterpolatedNormalAtUv(double u, double v) const {
+Patch::getInterpolatedNormalAtUv(double u, double v, double epsilon) const {
     Vector3Dd localNormal;
     const Vector3Dd *v1 = vertex[0]->normal;
     const Vector3Dd *v2 = vertex[1]->normal;
@@ -101,7 +102,7 @@ Patch::getInterpolatedNormalAtUv(double u, double v) const {
             Logger::reportMessage("Patch", Logger::FATAL_ERROR, "PatchNormalAtUV", LoggerFormat::format("Invalid number of vertices %d", numberOfVertices));
     }
 
-    localNormal = localNormal.normalized(Numeric::Numeric::EPSILON);
+    localNormal = localNormal.normalized(epsilon);
     return localNormal;
 }
 
@@ -281,10 +282,6 @@ Patch::computeRandomWalkRadiosityArea() {
             Logger::reportMessage("Patch", Logger::FATAL_ERROR, "computeRandomWalkRadiosityArea", "Can only handle triangular and quadrilateral patches.\n");
             this->jacobian = NULL;
             this->area = 0.0;
-    }
-
-    if ( this->area < VSDK::EPSILON * VSDK::EPSILON ) {
-        System::err.printf("Warning: very small patch id %d area = %g\n", this->id, this->area);
     }
 
     return this->area;
@@ -589,7 +586,8 @@ Patch::Patch(
     RpkVertex *v1,
     RpkVertex *v2,
     RpkVertex *v3,
-    RpkVertex *v4):
+    RpkVertex *v4,
+    double epsilon):
     faceIndex(-1),
     id(),
     twin(),
@@ -646,6 +644,9 @@ Patch::Patch(
 
     // Also computes the jacobian
     area = computeRandomWalkRadiosityArea();
+    if ( area < epsilon * epsilon ) {
+        System::err.printf("Warning: very small patch id %d area = %g\n", id, area);
+    }
 
     // Patch midpoint
     computeMidpoint(&midPoint);
@@ -677,17 +678,17 @@ Computes a bounding box for the patch. fills it in 'getBoundingBox' and returns
 a pointer to 'getBoundingBox'
 */
 void
-Patch::computeAndGetBoundingBox(RpkAxisAlignedBoundingBox *bounds) {
+Patch::computeAndGetBoundingBox(AxisAlignedBoundingBox *bounds) {
     computeBoundingBox();
-    bounds->copyFrom(boundingBox);
+    *bounds = *boundingBox;
 }
 
 void
 Patch::computeBoundingBox() {
     if ( boundingBox == NULL ) {
-        boundingBox = new RpkAxisAlignedBoundingBox();
+        boundingBox = new AxisAlignedBoundingBox(AxisAlignedBoundingBox::empty());
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            boundingBox->enlargeToIncludePoint(vertex[i]->point);
+            *boundingBox = boundingBox->expandedBy(*vertex[i]->point);
         }
     }
 }
@@ -697,11 +698,11 @@ Computes interpolated (= shading) normal at the point with given parameters
 on the patch
 */
 Vector3Dd
-Patch::interpolatedNormalAtUv(double u, double v) const {
+Patch::interpolatedNormalAtUv(double u, double v, double epsilon) const {
     if ( !allVerticesHaveANormal() ) {
         return normal;
     }
-    return getInterpolatedNormalAtUv(u, v);
+    return getInterpolatedNormalAtUv(u, v, epsilon);
 }
 
 /**
@@ -715,12 +716,12 @@ the dominant axis (patch->index)
 */
 void
 Patch::interpolatedFrameAtUv(
-    double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z) const {
-    *Z = interpolatedNormalAtUv(u, v);
+    double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const {
+    *Z = interpolatedNormalAtUv(u, v, epsilon);
 
     if ( X && Y ) {
         double zz = Math::sqrt(1 - Z->z() * Z->z());
-        if ( zz < VSDK::EPSILON ) {
+        if ( zz < epsilon ) {
             *X = Vector3Dd(1.0, 0.0, 0.0);
         } else {
             *X = Vector3Dd(((double)(Z->y() / zz)), ((double)(-Z->x() / zz)), 0.0);

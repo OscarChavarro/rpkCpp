@@ -16,6 +16,7 @@ EyeSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double /*x1*/,
     double /*x2*/,
+    double /*epsilon*/,
     bool /*doRR*/,
     char /*flags*/)
 {
@@ -65,6 +66,7 @@ EyeSampler::evalPDF(
     Camera * /*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
+    double /*epsilon*/,
     char /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/) {

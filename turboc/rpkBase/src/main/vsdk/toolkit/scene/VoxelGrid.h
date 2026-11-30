@@ -35,7 +35,7 @@ class VoxelGrid {
     Vector3Dd voxelSize;
     ArrayList<VoxelData *> **volumeListsOfItems; // 3D array of item lists
     void **gridItemPool;
-    RpkAxisAlignedBoundingBox boundingBox;
+    AxisAlignedBoundingBox boundingBox;
     MinMaxBox *rayIntersectionBox;
 
     VoxelGrid(RpkGeometry *geometry, VoxelGrid *inRoot, int level);
@@ -57,9 +57,9 @@ class VoxelGrid {
     short z2voxel(double pz) const;
     int cellIndexAddress(int a, int b, int c) const;
     void putGeometryInsideVoxelGrid(RpkGeometry *geometry, short na, short nb, short nc, int level);
-    bool isSmall(const RpkAxisAlignedBoundingBox *bb) const;
+    bool isSmall(const AxisAlignedBoundingBox *bb) const;
     void putSubGeometryInsideVoxelGrid(RpkGeometry *geometry, int level);
-    void putItemInsideVoxelGrid(VoxelData *item, const RpkAxisAlignedBoundingBox *itemBounds) const;
+    void putItemInsideVoxelGrid(VoxelData *item, const AxisAlignedBoundingBox *itemBounds) const;
     void putPatchInsideVoxelGrid(Patch *patch);
     Vector3Dd toVoxelClamped(const Vector3Dd &p) const;
     void insertGeometryAsVoxelData(RpkGeometry *geometry);
@@ -121,38 +121,38 @@ class VoxelGrid {
 
 inline double
 VoxelGrid::voxel2x(const double px) const {
-    return px * voxelSize.x() + boundingBox.minX();
+    return px * voxelSize.x() + boundingBox.getMin().x();
 }
 
 inline double
 VoxelGrid::voxel2y(const double py) const {
-    return py * voxelSize.y() + boundingBox.minY();
+    return py * voxelSize.y() + boundingBox.getMin().y();
 }
 
 inline double
 VoxelGrid::voxel2z(const double pz) const {
-    return pz * voxelSize.z() + boundingBox.minZ();
+    return pz * voxelSize.z() + boundingBox.getMin().z();
 }
 
 inline short
 VoxelGrid::x2voxel(const double px) const {
     return ((short)((voxelSize.x() < VSDK::EPSILON)
                                   ? 0
-                                  : (px - boundingBox.minX()) / voxelSize.x()));
+                                  : (px - boundingBox.getMin().x()) / voxelSize.x()));
 }
 
 inline short
 VoxelGrid::y2voxel(const double py) const {
     return ((short)((voxelSize.y() < VSDK::EPSILON)
                                   ? 0
-                                  : (py - boundingBox.minY()) / voxelSize.y()));
+                                  : (py - boundingBox.getMin().y()) / voxelSize.y()));
 }
 
 inline short
 VoxelGrid::z2voxel(const double pz) const {
     return ((short)((voxelSize.z() < VSDK::EPSILON)
                                   ? 0
-                                  : (pz - boundingBox.minZ()) / voxelSize.z()));
+                                  : (pz - boundingBox.getMin().z()) / voxelSize.z()));
 }
 
 inline int

@@ -48,11 +48,27 @@ class MeshSurface: public RpkGeometry{ private:
 
     RpkMaterial *material;
 
-    MeshSurface( char *inObjectName, RpkMaterial *inMaterial, ArrayList<Vector3Dd *> *inPoints, ArrayList<Vector3Dd *> *inNormals, const ArrayList<Vector3Dd *> * /*texCoords*/, ArrayList<RpkVertex *> *inVertices, ArrayList<Patch *> *inFaces, MaterialColorFlags inFlags);
+    MeshSurface(
+        char *inObjectName,
+        RpkMaterial *inMaterial,
+        ArrayList<Vector3Dd *> *inPoints,
+        ArrayList<Vector3Dd *> *inNormals,
+        const ArrayList<Vector3Dd *> * /*texCoords*/,
+        ArrayList<RpkVertex *> *inVertices,
+        ArrayList<Patch *> *inFaces,
+        MaterialColorFlags inFlags,
+        double epsilon);
     ~MeshSurface();
 
     RpkRayHit *
-    discretizationIntersect( Ray *ray, double minimumDistance, double *maximumDistance, int hitFlags, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const;
+    discretizationIntersect(
+        Ray *ray,
+        double minimumDistance,
+        double *maximumDistance,
+        int hitFlags,
+        RpkRayHit *hitStore,
+        const RayExclusionSet &exclusions,
+        double epsilon) const;
 };
 
 #endif

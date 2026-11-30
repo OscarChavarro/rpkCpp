@@ -2,7 +2,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
@@ -22,14 +22,14 @@ updateCameraNearFarForSoftIds(const Scene *scene) {
         return;
     }
 
-    RpkAxisAlignedBoundingBox bounds;
+    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
     Vector3Dd minimum;
     Vector3Dd maximum;
     Vector3Dd d;
 
     RpkGeometry::listBounds(scene->geometryList, &bounds);
-    minimum = Vector3Dd(bounds.minX(), bounds.minY(), bounds.minZ());
-    maximum = Vector3Dd(bounds.maxX(), bounds.maxY(), bounds.maxZ());
+    minimum = Vector3Dd(bounds.getMin().x(), bounds.getMin().y(), bounds.getMin().z());
+    maximum = Vector3Dd(bounds.getMax().x(), bounds.getMax().y(), bounds.getMax().z());
 
     camera->far = -Double::MAX_VALUE;
     camera->near = Double::MAX_VALUE;
@@ -69,7 +69,8 @@ RadianceImageExporter::exportImage(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     if ( outputStream == NULL || scene == NULL || scene->camera == NULL ) {
         return;
@@ -85,7 +86,7 @@ RadianceImageExporter::exportImage(
     updateCameraNearFarForSoftIds(scene);
 
     ScreenBuffer screenBuffer(NULL, scene->camera, toneMapOptions);
-    SoftIdsWrapper idRenderer(scene, renderOptions);
+    SoftIdsWrapper idRenderer(scene, renderOptions, epsilon);
 
     long width;
     long height;
@@ -106,7 +107,8 @@ RadianceImageExporter::exportImage(
                     y,
                     patch,
                     radianceMethod,
-                    renderOptions);
+                    renderOptions,
+                    epsilon);
                 screenBuffer.add(x, y, radiance);
             }
         }
@@ -122,25 +124,25 @@ RadianceImageExporter::exportImage(
 }
 
 void
-RadianceImageExporter::clipUv(int numberOfVertices, double *u, double *v) {
-    if ( *u > 1.0 - VSDK::EPSILON ) {
-        *u = 1.0 - VSDK::EPSILON;
+RadianceImageExporter::clipUv(int numberOfVertices, double *u, double *v, double epsilon) {
+    if ( *u > 1.0 - epsilon ) {
+        *u = 1.0 - epsilon;
     }
-    if ( *v > 1.0 - VSDK::EPSILON ) {
-        *v = 1.0 - VSDK::EPSILON;
+    if ( *v > 1.0 - epsilon ) {
+        *v = 1.0 - epsilon;
     }
-    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - VSDK::EPSILON ) {
+    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - epsilon ) {
         if ( *u > *v ) {
-            *u = 1.0 - *v - VSDK::EPSILON;
+            *u = 1.0 - *v - epsilon;
         } else {
-            *v = 1.0 - *u - VSDK::EPSILON;
+            *v = 1.0 - *u - epsilon;
         }
     }
-    if ( *u < VSDK::EPSILON ) {
-        *u = VSDK::EPSILON;
+    if ( *u < epsilon ) {
+        *u = epsilon;
     }
-    if ( *v < VSDK::EPSILON ) {
-        *v = VSDK::EPSILON;
+    if ( *v < epsilon ) {
+        *v = epsilon;
     }
 }
 
@@ -152,7 +154,8 @@ RadianceImageExporter::getRadianceAtPixel(
     int y,
     const Patch *patch,
     const RadianceMethod *radianceMethod,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     ColorRgb radiance = ColorRgb(0.0, 0.0, 0.0);
 
@@ -161,10 +164,10 @@ RadianceImageExporter::getRadianceAtPixel(
     }
 
     Vector3Dd rayDirection = screenBuffer->getPixelVector(x, y);
-    rayDirection = rayDirection.normalized(Numeric::EPSILON);
+    rayDirection = rayDirection.normalized(epsilon);
 
     const double denominator = patch->normal.dotProduct(rayDirection);
-    if ( denominator <= Numeric::EPSILON && denominator >= -Numeric::EPSILON ) {
+    if ( denominator <= epsilon && denominator >= -epsilon ) {
         return radiance;
     }
 
@@ -176,8 +179,8 @@ RadianceImageExporter::getRadianceAtPixel(
     double u;
     double v;
     patch->uv(&hitPoint, &u, &v);
-    RadianceImageExporter::clipUv(patch->numberOfVertices, &u, &v);
+    RadianceImageExporter::clipUv(patch->numberOfVertices, &u, &v, epsilon);
 
     const Vector3Dd eyeDirection(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-    return ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, renderOptions));
+    return ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, renderOptions, epsilon));
 }

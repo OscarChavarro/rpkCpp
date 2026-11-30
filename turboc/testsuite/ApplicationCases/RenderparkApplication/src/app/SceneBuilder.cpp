@@ -167,7 +167,7 @@ This hierarchy is often much more efficient for tracing rays and clustering radi
 than the given hierarchy of bounding boxes. A pointer to the toplevel "cluster" is returned
 */
 RpkGeometry *
-SceneBuilder::sceneBldCreateClustHier(const ArrayList<Patch *> *patches) {
+SceneBuilder::sceneBldCreateClustHier(const ArrayList<Patch *> *patches, double epsilon) {
     PatchClusterOctreeNode *rootCluster;
     RpkGeometry *rootGeometry;
 
@@ -175,11 +175,11 @@ SceneBuilder::sceneBldCreateClustHier(const ArrayList<Patch *> *patches) {
     rootCluster = new PatchClusterOctreeNode(patches);
 
     // Split the toplevel cluster recursively into sub-clusters
-    rootCluster->splitCluster();
+    rootCluster->splitCluster(epsilon);
     //rootCluster->print(0);
 
     // Convert to a geometry hierarchy, disposing of clusters
-    rootGeometry = rootCluster->convertClusterToGeometry();
+    rootGeometry = rootCluster->convertClusterToGeometry(epsilon);
 
     delete rootCluster;
     return rootGeometry;
@@ -291,12 +291,12 @@ SceneBuilder::sceneBldApplyMdlTMgfCtx(ParseRuntimeContext *mgfContext, ParseSnap
     mgfContext->model = mgfModel;
 
     mgfContext->currentMaterial = NULL;
-    if ( mgfContext->materials != NULL && mgfContext->currentMaterialName != NULL ) {
+    if ( mgfContext->materials != NULL && !mgfContext->currentMaterialName.isEmpty() ) {
         for ( int i = 0; i < mgfContext->materials->size(); i++ ) {
             RpkMaterial *material = mgfContext->materials->get(i);
             if ( material != NULL
                  && material->getName() != NULL
-                 && strcmp(material->getName(), mgfContext->currentMaterialName) == 0 ) {
+                 && mgfContext->currentMaterialName.equals(material->getName()) ) {
                 mgfContext->currentMaterial = material;
                 break;
             }
@@ -422,7 +422,8 @@ SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
     ParseRuntimeContext *mgfContext,
     Scene *scene,
-    ToneMappingContext &toneMapOptions)
+    ToneMappingContext &toneMapOptions,
+    double epsilon)
 {
     const BatchOptions *batchOptions = Batch::batchGetOptions();
     const bool importBinaryOption =
@@ -514,13 +515,13 @@ SceneBuilder::sceneBuilderReadFile(
     ParseSnapshotContext *mgfModel = NULL;
 
     if ( readBinaryModel ) {
-        mgfModel = BinaryModelDeserializer::read(inputName);
+        mgfModel = BinaryModelDeserializer::read(inputName, epsilon);
         if ( mgfModel != NULL ) {
             SceneBuilder::sceneBldApplyMdlTMgfCtx(mgfContext, mgfModel);
         }
     } else {
 #ifdef MGF_ENABLED
-        mgfModel = MgfParserLoader::readMgf(fileName, mgfContext);
+        mgfModel = MgfParserLoader::readMgf(fileName, mgfContext, epsilon);
         if ( mgfModel != NULL
              && batchOptions != NULL
              && batchOptions->exportBinary
@@ -595,7 +596,7 @@ SceneBuilder::sceneBuilderReadFile(
     System::err.printf("Building cluster hierarchy ... ");
     System::err.flush();
 
-    scene->clusteredRootGeometry = SceneBuilder::sceneBldCreateClustHier(scene->patchList);
+    scene->clusteredRootGeometry = SceneBuilder::sceneBldCreateClustHier(scene->patchList, epsilon);
 
     // The top-level clusters, as RenderPark's ClusteredWorld: the children of
     // the root cluster, or the root itself when it is not a compound
@@ -654,7 +655,7 @@ SceneBuilder::sceneBuilderReadFile(
     System::err.printf("Initializing tone mapping ... ");
     System::err.flush();
 
-    Adaptation::initSceneAdaptation(scene->patchList, toneMapOptions);
+    Adaptation::initSceneAdaptation(scene->patchList, toneMapOptions, epsilon);
 
     t = System::nanoTime();
     System::err.printf(
@@ -706,14 +707,15 @@ SceneBuilder::sceneBuilderCreateModel(
     char *const *argv,
     ParseRuntimeContext *mgfContext,
     Scene *scene,
-    ToneMappingContext &toneMapOptions)
+    ToneMappingContext &toneMapOptions,
+    double epsilon)
 {
     const BatchOptions *batchOptions = Batch::batchGetOptions();
     if ( batchOptions != NULL
          && batchOptions->importBinary
          && batchOptions->binaryInputFilename != NULL
          && batchOptions->binaryInputFilename[0] != '\0' ) {
-        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, scene, toneMapOptions) ) {
+        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, scene, toneMapOptions, epsilon) ) {
             System::exit(1);
         }
         return;
@@ -723,7 +725,7 @@ SceneBuilder::sceneBuilderCreateModel(
     if ( *argc > 1 ) {
         if ( *argv[1] == '-' ) {
             Logger::reportMessage("SceneBuilder", Logger::ERROR, "", LoggerFormat::format("Unrecognized option '%s'", argv[1]));
-        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions) ) {
+        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions, epsilon) ) {
             System::exit(1);
         }
     }

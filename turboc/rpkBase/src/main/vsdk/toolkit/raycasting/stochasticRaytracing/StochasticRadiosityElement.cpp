@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -161,7 +161,7 @@ StochasticRadiosityElement::mntCarloRadCreateClust(RpkGeometry *geometry) {
     elem->setEd(ColorRgbMutable(0.0, 0.0, 0.0));
 
     // elem->area will be computed from the sub-elements in the cluster later
-    elem->midPoint = geometry->boundingBox.center();
+    elem->midPoint = geometry->boundingBox.centroid();
 
     Coefficientsmcrad::allocCoefficients(elem); // Always constant approx. so no need to delay allocating the coefficients
     Coefficientsmcrad::stchsRadClearCoeff(elem->getRadiance(), elem->basis);
@@ -565,12 +565,12 @@ StochasticRadiosityElement::mntCarloRadNewEdgeMidVtx(StochasticRadiosityElement 
 }
 
 Vector3Dd
-StochasticRadiosityElement::galerkinElementMidpoint(StochasticRadiosityElement *elem) {
+StochasticRadiosityElement::galerkinElementMidpoint(StochasticRadiosityElement *elem, double epsilon) {
     elem->midPoint = Vector3Dd(0.0, 0.0, 0.0);
     for ( int i = 0; i < elem->numberOfVertices; i++ ) {
         elem->midPoint = elem->midPoint.add(*elem->vertices[i]->point);
     }
-    elem->midPoint = elem->midPoint.multiplyByInverse(((double)(elem->numberOfVertices)), Numeric::EPSILON);
+    elem->midPoint = elem->midPoint.multiplyByInverse(((double)(elem->numberOfVertices)), epsilon);
 
     return elem->midPoint;
 }
@@ -593,7 +593,7 @@ StochasticRadiosityElement::stchsRadElemITex(const StochasticRadiosityElement *e
 Uses elem->Rd for surface elements
 */
 double
-StochasticRadiosityElement::stchsRadElemSclrRefl(const StochasticRadiosityElement *elem) {
+StochasticRadiosityElement::stchsRadElemSclrRefl(const StochasticRadiosityElement *elem, double epsilon) {
     double rd;
 
     if ( elem->isCluster() ) {
@@ -601,9 +601,9 @@ StochasticRadiosityElement::stchsRadElemSclrRefl(const StochasticRadiosityElemen
     }
 
     rd = elem->getRd().maximumComponent();
-    if ( rd < VSDK::EPSILON ) {
+    if ( rd < epsilon ) {
         // Avoid divisions by zero
-        rd = Numeric::EPSILON;
+        rd = epsilon;
     }
     return rd;
 }
@@ -612,7 +612,7 @@ StochasticRadiosityElement::stchsRadElemSclrRefl(const StochasticRadiosityElemen
 Computes average reflectance and emittance of a surface sub-element
 */
 void
-StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityElement *elem) {
+StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityElement *elem, double epsilon) {
     Patch *patch = elem->patch;
     int numberOfSamples;
     bool isTextured;
@@ -642,12 +642,12 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
         if ( patch->material->getBsdf() ) {
             sample.clear();
             if ( patch->material->getBsdf() != NULL ) {
-                sample = patch->material->getBsdf()->splitBsdfScatteredPower(hit.shadingContext(NULL), BRDF_DIFFUSE_COMPONENT);
+                sample = patch->material->getBsdf()->splitBsdfScatteredPower(hit.shadingContext(NULL, epsilon), BRDF_DIFFUSE_COMPONENT);
             }
             albedo.add(albedo, sample);
         }
         if ( patch->material->getEdf() ) {
-            ShadingContext context = hit.shadingContext(NULL);
+            ShadingContext context = hit.shadingContext(NULL, epsilon);
             sample = patch->material->getEdf()->phongEmittance(&context, DIFFUSE_COMPONENT);
             emittance.add(emittance, sample);
         }
@@ -664,7 +664,7 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
 Initial push operation for surface sub-elements
 */
 void
-StochasticRadiosityElement::mntCarloRadInitSurfPush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child) {
+StochasticRadiosityElement::mntCarloRadInitSurfPush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child, double epsilon) {
     child->sourceRad = parent->sourceRad;
     StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, parent->getRadiance(), child->getRadiance());
     StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, parent->getUnShotRadiance(), child->getUnShotRadiance());
@@ -677,7 +677,7 @@ StochasticRadiosityElement::mntCarloRadInitSurfPush(const StochasticRadiosityEle
 
     child->setRd(parent->getRd());
     child->setEd(parent->getEd());
-    mntCarloRadElemCompAvgReflAEmit(child);
+    mntCarloRadElemCompAvgReflAEmit(child, epsilon);
 }
 
 /**
@@ -692,7 +692,8 @@ StochasticRadiosityElement::mntCarloRadCreateSurfSubElem(
         RpkVertex *v0,
         RpkVertex *v1,
         RpkVertex *v2,
-        RpkVertex *v3)
+        RpkVertex *v3,
+        double epsilon)
 {
     StochasticRadiosityBasisState &basisState = StochasticRadiosityBasisState::activeState();
     StochasticRadiosityElement *elem = createElement();
@@ -709,7 +710,7 @@ StochasticRadiosityElement::mntCarloRadCreateSurfSubElem(
     }
 
     elem->setArea(0.25 * parent->getArea()); // Regular elements, regular subdivision
-    elem->midPoint = galerkinElementMidpoint(elem);
+    elem->midPoint = galerkinElementMidpoint(elem, epsilon);
 
     elem->setParent(parent);
     elem->childNumber = ((char)(childNumber));
@@ -722,7 +723,7 @@ StochasticRadiosityElement::mntCarloRadCreateSurfSubElem(
     Coefficientsmcrad::stchsRadClearCoeff(elem->getUnShotRadiance(), elem->basis);
     Coefficientsmcrad::stchsRadClearCoeff(elem->getReceivedRadiance(), elem->basis);
     elem->importance = elem->unShotImportance = elem->receivedImportance = 0.0;
-    mntCarloRadInitSurfPush(parent, elem);
+    mntCarloRadInitSurfPush(parent, elem, epsilon);
 
     return elem;
 }
@@ -731,7 +732,7 @@ StochasticRadiosityElement::mntCarloRadCreateSurfSubElem(
 Create sub-elements: regular subdivision, see drawings above
 */
 StochasticRadiosityElement **
-StochasticRadiosityElement::mntCarloRadRegSbdvdTri(StochasticRadiosityElement *element, const RenderOptions *renderOptions) {
+StochasticRadiosityElement::mntCarloRadRegSbdvdTri(StochasticRadiosityElement *element, const RenderOptions *renderOptions, double epsilon) {
     (void)renderOptions;
 
     RpkVertex *v0 = element->vertices[0];
@@ -741,16 +742,16 @@ StochasticRadiosityElement::mntCarloRadRegSbdvdTri(StochasticRadiosityElement *e
     RpkVertex *m1 = mntCarloRadNewEdgeMidVtx(element, 1);
     RpkVertex *m2 = mntCarloRadNewEdgeMidVtx(element, 2);
 
-    mntCarloRadCreateSurfSubElem(element, 0, v0, m0, m2, NULL);
-    mntCarloRadCreateSurfSubElem(element, 1, m0, v1, m1, NULL);
-    mntCarloRadCreateSurfSubElem(element, 2, m2, m1, v2, NULL);
-    mntCarloRadCreateSurfSubElem(element, 3, m1, m2, m0, NULL);
+    mntCarloRadCreateSurfSubElem(element, 0, v0, m0, m2, NULL, epsilon);
+    mntCarloRadCreateSurfSubElem(element, 1, m0, v1, m1, NULL, epsilon);
+    mntCarloRadCreateSurfSubElem(element, 2, m2, m1, v2, NULL, epsilon);
+    mntCarloRadCreateSurfSubElem(element, 3, m1, m2, m0, NULL, epsilon);
 
     return ((StochasticRadiosityElement **)(element->getRegularSubElements()));
 }
 
 StochasticRadiosityElement **
-StochasticRadiosityElement::mntCarloRadRegSbdvdQuad(StochasticRadiosityElement *element, const RenderOptions *renderOptions) {
+StochasticRadiosityElement::mntCarloRadRegSbdvdQuad(StochasticRadiosityElement *element, const RenderOptions *renderOptions, double epsilon) {
     (void)renderOptions;
 
     RpkVertex *v0 = element->vertices[0];
@@ -763,10 +764,10 @@ StochasticRadiosityElement::mntCarloRadRegSbdvdQuad(StochasticRadiosityElement *
     RpkVertex *m3 = mntCarloRadNewEdgeMidVtx(element, 3);
     RpkVertex *mm = mntCarloRadNewMidVtx(element, m0, m2);
 
-    mntCarloRadCreateSurfSubElem(element, 0, v0, m0, mm, m3);
-    mntCarloRadCreateSurfSubElem(element, 1, m0, v1, m1, mm);
-    mntCarloRadCreateSurfSubElem(element, 2, m3, mm, m2, v3);
-    mntCarloRadCreateSurfSubElem(element, 3, mm, m1, v2, m2);
+    mntCarloRadCreateSurfSubElem(element, 0, v0, m0, mm, m3, epsilon);
+    mntCarloRadCreateSurfSubElem(element, 1, m0, v1, m1, mm, epsilon);
+    mntCarloRadCreateSurfSubElem(element, 2, m3, mm, m2, v3, epsilon);
+    mntCarloRadCreateSurfSubElem(element, 3, mm, m1, v2, m2, epsilon);
 
     return ((StochasticRadiosityElement **)(element->getRegularSubElements()));
 }
@@ -778,7 +779,8 @@ done so before. Returns the list of created sub-elements
 StochasticRadiosityElement **
 StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
     StochasticRadiosityElement *element,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     if ( element->getRegularSubElements() ) {
         return ((StochasticRadiosityElement **)(element->getRegularSubElements()));
@@ -801,10 +803,10 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
     element->setRegularSubElements(((Element **)(new StochasticRadiosityElement *[4])));
     switch ( element->numberOfVertices ) {
         case 3:
-            mntCarloRadRegSbdvdTri(element, renderOptions);
+            mntCarloRadRegSbdvdTri(element, renderOptions, epsilon);
             break;
         case 4:
-            mntCarloRadRegSbdvdQuad(element, renderOptions);
+            mntCarloRadRegSbdvdQuad(element, renderOptions, epsilon);
             break;
         default:
             Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");

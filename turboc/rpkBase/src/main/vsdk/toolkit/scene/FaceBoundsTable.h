@@ -2,7 +2,7 @@
 #define __FACE_BOUNDS_TABLE__
 
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 /**
 Conservative bounds of every face of a scene, in one contiguous array indexed
@@ -16,7 +16,7 @@ shaft culling of this port still read the boxes kept by each patch.
 */
 class FaceBoundsTable {
   private:
-    RpkAxisAlignedBoundingBox *bounds;
+    AxisAlignedBoundingBox *bounds;
     const int numberOfFaces;
 
     // Not copyable
@@ -28,7 +28,7 @@ class FaceBoundsTable {
     ~FaceBoundsTable();
 
     int getNumberOfFaces() const;
-    const RpkAxisAlignedBoundingBox &get(int faceIndex) const;
+    const AxisAlignedBoundingBox &get(int faceIndex) const;
 };
 
 inline int
@@ -36,7 +36,7 @@ FaceBoundsTable::getNumberOfFaces() const {
     return numberOfFaces;
 }
 
-inline const RpkAxisAlignedBoundingBox &
+inline const AxisAlignedBoundingBox &
 FaceBoundsTable::get(const int faceIndex) const {
     return bounds[faceIndex];
 }

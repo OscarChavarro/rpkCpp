@@ -28,7 +28,8 @@ class FormFactorStrategy {
         RpkRayHit *hitStore,
         bool isSceneGeometry,
         bool isClusteredGeometry,
-        const RayExclusionSet &exclusions);
+        const RayExclusionSet &exclusions,
+        double epsilon);
 
     static void
     determineNodes(
@@ -52,7 +53,8 @@ class FormFactorStrategy {
         bool isSceneGeometry,
         bool isClusteredGeometry,
         const GalerkinState *galerkinState,
-        const RayExclusionSet &exclusions);
+        const RayExclusionSet &exclusions,
+        double epsilon);
 
     static void
     dHighOrdAreaTAreaFormFactor(
@@ -110,7 +112,8 @@ class FormFactorStrategy {
         bool isSceneGeometry,
         bool isClusteredGeometry,
         Interaction *link,
-        const GalerkinState *galerkinState);
+        const GalerkinState *galerkinState,
+        double epsilon);
 };
 
 #endif

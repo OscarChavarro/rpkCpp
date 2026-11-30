@@ -11,7 +11,8 @@ optimisations/enhancements from ray shade 4.0.6 by Graig Kolb, Stanford U
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/skin/MinMaxBox.h"
 #include "vsdk/toolkit/scene/VoxelGrid.h"
 
@@ -44,7 +45,7 @@ VoxelGrid::VoxelGrid(RpkGeometry *geometry):
     voxelSize(),
     volumeListsOfItems(NULL),
     gridItemPool(NULL),
-    boundingBox(),
+    boundingBox(AxisAlignedBoundingBox::empty()),
     rayIntersectionBox(NULL)
 {
     subGrids = new ArrayList<VoxelGrid *>();
@@ -63,7 +64,7 @@ VoxelGrid::VoxelGrid(RpkGeometry *geometry, VoxelGrid *inRoot, const int level):
     voxelSize(),
     volumeListsOfItems(NULL),
     gridItemPool(NULL),
-    boundingBox(),
+    boundingBox(AxisAlignedBoundingBox::empty()),
     rayIntersectionBox(NULL)
 {
     build(geometry, level);
@@ -171,21 +172,19 @@ VoxelGrid::countItems(RpkGeometry *geometry) {
 }
 
 bool
-VoxelGrid::isSmall(const RpkAxisAlignedBoundingBox *bb) const {
-    return bb->dx() <= voxelSize.x() &&
-           bb->dy() <= voxelSize.y() &&
-           bb->dz() <= voxelSize.z();
+VoxelGrid::isSmall(const AxisAlignedBoundingBox *bb) const {
+    return bb->extent(0) <= voxelSize.x() &&
+           bb->extent(1) <= voxelSize.y() &&
+           bb->extent(2) <= voxelSize.z();
 }
 
 void
-VoxelGrid::putItemInsideVoxelGrid(VoxelData *item, const RpkAxisAlignedBoundingBox *itemBounds) const {
+VoxelGrid::putItemInsideVoxelGrid(VoxelData *item, const AxisAlignedBoundingBox *itemBounds) const {
 
-    RpkAxisAlignedBoundingBox boundaries;
-    boundaries.copyFrom(itemBounds);
-    boundaries.enlargeByFactor(DELTA_BOUND_FACTOR);
+    const AxisAlignedBoundingBox boundaries = itemBounds->expandedByRelativeMargin(DELTA_BOUND_FACTOR, Numeric::EPSILON);
 
-    Vector3Dd minVoxel = toVoxelClamped(boundaries.minPoint());
-    Vector3Dd maxVoxel = toVoxelClamped(boundaries.maxPoint());
+    Vector3Dd minVoxel = toVoxelClamped(boundaries.getMin());
+    Vector3Dd maxVoxel = toVoxelClamped(boundaries.getMax());
 
     short minA = ((short)(minVoxel.x()));
     short minB = ((short)(minVoxel.y()));
@@ -217,7 +216,7 @@ VoxelGrid::putItemInsideVoxelGrid(VoxelData *item, const RpkAxisAlignedBoundingB
 
 void
 VoxelGrid::putPatchInsideVoxelGrid(Patch *patch) {
-    RpkAxisAlignedBoundingBox localBounds;
+    AxisAlignedBoundingBox localBounds = AxisAlignedBoundingBox::empty();
     if ( patch->boundingBox != NULL ) {
         localBounds = *patch->boundingBox;
     } else {
@@ -301,8 +300,7 @@ VoxelGrid::putGeometryInsideVoxelGrid(RpkGeometry *geometry, const short na, con
     }
 
     // Enlarge the getBoundingBox by a small amount
-    boundingBox.copyFrom(&geometry->boundingBox);
-    boundingBox.enlargeByFactor(DELTA_BOUND_FACTOR);
+    boundingBox = geometry->boundingBox.expandedByRelativeMargin(DELTA_BOUND_FACTOR, Numeric::EPSILON);
     if ( rayIntersectionBox == NULL ) {
         rayIntersectionBox = new MinMaxBox(&boundingBox);
     } else {
@@ -312,7 +310,10 @@ VoxelGrid::putGeometryInsideVoxelGrid(RpkGeometry *geometry, const short na, con
     ySize = nb;
     zSize = nc;
 
-    voxelSize = boundingBox.voxelSize(na, nb, nc);
+    voxelSize = Vector3Dd(
+        boundingBox.extent(0) / ((double)(na)),
+        boundingBox.extent(1) / ((double)(nb)),
+        boundingBox.extent(2) / ((double)(nc)));
 
     volumeListsOfItems = new ArrayList<VoxelData *> *[na * nb * nc]();
     gridItemPool = NULL;
@@ -337,7 +338,7 @@ VoxelGrid::gridBoundsIntersect(
 {
     *t0 = minimumDistance;
     *position = ray->getOrigin().add(ray->getDirection().multiply(((double)(*t0))));
-    if ( boundingBox.outOfBounds(position) ) {
+    if ( !boundingBox.containsPointWithTolerance(*position, 0.0) ) {
         *t0 = maximumDistance;
         if ( !rayIntersectionBox->intersect(ray, minimumDistance, t0) ) {
             return false;
@@ -496,7 +497,7 @@ VoxelGrid::voxelIntersect(
             if ( item->isPatch() ) {
                 h = item->getPatch()->intersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
             } else if ( item->isGeom() ) {
-                h = item->getGeometry()->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+                h = item->getGeometry()->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, Numeric::EPSILON);
             } else if ( item->isGrid() ) {
                 h = item->getVoxelGrid()->gridIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, workspace);
             }

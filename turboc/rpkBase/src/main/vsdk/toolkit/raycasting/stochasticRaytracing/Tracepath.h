@@ -22,11 +22,27 @@ class Tracepath{ public:
     static void clearPath(Path *path);
     static void pathAddNode(Path *path, const Patch *patch, double probability, Vector3Dd inPoint, Vector3Dd outpoint);
     static void freePathNodes(Path *path);
-    static Path *tracePath( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, Patch *origin, double birthProb, PatchProbabilityCallback survivalProbabilityCallBack, Path *path);
+    static Path *tracePath(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        Patch *origin,
+        double birthProb,
+        PatchProbabilityCallback survivalProbabilityCallBack,
+        Path *path,
+        double epsilon);
     static double patchNormalisedBirthProbability(const Patch *patch);
 
   public:
-    static void tracePaths( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, long numberOfPaths, PatchProbabilityCallback birthProbabilityCallBack, PatchProbabilityCallback survivalProbabilityCallBack, ScorePathCallback scorePathCallBack, UpdatePatchCallback updateCallBack, const ArrayList<Patch *> *scenePatches);
+    static void tracePaths(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        long numberOfPaths,
+        PatchProbabilityCallback birthProbabilityCallBack,
+        PatchProbabilityCallback survivalProbabilityCallBack,
+        ScorePathCallback scorePathCallBack,
+        UpdatePatchCallback updateCallBack,
+        const ArrayList<Patch *> *scenePatches,
+        double epsilon);
 };
 
 #endif

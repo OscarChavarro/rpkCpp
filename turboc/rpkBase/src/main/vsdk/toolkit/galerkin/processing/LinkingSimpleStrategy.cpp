@@ -11,8 +11,9 @@ LinkingSimpleStrategy::createInitialLink(
     const GalerkinRole role,
     ArrayList<RpkGeometry *> **candidateList,
     GalerkinElement *topElement,
-    RpkAxisAlignedBoundingBox *topLevelBoundingBox,
-    Patch *patch)
+    AxisAlignedBoundingBox *topLevelBoundingBox,
+    Patch *patch,
+    double epsilon)
 {
     if ( !patch->facing(topElement->getPatch()) ) {
         return;
@@ -47,18 +48,18 @@ LinkingSimpleStrategy::createInitialLink(
                 Polygon srcPolygon;
                 rcv->initPolygon(&rcvPolygon);
                 src->initPolygon(&srcPolygon);
-                shaft.constructFromPolygonToPolygon(&rcvPolygon, &srcPolygon);
+                shaft.constructFromPolygonToPolygon(&rcvPolygon, &srcPolygon, epsilon);
             }
         } else {
-            RpkAxisAlignedBoundingBox boundingBox;
+            AxisAlignedBoundingBox boundingBox;
             patch->computeAndGetBoundingBox(&boundingBox);
-            shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox);
+            shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox, epsilon);
         }
 
         shaft.setShaftOmit(topElement->getPatch());
         shaft.setShaftOmit(patch);
         ArrayList<RpkGeometry*> *arr = new ArrayList<RpkGeometry*>();
-        shaft.doCulling(oldCandidateList, arr, galerkinState->shaftCullStrategy);
+        shaft.doCulling(oldCandidateList, arr, galerkinState->shaftCullStrategy, epsilon);
         *candidateList = arr;
 
         if ( shaft.isCut() ) {
@@ -92,7 +93,8 @@ LinkingSimpleStrategy::createInitialLink(
         isSceneGeometry,
         isClusteredGeometry,
         link,
-        galerkinState);
+        galerkinState,
+        epsilon);
 
     if ( galerkinState->exactVisibility || galerkinState->shaftCullMode == ALWAYS_DO_SHAFT_CULLING ) {
         if ( oldCandidateList != *candidateList ) {
@@ -127,12 +129,13 @@ LinkingSimpleStrategy::geometryLink(
     const GalerkinRole role,
     ArrayList<RpkGeometry *> **candidateList,
     GalerkinElement *topElement,
-    RpkAxisAlignedBoundingBox *topLevelBoundingBox,
-    RpkGeometry *geometry)
+    AxisAlignedBoundingBox *topLevelBoundingBox,
+    RpkGeometry *geometry,
+    double epsilon)
 {
     // Immediately return if the RpkGeometry is bounded and behind the plane of the patch for which interactions are created
     if ( geometry->bounded
-        && geometry->getBoundingBox().behindPlane(topElement->getPatch()->normal, topElement->getPatch()->planeConstant) ) {
+        && geometry->getBoundingBox().isBehindPlane(topElement->getPatch()->normal, topElement->getPatch()->planeConstant) ) {
         return;
     }
 
@@ -143,11 +146,11 @@ LinkingSimpleStrategy::geometryLink(
 
     if ( geometry->bounded && oldCandidateList ) {
         Shaft shaft;
-        RpkAxisAlignedBoundingBox boundingBox = geometry->getBoundingBox();
-        shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox);
+        AxisAlignedBoundingBox boundingBox = geometry->getBoundingBox();
+        shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox, epsilon);
         shaft.setShaftOmit(topElement->getPatch());
         ArrayList<RpkGeometry*> *arr = new ArrayList<RpkGeometry*>();
-        shaft.doCulling(oldCandidateList, arr, galerkinState->shaftCullStrategy);
+        shaft.doCulling(oldCandidateList, arr, galerkinState->shaftCullStrategy, epsilon);
         *candidateList = arr;
     }
 
@@ -163,7 +166,8 @@ LinkingSimpleStrategy::geometryLink(
                 candidateList,
                 topElement,
                 topLevelBoundingBox,
-                geometryList->get(i));
+                geometryList->get(i),
+                epsilon);
         }
         delete geometryList;
     } else {
@@ -176,7 +180,8 @@ LinkingSimpleStrategy::geometryLink(
                 candidateList,
                 topElement,
                 topLevelBoundingBox,
-                patchList->get(i));
+                patchList->get(i),
+                epsilon);
         }
     }
 
@@ -197,13 +202,14 @@ LinkingSimpleStrategy::createInitialLinks(
     const Scene *scene,
     const GalerkinState *galerkinState,
     const GalerkinRole role,
-    GalerkinElement *topElement)
+    GalerkinElement *topElement,
+    double epsilon)
 {
     if ( topElement->getFlags() & IS_CLUSTER_MASK ) {
         Logger::reportMessage("LinkingSimpleStrategy", Logger::FATAL_ERROR, "createInitialLinks", "cannot use this routine for cluster elements");
     }
 
-    RpkAxisAlignedBoundingBox topLevelBoundingBox;
+    AxisAlignedBoundingBox topLevelBoundingBox;
     topElement->getPatch()->computeAndGetBoundingBox(&topLevelBoundingBox);
 
     ArrayList<RpkGeometry *> *candidateList = scene->clusteredGeometryList;
@@ -216,6 +222,7 @@ LinkingSimpleStrategy::createInitialLinks(
             &candidateList,
             topElement,
             &topLevelBoundingBox,
-            scene->geometryList->get(i));
+            scene->geometryList->get(i),
+            epsilon);
     }
 }

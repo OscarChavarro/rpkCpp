@@ -1,7 +1,7 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/GalerkinElement.h"
@@ -87,14 +87,15 @@ FormFactorClusteredStrategy::geomListMultiResVis(
     double rcvDist,
     double srcSize,
     double minimumFeatureSize,
-    const RayExclusionSet &exclusions)
+    const RayExclusionSet &exclusions,
+    double epsilon)
 {
     double vis = 1.0;
 
     for ( int i = 0; geometryOccluderList != NULL && i < geometryOccluderList->size(); i++ ) {
         double v = FormFactorClusteredStrategy::geomMultiResVis(
-            shadowCache, geometryOccluderList->get(i), ray, rcvDist, srcSize, minimumFeatureSize, exclusions);
-        if ( v < VSDK::EPSILON ) {
+            shadowCache, geometryOccluderList->get(i), ray, rcvDist, srcSize, minimumFeatureSize, exclusions, epsilon);
+        if ( v < epsilon ) {
             return 0.0;
         } else {
             vis *= v;
@@ -112,7 +113,8 @@ FormFactorClusteredStrategy::geomMultiResVis(
     double rcvDist,
     double srcSize,
     double minimumFeatureSize,
-    const RayExclusionSet &exclusions)
+    const RayExclusionSet &exclusions,
+    double epsilon)
 {
     if ( exclusions.excludesGeometry(geometry) ) {
         return 1.0;
@@ -123,17 +125,17 @@ FormFactorClusteredStrategy::geomMultiResVis(
     }
 
     double fSize = Double::MAX_VALUE;
-    double tMinimum = rcvDist * Numeric::EPSILON;
+    double tMinimum = rcvDist * epsilon;
     double tMaximum = rcvDist;
-    const RpkAxisAlignedBoundingBox *boundingBox = &geometry->boundingBox;
+    const AxisAlignedBoundingBox *boundingBox = &geometry->boundingBox;
 
     // Check ray/bounding volume intersection and compute feature size of occluder
     Vector3Dd vectorTmp;
     const GalerkinElement *cluster = ((GalerkinElement *)(geometry->radianceData));
 
     vectorTmp = ray->getOrigin().add(ray->getDirection().multiply(((double)(tMinimum))));
-    if ( boundingBox->outOfBounds(&vectorTmp) ) {
-        if ( !boundingBox->intersectingSegment(ray, &tMinimum, &tMaximum) ) {
+    if ( !boundingBox->containsPointWithTolerance(vectorTmp, 0.0) ) {
+        if ( !boundingBox->clipRaySegment(*ray, &tMinimum, &tMaximum, epsilon) ) {
             // Ray doesn't intersect the bounding box of the RpkGeometry within
             // distance interval tMinimum ... tMaximum
             return 1.0;
@@ -150,9 +152,9 @@ FormFactorClusteredStrategy::geomMultiResVis(
         double kappa = 0.0;
 
         double vol =
-                (boundingBox->dx() + VSDK::EPSILON) *
-                (boundingBox->dy() + VSDK::EPSILON) *
-                (boundingBox->dz() + VSDK::EPSILON);
+                (boundingBox->extent(0) + epsilon) *
+                (boundingBox->extent(1) + epsilon) *
+                (boundingBox->extent(2) + epsilon);
 
         if ( cluster != NULL ) {
             kappa = cluster->getArea() / (4.0 * vol);
@@ -162,7 +164,7 @@ FormFactorClusteredStrategy::geomMultiResVis(
         if ( geometry->isCompound() ) {
             ArrayList<RpkGeometry *> *geometryList = RpkGeometry::primitiveListCopy(geometry);
             double visibility = FormFactorClusteredStrategy::geomListMultiResVis(
-                geometryList, shadowCache, ray, rcvDist, srcSize, minimumFeatureSize, exclusions);
+                geometryList, shadowCache, ray, rcvDist, srcSize, minimumFeatureSize, exclusions, epsilon);
             delete geometryList;
             return visibility;
         } else {
@@ -170,7 +172,7 @@ FormFactorClusteredStrategy::geomMultiResVis(
             const RpkRayHit *hit = RpkGeometry::patchListIntersect(
                     RpkGeometry::patchListReference(geometry),
                     ray,
-                    rcvDist * Numeric::EPSILON,
+                    rcvDist * epsilon,
                     &rcvDist,
                     FRONT | ANY,
                     &hitStore,

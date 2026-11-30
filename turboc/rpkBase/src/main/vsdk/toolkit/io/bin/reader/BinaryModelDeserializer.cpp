@@ -18,7 +18,7 @@
 #include "vsdk/toolkit/material/MaterialColorFlags.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 #include "vsdk/toolkit/io/context/ColorContext.h"
 #include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
@@ -35,7 +35,7 @@
 #include "vsdk/toolkit/io/bin/reader/BinaryModelReadCleanup.h"
 
 ParseSnapshotContext *
-BinaryModelDeserializer::read(const char *fileName) {
+BinaryModelDeserializer::read(const char *fileName, double epsilon) {
     if ( fileName == NULL || fileName[0] == '\0' ) {
         return NULL;
     }
@@ -225,9 +225,8 @@ BinaryModelDeserializer::read(const char *fileName) {
         if ( !BinaryModelReadPrimitives::expectTag(input, "RCTX") ) goto fail;
         if ( !BinaryModelReadPrimitives::initializeArrayList(&readerContextPrevIndex, readerContextCount, ((int)(-1)), "reader context prev index") ) goto fail;
         for ( int i = 0; i < readerContextCount; i++ ) {
-            ReaderContext *readerContext = new ReaderContext();
-            BinaryModelReadPrimitives::readBytes(input, ((unsigned char *)(readerContext->fileName)), 96);
-            readerContext->fileName[95] = '\0';
+            ReaderContext * const readerContext = new ReaderContext();
+            readerContext->fileName = BinaryModelReadPrimitives::readFixedText(input, ReaderContext::BINARY_FILE_NAME_FIELD_LENGTH);
 
             const bool hasInputStream = BinaryModelReadPrimitives::readBool(input);
             readerContext->inputStream = NULL;
@@ -236,11 +235,7 @@ BinaryModelDeserializer::read(const char *fileName) {
             }
 
             readerContext->fileContextId = BinaryModelReadPrimitives::readInt32LE(input);
-            BinaryModelReadPrimitives::readBytes(
-                input,
-                ((unsigned char *)(readerContext->inputLine)),
-                ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
-            readerContext->inputLine[ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1] = '\0';
+            readerContext->inputLine = BinaryModelReadPrimitives::readFixedText(input, ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH);
             readerContext->lineNumber = BinaryModelReadPrimitives::readInt32LE(input);
             readerContext->isPipe = ((char)(BinaryModelReadPrimitives::readByte(input)));
             readerContextPrevIndex.set(((long int)(i)), BinaryModelReadPrimitives::readInt32LE(input));
@@ -416,7 +411,7 @@ BinaryModelDeserializer::read(const char *fileName) {
                 if ( !BinaryModelReadPrimitives::pointerFromIndex(vertices, record.vertexIndices[3], "patch.vertex[3]", &v4) ) goto fail;
             }
 
-            Patch *patch = new Patch(record.numberOfVertices, v1, v2, v3, v4);
+            Patch *patch = new Patch(record.numberOfVertices, v1, v2, v3, v4, epsilon);
             patch->id = ((unsigned)(record.id));
             patch->normal = record.normal;
             patch->planeConstant = record.planeConstant;
@@ -448,7 +443,7 @@ BinaryModelDeserializer::read(const char *fileName) {
                 patch->boundingBox = NULL;
             }
             if ( record.hasBoundingBox ) {
-                patch->boundingBox = new RpkAxisAlignedBoundingBox();
+                patch->boundingBox = new AxisAlignedBoundingBox();
                 if ( !BinaryModelReadPrimitives::setBoundingBoxFromCoordinates(patch->boundingBox, record.boundingBoxCoordinates) ) goto fail;
             }
 
@@ -550,15 +545,16 @@ BinaryModelDeserializer::read(const char *fileName) {
                     NULL,
                     surfaceVertices,
                     faces,
-                    NO_COLORS);
+                    NO_COLORS,
+                    epsilon);
                 surface->meshId = record.meshId;
                 geometry = surface;
             } else if ( record.classId == ((int)(COMPOUND)) ) {
-                geometry = new Compound(new ArrayList<RpkGeometry *>());
+                geometry = new Compound(new ArrayList<RpkGeometry *>(), epsilon);
             } else if ( record.classId == ((int)(PATCH_SET)) ) {
                 ArrayList<Patch *> *patchList = NULL;
                 if ( !BinaryModelReadPrimitives::arrayListFromIndices(record.patchSetPatches, patches, "patchSet.patchList", &patchList) ) goto fail;
-                geometry = new PatchSet(patchList);
+                geometry = new PatchSet(patchList, epsilon);
                 delete patchList;
             }
 

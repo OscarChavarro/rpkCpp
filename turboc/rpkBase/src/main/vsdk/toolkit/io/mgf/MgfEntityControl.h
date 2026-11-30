@@ -14,14 +14,13 @@ class MgfEntityControl {
     static void doWarning(const char *errmsg, ParseRuntimeContext *context);
     static void mgfGetFilePosition(FilePositionContext *pos, ParseRuntimeContext *context);
     static int mgfGoToFilePosition(const FilePositionContext *pos, ParseRuntimeContext *context);
-    static int mgfEntity(const char *name, ParseRuntimeContext *context);
-    static int mgfHandle(int entityIndex, int argc, const char **argv, ParseRuntimeContext *context);
-    static void mgfLookUpFreeMemory(ParseRuntimeContext *context);
+    static int mgfEntity(const String &name, const ParseRuntimeContext *context);
+    static int mgfHandle(int entityIndex, const ArrayList<String> &arguments, ParseRuntimeContext *context);
 
   private:
     static const char *standardInputPath();
     static bool skipLines(InputStream *inputStream, int lineCount);
-    static int mgfDfltHndlrFUnknwEntts(int ac, const char **av, const ParseRuntimeContext *context);
+    static int mgfDfltHndlrFUnknwEntts(const ArrayList<String> &arguments, const ParseRuntimeContext *context);
 };
 
 #include "vsdk/toolkit/io/context/TransformStackContext.h"

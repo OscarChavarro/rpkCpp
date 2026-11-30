@@ -1,6 +1,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
 int MeshSurface::nextSurfaceId = 0;
 
@@ -21,7 +22,8 @@ MeshSurface::MeshSurface(
     const ArrayList<Vector3Dd *> * /*texCoords*/,
     ArrayList<RpkVertex *> *inVertices,
     ArrayList<Patch *> *inFaces,
-    MaterialColorFlags inFlags)
+    MaterialColorFlags inFlags,
+    double epsilon)
 {
     Statistics::instance().reader.numberOfSurfaces++;
 
@@ -60,7 +62,7 @@ MeshSurface::MeshSurface(
     patchListBounds(faces, &boundingBox);
 
     // Enlarge bounding box a tiny bit for more conservative bounding box culling
-    boundingBox.enlargeTinyBit();
+    boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     bounded = true;
     shaftCullGeometry = false;
     radianceData = NULL;
@@ -130,7 +132,8 @@ MeshSurface::discretizationIntersect(
     double *maximumDistance,
     int hitFlags,
     RpkRayHit *hitStore,
-    const RayExclusionSet &exclusions) const
+    const RayExclusionSet &exclusions,
+    double /*epsilon*/) const
 {
     return patchListIntersect(faces, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
 }

@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
@@ -75,7 +75,8 @@ BidirectionalPathRaytracer::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions * /*renderOptions*/) const
+    const RenderOptions * /*renderOptions*/,
+    double epsilon) const
 {
     // Install the samplers to be used in the state
     BidirPathTraceConfig config;
@@ -151,14 +152,14 @@ BidirectionalPathRaytracer::execute(
         leSpar->init(sc, radianceMethod);
         ldSpar->init(sc, radianceMethod);
 
-        config.sparList->add(leSpar);
-        config.sparList->add(ldSpar);
+        config.sparList->addFirst(leSpar);
+        config.sparList->addFirst(ldSpar);
     }
 
     if ( bidirectionalPathState.saveSubsequentImages ) {
         doBptAndSubsequentImages(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config);
     } else if ( config.baseConfig->doDensityEstimation ) {
-        doBptDensityEstimation(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config);
+        doBptDensityEstimation(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config, epsilon);
     } else if ( !bidirectionalPathState.baseConfig.progressiveTracing ) {
         ScreenIterate::sequential(
                 scene->camera,
@@ -259,6 +260,7 @@ BidirectionalPathRaytracer::addWithSpikeCheck(
     double pix_x,
     double pix_y,
     ColorRgb f,
+    double epsilon,
     bool radSample)
 {
     if ( config->baseConfig->doDensityEstimation ) {
@@ -280,7 +282,7 @@ BidirectionalPathRaytracer::addWithSpikeCheck(
         }
 
         if ( config->deStoreHits && db ) {
-            db->add(pix_x, pix_y, f);
+            db->add(pix_x, pix_y, f, epsilon);
         } else {
             // Now splat directly into the dest screen
             Vector2Dd center;
@@ -293,7 +295,7 @@ BidirectionalPathRaytracer::addWithSpikeCheck(
             double factor = rs->getPixXSize() * rs->getPixYSize()
                            * ((double)(config->baseConfig->totalSamples));
 
-            if ( ColorRgbMutable(f).average() > VSDK::EPSILON ) {
+            if ( ColorRgbMutable(f).average() > epsilon ) {
                 g = ColorRgb(
                     factor * f.getR(),
                     factor * f.getG(),
@@ -301,6 +303,7 @@ BidirectionalPathRaytracer::addWithSpikeCheck(
 
                 config->kernel.varCover(center, g, rs, ds,
                                         ((int)(config->baseConfig->totalSamples)), config->scaleSamples,
+                                        epsilon,
                                         baseSize);
             }
             return;
@@ -324,7 +327,8 @@ BidirectionalPathRaytracer::handlePathX0(
     Camera *camera,
     Background *sceneBackground,
     BidirPathTraceConfig *config,
-    BiPath *path)
+    BiPath *path,
+    double epsilon)
 {
     const PhongEmitDistFunc *endingEdf = path->m_eyeEndNode->m_hit.getMaterial() ? path->m_eyeEndNode->m_hit.getMaterial()->getEdf() : NULL;
     const bool endingInEnvironment = path->m_eyeEndNode->m_rayType == ENVIRONMENT;
@@ -376,7 +380,7 @@ BidirectionalPathRaytracer::handlePathX0(
             if ( endingEdf == NULL ) {
                 eyeEndNode->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
             } else {
-                ShadingContext context = eyeEndNode->m_hit.shadingContext(NULL);
+                ShadingContext context = eyeEndNode->m_hit.shadingContext(NULL, epsilon);
                 eyeEndNode->m_bsdfEval = endingEdf->phongEdfEval(
                     &context,
                     &eyeEndNode->m_inDirF,
@@ -387,7 +391,7 @@ BidirectionalPathRaytracer::handlePathX0(
                                         BRDF_DIFFUSE_COMPONENT);
 
             if ( config->lightConfig.maxDepth > 0 ) {
-                eyeEndNode->m_pdfFromNext = config->lightConfig.pointSampler->evalPDF(camera, NULL, eyeEndNode);
+                eyeEndNode->m_pdfFromNext = config->lightConfig.pointSampler->evalPDF(camera, NULL, eyeEndNode, epsilon);
                 eyeEndNode->m_rrPdfFromNext = 1.0; // Light point: no Russian R.
             } else {
                 // Impossible to generate light point with a light sub path
@@ -397,7 +401,7 @@ BidirectionalPathRaytracer::handlePathX0(
 
             if ( config->lightConfig.maxDepth > 1 ) {
                 eyePrevNode->m_pdfFromNext =
-                        config->lightConfig.dirSampler->evalPDF(camera, eyeEndNode, eyePrevNode);
+                        config->lightConfig.dirSampler->evalPDF(camera, eyeEndNode, eyePrevNode, epsilon);
                 eyePrevNode->m_rrPdfFromNext = 1.0;
             } else {
                 eyePrevNode->m_pdfFromNext = 0.0;
@@ -407,7 +411,7 @@ BidirectionalPathRaytracer::handlePathX0(
             // Compute
             if ( (config->baseConfig->sampleImportantLights) && (config->lightConfig.maxDepth > 0)
                 && (path->m_eyeSize > 2) ) {
-                pdfLNE = config->eyeConfig.neSampler->evalPDF(camera, eyePrevNode, eyeEndNode);
+                pdfLNE = config->eyeConfig.neSampler->evalPDF(camera, eyePrevNode, eyeEndNode, epsilon);
             } else {
                 pdfLNE = eyeEndNode->m_pdfFromNext; // same sampling as light path
             }
@@ -451,20 +455,20 @@ BidirectionalPathRaytracer::handlePathX0(
                 factor * fRad.getG(),
                 factor * fRad.getB());
             addWithSpikeCheck(config, path, config->nx, config->ny,
-                              config->xSample, config->ySample, fRadScaled, true);
+                              config->xSample, config->ySample, fRadScaled, epsilon, true);
             ColorRgb fScaled(
                 factor * f.getR(),
                 factor * f.getG(),
                 factor * f.getB());
             addWithSpikeCheck(config, path, config->nx, config->ny,
-                              config->xSample, config->ySample, fScaled, false);
+                              config->xSample, config->ySample, fScaled, epsilon, false);
         } else {
             f = ColorRgb(
                 factor * f.getR(),
                 factor * f.getG(),
                 factor * f.getB());
             addWithSpikeCheck(config, path, config->nx, config->ny,
-                              config->xSample, config->ySample, f);
+                              config->xSample, config->ySample, f, epsilon);
         }
 
         // Restore the Brdf and PDF evaluations
@@ -483,6 +487,7 @@ BidirectionalPathRaytracer::computeNeFluxEstimate(
     Camera *camera,
     BidirPathTraceConfig *config,
     BiPath *path,
+    double epsilon,
     double *pPdf,
     double *pWeight,
     ColorRgb *fRad)
@@ -539,6 +544,7 @@ BidirectionalPathRaytracer::computeNeFluxEstimate(
             SamplerConfig::pathNodeConnect(camera, eyeEndNode, lightEndNode,
                             &config->eyeConfig, &config->lightConfig,
                             CONNECT_EL | CONNECT_LE | FILL_OTHER_PDF,
+                            epsilon,
                             BsdfComponentInfo::BSDF_ALL_COMPONENTS, BsdfComponentInfo::BSDF_ALL_COMPONENTS, &path->m_dirEL);
 
     path->m_dirLE = path->m_dirEL.multiply(-1.0);
@@ -593,7 +599,8 @@ BidirectionalPathRaytracer::handlePathXx(
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Background *sceneBackground,
     BidirPathTraceConfig *config,
-    BiPath *path)
+    BiPath *path,
+    double epsilon)
 {
     ColorRgb f;
     ColorRgb fRad;
@@ -635,7 +642,8 @@ BidirectionalPathRaytracer::handlePathXx(
             path->m_eyeEndNode,
             &newLightNode,
             drand48(),
-            drand48()) ) {
+            drand48(),
+            epsilon) ) {
             // No light point sampled, no contribution possible
 
             path->m_lightPath = oldLightPath;
@@ -645,13 +653,13 @@ BidirectionalPathRaytracer::handlePathXx(
         // Compute the normal sampling pdf for the new path/point
         oldPdfLNE = path->m_pdfLNE;
         path->m_pdfLNE = newLightNode.m_pdfFromPrev;
-        newLightNode.m_pdfFromPrev = config->lightConfig.pointSampler->evalPDF(camera, NULL, &newLightNode);
+        newLightNode.m_pdfFromPrev = config->lightConfig.pointSampler->evalPDF(camera, NULL, &newLightNode, epsilon);
 
         path->m_lightEndNode = &newLightNode;
     }
 
-    if ( RayTools::pathNodesVisible(sceneQuery, sceneWorldSceneQueryWorkspace, path->m_eyeEndNode, path->m_lightEndNode) ) {
-        f = computeNeFluxEstimate(camera, config, path, &pdf, &weight, &fRad);
+    if ( RayTools::pathNodesVisible(sceneQuery, sceneWorldSceneQueryWorkspace, path->m_eyeEndNode, path->m_lightEndNode, epsilon) ) {
+        f = computeNeFluxEstimate(camera, config, path, epsilon, &pdf, &weight, &fRad);
 
         double factor = ((double)(config->fluxToRadFactor)) / ((double)(config->baseConfig->samplesPerPixel));
         ColorRgb fScaled(
@@ -659,7 +667,7 @@ BidirectionalPathRaytracer::handlePathXx(
             factor * f.getG(),
             factor * f.getB());
         addWithSpikeCheck(config, path, config->nx, config->ny,
-                          config->xSample, config->ySample, fScaled);
+                          config->xSample, config->ySample, fScaled, epsilon);
 
         if ( config->baseConfig->useSpars ) {
             fRad = ColorRgb(
@@ -667,7 +675,7 @@ BidirectionalPathRaytracer::handlePathXx(
                 factor * fRad.getG(),
                 factor * fRad.getB());
             addWithSpikeCheck(config, path, config->nx, config->ny,
-                              config->xSample, config->ySample, fRad, true);
+                              config->xSample, config->ySample, fRad, epsilon, true);
         }
     }
 
@@ -686,7 +694,8 @@ BidirectionalPathRaytracer::handlePath1X(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     BidirPathTraceConfig *config,
-    BiPath *path)
+    BiPath *path,
+    double epsilon)
 {
     double oldPdfLNE;
 
@@ -709,7 +718,8 @@ BidirectionalPathRaytracer::handlePath1X(
             path->m_eyeEndNode,
             path->m_lightEndNode,
             &pixX,
-            &pixY) ) {
+            &pixY,
+            epsilon) ) {
         int nx;
         int ny;
         ColorRgb f;
@@ -718,24 +728,24 @@ BidirectionalPathRaytracer::handlePath1X(
         double weight;
 
         // Visible !
-        f = computeNeFluxEstimate(camera, config, path, &pdf, &weight, &fRad);
+        f = computeNeFluxEstimate(camera, config, path, epsilon, &pdf, &weight, &fRad);
 
         config->screen->getPixel(pixX, pixY, &nx, &ny);
 
-        double factor = (ScreenBuffer::computeFluxToRadFactor(camera, nx, ny) / ((double)(config->baseConfig->totalSamples)));
+        double factor = (ScreenBuffer::computeFluxToRadFactor(camera, nx, ny, epsilon) / ((double)(config->baseConfig->totalSamples)));
         f = ColorRgb(
             factor * f.getR(),
             factor * f.getG(),
             factor * f.getB());
 
-        addWithSpikeCheck(config, path, nx, ny, pixX, pixY, f);
+        addWithSpikeCheck(config, path, nx, ny, pixX, pixY, f, epsilon);
 
         if ( config->baseConfig->useSpars ) {
             fRad = ColorRgb(
                 factor * fRad.getR(),
                 factor * fRad.getG(),
                 factor * fRad.getB());
-            addWithSpikeCheck(config, path, nx, ny, pixX, pixY, fRad, true);
+            addWithSpikeCheck(config, path, nx, ny, pixX, pixY, fRad, epsilon, true);
         }
     }
 
@@ -749,7 +759,8 @@ BidirectionalPathRaytracer::bpCombinePaths(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
-    BidirPathTraceConfig *config)
+    BidirPathTraceConfig *config,
+    double epsilon)
 {
     int eyeSize;
     int lightSize;
@@ -770,7 +781,7 @@ BidirectionalPathRaytracer::bpCombinePaths(
         // the pdf for it, in order to get correct weights.
         if ( config->baseConfig->sampleImportantLights && config->lightPath->next() ) {
             config->pdfLNE =
-                    config->eyeConfig.neSampler->evalPDF(camera, lightPath->next(), lightPath);
+                    config->eyeConfig.neSampler->evalPDF(camera, lightPath->next(), lightPath, epsilon);
         } else {
             config->pdfLNE = lightPath->m_pdfFromPrev;
         }
@@ -797,7 +808,7 @@ BidirectionalPathRaytracer::bpCombinePaths(
             path.m_lightSize = 0;
             path.m_lightEndNode = NULL;
 
-            handlePathX0(camera, sceneBackground, config, &path);
+            handlePathX0(camera, sceneBackground, config, &path, epsilon);
         }
 
         // Handle lightSize > 0 (with N.E.E.)
@@ -815,13 +826,13 @@ BidirectionalPathRaytracer::bpCombinePaths(
                 path.m_eyeEndNode = eyeEndNode;
                 path.m_lightSize = lightSize;
                 path.m_lightEndNode = lightEndNode;
-                handlePathXx(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, &path);
+                handlePathXx(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, &path, epsilon);
             } else {
                 path.m_eyeSize = eyeSize;
                 path.m_eyeEndNode = eyeEndNode;
                 path.m_lightSize = lightSize;
                 path.m_lightEndNode = lightEndNode;
-                handlePath1X(camera, sceneQuery, sceneSceneQueryWorkspace, config, &path);
+                handlePath1X(camera, sceneQuery, sceneSceneQueryWorkspace, config, &path, epsilon);
             }
 
             if ( lightEndNode->ends() ) {
@@ -865,7 +876,7 @@ BidirectionalPathRaytracer::bpCalcPixel(
         config->eyePath = new SimpleRaytracingPathNode;
     }
 
-    config->eyeConfig.pointSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, NULL, config->eyePath, 0, 0);
+    config->eyeConfig.pointSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, NULL, config->eyePath, 0, 0, Numeric::EPSILON);
     ((PixelSampler *)(config->eyeConfig.dirSampler))->SetPixel(camera, nx, ny, NULL);
 
     // Provide a node for the pixel sampling
@@ -884,7 +895,7 @@ BidirectionalPathRaytracer::bpCalcPixel(
 
     config->nx = nx;
     config->ny = ny;
-    config->fluxToRadFactor = ScreenBuffer::computeFluxToRadFactor(camera, nx, ny);
+    config->fluxToRadFactor = ScreenBuffer::computeFluxToRadFactor(camera, nx, ny, Numeric::EPSILON);
 
     for ( int i = 0; i < config->baseConfig->samplesPerPixel; i++ ) {
         if ( config->eyeConfig.maxDepth > 1 ) {
@@ -897,9 +908,9 @@ BidirectionalPathRaytracer::bpCalcPixel(
             config->xSample = tmpVec2D.x; // pix_x + (camera.pixelWidth * x1)
             config->ySample = tmpVec2D.y; // pix_y + (camera.pixelHeight * x2)
 
-            if ( config->eyeConfig.dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, config->eyePath, pixNode, x1, x2) ) {
+            if ( config->eyeConfig.dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, config->eyePath, pixNode, x1, x2, Numeric::EPSILON) ) {
                 pixNode->assignBsdfAndNormal();
-                config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode);
+                config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, Numeric::EPSILON);
             }
         } else {
             config->eyePath->m_rayType = STOPS;
@@ -907,14 +918,14 @@ BidirectionalPathRaytracer::bpCalcPixel(
 
         // Generate a light path
         if ( config->lightConfig.maxDepth > 0 ) {
-            config->lightPath = config->lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config->lightPath);
+            config->lightPath = config->lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config->lightPath, Numeric::EPSILON);
         } else {
             // Normally this is already so, so no delete necessary ?!
             config->lightPath = NULL;
         }
 
         // Connect all endpoints and compute contribution
-        bpCombinePaths(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config);
+        bpCombinePaths(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, Numeric::EPSILON);
     }
 
     // Radiance contributions are added to the screen buffer directly
@@ -1041,7 +1052,8 @@ BidirectionalPathRaytracer::doBptDensityEstimation(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
-    BidirPathTraceConfig *config) const
+    BidirPathTraceConfig *config,
+    double epsilon) const
 {
     char *fileName = new char[STRINGS_SIZE];
 
@@ -1096,11 +1108,11 @@ BidirectionalPathRaytracer::doBptDensityEstimation(
     }
 
     // Now reconstruct the hits using variable kernels
-    config->dBuffer->reconstructVariable(config->dest, 5.0);
+    config->dBuffer->reconstructVariable(config->dest, epsilon, 5.0);
     config->dest->render();
 
     if ( config->dBuffer2 ) {
-        config->dBuffer2->reconstructVariable(config->dest2, 1.5);
+        config->dBuffer2->reconstructVariable(config->dest2, epsilon, 1.5);
         config->dest2->render();
     }
 

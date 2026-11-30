@@ -1,7 +1,7 @@
 #include <stdlib.h>
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -69,7 +69,8 @@ SamplerConfig::traceNode(
     SimpleRaytracingPathNode *nextNode,
     double x1,
     double x2,
-    char flags) const
+    char flags,
+    double epsilon) const
 {
     SimpleRaytracingPathNode *lastNode;
 
@@ -81,14 +82,14 @@ SamplerConfig::traceNode(
 
     if ( lastNode == NULL ) {
         // Fill in first node
-        if ( !pointSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, NULL, nextNode, x1, x2) ) {
+        if ( !pointSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, NULL, nextNode, x1, x2, epsilon) ) {
             Logger::reportMessage("SamplerConfig", Logger::WARNING, "SamplerConfig::traceNode", "Point sampler failed");
             return NULL;
         }
     } else if ( lastNode->m_depth == 0 ) {
         // Fill in second node : dir sampler
         if ( (lastNode->m_depth + 1) < maxDepth ) {
-            if ( !dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, lastNode, nextNode, x1, x2) ) {
+            if ( !dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, lastNode, nextNode, x1, x2, epsilon) ) {
                 // No point !
                 lastNode->m_rayType = STOPS;
                 return NULL;
@@ -110,6 +111,7 @@ SamplerConfig::traceNode(
                 nextNode,
                 x1,
                 x2,
+                epsilon,
                 lastNode->m_depth >= minDepth,
                 flags) ) {
                 lastNode->m_rayType = STOPS;
@@ -137,6 +139,7 @@ SamplerConfig::tracePath(
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
     SimpleRaytracingPathNode *nextNode,
+    double epsilon,
     char flags)
 {
     double x1;
@@ -148,7 +151,7 @@ SamplerConfig::tracePath(
         getRand(nextNode->previous()->m_depth + 1, &x1, &x2);
     }
 
-    nextNode = traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1, x2, flags);
+    nextNode = traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1, x2, flags, epsilon);
 
     bool continueTrace = nextNode != NULL;
     if ( continueTrace && sceneBackground != NULL && nextNode->ends() ) {
@@ -159,7 +162,7 @@ SamplerConfig::tracePath(
         nextNode->ensureNext();
 
         // Recursive call
-        tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode->next(), flags);
+        tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode->next(), epsilon, flags);
     }
 
     return nextNode;
@@ -173,6 +176,7 @@ SamplerConfig::pathNodeConnect(
     SamplerConfig *eyeConfig,
     SamplerConfig *lightConfig,
     CONNECT_FLAGS flags,
+    double epsilon,
     char bsdfFlagsE,
     char bsdfFlagsL,
     Vector3Dd *pDirEl)
@@ -190,7 +194,7 @@ SamplerConfig::pathNodeConnect(
     dirEL = (nodeY->m_hit.getPoint()).subtract(nodeX->m_hit.getPoint());
     dist2 = dirEL.lengthSquared();
     dist = Math::sqrt(dist2);
-    dirEL = dirEL.multiplyByInverse(((double)(dist)), Numeric::EPSILON);
+    dirEL = dirEL.multiplyByInverse(((double)(dist)), epsilon);
     dirLE = dirEL.multiply(-1);
 
     if ( pDirEl ) {
@@ -209,10 +213,10 @@ SamplerConfig::pathNodeConnect(
             if ( nodeEP == NULL ) {
                 // nodeE is the eye -> use the pixel sampler !
                 // -- Which pixel?
-                pdf = eyeConfig->dirSampler->evalPDF(camera, nodeX, nodeY);
+                pdf = eyeConfig->dirSampler->evalPDF(camera, nodeX, nodeY, epsilon);
                 pdfRR = 1.0;
             } else {
-                eyeConfig->surfaceSampler->evalPDF(camera, nodeX, nodeY, bsdfFlagsE, &pdf, &pdfRR);
+                eyeConfig->surfaceSampler->evalPDF(camera, nodeX, nodeY, epsilon, bsdfFlagsE, &pdf, &pdfRR);
             }
         } else {
             pdf = 0.0;
@@ -226,7 +230,7 @@ SamplerConfig::pathNodeConnect(
             if ( nodeX->m_depth < (eyeConfig->maxDepth - 2) ) {
                 lightConfig->surfaceSampler->EvalPDFPrev(nodeX, nodeY, nodeLP,
                                                          bsdfFlagsE,
-                                                         &pdf, &pdfRR);
+                                                         &pdf, &pdfRR, epsilon);
             } else {
                 // nodeLP is too many bounces from the light
                 pdf = 0.0;
@@ -248,10 +252,10 @@ SamplerConfig::pathNodeConnect(
 
             if ( nodeLP == NULL ) {
                 // nodeE is the light point -> use the dir sampler!
-                pdf = lightConfig->dirSampler->evalPDF(camera, nodeY, nodeX);
+                pdf = lightConfig->dirSampler->evalPDF(camera, nodeY, nodeX, epsilon);
                 pdfRR = 1.0;
             } else {
-                lightConfig->surfaceSampler->evalPDF(camera, nodeY, nodeX, bsdfFlagsL, &pdf, &pdfRR);
+                lightConfig->surfaceSampler->evalPDF(camera, nodeY, nodeX, epsilon, bsdfFlagsL, &pdf, &pdfRR);
             }
         } else {
             pdf = 0.0;
@@ -265,7 +269,7 @@ SamplerConfig::pathNodeConnect(
             if ( nodeY->m_depth < (lightConfig->maxDepth - 2) ) {
                 lightConfig->surfaceSampler->EvalPDFPrev(nodeY, nodeX, nodeEP,
                                                          bsdfFlagsL,
-                                                         &pdf, &pdfRR);
+                                                         &pdf, &pdfRR, epsilon);
             } else {
                 // nodeEP is too many bounces from the light
                 pdf = 0.0;
@@ -294,7 +298,8 @@ SamplerConfig::pathNodeConnect(
             &nodeX->m_inDirF,
             &dirEL,
             bsdfFlagsE,
-            &nodeX->m_bsdfComp);
+            &nodeX->m_bsdfComp,
+            epsilon);
     }
 
     // bsdf LP->L->E reciprocity assumed!
@@ -303,7 +308,7 @@ SamplerConfig::pathNodeConnect(
         if ( nodeY->m_hit.getMaterial()->getEdf() == NULL ) {
             nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
         } else {
-            ShadingContext context = nodeY->m_hit.shadingContext(NULL);
+            ShadingContext context = nodeY->m_hit.shadingContext(NULL, epsilon);
             nodeY->m_bsdfEval = nodeY->m_hit.getMaterial()->getEdf()->phongEdfEval(
                 &context, &dirLE, bsdfFlagsL, NULL);
         }
@@ -316,7 +321,8 @@ SamplerConfig::pathNodeConnect(
             nodeY->m_inBsdf, nodeY->m_outBsdf,
             &nodeY->m_inDirF, &dirLE,
             bsdfFlagsL,
-            &nodeY->m_bsdfComp);
+            &nodeY->m_bsdfComp,
+            epsilon);
     }
 
     double cosA = -dirEL.dotProduct(nodeY->m_normal);

@@ -16,10 +16,29 @@ class ImportantLightSampler: public NextEventSampler{ private:
 
     // Sample: newNode gets filled, others may change
     bool
-    sample( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, double x1, double x2, bool doRR, char flags);
+    sample(
+        Camera *camera,
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneSceneQueryWorkspace,
+        Background *sceneBackground,
+        SimpleRaytracingPathNode *prevNode,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double x1,
+        double x2,
+        double epsilon,
+        bool doRR,
+        char flags);
 
     double
-    evalPDF( Camera *camera, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, char flags, double *pdf, double *pdfRR);
+    evalPDF(
+        Camera *camera,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double epsilon,
+        char flags,
+        double *pdf,
+        double *pdfRR);
 };
 
 #endif

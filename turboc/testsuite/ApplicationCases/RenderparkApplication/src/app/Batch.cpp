@@ -1,4 +1,5 @@
 #include <string.h>
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
@@ -8,6 +9,9 @@
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/render/Canvas.h"
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
+#include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
+#include "vsdk/toolkit/io/wrl/VrmlWriter.h"
+#include "vsdk/toolkit/tonemap/ToneMap.h"
 #include "app/Batch.h"
 #include "app/options/OptionsGroupBatch.h"
 
@@ -113,7 +117,7 @@ Batch::batchSaveRadianceImage(
 
     t = System::nanoTime();
 
-    RadianceImageExporter::exportImage(fileName, outputStream, isPipe, scene, radianceMethod, toneMapOptions, renderOptions);
+    RadianceImageExporter::exportImage(fileName, outputStream, isPipe, scene, radianceMethod, toneMapOptions, renderOptions, VSDK::EPSILON);
 
     System::out.printf(
         "%g secs.\n",
@@ -121,6 +125,44 @@ Batch::batchSaveRadianceImage(
     Canvas::canvasPullMode();
 }
 
+/**
+Adds the leaf elements of a Galerkin element hierarchy to the face set, in the
+order of Element::traverseAllLeafElements: each leaf is one face, with the
+radiance at its vertices mapped to display colors
+*/
+void
+Batch::addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet) {
+    const ArrayList<Element *> *irregularSubElements = element->getIrregularSubElements();
+    Element **regularSubElements = element->getRegularSubElements();
+
+    for ( int i = 0; irregularSubElements != NULL && i < irregularSubElements->size(); i++ ) {
+        addGalerkinLeafFaces(irregularSubElements->get(i), toneMapOptions, faceSet);
+    }
+
+    if ( regularSubElements != NULL ) {
+        for ( int i = 0; i < 4; i++ ) {
+            addGalerkinLeafFaces(regularSubElements[i], toneMapOptions, faceSet);
+        }
+    }
+
+    if ( irregularSubElements == NULL && regularSubElements == NULL ) {
+        const GalerkinElement *leaf = ((const GalerkinElement *)(element));
+        Vector3Dd points[8];
+        ColorRgb radiances[4];
+        ColorRgb colors[4];
+        const int numberOfVertices = leaf->vertices(points);
+        leaf->vertexRadiances(radiances);
+        for ( int i = 0; i < numberOfVertices; i++ ) {
+            ToneMap::radianceToRgb(radiances[i], &colors[i], toneMapOptions);
+        }
+        faceSet->addFace(numberOfVertices, points, colors);
+    }
+}
+
+/**
+Saves the model of the radiance method as VRML: only the Galerkin method has
+one, its element hierarchy, which is turned here into the writer's face set
+*/
 void
 Batch::batchSaveRadianceModel(
     const char *fileName,
@@ -129,7 +171,7 @@ Batch::batchSaveRadianceModel(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     const RayTracer */*rayTracer*/,
-    ToneMappingContext * /*toneMapOptions*/,
+    ToneMappingContext *toneMapOptions,
     const RenderOptions *renderOptions)
 {
     long t;
@@ -143,8 +185,12 @@ Batch::batchSaveRadianceModel(
     System::out.flush();
     t = System::nanoTime();
 
-    if ( radianceMethod != NULL ) {
-        radianceMethod->writeVRML(scene->camera, outputStream, renderOptions);
+    if ( radianceMethod != NULL
+         && radianceMethod->className == GALERKIN
+         && GalerkinRadianceMethod::galerkinState.topCluster != NULL ) {
+        VrmlFaceSet faceSet;
+        addGalerkinLeafFaces(GalerkinRadianceMethod::galerkinState.topCluster, *toneMapOptions, &faceSet);
+        VrmlWriter::write(scene->camera, outputStream, renderOptions, faceSet, VSDK::EPSILON);
     }
 
     System::out.printf(
@@ -159,7 +205,8 @@ Batch::batchExecuteRadianceSimulation(
     RadianceMethod *radianceMethod,
     const RayTracer *rayTracer,
     ToneMappingContext *toneMapOptions,
-    RenderOptions *renderOptions)
+    RenderOptions *renderOptions,
+    double epsilon)
 {
     long startTime;
     long wasted_start;
@@ -190,7 +237,7 @@ Batch::batchExecuteRadianceSimulation(
                "-----------------------------------\n\n", iterationNumber);
 
             Canvas::canvasPushMode();
-            done = radianceMethod->doStep(scene, renderOptions);
+            done = radianceMethod->doStep(scene, renderOptions, epsilon);
             Canvas::canvasPullMode();
 
             System::out.flush();
@@ -280,7 +327,8 @@ Batch::batchExecuteRadianceSimulation(
                 radianceMethod,
                 Batch::currentRayTracer,
                 toneMapOptions,
-                renderOptions);
+                renderOptions,
+                epsilon);
 
             if ( batchOptions.timings ) {
                 System::out.printf("Raytracing total time %g secs.\n",

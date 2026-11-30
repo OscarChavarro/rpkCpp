@@ -1,27 +1,38 @@
 #ifndef __FLAG_CHAIN_LIST__
 #define __FLAG_CHAIN_LIST__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/dataStructures/CircularList.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BiPath.h"
 
 class FlagChain;
 
-// A linked list of flag chains.
-// Chains in the list are of fixed length !
-class FlagChainList: private CircularList<FlagChain>{ public:
+/**
+List of flag chains, in insertion order. All chains in a list have the same
+length. The list owns copies of the chains added to it.
+*/
+class FlagChainList {
+  private:
+    ArrayList<FlagChain *> chains;
     int length;
     int count;
 
+  public:
     FlagChainList();
     ~FlagChainList();
-    void add(const FlagChain &chain);
-    void add(FlagChainList *list);
-    void addDisjoint(const FlagChain &chain);
-    ColorRgb compute(BiPath *path);
-    FlagChainList *simplify();
-};
 
-typedef CircularListIterator<FlagChain> FlagChainIterator;
+    FlagChainList(const FlagChainList &);
+    FlagChainList &operator=(const FlagChainList &);
+
+    int getLength() const;
+    int getCount() const;
+
+    void add(const FlagChain &chain);
+    void add(const FlagChainList *list);
+    void addDisjoint(const FlagChain &chain);
+    void clear();
+    ColorRgb compute(BiPath *path) const;
+    FlagChainList *simplify() const;
+};
 
 #endif

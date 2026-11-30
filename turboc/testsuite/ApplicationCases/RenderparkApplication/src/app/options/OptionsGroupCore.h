@@ -14,8 +14,20 @@
 
 class Background;
 
-class OptionsGroupCore{ public:
-    static void parse( int *argc, char **argv, ParseRuntimeContext &parseSession, Scene &scene, RenderOptions &renderOptions, ToneMappingContext &toneMapOptions, int &imageOutputWidth, int &imageOutputHeight, bool &glutDebugEnabled, char *toneMapNameOut);
+class OptionsGroupCore {
+  public:
+    static void parse(
+        int *argc,
+        char **argv,
+        ParseRuntimeContext &parseSession,
+        Scene &scene,
+        RenderOptions &renderOptions,
+        ToneMappingContext &toneMapOptions,
+        int &imageOutputWidth,
+        int &imageOutputHeight,
+        bool &glutDebugEnabled,
+        char *toneMapNameOut,
+        double epsilon);
     static Background *createBackground();
 
     static Background *commandLineCreateBackground();

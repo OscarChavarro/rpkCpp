@@ -55,7 +55,7 @@ Hierarchy::subdivideReceiverCallBack(
         rcv = ((StochasticRadiosityElement *)(rcv->childContainingElement(rcvtop)));
     } else {
         if ( !rcv->getRegularSubElements() ) {
-            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(rcv, renderOptions);
+            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(rcv, renderOptions, VSDK::EPSILON);
         }
         rcv = StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(rcv, ur, vr);
     }
@@ -82,7 +82,7 @@ Hierarchy::subdivideSourceCallBack(
         src = ((StochasticRadiosityElement *)(src->childContainingElement(srcTop)));
     } else {
         if ( !src->getRegularSubElements() ) {
-            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(src, renderOptions);
+            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(src, renderOptions, VSDK::EPSILON);
         }
         src = StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(src, us, vs);
     }
@@ -121,7 +121,8 @@ Hierarchy::formFactorEstimate(const StochasticRadiosityElement *rcv, const Stoch
 bool
 Hierarchy::lowPowerLink(
     const Link *link,
-    const Statistics *statistics)
+    const Statistics *statistics,
+    double epsilon)
 {
     const StochasticRadiosityElement *rcv = link->rcv;
     const StochasticRadiosityElement *src = link->src;
@@ -152,7 +153,7 @@ Hierarchy::lowPowerLink(
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         propagatedPower *= rcv->importance;
         if ( !rcv->isCluster() ) {
-            propagatedPower *= StochasticRadiosityElement::stchsRadElemSclrRefl(rcv);
+            propagatedPower *= StochasticRadiosityElement::stchsRadElemSclrRefl(rcv, epsilon);
         }
     }
 
@@ -178,7 +179,7 @@ REFINE_ACTION
 Hierarchy::powerOracle(const Link *link) {
     if ( selfLink(link) ) {
         return ((REFINE_ACTION)(Hierarchy::subdivideReceiverCallBack));
-    } else if ( lowPowerLink(link, &Statistics::instance()) ) {
+    } else if ( lowPowerLink(link, &Statistics::instance(), VSDK::EPSILON) ) {
         return ((REFINE_ACTION)(Hierarchy::dontRefineCallBack));
     } else {
         return subDivideLargest(link);

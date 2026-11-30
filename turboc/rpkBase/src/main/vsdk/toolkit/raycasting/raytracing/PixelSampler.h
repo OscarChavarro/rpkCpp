@@ -14,12 +14,31 @@ class PixelSampler: public Sampler{ private:
   public:
     // Sample: newNode gets filled, others may change
     virtual bool
-    sample( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, double x1, double x2, bool doRR = false, char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+    sample(
+        Camera *camera,
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneSceneQueryWorkspace,
+        Background *sceneBackground,
+        SimpleRaytracingPathNode *prevNode,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double x1,
+        double x2,
+        double epsilon,
+        bool doRR = false,
+        char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
 
     double
-    evalPDF( Camera *camera, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS, double *pdf = NULL, double *pdfRR = NULL);
+    evalPDF(
+        Camera *camera,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double epsilon,
+        char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        double *pdf = NULL,
+        double *pdfRR = NULL);
 
-    // Set pixel: sets the current pixel. This pixel will be sampled
+    // Set pixel : sets the current pixel. This pixel will be sampled
     void SetPixel(const Camera *defaultCamera, int nx, int ny, const Camera *camera);
 };
 

@@ -1,3 +1,4 @@
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/FlagChain.h"
@@ -130,19 +131,45 @@ FlagChain::compute(BiPath *path) const{ ColorRgb result;
     return result;
 }
 
-FlagChainList::FlagChainList(){ count = 0;
-    length = 0;
+FlagChainList::FlagChainList():
+    chains(),
+    length(0),
+    count(0)
+{
 }
 
-FlagChainList::~FlagChainList(){ removeAll();
+FlagChainList::~FlagChainList() {
+    clear();
+}
+
+int
+FlagChainList::getLength() const {
+    return length;
+}
+
+int
+FlagChainList::getCount() const {
+    return count;
 }
 
 void
-FlagChainList::add(FlagChainList *list){ // Add all chains in 'list'
-    FlagChainIterator iter(*list);
-    const FlagChain *tmpChain;
+FlagChainList::clear() {
+    for ( long i = 0; i < chains.size(); i++ ) {
+        delete chains[i];
+    }
+    chains.clear();
+    count = 0;
+    length = 0;
+}
 
-    while ( (tmpChain = iter.nextOnSequence()) != NULL){ add(*tmpChain);
+void
+FlagChainList::add(const FlagChainList *list) {
+    // Add all chains in 'list' (the size is read once, so a list may be
+    // added to itself)
+    const long listSize = list->chains.size();
+
+    for ( long i = 0; i < listSize; i++ ) {
+        add(*list->chains[i]);
     }
 }
 
@@ -155,7 +182,7 @@ FlagChainList::add(const FlagChain &chain){ if ( count > 0){ if ( chain.length !
     }
 
     count++;
-    append(chain);
+    chains.add(new FlagChain(chain));
 }
 
 void
@@ -166,29 +193,27 @@ FlagChainList::addDisjoint(const FlagChain &chain){ if ( count > 0){ if ( chain.
         length = chain.length;
     }
 
-    FlagChainIterator iter(*this);
-    const FlagChain *tmpChain;
     bool found = false;
 
-    while ((tmpChain = iter.nextOnSequence()) && !found){ found = FlagChain::compare(tmpChain, &chain);
+    for ( long i = 0; i < chains.size() && !found; i++ ) {
+        found = FlagChain::compare(chains[i], &chain);
     }
 
-    if ( !found){ count++;
-        append(chain);
+    if ( !found ) {
+        count++;
+        chains.add(new FlagChain(chain));
     }
 }
 
 ColorRgb
-FlagChainList::compute(BiPath *path){ ColorRgb result;
+FlagChainList::compute(BiPath *path)const { ColorRgb result;
     ColorRgb tmpCol;
     double r = 0.0;
     double g = 0.0;
     double b = 0.0;
 
-    FlagChainIterator iter(*this);
-    const FlagChain *chain;
-
-    while ( (chain = iter.nextOnSequence()) != NULL){ tmpCol = chain->compute(path);
+    for(long i = 0; i < chains.size();
+    i++){ tmpCol = chains[i]->compute(path);
         r += tmpCol.getR();
         g += tmpCol.getG();
         b += tmpCol.getB();
@@ -202,26 +227,37 @@ FlagChainList::compute(BiPath *path){ ColorRgb result;
 simplify the chain list returning the equivalent
 simplified chain list. Equal entries MAY be reduced to a
 single entry! (So in fact no equal entries is advisable)
+The caller owns the returned list.
 */
 FlagChainList *
-FlagChainList::simplify(){ // Try a simple simplification scheme, just comparing pair wise chains
+FlagChainList::simplify() const {
+    // Try a simple simplification scheme, just comparing pair wise chains
     FlagChainList *newList = new FlagChainList;
-    const FlagChain *c1;
-    const FlagChain *c2;
-    const FlagChain *cCombined;
-    FlagChainIterator iter(*this);
+    const long listSize = chains.size();
 
-    c1 = iter.nextOnSequence();
+    if ( listSize > 0 ) {
+        const FlagChain *c1 = chains[0];
+        FlagChain *combinedOwned = NULL; // c1 when it is a combined chain
 
-    if ( c1){ while ( (c2 = iter.nextOnSequence()) != NULL){ cCombined = FlagChain::combine(c1, c2);
-            if ( cCombined){ c1 = cCombined; // Combined
-            } else{ newList->add(*c1);
+        for ( long i = 1; i < listSize; i++ ) {
+            const FlagChain *c2 = chains[i];
+            FlagChain *cCombined = FlagChain::combine(c1, c2);
+            if ( cCombined != NULL ) {
+                // Combined
+                delete combinedOwned;
+                combinedOwned = cCombined;
+                c1 = cCombined;
+            } else {
+                newList->add(*c1);
+                delete combinedOwned;
+                combinedOwned = NULL;
                 c1 = c2;
             }
         }
 
         // Add  chain still in c1
         newList->add(*c1);
+        delete combinedOwned;
     }
 
     return newList;
@@ -530,6 +566,8 @@ ContribHandler::doRegExpGeneral(const char *regExp, bool subtract){ FlagChain c;
             }
         }
 
-        array[length].add(tmpList.simplify()); // Add all chains
+        FlagChainList *simplified = tmpList.simplify();
+        array[length].add(simplified); // Add all chains
+        delete simplified;
     }
 }

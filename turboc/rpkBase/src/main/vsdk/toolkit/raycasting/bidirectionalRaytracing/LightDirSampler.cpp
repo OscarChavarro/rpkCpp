@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -22,6 +22,7 @@ LightDirSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool /*doRR*/,
     char /*flags*/)
 {
@@ -35,11 +36,11 @@ LightDirSampler::sample(
     // Sample a light direction
     Vector3Dd dir(0.0, 0.0, 0.0);
     if ( thisNode->m_hit.getMaterial()->getEdf() != NULL ) {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL);
+        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
         dir = thisNode->m_hit.getMaterial()->getEdf()->phongEdfSample(&context, DIFFUSE_COMPONENT, x1, x2, &thisNode->m_bsdfEval, &pdfDir);
     }
 
-    if ( pdfDir < VSDK::EPSILON ) {
+    if ( pdfDir < epsilon ) {
         return false;
     } // Zero probabilityDensityFunction event, no valid sample
 
@@ -48,7 +49,7 @@ LightDirSampler::sample(
     newNode->m_inBsdf = thisNode->m_outBsdf; // Light can be placed in a medium
 
     // Transfer
-    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir) ) {
+    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
         thisNode->m_rayType = STOPS;
         return false;
     }
@@ -72,6 +73,7 @@ LightDirSampler::evalPDF(
     Camera */*camera*/,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/)
@@ -91,13 +93,13 @@ LightDirSampler::evalPDF(
     outDir = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = Math::sqrt(dist2);
-    outDir = outDir.multiplyByInverse(((double)(dist)), Numeric::EPSILON);
+    outDir = outDir.multiplyByInverse(((double)(dist)), epsilon);
 
     // EDF sampling
     if ( thisNode->m_hit.getMaterial()->getEdf() == NULL ) {
         pdfDir = 0.0;
     } else {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL);
+        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
         thisNode->m_hit.getMaterial()->getEdf()->phongEdfEval(&context, &outDir, DIFFUSE_COMPONENT, &pdfDir);
     }
 

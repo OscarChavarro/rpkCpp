@@ -7,11 +7,14 @@ this class can be used for sampling lights
 #define __LIGHT_LIST__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/dataStructures/CircularList.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightInfo.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
-class LightList: private CircularList<LightInfo>{ private:
+class LightList {
+  private:
+    // Lights in insertion order (the order in which they are sampled)
+    ArrayList<LightInfo> lights;
+
     // Total flux ( sum(L * A * PI))
     double totalFlux;
     double totalImp;
@@ -28,24 +31,31 @@ class LightList: private CircularList<LightInfo>{ private:
     explicit LightList(const ArrayList<Patch *> *list, bool includeVirtualPatches = false);
 
     ~LightList();
-    CircularList<LightInfo> &entries();
+
+    LightList(const LightList &);
+    LightList &operator=(const LightList &);
+
+    long size() const;
+    Patch *lightAt(long index) const;
 
     // Normal sampling: uniform over emitted power
     Patch *sample(double *x1, double *pdf);
 
-    // Normal PDF evaluation: uniform over emitted power
-    double evalPdf(const Patch *light, const Vector3Dd *point) const;
+    // Normal PDF evaluation : uniform over emitted power
+    double evalPdf(const Patch *light, const Vector3Dd *point, double epsilon) const;
 
     // Importance sampling routines
-    Patch *sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf);
+    Patch *sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon);
 
-    double evalPdfImportant(const Patch *light, const Vector3Dd *, const Vector3Dd *litPoint, const Vector3Dd *normal);
+    double evalPdfImportant(const Patch *light, const Vector3Dd *, const Vector3Dd *litPoint, const Vector3Dd *normal, double epsilon);
 
   private:
     Vector3Dd lastPoint;
     Vector3Dd lastNormal;
 
-    void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal);
+    long nextSampledIndex(long from) const;
+
+    void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal, double epsilon);
 
     static double
     computeOneLightImportance( const Patch *light, const Vector3Dd *point, const Vector3Dd *normal, double emittedFlux);

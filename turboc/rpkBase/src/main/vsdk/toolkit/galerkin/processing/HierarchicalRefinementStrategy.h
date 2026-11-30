@@ -22,7 +22,8 @@ class HierarchicalRefinementStrategy {
         ArrayList<RpkGeometry *> **candidatesList,
         Interaction *interaction,
         bool isClusteredGeometry,
-        const GalerkinState *galerkinState);
+        const GalerkinState *galerkinState,
+        double epsilon);
 
     static void
     hierarchicRefinementUnCull(
@@ -44,7 +45,8 @@ class HierarchicalRefinementStrategy {
         ColorRgbMutable srcRho,
         ColorRgbMutable rcvRho,
         ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 
     static double
     srcClustRadnVrtnErrr(
@@ -52,19 +54,22 @@ class HierarchicalRefinementStrategy {
         ColorRgbMutable rcvRho,
         double receiverArea,
         ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 
     static InteractionEvaluationCode
     hierRefEvalInter(
         Interaction *interaction,
         ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 
     static void
     hierRefCompLightTransp(
         Interaction *interaction,
         ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 
     static int
     hierRefCreateSubdivLink(
@@ -74,7 +79,8 @@ class HierarchicalRefinementStrategy {
         GalerkinElement *sourceElement,
         Interaction *interaction,
         const GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static void
     hierRefStoreInter(Interaction *interaction, const GalerkinState *galerkinState);
@@ -86,7 +92,8 @@ class HierarchicalRefinementStrategy {
         GalerkinElement *receiverElement,
         GalerkinElement *sourceElement,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static void
     hierRefRegSbdvdSrc(
@@ -95,7 +102,8 @@ class HierarchicalRefinementStrategy {
         Interaction *interaction,
         bool isClusteredGeometry,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static void
     hierRefRegSbdvdRecv(
@@ -104,7 +112,8 @@ class HierarchicalRefinementStrategy {
         Interaction *interaction,
         bool isClusteredGeometry,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static void
     hierRefSbdvdSrcClust(
@@ -113,7 +122,8 @@ class HierarchicalRefinementStrategy {
         Interaction *interaction,
         bool isClusteredGeometry,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static void
     hierRefSbdvdRecvClust(
@@ -122,7 +132,8 @@ class HierarchicalRefinementStrategy {
         Interaction *interaction,
         bool isClusteredGeometry,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static bool
     refineRecursive(
@@ -130,26 +141,30 @@ class HierarchicalRefinementStrategy {
         ArrayList<RpkGeometry *> **candidatesList,
         Interaction *interaction,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static bool
     refineInteraction(
         const Scene *scene,
         Interaction *interaction,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static void
     refineInteractionsRecursive(
         const Scene *scene,
         const GalerkinElement *parentElement,
         GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        RefinementWorkspace *workspace,
+        double epsilon);
 
     static void receiverLightTransport(
         const Interaction *interaction,
         ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
     static void sourceLightTransport(const Interaction *interaction, const GalerkinState *galerkinState);
 
   public:
@@ -157,7 +172,8 @@ class HierarchicalRefinementStrategy {
     refineInteractions(
         const Scene *scene,
         const GalerkinElement *parentElement,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 };
 
 #endif

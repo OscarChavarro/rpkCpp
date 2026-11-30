@@ -1,7 +1,6 @@
-#include <string.h>
 #include <stdlib.h>
 
-#include "vsdk/toolkit/common/dataStructures/LookUpEntity.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfColorEntitySupport.h"
@@ -10,10 +9,12 @@
 Handle color entity
 */
 int
-MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeContext *context) {
+MgfColorEntitySupport::handleColorEntity(const ArrayList<String> &av, ParseRuntimeContext *context) {
+    const int ac = ((int)(av.size()));
     int i;
     double wSum;
-    LookUpEntity<char *> *lp;
+    ColorRegistryContext &colors = context->colorRepository;
+    const ColorContext *templateColor;
 
     switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
         case COLOR:
@@ -30,11 +31,7 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
             if ( !TokenValidationContext::isName(av[1]) ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
-            lp = context->colorRepository.colorLookUpTable->lookUpFind(av[1]); // Lookup context
-            if ( lp == NULL) {
-                return MGF_ERROR_OUT_OF_MEMORY;
-            }
-            context->currentColor = ((ColorContext *)(lp->data));
+            context->currentColor = colors.find(av[1]); // Lookup context
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( context->currentColor == NULL) {
@@ -45,17 +42,9 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
             if ( av[2][0] != '=' || av[2][1] ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            if ( context->currentColor == NULL) {    /* create new color context */
-                lp->key = new char [strlen(av[1]) + 1];
-                if ( lp->key == NULL) {
-                    return MGF_ERROR_OUT_OF_MEMORY;
-                }
-                strcpy(lp->key, av[1]);
-                lp->data = new char[sizeof(ColorContext)];
-                if ( lp->data == NULL) {
-                    return MGF_ERROR_OUT_OF_MEMORY;
-                }
-                context->currentColor = ((ColorContext *)(lp->data));
+            if ( context->currentColor == NULL) {
+                // Create new color context
+                context->currentColor = colors.create(av[1]);
                 context->currentColor->clock = 0;
             }
             i = context->currentColor->clock;
@@ -65,15 +54,11 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
                 context->currentColor->clock = i + 1;
                 return MGF_OK;
             }
-            lp = context->colorRepository.colorLookUpTable->lookUpFind(av[3]);
-            // Lookup template
-            if ( lp == NULL) {
-                return MGF_ERROR_OUT_OF_MEMORY;
-            }
-            if ( lp->data == NULL) {
+            templateColor = colors.find(av[3]); // Lookup template
+            if ( templateColor == NULL) {
                 return MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            *context->currentColor = *((ColorContext *)(lp->data));
+            *context->currentColor = *templateColor;
             context->currentColor->clock = i + 1;
             return MGF_OK;
         case CXY:
@@ -84,8 +69,8 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            context->currentColor->cx = strtod(av[1], NULL);
-            context->currentColor->cy = strtod(av[2], NULL);
+            context->currentColor->cx = strtod(av[1].c_str(), NULL);
+            context->currentColor->cy = strtod(av[2].c_str(), NULL);
             context->currentColor->flags = COLOR_DEFINED_WITH_XY_FLAG | COLOR_XY_IS_SET_FLAG;
             if ( context->currentColor->cx < 0.0 || context->currentColor->cy < 0.0 ||
                  context->currentColor->cx + context->currentColor->cy > 1.0 ) {
@@ -102,10 +87,11 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
             return context->currentColor->setSpectrum(
-                strtod(av[1], NULL),
-                strtod(av[2], NULL),
-                ac - 3,
-                &av[3]);
+                strtod(av[1].c_str(), NULL),
+                strtod(av[2].c_str(), NULL),
+                av,
+                3,
+                VSDK::EPSILON);
         case CCT:
             // Assign black body spectrum
             if ( ac != 2 ) {
@@ -114,7 +100,7 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            return context->currentColor->setBlackBodyTemperature(strtod(av[1], NULL));
+            return context->currentColor->setBlackBodyTemperature(strtod(av[1].c_str(), NULL));
         case C_MIX:
             // Mix colors
             if ( ac < 5 || (ac - 1) % 2 ) {
@@ -123,32 +109,26 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            wSum = strtod(av[1], NULL);
-            lp = context->colorRepository.colorLookUpTable->lookUpFind(av[2]);
-            if ( lp == NULL ) {
-                return MGF_ERROR_OUT_OF_MEMORY;
-            }
-            if ( lp->data == NULL) {
+            wSum = strtod(av[1].c_str(), NULL);
+            templateColor = colors.find(av[2]);
+            if ( templateColor == NULL) {
                 return MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            *context->currentColor = *((ColorContext *)(lp->data));
+            *context->currentColor = *templateColor;
             for ( i = 3; i < ac; i += 2 ) {
                 if ( !TokenValidationContext::isFloat(av[i]) ) {
                     return MGF_ERROR_ARGUMENT_TYPE;
                 }
-                const double w = strtod(av[i], NULL);
-                lp = context->colorRepository.colorLookUpTable->lookUpFind(av[i + 1]);
-                if ( lp == NULL ) {
-                    return MGF_ERROR_OUT_OF_MEMORY;
-                }
-                if ( lp->data == NULL ) {
+                const double w = strtod(av[i].c_str(), NULL);
+                ColorContext *mixedColor = colors.find(av[i + 1]);
+                if ( mixedColor == NULL ) {
                     return MGF_ERROR_UNDEFINED_REFERENCE;
                 }
                 context->currentColor->mixColors(
                     wSum,
                     context->currentColor,
                     w,
-                    ((ColorContext *)(lp->data)));
+                    mixedColor);
                 wSum += w;
             }
             if ( wSum <= 0.0 ) {

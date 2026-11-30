@@ -8,7 +8,7 @@ class MaximumRadianceVisitor: public ClusterLeafVisitor{ private:
   public:
     MaximumRadianceVisitor();
     ~MaximumRadianceVisitor();
-    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState);
+    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon);
     ColorRgbMutable getAccumulatedRadiance() const;
 };
 

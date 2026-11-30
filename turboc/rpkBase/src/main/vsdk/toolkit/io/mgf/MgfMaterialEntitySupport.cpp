@@ -7,10 +7,9 @@
 
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/dataStructures/LookUpEntity.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfMaterialEntitySupport.h"
@@ -69,12 +68,12 @@ MgfMaterialEntitySupport::clipGamut(double *rgb) {
 Translates mgf color into out color representation
 */
 void
-MgfMaterialEntitySupport::mgfGetColor(ColorContext *cin, double intensity, ColorRgb *colorOut, ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::mgfGetColor(ColorContext *cin, double intensity, ColorRgb *colorOut, ParseRuntimeContext *context, double epsilon) {
     double xyz[3];
     double rgb[3];
 
     cin->fixColorRepresentation(COLOR_XY_IS_SET_FLAG);
-    if ( cin->cy > VSDK::EPSILON ) {
+    if ( cin->cy > epsilon ) {
         xyz[0] = cin->cx / cin->cy * intensity;
         xyz[1] = 1.0 * intensity;
         xyz[2] = (1.0 - cin->cx - cin->cy) / cin->cy * intensity;
@@ -138,7 +137,7 @@ creates a new MATERIAL, which is added to the session material library.
 The routine returns true if the material being used has changed
 */
 bool
-MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context, double epsilon) {
     ColorRgb Ed(0.0, 0.0, 0.0);
     ColorRgb Es(0.0, 0.0, 0.0);
     ColorRgb Rd(0.0, 0.0, 0.0);
@@ -147,11 +146,7 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
     ColorRgb Ts(0.0, 0.0, 0.0);
     ColorRgb A(0.0, 0.0, 0.0);
     MaterialContext *currentMaterialContext = context->materialRepository.currentMaterialContext;
-    const char *materialName = context->currentMaterialName;
-    if ( !materialName || *materialName == '\0' ) {
-        // This might cause strcmp to crash!
-        materialName = "unnamed";
-    }
+    const char *materialName = context->currentMaterialName.isEmpty() ? "unnamed" : context->currentMaterialName.c_str();
 
     // Is it another material than the one used for the previous face ?? If not, the
     // material remains the same
@@ -167,27 +162,27 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
 
     // New material, or a material that changed. Convert intensities and chromaticities
     // to our color model
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ed_c, currentMaterialContext->ed, &Ed, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rd_c, currentMaterialContext->rd, &Rd, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->td_c, currentMaterialContext->td, &Td, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rs_c, currentMaterialContext->rs, &Rs, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ts_c, currentMaterialContext->ts, &Ts, context);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ed_c, currentMaterialContext->ed, &Ed, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rd_c, currentMaterialContext->rd, &Rd, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->td_c, currentMaterialContext->td, &Td, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rs_c, currentMaterialContext->rs, &Rs, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ts_c, currentMaterialContext->ts, &Ts, context, epsilon);
 
     // Check/correct range of reflectances and transmittances
     A = addColor(Rd, Rs);
     double a = MgfMaterialEntitySupport::colorMax(A);
-    if ( a > 1.0 - Numeric::EPSILON ) {
+    if ( a > 1.0 - epsilon ) {
         MgfEntityControl::doWarning("invalid material specification: total reflectance shall be < 1", context);
-        a = (1.0 - Numeric::EPSILON) / a;
+        a = (1.0 - epsilon) / a;
         Rd = scaleColor(Rd, a);
         Rs = scaleColor(Rs, a);
     }
 
     A = addColor(Td, Ts);
     a = MgfMaterialEntitySupport::colorMax(A);
-    if ( a > 1.0 - Numeric::EPSILON ) {
+    if ( a > 1.0 - epsilon ) {
         MgfEntityControl::doWarning("invalid material specification: total transmittance shall be < 1", context);
-        a = (1.0 - Numeric::EPSILON) / a;
+        a = (1.0 - epsilon) / a;
         Td = scaleColor(Td, a);
         Ts = scaleColor(Ts, a);
     }
@@ -270,7 +265,7 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
 void
 MgfMaterialEntitySupport::initMaterialContextTables(ParseRuntimeContext *context) {
     context->materialRepository.reset();
-    context->currentMaterialName = NULL;
+    context->currentMaterialName = "";
 }
 
 /**
@@ -278,10 +273,7 @@ This routine returns true if the current material has changed
 */
 bool
 MgfMaterialEntitySupport::mgfMaterialChanged(const RpkMaterial *material, const ParseRuntimeContext *context) {
-    const char *materialName = context->currentMaterialName;
-    if ( materialName == NULL || materialName[0] == '\0' ) {
-        materialName = "unnamed";
-    }
+    const char *materialName = context->currentMaterialName.isEmpty() ? "unnamed" : context->currentMaterialName.c_str();
 
     // Is it another material than the one used for the previous face? If not, the
     // current material context remains the same
@@ -297,11 +289,12 @@ MgfMaterialEntitySupport::mgfMaterialChanged(const RpkMaterial *material, const 
 Handle material entity
 */
 int
-MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, ParseRuntimeContext *context) {
+    const int ac = ((int)(av.size()));
     int i;
-    LookUpEntity<char *> *lp;
-    MaterialContext *&currentMaterialContext = context->materialRepository.currentMaterialContext;
-    LookUpTable<char *> *materialLookUpTable = context->materialRepository.materialLookUpTable;
+    MaterialRegistryContext &materials = context->materialRepository;
+    MaterialContext *&currentMaterialContext = materials.currentMaterialContext;
+    const MaterialContext *templateMaterial;
 
     switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
 
@@ -314,19 +307,14 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
                 // Set unnamed material context
                 context->materialRepository.unNamedMaterialContext = context->materialRepository.defaultMaterialContext;
                 currentMaterialContext = &context->materialRepository.unNamedMaterialContext;
-                context->currentMaterialName = NULL;
+                context->currentMaterialName = "";
                 return MGF_OK;
             }
             if ( !TokenValidationContext::isName(av[1]) ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
-            lp = materialLookUpTable->lookUpFind(av[1]);
-            // Lookup context
-            if ( lp == NULL ) {
-                return MGF_ERROR_OUT_OF_MEMORY;
-            }
-            context->currentMaterialName = lp->key;
-            currentMaterialContext = ((MaterialContext *)(lp->data));
+            currentMaterialContext = materials.find(av[1]); // Lookup context
+            context->currentMaterialName = currentMaterialContext != NULL ? av[1] : String();
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( currentMaterialContext == NULL) {
@@ -339,17 +327,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             }
             if ( currentMaterialContext == NULL ) {
                 // Create new material
-                lp->key = new char[strlen(av[1]) + 1];
-                if ( lp->key == NULL) {
-                    return MGF_ERROR_OUT_OF_MEMORY;
-                }
-                strcpy(lp->key, av[1]);
-                lp->data = new char[sizeof(MaterialContext)];
-                if ( lp->data == NULL) {
-                    return MGF_ERROR_OUT_OF_MEMORY;
-                }
-                context->currentMaterialName = lp->key;
-                currentMaterialContext = ((MaterialContext *)(lp->data));
+                context->currentMaterialName = av[1];
+                currentMaterialContext = materials.create(context->currentMaterialName);
                 currentMaterialContext->clock = 0;
             }
             i = currentMaterialContext->clock;
@@ -359,15 +338,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
                 currentMaterialContext->clock = i + 1;
                 return MGF_OK;
             }
-            lp = materialLookUpTable->lookUpFind(av[3]);
-            // Lookup template
-            if ( lp == NULL ) {
-                return MGF_ERROR_OUT_OF_MEMORY;
-            }
-            if ( lp->data == NULL ) {
+            templateMaterial = materials.find(av[3]); // Lookup template
+            if ( templateMaterial == NULL ) {
                 return MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            *currentMaterialContext = *((MaterialContext *)(lp->data));
+            *currentMaterialContext = *templateMaterial;
             currentMaterialContext->clock = i + 1;
             return MGF_OK;
 
@@ -379,8 +354,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->nr = strtod(av[1], NULL);
-            currentMaterialContext->ni = strtod(av[2], NULL);
+            currentMaterialContext->nr = strtod(av[1].c_str(), NULL);
+            currentMaterialContext->ni = strtod(av[2].c_str(), NULL);
             if ( currentMaterialContext->nr <= VSDK::EPSILON ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -395,7 +370,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rd = strtod(av[1], NULL);
+            currentMaterialContext->rd = strtod(av[1].c_str(), NULL);
             if ( currentMaterialContext->rd < 0. || currentMaterialContext->rd > 1.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -411,7 +386,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ed = strtod(av[1], NULL);
+            currentMaterialContext->ed = strtod(av[1].c_str(), NULL);
             if ( currentMaterialContext->ed < 0.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -427,7 +402,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->td = strtod(av[1], NULL);
+            currentMaterialContext->td = strtod(av[1].c_str(), NULL);
             if ( currentMaterialContext->td < 0.0 || currentMaterialContext->td > 1.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -443,8 +418,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rs = strtod(av[1], NULL);
-            currentMaterialContext->rs_a = strtod(av[2], NULL);
+            currentMaterialContext->rs = strtod(av[1].c_str(), NULL);
+            currentMaterialContext->rs_a = strtod(av[2].c_str(), NULL);
             if ( currentMaterialContext->rs < 0.0 || currentMaterialContext->rs > 1.0 ||
                  currentMaterialContext->rs_a < 0.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
@@ -461,8 +436,8 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ts = strtod(av[1], NULL);
-            currentMaterialContext->ts_a = strtod(av[2], NULL);
+            currentMaterialContext->ts = strtod(av[1].c_str(), NULL);
+            currentMaterialContext->ts_a = strtod(av[2].c_str(), NULL);
             if ( currentMaterialContext->ts < 0.0 || currentMaterialContext->ts > 1.0 ||
                  currentMaterialContext->ts_a < 0.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
@@ -479,7 +454,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(int ac, const char **av, ParseRun
             if ( !TokenValidationContext::isInt(av[1]) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            i = ((int)(strtol(av[1], NULL, 10)));
+            i = ((int)(strtol(av[1].c_str(), NULL, 10)));
             if ( i == 1 ) {
                 currentMaterialContext->sided = true;
             } else if ( i == 2 ) {

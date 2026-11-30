@@ -1,5 +1,5 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -21,6 +21,7 @@ ScreenSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool /* doRR */,
     char /* flags */)
 {
@@ -35,7 +36,7 @@ ScreenSampler::sample(
     dir = camera->Z.add(camera->X.multiply(((double)(xSample)))).add(camera->Y.multiply(((double)(ySample))));
     double distScreen2 = dir.lengthSquared();
     double distScreen = Math::sqrt(distScreen2);
-    dir = dir.multiplyByInverse(((double)(distScreen)), Numeric::EPSILON);
+    dir = dir.multiplyByInverse(((double)(distScreen)), epsilon);
 
     double cosScreen = Math::abs(camera->Z.dotProduct(dir));
 
@@ -48,7 +49,7 @@ ScreenSampler::sample(
     newNode->m_inBsdf = thisNode->m_outBsdf; // Camera can be placed in a medium
 
     // Transfer
-    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir) ) {
+    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
         thisNode->m_rayType = STOPS;
         return false;
     }
@@ -73,6 +74,7 @@ ScreenSampler::evalPDF(
     Camera *camera,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/)
@@ -88,7 +90,7 @@ ScreenSampler::evalPDF(
     outDir = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = Math::sqrt(dist2);
-    outDir = outDir.multiplyByInverse(((double)(dist)), Numeric::EPSILON);
+    outDir = outDir.multiplyByInverse(((double)(dist)), epsilon);
 
     // probabilityDensityFunction = 1 / A_screen transformed to area measure
     cosA = thisNode->m_normal.dotProduct(outDir);

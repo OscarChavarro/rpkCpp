@@ -2,7 +2,7 @@
 #define __PHOTON_MAP__
 
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/io/PrintStream.h"
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
@@ -92,7 +92,7 @@ class PhotonMap {
 
   public:
     static bool
-    zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, char flags);
+    zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, char flags, double epsilon);
 
     // Convert a value val given a maximum into some nice color
     static ColorRgb getFalseColor(double val, const PhotonMapState &photonMapState);
@@ -120,7 +120,7 @@ class PhotonMap {
 
     // reconstruct
     virtual ColorRgb reconstruct(RpkRayHit *hit, Vector3Dd &outDir,
-                                 PhongBidirScattDistFunc *bsdf, PhongBidirScattDistFunc *inBsdf, PhongBidirScattDistFunc *outBsdf);
+                                 PhongBidirScattDistFunc *bsdf, PhongBidirScattDistFunc *inBsdf, PhongBidirScattDistFunc *outBsdf, double epsilon);
 
     bool
     irradianceReconstruct(
@@ -145,7 +145,7 @@ class PhotonMap {
 
     // OUT: r,s are changed for importance sampling, probabilityDensityFunction is returned
     double
-    sample(Vector3Dd position, double *r, double *s, const CoordinateSystem *coord, char flag, double n = 1);
+    sample(Vector3Dd position, double *r, double *s, const CoordinateSystem *coord, char flag, double epsilon, double n = 1);
 
     // Utility functions
 

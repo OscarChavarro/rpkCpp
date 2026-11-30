@@ -40,7 +40,7 @@ PatchVisitor::averageNormalAlbedo(const Patch *patch, char components) {
         Vector3Dd position = hit.getPoint();
         patch->pointBarycentricMapping(hit.getUv().x, hit.getUv().y, &position);
         if ( patch->material->getBsdf() != NULL ) {
-            sample = patch->material->getBsdf()->splitBsdfScatteredPower(hit.shadingContext(NULL), components);
+            sample = patch->material->getBsdf()->splitBsdfScatteredPower(hit.shadingContext(NULL, VSDK::EPSILON), components);
         }
         r += sample.getR();
         g += sample.getG();
@@ -67,7 +67,7 @@ PatchVisitor::averageEmittance(const Patch *patch, char components) {
         patch->pointBarycentricMapping(hit.getUv().x, hit.getUv().y, &position);
 
         if ( patch->material->getEdf() != NULL ) {
-            ShadingContext context = hit.shadingContext(NULL);
+            ShadingContext context = hit.shadingContext(NULL, VSDK::EPSILON);
             sample = patch->material->getEdf()->phongEmittance(&context, components);
         }
         r += sample.getR();

@@ -27,6 +27,7 @@ class BsdfSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
+        double epsilon,
         bool doRR,
         char flags);
 
@@ -36,6 +37,7 @@ class BsdfSampler : public SurfaceSampler {
         Camera *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
+        double epsilon,
         char flags,
         double *pdf = NULL,
         double *pdfRR = NULL);
@@ -51,7 +53,8 @@ class BsdfSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *newNode,
         char flags,
         double *pdf,
-        double *pdfRR);
+        double *pdfRR,
+        double epsilon);
 };
 
 #endif

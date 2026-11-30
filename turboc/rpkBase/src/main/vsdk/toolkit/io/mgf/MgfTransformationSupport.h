@@ -22,7 +22,7 @@ puts the result into the first.
 
 class MgfTransformationSupport {
   public:
-    static int handleTransformationEntity(int ac, const char **av, ParseRuntimeContext *context);
+    static int handleTransformationEntity(const ArrayList<String> &av, ParseRuntimeContext *context);
     static void mgfTransformPoint(Vector3Dd *v1, const Vector3Dd *v2, const ParseRuntimeContext *context); // Transform point
     static void mgfTransformVector(Vector3Dd *v1, const Vector3Dd *v2, const ParseRuntimeContext *context); // Transform vector
     static void mgfTransformFreeMemory(ParseRuntimeContext *context);
@@ -30,13 +30,14 @@ class MgfTransformationSupport {
   private:
     static long computeUniqueId(const Matrix4x4d *xfm);
     static double d2r(double a);
-    static int checkForBadArguments(int ac, char **av, const char *fl);
-    static bool checkArgument(int a, const char *l, int ac, char **av, int i);
+    static int checkForBadArguments(const ArrayList<String> &av, int first, const char *fl);
+    static bool checkArgument(int a, const char *l, const ArrayList<String> &av, int i);
     static int transformName(const TransformSequenceContext *ap, ParseRuntimeContext *context);
-    static TransformStackContext *newTransform(int ac, const char **av, ParseRuntimeContext *context);
+    static int arrayDimensions(const ArrayList<String> &av);
+    static TransformStackContext *newTransform(const ArrayList<String> &av, ParseRuntimeContext *context);
+    static ArrayList<String> appliedArguments(const TransformStackContext *spec);
     static void finish(int count, TransformContext *ret, const Matrix4x4d *transformMatrix, double scaTransform);
-    static int xf(TransformContext *ret, int ac, char **av);
-    static bool compactTransformArguments(ParseRuntimeContext *context, const TransformStackContext *stackContext);
+    static int xf(TransformContext *ret, const ArrayList<String> &av);
 };
 
 #endif

@@ -1,12 +1,11 @@
 #ifndef __RADIANCE_METHOD__
 #define __RADIANCE_METHOD__
 
-#include "java/io/OutputStream.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchSet.h"
+#include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/scene/RadianceMethodAlgorithm.h"
 #include "vsdk/toolkit/scene/Scene.h"
@@ -32,14 +31,14 @@ class RadianceMethod {
     // of computations after which the scene is to be redrawn. Returns TRUE when
     // done
     virtual bool
-    doStep(Scene *scene, RenderOptions *renderOptions) = 0;
+    doStep(Scene *scene, RenderOptions *renderOptions, double epsilon) = 0;
 
     // Terminates radiance computations on the current scene
     virtual void terminate(ArrayList<Patch *> *scenePatches) = 0;
 
     // Returns the radiance being emitted from the specified patch, at
     // the point with given (u,v) parameters and into the given direction
-    virtual ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions) const = 0;
+    virtual ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const = 0;
 
     // Creates the top-level radiance element of the given patch (NULL when the
     // method keeps no per-face data); the caller binds it in the scene's
@@ -52,15 +51,6 @@ class RadianceMethod {
 
     // Returns a string with statistics information about the current run so far
     virtual char *getStats() const = 0;
-
-    // If defined, this routine will save the current model in VRML format.
-    // If not defined, the default method implemented in write vrml.[ch] will
-    // be used
-    virtual void
-    writeVRML(
-        const Camera *camera,
-        OutputStream *outputStream,
-        const RenderOptions *renderOptions) const = 0;
 };
 
 #endif

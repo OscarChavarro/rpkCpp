@@ -3,7 +3,7 @@ Ray casting using the polygon visibility buffer for rendering Patch pointers int
 a software frame buffer directly.
 */
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -51,13 +51,14 @@ RayCaster::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions) const
+    const RenderOptions *renderOptions,
+    double epsilon) const
 {
     if ( rayCaster != NULL ) {
         delete rayCaster;
     }
     rayCaster = new RayCaster(NULL, scene->camera, toneMapOptions);
-    rayCaster->render(scene, radianceMethod, toneMapOptions, renderOptions);
+    rayCaster->render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
     if ( rayCaster != NULL && ip != NULL ) {
         rayCaster->save(ip);
     }
@@ -82,25 +83,25 @@ RayCaster::terminate() const {
 }
 
 void
-RayCaster::clipUv(int numberOfVertices, double *u, double *v) {
-    if ( *u > 1.0 - VSDK::EPSILON ) {
-        *u = 1.0 - VSDK::EPSILON;
+RayCaster::clipUv(int numberOfVertices, double *u, double *v, double epsilon) {
+    if ( *u > 1.0 - epsilon ) {
+        *u = 1.0 - epsilon;
     }
-    if ( *v > 1.0 - VSDK::EPSILON ) {
-        *v = 1.0 - VSDK::EPSILON;
+    if ( *v > 1.0 - epsilon ) {
+        *v = 1.0 - epsilon;
     }
-    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - VSDK::EPSILON ) {
+    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - epsilon ) {
         if ( *u > *v ) {
-            *u = 1.0 - *v - VSDK::EPSILON;
+            *u = 1.0 - *v - epsilon;
         } else {
-            *v = 1.0 - *u - VSDK::EPSILON;
+            *v = 1.0 - *u - epsilon;
         }
     }
-    if ( *u < VSDK::EPSILON ) {
-        *u = VSDK::EPSILON;
+    if ( *u < epsilon ) {
+        *u = epsilon;
     }
-    if ( *v < VSDK::EPSILON ) {
-        *v = VSDK::EPSILON;
+    if ( *v < epsilon ) {
+        *v = epsilon;
     }
 }
 
@@ -115,7 +116,8 @@ RayCaster::getRadianceAtPixel(
     int y,
     const Patch *patch,
     const RadianceMethod *radianceMethod,
-    const RenderOptions *renderOptions) const
+    const RenderOptions *renderOptions,
+    double epsilon) const
 {
     ColorRgb radiance = ColorRgb();
     radiance = ColorRgb(0.0, 0.0, 0.0);
@@ -125,7 +127,7 @@ RayCaster::getRadianceAtPixel(
         Ray ray;
         ray.setOrigin(camera->eyePosition);
         ray.setDirection(screenBuffer->getPixelVector(x, y));
-        ray.setDirection(ray.getDirection().normalized(Numeric::EPSILON));
+        ray.setDirection(ray.getDirection().normalized(epsilon));
 
         // Find intersection point of ray with patch
         Vector3Dd point;
@@ -141,11 +143,11 @@ RayCaster::getRadianceAtPixel(
         // Boundary check is necessary because Z-buffer algorithm does
         // not yield exactly the same result as ray tracing at patch
         // boundaries.
-        clipUv(patch->numberOfVertices, &u, &v);
+        clipUv(patch->numberOfVertices, &u, &v, epsilon);
 
         // Reverse ray direction and get radiance emitted at hit point towards the eye
         Vector3Dd dir(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-        radiance = ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, dir, renderOptions));
+        radiance = ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, dir, renderOptions, epsilon));
     }
     return radiance;
 }
@@ -155,14 +157,15 @@ RayCaster::render(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions)
+    const RenderOptions *renderOptions,
+    double epsilon)
 {
     screenBuffer->setToneMappingContext(toneMapOptions);
 #ifdef RAYTRACING_ENABLED
     long long t = System::nanoTime();
 #endif
 
-    SoftIdsWrapper *idRenderer = new SoftIdsWrapper(scene, renderOptions);
+    SoftIdsWrapper *idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
     long width;
     long height;
@@ -176,7 +179,7 @@ RayCaster::render(
         for ( int x = 0; x < width; x++ ) {
             const Patch *patch = idRenderer->getPatchAtPixel(x, y);
             if ( patch != NULL ) {
-                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, renderOptions);
+                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, renderOptions, epsilon);
                 screenBuffer->add(x, y, rad);
             }
         }

@@ -120,14 +120,14 @@ Fills in shading normal (Z axis of shading frame) only, avoiding computation
 of shading X and Y axis if possible
 */
 bool
-RpkRayHit::shadingNormal(Vector3Dd *inNormal) {
+RpkRayHit::shadingNormal(Vector3Dd *inNormal, double epsilon) {
     if ( flags & SHADING_FRAME || flags & NORMAL ) {
         *inNormal = shadingFrame.getZAxis();
         return true;
     }
 
     Vector3Dd localNormal = shadingFrame.getZAxis();
-    if ( !pointShadingFrame(NULL, NULL, &localNormal) ) {
+    if ( !pointShadingFrame(NULL, NULL, &localNormal, epsilon) ) {
         return false;
     }
 
@@ -138,13 +138,13 @@ RpkRayHit::shadingNormal(Vector3Dd *inNormal) {
 }
 
 ShadingContext
-RpkRayHit::shadingContext(bool *ok) const {
+RpkRayHit::shadingContext(bool *ok, double epsilon) const {
     Vector3Dd normal;
     Vector3Dd texCoord;
     unsigned int localFlags = 0;
     bool localOk = true;
 
-    if ( !const_cast<RpkRayHit *>(this)->shadingNormal(&normal) ) {
+    if ( !const_cast<RpkRayHit *>(this)->shadingNormal(&normal, epsilon) ) {
         localOk = false;
         normal = Vector3Dd(0.0, 0.0, 1.0);
     } else {
@@ -179,7 +179,7 @@ If X and Y are null pointers, only the shading normal is returned in Z
 possibly avoiding computations of the X and Y axis
 */
 bool
-RpkRayHit::pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ) {
+RpkRayHit::pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ, double epsilon) {
     bool success = false;
 
     if ( !hitInitialised() ) {
@@ -215,7 +215,7 @@ RpkRayHit::pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ) {
 
     if ( !success && computeUv(&uv) ) {
         // Make default shading frame
-        patch->interpolatedFrameAtUv(uv.x, uv.y, inX, inY, inZ);
+        patch->interpolatedFrameAtUv(uv.x, uv.y, inX, inY, inZ, epsilon);
         success = true;
     }
 
@@ -226,7 +226,7 @@ RpkRayHit::pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ) {
 Fills in shading frame: Z is the shading normal
 */
 bool
-RpkRayHit::setShadingFrame(CoordinateSystem *frame) {
+RpkRayHit::setShadingFrame(CoordinateSystem *frame, double epsilon) {
     if ( flags & SHADING_FRAME ) {
         frame->setXAxis(shadingFrame.getXAxis());
         frame->setYAxis(shadingFrame.getYAxis());
@@ -238,7 +238,7 @@ RpkRayHit::setShadingFrame(CoordinateSystem *frame) {
     Vector3Dd shadingY = shadingFrame.getYAxis();
     Vector3Dd shadingZ = shadingFrame.getZAxis();
 
-    if ( !pointShadingFrame(&shadingX, &shadingY, &shadingZ) ) {
+    if ( !pointShadingFrame(&shadingX, &shadingY, &shadingZ, epsilon) ) {
         return false;
     }
 

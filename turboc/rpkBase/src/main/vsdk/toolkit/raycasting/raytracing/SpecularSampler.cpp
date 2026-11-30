@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -19,6 +19,7 @@ SpecularSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double /*x2*/,
+    double epsilon,
     bool /*doRR*/,
     char flags)
 {
@@ -30,7 +31,7 @@ SpecularSampler::sample(
     ColorRgb reflectance;
     reflectance = ColorRgb(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != NULL ) {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL);
+        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
         reflectance = thisNode->m_useBsdf->splitBsdfScatteredPower(
                 context,
                 BsdfComponentFlag::getBrdfFlags(flags));
@@ -38,7 +39,7 @@ SpecularSampler::sample(
     ColorRgb transmittance;
     transmittance = ColorRgb(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != NULL ) {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL);
+        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
         transmittance = thisNode->m_useBsdf->splitBsdfScatteredPower(
                 context,
                 BsdfComponentFlag::getBtdfFlags(flags));
@@ -48,7 +49,7 @@ SpecularSampler::sample(
     double avgTransmittance = ColorRgbMutable(transmittance).average();
     double avgScattering = avgReflectance + avgTransmittance;
 
-    if ( avgScattering < VSDK::EPSILON ) {
+    if ( avgScattering < epsilon ) {
         return false;
     }
 
@@ -88,7 +89,7 @@ SpecularSampler::sample(
             &dummyBoolean);
     }
 
-    if ( pdfDir < VSDK::EPSILON ) {
+    if ( pdfDir < epsilon ) {
         return false;
     }
 
@@ -103,7 +104,8 @@ SpecularSampler::sample(
             thisNode,
             newNode,
             &dir,
-            pdfDir) ) {
+            pdfDir,
+            epsilon) ) {
         thisNode->m_rayType = STOPS;
         return false;
     }
@@ -140,6 +142,7 @@ SpecularSampler::evalPDF(
     Camera */*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
+    double /*epsilon*/,
     char /*flags*/,
     double *probabilityDensityFunction,
     double *probabilityDensityFunctionRR)
@@ -162,7 +165,8 @@ SpecularSampler::EvalPDFPrev(
     SimpleRaytracingPathNode */*newNode*/,
     char /*flags*/,
     double *probabilityDensityFunction,
-    double *probabilityDensityFunctionRR)
+    double *probabilityDensityFunctionRR,
+    double /*epsilon*/)
 {
     *probabilityDensityFunction = 0.0;
     *probabilityDensityFunctionRR = 0.0;

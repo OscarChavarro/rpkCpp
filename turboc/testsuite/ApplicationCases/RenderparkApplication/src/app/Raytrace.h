@@ -13,11 +13,36 @@
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
 
 #ifdef RAYTRACING_ENABLED
-class Raytrace{ public:
-    static RayTracer *rayTraceCreate( const Scene *scene, ToneMappingContext *toneMapOptions, const char *rayTracerName, RayMatterState &rayMatterState, BidirectionalPathTracingState &bidirectionalPathState, StochasticRayTracingState &stochasticRayTracingState, LightList *&lightList);
-    static void rayTraceSaveImage( const char *fileName, OutputStream *stream, int isPipe, const Scene *scene, const RayTracer *rayTracer);
-    static void rayTraceExecute( const char *filename, OutputStream *stream, int isPipe, Scene *scene, RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, RenderOptions *renderOptions);
-    static void rayTraceParseOptions( int *argc, char **argv, char *rayTracerName);
+class Raytrace {
+  public:
+    static RayTracer *rayTraceCreate(
+        const Scene *scene,
+        ToneMappingContext *toneMapOptions,
+        const char *rayTracerName,
+        RayMatterState &rayMatterState,
+        BidirectionalPathTracingState &bidirectionalPathState,
+        StochasticRayTracingState &stochasticRayTracingState,
+        LightList *&lightList);
+    static void rayTraceSaveImage(
+        const char *fileName,
+        OutputStream *stream,
+        int isPipe,
+        const Scene *scene,
+        const RayTracer *rayTracer);
+    static void rayTraceExecute(
+        const char *filename,
+        OutputStream *stream,
+        int isPipe,
+        Scene *scene,
+        RadianceMethod *radianceMethod,
+        const RayTracer *rayTracer,
+        ToneMappingContext *toneMapOptions,
+        RenderOptions *renderOptions,
+        double epsilon);
+    static void rayTraceParseOptions(
+            int *argc,
+            char **argv,
+            char *rayTracerName);
 
   private:
     static void

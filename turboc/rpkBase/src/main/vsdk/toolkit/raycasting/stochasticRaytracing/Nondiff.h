@@ -11,8 +11,13 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/LightSourceTable.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
-class Nondiff{ public:
-    static void doNonDiffuseFirstShot( const Scene *scene, const RadianceMethod *radianceMethod, const RenderOptions *renderOptions);
+class Nondiff {
+  public:
+    static void doNonDiffuseFirstShot(
+        const Scene *scene,
+        const RadianceMethod *radianceMethod,
+        const RenderOptions *renderOptions,
+        double epsilon);
 
   private:
     static LightSourceTable *lights;
@@ -22,9 +27,14 @@ class Nondiff{ public:
 
     static void makeLightSourceTable( const ArrayList<Patch *> *scenePatches, const ArrayList<Patch *> *lightPatches);
     static void nextLightSample(const Patch *patch, double *zeta);
-    static Ray sampleLightRay( Patch *patch, ColorRgb *emittedRadiance, double *pointSelectionPdf, double *dirSelectionPdf);
-    static void sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, LightSourceTable *light, double lightSelectionPdf);
-    static void sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, int samplesCount);
+    static Ray sampleLightRay(
+        Patch *patch,
+        ColorRgb *emittedRadiance,
+        double *pointSelectionPdf,
+        double *dirSelectionPdf,
+        double epsilon);
+    static void sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, LightSourceTable *light, double lightSelectionPdf, double epsilon);
+    static void sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, int samplesCount, double epsilon);
     static void summarize(const ArrayList<Patch *> *scenePatches, FaceColorTable *faceColors);
 };
 

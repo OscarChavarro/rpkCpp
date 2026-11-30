@@ -5,19 +5,27 @@
 
 class GatheringSimpleStrategy: public GatheringStrategy{ private:
     static void patchUpdatePotential(const Patch *patch, const DirectPotentialTable *directPotentials, const GalerkinState *galerkinState);
-    static void patchUpdateRadiance(Patch *patch, GalerkinState *galerkinState, FaceColorTable *faceColors);
+    static void patchUpdateRadiance(Patch *patch, GalerkinState *galerkinState, FaceColorTable *faceColors, double epsilon);
 
     static void
-    patchLazyCreateInteractions( const Scene *scene, const Patch *patch, const GalerkinState *galerkinState);
+    patchLazyCreateInteractions(
+        const Scene *scene,
+        const Patch *patch,
+        const GalerkinState *galerkinState,
+        double epsilon);
 
     static void
-    patchGather( Patch *patch, const Scene *scene, GalerkinState *galerkinState);
+    patchGather(
+        Patch *patch,
+        const Scene *scene,
+        GalerkinState *galerkinState,
+        double epsilon);
 
   public:
     GatheringSimpleStrategy();
     ~GatheringSimpleStrategy();
 
-    bool doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, RenderOptions *renderOptions);
+    bool doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, RenderOptions *renderOptions, double epsilon);
 };
 
 #endif

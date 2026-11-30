@@ -9,13 +9,22 @@
 #include "vsdk/toolkit/scene/Scene.h"
 #include "app/options/BatchOptions.h"
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 
-class Batch{ public:
-    static void batchExecuteRadianceSimulation( Scene *scene, RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, RenderOptions *renderOptions);
+class Batch {
+  public:
+    static void batchExecuteRadianceSimulation(
+        Scene *scene,
+        RadianceMethod *radianceMethod,
+        const RayTracer *rayTracer,
+        ToneMappingContext *toneMapOptions,
+        RenderOptions *renderOptions,
+        double epsilon);
     static void generalParseOptions(int *argc, char **argv);
     static const BatchOptions *batchGetOptions();
 
   private:
+    static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet);
     static BatchOptions batchOptions;
     static const RayTracer *currentRayTracer;
 

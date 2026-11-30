@@ -3,7 +3,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/Prism.h"
@@ -30,7 +30,8 @@ MgfVitralPrimitiveTessellator::circleDivisions(const ParseRuntimeContext *contex
 sph center radius
 */
 int
-MgfVitralPrimitiveTessellator::handleSphere(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleSphere(const ArrayList<String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = ((int)(argumentValues.size()));
     if ( argumentCount != 3 ) {
         return MGF_ERRR_WRNG_NUM_O_ARGMN;
     }
@@ -41,7 +42,7 @@ MgfVitralPrimitiveTessellator::handleSphere(int argumentCount, const char **argu
     if ( !TokenValidationContext::isFloat(argumentValues[2]) ) {
         return MGF_ERROR_ARGUMENT_TYPE;
     }
-    double radius = strtod(argumentValues[2], NULL);
+    double radius = strtod(argumentValues[2].c_str(), NULL);
     if ( Math::abs(radius) <= VSDK::EPSILON ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }
@@ -56,7 +57,7 @@ MgfVitralPrimitiveTessellator::handleSphere(int argumentCount, const char **argu
     Sphere sphere(Math::abs(radius));
     PolyhedralBoundedSolid *solid = sphere.exportToPolyhedralBoundedSolid(n, n / 2, true);
     MgfBoundaryFaceEmitter emitter(center->p, u, v, w, radius < 0.0);
-    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::sphere(), context);
+    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::sphere(), context, Numeric::EPSILON);
     delete solid;
     return errorCode;
 }
@@ -65,24 +66,19 @@ MgfVitralPrimitiveTessellator::handleSphere(int argumentCount, const char **argu
 cyl bottomCenter radius topCenter: a cone with equal radii
 */
 int
-MgfVitralPrimitiveTessellator::handleCylinder(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
-    const char *coneArguments[6] = {
-        context->entityNames[CONE],
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        NULL
-    };
-
+MgfVitralPrimitiveTessellator::handleCylinder(const ArrayList<String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = ((int)(argumentValues.size()));
     if ( argumentCount != 4 ) {
         return MGF_ERRR_WRNG_NUM_O_ARGMN;
     }
-    coneArguments[1] = argumentValues[1];
-    coneArguments[2] = argumentValues[2];
-    coneArguments[3] = argumentValues[3];
-    coneArguments[4] = argumentValues[2];
-    return handleCone(5, coneArguments, context);
+    ArrayList<String> coneArguments;
+    coneArguments.reserve(5);
+    coneArguments.add(context->entityNames[CONE]);
+    coneArguments.add(argumentValues[1]);
+    coneArguments.add(argumentValues[2]);
+    coneArguments.add(argumentValues[3]);
+    coneArguments.add(argumentValues[2]);
+    return handleCone(coneArguments, context);
 }
 
 /**
@@ -91,7 +87,8 @@ Radii of opposite signs are illegal, one radius may be 0 (the apex) and
 negative radii turn the surface inwards
 */
 int
-MgfVitralPrimitiveTessellator::handleCone(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleCone(const ArrayList<String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = ((int)(argumentValues.size()));
     if ( argumentCount != 5 ) {
         return MGF_ERRR_WRNG_NUM_O_ARGMN;
     }
@@ -103,9 +100,9 @@ MgfVitralPrimitiveTessellator::handleCone(int argumentCount, const char **argume
     if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[4]) ) {
         return MGF_ERROR_ARGUMENT_TYPE;
     }
-    double radius1 = strtod(argumentValues[2], NULL);
+    double radius1 = strtod(argumentValues[2].c_str(), NULL);
     Numeric::roundDeltaToZero(radius1, VSDK::EPSILON);
-    double radius2 = strtod(argumentValues[4], NULL);
+    double radius2 = strtod(argumentValues[4].c_str(), NULL);
     Numeric::roundDeltaToZero(radius2, VSDK::EPSILON);
 
     if ( radius1 == 0.0 && radius2 == 0.0 ) {
@@ -118,9 +115,9 @@ MgfVitralPrimitiveTessellator::handleCone(int argumentCount, const char **argume
     // The base of the VITRAL cone is the end with the non zero radius,
     // the classic tessellation took the end 2 when it could
     if ( radius2 == 0.0 ) {
-        return emitCone(v1Context->p, radius1, v2Context->p, radius2, context);
+        return emitCone(v1Context->p, radius1, v2Context->p, radius2, context, Numeric::EPSILON);
     }
-    return emitCone(v2Context->p, radius2, v1Context->p, radius1, context);
+    return emitCone(v2Context->p, radius2, v1Context->p, radius1, context, Numeric::EPSILON);
 }
 
 int
@@ -129,16 +126,17 @@ MgfVitralPrimitiveTessellator::emitCone(
     double bottomRadius,
     const Vector3Dd &topCenter,
     double topRadius,
-    ParseRuntimeContext *context)
+    ParseRuntimeContext *context,
+    double epsilon)
 {
     Vector3Dd w(topCenter.x() - bottomCenter.x(), topCenter.y() - bottomCenter.y(), topCenter.z() - bottomCenter.z());
-    double height = MgfTessellationMath::normalizeAndGivePreviousNorm(&w, VSDK::EPSILON);
-    if ( Numeric::doubleEqual(height, 0.0, VSDK::EPSILON) ) {
+    double height = MgfTessellationMath::normalizeAndGivePreviousNorm(&w, epsilon);
+    if ( Numeric::doubleEqual(height, 0.0, epsilon) ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }
     Vector3Dd u;
     Vector3Dd v;
-    MgfTessellationMath::mgfMakeAxes(&u, &v, &w, VSDK::EPSILON);
+    MgfTessellationMath::mgfMakeAxes(&u, &v, &w, epsilon);
 
     bool inwards = bottomRadius < 0.0;
     double bottom = Math::abs(bottomRadius);
@@ -146,7 +144,7 @@ MgfVitralPrimitiveTessellator::emitCone(
     Cone cone(bottom, top, height);
     PolyhedralBoundedSolid *solid = cone.exportToPolyhedralBoundedSolid(circleDivisions(context), 1, false);
     MgfBoundaryFaceEmitter emitter(bottomCenter, u, v, w, inwards);
-    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::coneLamina(bottom, top, height), context);
+    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::coneLamina(bottom, top, height), context, epsilon);
     delete solid;
     return errorCode;
 }
@@ -157,7 +155,8 @@ normal. The distance from the axis goes from the first radius to the second
 one; both negative turn the surface inwards
 */
 int
-MgfVitralPrimitiveTessellator::handleTorus(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleTorus(const ArrayList<String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = ((int)(argumentValues.size()));
     if ( argumentCount != 4 ) {
         return MGF_ERRR_WRNG_NUM_O_ARGMN;
     }
@@ -171,9 +170,9 @@ MgfVitralPrimitiveTessellator::handleTorus(int argumentCount, const char **argum
     if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[3]) ) {
         return MGF_ERROR_ARGUMENT_TYPE;
     }
-    double minRadius = strtod(argumentValues[2], NULL);
+    double minRadius = strtod(argumentValues[2].c_str(), NULL);
     Numeric::roundDeltaToZero(minRadius, VSDK::EPSILON);
-    double maxRadius = strtod(argumentValues[3], NULL);
+    double maxRadius = strtod(argumentValues[3].c_str(), NULL);
     if ( minRadius == 0.0 || (minRadius > 0.0 ? maxRadius - minRadius : minRadius - maxRadius) <= 0.0 ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }
@@ -188,7 +187,7 @@ MgfVitralPrimitiveTessellator::handleTorus(int argumentCount, const char **argum
     Torus torus(majorRadius, tubeRadius);
     PolyhedralBoundedSolid *solid = torus.exportToPolyhedralBoundedSolid(n, n);
     MgfBoundaryFaceEmitter emitter(center->p, u, v, center->n, minRadius < 0.0);
-    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::torus(majorRadius), context);
+    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::torus(majorRadius), context, Numeric::EPSILON);
     delete solid;
     return errorCode;
 }
@@ -198,7 +197,8 @@ ring center innerRadius outerRadius: a planar disk (inner radius 0) or
 annulus facing the normal of the center vertex
 */
 int
-MgfVitralPrimitiveTessellator::handleRing(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handleRing(const ArrayList<String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = ((int)(argumentValues.size()));
     if ( argumentCount != 4 ) {
         return MGF_ERRR_WRNG_NUM_O_ARGMN;
     }
@@ -212,9 +212,9 @@ MgfVitralPrimitiveTessellator::handleRing(int argumentCount, const char **argume
     if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[3]) ) {
         return MGF_ERROR_ARGUMENT_TYPE;
     }
-    double minRadius = strtod(argumentValues[2], NULL);
+    double minRadius = strtod(argumentValues[2].c_str(), NULL);
     Numeric::roundDeltaToZero(minRadius, VSDK::EPSILON);
-    double maxRadius = strtod(argumentValues[3], NULL);
+    double maxRadius = strtod(argumentValues[3].c_str(), NULL);
     if ( minRadius < 0.0 || maxRadius <= minRadius ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }
@@ -226,7 +226,7 @@ MgfVitralPrimitiveTessellator::handleRing(int argumentCount, const char **argume
     double innerRadius = Numeric::doubleEqual(minRadius, 0.0, VSDK::EPSILON) ? 0.0 : minRadius;
     PolyhedralBoundedSolid *solid = Tube::createWasherLamina(innerRadius, maxRadius, 0.0, circleDivisions(context), true);
     MgfBoundaryFaceEmitter emitter(center->p, u, v, center->n, false);
-    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::flatLamina(), context);
+    int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::flatLamina(), context, Numeric::EPSILON);
     delete solid;
     return errorCode;
 }
@@ -238,7 +238,8 @@ extrudes it along the normal, with the surface facing inwards. The walls
 take the normals of the vertices of the polygon, if any of them has one
 */
 int
-MgfVitralPrimitiveTessellator::handlePrism(int argumentCount, const char **argumentValues, ParseRuntimeContext *context) {
+MgfVitralPrimitiveTessellator::handlePrism(const ArrayList<String> &argumentValues, ParseRuntimeContext *context) {
+    const int argumentCount = ((int)(argumentValues.size()));
     const int maximumVertices = ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT - 2;
     const VertexContext *polygon[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
 
@@ -248,7 +249,7 @@ MgfVitralPrimitiveTessellator::handlePrism(int argumentCount, const char **argum
     if ( !TokenValidationContext::isFloat(argumentValues[argumentCount - 1]) ) {
         return MGF_ERROR_ARGUMENT_TYPE;
     }
-    double length = strtod(argumentValues[argumentCount - 1], NULL);
+    double length = strtod(argumentValues[argumentCount - 1].c_str(), NULL);
     if ( length <= VSDK::EPSILON && length >= -VSDK::EPSILON ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }

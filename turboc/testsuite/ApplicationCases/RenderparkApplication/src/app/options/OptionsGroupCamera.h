@@ -8,8 +8,15 @@
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 
-class OptionsGroupCamera{ public:
-    static void cameraParseOptions( int *argc, char **argv, Camera *camera, int imageWidth, int imageHeight);
+class OptionsGroupCamera {
+  public:
+    static void cameraParseOptions(
+        int *argc,
+        char **argv,
+        Camera *camera,
+        int imageWidth,
+        int imageHeight,
+        double epsilon);
 
   private:
     #define DEFAULT_CAMERA_FIELD_OF_VIEW ((double)22.5)
@@ -23,7 +30,7 @@ class OptionsGroupCamera{ public:
     static void cameraSetLookPositionOption(Vector3Dd &val);
     static void cameraSetUpDirectionOption(Vector3Dd &val);
     static void cameraSetFieldOfViewOption(double &val);
-    static void cameraDefaults(Camera *camera, int imageWidth, int imageHeight);
+    static void cameraDefaults(Camera *camera, int imageWidth, int imageHeight, double epsilon);
     static bool parseVector3(int argc, char **argv, Vector3Dd &value);
 };
 

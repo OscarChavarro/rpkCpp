@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/galerkin/processing/visitors/PowerAccumulatorVisitor.h"
 
 PowerAccumulatorVisitor::PowerAccumulatorVisitor(
@@ -28,7 +28,8 @@ and ignores intra-cluster visibility.
 void
 PowerAccumulatorVisitor::visit(
     GalerkinElement *galerkinElement,
-    const GalerkinState *galerkinState)
+    const GalerkinState *galerkinState,
+    double epsilon)
 {
     double srcOs;
     double dist;
@@ -37,7 +38,7 @@ PowerAccumulatorVisitor::visit(
 
     dir = samplePoint.subtract(galerkinElement->getPatch()->midPoint);
     dist = dir.length();
-    if ( dist < VSDK::EPSILON ) {
+    if ( dist < epsilon ) {
         srcOs = 1.0;
     } else {
         srcOs = dir.dotProduct(galerkinElement->getPatch()->normal) / dist;

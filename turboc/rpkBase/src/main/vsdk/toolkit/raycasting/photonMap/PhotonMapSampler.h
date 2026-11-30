@@ -19,22 +19,59 @@ class PhotonMapSampler: public BsdfSampler{ private:
     PhotonMap *m_photonMap; // To be used for importance sampling
 
     static RefractionIndex
-    bsdfGeometricIOR(const PhongBidirScattDistFunc *bsdf);
+    bsdfGeometricIOR(const PhongBidirScattDistFunc *bsdf, double epsilon);
 
     static bool
-    chooseFresnelDirection( SimpleRaytracingPathNode *thisNode, char flags, double x2, Vector3Dd *dir, double *pdfDir, ColorRgb *scatteringColor, bool *doCosInverse);
+    chooseFresnelDirection(
+        SimpleRaytracingPathNode *thisNode,
+        char flags,
+        double x2,
+        Vector3Dd *dir,
+        double *pdfDir,
+        ColorRgb *scatteringColor,
+        bool *doCosInverse,
+        double epsilon);
 
     bool
-    fresnelSample( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, const SimpleRaytracingPathNode *prevNode, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, double x2, char flags);
+    fresnelSample(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneSceneQueryWorkspace,
+        Background *sceneBackground,
+        const SimpleRaytracingPathNode *prevNode,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double x2,
+        char flags,
+        double epsilon);
 
     bool
-    gdSample( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, double x1, double x2, char flags);
+    gdSample(
+        Camera *camera,
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneSceneQueryWorkspace,
+        Background *sceneBackground,
+        SimpleRaytracingPathNode *prevNode,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double x1,
+        double x2,
+        char flags,
+        double epsilon);
 
     // Randomly choose between 2 scattering components, using
     // scattered power as probabilities.
     // Returns true a component was chosen, false if absorbed
     static bool
-    chooseComponent( char flags1, char flags2, const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, bool doRR, double *x, double *probabilityDensityFunction, bool *chose1);
+    chooseComponent(
+        char flags1,
+        char flags2,
+        const PhongBidirScattDistFunc *bsdf,
+        RpkRayHit *hit,
+        bool doRR,
+        double *x,
+        double *probabilityDensityFunction,
+        bool *chose1,
+        double epsilon);
 
   public:
     PhotonMapSampler();
@@ -43,7 +80,19 @@ class PhotonMapSampler: public BsdfSampler{ private:
     // Return true if the node was filled in, false if path Ends
     // When path ends (absorption) the type of thisNode is adjusted to 'Ends'
     bool
-    sample( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, double x1, double x2, bool doRR, char flags);
+    sample(
+        Camera *camera,
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneSceneQueryWorkspace,
+        Background *sceneBackground,
+        SimpleRaytracingPathNode *prevNode,
+        SimpleRaytracingPathNode *thisNode,
+        SimpleRaytracingPathNode *newNode,
+        double x1,
+        double x2,
+        double epsilon,
+        bool doRR,
+        char flags);
 };
 
 #endif

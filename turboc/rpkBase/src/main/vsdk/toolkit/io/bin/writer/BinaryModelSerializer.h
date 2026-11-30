@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/io/context/TransformSequenceContext.h"
 #include "vsdk/toolkit/io/context/TransformStackContext.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
-#include "vsdk/toolkit/skin/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
@@ -33,9 +33,13 @@ class BinaryModelSerializer {
     static void writeInt64LE(OutputStream &output, long value);
     static void writeDoubleLE(OutputStream &output, double value);
     static bool writeString(OutputStream &output, const char *text);
+    // A text field of fixed width: the text (cut to width - 1 characters) padded with zeros
+    static void writeFixedText(OutputStream &output, const String &text, int width);
+    // As writeString, with an empty text written as a null one
+    static bool writeOptionalString(OutputStream &output, const String &text);
     static void writeColor(OutputStream &output, const ColorRgb &color);
     static void writeVector(OutputStream &output, const Vector3Dd &vector);
-    static void writeBoundingBox(OutputStream &output, const RpkAxisAlignedBoundingBox &boundingBox);
+    static void writeBoundingBox(OutputStream &output, const AxisAlignedBoundingBox &boundingBox);
 
     template <typename T>
     static bool indexOfPointer(const T *ptr, const HashMap<const T *, int> &indices, const char *what, int &result);

@@ -16,13 +16,13 @@
 #include "vsdk/toolkit/scene/SceneQuery.h"
 
 static void
-boxValues(const RpkAxisAlignedBoundingBox &box, double *values) {
-    values[0] = box.minX();
-    values[1] = box.minY();
-    values[2] = box.minZ();
-    values[3] = box.maxX();
-    values[4] = box.maxY();
-    values[5] = box.maxZ();
+boxValues(const AxisAlignedBoundingBox &box, double *values) {
+    values[0] = box.getMin().x();
+    values[1] = box.getMin().y();
+    values[2] = box.getMin().z();
+    values[3] = box.getMax().x();
+    values[4] = box.getMax().y();
+    values[5] = box.getMax().z();
 }
 
 /**
@@ -80,16 +80,16 @@ SceneQuery::buildIndex(const Scene &scene, const SceneAccelerationMethod method)
     if ( method == WALD2007_ACCELERATION ) {
         ArrayList<double> boxes(6L * numberOfFaces);
         for ( int i = 0; i < numberOfFaces; i++ ) {
-            const RpkAxisAlignedBoundingBox &box = faceBounds->get(i);
+            const AxisAlignedBoundingBox &box = faceBounds->get(i);
             const double extent = box.maxExtent();
             double low[3];
             double high[3];
-            low[0] = box.minX();
-            low[1] = box.minY();
-            low[2] = box.minZ();
-            high[0] = box.maxX();
-            high[1] = box.maxY();
-            high[2] = box.maxZ();
+            low[0] = box.getMin().x();
+            low[1] = box.getMin().y();
+            low[2] = box.getMin().z();
+            high[0] = box.getMax().x();
+            high[1] = box.getMax().y();
+            high[2] = box.getMax().z();
             const double tolerance = scene.getFace(i)->getTolerance();
             int axis;
             for ( axis = 0; axis < 3; axis++ ) {

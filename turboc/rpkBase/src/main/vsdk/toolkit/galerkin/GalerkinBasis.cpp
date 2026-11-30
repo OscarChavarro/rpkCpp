@@ -3,7 +3,7 @@ Higher order approximations for Galerkin radiosity
 */
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/skin/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/BasisQuadGalerkin.h"
@@ -29,7 +29,7 @@ GalerkinBasis::pull(
     const GalerkinElement *parent,
     ColorRgbMutable *parentCoefficients,
     const GalerkinElement *child,
-    const ColorRgbMutable *childCoefficients)
+    const ColorRgbMutable *childCoefficients, double epsilon)
 {
     const GalerkinBasis *basis;
     int sigma = ((unsigned char)(child->getChildNumber()));
@@ -53,7 +53,7 @@ GalerkinBasis::pull(
             parentCoefficients[alpha].clear();
             for ( int beta = 0; beta < child->getBasisSize(); beta++ ) {
                 double f = basis->regularFilter[sigma][alpha][beta];
-                if ( f < -VSDK::EPSILON || f > VSDK::EPSILON )
+                if ( f < -epsilon || f > epsilon )
                     parentCoefficients[alpha].addScaled(
                             parentCoefficients[alpha],
                             ((double)(f)),
@@ -72,7 +72,8 @@ GalerkinBasis::pushPullRadianceRecursive(
     GalerkinElement *element,
     ColorRgbMutable *Bdown,
     ColorRgbMutable *Bup,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     // Re-normalize the received radiance at this level and add to Bdown
     for ( int i = 0; i < element->getBasisSize(); i++ ) {
@@ -106,13 +107,13 @@ GalerkinBasis::pushPullRadianceRecursive(
             ColorRgbMutable Bup2[GALERKIN_MAX_BASIS_SIZE];
 
             // 1. Push B-down to the i-th sub-element
-            push(element, Bdown, ((GalerkinElement *)(element->getRegularSubElements()[i])), Bdown2);
+            push(element, Bdown, ((GalerkinElement *)(element->getRegularSubElements()[i])), Bdown2, epsilon);
 
             // 2. Recursive call the push-pull for the sub-element
-            pushPullRadianceRecursive(((GalerkinElement *)(element->getRegularSubElements()[i])), Bdown2, Btmp, galerkinState);
+            pushPullRadianceRecursive(((GalerkinElement *)(element->getRegularSubElements()[i])), Bdown2, Btmp, galerkinState, epsilon);
 
             // 3. Pull the radiance of the sub-element up to this level again
-            pull(element, Bup2, ((GalerkinElement *)(element->getRegularSubElements()[i])), Btmp);
+            pull(element, Bup2, ((GalerkinElement *)(element->getRegularSubElements()[i])), Btmp, epsilon);
 
             // 4. Add to Bup
             ColorRgbMutable::arrayAdd(Bup, Bup2, element->getBasisSize());
@@ -130,16 +131,16 @@ GalerkinBasis::pushPullRadianceRecursive(
             // 1. Push Bdown to the sub-element if a cluster (don't push to irregular
             // surface sub-elements)
             if ( element->isCluster() ) {
-                push(element, Bdown, subElement, Bdown2);
+                push(element, Bdown, subElement, Bdown2, epsilon);
             } else {
                 ColorRgbMutable::arrayClear(Bdown2, element->getBasisSize());
             }
 
             // 2. Recursive call the push-pull for the sub-element
-            pushPullRadianceRecursive(subElement, Bdown2, Btmp, galerkinState);
+            pushPullRadianceRecursive(subElement, Bdown2, Btmp, galerkinState, epsilon);
 
             // 3. Pull the radiance of the sub-element up to this level again
-            pull(element, Bup2, subElement, Btmp);
+            pull(element, Bup2, subElement, Btmp, epsilon);
 
             // 4. Add to Bup
             ColorRgbMutable::arrayAdd(Bup, Bup2, element->getBasisSize());
@@ -253,7 +254,7 @@ GalerkinBasis::push(
     const GalerkinElement *element,
     const ColorRgbMutable *parentCoefficients,
     const GalerkinElement *child,
-    ColorRgbMutable *childCoefficients)
+    ColorRgbMutable *childCoefficients, double epsilon)
 {
     int sigma = ((unsigned char)(child->getChildNumber()));
 
@@ -276,7 +277,7 @@ GalerkinBasis::push(
             childCoefficients[beta].clear();
             for ( int alpha = 0; alpha < element->getBasisSize(); alpha++ ) {
                 double f = basis->regularFilter[sigma][alpha][beta];
-                if ( f < -VSDK::EPSILON || f > VSDK::EPSILON )
+                if ( f < -epsilon || f > epsilon )
                     childCoefficients[beta].addScaled(
                         childCoefficients[beta],
                         ((double)(f)),
@@ -291,11 +292,11 @@ Converts the received radiance of a patch into exit
 radiance, making a consistent hierarchical representation
 */
 void
-GalerkinBasis::pushPullRadiance(GalerkinElement *top, GalerkinState *galerkinState) {
+GalerkinBasis::pushPullRadiance(GalerkinElement *top, GalerkinState *galerkinState, double epsilon) {
     ColorRgbMutable bDown[GALERKIN_MAX_BASIS_SIZE];
     ColorRgbMutable Bup[GALERKIN_MAX_BASIS_SIZE];
     ColorRgbMutable::arrayClear(bDown, top->getBasisSize());
-    pushPullRadianceRecursive(top, bDown, Bup, galerkinState);
+    pushPullRadianceRecursive(top, bDown, Bup, galerkinState, epsilon);
 }
 
 /**

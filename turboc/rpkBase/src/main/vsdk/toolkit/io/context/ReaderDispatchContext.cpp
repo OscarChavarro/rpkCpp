@@ -4,9 +4,9 @@
 #include "vsdk/toolkit/io/context/EntityDispatchContext.h"
 
 ReaderDispatchContext::ReaderDispatchContext():
+    entityNumberByName(),
     entityNames(),
     errorCodeMessages(),
-    entityLookUpTable(NON_OWNING),
     nextFileContextId(0),
     readerContext(NULL),
     handleCallbacks(),
@@ -43,6 +43,10 @@ ReaderDispatchContext::ReaderDispatchContext():
     strcpy(entityNames[27], "xf");
     strcpy(entityNames[28], "fh");
 
+    for ( int i = 0; i < TOTAL_NUMBER_OF_ENTITIES; i++ ) {
+        entityNumberByName.put(String(entityNames[i]), i);
+    }
+
     errorCodeMessages[0] = "No error";
     errorCodeMessages[1] = "Unknown entity";
     errorCodeMessages[2] = "Wrong number of arguments";
@@ -65,4 +69,9 @@ ReaderDispatchContext::~ReaderDispatchContext() {
             handlerByType[i] = NULL;
         }
     }
+}
+
+int
+ReaderDispatchContext::entityNumber(const String &name) const {
+    return entityNumberByName.getOrDefault(name, -1);
 }

@@ -72,9 +72,6 @@ BinaryModelReadCleanup::cleanupPartialModel(
     }
 
     if ( model != NULL ) {
-        delete[] model->currentMaterialName;
-        delete[] model->currentObjectName;
-        delete[] model->currentVertexName;
         delete model;
     }
 }

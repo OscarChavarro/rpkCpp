@@ -3,8 +3,9 @@
 
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
 
-class MgfFaceWithHolesEntityExpander{ public:
-    static int handleEntity(int argumentCount, const char **argumentValues, ParseRuntimeContext *context);
+class MgfFaceWithHolesEntityExpander {
+  public:
+    static int handleEntity(const ArrayList<String> &argumentValues, ParseRuntimeContext *context);
 };
 
 #endif

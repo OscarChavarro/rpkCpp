@@ -12,9 +12,9 @@
 
 class PhotonMapImportance {
   private:
-    static bool hasDiffuseOrGlossy(SimpleRaytracingPathNode *node);
+    static bool hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double epsilon);
     static bool bounceDiffuseOrGlossy(const SimpleRaytracingPathNode *node);
-    static bool doImportanceStore(ImportanceMap *map, SimpleRaytracingPathNode *node, ColorRgb importance);
+    static bool doImportanceStore(ImportanceMap *map, SimpleRaytracingPathNode *node, ColorRgb importance, double epsilon);
     static bool
     tracePotentialPath(
         Camera *camera,
@@ -22,7 +22,8 @@ class PhotonMapImportance {
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
         PhotonMapState &photonMapState,
-        PhotonMapConfig &photonMapConfig);
+        PhotonMapConfig &photonMapConfig,
+        double epsilon);
 
   public:
     static void
@@ -33,7 +34,8 @@ class PhotonMapImportance {
         Background *sceneBackground,
         int numberOfPaths,
         PhotonMapState &photonMapState,
-        PhotonMapConfig &photonMapConfig);
+        PhotonMapConfig &photonMapConfig,
+        double epsilon);
 };
 
 #endif
