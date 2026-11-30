@@ -86,6 +86,35 @@ export class BinnedSahHierarchy {
         this.nodeCount = other.nodeCount;
     }
 
+    /**
+    TypeScript adaptation (no Java or cpp counterpart, as
+    `ObjectGraphTransfer`): a hierarchy over the flat arrays of one already
+    built, as its getters give them, without copying them; over arrays in
+    shared memory, a worker so traverses the very nodes another realm built,
+    in the same order and with the same results. The arrays are not written
+    (and must not be, while the hierarchy is in use); a later `build`
+    replaces them.
+    @param nodeBounds six values per node, as `getNodeBounds`
+    @param nodeLinks two values per node, as `getNodeLinks`
+    @param primitiveOrder primitive ids in leaf order, as `getPrimitiveOrder`
+    @return the attached hierarchy, with the heap allocator for a later build
+    */
+    public static attach(
+        nodeBounds: Float64Array,
+        nodeLinks: Int32Array,
+        primitiveOrder: Int32Array,
+    ): BinnedSahHierarchy {
+        if (nodeLinks.length % 2 !== 0 || nodeBounds.length !== 3 * nodeLinks.length) {
+            throw new Error("BinnedSahHierarchy.attach: node bounds and links of different node counts");
+        }
+        const hierarchy = new BinnedSahHierarchy();
+        hierarchy.nodeBounds = nodeBounds;
+        hierarchy.nodeLinks = nodeLinks;
+        hierarchy.primitiveOrder = primitiveOrder;
+        hierarchy.nodeCount = nodeLinks.length / 2;
+        return hierarchy;
+    }
+
     /** The allocator of the arrays of the next `build` */
     public setArrayAllocator(inArrayAllocator: ArrayAllocator): void {
         this.arrayAllocator = inArrayAllocator;

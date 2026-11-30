@@ -27,6 +27,11 @@ import { WardToneMap } from "rpk-base/dist/vsdk/toolkit/tonemap/WardToneMap";
 import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/material/RendererConfiguration";
 import { Material } from "rpk-base/dist/vsdk/toolkit/material/Material";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
+import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinIterationMethod";
+import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
+import { SharedMemorySupport } from "vitral/dist/java/concurrent/SharedMemorySupport";
+import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
+import { SharedRegion } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedRegion";
 import { Batch } from "./Batch";
 import { Radiance } from "./Radiance";
 import { Raytrace } from "./Raytrace";
@@ -157,6 +162,24 @@ export class RpkApplication {
     Batch.generalParseOptions(argc, argv);
   }
 
+  /**
+  TypeScript adaptation: true when worker threads may attach the scene index
+  (parallel Jacobi over several threads, or the parallel Random Walk final
+  tracing; see RefinementWorkers and RandomWalkFinalTracingWorkers), so that
+  it is built in shared memory
+  */
+  private workersAttachSceneIndex(): boolean {
+    if (!SharedMemorySupport.isAvailable() || this.selectedRadianceMethod === null) {
+      return false;
+    }
+    const galerkinState = GalerkinRadianceMethod.galerkinState;
+    const threads = galerkinState.numberOfThreads;
+    if (this.selectedRadianceMethod.className === RadianceMethodAlgorithm.GALERKIN) {
+      return galerkinState.galerkinIterationMethod === GalerkinIterationMethod.PARALLEL_JACOBI && threads !== 1;
+    }
+    return this.selectedRadianceMethod.className === RadianceMethodAlgorithm.RANDOM_WALK && threads > 1;
+  }
+
   private mainCreateOffscreenCanvasWindow(): void {
     // Set correct outputImageWidth and outputImageHeight for the camera
     if (this.scene.camera !== null) {
@@ -249,6 +272,11 @@ export class RpkApplication {
     this.mgfContext.materialState.currentMaterial = RpkApplication.defaultMaterial;
     this.mgfContext.parserConfig.setColorSpace(this.toneMapOptions.getColorSpace());
     this.selectToneMapByName(initializationToneMapName[0]!); // Note this is used for basic Galerkin model initialization
+    if (this.workersAttachSceneIndex()) {
+      // Built in shared memory, so that the workers attach it (same values,
+      // so the same queries as a heap index)
+      this.scene.setQueryArrayAllocator(new SharedArrayAllocator(new SharedRegion()));
+    }
     SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfContext, this.scene, this.toneMapOptions);
     this.selectToneMapByName(renderToneMapName[0]!);
 

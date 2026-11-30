@@ -70,9 +70,10 @@ The main thread runs the Random Walk solve once. With the parallel tracing
 the workers receive only what the tracer reads: the scene (faces, cluster
 hierarchy and materials, the shared scene input of step 10), the light
 sources, the camera, the background and the options of the ray tracing
-state. Each worker rebuilds from them its scene, with its scene query, and
-its own configuration, samplers and light list, as a C++ worker has its own
-samplers, light list and traversal workspace.
+state. Each worker rebuilds from them its scene objects, attaches its scene
+query to the main thread's index (see SharedSceneInput), and makes its own
+configuration, samplers, light list and query workspace, as a C++ worker has
+its own samplers, light list and traversal workspace.
 
 The rows are those of C++: worker i (the main thread is worker 0) traces the
 rows i, i + workers, ..., and every pixel takes its stratified samples from

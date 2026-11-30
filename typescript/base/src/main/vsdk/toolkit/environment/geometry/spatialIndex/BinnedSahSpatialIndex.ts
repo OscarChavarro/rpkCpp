@@ -53,6 +53,23 @@ class _QueryVisitor implements BinnedSahStoppingLeafVisitor {
 }
 
 /**
+The flat arrays of a built `BinnedSahSpatialIndex` (`describe`), from which
+`attach` makes an index without building it again: the arrays of its
+hierarchy (see `BinnedSahHierarchy.attach`), the unbounded flag of every
+primitive and the unbounded primitives in their list order. A structured
+clone value: over shared memory, it gives a worker the index another realm
+built.
+*/
+export type BinnedSahSpatialIndexArrays = {
+    readonly numberOfPrimitives: number;
+    readonly nodeBounds: Float64Array;
+    readonly nodeLinks: Int32Array;
+    readonly primitiveOrder: Int32Array;
+    readonly unbounded: Uint8Array;
+    readonly unboundedPrimitives: Int32Array;
+};
+
+/**
 `SpatialIndex` over a `BinnedSahHierarchy` ([WALD2007]): the binned SAH
 builder and its nearest-first traversal, through
 `BinnedSahHierarchy.traverse`, which can stop at the first accepted hit and
@@ -62,11 +79,17 @@ Unbounded primitives are kept out of the hierarchy, on an explicit list that
 every query tests first, in list order. Candidates of the hierarchy come in
 traversal order, so with hits at equal parameters the accepted one depends on
 the caller's tie rule; ANY_HIT stops at the first accepted candidate.
+
+TypeScript adaptation: the unbounded flags are a `Uint8Array` of the
+allocator (Java and cpp: a list), and `describe` and `attach` (no Java or cpp
+counterpart, as `ObjectGraphTransfer`) carry a built index to a worker over
+shared memory: the attached index traverses the same arrays, so its queries
+visit the same candidates in the same order and give the same results.
 */
 export class BinnedSahSpatialIndex extends SpatialIndex {
     private readonly hierarchy: BinnedSahHierarchy;
     private readonly unboundedPrimitives: ArrayList<number>;
-    private readonly unbounded: ArrayList<number>;
+    private readonly unbounded: Uint8Array;
     private readonly numberOfPrimitives: number;
 
     /**
@@ -80,22 +103,42 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
     public constructor(
         boxes: ArrayList<number>,
         inUnboundedPrimitives: ArrayList<number>,
+        maximumLeafSize?: number,
+        inArrayAllocator?: ArrayAllocator,
+    );
+    /** The index of `attach` (TypeScript only) */
+    public constructor(arrays: BinnedSahSpatialIndexArrays);
+    public constructor(
+        boxesOrArrays: ArrayList<number> | BinnedSahSpatialIndexArrays,
+        inUnboundedPrimitives: ArrayList<number> = new ArrayList<number>(),
         maximumLeafSize: number = BinnedSahHierarchy.DEFAULT_MAXIMUM_LEAF_SIZE,
         inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance(),
     ) {
         super();
+        this.unboundedPrimitives = new ArrayList<number>();
+        if (!(boxesOrArrays instanceof ArrayList)) {
+            const arrays = boxesOrArrays;
+            if (arrays.unbounded.length !== arrays.numberOfPrimitives) {
+                throw new Error("BinnedSahSpatialIndex.attach: unbounded flags of another number of primitives");
+            }
+            this.hierarchy = BinnedSahHierarchy.attach(arrays.nodeBounds, arrays.nodeLinks, arrays.primitiveOrder);
+            this.unbounded = arrays.unbounded;
+            this.numberOfPrimitives = arrays.numberOfPrimitives;
+            for (let i = 0; i < arrays.unboundedPrimitives.length; i++) {
+                this.unboundedPrimitives.add(arrays.unboundedPrimitives[i]!);
+            }
+            return;
+        }
+
+        const boxes = boxesOrArrays;
         this.hierarchy = new BinnedSahHierarchy();
         this.hierarchy.setArrayAllocator(inArrayAllocator);
-        this.unboundedPrimitives = new ArrayList<number>();
-        this.unbounded = new ArrayList<number>();
         this.numberOfPrimitives = Math.trunc(boxes.size() / 6);
-        for (let i = 0; i < this.numberOfPrimitives; i++) {
-            this.unbounded.add(0);
-        }
+        this.unbounded = inArrayAllocator.allocateUint8(this.numberOfPrimitives);
         for (let i = 0; i < inUnboundedPrimitives.size(); i++) {
             const primitive = inUnboundedPrimitives.get(i);
-            if (primitive >= 0 && primitive < this.numberOfPrimitives && this.unbounded.get(primitive) === 0) {
-                this.unbounded.set(primitive, 1);
+            if (primitive >= 0 && primitive < this.numberOfPrimitives && this.unbounded[primitive] === 0) {
+                this.unbounded[primitive] = 1;
                 this.unboundedPrimitives.add(primitive);
             }
         }
@@ -104,10 +147,72 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
         const boundedBoxes = new ArrayList<number>();
         for (let i = 0; i < this.numberOfPrimitives; i++) {
             for (let k = 0; k < 6; k++) {
-                boundedBoxes.add(this.unbounded.get(i) !== 0 ? (k < 3 ? 1.0 : -1.0) : boxes.get(6 * i + k));
+                boundedBoxes.add(this.unbounded[i] !== 0 ? (k < 3 ? 1.0 : -1.0) : boxes.get(6 * i + k));
             }
         }
         this.hierarchy.build(boundedBoxes, maximumLeafSize);
+    }
+
+    /**
+    The flat arrays of this index, for `attach`. Arrays already in shared
+    memory (an index built with a `SharedArrayAllocator`) are given as they
+    are; the others are copied to arrays of `inArrayAllocator`.
+    TypeScript only.
+    @param inArrayAllocator allocator of the copies (normally a
+    `SharedArrayAllocator`)
+    */
+    public describe(inArrayAllocator: ArrayAllocator): BinnedSahSpatialIndexArrays {
+        const unboundedPrimitives = inArrayAllocator.allocateInt32(this.unboundedPrimitives.size());
+        for (let i = 0; i < this.unboundedPrimitives.size(); i++) {
+            unboundedPrimitives[i] = this.unboundedPrimitives.get(i);
+        }
+        return {
+            numberOfPrimitives: this.numberOfPrimitives,
+            nodeBounds: BinnedSahSpatialIndex.sharedFloat64(this.hierarchy.getNodeBounds(), inArrayAllocator),
+            nodeLinks: BinnedSahSpatialIndex.sharedInt32(this.hierarchy.getNodeLinks(), inArrayAllocator),
+            primitiveOrder: BinnedSahSpatialIndex.sharedInt32(this.hierarchy.getPrimitiveOrder(), inArrayAllocator),
+            unbounded: BinnedSahSpatialIndex.sharedUint8(this.unbounded, inArrayAllocator),
+            unboundedPrimitives,
+        };
+    }
+
+    /**
+    An index over the arrays of `describe`, without building it: the same
+    traversal as the described index. TypeScript only.
+    */
+    public static attach(arrays: BinnedSahSpatialIndexArrays): BinnedSahSpatialIndex {
+        return new BinnedSahSpatialIndex(arrays);
+    }
+
+    private static isShared(values: ArrayBufferView): boolean {
+        return typeof SharedArrayBuffer !== "undefined" && values.buffer instanceof SharedArrayBuffer;
+    }
+
+    private static sharedFloat64(values: Float64Array, inArrayAllocator: ArrayAllocator): Float64Array {
+        if (BinnedSahSpatialIndex.isShared(values)) {
+            return values;
+        }
+        const copy = inArrayAllocator.allocateFloat64(values.length);
+        copy.set(values);
+        return copy;
+    }
+
+    private static sharedInt32(values: Int32Array, inArrayAllocator: ArrayAllocator): Int32Array {
+        if (BinnedSahSpatialIndex.isShared(values)) {
+            return values;
+        }
+        const copy = inArrayAllocator.allocateInt32(values.length);
+        copy.set(values);
+        return copy;
+    }
+
+    private static sharedUint8(values: Uint8Array, inArrayAllocator: ArrayAllocator): Uint8Array {
+        if (BinnedSahSpatialIndex.isShared(values)) {
+            return values;
+        }
+        const copy = inArrayAllocator.allocateUint8(values.length);
+        copy.set(values);
+        return copy;
     }
 
     public getNumberOfPrimitives(): number {
@@ -156,7 +261,7 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
                 // Stack overflow (not reachable while MAXIMUM_DEPTH < STACK_SIZE):
                 // the bounded primitives are tested linearly instead
                 for (let primitive = 0; primitive < this.numberOfPrimitives; primitive++) {
-                    if (this.unbounded.get(primitive) === 0 && visitor.visit(primitive, bestT)) {
+                    if (this.unbounded[primitive] === 0 && visitor.visit(primitive, bestT)) {
                         break;
                     }
                 }

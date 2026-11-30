@@ -18,9 +18,9 @@
 # The exit status is 0 only when every run succeeded.
 #
 # TypeScript: the threads are Node workers. The parallel Jacobi workers attach
-# the main thread's Galerkin state in shared memory, but each one rebuilds the
-# scene objects the refinement reads from the shared scene input (see
-# RefinementWorkers), so a run takes more memory than in C++ (tens of GB with
+# the main thread's Galerkin state and scene index in shared memory, but each
+# one rebuilds the scene objects the refinement reads from the shared scene
+# input (see RefinementWorkers), so a run takes more memory than in C++ (tens of GB with
 # 72 threads in the larger scenes): the scenes run one at a time for that
 # reason too. Random Walk with StochasticRaytracing receives the same worker
 # count for its final image, as in C++; its workers rebuild the scene from the

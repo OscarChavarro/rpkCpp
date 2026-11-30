@@ -83,8 +83,9 @@ element on). The workers are started at the first parallel Jacobi iteration
 and run nothing of the program (step 10): with the first table layout they
 receive the shared scene input and the options of the state
 (RefinementWorkerInput), rebuild from them the scene objects the refinement
-reads, attach the main thread's tables and make handles for the elements of
-the initialization (serve). From then on they take part in the refinement
+reads (attaching the main thread's scene index, see SharedSceneInput),
+attach the main thread's tables and make handles for the elements of the
+initialization (serve). From then on they take part in the refinement
 phase of every iteration, and in nothing else.
 
 An iteration (refineInteractionsInParallel):
@@ -453,15 +454,18 @@ export class RefinementWorkers {
     if (this.getNumberOfWorkers() > 1) {
       this.publishLayout(galerkinState, input);
     }
+    // Done here, by the main thread, while the workers wait at the next
+    // barrier: an action given to arrive would be run only if the main thread
+    // arrived last (the last thread runs its own action; the workers give
+    // none), and otherwise the counters of the previous iteration would stay
+    RefinementWorkers.ensureLength(this.itemResults, 4 * numberOfItems);
+    this.nextItem.set(0);
+    Atomics.store(this.control, RefinementWorkers.PENDING_COUNT, 0);
+    Atomics.store(this.control, RefinementWorkers.RUNNING, 0);
+    Atomics.store(this.control, RefinementWorkers.FORK_COUNT, 0);
+    Atomics.store(this.control, RefinementWorkers.FORK_DATA_SIZE, 0);
 
-    this.arrive((): void => {
-      RefinementWorkers.ensureLength(this.itemResults, 4 * numberOfItems);
-      this.nextItem.set(0);
-      Atomics.store(this.control, RefinementWorkers.PENDING_COUNT, 0);
-      Atomics.store(this.control, RefinementWorkers.RUNNING, 0);
-      Atomics.store(this.control, RefinementWorkers.FORK_COUNT, 0);
-      Atomics.store(this.control, RefinementWorkers.FORK_DATA_SIZE, 0);
-    });
+    this.arrive(null);
   }
 
   private publishLayout(galerkinState: GalerkinState, input: () => RefinementWorkerInputData): void {

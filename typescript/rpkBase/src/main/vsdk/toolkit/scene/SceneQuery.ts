@@ -4,7 +4,14 @@ import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
 import type { RayHit } from "../environment/geometry/elements/RayHit";
-import { BinnedSahSpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
+import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
+import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import {
+  BinnedSahSpatialIndex,
+  type BinnedSahSpatialIndexArrays,
+} from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
+import { BinnedSahHierarchy } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy";
 import { GridSpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex";
 import { LinearSpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex";
 import { SpatialGroupTree } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree";
@@ -61,16 +68,57 @@ answer is the same.
 Shared, read-only after construction: intersect writes only to the hit
 record and the workspace it is given. Built after the face table; a change
 of the scene geometry requires a new query.
+
+TypeScript adaptation: a WALD2007 index can be built in shared memory (an
+allocator given to the constructor), described as its flat arrays
+(describeIndex) and attached by a worker thread over the same arrays
+(attach), which then traverses the very index of the main thread.
 */
 export class SceneQuery {
   private readonly scene: Scene;
   private readonly method: SceneAccelerationMethod;
   private readonly index: SpatialIndex | null;
 
-  public constructor(inScene: Scene, inMethod: SceneAccelerationMethod) {
+  /**
+  @param inArrayAllocator allocator of the arrays of a WALD2007 index (the
+  heap when omitted; a SharedArrayAllocator for an index the workers attach)
+  @param inIndex the index, when it is attached instead of built
+  */
+  public constructor(
+    inScene: Scene,
+    inMethod: SceneAccelerationMethod,
+    inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance(),
+    inIndex: SpatialIndex | null = null
+  ) {
     this.scene = inScene;
     this.method = inMethod;
-    this.index = SceneQuery.buildIndex(this.scene, this.method);
+    this.index = inIndex !== null ? inIndex : SceneQuery.buildIndex(this.scene, this.method, inArrayAllocator);
+  }
+
+  /**
+  A WALD2007 query over the index of another realm's query, from the flat
+  arrays of its describeIndex: the same traversal, without building it. The
+  scene's face table must be the one of the described query.
+  */
+  public static attach(inScene: Scene, arrays: BinnedSahSpatialIndexArrays): SceneQuery {
+    if (arrays.numberOfPrimitives !== inScene.getNumberOfFaces()) {
+      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "SceneQuery::attach",
+        "The index arrays are not those of the scene's face table");
+    }
+    return new SceneQuery(inScene, SceneAccelerationMethod.WALD2007_ACCELERATION,
+      HeapArrayAllocator.getInstance(), BinnedSahSpatialIndex.attach(arrays));
+  }
+
+  /**
+  The flat arrays of a WALD2007 index, for attach: as they are when the index
+  was built with a SharedArrayAllocator, else copied to inArrayAllocator; null
+  for the other methods (their index is built by every thread)
+  */
+  public describeIndex(inArrayAllocator: ArrayAllocator): BinnedSahSpatialIndexArrays | null {
+    if (!(this.index instanceof BinnedSahSpatialIndex)) {
+      return null;
+    }
+    return this.index.describe(inArrayAllocator);
   }
 
   public destroy(): void {
@@ -84,7 +132,11 @@ export class SceneQuery {
   boxes (it pads them as the legacy grid does) and the cluster hierarchy as
   its tree of groups.
   */
-  public static buildIndex(scene: Scene, method: SceneAccelerationMethod): SpatialIndex | null {
+  public static buildIndex(
+    scene: Scene,
+    method: SceneAccelerationMethod,
+    inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance()
+  ): SpatialIndex | null {
     const faceBounds = scene.getFaceBounds()!;
     const numberOfFaces = faceBounds.getNumberOfFaces();
 
@@ -117,7 +169,8 @@ export class SceneQuery {
           boxes.add(high[axis]! + padding);
         }
       }
-      return new BinnedSahSpatialIndex(boxes, new ArrayList<number>());
+      return new BinnedSahSpatialIndex(
+        boxes, new ArrayList<number>(), BinnedSahHierarchy.DEFAULT_MAXIMUM_LEAF_SIZE, inArrayAllocator);
     }
 
     if (method === SceneAccelerationMethod.VOXEL_ACCELERATION) {

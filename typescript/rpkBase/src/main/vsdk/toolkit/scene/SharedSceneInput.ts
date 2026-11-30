@@ -2,6 +2,7 @@ import type { WorkerTransferValue } from "vitral/dist/java/concurrent/WorkerProt
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import type { BinnedSahSpatialIndexArrays } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../environment/geometry/elements/PatchSet";
@@ -16,7 +17,7 @@ import { Compound } from "../skin/Compound";
 import { Geometry } from "../skin/Geometry";
 import { GeometryClassId } from "../skin/GeometryClassId";
 import { Scene } from "./Scene";
-import type { SceneAccelerationMethod } from "./SceneAccelerationMethod";
+import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
 
 /**
 A material of the shared scene input, by the values its constructors take
@@ -46,6 +47,9 @@ the arrays when they are over shared memory (a SharedArrayAllocator).
 export interface SharedSceneInputData {
   readonly [key: string]: WorkerTransferValue;
   readonly accelerationMethod: number;
+  // The main thread's WALD2007 index (SceneQuery.describeIndex), or null for
+  // the other methods
+  readonly sceneIndex: BinnedSahSpatialIndexArrays | null;
   // Vertices: the distinct Vertex objects of the faces, in their first use
   readonly vertexPoints: Float64Array; // 3 per vertex
   readonly vertexNormals: Float64Array; // 3 per vertex, when the flag says so
@@ -78,8 +82,8 @@ of a worker from it (restore). TypeScript adaptation, without C++
 counterpart (C++ threads share one heap).
 
 The restored scene holds the cluster hierarchy, the faces, their vertices and
-twins, and the face table, the face bounds and the scene query that
-Scene.buildFaceTable and Scene.buildSceneQuery build from them: what the
+twins, the face table and the face bounds that Scene.buildFaceTable builds
+from them, and the scene query: what the
 refinement of parallel Jacobi reads (form factors, visibility rays through
 the scene query, cluster bounds, Z-visibility rendering of faces) and the
 Random Walk final tracing reads (also the materials, the vertex normals and
@@ -87,10 +91,12 @@ texture coordinates of the shading frames). The faces
 and geometries are made by their constructors from the same values, so their
 derived data (planes, areas, tolerances, bounds) are the main thread's, bit for
 bit; the boxes of the geometries are then set to the main thread's values,
-and the face table is checked against the main thread's. The acceleration
-structure is built again, by the same deterministic build over the same face
-boxes (same nodes, same traversal order): a VITRAL index can not be attached
-to arrays built elsewhere yet.
+and the face table is checked against the main thread's. The scene query
+attaches the main thread's WALD2007 index (Scene.attachSceneQuery, over the
+arrays of SceneQuery.describeIndex, in shared memory when the main thread
+built it with a SharedArrayAllocator): the very nodes, so the same traversal
+order. With another method (no index arrays), the index is built again by
+the same deterministic build over the same face boxes.
 
 Left out, as neither reads them: the scene's geometry list (an empty list:
 the parallel refinement only names it), and the vertex colours and radiance
@@ -275,6 +281,7 @@ export class SharedSceneInput {
 
     return {
       accelerationMethod: scene.getAccelerationMethod(),
+      sceneIndex: scene.getSceneQuery() === null ? null : scene.getSceneQuery()!.describeIndex(allocator),
       vertexPoints,
       vertexNormals,
       vertexTextureCoordinates,
@@ -484,7 +491,13 @@ export class SharedSceneInput {
         VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "SharedSceneInput::restore", "Face table out of step with the main thread");
       }
     }
-    scene.buildSceneQuery();
+    if (data.sceneIndex !== null
+      && data.accelerationMethod === SceneAccelerationMethod.WALD2007_ACCELERATION) {
+      scene.attachSceneQuery(data.sceneIndex);
+    }
+    else {
+      scene.buildSceneQuery();
+    }
     return scene;
   }
 }

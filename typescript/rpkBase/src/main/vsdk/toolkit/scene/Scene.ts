@@ -5,6 +5,9 @@ import { MeshSurface } from "../skin/MeshSurface";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../environment/geometry/elements/PatchSet";
 import { String as JavaString } from "vitral/dist/java/lang/String";
+import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
+import type { BinnedSahSpatialIndexArrays } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Background } from "./Background";
 import { Camera } from "./Camera";
@@ -35,6 +38,7 @@ export class Scene {
   private accelerationMethod: SceneAccelerationMethod; // Index of sceneQuery; WALD2007 unless an option says otherwise
   private sceneQuery: SceneQuery | null; // Built by buildSceneQuery
   private sceneQueryWorkspace: SceneQueryWorkspace | null; // Query scratch of the single-threaded callers
+  private queryArrayAllocator: ArrayAllocator; // Of the arrays of a WALD2007 index; the heap unless workers attach it
 
   public background: Background | null;
   public camera: Camera | null;
@@ -55,6 +59,7 @@ export class Scene {
     this.accelerationMethod = SceneAccelerationMethod.WALD2007_ACCELERATION;
     this.sceneQuery = null;
     this.sceneQueryWorkspace = null;
+    this.queryArrayAllocator = HeapArrayAllocator.getInstance();
     this.background = null;
     this.camera = new Camera();
     this.geometryList = null;
@@ -294,7 +299,31 @@ export class Scene {
     if (this.sceneQuery !== null) {
       this.sceneQuery.destroy();
     }
-    this.sceneQuery = new SceneQuery(this, this.accelerationMethod);
+    this.sceneQuery = new SceneQuery(this, this.accelerationMethod, this.queryArrayAllocator);
+    this.sceneQueryWorkspace = new SceneQueryWorkspace(this.sceneQuery);
+  }
+
+  /**
+  The allocator of the arrays of the index buildSceneQuery builds (WALD2007):
+  a SharedArrayAllocator when worker threads will attach it (see
+  SceneQuery.attach); the arrays hold the same values, so the queries are
+  the same
+  */
+  public setQueryArrayAllocator(allocator: ArrayAllocator): void {
+    this.queryArrayAllocator = allocator;
+  }
+
+  /**
+  A worker thread: the scene query over the index of the main thread's scene
+  query (its describeIndex arrays), instead of buildSceneQuery. Called once,
+  after buildFaceTable.
+  */
+  public attachSceneQuery(arrays: BinnedSahSpatialIndexArrays): void {
+    if (this.sceneQuery !== null) {
+      this.sceneQuery.destroy();
+    }
+    this.accelerationMethod = SceneAccelerationMethod.WALD2007_ACCELERATION;
+    this.sceneQuery = SceneQuery.attach(this, arrays);
     this.sceneQueryWorkspace = new SceneQueryWorkspace(this.sceneQuery);
   }
 

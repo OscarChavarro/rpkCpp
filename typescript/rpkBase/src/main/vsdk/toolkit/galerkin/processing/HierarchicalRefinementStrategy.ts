@@ -36,7 +36,6 @@ import {
   RefinementTask,
   RefinementWorkspace,
 } from "./RefinementWorkspace";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
 
 export class HierarchicalRefinementStrategy {
@@ -149,10 +148,7 @@ export class HierarchicalRefinementStrategy {
     if (galerkinState.importanceDriven !== 0
       && (galerkinState.isJacobi()
         || galerkinState.galerkinIterationMethod === GalerkinIterationMethod.GAUSS_SEIDEL)) {
-      const maxDirect = galerkinState.refinementMaxDirectPotential;
-      if (maxDirect > VSDK.EPSILON) {
-        threshold /= 2.0 * interaction.getReceiverElement().getPotential() / maxDirect;
-      }
+      threshold /= 2.0 * interaction.getReceiverElement().getPotential() / galerkinState.refinementMaxDirectPotential;
     }
     return threshold;
   }
@@ -189,7 +185,37 @@ export class HierarchicalRefinementStrategy {
 
     error.scalarProductScaled(rcvRho, interaction.getDeltaK(), srcRad);
     error.abs();
-    return HierarchicalRefinementStrategy.hierarchicRefinementColorToError(error);
+    let approxError = HierarchicalRefinementStrategy.hierarchicRefinementColorToError(error);
+
+    if (galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL
+      && galerkinState.importanceDriven !== 0 && interaction.getReceiverElement().isCluster()) {
+      // Make sure the interaction is also suited for transport of un-shot
+      // potential from source to receiver. Note that it makes no sense to
+      // subdivide receiver patches (potential is only used to help choosing
+      // a radiance shooting patch)
+      let approxError2 = HierarchicalRefinementStrategy.hierarchicRefinementColorToError(srcRho)
+        * interaction.getDeltaK() * interaction.getSourceElement().getUnShotPotential();
+
+      // Compare potential error w.r.t. maximum direct potential or importance
+      // instead of self-emitted radiance or power
+      const statistics = Statistics.instance();
+      switch (galerkinState.errorNorm) {
+        case GalerkinErrorNorm.RADIANCE_ERROR:
+          approxError2 *= HierarchicalRefinementStrategy.hierarchicRefinementColorToError(
+            statistics.radiance.maxSelfEmittedRadiance) / statistics.potential.maxDirectPotential;
+          break;
+        case GalerkinErrorNorm.POWER_ERROR:
+          approxError2 *= HierarchicalRefinementStrategy.hierarchicRefinementColorToError(
+            statistics.radiance.maxSelfEmittedPower) / globalThis.Math.PI / statistics.potential.maxDirectImportance;
+          break;
+        default:
+          break;
+      }
+      if (approxError2 > approxError) {
+        approxError = approxError2;
+      }
+    }
+    return approxError;
   }
 
   private static sourceClusterRadianceVariationError(
