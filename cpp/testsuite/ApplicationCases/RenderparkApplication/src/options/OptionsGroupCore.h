@@ -22,7 +22,8 @@ class OptionsGroupCore final {
         int &imageOutputWidth,
         int &imageOutputHeight,
         bool &glutDebugEnabled,
-        char *toneMapNameOut);
+        char *toneMapNameOut,
+        double epsilon);
     static Background *createBackground();
 
     static Background *commandLineCreateBackground();

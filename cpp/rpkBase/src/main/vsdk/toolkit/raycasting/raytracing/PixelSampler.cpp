@@ -18,6 +18,7 @@ PixelSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool /*doRR*/,
     char /*flags*/)
 {
@@ -32,7 +33,7 @@ PixelSampler::sample(
     dir = camera->Z.add(camera->X.multiply(static_cast<double>(xSample))).add(camera->Y.multiply(static_cast<double>(ySample)));
     double distPixel2 = dir.lengthSquared();
     double distPixel = java::Math::sqrt(distPixel2);
-    dir = dir.multiplyByInverse(static_cast<double>(distPixel), Numeric::EPSILON);
+    dir = dir.multiplyByInverse(static_cast<double>(distPixel), epsilon);
 
     double cosPixel = java::Math::abs(camera->Z.dotProduct(dir));
 
@@ -44,7 +45,7 @@ PixelSampler::sample(
     newNode->m_inBsdf = thisNode->m_outBsdf; // Camera can be placed in a medium
 
     // Transfer
-    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir) ) {
+    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
         thisNode->m_rayType = PathRayType::STOPS;
         return false;
     }
@@ -83,6 +84,7 @@ PixelSampler::evalPDF(
     Camera *camera,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char /*flags*/,
     double * /*pdf*/,
     double * /*pdfRR*/)
@@ -98,7 +100,7 @@ PixelSampler::evalPDF(
     outDir = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = java::Math::sqrt(dist2);
-    outDir = outDir.multiplyByInverse(static_cast<double>(dist), Numeric::EPSILON);
+    outDir = outDir.multiplyByInverse(static_cast<double>(dist), epsilon);
 
     // pdf = 1 / A_pixel transformed to area measure
 

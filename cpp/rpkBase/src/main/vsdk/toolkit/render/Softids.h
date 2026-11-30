@@ -17,12 +17,12 @@ due to frame buffer formats, etc.
 class SoftIds {
   private:
     static void drawPatch(const Patch &patch, const Camera &camera,
-                          const RendererConfiguration &renderOptions, FaceVisibilityBuffer &target);
+                          const RendererConfiguration &renderOptions, FaceVisibilityBuffer &target, double epsilon);
 
   public:
     /** Renders into a cleared target with the camera's dimensions and full viewport. */
-    static void renderVisibleFaces(const Scene &scene, const RendererConfiguration *renderOptions, FaceVisibilityBuffer &target);
-    static unsigned long *softRenderIds(long *x, long *y, const Scene *scene, const RendererConfiguration *renderOptions);
+    static void renderVisibleFaces(const Scene &scene, const RendererConfiguration *renderOptions, FaceVisibilityBuffer &target, double epsilon);
+    static unsigned long *softRenderIds(long *x, long *y, const Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
     static void softRenderPixels(int width, int height, const ColorRgb *rgb, const ToneMappingContext &toneMapOptions);
 };
 

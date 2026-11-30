@@ -14,7 +14,7 @@ class RayCaster final : public RayTracer {
     ScreenBuffer *screenBuffer;
     bool doDeleteScreen;
 
-    static void clipUv(int numberOfVertices, double *u, double *v);
+    static void clipUv(int numberOfVertices, double *u, double *v, double epsilon);
 
     inline ColorRgb
     getRadianceAtPixel(
@@ -23,7 +23,8 @@ class RayCaster final : public RayTracer {
         int y,
         const Patch *patch,
         const RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions) const;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const;
 
   public:
     explicit RayCaster(ScreenBuffer *inScreen, const Camera *defaultCamera, ToneMappingContext *toneMapOptions = nullptr);
@@ -33,7 +34,8 @@ class RayCaster final : public RayTracer {
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions);
+        const RendererConfiguration *renderOptions,
+        double epsilon);
     void display();
     void save(ImageOutputTarget *ip);
 
@@ -47,7 +49,8 @@ class RayCaster final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions) const final;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;
     void terminate() const;

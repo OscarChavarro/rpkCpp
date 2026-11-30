@@ -20,9 +20,9 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
     const char *getRadianceMethodName() const final;
     void parseOptions(int *argc, char **argv) final;
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions) final;
-    bool doStep(Scene *scene, RendererConfiguration *renderOptions) final;
+    bool doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) final;
     void terminate(java::ArrayList<Patch *> *scenePatches) final;
-    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions) const final;
+    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const final;
     Element *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
@@ -30,7 +30,8 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
     writeVRML(
         const Camera *camera,
         java::OutputStream *outputStream,
-        const RendererConfiguration *renderOptions) const final;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const final;
 
   private:
     static constexpr int STRING_LENGTH = 2000;
@@ -54,7 +55,8 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
     static void randomWalkRadiosityDoShootingIteration(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        const java::ArrayList<Patch *> *scenePatches);
+        const java::ArrayList<Patch *> *scenePatches,
+        double epsilon);
     static ColorRgb randomWalkRadiosityDetermineGatheringControlRadiosity(const java::ArrayList<Patch *> *scenePatches);
     static void randomWalkRadiosityCollisionGatheringScore(
         const Path *path,
@@ -64,13 +66,15 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
     static void randomWalkRadiosityDoGatheringIteration(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        const java::ArrayList<Patch *> *scenePatches);
+        const java::ArrayList<Patch *> *scenePatches,
+        double epsilon);
     static void randomWalkRadiosityUpdateSourceIllumination(StochasticRadiosityElement *elem, double w);
     static void randomWalkRadiosityDoFirstShot(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const java::ArrayList<Patch *> *scenePatches,
-        RendererConfiguration *renderOptions);
+        RendererConfiguration *renderOptions,
+        double epsilon);
 };
 
 #endif

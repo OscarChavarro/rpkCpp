@@ -52,7 +52,8 @@ class RpkApplication {
             PhotonMapConfig &photonMapConfig,
             RayMatterState &rayMatterState,
             BidirectionalPathTracingState &bidirectionalPathState,
-            StochasticRayTracingState &stochasticRayTracingState
+            StochasticRayTracingState &stochasticRayTracingState,
+            double epsilon
 #endif
             );
     void mainCreateOffscreenCanvasWindow() const;
@@ -63,19 +64,20 @@ class RpkApplication {
         RayMatterState &rayMatterState,
         BidirectionalPathTracingState &bidirectionalPathState,
         StochasticRayTracingState &stochasticRayTracingState,
-        LightList *&lightList
+        LightList *&lightList,
+        double epsilon
 #endif
         );
     static void freeMemory(ParseRuntimeContext *mgfContext);
 
   public:
-    RpkApplication();
+    RpkApplication(double epsilon);
     ~RpkApplication();
 
     /**
     Runs the program for the given command line
     */
-    int entryPoint(int argc, char *argv[]);
+    int entryPoint(int argc, char *argv[], double epsilon);
 };
 
 #endif

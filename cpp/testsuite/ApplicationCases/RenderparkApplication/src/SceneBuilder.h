@@ -12,7 +12,8 @@ class SceneBuilder final {
         char *const *argv,
         ParseRuntimeContext *mgfContext,
         Scene *scene,
-        ToneMappingContext &toneMapOptions);
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
 
   private:
     static void sceneBuilderPatchAccumulateStats(Patch *patch, double *powerSum, double *reflectivitySum);
@@ -20,7 +21,7 @@ class SceneBuilder final {
     static void sceneBuilderAddBackgroundToLightSourceList(Scene *scene);
     static void sceneBuilderAddPatchToLightSourceListIfLightSource(java::ArrayList<Patch *> *lights, Patch *patch);
     static void sceneBuilderFillLightSourcePatchList(Scene *scene);
-    static RpkGeometry *sceneBuilderCreateClusterHierarchy(const java::ArrayList<Patch *> *patches);
+    static RpkGeometry *sceneBuilderCreateClusterHierarchy(const java::ArrayList<Patch *> *patches, double epsilon);
     static void sceneBuilderPatchList(const java::ArrayList<RpkGeometry *> *geometryList, java::ArrayList<Patch *> *patchList);
     static void sceneBuilderFillFacesBackPointers(const java::ArrayList<RpkGeometry *> *geometryList);
     static void sceneBuilderCollectGeometriesRecursive(
@@ -36,7 +37,8 @@ class SceneBuilder final {
         const char *fileName,
         ParseRuntimeContext *mgfContext,
         Scene *scene,
-        ToneMappingContext &toneMapOptions);
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
 };
 
 #endif

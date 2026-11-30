@@ -88,14 +88,15 @@ FormFactorClusteredStrategy::geomListMultiResolutionVisibility(
     double rcvDist,
     double srcSize,
     double minimumFeatureSize,
-    const RayExclusionSet &exclusions)
+    const RayExclusionSet &exclusions,
+    double epsilon)
 {
     double vis = 1.0;
 
     for ( int i = 0; geometryOccluderList != nullptr && i < geometryOccluderList->size(); i++ ) {
         double v = FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
-            shadowCache, geometryOccluderList->get(i), ray, rcvDist, srcSize, minimumFeatureSize, exclusions);
-        if ( v < VSDK::EPSILON ) {
+            shadowCache, geometryOccluderList->get(i), ray, rcvDist, srcSize, minimumFeatureSize, exclusions, epsilon);
+        if ( v < epsilon ) {
             return 0.0;
         } else {
             vis *= v;
@@ -113,7 +114,8 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
     double rcvDist,
     double srcSize,
     double minimumFeatureSize,
-    const RayExclusionSet &exclusions)
+    const RayExclusionSet &exclusions,
+    double epsilon)
 {
     if ( exclusions.excludesGeometry(geometry) ) {
         return 1.0;
@@ -124,7 +126,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
     }
 
     double fSize = java::Double::MAX_VALUE;
-    double tMinimum = rcvDist * Numeric::EPSILON;
+    double tMinimum = rcvDist * epsilon;
     double tMaximum = rcvDist;
     const RpkAxisAlignedBoundingBox *boundingBox = &geometry->boundingBox;
 
@@ -133,8 +135,8 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
     const GalerkinElement *cluster = static_cast<GalerkinElement *>(geometry->radianceData);
 
     vectorTmp = ray->getOrigin().add(ray->getDirection().multiply(static_cast<double>(tMinimum)));
-    if ( boundingBox->outOfBounds(&vectorTmp) ) {
-        if ( !boundingBox->intersectingSegment(ray, &tMinimum, &tMaximum, Numeric::EPSILON) ) {
+    if ( !boundingBox->containsPointWithTolerance(vectorTmp, 0.0) ) {
+        if ( !boundingBox->intersectingSegment(*ray, &tMinimum, &tMaximum, epsilon) ) {
             // Ray doesn't intersect the bounding box of the Geometry within
             // distance interval tMinimum ... tMaximum
             return 1.0;
@@ -151,9 +153,9 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
         double kappa = 0.0;
 
         double vol =
-                (boundingBox->dx() + VSDK::EPSILON) *
-                (boundingBox->dy() + VSDK::EPSILON) *
-                (boundingBox->dz() + VSDK::EPSILON);
+                (boundingBox->extent(0) + epsilon) *
+                (boundingBox->extent(1) + epsilon) *
+                (boundingBox->extent(2) + epsilon);
 
         if ( cluster != nullptr ) {
             kappa = cluster->getArea() / (4.0 * vol);
@@ -163,7 +165,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
         if ( geometry->isCompound() ) {
             java::ArrayList<RpkGeometry *> *geometryList = RpkGeometry::primitiveListCopy(geometry);
             double visibility = FormFactorClusteredStrategy::geomListMultiResolutionVisibility(
-                geometryList, shadowCache, ray, rcvDist, srcSize, minimumFeatureSize, exclusions);
+                geometryList, shadowCache, ray, rcvDist, srcSize, minimumFeatureSize, exclusions, epsilon);
             delete geometryList;
             return visibility;
         } else {
@@ -171,7 +173,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
             const RpkRayHit *hit = RpkGeometry::patchListIntersect(
                     RpkGeometry::patchListReference(geometry),
                     ray,
-                    rcvDist * Numeric::EPSILON,
+                    rcvDist * epsilon,
                     &rcvDist,
                     RayHitFlag::FRONT | RayHitFlag::ANY,
                     &hitStore,

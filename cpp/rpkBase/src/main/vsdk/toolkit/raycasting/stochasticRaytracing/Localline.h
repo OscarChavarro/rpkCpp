@@ -13,11 +13,11 @@ Generate and trace a local line
 
 class Localline final {
   public:
-    static Ray mcrGenerateLocalLine(const Patch *patch, const double *xi);
-    static RpkRayHit *mcrShootRay(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const Patch *patch, Ray *ray, RpkRayHit *hitStore);
+    static Ray mcrGenerateLocalLine(const Patch *patch, const double *xi, double epsilon);
+    static RpkRayHit *mcrShootRay(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const Patch *patch, Ray *ray, RpkRayHit *hitStore, double epsilon);
 
   private:
-    static void patchCoordSys(const Patch *patch, CoordinateSystem *coord);
+    static void patchCoordSys(const Patch *patch, CoordinateSystem *coord, double epsilon);
     static void someFeedback();
 };
 

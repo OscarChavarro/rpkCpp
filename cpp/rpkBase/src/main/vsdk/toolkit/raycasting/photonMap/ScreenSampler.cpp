@@ -21,6 +21,7 @@ ScreenSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool /* doRR */,
     char /* flags */)
 {
@@ -35,7 +36,7 @@ ScreenSampler::sample(
     dir = camera->Z.add(camera->X.multiply(static_cast<double>(xSample))).add(camera->Y.multiply(static_cast<double>(ySample)));
     double distScreen2 = dir.lengthSquared();
     double distScreen = java::Math::sqrt(distScreen2);
-    dir = dir.multiplyByInverse(static_cast<double>(distScreen), Numeric::EPSILON);
+    dir = dir.multiplyByInverse(static_cast<double>(distScreen), epsilon);
 
     double cosScreen = java::Math::abs(camera->Z.dotProduct(dir));
 
@@ -48,7 +49,7 @@ ScreenSampler::sample(
     newNode->m_inBsdf = thisNode->m_outBsdf; // Camera can be placed in a medium
 
     // Transfer
-    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir) ) {
+    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
         thisNode->m_rayType = PathRayType::STOPS;
         return false;
     }
@@ -73,6 +74,7 @@ ScreenSampler::evalPDF(
     Camera *camera,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/)
@@ -88,7 +90,7 @@ ScreenSampler::evalPDF(
     outDir = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = java::Math::sqrt(dist2);
-    outDir = outDir.multiplyByInverse(static_cast<double>(dist), Numeric::EPSILON);
+    outDir = outDir.multiplyByInverse(static_cast<double>(dist), epsilon);
 
     // probabilityDensityFunction = 1 / A_screen transformed to area measure
     cosA = thisNode->m_normal.dotProduct(outDir);

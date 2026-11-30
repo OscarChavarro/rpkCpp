@@ -9,11 +9,11 @@
 
 class Potential {
   private:
-    static void softUpdateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions);
+    static void softUpdateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
 
   public:
-    static void updateDirectPotential(const Scene *scene, const RendererConfiguration *renderOptions);
-    static void updateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions);
+    static void updateDirectPotential(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
+    static void updateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
 };
 
 #endif

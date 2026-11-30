@@ -31,7 +31,8 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
-        BidirectionalPathTracingConfiguration *config) const;
+        BidirectionalPathTracingConfiguration *config,
+        double epsilon) const;
 
     static ColorRgb
     bpCalcPixel(
@@ -54,6 +55,7 @@ class BidirectionalPathRaytracer final : public RayTracer {
         double pix_x,
         double pix_y,
         ColorRgb f,
+        double epsilon,
         bool radSample = false);
 
     static void
@@ -61,13 +63,15 @@ class BidirectionalPathRaytracer final : public RayTracer {
         Camera *camera,
         Background *sceneBackground,
         BidirectionalPathTracingConfiguration *config,
-        BiPath *path);
+        BiPath *path,
+        double epsilon);
 
     static ColorRgb
     computeNeFluxEstimate(
         Camera *camera,
         BidirectionalPathTracingConfiguration *config,
         BiPath *path,
+        double epsilon,
         double *pPdf = nullptr,
         double *pWeight = nullptr,
         ColorRgb *fRad = nullptr);
@@ -79,7 +83,8 @@ class BidirectionalPathRaytracer final : public RayTracer {
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         Background *sceneBackground,
         BidirectionalPathTracingConfiguration *config,
-        BiPath *path);
+        BiPath *path,
+        double epsilon);
 
     static void
     handlePath1X(
@@ -87,7 +92,8 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         BidirectionalPathTracingConfiguration *config,
-        BiPath *path);
+        BiPath *path,
+        double epsilon);
 
     static void
     bpCombinePaths(
@@ -95,7 +101,8 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
-        BidirectionalPathTracingConfiguration *config);
+        BidirectionalPathTracingConfiguration *config,
+        double epsilon);
 
   public:
     BidirectionalPathRaytracer(
@@ -113,7 +120,8 @@ class BidirectionalPathRaytracer final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions) const final;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;
     void terminate() const;

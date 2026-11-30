@@ -14,7 +14,7 @@ may be nullptr for the others), is the one of the calling thread
 */
 class ClusterTraversalStrategy {
   public:
-    static double surfaceProjectedAreaToSamplePoint(const GalerkinElement *receiverElement);
+    static double surfaceProjectedAreaToSamplePoint(const GalerkinElement *receiverElement, double epsilon);
     static void
     isotropicGatherRadiance(GalerkinElement *rcv, double areaFactor, const Interaction *link, const ColorRgb *sourceRadiance);
 
@@ -22,20 +22,21 @@ class ClusterTraversalStrategy {
     traverseAllLeafElements(
         ClusterLeafVisitor *leafVisitor,
         GalerkinElement *parentElement,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 
-    static ColorRgb sourceClusterRadiance(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState);
-    static double receiverArea(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState);
-    static void gatherRadiance(Interaction *link, ColorRgb *srcRad, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState);
-    static bool receiverSamples(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double *pixelArea);
+    static ColorRgb sourceClusterRadiance(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
+    static double receiverArea(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
+    static void gatherRadiance(Interaction *link, ColorRgb *srcRad, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
+    static bool receiverSamples(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double *pixelArea, double epsilon);
     static void gatherRadianceFromSamples(
         Interaction *link,
         ColorRgb *srcRad,
         double pixelArea,
         const ElementSamples *visibleElements,
         long int numberOfVisibleElements);
-    static ColorRgb maxRadiance(GalerkinElement *cluster, GalerkinState *galerkinState);
-    static ColorRgb clusterRadianceToSamplePoint(GalerkinElement *sourceElement, Vector3Dd samplePoint, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState);
+    static ColorRgb maxRadiance(GalerkinElement *cluster, GalerkinState *galerkinState, double epsilon);
+    static ColorRgb clusterRadianceToSamplePoint(GalerkinElement *sourceElement, Vector3Dd samplePoint, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
 };
 
 #endif

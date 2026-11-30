@@ -35,7 +35,8 @@ class RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions) const = 0;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const = 0;
 
     // Saves last ray-traced image in the file describe dby the image output handle
     virtual bool saveImage(ImageOutputTarget *imageOutputTarget) const = 0;
@@ -52,7 +53,8 @@ class RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions);
+        const RendererConfiguration *renderOptions,
+        double epsilon);
 };
 
 #endif

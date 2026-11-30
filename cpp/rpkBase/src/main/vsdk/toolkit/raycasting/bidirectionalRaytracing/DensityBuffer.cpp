@@ -45,10 +45,10 @@ DensityBuffer::~DensityBuffer() {
 Add a hit
 */
 void
-DensityBuffer::add(double x, double y, const ColorRgb &color) {
+DensityBuffer::add(double x, double y, const ColorRgb &color, double epsilon) {
     double factor = screenBuffer->getPixXSize() * screenBuffer->getPixYSize()
                    * static_cast<double>(baseConfig->totalSamples);
-    if ( color.average() > VSDK::EPSILON ) {
+    if ( color.average() > epsilon ) {
         const ColorRgb scaledColor = color.multiply(factor); // Undo part of flux to rad factor
 
         DensityHit hit(x, y, scaledColor);
@@ -99,7 +99,7 @@ DensityBuffer::reconstruct() {
 
 
 ScreenBuffer *
-DensityBuffer::reconstructVariable(ScreenBuffer *dest, double baseSize) {
+DensityBuffer::reconstructVariable(ScreenBuffer *dest, double epsilon, double baseSize) {
     // For all samples -> compute pixel coverage
 
     // Base Kernel size. Now spread over a number of pixels
@@ -122,7 +122,7 @@ DensityBuffer::reconstructVariable(ScreenBuffer *dest, double baseSize) {
 
                 const ColorRgb color(hit.color.getR(), hit.color.getG(), hit.color.getB());
                 kernel.varCover(center, color, screenBuffer, dest, static_cast<int>(baseConfig->totalSamples),
-                                baseConfig->samplesPerPixel, baseSize);
+                                baseConfig->samplesPerPixel, epsilon, baseSize);
             }
         }
     }

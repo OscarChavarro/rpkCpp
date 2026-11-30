@@ -9,11 +9,11 @@ Creates a Compound from a list of geometries
 Actually, it just counts the number of compounds in the scene and
 returns the geometry list
 */
-Compound::Compound(java::ArrayList<RpkGeometry *> *geometryList): RpkGeometry(GeometryClassId::COMPOUND) {
+Compound::Compound(java::ArrayList<RpkGeometry *> *geometryList, double epsilon): RpkGeometry(GeometryClassId::COMPOUND) {
     Statistics::instance().reader.numberOfCompounds++;
     children = geometryList;
     RpkGeometry::listBounds(children, &boundingBox);
-    boundingBox.enlargeTinyBit(Numeric::EPSILON);
+    boundingBox.enlargeTinyBit(epsilon);
     bounded = true;
 }
 
@@ -37,12 +37,13 @@ Compound::discretizationIntersect(
     double *maximumDistance,
     int hitFlags,
     RpkRayHit *hitStore,
-    const RayExclusionSet &exclusions) const
+    const RayExclusionSet &exclusions,
+    double epsilon) const
 {
-    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions) ) {
+    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon) ) {
         return nullptr;
     }
 
     return RpkGeometry::listDiscretizationIntersect(
-            children, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+            children, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
 }

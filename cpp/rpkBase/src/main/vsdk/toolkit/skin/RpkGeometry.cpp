@@ -14,7 +14,7 @@ RpkGeometry::RpkGeometry():
     firstFaceIndex(0),
     lastFaceIndex(-1),
     id(),
-    boundingBox(),
+    boundingBox(RpkAxisAlignedBoundingBox::empty()),
     radianceData(),
     itemCount(),
     bounded(),
@@ -32,7 +32,8 @@ methods
 RpkGeometry::RpkGeometry(
     GeometryClassId inClassName):
     firstFaceIndex(0),
-    lastFaceIndex(-1)
+    lastFaceIndex(-1),
+    boundingBox(RpkAxisAlignedBoundingBox::empty())
 {
     Statistics::instance().reader.numberOfGeometries++;
     id = nextGeometryId;
@@ -145,12 +146,12 @@ This routine creates and returns a duplicate of the given geometry. Needed for
 shaft culling.
 */
 RpkGeometry *
-RpkGeometry::clone() const {
+RpkGeometry::clone(double epsilon) const {
     if ( className != GeometryClassId::PATCH_SET ) {
         Logger::reportMessage("Geometry", Logger::FATAL_ERROR, "duplicateIfPatchSet", "this should not happen");
     }
 
-    PatchSet *newPatchSet = new PatchSet(RpkGeometry::patchListReference(this));
+    PatchSet *newPatchSet = new PatchSet(RpkGeometry::patchListReference(this), epsilon);
     newPatchSet->id = Statistics::instance().reader.numberOfGeometries;
     newPatchSet->boundingBox = boundingBox;
     newPatchSet->radianceData = radianceData;
@@ -171,7 +172,8 @@ RpkGeometry::discretizationIntersectPreTest(
     const Ray *ray,
     double minimumDistance,
     const double *maximumDistance,
-    const RayExclusionSet &exclusions) const
+    const RayExclusionSet &exclusions,
+    double epsilon) const
 {
     if ( exclusions.excludesGeometry(this) ) {
         return false;
@@ -182,9 +184,10 @@ RpkGeometry::discretizationIntersectPreTest(
 
         // Check ray/bounding volume intersection
         vTmp = ray->getOrigin().add(ray->getDirection().multiply(static_cast<double>(minimumDistance)));
-        if ( boundingBox.outOfBounds(&vTmp) ) {
-            double nMaximumDistance = *maximumDistance;
-            if ( !boundingBox.intersect(ray, minimumDistance, &nMaximumDistance, Numeric::EPSILON) ) {
+        if ( !boundingBox.containsPointWithTolerance(vTmp, 0.0) ) {
+            double tMinimum = minimumDistance;
+            double tMaximum = *maximumDistance;
+            if ( !boundingBox.intersectingSegment(*ray, &tMinimum, &tMaximum, epsilon) ) {
                 return false;
             }
         }
@@ -211,18 +214,19 @@ RpkGeometry::discretizationIntersect(
     double *maximumDistance,
     int hitFlags,
     RpkRayHit *hitStore,
-    const RayExclusionSet &exclusions) const
+    const RayExclusionSet &exclusions,
+    double epsilon) const
 {
-    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions) ) {
+    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon) ) {
         return nullptr;
     }
 
     if ( className == GeometryClassId::SURFACE_MESH ) {
-        return static_cast<const MeshSurface *>(this)->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+        return static_cast<const MeshSurface *>(this)->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
     } else if ( className == GeometryClassId::COMPOUND ) {
-        return static_cast<const Compound *>(this)->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+        return static_cast<const Compound *>(this)->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
     } else if ( className == GeometryClassId::PATCH_SET ) {
-        return static_cast<const PatchSet *>(this)->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+        return static_cast<const PatchSet *>(this)->discretizationIntersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
     }
     return nullptr;
 }
@@ -235,13 +239,14 @@ RpkGeometry::listDiscretizationIntersect(
     double *maximumDistance,
     int hitFlags,
     RpkRayHit *hitStore,
-    const RayExclusionSet &exclusions)
+    const RayExclusionSet &exclusions,
+    double epsilon)
 {
     RpkRayHit *hit = nullptr;
 
     for ( int i = 0; geometryList != nullptr && i < geometryList->size(); i++ ) {
         RpkRayHit *h = geometryList->get(i)->discretizationIntersect(
-            ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+            ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, epsilon);
         if ( h != nullptr ) {
             if ( hitFlags & RayHitFlag::ANY ) {
                 return h;
@@ -259,7 +264,7 @@ This function computes a bounding box for a list of geometries
 void
 RpkGeometry::listBounds(const java::ArrayList<RpkGeometry *> *geometryList, RpkAxisAlignedBoundingBox *boundingBox) {
     for ( int i = 0; geometryList != nullptr && i < geometryList->size(); i++ ) {
-        boundingBox->enlarge(&geometryList->get(i)->boundingBox);
+        *boundingBox = boundingBox->enclosing(geometryList->get(i)->boundingBox);
     }
 }
 
@@ -297,11 +302,11 @@ RpkGeometry::patchListIntersect(
 
 RpkAxisAlignedBoundingBox *
 RpkGeometry::patchListBounds(const java::ArrayList<Patch *> *patchList, RpkAxisAlignedBoundingBox *boundingBox) {
-    RpkAxisAlignedBoundingBox currentPatchBoundingBox;
+    RpkAxisAlignedBoundingBox currentPatchBoundingBox = RpkAxisAlignedBoundingBox::empty();
 
     for ( int i = 0; patchList != nullptr && i < patchList->size(); i++ ) {
         patchList->get(i)->computeBounds(&currentPatchBoundingBox);
-        boundingBox->enlarge(&currentPatchBoundingBox);
+        *boundingBox = boundingBox->enclosing(currentPatchBoundingBox);
     }
 
     return boundingBox;

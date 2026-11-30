@@ -2,6 +2,7 @@
 
 #include "java/lang/Integer.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/basis/BoundingBoxCoordinateIndex.h"
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -212,14 +213,9 @@ BinaryModelReadPrimitives::setBoundingBoxFromCoordinates(RpkAxisAlignedBoundingB
     if ( boundingBox == nullptr || coordinates == nullptr ) {
         return reportReadError("BinaryModelReadPrimitives::setBoundingBoxFromCoordinates", "Invalid bounding box assignment");
     }
-    RpkAxisAlignedBoundingBox parsed;
-    Vector3Dd minPoint;
-    Vector3Dd maxPoint;
-    minPoint = Vector3Dd(coordinates[MIN_X], coordinates[MIN_Y], coordinates[MIN_Z]);
-    maxPoint = Vector3Dd(coordinates[MAX_X], coordinates[MAX_Y], coordinates[MAX_Z]);
-    parsed.enlargeToIncludePoint(&minPoint);
-    parsed.enlargeToIncludePoint(&maxPoint);
-    boundingBox->copyFrom(&parsed);
+    const Vector3Dd minPoint(coordinates[MIN_X], coordinates[MIN_Y], coordinates[MIN_Z]);
+    const Vector3Dd maxPoint(coordinates[MAX_X], coordinates[MAX_Y], coordinates[MAX_Z]);
+    *boundingBox = RpkAxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
     return true;
 }
 

@@ -42,7 +42,8 @@ ScratchVisibilityStrategy::scratchRenderElements(
     GalerkinElement *cluster,
     Vector3Dd eye,
     ScratchVisibilityWorkspace *scratchWorkspace,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     RpkAxisAlignedBoundingBox &boundingBox = scratchWorkspace->getBounds();
 
@@ -59,21 +60,21 @@ ScratchVisibilityStrategy::scratchRenderElements(
     Vector3Dd viewDirection;
 
     viewDirection = center.subtract(eye);
-    viewDirection = viewDirection.normalized(Numeric::EPSILON);
-    if ( java::Math::abs(up.dotProduct(viewDirection)) > 1.0 - VSDK::EPSILON ) {
+    viewDirection = viewDirection.normalized(epsilon);
+    if ( java::Math::abs(up.dotProduct(viewDirection)) > 1.0 - epsilon ) {
         up = Vector3Dd(0.0, 1.0, 0.0);
     }
 
-    const Matrix4x4d lookAt = Camera::lookAtMatrix(eye, center, up);
+    const Matrix4x4d lookAt = Camera::lookAtMatrix(eye, center, up, epsilon);
 
-    Camera::transformBoundingBox(cluster->getGeometry()->getBoundingBox(), lookAt, &boundingBox);
+    Camera::transformBoundingBox(cluster->getGeometry()->getBoundingBox(), lookAt, &boundingBox, epsilon);
 
     ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
     const Matrix4x4d projection = Camera::projectionMatrixFromBoundingBox(boundingBox);
     scratch.setTransform(projection.multiply(lookAt));
 
     // Choose a viewport based on the smallest surface element in the cluster.
-    int viewportSize = static_cast<int>((boundingBox.dx() * boundingBox.dy()) / cluster->getMinimumArea());
+    int viewportSize = static_cast<int>((boundingBox.extent(0) * boundingBox.extent(1)) / cluster->getMinimumArea());
     if ( viewportSize < 32 ) {
         viewportSize = 32;
     }
@@ -84,7 +85,7 @@ ScratchVisibilityStrategy::scratchRenderElements(
     scratch.clear();
 
     ScratchRendererVisitor leafVisitor(eye, scratch);
-    ClusterTraversalStrategy::traverseAllLeafElements(&leafVisitor, cluster, galerkinState);
+    ClusterTraversalStrategy::traverseAllLeafElements(&leafVisitor, cluster, galerkinState, epsilon);
 
     return boundingBox;
 }
@@ -194,6 +195,6 @@ ScratchVisibilityStrategy::addSamples(
 double
 ScratchVisibilityStrategy::scratchPixelArea(const RpkAxisAlignedBoundingBox &boundingBox, const ScratchVisibilityWorkspace *scratchWorkspace) {
     const ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
-    return boundingBox.dx() * boundingBox.dy() /
+    return boundingBox.extent(0) * boundingBox.extent(1) /
         static_cast<double>(scratch.getViewportWidth() * scratch.getViewportHeight());
 }

@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
 
-ToneMappingContext::ToneMappingContext():
+ToneMappingContext::ToneMappingContext(double epsilon):
     brightness_adjust(),
     pow_bright_adjust(),
     staticAdaptationMethod(),
@@ -27,7 +27,7 @@ ToneMappingContext::ToneMappingContext():
     maximumDisplayContrast = DEFAULT_TM_C_MAXIMUM;
 
     gamma = ColorRgb(DEFAULT_GAMMA, DEFAULT_GAMMA, DEFAULT_GAMMA);
-    ToneMap::recomputeGammaTables(*this, gamma);
+    ToneMap::recomputeGammaTables(*this, gamma, epsilon);
 }
 
 ToneMappingContext::~ToneMappingContext() {

@@ -67,7 +67,7 @@ Nondiff::nextLightSample(const Patch *patch, double *zeta) {
 }
 
 Ray
-Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selection_pdf, double *dirSelectionPdf) {
+Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selection_pdf, double *dirSelectionPdf, double epsilon) {
     Ray ray;
     do {
         double zeta[4];
@@ -85,7 +85,7 @@ Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selec
         ray.setDirection(Vector3Dd(0.0, 0.0, 0.0));
         if ( patch->getMaterial()->getEdf() != nullptr ) {
             bool shctxOk = false;
-            ShadingContext shctx = hit.shadingContext(&shctxOk);
+            ShadingContext shctx = hit.shadingContext(&shctxOk, epsilon);
             if ( !shctxOk ) {
                 continue;
             }
@@ -104,16 +104,16 @@ Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selec
 }
 
 void
-Nondiff::sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, LightSourceTable *light, double light_selection_pdf) {
+Nondiff::sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, LightSourceTable *light, double light_selection_pdf, double epsilon) {
     ColorRgb rad(0.0, 0.0, 0.0);
     double pointSelectionPdf;
     double dirSelectionPdf;
-    Ray ray = sampleLightRay(light->patch, &rad, &pointSelectionPdf, &dirSelectionPdf);
+    Ray ray = sampleLightRay(light->patch, &rad, &pointSelectionPdf, &dirSelectionPdf, epsilon);
     RpkRayHit hitStore;
     const RpkRayHit *hit;
 
     StochasticRelaxation::activeState().tracedRays++;
-    hit = Localline::mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, light->patch, &ray, &hitStore);
+    hit = Localline::mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, light->patch, &ray, &hitStore, epsilon);
     if ( hit ) {
         double pdf = light_selection_pdf * pointSelectionPdf * dirSelectionPdf;
         double outCos = ray.getDirection().dotProduct(light->patch->getNormal());
@@ -133,7 +133,7 @@ Nondiff::sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWor
 }
 
 void
-Nondiff::sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, int samplesCount) {
+Nondiff::sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, int samplesCount, double epsilon) {
     double rnd = drand48();
     int count = 0;
     double pCumulative = 0.0;
@@ -146,7 +146,7 @@ Nondiff::sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *s
                 static_cast<int>(floor((pCumulative + p) * static_cast<double>(Nondiff::numberOfSamples) + rnd)) - count;
 
         for ( int j = 0; j < samples_this_light; j++ ) {
-            sampleLight(sceneQuery, sceneWorldSceneQueryWorkspace, &lights[i], p);
+            sampleLight(sceneQuery, sceneWorldSceneQueryWorkspace, &lights[i], p, epsilon);
         }
 
         pCumulative += p;
@@ -181,12 +181,13 @@ Nondiff::summarize(const java::ArrayList<Patch *> *scenePatches, FaceColorTable 
 Initial shooting pass handling non-diffuse light sources
 */
 void
-Nondiff::doNonDiffuseFirstShot(const Scene *scene, const RadianceMethod */*radianceMethod*/, const RendererConfiguration */*renderOptions*/) {
+Nondiff::doNonDiffuseFirstShot(const Scene *scene, const RadianceMethod */*radianceMethod*/, const RendererConfiguration */*renderOptions*/, double epsilon) {
     makeLightSourceTable(scene->patchList, scene->lightSourcePatchList);
     sampleLightSources(
         scene->getSceneQuery(),
         scene->getSceneQueryWorkspace(),
-        StochasticRelaxation::activeState().initialLightSourceSamples * numberOfLights);
+        StochasticRelaxation::activeState().initialLightSourceSamples * numberOfLights,
+        epsilon);
     summarize(scene->patchList, scene->getFaceColors());
     delete[] lights;
     lights = nullptr;

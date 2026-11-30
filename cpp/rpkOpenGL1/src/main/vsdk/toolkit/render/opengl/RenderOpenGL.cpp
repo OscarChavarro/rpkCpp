@@ -12,8 +12,8 @@ the provided scene geometries, projected onto the camera Z axis.
 Adds a small safety margin and fallback defaults for empty or non-positive ranges.
 */
 void
-RenderOpenGL::renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries) {
-    RpkAxisAlignedBoundingBox bounds;
+RenderOpenGL::renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon) {
+    RpkAxisAlignedBoundingBox bounds = RpkAxisAlignedBoundingBox::empty();
 
     if ( sceneGeometries == nullptr || sceneGeometries->size() == 0 ) {
         camera->far = 10.0;
@@ -22,7 +22,7 @@ RenderOpenGL::renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry
     }
 
     RpkGeometry::listBounds(sceneGeometries, &bounds);
-    camera->fitClippingPlanes(bounds);
+    camera->fitClippingPlanes(bounds, epsilon);
 }
 
 /**
@@ -32,12 +32,12 @@ void
 RenderOpenGL::renderBoundingBox(RpkAxisAlignedBoundingBox boundingBox) {
     Vector3Dd p[8];
 
-    const double minX = boundingBox.minX();
-    const double minY = boundingBox.minY();
-    const double minZ = boundingBox.minZ();
-    const double maxX = boundingBox.maxX();
-    const double maxY = boundingBox.maxY();
-    const double maxZ = boundingBox.maxZ();
+    const double minX = boundingBox.getMin().x();
+    const double minY = boundingBox.getMin().y();
+    const double minZ = boundingBox.getMin().z();
+    const double maxX = boundingBox.getMax().x();
+    const double maxY = boundingBox.getMax().y();
+    const double maxZ = boundingBox.getMax().z();
 
     p[0] = Vector3Dd(minX, minY, minZ);
     p[1] = Vector3Dd(maxX, minY, minZ);

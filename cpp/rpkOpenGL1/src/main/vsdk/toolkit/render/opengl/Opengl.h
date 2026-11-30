@@ -48,15 +48,17 @@ class Opengl {
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         const RendererConfiguration *renderOptions,
-        const GlutDebugState *debugState);
+        const GlutDebugState *debugState,
+        double epsilon);
     static void
     openGlRenderRadiance(
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         const RendererConfiguration *renderOptions,
-        const GlutDebugState *debugState);
+        const GlutDebugState *debugState,
+        double epsilon);
     static Vector3Dd sceneRotationPivot(const Scene *scene);
-    static void viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV);
+    static void viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double epsilon);
 
   public:
     static void openGlRenderLine(Vector3Dd *x, Vector3Dd *y);
@@ -71,8 +73,8 @@ class Opengl {
         const RendererConfiguration *renderOptions);
     static void openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, const RendererConfiguration *renderOptions, const FaceColorTable *faceColors);
     static void openGlRenderClearWindow(const Camera *camera);
-    static void openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries);
-    static void openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *debugState);
+    static void openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon);
+    static void openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *debugState, double epsilon);
 
     static void
     openGlRenderWorldOctree(
@@ -86,6 +88,7 @@ class Opengl {
         const RadianceMethod *radianceMethod,
         const ToneMappingContext *toneMapOptions,
         const RendererConfiguration *renderOptions,
+        double epsilon,
         const GlutDebugState *debugState = nullptr);
 };
 

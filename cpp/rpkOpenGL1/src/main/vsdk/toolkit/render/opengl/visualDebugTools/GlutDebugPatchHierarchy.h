@@ -16,7 +16,8 @@ class GlutDebugPatchHierarchy final {
         int primaryPatchIndex,
         int secondaryPatchIndex,
         int hierarchyLevel,
-        const java::ArrayList<Interaction *> *interactionsToRender);
+        const java::ArrayList<Interaction *> *interactionsToRender,
+        double epsilon);
     static void renderInteractionBetweenSelected(
         const Scene *scene,
         int primaryPatchIndex,
@@ -60,11 +61,12 @@ class GlutDebugPatchHierarchy final {
         int sides,
         const Vector3Dd &axisU,
         const Vector3Dd &axisV,
-        const RendererConfiguration *renderOptions);
+        const RendererConfiguration *renderOptions,
+        double epsilon);
     static void drawGradientLine(
         const Vector3Dd &start,
         const Vector3Dd &end);
-    static void drawSelectedPatchCenterMarker(const GalerkinElement *topLevelElement, const RendererConfiguration *renderOptions);
+    static void drawSelectedPatchCenterMarker(const GalerkinElement *topLevelElement, const RendererConfiguration *renderOptions, double epsilon);
     static void drawInteractions(const java::ArrayList<Interaction *> *interactionsToRender);
     static void addPatchIfNotPresent(
         java::ArrayList<const Patch *> *patches,

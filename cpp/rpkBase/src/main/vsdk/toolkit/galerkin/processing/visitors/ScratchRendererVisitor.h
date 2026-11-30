@@ -13,7 +13,7 @@ class ScratchRendererVisitor final: public ClusterLeafVisitor {
   public:
     ScratchRendererVisitor(Vector3Dd inEyePoint, ScratchVisibilityBuffer &inTarget);
     ~ScratchRendererVisitor() final;
-    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState) final;
+    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon) final;
 };
 
 #endif

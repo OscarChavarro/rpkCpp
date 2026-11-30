@@ -139,7 +139,8 @@ int
 MgfBoundaryFaceEmitter::emitSolid(
     PolyhedralBoundedSolid *solid,
     const MgfSurfaceNormalModel &model,
-    ParseRuntimeContext *context) const
+    ParseRuntimeContext *context,
+    double epsilon) const
 {
     Vector3Dd points[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
     Vector3Dd normals[ReaderContext::MGF_MAXIMUM_ARGUMENT_COUNT];
@@ -155,14 +156,14 @@ MgfBoundaryFaceEmitter::emitSolid(
             centroid = centroid.add(points[k]);
         }
         centroid = centroid.multiply(1.0 / numberOfVertices);
-        if ( !model.selectsFace(centroid, polygonNormal(numberOfVertices, points)) ) {
+        if ( !model.selectsFace(centroid, polygonNormal(numberOfVertices, points), epsilon) ) {
             continue;
         }
 
         const Vector3Dd *faceNormals = nullptr;
         if ( model.hasVertexNormals() ) {
             for ( int k = 0; k < numberOfVertices; k++ ) {
-                normals[k] = toMgfDirection(model.vertexNormal(points[k]));
+                normals[k] = toMgfDirection(model.vertexNormal(points[k], epsilon));
             }
             faceNormals = normals;
         }

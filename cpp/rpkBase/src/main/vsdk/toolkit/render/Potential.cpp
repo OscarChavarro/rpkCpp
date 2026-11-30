@@ -20,11 +20,11 @@ call the integral of potential over surface area "importance"
 Updates directly received potential for all patches
 */
 void
-Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration *renderOptions) {
+Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
     Canvas::canvasPushMode();
 
     FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
-    SoftIds::renderVisibleFaces(*scene, renderOptions, target);
+    SoftIds::renderVisibleFaces(*scene, renderOptions, target, epsilon);
     const long x = target.getWidth();
     const long y = target.getHeight();
 
@@ -116,11 +116,11 @@ Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration
 }
 
 void
-Potential::softUpdateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions) {
+Potential::softUpdateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
     const long long t = java::System::nanoTime();
 
     FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
-    SoftIds::renderVisibleFaces(*scene, renderOptions, target);
+    SoftIds::renderVisibleFaces(*scene, renderOptions, target, epsilon);
 
     FaceVisibilityTable *const faceVisibility = scene->getFaceVisibility();
     for ( int i = 0; i < faceVisibility->getNumberOfFaces(); i++ ) {
@@ -143,8 +143,8 @@ Potential::softUpdateDirectVisibility(const Scene *scene, const RendererConfigur
 Updates view visibility status of all patches
 */
 void
-Potential::updateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions) {
+Potential::updateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
     Canvas::canvasPushMode();
-    Potential::softUpdateDirectVisibility(scene, renderOptions);
+    Potential::softUpdateDirectVisibility(scene, renderOptions, epsilon);
     Canvas::canvasPullMode();
 }

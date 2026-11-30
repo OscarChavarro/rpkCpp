@@ -69,15 +69,15 @@ Compute a rotation that will rotate the current "up"-direction to the Y axis.
 Y-axis positions up in VRML2.0
 */
 Matrix4x4d
-VrmlWriter::transformModel(const Camera *camera, Vector3Dd *modelRotationAxis, double *modelRotationAngle) {
+VrmlWriter::transformModel(const Camera *camera, Vector3Dd *modelRotationAxis, double *modelRotationAngle, double epsilon) {
     Vector3Dd upAxis;
 
     upAxis = Vector3Dd(0.0, 1.0, 0.0);
     const double cosA = camera->upDirection.dotProduct(upAxis);
-    if ( cosA < 1.0 - VSDK::EPSILON ) {
+    if ( cosA < 1.0 - epsilon ) {
         *modelRotationAngle = static_cast<double>(java::Math::acos(cosA));
         *modelRotationAxis = camera->upDirection.crossProduct(upAxis);
-        *modelRotationAxis = modelRotationAxis->normalized(Numeric::EPSILON);
+        *modelRotationAxis = modelRotationAxis->normalized(epsilon);
         return Matrix4x4d().axisRotation(*modelRotationAngle, *modelRotationAxis);
     }
 
@@ -92,12 +92,12 @@ Recovers the rotation axis and angle from the given rotation matrix.
 There is no check whether the transform really is a rotation.
 */
 void
-VrmlWriter::recoverRotationParameters(const Matrix4x4d &rotation, double *angle, Vector3Dd *axis) {
+VrmlWriter::recoverRotationParameters(const Matrix4x4d &rotation, double *angle, Vector3Dd *axis, double epsilon) {
     const double c = (rotation.get(0, 0) + rotation.get(1, 1) + rotation.get(2, 2) - 1.0) * 0.5;
-    if ( c > 1.0 - VSDK::EPSILON ) {
+    if ( c > 1.0 - epsilon ) {
         *angle = 0.0;
         *axis = Vector3Dd(0.0, 0.0, 1.0);
-    } else if ( c < -1.0 + VSDK::EPSILON ) {
+    } else if ( c < -1.0 + epsilon ) {
         *angle = static_cast<double>(M_PI);
         double x = java::Math::sqrt((rotation.get(0, 0) + 1.0) * 0.5);
         double y = java::Math::sqrt((rotation.get(1, 1) + 1.0) * 0.5);
@@ -130,7 +130,8 @@ VrmlWriter::writeViewPoint(
     java::OutputStream *outputStream,
     const Matrix4x4d *modelTransform,
     const Camera *camera,
-    const char *viewPointName)
+    const char *viewPointName,
+    double epsilon)
 {
     Vector3Dd X;
     Vector3Dd Y;
@@ -156,7 +157,7 @@ VrmlWriter::writeViewPoint(
         {X.z(), Y.z(), Z.z(), 0.0},
         {0.0, 0.0, 0.0, 1.0}
     };
-    recoverRotationParameters(Matrix4x4d(orientation), &viewRotationAngle, &viewRotationAxis);
+    recoverRotationParameters(Matrix4x4d(orientation), &viewRotationAngle, &viewRotationAxis, epsilon);
 
     // Apply model transform to eye point
     eyePosition = modelRotation.multiply(camera->eyePosition);
@@ -179,17 +180,18 @@ void
 VrmlWriter::writeViewPoints(
     const Camera *camera,
     java::OutputStream *outputStream,
-    const Matrix4x4d *modelTransform)
+    const Matrix4x4d *modelTransform,
+    double epsilon)
 {
     Camera *localCamera = nullptr;
     int count = 1;
-    writeViewPoint(outputStream, modelTransform, camera, "ViewPoint 1");
+    writeViewPoint(outputStream, modelTransform, camera, "ViewPoint 1", epsilon);
     while ( (localCamera = nextSavedCamera(localCamera)) != nullptr ) {
         count++;
         char viewPointNameBuffer[32];
         java::Formatter::format(viewPointNameBuffer, static_cast<int>(sizeof(viewPointNameBuffer)), "ViewPoint %d", count);
         const java::String viewPointName(viewPointNameBuffer);
-        writeViewPoint(outputStream, modelTransform, localCamera, viewPointName.toCString());
+        writeViewPoint(outputStream, modelTransform, localCamera, viewPointName.toCString(), epsilon);
     }
 }
 
@@ -200,7 +202,8 @@ void
 VrmlWriter::writeHeader(
     const Camera *camera,
     java::OutputStream *outputStream,
-    const RendererConfiguration *renderOptions)
+    const RendererConfiguration *renderOptions,
+    double epsilon)
 {
     Vector3Dd modelRotationAxis;
     double modelRotationAngle;
@@ -215,8 +218,8 @@ VrmlWriter::writeHeader(
 
     writeFormatted(outputStream, "NavigationInfo {\n type \"WALK\"\n headlight FALSE\n}\n\n");
 
-    const Matrix4x4d modelTransform = transformModel(camera, &modelRotationAxis, &modelRotationAngle);
-    writeViewPoints(camera, outputStream, &modelTransform);
+    const Matrix4x4d modelTransform = transformModel(camera, &modelRotationAxis, &modelRotationAngle, epsilon);
+    writeViewPoints(camera, outputStream, &modelTransform, epsilon);
 
     writeFormatted(
         outputStream,

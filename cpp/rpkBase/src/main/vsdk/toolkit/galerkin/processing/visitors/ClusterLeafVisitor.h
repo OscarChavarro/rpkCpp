@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/galerkin/GalerkinElement.h"
 class ClusterLeafVisitor {
   public:
-    virtual void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState) = 0;
+    virtual void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon) = 0;
     virtual ~ClusterLeafVisitor() {}
 };
 

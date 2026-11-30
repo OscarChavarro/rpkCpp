@@ -47,14 +47,14 @@ MgfSurfaceNormalModel::hasVertexNormals() const {
 }
 
 Vector3Dd
-MgfSurfaceNormalModel::vertexNormal(const Vector3Dd &localPoint) const {
+MgfSurfaceNormalModel::vertexNormal(const Vector3Dd &localPoint, double epsilon) const {
     double radial = java::Math::sqrt(localPoint.x() * localPoint.x() + localPoint.y() * localPoint.y());
 
     switch ( kind ) {
         case SPHERE:
             return localPoint;
         case CONE_LAMINA:
-            if ( radial <= VSDK::EPSILON * (bottomRadius + topRadius) ) {
+            if ( radial <= epsilon * (bottomRadius + topRadius) ) {
                 // The apex: the classic tessellation gives it the axis
                 return Vector3Dd(0.0, 0.0, 1.0);
             }
@@ -75,12 +75,12 @@ MgfSurfaceNormalModel::vertexNormal(const Vector3Dd &localPoint) const {
 }
 
 bool
-MgfSurfaceNormalModel::selectsFace(const Vector3Dd &localCentroid, const Vector3Dd &localFaceNormal) const {
+MgfSurfaceNormalModel::selectsFace(const Vector3Dd &localCentroid, const Vector3Dd &localFaceNormal, double epsilon) const {
     switch ( kind ) {
         case FLAT_LAMINA:
             return localFaceNormal.z() > 0.0;
         case CONE_LAMINA:
-            return localFaceNormal.dotProduct(vertexNormal(localCentroid)) > 0.0;
+            return localFaceNormal.dotProduct(vertexNormal(localCentroid, epsilon)) > 0.0;
         default:
             return true;
     }

@@ -15,7 +15,7 @@ class RenderOpenGL {
     static void renderBoundingBox(RpkAxisAlignedBoundingBox boundingBox);
     static void renderBoundingBoxHierarchy(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, const RendererConfiguration *renderOptions);
     static void renderClusterHierarchy(Camera *camera, const java::ArrayList<RpkGeometry *> *clusteredGeometryList, const RendererConfiguration *renderOptions);
-    static void renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries);
+    static void renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon);
 };
 
 #endif

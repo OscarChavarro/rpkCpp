@@ -37,11 +37,12 @@ FormFactorStrategy::shadowTestDiscretization(
     RpkRayHit *hitStore,
     bool isSceneGeometry,
     bool isClusteredGeometry,
-    const RayExclusionSet &exclusions)
+    const RayExclusionSet &exclusions,
+    double epsilon)
 {
     ShadowStatistics *shadowStatistics = formFactorWorkspace->getShadowStatistics();
     shadowStatistics->numberOfShadowRays++;
-    RpkRayHit *hit = shadowCache->cacheHit(ray, &minimumDistance, hitStore, exclusions);
+    RpkRayHit *hit = shadowCache->cacheHit(ray, &minimumDistance, hitStore, exclusions, epsilon);
     if ( hit != nullptr ) {
         shadowStatistics->numberOfShadowCacheHits++;
     } else {
@@ -49,15 +50,16 @@ FormFactorStrategy::shadowTestDiscretization(
             hit = RpkGeometry::listDiscretizationIntersect(
                 geometrySceneList,
                 ray,
-                Numeric::EPSILON * minimumDistance,
+                epsilon * minimumDistance,
                 &minimumDistance,
                 RayHitFlag::FRONT | RayHitFlag::ANY,
                 hitStore,
-                exclusions);
+                exclusions,
+                epsilon);
         } else {
             hit = sceneQuery->intersect(
                 ray,
-                Numeric::EPSILON * minimumDistance,
+                epsilon * minimumDistance,
                 &minimumDistance,
                 RayHitFlag::FRONT | RayHitFlag::ANY,
                 hitStore,
@@ -96,16 +98,16 @@ FormFactorStrategy::determineNodes(
     if ( element->isCluster() ) {
         *cr = galerkinState->clusterRule;
 
-        RpkAxisAlignedBoundingBox boundingBox;
+        RpkAxisAlignedBoundingBox boundingBox = RpkAxisAlignedBoundingBox::empty();
         element->bounds(&boundingBox);
 
-        double dx = boundingBox.dx();
-        double dy = boundingBox.dy();
-        double dz = boundingBox.dz();
+        double dx = boundingBox.extent(0);
+        double dy = boundingBox.extent(1);
+        double dz = boundingBox.extent(2);
 
-        const double minX = boundingBox.minX();
-        const double minY = boundingBox.minY();
-        const double minZ = boundingBox.minZ();
+        const double minX = boundingBox.getMin().x();
+        const double minY = boundingBox.getMin().y();
+        const double minZ = boundingBox.getMin().z();
 
         for ( int k = 0; k < (*cr)->numberOfNodes; k++ ) {
             x[k] = Vector3Dd(static_cast<double>(minX + (*cr)->u[k] * dx), static_cast<double>(minY + (*cr)->v[k] * dy), static_cast<double>(minZ + (*cr)->t[k] * dz));
@@ -166,17 +168,18 @@ FormFactorStrategy::evaluatePointsPairKernel(
     const bool isSceneGeometry,
     const bool isClusteredGeometry,
     const GalerkinState *galerkinState,
-    const RayExclusionSet &exclusions)
+    const RayExclusionSet &exclusions,
+    double epsilon)
 {
     // Trace the ray from source to receiver (y to x) to handle one-sided surfaces correctly
     Ray ray;
     ray.setOrigin(*y);
     ray.setDirection(x->subtract(*y));
     double distance = ray.getDirection().length();
-    ray.setDirection(ray.getDirection().multiplyByInverse(static_cast<double>(distance), Numeric::EPSILON));
+    ray.setDirection(ray.getDirection().multiplyByInverse(static_cast<double>(distance), epsilon));
 
     // Don't allow too nearby nodes to interact
-    if ( distance < VSDK::EPSILON ) {
+    if ( distance < epsilon ) {
         if ( !formFactorWorkspace->deferNodesTooClose(receiverElement, sourceElement) ) {
             reportNodesTooClose(receiverElement, sourceElement);
         }
@@ -209,7 +212,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
 
     // Equation [BEKA1996](1): unoccluded transport kernel (without reflectivity term)
     double formFactorKernelTerm = cosThetaX * cosThetaY / (M_PI * distance * distance);
-    double shortenedDistance = static_cast<double>(distance * (1.0 - VSDK::EPSILON));
+    double shortenedDistance = static_cast<double>(distance * (1.0 - epsilon));
 
     // Determine transmissivity (visibility)
     RpkRayHit hitStore;
@@ -229,21 +232,22 @@ FormFactorStrategy::evaluatePointsPairKernel(
                 &hitStore,
                 isSceneGeometry,
                 isClusteredGeometry,
-                exclusions) == nullptr ) {
+                exclusions,
+                epsilon) == nullptr ) {
             // No intersection with occluders means no shadow, so full visibility
             visibilityFactor = 1.0;
         } else {
             // If intersection with occluders found, there is shadow, so no visibility
             visibilityFactor = 0.0;
         }
-    } else if ( shadowCache->cacheHit(&ray, &shortenedDistance, &hitStore, exclusions) ) {
+    } else if ( shadowCache->cacheHit(&ray, &shortenedDistance, &hitStore, exclusions, epsilon) ) {
         visibilityFactor = 0.0;
     } else {
         // Case never used if clustering disabled
         double minimumFeatureSize = 2.0
             * static_cast<double>(java::Math::sqrt(Statistics::instance().radiance.totalArea * galerkinState->relMinElemArea / M_PI));
         visibilityFactor = FormFactorClusteredStrategy::geomListMultiResolutionVisibility(
-            shadowGeometryList, shadowCache, &ray, shortenedDistance, sourceElement->getBlockerSize(), minimumFeatureSize, exclusions);
+            shadowGeometryList, shadowCache, &ray, shortenedDistance, sourceElement->getBlockerSize(), minimumFeatureSize, exclusions, epsilon);
     }
 
     return formFactorKernelTerm * visibilityFactor;
@@ -534,19 +538,20 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
     const bool isSceneGeometry,
     const bool isClusteredGeometry,
     Interaction *link,
-    const GalerkinState *galerkinState)
+    const GalerkinState *galerkinState,
+    double epsilon)
 {
     GalerkinElement *receiverElement = link->getReceiverElement();
     GalerkinElement *sourceElement = link->getSourceElement();
 
     if ( receiverElement->isCluster() || sourceElement->isCluster() ) {
-        RpkAxisAlignedBoundingBox sourceBoundingBox;
-        RpkAxisAlignedBoundingBox receiverBoundingBox;
+        RpkAxisAlignedBoundingBox sourceBoundingBox = RpkAxisAlignedBoundingBox::empty();
+        RpkAxisAlignedBoundingBox receiverBoundingBox = RpkAxisAlignedBoundingBox::empty();
         receiverElement->bounds(&receiverBoundingBox);
         sourceElement->bounds(&sourceBoundingBox);
 
         // Do not allow interactions between a pair of overlapping source and receiver
-        if ( !receiverBoundingBox.disjointToOtherBoundingBox(&sourceBoundingBox) ) {
+        if ( !receiverBoundingBox.disjointToOtherBoundingBox(sourceBoundingBox) ) {
             // Take 0 as form factor
             if ( link->getNumberOfBasisFunctionsOnReceiver() == 1 && link->getNumberOfBasisFunctionsOnSource() == 1 ) {
                 link->getK()[0] = 0.0;
@@ -657,12 +662,13 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
                     isSceneGeometry,
                     isClusteredGeometry,
                     galerkinState,
-                    exclusions);
+                    exclusions,
+                    epsilon);
 
                 if ( Gxy[r][s] > maximumKernelValue ) {
                     maximumKernelValue = Gxy[r][s];
                 }
-                if ( java::Math::abs(Gxy[r][s]) > VSDK::EPSILON ) {
+                if ( java::Math::abs(Gxy[r][s]) > epsilon ) {
                     visibilityCount++;
                 }
             }

@@ -48,12 +48,12 @@ MgfMaterialEntitySupport::clipGamut(double *rgb) {
 Translates mgf color into out color representation
 */
 void
-MgfMaterialEntitySupport::mgfGetColor(ColorContext *cin, double intensity, ColorRgb *colorOut, ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::mgfGetColor(ColorContext *cin, double intensity, ColorRgb *colorOut, ParseRuntimeContext *context, double epsilon) {
     double xyz[3];
     double rgb[3];
 
     cin->fixColorRepresentation(COLOR_XY_IS_SET_FLAG);
-    if ( cin->cy > VSDK::EPSILON ) {
+    if ( cin->cy > epsilon ) {
         xyz[0] = cin->cx / cin->cy * intensity;
         xyz[1] = 1.0 * intensity;
         xyz[2] = (1.0 - cin->cx - cin->cy) / cin->cy * intensity;
@@ -117,7 +117,7 @@ creates a new MATERIAL, which is added to the session material library.
 The routine returns true if the material being used has changed
 */
 bool
-MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context, double epsilon) {
     ColorRgb Ed(0.0, 0.0, 0.0);
     ColorRgb Es(0.0, 0.0, 0.0);
     ColorRgb Rd(0.0, 0.0, 0.0);
@@ -146,27 +146,27 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
 
     // New material, or a material that changed. Convert intensities and chromaticities
     // to our color model
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ed_c, currentMaterialContext->ed, &Ed, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rd_c, currentMaterialContext->rd, &Rd, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->td_c, currentMaterialContext->td, &Td, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rs_c, currentMaterialContext->rs, &Rs, context);
-    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ts_c, currentMaterialContext->ts, &Ts, context);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ed_c, currentMaterialContext->ed, &Ed, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rd_c, currentMaterialContext->rd, &Rd, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->td_c, currentMaterialContext->td, &Td, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->rs_c, currentMaterialContext->rs, &Rs, context, epsilon);
+    MgfMaterialEntitySupport::mgfGetColor(&currentMaterialContext->ts_c, currentMaterialContext->ts, &Ts, context, epsilon);
 
     // Check/correct range of reflectances and transmittances
     A = Rd.add(Rs);
     double a = MgfMaterialEntitySupport::colorMax(A);
-    if ( a > 1.0 - Numeric::EPSILON ) {
+    if ( a > 1.0 - epsilon ) {
         MgfEntityControl::doWarning("invalid material specification: total reflectance shall be < 1", context);
-        a = (1.0 - Numeric::EPSILON) / a;
+        a = (1.0 - epsilon) / a;
         Rd = Rd.multiply(a);
         Rs = Rs.multiply(a);
     }
 
     A = Td.add(Ts);
     a = MgfMaterialEntitySupport::colorMax(A);
-    if ( a > 1.0 - Numeric::EPSILON ) {
+    if ( a > 1.0 - epsilon ) {
         MgfEntityControl::doWarning("invalid material specification: total transmittance shall be < 1", context);
-        a = (1.0 - Numeric::EPSILON) / a;
+        a = (1.0 - epsilon) / a;
         Td = Td.multiply(a);
         Ts = Ts.multiply(a);
     }

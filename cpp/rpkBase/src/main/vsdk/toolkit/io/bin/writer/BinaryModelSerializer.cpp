@@ -4,6 +4,7 @@
 #include "java/lang/Integer.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/geometry/basis/BoundingBoxCoordinate.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
@@ -114,7 +115,7 @@ BinaryModelSerializer::writeVector(java::OutputStream &output, const Vector3Dd &
 void
 BinaryModelSerializer::writeBoundingBox(java::OutputStream &output, const RpkAxisAlignedBoundingBox &boundingBox) {
     for ( int i = 0; i < 6; i++ ) {
-        PersistenceElement::writeFloatLE(output, boundingBox.valueAt(i));
+        PersistenceElement::writeFloatLE(output, BoundingBoxCoordinate::valueAt(boundingBox, i));
     }
 }
 
@@ -387,7 +388,7 @@ BinaryModelSerializer::writePatchRecord(java::OutputStream &output, const Patch 
     }
 
     // The format keeps the patch's box; it is derived from the vertices
-    RpkAxisAlignedBoundingBox patchBounds;
+    RpkAxisAlignedBoundingBox patchBounds = RpkAxisAlignedBoundingBox::empty();
     patch->computeBounds(&patchBounds);
     PersistenceElement::writeBool(output, true);
     writeBoundingBox(output, patchBounds);

@@ -12,13 +12,13 @@ class PatchClusterOctreeNode {
 
     java::ArrayList<Patch *> *patches;
     PatchClusterOctreeNode *children[8]{}; // Clusters form an octree
-    RpkAxisAlignedBoundingBox boundingBox{}; // Bounding box for the cluster
+    RpkAxisAlignedBoundingBox boundingBox = RpkAxisAlignedBoundingBox::empty(); // Bounding box for the cluster
     Vector3Dd boundingBoxCentroid; // Mid-point of the bounding box
     static java::ArrayList<RpkGeometry *> *clusterNodeGeometriesToDelete;
     static void addToDeletionCache(RpkGeometry *geometry);
 
     PatchClusterOctreeNode();
-    bool movePatchToSubOctantCluster(int patchIndexOnParent) const;
+    bool movePatchToSubOctantCluster(int patchIndexOnParent, double epsilon) const;
     void clusterAddPatch(Patch *patch);
     int octantIndex(const Vector3Dd &p) const;
 
@@ -26,15 +26,15 @@ class PatchClusterOctreeNode {
     explicit PatchClusterOctreeNode(const java::ArrayList<Patch *> *inPatches);
     virtual ~PatchClusterOctreeNode();
 
-    void splitCluster();
-    RpkGeometry *convertClusterToGeometry() const;
+    void splitCluster(double epsilon);
+    RpkGeometry *convertClusterToGeometry(double epsilon) const;
     static void deleteCachedGeometries();
     void print(int level) const;
 };
 
 inline int
 PatchClusterOctreeNode::octantIndex(const Vector3Dd &p) const {
-    Vector3Dd c = boundingBox.center();
+    Vector3Dd c = boundingBox.centroid();
     int index = 0;
 
     if (p.x() > c.x()) {

@@ -355,7 +355,7 @@ ScreenBuffer::getVRes() const {
 #ifdef RAYTRACING_ENABLED
 
 double
-ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY) {
+ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY, double epsilon) {
     Vector3Dd dir;
     const double h = camera->pixelWidth;
     const double v = camera->pixelHeight;
@@ -369,7 +369,7 @@ ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY) {
     dir = camera->Z.add(camera->X.multiply(static_cast<double>(xSample))).add(camera->Y.multiply(static_cast<double>(ySample)));
     const double distPixel2 = dir.lengthSquared();
     const double distPixel = java::Math::sqrt(distPixel2);
-    dir = dir.multiplyByInverse(static_cast<double>(distPixel), Numeric::EPSILON);
+    dir = dir.multiplyByInverse(static_cast<double>(distPixel), epsilon);
 
     double factor = 1.0 / (h * v);
 

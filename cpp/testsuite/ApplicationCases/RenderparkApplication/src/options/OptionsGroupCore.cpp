@@ -69,7 +69,8 @@ OptionsGroupCore::parse(
     int &imageOutputWidth,
     int &imageOutputHeight,
     bool &glutDebugEnabled,
-    char *toneMapNameOut)
+    char *toneMapNameOut,
+    double epsilon)
 {
     OptionsGroupCore::commandLineGeneralProgramParseOptions(
         argc,
@@ -82,8 +83,8 @@ OptionsGroupCore::parse(
     scene.setAccelerationMethod(sceneAccelerationMethod);
 
     OptionsGroupRender::renderParseOptions(argc, argv, &renderOptions);
-    OptionsGroupToneMapping::toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions);
-    OptionsGroupCamera::cameraParseOptions(argc, argv, scene.camera, imageOutputWidth, imageOutputHeight);
+    OptionsGroupToneMapping::toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions, epsilon);
+    OptionsGroupCamera::cameraParseOptions(argc, argv, scene.camera, imageOutputWidth, imageOutputHeight, epsilon);
 }
 
 Background *

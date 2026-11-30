@@ -27,7 +27,8 @@ Sampler::sampleTransfer(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     Vector3Dd *dir,
-    double pdfDir)
+    double pdfDir,
+    double epsilon)
 {
     Ray ray;
     ray.setOrigin(thisNode->m_hit.getPoint());
@@ -42,7 +43,8 @@ Sampler::sampleTransfer(
         &ray,
         thisNode->m_hit.getPatch(),
         newNode->m_inBsdf,
-        &newNode->m_hit);
+        &newNode->m_hit,
+        epsilon);
 
     if ( hit == nullptr ) {
         if ( sceneBackground != nullptr ) {
@@ -91,7 +93,7 @@ Sampler::sampleTransfer(
     tmpVec = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
     dist2 = tmpVec.lengthSquared();
 
-    if ( dist2 < VSDK::EPSILON ) {
+    if ( dist2 < epsilon ) {
         // Next node is useless, gives rise to numeric errors (Inf)
         return false;
     }
@@ -137,10 +139,11 @@ SurfaceSampler::DoBsdfEval(
     const Vector3Dd *in,
     const Vector3Dd *out,
     char flags,
-    BsdfComp *bsdfComp) const
+    BsdfComp *bsdfComp,
+    double epsilon) const
 {
     bool ok = false;
-    const ShadingContext context = hit->shadingContext(&ok);
+    const ShadingContext context = hit->shadingContext(&ok, epsilon);
 
     if ( m_computeBsdfComponents ) {
         if ( bsdf == nullptr ) {

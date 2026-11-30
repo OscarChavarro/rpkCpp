@@ -11,7 +11,7 @@ class ProjectedAreaAccumulatorVisitor final : public ClusterLeafVisitor {
     ProjectedAreaAccumulatorVisitor();
     ~ProjectedAreaAccumulatorVisitor() final;
 
-    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState) final;
+    void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon) final;
     double getTotalProjectedArea() const;
 };
 

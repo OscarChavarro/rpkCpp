@@ -42,6 +42,7 @@ class SpecularSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
+        double epsilon,
         bool doRR,
         char flags);
 
@@ -53,6 +54,7 @@ class SpecularSampler : public SurfaceSampler {
         Camera *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
+        double epsilon,
         char flags,
         double *probabilityDensityFunction = nullptr,
         double *probabilityDensityFunctionRR = nullptr);
@@ -69,7 +71,8 @@ class SpecularSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *newNode,
         char flags,
         double *probabilityDensityFunction,
-        double *probabilityDensityFunctionRR) final;
+        double *probabilityDensityFunctionRR,
+        double epsilon) final;
 };
 
 #endif

@@ -33,7 +33,7 @@ class MgfVitralPrimitiveTessellator final {
 
   private:
     static int circleDivisions(const ParseRuntimeContext *context);
-    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, ParseRuntimeContext *context);
+    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, ParseRuntimeContext *context, double epsilon);
 };
 
 #endif

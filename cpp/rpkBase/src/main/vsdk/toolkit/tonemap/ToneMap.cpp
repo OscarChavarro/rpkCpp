@@ -54,8 +54,8 @@ ToneMap::tmoLambertCandela(double a) {
 }
 
 void
-ToneMap::recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, double gamma) {
-    if ( gamma <= VSDK::EPSILON ) {
+ToneMap::recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, double gamma, double epsilon) {
+    if ( gamma <= epsilon ) {
         gamma = 1.0;
     }
     for ( int i = 0; i <= (1 << ToneMappingContext::GAMMA_TABLE_BITS); i++ ) {
@@ -69,10 +69,10 @@ ToneMap::recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, doub
 Recomputes gamma tables for the given gamma values for red, green and blue
 */
 void
-ToneMap::recomputeGammaTables(ToneMappingContext &toneMapOptions, ColorRgb gamma) {
-    ToneMap::recomputeGammaTable(toneMapOptions, 0, gamma.getR());
-    ToneMap::recomputeGammaTable(toneMapOptions, 1, gamma.getG());
-    ToneMap::recomputeGammaTable(toneMapOptions, 2, gamma.getB());
+ToneMap::recomputeGammaTables(ToneMappingContext &toneMapOptions, ColorRgb gamma, double epsilon) {
+    ToneMap::recomputeGammaTable(toneMapOptions, 0, gamma.getR(), epsilon);
+    ToneMap::recomputeGammaTable(toneMapOptions, 1, gamma.getG(), epsilon);
+    ToneMap::recomputeGammaTable(toneMapOptions, 2, gamma.getB(), epsilon);
 }
 
 void

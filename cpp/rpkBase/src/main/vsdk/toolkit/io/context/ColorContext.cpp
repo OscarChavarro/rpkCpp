@@ -85,7 +85,7 @@ ColorContext ColorContext::cie_zf = {
 Convert a spectrum
 */
 int
-ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char **av) {
+ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char **av, double epsilon) {
     double scale;
     double va[ColorContext::NUMBER_OF_SPECTRAL_SAMPLES];
     int i;
@@ -117,7 +117,7 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
     boxPos = 0;
     boxStep = 1;
     if ( wlStep < static_cast<double>(colorWaveLengthDeltaI()) ) {
-        imax = static_cast<int>(java::Math::round((wlMaximum - wlMinimum) / colorWaveLengthDeltaI() + (1 - VSDK::EPSILON)));
+        imax = static_cast<int>(java::Math::round((wlMaximum - wlMinimum) / colorWaveLengthDeltaI() + (1 - epsilon)));
         boxPos = (wlMinimum - COLOR_MINIMUM_WAVE_LENGTH) / colorWaveLengthDeltaI();
         boxStep = wlStep / colorWaveLengthDeltaI();
         wlStep = colorWaveLengthDeltaI();
@@ -146,7 +146,7 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
                 scale = -va[i];
             }
     }
-    if ( scale <= VSDK::EPSILON ) {
+    if ( scale <= epsilon ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
     scale = ColorContext::COLOR_NOMINAL_MAXIMUM_SAMPLE_VALUE / scale;
@@ -157,11 +157,11 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, int ac, const char
         if ( wl < wlMinimum || wl > wlMaximum ) {
             straightSamples[i] = 0;
         } else {
-            while ( wl0 + wlStep < wl + VSDK::EPSILON ) {
+            while ( wl0 + wlStep < wl + epsilon ) {
                 wl0 += wlStep;
                 pos++;
             }
-            if ( wl + VSDK::EPSILON >= wl0 && wl - VSDK::EPSILON <= wl0 ) {
+            if ( wl + epsilon >= wl0 && wl - epsilon <= wl0 ) {
                 straightSamples[i] = static_cast<short>(java::Math::round(scale * va[pos] + 0.5));
             } else {
                 // Interpolate if necessary

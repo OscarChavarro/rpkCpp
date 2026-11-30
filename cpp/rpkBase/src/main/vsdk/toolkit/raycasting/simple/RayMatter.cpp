@@ -70,7 +70,8 @@ RayMatter::execute(
     Scene *scene,
     RadianceMethod */*radianceMethod*/,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration * /*renderOptions*/) const
+    const RendererConfiguration * /*renderOptions*/,
+    double epsilon) const
 {
     if ( rayMatter != nullptr ) {
         delete rayMatter;
@@ -80,7 +81,7 @@ RayMatter::execute(
         scene->camera,
         rayMatterState,
         toneMapOptions);
-    rayMatter->doMatting(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace());
+    rayMatter->doMatting(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), epsilon);
     if ( ip && rayMatter != nullptr ) {
         rayMatter->save(ip);
     }
@@ -126,7 +127,7 @@ RayMatter::createFilter() {
 }
 
 void
-RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace) {
+RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon) {
     const long long t = java::System::nanoTime();
     unsigned short rayMatterRngState[3] = {0x1234, 0x5678, 0x9ABC};
 
@@ -151,10 +152,10 @@ RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQu
                 Ray ray;
                 ray.setOrigin(camera->eyePosition);
                 ray.setDirection(screenBuffer->getPixelVector(x, y, static_cast<double>(dx), static_cast<double>(dy)));
-                ray.setDirection(ray.getDirection().normalized(Numeric::EPSILON));
+                ray.setDirection(ray.getDirection().normalized(epsilon));
 
                 // Check if hit
-                if ( RayTools::findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, &ray, nullptr, nullptr, nullptr) != nullptr ) {
+                if ( RayTools::findRayIntersection(sceneQuery, sceneWorldSceneQueryWorkspace, &ray, nullptr, nullptr, nullptr, epsilon) != nullptr ) {
                     hits++;
                 }
             }

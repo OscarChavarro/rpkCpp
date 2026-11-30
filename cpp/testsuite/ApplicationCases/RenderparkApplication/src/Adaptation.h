@@ -15,7 +15,8 @@ class Adaptation final {
   public:
     static void initSceneAdaptation(
         const java::ArrayList<Patch *> *scenePatches,
-        ToneMappingContext &toneMapOptions);
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
 
   private:
     using PatchRadianceEstimateFn = ColorRgb (*)(Patch *);
@@ -30,14 +31,15 @@ class Adaptation final {
 
     static ColorRgb initRadianceEstimate(Patch *patch);
     static int adaptationLumAreaComp(const void *la1, const void *la2);
-    static double patchBrightnessEstimate(Patch *patch, const Cie &colorSpace);
-    static void patchComputeLogAreaLum(Patch *patch, const Cie &colorSpace);
-    static void patchFillLumArea(Patch *patch, const Cie &colorSpace);
+    static double patchBrightnessEstimate(Patch *patch, const Cie &colorSpace, double epsilon);
+    static void patchComputeLogAreaLum(Patch *patch, const Cie &colorSpace, double epsilon);
+    static void patchFillLumArea(Patch *patch, const Cie &colorSpace, double epsilon);
     static double meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs);
     static void estimateSceneAdaptation(
         PatchRadianceEstimateFn patchRadiance,
         const java::ArrayList<Patch *> *scenePatches,
-        ToneMappingContext &toneMapOptions);
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
 };
 
 #endif

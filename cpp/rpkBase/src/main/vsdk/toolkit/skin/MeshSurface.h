@@ -57,7 +57,8 @@ class MeshSurface final : public RpkGeometry {
         const java::ArrayList<Vector3Dd *> * /*texCoords*/,
         java::ArrayList<RpkVertex *> *inVertices,
         java::ArrayList<Patch *> *inFaces,
-        MaterialColorFlags inFlags);
+        MaterialColorFlags inFlags,
+        double epsilon);
     ~MeshSurface() final;
 
     RpkRayHit *
@@ -67,7 +68,8 @@ class MeshSurface final : public RpkGeometry {
         double *maximumDistance,
         int hitFlags,
         RpkRayHit *hitStore,
-        const RayExclusionSet &exclusions) const final;
+        const RayExclusionSet &exclusions,
+        double epsilon) const final;
 };
 
 #endif

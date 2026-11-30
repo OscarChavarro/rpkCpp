@@ -131,7 +131,7 @@ This hierarchy is often much more efficient for tracing rays and clustering radi
 than the given hierarchy of bounding boxes. A pointer to the toplevel "cluster" is returned
 */
 RpkGeometry *
-SceneBuilder::sceneBuilderCreateClusterHierarchy(const java::ArrayList<Patch *> *patches) {
+SceneBuilder::sceneBuilderCreateClusterHierarchy(const java::ArrayList<Patch *> *patches, double epsilon) {
     PatchClusterOctreeNode *rootCluster;
     RpkGeometry *rootGeometry;
 
@@ -139,11 +139,11 @@ SceneBuilder::sceneBuilderCreateClusterHierarchy(const java::ArrayList<Patch *> 
     rootCluster = new PatchClusterOctreeNode(patches);
 
     // Split the toplevel cluster recursively into sub-clusters
-    rootCluster->splitCluster();
+    rootCluster->splitCluster(epsilon);
     //rootCluster->print(0);
 
     // Convert to a geometry hierarchy, disposing of clusters
-    rootGeometry = rootCluster->convertClusterToGeometry();
+    rootGeometry = rootCluster->convertClusterToGeometry(epsilon);
 
     delete rootCluster;
     return rootGeometry;
@@ -386,7 +386,8 @@ SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
     ParseRuntimeContext *mgfContext,
     Scene *scene,
-    ToneMappingContext &toneMapOptions)
+    ToneMappingContext &toneMapOptions,
+    double epsilon)
 {
     const BatchOptions *batchOptions = Batch::batchGetOptions();
     const bool importBinaryOption =
@@ -480,13 +481,13 @@ SceneBuilder::sceneBuilderReadFile(
     ParseSnapshotContext *mgfModel = nullptr;
 
     if ( readBinaryModel ) {
-        mgfModel = BinaryModelDeserializer::read(inputName);
+        mgfModel = BinaryModelDeserializer::read(inputName, epsilon);
         if ( mgfModel != nullptr ) {
             SceneBuilder::sceneBuilderApplyModelToMgfContext(mgfContext, mgfModel);
         }
     } else {
 #ifdef MGF_ENABLED
-        mgfModel = MgfParserLoader::readMgf(fileName, mgfContext);
+        mgfModel = MgfParserLoader::readMgf(fileName, mgfContext, epsilon);
         if ( mgfModel != nullptr
              && batchOptions != nullptr
              && batchOptions->exportBinary
@@ -562,7 +563,7 @@ SceneBuilder::sceneBuilderReadFile(
     java::System::err.printf("Building cluster hierarchy ... ");
     java::System::err.flush();
 
-    scene->clusteredRootGeometry = SceneBuilder::sceneBuilderCreateClusterHierarchy(scene->patchList);
+    scene->clusteredRootGeometry = SceneBuilder::sceneBuilderCreateClusterHierarchy(scene->patchList, epsilon);
 
     // The top-level clusters, as RenderPark's ClusteredWorld: the children of
     // the root cluster, or the root itself when it is not a compound
@@ -615,7 +616,7 @@ SceneBuilder::sceneBuilderReadFile(
     java::System::err.printf("Initializing tone mapping ... ");
     java::System::err.flush();
 
-    Adaptation::initSceneAdaptation(scene->patchList, toneMapOptions);
+    Adaptation::initSceneAdaptation(scene->patchList, toneMapOptions, epsilon);
 
     t = java::System::nanoTime();
     java::System::err.printf(
@@ -667,14 +668,15 @@ SceneBuilder::sceneBuilderCreateModel(
     char *const *argv,
     ParseRuntimeContext *mgfContext,
     Scene *scene,
-    ToneMappingContext &toneMapOptions)
+    ToneMappingContext &toneMapOptions,
+    double epsilon)
 {
     const BatchOptions *batchOptions = Batch::batchGetOptions();
     if ( batchOptions != nullptr
          && batchOptions->importBinary
          && batchOptions->binaryInputFilename != nullptr
          && batchOptions->binaryInputFilename[0] != '\0' ) {
-        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, scene, toneMapOptions) ) {
+        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, scene, toneMapOptions, epsilon) ) {
             java::System::exit(1);
         }
         return;
@@ -684,7 +686,7 @@ SceneBuilder::sceneBuilderCreateModel(
     if ( *argc > 1 ) {
         if ( *argv[1] == '-' ) {
             Logger::reportMessage("SceneBuilder", Logger::ERROR, "", java::String::format("Unrecognized option '%s'", argv[1]));
-        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions) ) {
+        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions, epsilon) ) {
             java::System::exit(1);
         }
     }

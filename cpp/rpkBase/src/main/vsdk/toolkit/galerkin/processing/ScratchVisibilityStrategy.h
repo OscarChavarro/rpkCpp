@@ -25,7 +25,7 @@ class ScratchVisibilityStrategy {
     static void scratchInit(GalerkinState *galerkinState);
     static void scratchTerminate(GalerkinState *galerkinState);
     static RpkAxisAlignedBoundingBox scratchRenderElements(
-        GalerkinElement *cluster, Vector3Dd eye, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState);
+        GalerkinElement *cluster, Vector3Dd eye, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon);
     static ColorRgb scratchRadiance(const ScratchVisibilityWorkspace *scratch, const GalerkinState *galerkinState);
     static int scratchNonBackgroundPixels(const ScratchVisibilityWorkspace *scratch);
     static void scratchPixelsPerElement(ScratchVisibilityWorkspace *scratch, const GalerkinState *galerkinState);

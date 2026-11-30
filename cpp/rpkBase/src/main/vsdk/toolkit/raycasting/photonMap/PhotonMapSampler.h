@@ -21,7 +21,7 @@ class PhotonMapSampler final : public BsdfSampler {
     PhotonMap *m_photonMap; // To be used for importance sampling
 
     static RefractionIndex
-    bsdfGeometricIOR(const PhongBidirectionalScatteringDistributionFunction *bsdf);
+    bsdfGeometricIOR(const PhongBidirectionalScatteringDistributionFunction *bsdf, double epsilon);
 
     static bool
     chooseFresnelDirection(
@@ -31,7 +31,8 @@ class PhotonMapSampler final : public BsdfSampler {
         Vector3Dd *dir,
         double *pdfDir,
         ColorRgb *scatteringColor,
-        bool *doCosInverse);
+        bool *doCosInverse,
+        double epsilon);
 
     bool
     fresnelSample(
@@ -42,7 +43,8 @@ class PhotonMapSampler final : public BsdfSampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double x2,
-        char flags);
+        char flags,
+        double epsilon);
 
     bool
     gdSample(
@@ -55,7 +57,8 @@ class PhotonMapSampler final : public BsdfSampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
-        char flags);
+        char flags,
+        double epsilon);
 
     // Randomly choose between 2 scattering components, using
     // scattered power as probabilities.
@@ -69,7 +72,8 @@ class PhotonMapSampler final : public BsdfSampler {
         bool doRR,
         double *x,
         double *probabilityDensityFunction,
-        bool *chose1);
+        bool *chose1,
+        double epsilon);
 
   public:
     PhotonMapSampler();
@@ -88,6 +92,7 @@ class PhotonMapSampler final : public BsdfSampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
+        double epsilon,
         bool doRR,
         char flags) final;
 };

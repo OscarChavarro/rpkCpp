@@ -16,7 +16,8 @@ class Nondiff final {
     static void doNonDiffuseFirstShot(
         const Scene *scene,
         const RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions);
+        const RendererConfiguration *renderOptions,
+        double epsilon);
 
   private:
     static LightSourceTable *lights;
@@ -32,9 +33,10 @@ class Nondiff final {
         Patch *patch,
         ColorRgb *emittedRadiance,
         double *pointSelectionPdf,
-        double *dirSelectionPdf);
-    static void sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, LightSourceTable *light, double lightSelectionPdf);
-    static void sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, int samplesCount);
+        double *dirSelectionPdf,
+        double epsilon);
+    static void sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, LightSourceTable *light, double lightSelectionPdf, double epsilon);
+    static void sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, int samplesCount, double epsilon);
     static void summarize(const java::ArrayList<Patch *> *scenePatches, FaceColorTable *faceColors);
 };
 

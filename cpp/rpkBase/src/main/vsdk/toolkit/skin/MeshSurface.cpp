@@ -22,7 +22,8 @@ MeshSurface::MeshSurface(
     const java::ArrayList<Vector3Dd *> * /*texCoords*/,
     java::ArrayList<RpkVertex *> *inVertices,
     java::ArrayList<Patch *> *inFaces,
-    MaterialColorFlags inFlags)
+    MaterialColorFlags inFlags,
+    double epsilon)
 {
     Statistics::instance().reader.numberOfSurfaces++;
 
@@ -61,7 +62,7 @@ MeshSurface::MeshSurface(
     patchListBounds(faces, &boundingBox);
 
     // Enlarge bounding box a tiny bit for more conservative bounding box culling
-    boundingBox.enlargeTinyBit(Numeric::EPSILON);
+    boundingBox.enlargeTinyBit(epsilon);
     bounded = true;
     shaftCullGeometry = false;
     radianceData = nullptr;
@@ -131,7 +132,8 @@ MeshSurface::discretizationIntersect(
     double *maximumDistance,
     int hitFlags,
     RpkRayHit *hitStore,
-    const RayExclusionSet &exclusions) const
+    const RayExclusionSet &exclusions,
+    double /*epsilon*/) const
 {
     return patchListIntersect(faces, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
 }

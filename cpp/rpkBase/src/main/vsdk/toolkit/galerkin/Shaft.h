@@ -60,7 +60,7 @@ class Shaft {
     // occluder in question is the first patch in the returned candidate list.
     // The candidate list does not contain all occluder!
 
-    static ShaftPlanePosition testPolygonWithRespectToPlane(const ConvexPolygon *polygon, const Vector3Dd *normal, double d);
+    static ShaftPlanePosition testPolygonWithRespectToPlane(const ConvexPolygon *polygon, const Vector3Dd *normal, double d, double epsilon);
     static void fillInPlane(ShaftPlane *plane, double nx, double ny, double nz, double d);
 
     static bool
@@ -68,22 +68,31 @@ class Shaft {
         const ConvexPolygon *polygon,
         const Vector3Dd *normal,
         double d,
-        ShaftPlanePosition side);
+        ShaftPlanePosition side,
+        double epsilon);
 
-    static ShaftPlanePosition testPointWithRespectToPlane(const Vector3Dd *p, const Vector3Dd *normal, double d);
-    static int compareShaftPlanes(const ShaftPlane *plane1, const ShaftPlane *plane2);
+    static ShaftPlanePosition testPointWithRespectToPlane(const Vector3Dd *p, const Vector3Dd *normal, double d, double epsilon);
+    static int compareShaftPlanes(const ShaftPlane *plane1, const ShaftPlane *plane2, double epsilon);
     static void ensurePatchSetPoolInitialized();
-    PatchSet *createPatchSetWithPool(const java::ArrayList<Patch *> *patches) const;
-    void keep(RpkGeometry *geometry, java::ArrayList<RpkGeometry *> *candidateList) const;
+    static void lowerBoundContribution(double own, double other, double epsilon, bool *ownFlag, bool *otherFlag);
+    static void upperBoundContribution(double own, double other, double epsilon, bool *ownFlag, bool *otherFlag);
+    static void computeContributionFlags(
+        const RpkAxisAlignedBoundingBox &box1,
+        const RpkAxisAlignedBoundingBox &box2,
+        bool *hasMinMax1,
+        bool *hasMinMax2,
+        double epsilon);
+    PatchSet *createPatchSetWithPool(const java::ArrayList<Patch *> *patches, double epsilon) const;
+    void keep(RpkGeometry *geometry, java::ArrayList<RpkGeometry *> *candidateList, double epsilon) const;
 
-    void constructPolygonToPolygonPlanes(const ConvexPolygon *p1, const ConvexPolygon *p2);
-    ShaftPlanePosition shaftPatchTest(Patch *patch);
+    void constructPolygonToPolygonPlanes(const ConvexPolygon *p1, const ConvexPolygon *p2, double epsilon);
+    ShaftPlanePosition shaftPatchTest(Patch *patch, double epsilon);
     bool closedGeometry(const RpkGeometry *geometry) const;
-    int uniqueShaftPlane(const ShaftPlane *parameterPlane) const;
-    ShaftPlanePosition boundingBoxTest(const RpkAxisAlignedBoundingBox *parameterBoundingBox) const;
-    void cullPatches(const java::ArrayList<Patch *> *patchList, java::ArrayList<Patch *> *culledPatchList);
+    int uniqueShaftPlane(const ShaftPlane *parameterPlane, double epsilon) const;
+    ShaftPlanePosition boundingBoxTest(const RpkAxisAlignedBoundingBox *parameterBoundingBox, double epsilon) const;
+    void cullPatches(const java::ArrayList<Patch *> *patchList, java::ArrayList<Patch *> *culledPatchList, double epsilon);
     bool patchIsOnOmitSet(unsigned id) const;
-    void shaftCullOpen(RpkGeometry *geometry, java::ArrayList<RpkGeometry *> *candidateList, ShaftCullStrategy strategy);
+    void shaftCullOpen(RpkGeometry *geometry, java::ArrayList<RpkGeometry *> *candidateList, ShaftCullStrategy strategy, double epsilon);
 
 public:
     explicit Shaft(const FaceBoundsTable *inFaceBounds);
@@ -91,8 +100,8 @@ public:
     static void freeCandidateList(java::ArrayList<RpkGeometry *> *candidateList);
 
     bool isCut() const;
-    void constructFromBoundingBoxes(RpkAxisAlignedBoundingBox *boundingBox1, RpkAxisAlignedBoundingBox *boundingBox2);
-    void constructFromPolygonToPolygon(const ConvexPolygon *polygon1, const ConvexPolygon *polygon2);
+    void constructFromBoundingBoxes(RpkAxisAlignedBoundingBox *boundingBox1, RpkAxisAlignedBoundingBox *boundingBox2, double epsilon);
+    void constructFromPolygonToPolygon(const ConvexPolygon *polygon1, const ConvexPolygon *polygon2, double epsilon);
     void setShaftOmit(Patch *patch);
     void setShaftDontOpen(RpkGeometry *geometry);
 
@@ -100,13 +109,15 @@ public:
     doCulling(
         const java::ArrayList<RpkGeometry *> *world,
         java::ArrayList<RpkGeometry *> *candidateList,
-        ShaftCullStrategy strategy);
+        ShaftCullStrategy strategy,
+        double epsilon);
 
     void
     cullGeometry(
         RpkGeometry *geometry,
         java::ArrayList<RpkGeometry *> *candidateList,
-        ShaftCullStrategy strategy);
+        ShaftCullStrategy strategy,
+        double epsilon);
 };
 
 #endif

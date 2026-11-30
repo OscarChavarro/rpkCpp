@@ -116,7 +116,8 @@ OptionsGroupToneMapping::toneMapParseOptions(
         int *argc,
         char **argv,
         char *toneMapNameOut,
-        ToneMappingContext &toneMapOptionsContext)
+        ToneMappingContext &toneMapOptionsContext,
+        double epsilon)
 {
     char *toneMapMethodName = nullptr;
     char *adaptMethodName = nullptr;
@@ -159,7 +160,7 @@ OptionsGroupToneMapping::toneMapParseOptions(
         OptionGroup("toneMapping", toneMappingOptions, 12)
     };
     OptionParser<OptionBase>::parse(argc, argv, toneMappingGroups, 1);
-    ToneMap::recomputeGammaTables(toneMapOptionsContext, (*OptionsGroupToneMapping::toneMapOptions).gamma);
+    ToneMap::recomputeGammaTables(toneMapOptionsContext, (*OptionsGroupToneMapping::toneMapOptions).gamma, epsilon);
     OptionsGroupToneMapping::toneMapOptions = nullptr;
     OptionsGroupToneMapping::toneMapName = nullptr;
 }

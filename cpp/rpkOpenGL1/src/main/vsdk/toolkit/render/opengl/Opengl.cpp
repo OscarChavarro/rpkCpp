@@ -127,20 +127,20 @@ Opengl::sceneRotationPivot(const Scene *scene) {
     }
 
     if ( scene->clusteredRootGeometry != nullptr && scene->clusteredRootGeometry->bounded ) {
-        return scene->clusteredRootGeometry->boundingBox.center();
+        return scene->clusteredRootGeometry->boundingBox.centroid();
     }
 
     if ( scene->geometryList != nullptr && scene->geometryList->size() > 0 ) {
-        RpkAxisAlignedBoundingBox sceneBounds;
+        RpkAxisAlignedBoundingBox sceneBounds = RpkAxisAlignedBoundingBox::empty();
         RpkGeometry::listBounds(scene->geometryList, &sceneBounds);
-        return sceneBounds.center();
+        return sceneBounds.centroid();
     }
 
     return Vector3Dd(0.0, 0.0, 0.0);
 }
 
 void
-Opengl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV) {
+Opengl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double epsilon) {
     if ( axisU == nullptr || axisV == nullptr ) {
         return;
     }
@@ -159,40 +159,40 @@ Opengl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axi
     Vector3Dd cameraV;
     cameraV = camera->Y;
 
-    if ( cameraU.lengthSquared() < Numeric::EPSILON || cameraV.lengthSquared() < Numeric::EPSILON ) {
+    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
         Vector3Dd viewDirection;
         viewDirection = camera->lookPosition.subtract(camera->eyePosition);
-        if ( viewDirection.lengthSquared() < Numeric::EPSILON ) {
+        if ( viewDirection.lengthSquared() < epsilon ) {
             return;
         }
-        viewDirection = viewDirection.normalized(Numeric::EPSILON);
+        viewDirection = viewDirection.normalized(epsilon);
 
         Vector3Dd upDirection;
         upDirection = camera->upDirection;
-        if ( upDirection.lengthSquared() < Numeric::EPSILON ) {
+        if ( upDirection.lengthSquared() < epsilon ) {
             upDirection = Vector3Dd(0.0, 0.0, 1.0);
         } else {
-            upDirection = upDirection.normalized(Numeric::EPSILON);
+            upDirection = upDirection.normalized(epsilon);
         }
 
         cameraU = viewDirection.crossProduct(upDirection);
-        if ( cameraU.lengthSquared() < Numeric::EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon ) {
             upDirection = Vector3Dd(0.0, 1.0, 0.0);
             cameraU = viewDirection.crossProduct(upDirection);
         }
-        if ( cameraU.lengthSquared() < Numeric::EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon ) {
             return;
         }
-        cameraU = cameraU.normalized(Numeric::EPSILON);
+        cameraU = cameraU.normalized(epsilon);
         cameraV = viewDirection.crossProduct(cameraU);
     }
 
-    if ( cameraU.lengthSquared() < Numeric::EPSILON || cameraV.lengthSquared() < Numeric::EPSILON ) {
+    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
         return;
     }
 
-    cameraU = cameraU.normalized(Numeric::EPSILON);
-    cameraV = cameraV.normalized(Numeric::EPSILON);
+    cameraU = cameraU.normalized(epsilon);
+    cameraV = cameraV.normalized(epsilon);
 
     *axisU = cameraU;
     *axisV = cameraV;
@@ -329,7 +329,7 @@ Squared distance to midpoint (avoid taking square root)
 */
 double
 Opengl::openGlBoundsDistance2(Vector3Dd p, const RpkAxisAlignedBoundingBox *boundingBox) {
-    Vector3Dd mid = boundingBox->center();
+    Vector3Dd mid = boundingBox->centroid();
     Vector3Dd d;
     d = mid.subtract(p);
 
@@ -467,14 +467,14 @@ Opengl::openGlRenderSetLineWidth(double width) {
 }
 
 void
-Opengl::openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries) {
+Opengl::openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon) {
     Opengl::openGlRenderClearWindow(camera);
 
     // Use the full viewport
     glViewport(0, 0, camera->xSize, camera->ySize);
 
     // Determine distance to front- and back-clipping plane
-    RenderOpenGL::renderGetNearFar(camera, sceneGeometries);
+    RenderOpenGL::renderGetNearFar(camera, sceneGeometries, epsilon);
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -491,7 +491,7 @@ Opengl::openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry 
 }
 
 void
-Opengl::openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *debugState) {
+Opengl::openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *debugState, double epsilon) {
     if ( debugState == nullptr ) {
         return;
     }
@@ -506,7 +506,7 @@ Opengl::openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *
     const Vector3Dd pivot = Opengl::sceneRotationPivot(scene);
     Vector3Dd axisU;
     Vector3Dd axisV;
-    Opengl::viewportAxesInWorld(scene, &axisU, &axisV);
+    Opengl::viewportAxesInWorld(scene, &axisU, &axisV, epsilon);
 
     glTranslated(pivot.x(), pivot.y(), pivot.z());
     glRotated(debugState->angleAroundViewportU, axisU.x(), axisU.y(), axisU.z());
@@ -519,10 +519,11 @@ Opengl::openGlReallyRender(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     const RendererConfiguration *renderOptions,
-    const GlutDebugState *debugState)
+    const GlutDebugState *debugState,
+    double epsilon)
 {
     glPushMatrix();
-    Opengl::openGlApplyDebugSceneRotation(scene, debugState);
+    Opengl::openGlApplyDebugSceneRotation(scene, debugState, epsilon);
     if ( radianceMethod != nullptr ) {
         if ( radianceMethod->className == GALERKIN ) {
             GalerkinOpenGLRenderer::renderScene(scene, renderOptions, debugState);
@@ -545,7 +546,8 @@ Opengl::openGlRenderRadiance(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     const RendererConfiguration *renderOptions,
-    const GlutDebugState *debugState)
+    const GlutDebugState *debugState,
+    double epsilon)
 {
     if ( renderOptions->isSmoothShading() ) {
         glShadeModel(GL_SMOOTH);
@@ -553,7 +555,7 @@ Opengl::openGlRenderRadiance(
         glShadeModel(GL_FLAT);
     }
 
-    Opengl::openGlRenderSetCamera(scene->camera, scene->geometryList);
+    Opengl::openGlRenderSetCamera(scene->camera, scene->geometryList, epsilon);
 
     if ( renderOptions->isBackfaceCulling() ) {
         glEnable(GL_CULL_FACE);
@@ -561,7 +563,7 @@ Opengl::openGlRenderRadiance(
         glDisable(GL_CULL_FACE);
     }
 
-    Opengl::openGlReallyRender(scene, radianceMethod, renderOptions, debugState);
+    Opengl::openGlReallyRender(scene, radianceMethod, renderOptions, debugState, epsilon);
 
     if ( renderOptions->isDrawBoundingBoxes() ) {
         RenderOpenGL::renderBoundingBoxHierarchy(scene->camera, scene->geometryList, renderOptions);
@@ -582,6 +584,7 @@ Opengl::openGlRenderScene(
     const RadianceMethod *radianceMethod,
     const ToneMappingContext *toneMapOptions,
     const RendererConfiguration *renderOptions,
+    double epsilon,
     const GlutDebugState *debugState)
 {
 #ifdef OPEN_GL_ENABLED
@@ -599,7 +602,7 @@ Opengl::openGlRenderScene(
     Canvas::canvasPushMode();
 
     if ( !renderOptions->isRenderRayTracedImage() ) {
-        Opengl::openGlRenderRadiance(scene, radianceMethod, renderOptions, debugState);
+        Opengl::openGlRenderRadiance(scene, radianceMethod, renderOptions, debugState, epsilon);
     }
 
     // Call installed render hooks, that want to render something in the scene

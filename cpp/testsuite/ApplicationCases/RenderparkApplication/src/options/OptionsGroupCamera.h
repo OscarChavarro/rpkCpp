@@ -10,7 +10,8 @@ class OptionsGroupCamera final {
         char **argv,
         Camera *camera,
         int imageWidth,
-        int imageHeight);
+        int imageHeight,
+        double epsilon);
 
   private:
     static constexpr double DEFAULT_CAMERA_FIELD_OF_VIEW = 22.5;
@@ -24,7 +25,7 @@ class OptionsGroupCamera final {
     static void cameraSetLookPositionOption(Vector3Dd &val);
     static void cameraSetUpDirectionOption(Vector3Dd &val);
     static void cameraSetFieldOfViewOption(double &val);
-    static void cameraDefaults(Camera *camera, int imageWidth, int imageHeight);
+    static void cameraDefaults(Camera *camera, int imageWidth, int imageHeight, double epsilon);
     static bool parseVector3(int argc, char **argv, Vector3Dd &value);
 };
 

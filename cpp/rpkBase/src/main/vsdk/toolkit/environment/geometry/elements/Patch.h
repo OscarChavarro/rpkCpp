@@ -47,9 +47,9 @@ class Patch {
     const char numberOfVertices; // Number of vertices: 3 or 4
     RpkVertex *const vertex[MAXIMUM_VERTICES_PER_PATCH]; // Pointers to the vertices
 
-    Vector3Dd interpolatedNormalAtUv(double u, double v) const;
+    Vector3Dd interpolatedNormalAtUv(double u, double v, double epsilon) const;
     bool allVerticesHaveANormal() const;
-    Vector3Dd getInterpolatedNormalAtUv(double u, double v) const;
+    Vector3Dd getInterpolatedNormalAtUv(double u, double v, double epsilon) const;
     void connectVertex(RpkVertex *paramVertex);
     void connectVertices();
 
@@ -57,7 +57,7 @@ class Patch {
     static int getNextId();
     static void setNextId(int id);
 
-    Patch(int inNumberOfVertices, RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4);
+    Patch(int inNumberOfVertices, RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, double epsilon);
     ~Patch();
 
     void biLinearToUniform(double *u, double *v) const;
@@ -77,7 +77,7 @@ class Patch {
     Patch *const &getTwin() const;
     RpkVertex *const (&getVertices() const)[MAXIMUM_VERTICES_PER_PATCH];
     bool hasZeroVertices() const;
-    void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z) const;
+    void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const;
     RpkRayHit *intersect(const Ray *ray, double minimumDistance, double *maximumDistance, int hitFlags, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const;
     Vector3Dd midPoint() const;
     Vector3Dd *pointBarycentricMapping(double u, double v, Vector3Dd *point) const;

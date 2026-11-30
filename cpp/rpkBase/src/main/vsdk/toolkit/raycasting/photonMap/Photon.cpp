@@ -7,14 +7,14 @@ Photon::findRS(
     double *r,
     double *s,
     const CoordinateSystem *coord,
-    char flag, double n) const
+    char flag, double n, double epsilon) const
 {
     // Determine angles
     double phi;
     double theta;
     // Equation [ARVO1995b](6): rectangularToSphericalCoord projects onto the
     // plane orthogonal to the local Z-axis before recovering (phi, theta).
-    coord->rectangularToSphericalCoord(&m_dir, &phi, &theta, Numeric::EPSILON);
+    coord->rectangularToSphericalCoord(&m_dir, &phi, &theta, epsilon);
 
     // Compute r, s
     if ( flag == BRDF_DIFFUSE_COMPONENT ) {

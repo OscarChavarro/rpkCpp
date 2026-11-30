@@ -75,12 +75,12 @@ RpkApplication::failIfUnsupportedRaytracingOptionRequested(int argc, char **argv
 }
 #endif
 
-RpkApplication::RpkApplication():
+RpkApplication::RpkApplication(double epsilon):
     imageOutputWidth(),
     imageOutputHeight(),
     selectedRadianceMethod(),
     selectedToneMap(nullptr),
-    toneMapOptions(),
+    toneMapOptions(epsilon),
     rayTracer(),
     glutDebugEnabled(false)
 {
@@ -157,7 +157,8 @@ RpkApplication::mainParseOptions(
         PhotonMapConfig &photonMapConfig,
         RayMatterState &rayMatterState,
         BidirectionalPathTracingState &bidirectionalPathState,
-        StochasticRayTracingState &stochasticRayTracingState
+        StochasticRayTracingState &stochasticRayTracingState,
+        double epsilon
 #endif
         )
 {
@@ -176,7 +177,8 @@ RpkApplication::mainParseOptions(
         imageOutputWidth,
         imageOutputHeight,
         glutDebugEnabled,
-        toneMapName);
+        toneMapName,
+        epsilon);
     Radiance::radianceParseOptions(
         argc,
         argv,
@@ -216,7 +218,8 @@ RpkApplication::executeRendering(
     RayMatterState &rayMatterState,
     BidirectionalPathTracingState &bidirectionalPathState,
     StochasticRayTracingState &stochasticRayTracingState,
-    LightList *&lightList
+    LightList *&lightList,
+    double epsilon
 #endif
     )
 {
@@ -237,7 +240,7 @@ RpkApplication::executeRendering(
         (void) rayTracerName;
     #endif
 
-    Batch::batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, &toneMapOptions, renderOptions);
+    Batch::batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, &toneMapOptions, renderOptions, epsilon);
 }
 
 void
@@ -254,7 +257,7 @@ RpkApplication::freeMemory(ParseRuntimeContext *mgfContext) {
 }
 
 int
-RpkApplication::entryPoint(int argc, char *argv[]) {
+RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
     // 1. Default empty scene
     mainInitApplication();
 
@@ -291,7 +294,8 @@ RpkApplication::entryPoint(int argc, char *argv[]) {
         photonMapConfig,
         rayMatterState,
         bidirectionalPathState,
-        stochasticRayTracingState
+        stochasticRayTracingState,
+        epsilon
 #endif
         );
 
@@ -301,7 +305,7 @@ RpkApplication::entryPoint(int argc, char *argv[]) {
     mgfContext->currentMaterial = &defaultMaterial;
     mgfContext->parserConfig.setColorSpace(toneMapOptions.getColorSpace());
     selectToneMapByName(initializationToneMapName); // Note this is used for basic Galerkin model initialization
-    SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, scene, toneMapOptions);
+    SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, scene, toneMapOptions, epsilon);
     selectToneMapByName(renderToneMapName);
 
     // 4. Run main radiosity simulation and export result
@@ -312,7 +316,8 @@ RpkApplication::entryPoint(int argc, char *argv[]) {
         rayMatterState,
         bidirectionalPathState,
         stochasticRayTracingState,
-        lightList
+        lightList,
+        epsilon
 #endif
         );
 

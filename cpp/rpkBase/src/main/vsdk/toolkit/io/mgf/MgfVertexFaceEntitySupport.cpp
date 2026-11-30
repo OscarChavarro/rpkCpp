@@ -72,7 +72,7 @@ MgfVertexFaceEntitySupport::installVertex(Vector3Dd *coord, Vector3Dd *norm, con
 }
 
 RpkVertex *
-MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *context, double epsilon) {
     VertexContext *vp = MgfVertexFaceEntitySupport::getNamedVertex(name, context);
     if ( vp == nullptr ) {
         return nullptr;
@@ -82,7 +82,7 @@ MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *con
     if ( !theVertex
          || vp->clock >= 1
          || vp->xid != MgfVertexFaceEntitySupport::transformXid(context->transformContext)
-         || MgfTessellationMath::isNull(vp->n, VSDK::EPSILON) ) {
+         || MgfTessellationMath::isNull(vp->n, epsilon) ) {
         // New vertex, or updated vertex or same vertex, but other transform, or
         // vertex without normal: create a new Vertex
         Vector3Dd vert;
@@ -91,7 +91,7 @@ MgfVertexFaceEntitySupport::getVertex(const char *name, ParseRuntimeContext *con
 
         MgfTransformationSupport::mgfTransformPoint(&vert, &vp->p, context);
         Vector3Dd *thePoint = installPoint(static_cast<double>(vert.x()), static_cast<double>(vert.y()), static_cast<double>(vert.z()), context);
-        if ( MgfTessellationMath::isNull(vp->n, VSDK::EPSILON) ) {
+        if ( MgfTessellationMath::isNull(vp->n, epsilon) ) {
             theNormal = nullptr;
         } else {
             MgfTransformationSupport::mgfTransformVector(&norm, &vp->n, context);
@@ -129,7 +129,7 @@ MgfVertexFaceEntitySupport::getBackFaceVertex(RpkVertex *v, const ParseRuntimeCo
 }
 
 Patch *
-MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context, double epsilon) {
     Patch *theFace;
     int numberOfVertices = v4 ? 4 : 3;
 
@@ -138,9 +138,9 @@ MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3,
     }
 
     if ( context->transformContext && context->transformContext->rev ) {
-        theFace = new Patch(numberOfVertices, v3, v2, v1, v4);
+        theFace = new Patch(numberOfVertices, v3, v2, v1, v4, epsilon);
     } else {
-        theFace = new Patch(numberOfVertices, v1, v2, v3, v4);
+        theFace = new Patch(numberOfVertices, v1, v2, v3, v4, epsilon);
     }
 
     // If we are doing radiance computations, create radiance data for the patch
@@ -157,7 +157,7 @@ MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3,
 Computes the normal to the patch plane
 */
 Vector3Dd *
-MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal) {
+MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal, double epsilon) {
     Vector3Dd cur;
     Vector3Dd n;
 
@@ -172,11 +172,11 @@ MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, RpkVertex **v, Vect
     }
     double localNorm = n.length();
 
-    if ( localNorm < VSDK::EPSILON ) {
+    if ( localNorm < epsilon ) {
         // Degenerate normal --> degenerate polygon
         return nullptr;
     }
-    n = n.multiplyByInverse(static_cast<double>(localNorm), Numeric::Numeric::EPSILON);
+    n = n.multiplyByInverse(static_cast<double>(localNorm), epsilon);
     *normal = n;
 
     return normal;
@@ -242,7 +242,7 @@ MgfVertexFaceEntitySupport::faceIsConvex(int numberOfVertices, RpkVertex **v, co
 Returns true if the 2D point p is inside the 2D triangle p1-p2-p3
 */
 bool
-MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3) {
+MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, double epsilon) {
     // From Graphics Gems I, Didier Badouel, An Efficient Ray-Polygon Intersection, p390
     double u0 = p->x - p1->x;
     double v0 = p->y - p1->y;
@@ -253,10 +253,10 @@ MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vect
 
     double a = 10.0;
     double b = 10.0; // Values large enough so the result would be false
-    if ( java::Math::abs(u1) < VSDK::EPSILON ) {
-        if ( java::Math::abs(u2) > VSDK::EPSILON && java::Math::abs(v1) > VSDK::EPSILON ) {
+    if ( java::Math::abs(u1) < epsilon ) {
+        if ( java::Math::abs(u2) > epsilon && java::Math::abs(v1) > epsilon ) {
             b = u0 / u2;
-            if ( b < VSDK::EPSILON || b > 1.0 - VSDK::EPSILON ) {
+            if ( b < epsilon || b > 1.0 - epsilon ) {
                 return false;
             } else {
                 a = (v0 - b * v2) / v1;
@@ -264,9 +264,9 @@ MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vect
         }
     } else {
         b = v2 * u1 - u2 * v1;
-        if ( java::Math::abs(b) > VSDK::EPSILON ) {
+        if ( java::Math::abs(b) > epsilon ) {
             b = (v0 * u1 - u0 * v1) / b;
-            if ( b < VSDK::EPSILON || b > 1.0 - VSDK::EPSILON ) {
+            if ( b < epsilon || b > 1.0 - epsilon ) {
                 return false;
             } else {
                 a = (u0 - b * u2) / u1;
@@ -274,14 +274,14 @@ MgfVertexFaceEntitySupport::pointInsideTriangle2D(const Vector2Dd *p, const Vect
         }
     }
 
-    return (a >= VSDK::EPSILON && a <= 1.0 - VSDK::EPSILON && (a + b) <= 1.0 - VSDK::EPSILON);
+    return (a >= epsilon && a <= 1.0 - epsilon && (a + b) <= 1.0 - epsilon);
 }
 
 /**
 Returns true if the 2D segments p1-p2 and p3-p4 intersect
 */
 bool
-MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, const Vector2Dd *p4) {
+MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, const Vector2Dd *p4, double epsilon) {
     double a;
     double b;
     double c;
@@ -290,7 +290,7 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
     // From Graphics Gems II, Mukesh Prasad, Intersection of Line Segments, p7
     double du = java::Math::abs(p2->x - p1->x);
     double dv = java::Math::abs(p2->y - p1->y);
-    if ( du > VSDK::EPSILON || dv > VSDK::EPSILON ) {
+    if ( du > epsilon || dv > epsilon ) {
         if ( dv > du ) {
             a = 1.0;
             b = -(p2->x - p1->x) / (p2->y - p1->y);
@@ -304,9 +304,9 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
         double r3 = a * p3->x + b * p3->y + c;
         double r4 = a * p4->x + b * p4->y + c;
 
-        if ( java::Math::abs(r3) < VSDK::EPSILON && java::Math::abs(r4) < VSDK::EPSILON ) {
+        if ( java::Math::abs(r3) < epsilon && java::Math::abs(r4) < epsilon ) {
             coLinear = true;
-        } else if ((r3 > -VSDK::EPSILON && r4 > -VSDK::EPSILON) || (r3 < VSDK::EPSILON && r4 < VSDK::EPSILON) ) {
+        } else if ((r3 > -epsilon && r4 > -epsilon) || (r3 < epsilon && r4 < epsilon) ) {
             return false;
         }
     }
@@ -314,7 +314,7 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
     if ( !coLinear ) {
         du = java::Math::abs(p4->x - p3->x);
         dv = java::Math::abs(p4->y - p3->y);
-        if ( du > VSDK::EPSILON || dv > VSDK::EPSILON ) {
+        if ( du > epsilon || dv > epsilon ) {
             if ( dv > du ) {
                 a = 1.0;
                 b = -(p4->x - p3->x) / (p4->y - p3->y);
@@ -328,9 +328,9 @@ MgfVertexFaceEntitySupport::segmentsIntersect2D(const Vector2Dd *p1, const Vecto
             double r1 = a * p1->x + b * p1->y + c;
             double r2 = a * p2->x + b * p2->y + c;
 
-            if ( java::Math::abs(r1) < VSDK::EPSILON && java::Math::abs(r2) < VSDK::EPSILON ) {
+            if ( java::Math::abs(r1) < epsilon && java::Math::abs(r2) < epsilon ) {
                 coLinear = true;
-            } else if ( (r1 > -VSDK::EPSILON && r2 > -VSDK::EPSILON) || (r1 < VSDK::EPSILON && r2 < VSDK::EPSILON) ) {
+            } else if ( (r1 > -epsilon && r2 > -epsilon) || (r1 < epsilon && r2 < epsilon) ) {
                 return false;
             }
         }
@@ -351,14 +351,14 @@ Inspiration comes from Burger and Gillis, Interactive Computer Graphics and
 the (indispensable) Graphics Gems books
 */
 void
-MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *normal, RpkVertex **backVertex, ParseRuntimeContext *context) {
+MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *normal, RpkVertex **backVertex, ParseRuntimeContext *context, double epsilon) {
     Vector3Dd center;
 
     center = Vector3Dd(0.0, 0.0, 0.0);
     for ( int i = 0; i < n; i++ ) {
         center = center.add(*(v[i]->point));
     }
-    center = center.multiplyByInverse(static_cast<double>(n), Numeric::EPSILON);
+    center = center.multiplyByInverse(static_cast<double>(n), epsilon);
 
     double maxD = center.distance(*(v[0]->point));
     int max = 0;
@@ -383,7 +383,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
     }
     int p2 = (p1 + 1) % n;
     *normal = (*(v[p2]->point)).subtract(*(v[p1]->point)).crossProduct((*(v[p0]->point)).subtract(*(v[p1]->point)));
-    *normal = normal->normalized(Numeric::EPSILON);
+    *normal = normal->normalized(epsilon);
     int index = static_cast<CoordinateAxis>(normal->dominantAxis());
 
     Vector2Dd q[MAXIMUM_FACE_VERTICES + 1];
@@ -423,7 +423,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
 
             nn = (*(v[p2]->point)).subtract(*(v[p1]->point)).crossProduct((*(v[p0]->point)).subtract(*(v[p1]->point)));
             a = nn.length();
-            nn = nn.multiplyByInverse(static_cast<double>(a), Numeric::EPSILON);
+            nn = nn.multiplyByInverse(static_cast<double>(a), epsilon);
             d = nn.distance(*normal);
 
             good = true;
@@ -433,7 +433,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
                         continue;
                     }
 
-                    if ( pointInsideTriangle2D(&q[i], &q[p0], &q[p1], &q[p2]) ) {
+                    if ( pointInsideTriangle2D(&q[i], &q[p0], &q[p1], &q[p2], epsilon) ) {
                         good = false;
                     }
 
@@ -442,7 +442,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
                         continue;
                     }
 
-                    if ( segmentsIntersect2D(&q[p2], &q[p0], &q[i], &q[j]) ) {
+                    if ( segmentsIntersect2D(&q[p2], &q[p0], &q[i], &q[j], epsilon) ) {
                         good = false;
                     }
                 }
@@ -454,11 +454,11 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
             return; // Don't stop parsing the input however
         }
 
-        if ( java::Math::abs(a) > VSDK::EPSILON ) {
+        if ( java::Math::abs(a) > epsilon ) {
             // Avoid degenerate faces
-            Patch *face = newFace(v[p0], v[p1], v[p2], nullptr, context);
+            Patch *face = newFace(v[p0], v[p1], v[p2], nullptr, context, epsilon);
             if ( !context->currentMaterial->isSided() && face != nullptr ) {
-                Patch *twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], nullptr, context);
+                Patch *twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], nullptr, context, epsilon);
                 face->setTwin(twin);
                 if ( twin != nullptr ) {
                     twin->setTwin(face);
@@ -487,17 +487,17 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 
     if ( !context->inComplex && MgfMaterialEntitySupport::mgfMaterialChanged(context->currentMaterial, context) ) {
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
         }
         MgfObjectNameSupport::mgfObjectNewSurface(context);
-        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context);
+        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context, Numeric::EPSILON);
     }
 
     RpkVertex *v[MAXIMUM_FACE_VERTICES + 1];
     RpkVertex *backV[MAXIMUM_FACE_VERTICES + 1];
 
     for ( int i = 0; i < argc - 1; i++ ) {
-        v[i] = getVertex(argv[i + 1], context);
+        v[i] = getVertex(argv[i + 1], context, Numeric::EPSILON);
         if ( v[i] == nullptr ) {
             // This is however a reason to stop parsing the input
             return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
@@ -509,7 +509,7 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 
     Vector3Dd normal;
 
-    if ( !faceNormal(argc - 1, v, &normal) ) {
+    if ( !faceNormal(argc - 1, v, &normal, Numeric::EPSILON) ) {
         MgfEntityControl::doWarning("degenerate face", context);
         return ParseErrorContext::MGF_OK; // Just ignore the generated face
     }
@@ -525,9 +525,9 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
 
     if ( argc == 4 ) {
         // Triangles
-        face = newFace(v[0], v[1], v[2], nullptr, context);
+        face = newFace(v[0], v[1], v[2], nullptr, context, Numeric::EPSILON);
         if ( !context->currentMaterial->isSided() && face != nullptr ) {
-            twin = newFace(backV[2], backV[1], backV[0], nullptr, context);
+            twin = newFace(backV[2], backV[1], backV[0], nullptr, context, Numeric::EPSILON);
             face->setTwin(twin);
             if ( twin != nullptr ) {
                 twin->setTwin(face);
@@ -536,21 +536,21 @@ MgfVertexFaceEntitySupport::handleFaceEntity(int argc, const char **argv, ParseR
     } else if ( argc == 5 ) {
         // Quadrilaterals
         if ( context->inComplex || faceIsConvex(argc - 1, v, &normal) ) {
-            face = newFace(v[0], v[1], v[2], v[3], context);
+            face = newFace(v[0], v[1], v[2], v[3], context, Numeric::EPSILON);
             if ( !context->currentMaterial->isSided() && face != nullptr ) {
-                twin = newFace(backV[3], backV[2], backV[1], backV[0], context);
+                twin = newFace(backV[3], backV[2], backV[1], backV[0], context, Numeric::EPSILON);
                 face->setTwin(twin);
                 if ( twin != nullptr ) {
                     twin->setTwin(face);
                 }
             }
         } else {
-            doComplexFace(argc - 1, v, &normal, backV, context);
+            doComplexFace(argc - 1, v, &normal, backV, context, Numeric::EPSILON);
             errorCode = ParseErrorContext::MGF_OK;
         }
     } else {
         // More than 4 vertices
-        doComplexFace(argc - 1, v, &normal, backV, context);
+        doComplexFace(argc - 1, v, &normal, backV, context, Numeric::EPSILON);
         errorCode = ParseErrorContext::MGF_OK;
     }
 
@@ -565,14 +565,14 @@ MgfVertexFaceEntitySupport::handleSurfaceEntity(int argc, const char **argv, Par
     } else {
         context->inComplex = true;
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
         }
         MgfObjectNameSupport::mgfObjectNewSurface(context);
-        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context);
+        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context, Numeric::EPSILON);
 
         int errcode = doDiscreteConic(argc, argv, context);
 
-        MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+        MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
         context->inComplex = false;
 
         return errcode;

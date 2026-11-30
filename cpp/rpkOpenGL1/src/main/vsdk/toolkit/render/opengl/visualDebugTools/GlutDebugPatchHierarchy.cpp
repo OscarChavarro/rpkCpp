@@ -267,9 +267,10 @@ GlutDebugPatchHierarchy::drawCenterMark(
     int sides,
     const Vector3Dd &axisU,
     const Vector3Dd &axisV,
-    const RendererConfiguration *renderOptions)
+    const RendererConfiguration *renderOptions,
+    double epsilon)
 {
-    if ( renderOptions == nullptr || sides < 3 || radius < VSDK::EPSILON ) {
+    if ( renderOptions == nullptr || sides < 3 || radius < epsilon ) {
         return;
     }
 
@@ -300,7 +301,8 @@ GlutDebugPatchHierarchy::drawCenterMark(
 void
 GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
     const GalerkinElement *topLevelElement,
-    const RendererConfiguration *renderOptions)
+    const RendererConfiguration *renderOptions,
+    double epsilon)
 {
     if ( topLevelElement == nullptr || renderOptions == nullptr ) {
         return;
@@ -314,13 +316,13 @@ GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
 
     Vector3Dd axisU;
     axisU = vertices[1].subtract(vertices[0]);
-    if ( axisU.lengthSquared() < VSDK::EPSILON ) {
+    if ( axisU.lengthSquared() < epsilon ) {
         axisU = vertices[2].subtract(vertices[0]);
     }
-    if ( axisU.lengthSquared() < VSDK::EPSILON ) {
+    if ( axisU.lengthSquared() < epsilon ) {
         axisU = Vector3Dd(1.0, 0.0, 0.0);
     } else {
-        axisU = axisU.normalized(VSDK::EPSILON);
+        axisU = axisU.normalized(epsilon);
     }
 
     Vector3Dd normal;
@@ -333,18 +335,18 @@ GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
         edgeB = vertices[2].subtract(vertices[0]);
         normal = edgeA.crossProduct(edgeB);
     }
-    if ( normal.lengthSquared() < VSDK::EPSILON ) {
+    if ( normal.lengthSquared() < epsilon ) {
         normal = Vector3Dd(0.0, 0.0, 1.0);
     } else {
-        normal = normal.normalized(VSDK::EPSILON);
+        normal = normal.normalized(epsilon);
     }
 
     Vector3Dd axisV;
     axisV = normal.crossProduct(axisU);
-    if ( axisV.lengthSquared() < VSDK::EPSILON ) {
+    if ( axisV.lengthSquared() < epsilon ) {
         axisV = Vector3Dd(0.0, 1.0, 0.0);
     } else {
-        axisV = axisV.normalized(VSDK::EPSILON);
+        axisV = axisV.normalized(epsilon);
     }
 
     double averageEdgeSize = 0.0;
@@ -353,13 +355,13 @@ GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
         averageEdgeSize += vertices[i].distance(vertices[nextIndex]);
     }
     averageEdgeSize /= static_cast<double>(numberOfVertices);
-    if ( averageEdgeSize < VSDK::EPSILON ) {
+    if ( averageEdgeSize < epsilon ) {
         averageEdgeSize = 0.1;
     }
 
     const double radius = 0.08 * averageEdgeSize;
     const Vector3Dd center = topLevelElement->midPoint();
-    drawCenterMark(center, radius, 8, axisU, axisV, renderOptions);
+    drawCenterMark(center, radius, 8, axisU, axisV, renderOptions, epsilon);
 }
 
 void
@@ -561,7 +563,8 @@ GlutDebugPatchHierarchy::renderSelectedPatchAtLevel(
     int primaryPatchIndex,
     int secondaryPatchIndex,
     int hierarchyLevel,
-    const java::ArrayList<Interaction *> *interactionsToRender)
+    const java::ArrayList<Interaction *> *interactionsToRender,
+    double epsilon)
 {
     if ( renderOptions == nullptr ) {
         return;
@@ -584,7 +587,7 @@ GlutDebugPatchHierarchy::renderSelectedPatchAtLevel(
         selectedRenderOptions.setDrawOutlines(true);
 
         renderElementAtLevel(primaryTopLevelElement, clampedLevel, &selectedRenderOptions);
-        drawSelectedPatchCenterMarker(primaryTopLevelElement, renderOptions);
+        drawSelectedPatchCenterMarker(primaryTopLevelElement, renderOptions, epsilon);
     }
 }
 

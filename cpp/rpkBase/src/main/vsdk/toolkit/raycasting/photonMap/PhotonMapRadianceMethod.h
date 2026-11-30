@@ -24,26 +24,30 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
     photonMapDoComputePixelFluxEstimate(
         Camera *camera,
         PhotonMapConfig *config,
-        const RadianceMethod *radianceMethod);
+        const RadianceMethod *radianceMethod,
+        double epsilon);
     void
     photonMapDoScreenNEE(
         Camera *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         PhotonMapConfig *config,
-        const RadianceMethod *radianceMethod);
+        const RadianceMethod *radianceMethod,
+        double epsilon);
     bool
     photonMapDoPhotonStore(
         const Camera *camera,
         SimpleRaytracingPathNode *node,
-        const ColorRgb &power);
+        const ColorRgb &power,
+        double epsilon);
     void
     photonMapHandlePath(
         Camera *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         PhotonMapConfig *config,
-        const RadianceMethod *radianceMethod);
+        const RadianceMethod *radianceMethod,
+        double epsilon);
     void
     photonMapTracePath(
         Camera *camera,
@@ -51,7 +55,8 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
         PhotonMapConfig *config,
-        char bsdfFlags);
+        char bsdfFlags,
+        double epsilon);
     void
     photonMapTracePaths(
         Camera *camera,
@@ -60,6 +65,7 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
         Background *sceneBackground,
         PhotonMapConfig *config,
         int numberOfPaths,
+        double epsilon,
         char bsdfFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         const RadianceMethod *radianceMethod = nullptr);
     void
@@ -68,7 +74,8 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         Background *sceneBackground,
-        const RadianceMethod *radianceMethod);
+        const RadianceMethod *radianceMethod,
+        double epsilon);
 
   public:
     explicit PhotonMapRadianceMethod(PhotonMapState &photonMapState, PhotonMapConfig &photonMapConfig);
@@ -76,9 +83,9 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
     const char *getRadianceMethodName() const final;
     void parseOptions(int *argc, char **argv) final;
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions) final;
-    bool doStep(Scene *scene, RendererConfiguration *renderOptions) final;
+    bool doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) final;
     void terminate(java::ArrayList<Patch *> *scenePatches) final;
-    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions) const final;
+    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const final;
     Element *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
@@ -86,10 +93,11 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
     writeVRML(
         const Camera *camera,
         java::OutputStream *outputStream,
-        const RendererConfiguration *renderOptions) const final;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const final;
 
-    ColorRgb getNodeGRadiance(SimpleRaytracingPathNode *node) const;
-    ColorRgb getNodeCRadiance(SimpleRaytracingPathNode *node) const;
+    ColorRgb getNodeGRadiance(SimpleRaytracingPathNode *node, double epsilon) const;
+    ColorRgb getNodeCRadiance(SimpleRaytracingPathNode *node, double epsilon) const;
 };
 
 #endif

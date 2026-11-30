@@ -44,7 +44,8 @@ class RpkGeometry {
         const Ray *ray,
         double minimumDistance,
         const double *maximumDistance,
-        const RayExclusionSet &exclusions
+        const RayExclusionSet &exclusions,
+        double epsilon
     ) const;
 
   //public:
@@ -73,7 +74,8 @@ class RpkGeometry {
         double *maximumDistance,
         int hitFlags,
         RpkRayHit *hitStore,
-        const RayExclusionSet &exclusions) const;
+        const RayExclusionSet &exclusions,
+        double epsilon) const;
 
     static RpkRayHit *
     patchListIntersect(
@@ -86,7 +88,7 @@ class RpkGeometry {
         const RayExclusionSet &exclusions);
 
     RpkAxisAlignedBoundingBox getBoundingBox() const;
-    RpkGeometry *clone() const;
+    RpkGeometry *clone(double epsilon) const;
 
     static void destroy(RpkGeometry *geometry);
     static java::ArrayList<RpkGeometry *> *primitiveListCopy(const RpkGeometry *geometry);
@@ -101,7 +103,8 @@ class RpkGeometry {
         double *maximumDistance,
         int hitFlags,
         RpkRayHit *hitStore,
-        const RayExclusionSet &exclusions);
+        const RayExclusionSet &exclusions,
+        double epsilon);
 
   protected:
     static RpkAxisAlignedBoundingBox *

@@ -10,7 +10,7 @@ class SoftIdsWrapper {
     FaceVisibilityBuffer target;
 
   public:
-    explicit SoftIdsWrapper(const Scene *inScene, const RendererConfiguration *renderOptions);
+    explicit SoftIdsWrapper(const Scene *inScene, const RendererConfiguration *renderOptions, double epsilon);
 
     void getSize(long *width, long *height) const;
     const Patch *getPatchAtPixel(int x, int y) const;

@@ -22,6 +22,7 @@ LightDirSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool /*doRR*/,
     char /*flags*/)
 {
@@ -36,7 +37,7 @@ LightDirSampler::sample(
     Vector3Dd dir(0.0, 0.0, 0.0);
     if ( thisNode->m_hit.getMaterial()->getEdf() != nullptr ) {
         bool shctxOk = false;
-        ShadingContext lightContext = thisNode->m_hit.shadingContext(&shctxOk);
+        ShadingContext lightContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
         if ( !shctxOk ) {
             return false;
         }
@@ -46,7 +47,7 @@ LightDirSampler::sample(
         thisNode->m_bsdfEval = emittedRadiance;
     }
 
-    if ( pdfDir < VSDK::EPSILON ) {
+    if ( pdfDir < epsilon ) {
         return false;
     } // Zero probabilityDensityFunction event, no valid sample
 
@@ -55,7 +56,7 @@ LightDirSampler::sample(
     newNode->m_inBsdf = thisNode->m_outBsdf; // Light can be placed in a medium
 
     // Transfer
-    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir) ) {
+    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
         thisNode->m_rayType = PathRayType::STOPS;
         return false;
     }
@@ -79,6 +80,7 @@ LightDirSampler::evalPDF(
     Camera */*camera*/,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/)
@@ -98,14 +100,14 @@ LightDirSampler::evalPDF(
     outDir = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = java::Math::sqrt(dist2);
-    outDir = outDir.multiplyByInverse(static_cast<double>(dist), Numeric::EPSILON);
+    outDir = outDir.multiplyByInverse(static_cast<double>(dist), epsilon);
 
     // EDF sampling
     if ( thisNode->m_hit.getMaterial()->getEdf() == nullptr ) {
         pdfDir = 0.0;
     } else {
         bool shctxOk = false;
-        ShadingContext lightContext = thisNode->m_hit.shadingContext(&shctxOk);
+        ShadingContext lightContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
         if ( !shctxOk ) {
             return 0.0;
         }

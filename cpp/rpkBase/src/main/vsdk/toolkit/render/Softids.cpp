@@ -14,10 +14,11 @@ SoftIds::drawPatch(
     const Patch &patch,
     const Camera &camera,
     const RendererConfiguration &renderOptions,
-    FaceVisibilityBuffer &target)
+    FaceVisibilityBuffer &target,
+    double epsilon)
 {
     if ( renderOptions.isBackfaceCulling() &&
-         patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < VSDK::EPSILON ) {
+         patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon ) {
         return;
     }
 
@@ -30,7 +31,7 @@ SoftIds::drawPatch(
 }
 
 void
-SoftIds::renderVisibleFaces(const Scene &scene, const RendererConfiguration *renderOptions, FaceVisibilityBuffer &target) {
+SoftIds::renderVisibleFaces(const Scene &scene, const RendererConfiguration *renderOptions, FaceVisibilityBuffer &target, double epsilon) {
     if ( renderOptions == nullptr ) {
         return;
     }
@@ -41,13 +42,13 @@ SoftIds::renderVisibleFaces(const Scene &scene, const RendererConfiguration *ren
         static_cast<double>(camera.xSize) / static_cast<double>(camera.ySize),
         camera.near,
         camera.far);
-    const Matrix4x4d view = Camera::lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection);
+    const Matrix4x4d view = Camera::lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection, epsilon);
     target.setTransform(projection.multiply(view));
 
     for ( int i = 0; scene.patchList != nullptr && i < scene.patchList->size(); i++ ) {
         const Patch *patch = scene.patchList->get(i);
         if ( patch != nullptr ) {
-            drawPatch(*patch, camera, *renderOptions, target);
+            drawPatch(*patch, camera, *renderOptions, target, epsilon);
         }
     }
 }
@@ -56,9 +57,9 @@ SoftIds::renderVisibleFaces(const Scene &scene, const RendererConfiguration *ren
 Legacy patch ID export. Zero represents the background.
 */
 unsigned long *
-SoftIds::softRenderIds(long *width, long *height, const Scene *scene, const RendererConfiguration *renderOptions) {
+SoftIds::softRenderIds(long *width, long *height, const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
     FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
-    renderVisibleFaces(*scene, renderOptions, target);
+    renderVisibleFaces(*scene, renderOptions, target, epsilon);
 
     *width = target.getWidth();
     *height = target.getHeight();

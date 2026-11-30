@@ -26,7 +26,7 @@ inline
 ConvexPolygon::ConvexPolygon():
     normal(),
     planeConstant(),
-    bounds(),
+    bounds(RpkAxisAlignedBoundingBox::empty()),
     vertex(),
     numberOfVertices(),
     index()

@@ -20,7 +20,8 @@ class LinkingSimpleStrategy {
         java::ArrayList<RpkGeometry *> **candidateList,
         GalerkinElement *topElement,
         RpkAxisAlignedBoundingBox *topLevelBoundingBox,
-        Patch *patch);
+        Patch *patch,
+        double epsilon);
 
     static void
     geometryLink(
@@ -30,14 +31,16 @@ class LinkingSimpleStrategy {
         java::ArrayList<RpkGeometry *> **candidateList,
         GalerkinElement *topElement,
         RpkAxisAlignedBoundingBox *topLevelBoundingBox,
-        RpkGeometry *geometry);
+        RpkGeometry *geometry,
+        double epsilon);
   public:
     static void
     createInitialLinks(
         const Scene *scene,
         const GalerkinState *galerkinState,
         GalerkinRole role,
-        GalerkinElement *topElement);
+        GalerkinElement *topElement,
+        double epsilon);
 };
 
 #endif

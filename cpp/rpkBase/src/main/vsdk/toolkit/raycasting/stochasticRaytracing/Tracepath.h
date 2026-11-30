@@ -29,7 +29,8 @@ class Tracepath final {
         Patch *origin,
         double birthProb,
         PatchProbabilityCallback survivalProbabilityCallBack,
-        Path *path);
+        Path *path,
+        double epsilon);
     static double patchNormalisedBirthProbability(const Patch *patch);
 
   public:
@@ -41,7 +42,8 @@ class Tracepath final {
         PatchProbabilityCallback survivalProbabilityCallBack,
         ScorePathCallback scorePathCallBack,
         UpdatePatchCallback updateCallBack,
-        const java::ArrayList<Patch *> *scenePatches);
+        const java::ArrayList<Patch *> *scenePatches,
+        double epsilon);
 };
 
 #endif

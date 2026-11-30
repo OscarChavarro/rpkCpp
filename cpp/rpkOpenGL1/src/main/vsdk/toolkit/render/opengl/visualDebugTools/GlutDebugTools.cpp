@@ -112,7 +112,7 @@ void
 GlutDebugTools::keypressCallbackBridge(unsigned char keyChar, int x, int y) {
     GlutDebugTools * const activeInstance = activeGlutDebugToolsInstance();
     if ( activeInstance != nullptr ) {
-        activeInstance->keypressCallback(keyChar, x, y);
+        activeInstance->keypressCallback(keyChar, x, y, Numeric::EPSILON);
     }
 }
 
@@ -128,7 +128,7 @@ void
 GlutDebugTools::mouseButtonCallbackBridge(int button, int state, int x, int y) {
     GlutDebugTools * const activeInstance = activeGlutDebugToolsInstance();
     if ( activeInstance != nullptr ) {
-        activeInstance->mouseButtonCallback(button, state, x, y);
+        activeInstance->mouseButtonCallback(button, state, x, y, Numeric::EPSILON);
     }
 }
 
@@ -136,7 +136,7 @@ void
 GlutDebugTools::mouseMotionCallbackBridge(int x, int y) {
     GlutDebugTools * const activeInstance = activeGlutDebugToolsInstance();
     if ( activeInstance != nullptr ) {
-        activeInstance->mouseMotionCallback(x, y);
+        activeInstance->mouseMotionCallback(x, y, Numeric::EPSILON);
     }
 }
 
@@ -144,7 +144,7 @@ void
 GlutDebugTools::drawCallbackBridge() {
     GlutDebugTools * const activeInstance = activeGlutDebugToolsInstance();
     if ( activeInstance != nullptr ) {
-        activeInstance->drawCallback();
+        activeInstance->drawCallback(Numeric::EPSILON);
     }
 }
 
@@ -328,7 +328,7 @@ GlutDebugTools::syncModelWindowSizeFromGlut() {
 }
 
 void
-GlutDebugTools::syncCameraToViewport() const {
+GlutDebugTools::syncCameraToViewport(double epsilon) const {
     if ( model.scene == nullptr || model.scene->camera == nullptr ) {
         return;
     }
@@ -339,8 +339,8 @@ GlutDebugTools::syncCameraToViewport() const {
     Camera *camera = model.scene->camera;
     if ( camera->xSize == model.width &&
          camera->ySize == model.height &&
-         camera->pixelWidth > Numeric::EPSILON &&
-         camera->pixelHeight > Numeric::EPSILON ) {
+         camera->pixelWidth > epsilon &&
+         camera->pixelHeight > epsilon ) {
         return;
     }
 
@@ -351,7 +351,8 @@ GlutDebugTools::syncCameraToViewport() const {
         camera->fieldOfVision,
         model.width,
         model.height,
-        &camera->background);
+        &camera->background,
+        epsilon);
 }
 
 void
@@ -419,11 +420,12 @@ GlutDebugTools::printGalerkinElementForPatch(const Scene *scene, int patchIndex)
 }
 
 void
-GlutDebugTools::keypressCallback(unsigned char keyChar, int /*x*/, int /*y*/) {
+GlutDebugTools::keypressCallback(unsigned char keyChar, int /*x*/, int /*y*/, double epsilon) {
     if ( GlutDebugToolsKeyControl::handleKeypress(
              keyChar,
              model,
-             printGalerkinElementForPatchBridge) ) {
+             printGalerkinElementForPatchBridge,
+             epsilon) ) {
         if ( keyChar == ' ' ) {
             forcePrimaryPatchInteractionsRefresh = true;
         }
@@ -439,31 +441,31 @@ GlutDebugTools::extendedKeypressCallback(int keyCode, int /*x*/, int /*y*/) {
 }
 
 void
-GlutDebugTools::mouseButtonCallback(int button, int state, int x, int y) {
+GlutDebugTools::mouseButtonCallback(int button, int state, int x, int y, double epsilon) {
     syncModelWindowSizeFromGlut();
-    syncCameraToViewport();
-    if ( GlutDebugToolsMouseControl::handleMouseButton(button, state, x, y, model) ) {
+    syncCameraToViewport(epsilon);
+    if ( GlutDebugToolsMouseControl::handleMouseButton(button, state, x, y, model, epsilon) ) {
         glutPostRedisplay();
     }
 }
 
 void
-GlutDebugTools::mouseMotionCallback(int x, int y) {
+GlutDebugTools::mouseMotionCallback(int x, int y, double epsilon) {
     syncModelWindowSizeFromGlut();
-    syncCameraToViewport();
-    if ( GlutDebugToolsMouseControl::handleMouseMotion(x, y, model) ) {
+    syncCameraToViewport(epsilon);
+    if ( GlutDebugToolsMouseControl::handleMouseMotion(x, y, model, epsilon) ) {
         glutPostRedisplay();
     }
 }
 
 void
-GlutDebugTools::drawCallback() {
+GlutDebugTools::drawCallback(double epsilon) {
     if ( model.scene == nullptr || model.renderOptions == nullptr ) {
         return;
     }
 
     syncModelWindowSizeFromGlut();
-    syncCameraToViewport();
+    syncCameraToViewport(epsilon);
 
     if ( model.fullScreen != model.fullScreenApplied ) {
         if ( model.fullScreen ) {
@@ -519,19 +521,21 @@ GlutDebugTools::drawCallback() {
             model.radianceMethod,
             model.toneMapOptions,
             model.renderOptions,
+            epsilon,
             model.debugState);
     } else if ( model.mode == GlutDebugMode::GALERKIN_ELEMENT_HIERARCHY ) {
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        Opengl::openGlRenderSetCamera(model.scene->camera, model.scene->geometryList);
+        Opengl::openGlRenderSetCamera(model.scene->camera, model.scene->geometryList, epsilon);
         glPushMatrix();
-        Opengl::openGlApplyDebugSceneRotation(model.scene, model.debugState);
+        Opengl::openGlApplyDebugSceneRotation(model.scene, model.debugState, epsilon);
         GlutDebugPatchHierarchy::renderSelectedPatchAtLevel(
             model.scene,
             model.renderOptions,
             selectedPatchIndex,
             secondarySelectedPatchIndex,
             model.selectedHierarchyLevel,
-            cachedInteractionsForPrimaryPatch);
+            cachedInteractionsForPrimaryPatch,
+            epsilon);
         GlutDebugPatchHierarchy::renderSecondarySelectedPatchMarker(
             model.scene,
             model.renderOptions,

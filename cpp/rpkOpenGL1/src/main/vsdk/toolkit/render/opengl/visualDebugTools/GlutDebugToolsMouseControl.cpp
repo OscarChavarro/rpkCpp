@@ -59,7 +59,7 @@ GlutDebugToolsMouseControl::applyPatchSelection(
 }
 
 void
-GlutDebugToolsMouseControl::syncCameraToViewport(const GlutDebugToolsModel &model) {
+GlutDebugToolsMouseControl::syncCameraToViewport(const GlutDebugToolsModel &model, double epsilon) {
     if ( model.scene == nullptr || model.scene->camera == nullptr ) {
         return;
     }
@@ -70,8 +70,8 @@ GlutDebugToolsMouseControl::syncCameraToViewport(const GlutDebugToolsModel &mode
     Camera *camera = model.scene->camera;
     if ( camera->xSize == model.width &&
          camera->ySize == model.height &&
-         camera->pixelWidth > Numeric::EPSILON &&
-         camera->pixelHeight > Numeric::EPSILON ) {
+         camera->pixelWidth > epsilon &&
+         camera->pixelHeight > epsilon ) {
         return;
     }
 
@@ -82,7 +82,8 @@ GlutDebugToolsMouseControl::syncCameraToViewport(const GlutDebugToolsModel &mode
         camera->fieldOfVision,
         model.width,
         model.height,
-        &camera->background);
+        &camera->background,
+        epsilon);
 }
 
 int
@@ -113,20 +114,20 @@ GlutDebugToolsMouseControl::sceneRotationPivot(const Scene *scene) {
     }
 
     if ( scene->clusteredRootGeometry != nullptr && scene->clusteredRootGeometry->bounded ) {
-        return scene->clusteredRootGeometry->boundingBox.center();
+        return scene->clusteredRootGeometry->boundingBox.centroid();
     }
 
     if ( scene->geometryList != nullptr && scene->geometryList->size() > 0 ) {
-        RpkAxisAlignedBoundingBox sceneBounds;
+        RpkAxisAlignedBoundingBox sceneBounds = RpkAxisAlignedBoundingBox::empty();
         RpkGeometry::listBounds(scene->geometryList, &sceneBounds);
-        return sceneBounds.center();
+        return sceneBounds.centroid();
     }
 
     return Vector3Dd(0.0, 0.0, 0.0);
 }
 
 void
-GlutDebugToolsMouseControl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV) {
+GlutDebugToolsMouseControl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double epsilon) {
     if ( axisU == nullptr || axisV == nullptr ) {
         return;
     }
@@ -145,48 +146,48 @@ GlutDebugToolsMouseControl::viewportAxesInWorld(const Scene *scene, Vector3Dd *a
     Vector3Dd cameraV;
     cameraV = camera->Y;
 
-    if ( cameraU.lengthSquared() < Numeric::EPSILON || cameraV.lengthSquared() < Numeric::EPSILON ) {
+    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
         Vector3Dd viewDirection;
         viewDirection = camera->lookPosition.subtract(camera->eyePosition);
-        if ( viewDirection.lengthSquared() < Numeric::EPSILON ) {
+        if ( viewDirection.lengthSquared() < epsilon ) {
             return;
         }
-        viewDirection = viewDirection.normalized(Numeric::EPSILON);
+        viewDirection = viewDirection.normalized(epsilon);
 
         Vector3Dd upDirection;
         upDirection = camera->upDirection;
-        if ( upDirection.lengthSquared() < Numeric::EPSILON ) {
+        if ( upDirection.lengthSquared() < epsilon ) {
             upDirection = Vector3Dd(0.0, 0.0, 1.0);
         } else {
-            upDirection = upDirection.normalized(Numeric::EPSILON);
+            upDirection = upDirection.normalized(epsilon);
         }
 
         cameraU = viewDirection.crossProduct(upDirection);
-        if ( cameraU.lengthSquared() < Numeric::EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon ) {
             upDirection = Vector3Dd(0.0, 1.0, 0.0);
             cameraU = viewDirection.crossProduct(upDirection);
         }
-        if ( cameraU.lengthSquared() < Numeric::EPSILON ) {
+        if ( cameraU.lengthSquared() < epsilon ) {
             return;
         }
 
-        cameraU = cameraU.normalized(Numeric::EPSILON);
+        cameraU = cameraU.normalized(epsilon);
         cameraV = viewDirection.crossProduct(cameraU);
     }
 
-    if ( cameraU.lengthSquared() < Numeric::EPSILON || cameraV.lengthSquared() < Numeric::EPSILON ) {
+    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
         return;
     }
 
-    cameraU = cameraU.normalized(Numeric::EPSILON);
-    cameraV = cameraV.normalized(Numeric::EPSILON);
+    cameraU = cameraU.normalized(epsilon);
+    cameraV = cameraV.normalized(epsilon);
     *axisU = cameraU;
     *axisV = cameraV;
 }
 
 void
-GlutDebugToolsMouseControl::rotateVectorAroundAxis(Vector3Dd *vector, const Vector3Dd &axis, double angleDegrees) {
-    if ( vector == nullptr || axis.lengthSquared() < Numeric::EPSILON || angleDegrees == 0.0 ) {
+GlutDebugToolsMouseControl::rotateVectorAroundAxis(Vector3Dd *vector, const Vector3Dd &axis, double angleDegrees, double epsilon) {
+    if ( vector == nullptr || axis.lengthSquared() < epsilon || angleDegrees == 0.0 ) {
         return;
     }
 
@@ -195,25 +196,25 @@ GlutDebugToolsMouseControl::rotateVectorAroundAxis(Vector3Dd *vector, const Vect
 }
 
 bool
-GlutDebugToolsMouseControl::dollyCameraAlongFront(GlutDebugToolsModel &model, int deltaY) {
+GlutDebugToolsMouseControl::dollyCameraAlongFront(GlutDebugToolsModel &model, int deltaY, double epsilon) {
     if ( deltaY == 0 || model.scene == nullptr || model.scene->camera == nullptr ) {
         return false;
     }
 
-    syncCameraToViewport(model);
+    syncCameraToViewport(model, epsilon);
 
     Camera *camera = model.scene->camera;
     Vector3Dd viewDirection;
     viewDirection = camera->lookPosition.subtract(camera->eyePosition);
     const double viewDistance = viewDirection.length();
-    if ( viewDistance < Numeric::EPSILON ) {
+    if ( viewDistance < epsilon ) {
         return false;
     }
-    viewDirection = viewDirection.multiplyByInverse(viewDistance, Numeric::EPSILON);
+    viewDirection = viewDirection.multiplyByInverse(viewDistance, epsilon);
 
     const double translationDistance =
         -static_cast<double>(deltaY) * viewDistance * DRAG_DOLLY_VIEW_DISTANCE_FACTOR_PER_PIXEL;
-    if ( java::Math::abs(translationDistance) < Numeric::EPSILON ) {
+    if ( java::Math::abs(translationDistance) < epsilon ) {
         return false;
     }
 
@@ -234,12 +235,13 @@ GlutDebugToolsMouseControl::dollyCameraAlongFront(GlutDebugToolsModel &model, in
         camera->fieldOfVision,
         viewportWidth,
         viewportHeight,
-        &camera->background);
+        &camera->background,
+        epsilon);
     return true;
 }
 
 void
-GlutDebugToolsMouseControl::applyInverseDebugRotationToRay(const GlutDebugToolsModel &model, Ray *ray) {
+GlutDebugToolsMouseControl::applyInverseDebugRotationToRay(const GlutDebugToolsModel &model, Ray *ray, double epsilon) {
     if ( ray == nullptr ) {
         return;
     }
@@ -256,22 +258,22 @@ GlutDebugToolsMouseControl::applyInverseDebugRotationToRay(const GlutDebugToolsM
     const Vector3Dd pivot = sceneRotationPivot(model.scene);
     Vector3Dd axisU;
     Vector3Dd axisV;
-    viewportAxesInWorld(model.scene, &axisU, &axisV);
+    viewportAxesInWorld(model.scene, &axisU, &axisV, epsilon);
 
     Vector3Dd translatedOrigin;
     translatedOrigin = ray->getOrigin().subtract(pivot);
-    rotateVectorAroundAxis(&translatedOrigin, axisU, -angleAroundU);
-    rotateVectorAroundAxis(&translatedOrigin, axisV, -angleAroundV);
+    rotateVectorAroundAxis(&translatedOrigin, axisU, -angleAroundU, epsilon);
+    rotateVectorAroundAxis(&translatedOrigin, axisV, -angleAroundV, epsilon);
     ray->setOrigin(pivot.add(translatedOrigin));
 
     Vector3Dd direction = ray->getDirection();
-    rotateVectorAroundAxis(&direction, axisU, -angleAroundU);
-    rotateVectorAroundAxis(&direction, axisV, -angleAroundV);
-    ray->setDirection(direction.normalized(Numeric::EPSILON));
+    rotateVectorAroundAxis(&direction, axisU, -angleAroundU, epsilon);
+    rotateVectorAroundAxis(&direction, axisV, -angleAroundV, epsilon);
+    ray->setDirection(direction.normalized(epsilon));
 }
 
 void
-GlutDebugToolsMouseControl::buildPickRay(const GlutDebugToolsModel &model, int x, int y, Ray *ray) {
+GlutDebugToolsMouseControl::buildPickRay(const GlutDebugToolsModel &model, int x, int y, Ray *ray, double epsilon) {
     if ( ray == nullptr ) {
         return;
     }
@@ -283,14 +285,14 @@ GlutDebugToolsMouseControl::buildPickRay(const GlutDebugToolsModel &model, int x
         return;
     }
 
-    syncCameraToViewport(model);
+    syncCameraToViewport(model, epsilon);
 
     Camera *camera = model.scene->camera;
-    RenderOpenGL::renderGetNearFar(camera, model.scene->geometryList);
+    RenderOpenGL::renderGetNearFar(camera, model.scene->geometryList, epsilon);
 
     double nearDistance = camera->near;
-    if ( nearDistance < Numeric::EPSILON ) {
-        if ( camera->viewDistance > Numeric::EPSILON ) {
+    if ( nearDistance < epsilon ) {
+        if ( camera->viewDistance > epsilon ) {
             nearDistance = camera->viewDistance / 100.0;
         } else {
             nearDistance = 0.1;
@@ -315,9 +317,9 @@ GlutDebugToolsMouseControl::buildPickRay(const GlutDebugToolsModel &model, int x
 
     ray->setOrigin(camera->eyePosition);
     ray->setDirection(camera->Z.add(camera->X.multiply(uAtUnitDepth)).add(camera->Y.multiply(vAtUnitDepth)));
-    ray->setDirection(ray->getDirection().normalized(Numeric::EPSILON));
+    ray->setDirection(ray->getDirection().normalized(epsilon));
 
-    applyInverseDebugRotationToRay(model, ray);
+    applyInverseDebugRotationToRay(model, ray, epsilon);
 }
 
 bool
@@ -325,7 +327,8 @@ GlutDebugToolsMouseControl::pickPatchAtMousePosition(
     const GlutDebugToolsModel &model,
     int x,
     int y,
-    int *patchIndex)
+    int *patchIndex,
+    double epsilon)
 {
     if ( patchIndex == nullptr ) {
         return false;
@@ -337,7 +340,7 @@ GlutDebugToolsMouseControl::pickPatchAtMousePosition(
     }
 
     Ray ray;
-    buildPickRay(model, x, y, &ray);
+    buildPickRay(model, x, y, &ray, epsilon);
 
     java::ArrayList<PatchHitCandidate> hitCandidates(model.scene->patchList->size());
 
@@ -355,7 +358,7 @@ GlutDebugToolsMouseControl::pickPatchAtMousePosition(
         const RayExclusionSet noExclusions;
         RpkRayHit *intersection = patch->intersect(
             &ray,
-            Numeric::EPSILON,
+            epsilon,
             &maxDistance,
             RayHitFlag::FRONT | RayHitFlag::BACK,
             &hit,
@@ -408,7 +411,8 @@ GlutDebugToolsMouseControl::handleMouseButton(
     int state,
     int x,
     int y,
-    GlutDebugToolsModel &model)
+    GlutDebugToolsModel &model,
+    double epsilon)
 {
     const bool isLeftButton = button == GLUT_LEFT_BUTTON;
     const bool isRightButton = button == GLUT_RIGHT_BUTTON;
@@ -474,7 +478,7 @@ GlutDebugToolsMouseControl::handleMouseButton(
     }
 
     int patchIndex = -1;
-    if ( !pickPatchAtMousePosition(model, clampedX, clampedY, &patchIndex) ) {
+    if ( !pickPatchAtMousePosition(model, clampedX, clampedY, &patchIndex, epsilon) ) {
         patchIndex = -1;
     }
 
@@ -495,7 +499,7 @@ GlutDebugToolsMouseControl::handleMouseButton(
 }
 
 bool
-GlutDebugToolsMouseControl::handleMouseMotion(int x, int y, GlutDebugToolsModel &model) {
+GlutDebugToolsMouseControl::handleMouseMotion(int x, int y, GlutDebugToolsModel &model, double epsilon) {
     if ( GlutDebugToolsMouseControl::activeDragButton != GLUT_LEFT_BUTTON
          && GlutDebugToolsMouseControl::activeDragButton != GLUT_RIGHT_BUTTON ) {
         return false;
@@ -542,5 +546,5 @@ GlutDebugToolsMouseControl::handleMouseMotion(int x, int y, GlutDebugToolsModel 
         return true;
     }
 
-    return dollyCameraAlongFront(model, deltaY);
+    return dollyCameraAlongFront(model, deltaY, epsilon);
 }

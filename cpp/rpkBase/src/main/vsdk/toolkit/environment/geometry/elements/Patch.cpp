@@ -75,7 +75,7 @@ Patch::pointInQuadrilateral(
 }
 
 Vector3Dd
-Patch::getInterpolatedNormalAtUv(double u, double v) const {
+Patch::getInterpolatedNormalAtUv(double u, double v, double epsilon) const {
     Vector3Dd localNormal;
     const Vector3Dd *v1 = vertex[0]->normal;
     const Vector3Dd *v2 = vertex[1]->normal;
@@ -94,7 +94,7 @@ Patch::getInterpolatedNormalAtUv(double u, double v) const {
             Logger::reportMessage("Patch", Logger::FATAL_ERROR, "PatchNormalAtUV", java::String::format("Invalid number of vertices %d", numberOfVertices));
     }
 
-    localNormal = localNormal.normalized(Numeric::Numeric::EPSILON);
+    localNormal = localNormal.normalized(epsilon);
     return localNormal;
 }
 
@@ -132,7 +132,8 @@ Patch::Patch(
     RpkVertex *v1,
     RpkVertex *v2,
     RpkVertex *v3,
-    RpkVertex *v4):
+    RpkVertex *v4,
+    double epsilon):
     face(),
     material(),
     id(),
@@ -173,7 +174,7 @@ Patch::Patch(
         Logger::reportMessage("Patch", Logger::ERROR, "Patch::Patch", "Error computing patch normal");
         java::System::exit(3);
     }
-    if ( face.getArea() < VSDK::EPSILON * VSDK::EPSILON ) {
+    if ( face.getArea() < epsilon * epsilon ) {
         java::System::err.printf("Warning: very small patch id %d area = %g\n", id, face.getArea());
     }
 
@@ -193,9 +194,9 @@ runtime queries read the scene's FaceBoundsTable, built once from this
 */
 void
 Patch::computeBounds(RpkAxisAlignedBoundingBox *bounds) const {
-    *bounds = RpkAxisAlignedBoundingBox();
+    *bounds = RpkAxisAlignedBoundingBox::empty();
     for ( int i = 0; i < numberOfVertices; i++ ) {
-        bounds->enlargeToIncludePoint(vertex[i]->point);
+        *bounds = bounds->expandedBy(*vertex[i]->point);
     }
 }
 
@@ -204,11 +205,11 @@ Computes interpolated (= shading) normal at the point with given parameters
 on the patch
 */
 Vector3Dd
-Patch::interpolatedNormalAtUv(double u, double v) const {
+Patch::interpolatedNormalAtUv(double u, double v, double epsilon) const {
     if ( !allVerticesHaveANormal() ) {
         return face.getNormal();
     }
-    return getInterpolatedNormalAtUv(u, v);
+    return getInterpolatedNormalAtUv(u, v, epsilon);
 }
 
 /**
@@ -222,12 +223,12 @@ the dominant axis (patch->getDominantAxisIndex())
 */
 void
 Patch::interpolatedFrameAtUv(
-    double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z) const {
-    *Z = interpolatedNormalAtUv(u, v);
+    double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const {
+    *Z = interpolatedNormalAtUv(u, v, epsilon);
 
     if ( X && Y ) {
         double zz = java::Math::sqrt(1 - Z->z() * Z->z());
-        if ( zz < VSDK::EPSILON ) {
+        if ( zz < epsilon ) {
             *X = Vector3Dd(1.0, 0.0, 0.0);
         } else {
             *X = Vector3Dd(static_cast<double>(Z->y() / zz), static_cast<double>(-Z->x() / zz), 0.0);

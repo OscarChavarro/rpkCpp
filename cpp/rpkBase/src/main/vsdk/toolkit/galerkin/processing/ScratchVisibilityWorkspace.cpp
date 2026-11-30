@@ -8,7 +8,7 @@ ScratchVisibilityWorkspace::ScratchVisibilityWorkspace(int frameBufferSize):
     buffer(frameBufferSize, frameBufferSize, nullptr),
     lastCluster(nullptr),
     lastEye(),
-    bounds(),
+    bounds(RpkAxisAlignedBoundingBox::empty()),
     visibleElements(),
     countingStamps(),
     visibleIndices(),

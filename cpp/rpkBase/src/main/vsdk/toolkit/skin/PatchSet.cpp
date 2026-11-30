@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
-PatchSet::PatchSet(const java::ArrayList<Patch *> *input): RpkGeometry(GeometryClassId::PATCH_SET) {
+PatchSet::PatchSet(const java::ArrayList<Patch *> *input, double epsilon): RpkGeometry(GeometryClassId::PATCH_SET) {
     memoryPoolManaged = false;
     patchList = new java::ArrayList<Patch *>();
     for ( int i = 0; input != nullptr && i < input->size(); i++ ) {
@@ -10,11 +10,11 @@ PatchSet::PatchSet(const java::ArrayList<Patch *> *input): RpkGeometry(GeometryC
     }
 
     RpkGeometry::patchListBounds(getPatchList(), &boundingBox);
-    boundingBox.enlargeTinyBit(Numeric::EPSILON);
+    boundingBox.enlargeTinyBit(epsilon);
     bounded = true;
 }
 
-PatchSet::PatchSet(const java::ArrayList<Patch *> *input, const RpkAxisAlignedBoundingBox &patchBounds):
+PatchSet::PatchSet(const java::ArrayList<Patch *> *input, const RpkAxisAlignedBoundingBox &patchBounds, double epsilon):
     RpkGeometry(GeometryClassId::PATCH_SET)
 {
     memoryPoolManaged = false;
@@ -23,8 +23,8 @@ PatchSet::PatchSet(const java::ArrayList<Patch *> *input, const RpkAxisAlignedBo
         patchList->add(input->get(i));
     }
 
-    boundingBox.enlarge(&patchBounds);
-    boundingBox.enlargeTinyBit(Numeric::EPSILON);
+    boundingBox = boundingBox.enclosing(patchBounds);
+    boundingBox.enlargeTinyBit(epsilon);
     bounded = true;
 }
 
@@ -53,9 +53,10 @@ PatchSet::discretizationIntersect(
     double *maximumDistance,
     int hitFlags,
     RpkRayHit *hitStore,
-    const RayExclusionSet &exclusions) const
+    const RayExclusionSet &exclusions,
+    double epsilon) const
 {
-    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions) ) {
+    if ( !discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon) ) {
         return nullptr;
     }
 

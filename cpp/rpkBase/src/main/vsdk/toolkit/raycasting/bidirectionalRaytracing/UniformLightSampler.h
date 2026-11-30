@@ -34,6 +34,7 @@ class UniformLightSampler final : public NextEventSampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
+        double epsilon,
         bool doRR,
         char flags) final;
 
@@ -42,6 +43,7 @@ class UniformLightSampler final : public NextEventSampler {
         Camera *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
+        double epsilon,
         char flags,
         double *pdf,
         double *pdfRR) final;

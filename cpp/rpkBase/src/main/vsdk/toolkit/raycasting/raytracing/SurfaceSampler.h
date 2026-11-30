@@ -37,7 +37,8 @@ class SurfaceSampler : public Sampler {
         const Vector3Dd *in,
         const Vector3Dd *out,
         char flags,
-        BsdfComp *bsdfComp) const;
+        BsdfComp *bsdfComp,
+        double epsilon) const;
 
     // Sample : newNode gets filled, others may change
     //   Return true if the node was filled in, false if path Ends
@@ -53,6 +54,7 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
+        double epsilon,
         bool doRR,
         char flags) = 0;
 
@@ -63,6 +65,7 @@ class SurfaceSampler : public Sampler {
         Camera *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
+        double epsilon,
         char flags,
         double *probabilityDensityFunction = nullptr,
         double *probabilityDensityFunctionRR = nullptr) = 0;
@@ -78,7 +81,8 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *newNode,
         char flags,
         double *probabilityDensityFunction,
-        double *probabilityDensityFunctionRR) = 0;
+        double *probabilityDensityFunctionRR,
+        double epsilon) = 0;
 
     // bool computeFromNextPdf : if true the surface sampler will
     //   compute pdfFromNext in the prevNode. This is needed for

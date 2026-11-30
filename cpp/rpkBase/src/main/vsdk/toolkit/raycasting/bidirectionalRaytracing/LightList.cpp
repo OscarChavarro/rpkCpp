@@ -161,11 +161,11 @@ LightList::evalPdfReal(const Patch *light, const Vector3Dd */*point*/) const {
 }
 
 double
-LightList::evalPdf(const Patch *light, const Vector3Dd *point) const {
+LightList::evalPdf(const Patch *light, const Vector3Dd *point, double epsilon) const {
     // TODO!!!  1) patch should become class
     //          2) virtual patch should become child-class
     //          3) this method should be handled by specialisation
-    if ( totalFlux < VSDK::EPSILON ) {
+    if ( totalFlux < epsilon ) {
         return 0.0;
     }
     if ( light->hasZeroVertices() ) {
@@ -274,9 +274,9 @@ LightList::computeOneLightImportance(
 }
 
 void
-LightList::computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal) {
-    if ((Numeric::vectorsEqual(*point, lastPoint, Numeric::EPSILON)) &&
-        (Numeric::vectorsEqual(*normal, lastNormal, Numeric::EPSILON)) ) {
+LightList::computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal, double epsilon) {
+    if ((Numeric::vectorsEqual(*point, lastPoint, epsilon)) &&
+        (Numeric::vectorsEqual(*normal, lastNormal, epsilon)) ) {
         return; // Still ok !!
     }
 
@@ -308,14 +308,14 @@ LightList::computeLightImportance(const Vector3Dd *point, const Vector3Dd *norma
 }
 
 Patch *
-LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf) {
+LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon) {
     const LightInfo *info;
     const LightInfo *lastInfo;
     CircularListIterator<LightInfo> iterator(*this);
     double rnd;
     double currentSum;
 
-    computeLightImportance(point, normal);
+    computeLightImportance(point, normal, epsilon);
 
     if ( totalImp == 0 ) {
         // No light is important, but we must return one (->optimize ?)
@@ -369,13 +369,14 @@ LightList::evalPdfImportant(
     const Patch *light,
     const Vector3Dd */*lightPoint*/,
     const Vector3Dd *litPoint,
-    const Vector3Dd *normal)
+    const Vector3Dd *normal,
+    double epsilon)
 {
     double pdf;
     const LightInfo *info;
     CircularListIterator<LightInfo> iterator(*this);
 
-    computeLightImportance(litPoint, normal);
+    computeLightImportance(litPoint, normal, epsilon);
 
     // Search the light in the list :-(
 
@@ -387,7 +388,7 @@ LightList::evalPdfImportant(
     }
 
     // Prob for choosing this light
-    if ( totalImp < VSDK::EPSILON ) {
+    if ( totalImp < epsilon ) {
         pdf = 0.0;
     } else {
         pdf = info->importance / totalImp;

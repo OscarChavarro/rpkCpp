@@ -26,15 +26,15 @@ class MgfVertexFaceEntitySupport {
     static Vector3Dd *installPoint(double x, double y, double z, const ParseRuntimeContext *context);
     static Vector3Dd *installNormal(double x, double y, double z, const ParseRuntimeContext *context);
     static RpkVertex *installVertex(Vector3Dd *coord, Vector3Dd *norm, const ParseRuntimeContext *context);
-    static RpkVertex *getVertex(const char *name, ParseRuntimeContext *context);
+    static RpkVertex *getVertex(const char *name, ParseRuntimeContext *context, double epsilon);
     static RpkVertex *getBackFaceVertex(RpkVertex *v, const ParseRuntimeContext *context);
-    static Patch *newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context);
-    static Vector3Dd *faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal);
+    static Patch *newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context, double epsilon);
+    static Vector3Dd *faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal, double epsilon);
     static void vectorProject(Vector2Dd &r, const Vector3Dd &p, CoordinateAxis i);
     static bool faceIsConvex(int numberOfVertices, RpkVertex **v, const Vector3Dd *normal);
-    static bool pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3);
-    static bool segmentsIntersect2D(const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, const Vector2Dd *p4);
-    static void doComplexFace(int n, RpkVertex **v, Vector3Dd *normal, RpkVertex **backVertex, ParseRuntimeContext *context);
+    static bool pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, double epsilon);
+    static bool segmentsIntersect2D(const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, const Vector2Dd *p4, double epsilon);
+    static void doComplexFace(int n, RpkVertex **v, Vector3Dd *normal, RpkVertex **backVertex, ParseRuntimeContext *context, double epsilon);
 };
 
 #endif

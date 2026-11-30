@@ -67,7 +67,7 @@ class Hierarchy final {
         const RendererConfiguration *renderOptions);
     static bool selfLink(const Link *link);
     static double formFactorEstimate(const StochasticRadiosityElement *rcv, const StochasticRadiosityElement *src);
-    static bool lowPowerLink(const Link *link, const Statistics *statistics);
+    static bool lowPowerLink(const Link *link, const Statistics *statistics, double epsilon);
     static REFINE_ACTION subDivideLargest(const Link *link);
 };
 

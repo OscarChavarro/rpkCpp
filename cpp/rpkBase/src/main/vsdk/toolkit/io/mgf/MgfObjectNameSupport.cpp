@@ -100,7 +100,7 @@ MgfObjectNameSupport::handleObject2Entity(int ac, const char **av, ParseRuntimeC
 }
 
 void
-MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context) {
+MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context, double epsilon) {
     if ( context->currentGeometryList == nullptr ) {
         context->currentGeometryList = new java::ArrayList<RpkGeometry *>();
     }
@@ -130,7 +130,8 @@ MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context) {
             nullptr, // null texture coordinate list
             context->currentVertexList,
             context->currentFaceList,
-            MaterialColorFlags::NO_COLORS);
+            MaterialColorFlags::NO_COLORS,
+            epsilon);
         MeshSurfaceVisitor::initializeFacesDefaults(dynamic_cast<MeshSurface *>(newGeometry));
         context->currentGeometryList->add(newGeometry);
         context->allGeometries->add(newGeometry);
@@ -150,7 +151,7 @@ MgfObjectNameSupport::handleObjectEntity(int argc, const char **argv, ParseRunti
     if ( argc > 1 ) {
         // Beginning of a new object
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, VSDK::EPSILON);
         }
 
         MgfObjectNameSupport::pushCurrentGeometryList(context);
@@ -161,7 +162,7 @@ MgfObjectNameSupport::handleObjectEntity(int argc, const char **argv, ParseRunti
         RpkGeometry *newGeometry = nullptr;
 
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context, VSDK::EPSILON);
         }
 
         long listSize = 0;
@@ -170,7 +171,7 @@ MgfObjectNameSupport::handleObjectEntity(int argc, const char **argv, ParseRunti
         }
 
         if ( listSize > 0 ) {
-            newGeometry = new Compound(context->currentGeometryList);
+            newGeometry = new Compound(context->currentGeometryList, VSDK::EPSILON);
         }
 
         MgfObjectNameSupport::popCurrentGeometryList(context);

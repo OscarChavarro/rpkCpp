@@ -15,11 +15,11 @@ class GlutDebugTools final {
     java::ArrayList<Interaction *> *cachedInteractionsForPrimaryPatch;
 
     void resizeCallback(int newWidth, int newHeight);
-    void keypressCallback(unsigned char keyChar, int x, int y);
+    void keypressCallback(unsigned char keyChar, int x, int y, double epsilon);
     void extendedKeypressCallback(int keyCode, int x, int y);
-    void mouseButtonCallback(int button, int state, int x, int y);
-    void mouseMotionCallback(int x, int y);
-    void drawCallback();
+    void mouseButtonCallback(int button, int state, int x, int y, double epsilon);
+    void mouseMotionCallback(int x, int y, double epsilon);
+    void drawCallback(double epsilon);
     void printGalerkinElementForPatch(const Scene *scene, int patchIndex);
     void clearCachedPrimaryPatchInteractions();
     void updateCachedPrimaryPatchInteractions(
@@ -52,7 +52,7 @@ class GlutDebugTools final {
         java::ArrayList<Interaction *> *interactions);
 
     void syncModelWindowSizeFromGlut();
-    void syncCameraToViewport() const;
+    void syncCameraToViewport(double epsilon) const;
     void printElementHierarchy(const GalerkinElement *element, int level);
 
 public:

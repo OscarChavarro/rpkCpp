@@ -35,18 +35,18 @@ class LightList final : private CircularList<LightInfo> {
     Patch *sample(double *x1, double *pdf);
 
     // Normal PDF evaluation : uniform over emitted power
-    double evalPdf(const Patch *light, const Vector3Dd *point) const;
+    double evalPdf(const Patch *light, const Vector3Dd *point, double epsilon) const;
 
     // Importance sampling routines
-    Patch *sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf);
+    Patch *sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon);
 
-    double evalPdfImportant(const Patch *light, const Vector3Dd *, const Vector3Dd *litPoint, const Vector3Dd *normal);
+    double evalPdfImportant(const Patch *light, const Vector3Dd *, const Vector3Dd *litPoint, const Vector3Dd *normal, double epsilon);
 
   private:
     Vector3Dd lastPoint;
     Vector3Dd lastNormal;
 
-    void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal);
+    void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal, double epsilon);
 
     static double
     computeOneLightImportance(

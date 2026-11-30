@@ -41,9 +41,10 @@ class GalerkinBasis {
         const GalerkinElement *element,
         const ColorRgb *parentCoefficients,
         const GalerkinElement *child,
-        ColorRgb *childCoefficients);
+        ColorRgb *childCoefficients,
+        double epsilon);
 
-    static void pushPullRadiance(GalerkinElement *top, GalerkinState *galerkinState);
+    static void pushPullRadiance(GalerkinElement *top, GalerkinState *galerkinState, double epsilon);
 
     static void
     computeRegularFilterCoefficients(
@@ -60,14 +61,16 @@ class GalerkinBasis {
         const GalerkinElement *parent,
         ColorRgb *parentCoefficients,
         const GalerkinElement *child,
-        const ColorRgb *childCoefficients);
+        const ColorRgb *childCoefficients,
+        double epsilon);
 
     static void
     pushPullRadianceRecursive(
         GalerkinElement *element,
         ColorRgb *Bdown,
         ColorRgb *Bup,
-        GalerkinState *galerkinState);
+        GalerkinState *galerkinState,
+        double epsilon);
 
     static void
     computeFilterCoefficients(

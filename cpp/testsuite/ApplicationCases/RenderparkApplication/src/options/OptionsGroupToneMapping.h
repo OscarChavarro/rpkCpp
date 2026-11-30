@@ -11,7 +11,8 @@ class OptionsGroupToneMapping final {
         int *argc,
         char **argv,
         char *toneMapNameOut,
-        ToneMappingContext &toneMapOptionsContext);
+        ToneMappingContext &toneMapOptionsContext,
+        double epsilon);
 
   private:
     static constexpr int TONE_MAPPING_METHODS_STRING_LENGTH = 1000;

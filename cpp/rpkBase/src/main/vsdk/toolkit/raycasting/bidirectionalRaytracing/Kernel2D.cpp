@@ -101,6 +101,7 @@ Kernel2D::varCover(
     ScreenBuffer *dest,
     int totalSamples,
     int scaleSamples,
+    double epsilon,
     double baseSize)
 {
     double screenScale = java::Math::max(ref->getPixXSize(), ref->getPixYSize());
@@ -122,7 +123,7 @@ Kernel2D::varCover(
     double avgFe = static_cast<double>(fe.average());
     double avgG = static_cast<double>(color.average());
 
-    if ( avgFe > VSDK::EPSILON ) {
+    if ( avgFe > epsilon ) {
         h = Bn * java::Math::sqrt(avgG / avgFe);
         // printf("fe %f G %f, h = %f\n", avgFe, avgG, h/screenScale);
     } else {

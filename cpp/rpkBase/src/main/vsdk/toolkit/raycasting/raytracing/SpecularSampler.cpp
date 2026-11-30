@@ -20,6 +20,7 @@ SpecularSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double /*x2*/,
+    double epsilon,
     bool /*doRR*/,
     char flags)
 {
@@ -31,7 +32,7 @@ SpecularSampler::sample(
     ColorRgb reflectance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != nullptr ) {
         bool shctxOk = false;
-        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
         if ( !shctxOk ) {
             return false;
         }
@@ -42,7 +43,7 @@ SpecularSampler::sample(
     ColorRgb transmittance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != nullptr ) {
         bool shctxOk = false;
-        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
         if ( !shctxOk ) {
             return false;
         }
@@ -55,7 +56,7 @@ SpecularSampler::sample(
     double avgTransmittance = static_cast<double>(transmittance.average());
     double avgScattering = avgReflectance + avgTransmittance;
 
-    if ( avgScattering < VSDK::EPSILON ) {
+    if ( avgScattering < epsilon ) {
         return false;
     }
 
@@ -95,7 +96,7 @@ SpecularSampler::sample(
             &dummyBoolean);
     }
 
-    if ( pdfDir < VSDK::EPSILON ) {
+    if ( pdfDir < epsilon ) {
         return false;
     }
 
@@ -110,7 +111,8 @@ SpecularSampler::sample(
             thisNode,
             newNode,
             &dir,
-            pdfDir) ) {
+            pdfDir,
+            epsilon) ) {
         thisNode->m_rayType = PathRayType::STOPS;
         return false;
     }
@@ -147,6 +149,7 @@ SpecularSampler::evalPDF(
     Camera */*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
+    double /*epsilon*/,
     char /*flags*/,
     double *probabilityDensityFunction,
     double *probabilityDensityFunctionRR)
@@ -169,7 +172,8 @@ SpecularSampler::EvalPDFPrev(
     SimpleRaytracingPathNode */*newNode*/,
     char /*flags*/,
     double *probabilityDensityFunction,
-    double *probabilityDensityFunctionRR)
+    double *probabilityDensityFunctionRR,
+    double /*epsilon*/)
 {
     *probabilityDensityFunction = 0.0;
     *probabilityDensityFunctionRR = 0.0;

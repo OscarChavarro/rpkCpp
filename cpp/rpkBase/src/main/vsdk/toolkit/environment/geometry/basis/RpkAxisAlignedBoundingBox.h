@@ -1,27 +1,19 @@
 #ifndef __RPK_AXIS_ALIGNED_BOUNDING_BOX__
 #define __RPK_AXIS_ALIGNED_BOUNDING_BOX__
 
+#include "java/lang/Double.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
-#include "vsdk/toolkit/environment/geometry/basis/BoundingBoxCoordinateIndex.h"
 
 /**
-A bounding box is represented as an array of 6 floating point numbers.
-The meaning of the numbers is given by the constants MIN_X
+Axis aligned box `[min, max]`. Its interface follows VITRAL's
+AxisAlignedBoundingBox (see doc/aabbPlan.md), which is meant to replace it:
+the box is a value, and the operations that grow it return a new box.
 */
 class RpkAxisAlignedBoundingBox {
   private:
-    double coordinates[6];
-
-    static void inline
-    setIfLess(double &a, double b) {
-        a = a < b ? a : b;
-    }
-
-    static void inline
-    setIfGreater(double &a, double b) {
-        a = a > b ? a : b;
-    }
+    Vector3Dd min;
+    Vector3Dd max;
 
     static bool inline
     clipAxisSlab(
@@ -34,38 +26,114 @@ class RpkAxisAlignedBoundingBox {
         double *farDistance);
 
   public:
+    /**
+    The box [(0, 0, 0), (0, 0, 0)], as VITRAL's default; use empty() for a
+    box to be grown
+    */
     RpkAxisAlignedBoundingBox();
+    RpkAxisAlignedBoundingBox(const Vector3Dd &min, const Vector3Dd &max);
+
+    /**
+    The box that contains nothing: enclosing it with another box, or
+    expanding it by a point, gives that box or that point
+    */
+    static RpkAxisAlignedBoundingBox empty();
+
+    const Vector3Dd &getMin() const;
+    const Vector3Dd &getMax() const;
+
+    RpkAxisAlignedBoundingBox enclosing(const RpkAxisAlignedBoundingBox &other) const;
+    RpkAxisAlignedBoundingBox expandedBy(const Vector3Dd &point) const;
+    Vector3Dd centroid() const;
+    double extent(int axis) const;
+    bool containsPointWithTolerance(const Vector3Dd &point, double tolerance) const;
 
     double maxExtent() const;
-    bool outOfBounds(const Vector3Dd *p) const;
-    Vector3Dd center() const;
-    void setAsUnion(const RpkAxisAlignedBoundingBox *a, const RpkAxisAlignedBoundingBox *b);
-    bool disjointToOtherBoundingBox(const RpkAxisAlignedBoundingBox *other) const;
+    bool disjointToOtherBoundingBox(const RpkAxisAlignedBoundingBox &other) const;
     bool behindPlane(const Vector3Dd &normal, double distance) const;
-    void copyFrom(const RpkAxisAlignedBoundingBox *other);
-    void enlarge(const RpkAxisAlignedBoundingBox *other);
-    void enlargeToIncludePoint(const Vector3Dd *point);
     void enlargeTinyBit(double epsilon);
-    void computeContributionFlags(const RpkAxisAlignedBoundingBox *other, bool *hasMinMax1, bool *hasMinMax2, double epsilon) const;
-    double dx() const;
-    double dy() const;
-    double dz() const;
-    Vector3Dd voxelSize(const short nx, const short ny, const short nz) const;
-    void enlargeByFactor(double factor, double epsilon);
-    Vector3Dd minPoint() const;
-    Vector3Dd maxPoint() const;
-    double minX() const;
-    double minY() const;
-    double minZ() const;
-    double maxX() const;
-    double maxY() const;
-    double maxZ() const;
-    const double *rawCoordinates() const;
-    double valueAt(int idx) const;
     void corners(Vector3Dd out[8]) const;
-    bool intersect(const Ray *ray, double minimumDistance, double *maximumDistance, double epsilon) const;
-    bool intersectingSegment(const Ray *ray, double *tMin, double *tMax, double epsilon) const;
+    bool intersectingSegment(const Ray &ray, double *tMin, double *tMax, double epsilon) const;
 };
+
+inline
+RpkAxisAlignedBoundingBox::RpkAxisAlignedBoundingBox(const Vector3Dd &min, const Vector3Dd &max):
+    min(min), max(max)
+{
+}
+
+inline RpkAxisAlignedBoundingBox
+RpkAxisAlignedBoundingBox::empty() {
+    return RpkAxisAlignedBoundingBox(
+        Vector3Dd(java::Double::MAX_VALUE, java::Double::MAX_VALUE, java::Double::MAX_VALUE),
+        Vector3Dd(-java::Double::MAX_VALUE, -java::Double::MAX_VALUE, -java::Double::MAX_VALUE));
+}
+
+inline const Vector3Dd &
+RpkAxisAlignedBoundingBox::getMin() const {
+    return min;
+}
+
+inline const Vector3Dd &
+RpkAxisAlignedBoundingBox::getMax() const {
+    return max;
+}
+
+inline RpkAxisAlignedBoundingBox
+RpkAxisAlignedBoundingBox::enclosing(const RpkAxisAlignedBoundingBox &other) const {
+    return RpkAxisAlignedBoundingBox(
+        Vector3Dd(
+            min.x() < other.min.x() ? min.x() : other.min.x(),
+            min.y() < other.min.y() ? min.y() : other.min.y(),
+            min.z() < other.min.z() ? min.z() : other.min.z()),
+        Vector3Dd(
+            max.x() > other.max.x() ? max.x() : other.max.x(),
+            max.y() > other.max.y() ? max.y() : other.max.y(),
+            max.z() > other.max.z() ? max.z() : other.max.z()));
+}
+
+inline RpkAxisAlignedBoundingBox
+RpkAxisAlignedBoundingBox::expandedBy(const Vector3Dd &point) const {
+    return RpkAxisAlignedBoundingBox(
+        Vector3Dd(
+            min.x() < point.x() ? min.x() : point.x(),
+            min.y() < point.y() ? min.y() : point.y(),
+            min.z() < point.z() ? min.z() : point.z()),
+        Vector3Dd(
+            max.x() > point.x() ? max.x() : point.x(),
+            max.y() > point.y() ? max.y() : point.y(),
+            max.z() > point.z() ? max.z() : point.z()));
+}
+
+inline Vector3Dd
+RpkAxisAlignedBoundingBox::centroid() const {
+    return Vector3Dd(
+        (min.x() + max.x()) * 0.5,
+        (min.y() + max.y()) * 0.5,
+        (min.z() + max.z()) * 0.5);
+}
+
+inline double
+RpkAxisAlignedBoundingBox::extent(int axis) const {
+    if ( axis == 0 ) {
+        return max.x() - min.x();
+    }
+    if ( axis == 1 ) {
+        return max.y() - min.y();
+    }
+    return max.z() - min.z();
+}
+
+inline bool
+RpkAxisAlignedBoundingBox::containsPointWithTolerance(const Vector3Dd &point, double tolerance) const {
+    return
+        point.x() >= min.x() - tolerance &&
+        point.x() <= max.x() + tolerance &&
+        point.y() >= min.y() - tolerance &&
+        point.y() <= max.y() + tolerance &&
+        point.z() >= min.z() - tolerance &&
+        point.z() <= max.z() + tolerance;
+}
 
 inline bool
 RpkAxisAlignedBoundingBox::clipAxisSlab(
@@ -101,9 +169,14 @@ RpkAxisAlignedBoundingBox::clipAxisSlab(
     return *nearDistance <= (*farDistance * toleranceScale);
 }
 
+/**
+Clips the ray parameter interval [*tMin, *tMax] against the box, with the
+far end scaled by (1 + epsilon) as tolerance. On return, *tMin and *tMax hold
+the clipped interval
+*/
 inline bool
-RpkAxisAlignedBoundingBox::intersectingSegment(const Ray *ray, double *tMin, double *tMax, double epsilon) const {
-    if ( ray == nullptr || tMin == nullptr || tMax == nullptr ) {
+RpkAxisAlignedBoundingBox::intersectingSegment(const Ray &ray, double *tMin, double *tMax, double epsilon) const {
+    if ( tMin == nullptr || tMax == nullptr ) {
         return false;
     }
 
@@ -114,22 +187,22 @@ RpkAxisAlignedBoundingBox::intersectingSegment(const Ray *ray, double *tMin, dou
     const double toleranceScale = 1.0 + epsilon;
 
     if ( !clipAxisSlab(
-            coordinates[MIN_X], coordinates[MAX_X],
-            ray->getOrigin().x(), ray->getDirection().x(),
+            min.x(), max.x(),
+            ray.getOrigin().x(), ray.getDirection().x(),
             toleranceScale,
             &nearDistance, &farDistance) ) {
         return false;
     }
     if ( !clipAxisSlab(
-            coordinates[MIN_Y], coordinates[MAX_Y],
-            ray->getOrigin().y(), ray->getDirection().y(),
+            min.y(), max.y(),
+            ray.getOrigin().y(), ray.getDirection().y(),
             toleranceScale,
             &nearDistance, &farDistance) ) {
         return false;
     }
     if ( !clipAxisSlab(
-            coordinates[MIN_Z], coordinates[MAX_Z],
-            ray->getOrigin().z(), ray->getDirection().z(),
+            min.z(), max.z(),
+            ray.getOrigin().z(), ray.getDirection().z(),
             toleranceScale,
             &nearDistance, &farDistance) ) {
         return false;
@@ -150,228 +223,35 @@ RpkAxisAlignedBoundingBox::intersectingSegment(const Ray *ray, double *tMin, dou
     return false;
 }
 
-inline bool
-RpkAxisAlignedBoundingBox::intersect(const Ray *ray, double minimumDistance, double *maximumDistance, double epsilon) const {
-    if ( maximumDistance == nullptr ) {
-        return false;
-    }
-
-    double tMin = minimumDistance;
-    double tMax = *maximumDistance;
-    const bool hit = intersectingSegment(ray, &tMin, &tMax, epsilon);
-    if ( hit ) {
-        if ( tMin == minimumDistance ) {
-            if ( tMax < *maximumDistance ) {
-                *maximumDistance = tMax;
-            }
-        } else {
-            if ( tMin < *maximumDistance ) {
-                *maximumDistance = tMin;
-            }
-        }
-    }
-    return hit;
-}
-
 inline double
 RpkAxisAlignedBoundingBox::maxExtent() const {
-    const double dx = coordinates[MAX_X] - coordinates[MIN_X];
-    const double dy = coordinates[MAX_Y] - coordinates[MIN_Y];
-    const double dz = coordinates[MAX_Z] - coordinates[MIN_Z];
+    const double dx = max.x() - min.x();
+    const double dy = max.y() - min.y();
+    const double dz = max.z() - min.z();
     return dx > dy
            ? (dx > dz ? dx : dz)
            : (dy > dz ? dy : dz);
-}
-
-inline bool
-RpkAxisAlignedBoundingBox::outOfBounds(const Vector3Dd *p) const {
-    return p->x() < coordinates[MIN_X] || p->x() > coordinates[MAX_X] ||
-           p->y() < coordinates[MIN_Y] || p->y() > coordinates[MAX_Y] ||
-           p->z() < coordinates[MIN_Z] || p->z() > coordinates[MAX_Z];
-}
-
-inline Vector3Dd
-RpkAxisAlignedBoundingBox::center() const {
-    return Vector3Dd(
-        0.5 * (coordinates[MIN_X] + coordinates[MAX_X]),
-        0.5 * (coordinates[MIN_Y] + coordinates[MAX_Y]),
-        0.5 * (coordinates[MIN_Z] + coordinates[MAX_Z])
-    );
-}
-
-inline void
-RpkAxisAlignedBoundingBox::setAsUnion(const RpkAxisAlignedBoundingBox *a, const RpkAxisAlignedBoundingBox *b) {
-    for (int i = MIN_X; i <= MIN_Z; i++) {
-        coordinates[i] = a->coordinates[i] < b->coordinates[i]
-                         ? a->coordinates[i]
-                         : b->coordinates[i];
-    }
-
-    for (int i = MAX_X; i <= MAX_Z; i++) {
-        coordinates[i] = a->coordinates[i] > b->coordinates[i]
-                         ? a->coordinates[i]
-                         : b->coordinates[i];
-    }
 }
 
 /**
 True if the two given bounding boxes are disjoint
 */
 inline bool
-RpkAxisAlignedBoundingBox::disjointToOtherBoundingBox(const RpkAxisAlignedBoundingBox *other) const {
+RpkAxisAlignedBoundingBox::disjointToOtherBoundingBox(const RpkAxisAlignedBoundingBox &other) const {
     return
-            (coordinates[MIN_X] > other->coordinates[MAX_X]) || (other->coordinates[MIN_X] > coordinates[MAX_X]) ||
-            (coordinates[MIN_Y] > other->coordinates[MAX_Y]) || (other->coordinates[MIN_Y] > coordinates[MAX_Y]) ||
-            (coordinates[MIN_Z] > other->coordinates[MAX_Z]) || (other->coordinates[MIN_Z] > coordinates[MAX_Z]);
-}
-
-inline void
-RpkAxisAlignedBoundingBox::computeContributionFlags(const RpkAxisAlignedBoundingBox *other, bool *hasMinMax1, bool *hasMinMax2, double epsilon) const {
-    for (int i = MIN_X; i <= MIN_Z; i++) {
-        if ( coordinates[i] < other->coordinates[i]) {
-            hasMinMax1[i] = true;
-        } else {
-            const double difference = coordinates[i] - other->coordinates[i];
-            if ( !(difference > -epsilon && difference < epsilon) ) {
-                hasMinMax2[i] = true;
-            }
-        }
-    }
-
-    for (int i = MAX_X; i <= MAX_Z; i++) {
-        if ( coordinates[i] > other->coordinates[i]) {
-            hasMinMax1[i] = true;
-        } else {
-            const double difference = coordinates[i] - other->coordinates[i];
-            if ( !(difference > -epsilon && difference < epsilon) ) {
-                hasMinMax2[i] = true;
-            }
-        }
-    }
-}
-
-inline double
-RpkAxisAlignedBoundingBox::dx() const {
-    return coordinates[MAX_X] - coordinates[MIN_X];
-}
-
-inline double
-RpkAxisAlignedBoundingBox::dy() const {
-    return coordinates[MAX_Y] - coordinates[MIN_Y];
-}
-
-inline double
-RpkAxisAlignedBoundingBox::dz() const {
-    return coordinates[MAX_Z] - coordinates[MIN_Z];
-}
-
-inline Vector3Dd
-RpkAxisAlignedBoundingBox::voxelSize(const short nx, const short ny, const short nz) const {
-    return Vector3Dd(
-            dx() / static_cast<double>(nx),
-            dy() / static_cast<double>(ny),
-            dz() / static_cast<double>(nz)
-    );
-}
-
-inline void
-RpkAxisAlignedBoundingBox::enlargeByFactor(double factor, double epsilon) {
-    double fdx = dx() * factor;
-    double fdy = dy() * factor;
-    double fdz = dz() * factor;
-
-    if (fdx < epsilon) {
-        fdx = epsilon;
-    }
-    if (fdy < epsilon) {
-        fdy = epsilon;
-    }
-    if (fdz < epsilon) {
-        fdz = epsilon;
-    }
-
-    coordinates[MIN_X] -= fdx;
-    coordinates[MAX_X] += fdx;
-    coordinates[MIN_Y] -= fdy;
-    coordinates[MAX_Y] += fdy;
-    coordinates[MIN_Z] -= fdz;
-    coordinates[MAX_Z] += fdz;
-}
-
-inline Vector3Dd
-RpkAxisAlignedBoundingBox::minPoint() const {
-    return Vector3Dd(
-            coordinates[MIN_X],
-            coordinates[MIN_Y],
-            coordinates[MIN_Z]
-    );
-}
-
-inline Vector3Dd
-RpkAxisAlignedBoundingBox::maxPoint() const {
-    return Vector3Dd(
-            coordinates[MAX_X],
-            coordinates[MAX_Y],
-            coordinates[MAX_Z]
-    );
-}
-
-inline double
-RpkAxisAlignedBoundingBox::minX() const {
-    return coordinates[MIN_X];
-}
-
-inline double
-RpkAxisAlignedBoundingBox::minY() const {
-    return coordinates[MIN_Y];
-}
-
-inline double
-RpkAxisAlignedBoundingBox::minZ() const {
-    return coordinates[MIN_Z];
-}
-
-inline double
-RpkAxisAlignedBoundingBox::maxX() const {
-    return coordinates[MAX_X];
-}
-
-inline double
-RpkAxisAlignedBoundingBox::maxY() const {
-    return coordinates[MAX_Y];
-}
-
-inline double
-RpkAxisAlignedBoundingBox::maxZ() const {
-    return coordinates[MAX_Z];
-}
-
-inline const double *
-RpkAxisAlignedBoundingBox::rawCoordinates() const {
-    return coordinates;
-}
-
-inline double
-RpkAxisAlignedBoundingBox::valueAt(int idx) const {
-    switch (idx) {
-        case MIN_X: return minX();
-        case MIN_Y: return minY();
-        case MIN_Z: return minZ();
-        case MAX_X: return maxX();
-        case MAX_Y: return maxY();
-        case MAX_Z: return maxZ();
-        default: return 0.0;
-    }
+            (min.x() > other.max.x()) || (other.min.x() > max.x()) ||
+            (min.y() > other.max.y()) || (other.min.y() > max.y()) ||
+            (min.z() > other.max.z()) || (other.min.z() > max.z());
 }
 
 inline void
 RpkAxisAlignedBoundingBox::corners(Vector3Dd out[8]) const {
-    const double minX = coordinates[MIN_X];
-    const double minY = coordinates[MIN_Y];
-    const double minZ = coordinates[MIN_Z];
-    const double maxX = coordinates[MAX_X];
-    const double maxY = coordinates[MAX_Y];
-    const double maxZ = coordinates[MAX_Z];
+    const double minX = min.x();
+    const double minY = min.y();
+    const double minZ = min.z();
+    const double maxX = max.x();
+    const double maxY = max.y();
+    const double maxZ = max.z();
 
     out[0] = Vector3Dd(minX, minY, minZ);
     out[1] = Vector3Dd(maxX, minY, minZ);

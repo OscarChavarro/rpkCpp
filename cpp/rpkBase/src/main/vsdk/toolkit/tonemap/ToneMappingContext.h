@@ -25,7 +25,7 @@ class ToneMappingContext {
     ColorRgb gamma; // Gamma factors for red, green, blue
     double gammaTab[3][GAMMA_TABLE_SIZE]; // Gamma correction tables for red, green and blue
 
-    ToneMappingContext();
+    ToneMappingContext(double epsilon);
     ~ToneMappingContext();
 
     // Conversion from radiance (COLOR type) to display RGB: monitor primary

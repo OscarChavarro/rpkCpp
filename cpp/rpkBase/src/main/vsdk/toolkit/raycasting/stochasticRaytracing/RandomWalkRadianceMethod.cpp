@@ -74,12 +74,13 @@ RandomWalkRadianceMethod::getRadiance(
     double u,
     double v,
     Vector3Dd dir,
-    const RendererConfiguration *renderOptions) const
+    const RendererConfiguration *renderOptions,
+    double epsilon) const
 {
     StochasticRelaxation::setActiveState(const_cast<StochasticRelaxation &>(stochasticRelaxationState));
     ElementHierarchyState::setActiveState(const_cast<ElementHierarchyState &>(elementHierarchyState));
     StochasticRadiosityBasisState::setActiveState(const_cast<StochasticRadiosityBasisState &>(stochasticRadiosityBasisState));
-    return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions);
+    return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions, epsilon);
 }
 
 Element *
@@ -96,7 +97,8 @@ void
 RandomWalkRadianceMethod::writeVRML(
     const Camera * /*camera*/,
     java::OutputStream * /*outputStream*/,
-    const RendererConfiguration * /*renderOptions*/) const
+    const RendererConfiguration * /*renderOptions*/,
+    double /*epsilon*/) const
 {
 }
 
@@ -150,7 +152,7 @@ a survival stochasticJacobiProbability function
 */
  double
 RandomWalkRadianceMethod::randomWalkRadiosityScalarReflectance(const Patch *P) {
-    return Mcrad::monteCarloRadiosityScalarReflectance(P);
+    return Mcrad::monteCarloRadiosityScalarReflectance(P, Numeric::EPSILON);
 }
 
  ColorRgb *
@@ -301,7 +303,8 @@ RandomWalkRadianceMethod::randomWalkRadiosityShootingUpdate(const Patch *P, doub
 RandomWalkRadianceMethod::randomWalkRadiosityDoShootingIteration(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-    const java::ArrayList<Patch *> *scenePatches)
+    const java::ArrayList<Patch *> *scenePatches,
+    double epsilon)
 {
     long numberOfWalks;
 
@@ -328,7 +331,8 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoShootingIteration(
         randomWalkRadiosityScalarReflectance,
         randomWalkRadiosityShootingScore,
         randomWalkRadiosityShootingUpdate,
-        scenePatches);
+        scenePatches,
+        epsilon);
 }
 
 /**
@@ -446,7 +450,8 @@ Returns true when converged and false if not
 RandomWalkRadianceMethod::randomWalkRadiosityDoGatheringIteration(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-    const java::ArrayList<Patch *> *scenePatches)
+    const java::ArrayList<Patch *> *scenePatches,
+    double epsilon)
 {
     long numberOfWalks = StochasticRelaxation::activeState().initialNumberOfRays;
     if ( StochasticRelaxation::activeState().continuousRandomWalk ) {
@@ -476,7 +481,8 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoGatheringIteration(
         randomWalkRadiosityScalarReflectance,
         randomWalkRadiosityCollisionGatheringScore,
         randomWalkRadiosityGatheringUpdate,
-        scenePatches);
+        scenePatches,
+        epsilon);
 }
 
  void
@@ -492,13 +498,14 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoFirstShot(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const java::ArrayList<Patch *> *scenePatches,
-    RendererConfiguration *renderOptions)
+    RendererConfiguration *renderOptions,
+    double epsilon)
 {
     long numberOfRays = StochasticRelaxation::activeState().initialNumberOfRays *
         StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
     java::System::err.printf("First shot (%ld rays):\n", numberOfRays);
     StochasticJacobi::doStochasticJacobiIteration(sceneQuery, sceneWorldSceneQueryWorkspace, numberOfRays, randomWalkRadiosityGetSelfEmittedRadiance, nullptr,
-                                randomWalkRadiosityUpdateSourceIllumination, scenePatches, renderOptions);
+                                randomWalkRadiosityUpdateSourceIllumination, scenePatches, renderOptions, epsilon);
     randomWalkRadiosityPrintStats();
 }
 
@@ -511,23 +518,23 @@ RandomWalkRadianceMethod::terminate(java::ArrayList<Patch *> *scenePatches) {
 }
 
 bool
-RandomWalkRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOptions) {
+RandomWalkRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
     ElementHierarchyState::setActiveState(elementHierarchyState);
     StochasticRadiosityBasisState::setActiveState(stochasticRadiosityBasisState);
-    Mcrad::monteCarloRadiosityPreStep(scene, renderOptions);
+    Mcrad::monteCarloRadiosityPreStep(scene, renderOptions, epsilon);
 
     if ( StochasticRelaxation::activeState().currentIteration == 1
         && StochasticRelaxation::activeState().indirectOnly ) {
-        randomWalkRadiosityDoFirstShot(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, renderOptions);
+        randomWalkRadiosityDoFirstShot(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, renderOptions, epsilon);
     }
 
     switch ( StochasticRelaxation::activeState().randomWalkEstimatorType ) {
         case RandomWalkEstimatorType::RW_SHOOTING:
-            randomWalkRadiosityDoShootingIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList);
+            randomWalkRadiosityDoShootingIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, epsilon);
             break;
         case RandomWalkEstimatorType::RW_GATHERING:
-            randomWalkRadiosityDoGatheringIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList);
+            randomWalkRadiosityDoGatheringIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, epsilon);
             break;
         default:
             Logger::reportMessage("RandomWalkRadianceMethod", Logger::FATAL_ERROR, "randomWalkRadiosityDoStep", java::String::format("Unknown random walk estimator type %d", StochasticRelaxation::activeState().randomWalkEstimatorType));

@@ -20,10 +20,11 @@ class RadianceImageExporter final {
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions);
+        const RendererConfiguration *renderOptions,
+        double epsilon);
 
   private:
-    static void clipUv(int numberOfVertices, double *u, double *v);
+    static void clipUv(int numberOfVertices, double *u, double *v, double epsilon);
     static ColorRgb getRadianceAtPixel(
         const ScreenBuffer *screenBuffer,
         Camera *camera,
@@ -31,7 +32,8 @@ class RadianceImageExporter final {
         int y,
         const Patch *patch,
         const RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions);
+        const RendererConfiguration *renderOptions,
+        double epsilon);
 };
 
 #endif

@@ -32,14 +32,14 @@ class RadianceMethod {
     // of computations after which the scene is to be redrawn. Returns TRUE when
     // done
     virtual bool
-    doStep(Scene *scene, RendererConfiguration *renderOptions) = 0;
+    doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) = 0;
 
     // Terminates radiance computations on the current scene
     virtual void terminate(java::ArrayList<Patch *> *scenePatches) = 0;
 
     // Returns the radiance being emitted from the specified patch, at
     // the point with given (u,v) parameters and into the given direction
-    virtual ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions) const = 0;
+    virtual ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const = 0;
 
     // Creates the top-level radiance element of the given patch (nullptr when the
     // method keeps no per-face data); the caller binds it in the scene's
@@ -60,7 +60,8 @@ class RadianceMethod {
     writeVRML(
         const Camera *camera,
         java::OutputStream *outputStream,
-        const RendererConfiguration *renderOptions) const = 0;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const = 0;
 };
 
 #endif

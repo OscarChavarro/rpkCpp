@@ -11,13 +11,13 @@ class MgfMaterialEntitySupport {
     static int handleMaterialEntity(int ac, const char **av, ParseRuntimeContext *context);
     static void initMaterialContextTables(ParseRuntimeContext *context);
     static bool mgfMaterialChanged(const RpkMaterial *material, const ParseRuntimeContext *context);
-    static bool mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context);
+    static bool mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context, double epsilon);
 
   private:
     static constexpr int NUMBER_OF_SAMPLES = 3;
     static RpkMaterial *materialLookup(const char *name, const ParseRuntimeContext *context);
     static bool clipGamut(double *rgb);
-    static void mgfGetColor(ColorContext *cin, double intensity, ColorRgb *colorOut, ParseRuntimeContext *context);
+    static void mgfGetColor(ColorContext *cin, double intensity, ColorRgb *colorOut, ParseRuntimeContext *context, double epsilon);
     static void specSamples(const ColorRgb &col, double *rgb);
     static double colorMax(const ColorRgb &col);
 };

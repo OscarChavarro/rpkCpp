@@ -71,9 +71,9 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     const char *getRadianceMethodName() const final;
     void parseOptions(int *argc, char **argv) final;
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions) final;
-    bool doStep(Scene *scene, RendererConfiguration *renderOptions) final;
+    bool doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) final;
     void terminate(java::ArrayList<Patch *> *scenePatches) final;
-    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *rendererConfiguration) const final;
+    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *rendererConfiguration, double epsilon) const final;
     Element *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
@@ -81,7 +81,8 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     writeVRML(
         const Camera *camera,
         java::OutputStream *outputStream,
-        const RendererConfiguration *renderOptions) const final;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const final;
     void setStrategy();
 };
 

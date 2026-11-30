@@ -82,7 +82,7 @@ class GalerkinElement final : public Element {
     static void initializeBasis();
     static int renderMode(const RendererConfiguration *renderOptions);
 
-    void regularSubDivide();
+    void regularSubDivide(double epsilon);
     GalerkinElement *regularLeafAtPoint(double *u, double *v);
     int vertices(Vector3Dd *p) const;
     RpkAxisAlignedBoundingBox *bounds(RpkAxisAlignedBoundingBox *boundingBox) const;

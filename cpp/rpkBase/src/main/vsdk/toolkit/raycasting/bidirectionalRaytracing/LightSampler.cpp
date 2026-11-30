@@ -61,6 +61,7 @@ UniformLightSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool /*doRR*/,
     char flags)
 {
@@ -111,7 +112,7 @@ UniformLightSampler::sample(
 
         if ( light->getMaterial()->getEdf() != nullptr ) {
             bool shctxOk = false;
-            ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+            ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
             if ( !shctxOk ) {
                 return false;
             }
@@ -136,7 +137,7 @@ UniformLightSampler::sample(
         const Vector3Dd lightNormal = light->getNormal();
         newNode->m_hit.init(light, &point, &lightNormal, light->getMaterial());
         Vector3Dd normal = newNode->m_hit.getNormal();
-        newNode->m_hit.shadingNormal(&normal);
+        newNode->m_hit.shadingNormal(&normal, epsilon);
         newNode->m_hit.setNormal(&normal);
         newNode->m_normal = newNode->m_hit.getNormal();
     }
@@ -157,6 +158,7 @@ UniformLightSampler::evalPDF(
     Camera */*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char /*flags*/,
     double * /*pdf*/,
     double * /*pdfRR*/)
@@ -172,7 +174,7 @@ UniformLightSampler::evalPDF(
             return 0.0;
         }
         Vector3Dd position = newNode->m_hit.getPoint();
-        pdf = lightList->evalPdf(newNode->m_hit.getPatch(), &position);
+        pdf = lightList->evalPdf(newNode->m_hit.getPatch(), &position, epsilon);
     }
 
     // Prob for choosing this point(/direction)
@@ -192,7 +194,7 @@ UniformLightSampler::evalPDF(
         pdf *= pdfDir;
     } else {
         // Normal patch, choosing point uniformly
-        if ( pdf >= VSDK::EPSILON && newNode->m_hit.getPatch()->getArea() > VSDK::EPSILON ) {
+        if ( pdf >= epsilon && newNode->m_hit.getPatch()->getArea() > epsilon ) {
             pdf = pdf / newNode->m_hit.getPatch()->getArea();
         } else {
             pdf = 0.0;
@@ -221,6 +223,7 @@ ImportantLightSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool /*doRR*/,
     char flags)
 {
@@ -252,7 +255,7 @@ ImportantLightSampler::sample(
             invNormal = thisNode->m_normal.multiply(-1);
 
             Vector3Dd position = thisNode->m_hit.getPoint();
-            light = lightList->sampleImportant(&position, &invNormal, &x1, &pdfLight);
+            light = lightList->sampleImportant(&position, &invNormal, &x1, &pdfLight, epsilon);
         } else {
             // No (important) light sampling inside a material
             light = nullptr;
@@ -260,7 +263,7 @@ ImportantLightSampler::sample(
     } else {
         if ( thisNode->m_inBsdf == nullptr ) {
             Vector3Dd position = thisNode->m_hit.getPoint();
-            light = lightList->sampleImportant(&position, &thisNode->m_normal, &x1, &pdfLight);
+            light = lightList->sampleImportant(&position, &thisNode->m_normal, &x1, &pdfLight, epsilon);
         } else {
             light = nullptr;
         }
@@ -301,7 +304,7 @@ ImportantLightSampler::sample(
         const Vector3Dd lightNormal = light->getNormal();
         newNode->m_hit.init(light, &point, &lightNormal, light->getMaterial());
         Vector3Dd normal = newNode->m_hit.getNormal();
-        newNode->m_hit.shadingNormal(&normal);
+        newNode->m_hit.shadingNormal(&normal, epsilon);
         newNode->m_hit.setNormal(&normal);
         newNode->m_normal = newNode->m_hit.getNormal();
     }
@@ -318,6 +321,7 @@ ImportantLightSampler::evalPDF(
     Camera */*camera*/,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char /*flags*/,
     double * /*pdf*/,
     double * /*pdfRR*/)
@@ -335,7 +339,8 @@ ImportantLightSampler::evalPDF(
         newNode->m_hit.getPatch(),
         &newPosition,
         &thisPosition,
-        &thisNode->m_normal);
+        &thisNode->m_normal,
+        epsilon);
 
     // Prob for choosing this point(/direction)
     if ( newNode->m_hit.getPatch()->hasZeroVertices() ) {
@@ -354,7 +359,7 @@ ImportantLightSampler::evalPDF(
         pdf *= pdfDir;
     } else {
         // Normal patch, choosing point uniformly
-        if ( pdf >= VSDK::EPSILON && newNode->m_hit.getPatch()->getArea() > VSDK::EPSILON ) {
+        if ( pdf >= epsilon && newNode->m_hit.getPatch()->getArea() > epsilon ) {
             pdf = pdf / newNode->m_hit.getPatch()->getArea();
         } else {
             pdf = 0.0;

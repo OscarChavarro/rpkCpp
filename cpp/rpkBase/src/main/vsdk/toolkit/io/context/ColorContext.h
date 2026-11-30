@@ -66,7 +66,7 @@ class ColorContext {
 
     int setBlackBodyTemperature(double tk);
     void fixColorRepresentation(int fl);
-    int setSpectrum(double wlMinimum, double wlMaximum, int ac, const char **av);
+    int setSpectrum(double wlMinimum, double wlMaximum, int ac, const char **av, double epsilon);
 
     void
     mixColors(

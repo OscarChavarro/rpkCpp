@@ -17,7 +17,8 @@ class Batch final {
         RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        RendererConfiguration *renderOptions);
+        RendererConfiguration *renderOptions,
+        double epsilon);
     static void generalParseOptions(int *argc, char **argv);
     static const BatchOptions *batchGetOptions();
 
@@ -25,7 +26,7 @@ class Batch final {
     static BatchOptions batchOptions;
     static const RayTracer *currentRayTracer;
 
-    static void fitCameraClippingPlanes(Scene *scene);
+    static void fitCameraClippingPlanes(Scene *scene, double epsilon);
 
 #ifdef RAYTRACING_ENABLED
     static void batchRayTraceSaveImage(

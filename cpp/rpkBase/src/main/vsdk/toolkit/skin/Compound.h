@@ -8,7 +8,7 @@ class Compound final : public RpkGeometry {
   public:
     java::ArrayList<RpkGeometry *> *children;
 
-    explicit Compound(java::ArrayList<RpkGeometry *> *geometryList);
+    explicit Compound(java::ArrayList<RpkGeometry *> *geometryList, double epsilon);
     ~Compound() override;
 
     RpkRayHit *
@@ -18,7 +18,8 @@ class Compound final : public RpkGeometry {
         double *maximumDistance,
         int hitFlags,
         RpkRayHit *hitStore,
-        const RayExclusionSet &exclusions) const override;
+        const RayExclusionSet &exclusions,
+        double epsilon) const override;
 };
 
 #endif

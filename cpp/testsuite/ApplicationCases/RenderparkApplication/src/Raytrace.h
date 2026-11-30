@@ -37,7 +37,8 @@ class Raytrace final {
         RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        RendererConfiguration *renderOptions);
+        RendererConfiguration *renderOptions,
+        double epsilon);
     static void rayTraceParseOptions(
             int *argc,
             char **argv,

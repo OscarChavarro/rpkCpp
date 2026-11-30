@@ -51,13 +51,14 @@ RayCaster::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions) const
+    const RendererConfiguration *renderOptions,
+    double epsilon) const
 {
     if ( rayCaster != nullptr ) {
         delete rayCaster;
     }
     rayCaster = new RayCaster(nullptr, scene->camera, toneMapOptions);
-    rayCaster->render(scene, radianceMethod, toneMapOptions, renderOptions);
+    rayCaster->render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
     if ( rayCaster != nullptr && ip != nullptr ) {
         rayCaster->save(ip);
     }
@@ -82,25 +83,25 @@ RayCaster::terminate() const {
 }
 
 void
-RayCaster::clipUv(int numberOfVertices, double *u, double *v) {
-    if ( *u > 1.0 - VSDK::EPSILON ) {
-        *u = 1.0 - VSDK::EPSILON;
+RayCaster::clipUv(int numberOfVertices, double *u, double *v, double epsilon) {
+    if ( *u > 1.0 - epsilon ) {
+        *u = 1.0 - epsilon;
     }
-    if ( *v > 1.0 - VSDK::EPSILON ) {
-        *v = 1.0 - VSDK::EPSILON;
+    if ( *v > 1.0 - epsilon ) {
+        *v = 1.0 - epsilon;
     }
-    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - VSDK::EPSILON ) {
+    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - epsilon ) {
         if ( *u > *v ) {
-            *u = 1.0 - *v - VSDK::EPSILON;
+            *u = 1.0 - *v - epsilon;
         } else {
-            *v = 1.0 - *u - VSDK::EPSILON;
+            *v = 1.0 - *u - epsilon;
         }
     }
-    if ( *u < VSDK::EPSILON ) {
-        *u = VSDK::EPSILON;
+    if ( *u < epsilon ) {
+        *u = epsilon;
     }
-    if ( *v < VSDK::EPSILON ) {
-        *v = VSDK::EPSILON;
+    if ( *v < epsilon ) {
+        *v = epsilon;
     }
 }
 
@@ -115,7 +116,8 @@ RayCaster::getRadianceAtPixel(
     int y,
     const Patch *patch,
     const RadianceMethod *radianceMethod,
-    const RendererConfiguration *renderOptions) const
+    const RendererConfiguration *renderOptions,
+    double epsilon) const
 {
     ColorRgb radiance{};
 
@@ -124,7 +126,7 @@ RayCaster::getRadianceAtPixel(
         Ray ray;
         ray.setOrigin(camera->eyePosition);
         ray.setDirection(screenBuffer->getPixelVector(x, y));
-        ray.setDirection(ray.getDirection().normalized(Numeric::EPSILON));
+        ray.setDirection(ray.getDirection().normalized(epsilon));
 
         // Find intersection point of ray with patch
         Vector3Dd point;
@@ -140,11 +142,11 @@ RayCaster::getRadianceAtPixel(
         // Boundary check is necessary because Z-buffer algorithm does
         // not yield exactly the same result as ray tracing at patch
         // boundaries.
-        clipUv(patch->getNumberOfVertices(), &u, &v);
+        clipUv(patch->getNumberOfVertices(), &u, &v, epsilon);
 
         // Reverse ray direction and get radiance emitted at hit point towards the eye
         Vector3Dd dir(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-        radiance = radianceMethod->getRadiance(camera, patch, u, v, dir, renderOptions);
+        radiance = radianceMethod->getRadiance(camera, patch, u, v, dir, renderOptions, epsilon);
     }
     return radiance;
 }
@@ -154,14 +156,15 @@ RayCaster::render(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions)
+    const RendererConfiguration *renderOptions,
+    double epsilon)
 {
     screenBuffer->setToneMappingContext(toneMapOptions);
 #ifdef RAYTRACING_ENABLED
     long long t = java::System::nanoTime();
 #endif
 
-    SoftIdsWrapper *idRenderer = new SoftIdsWrapper(scene, renderOptions);
+    SoftIdsWrapper *idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
     long width;
     long height;
@@ -175,7 +178,7 @@ RayCaster::render(
         for ( int x = 0; x < width; x++ ) {
             const Patch *patch = idRenderer->getPatchAtPixel(x, y);
             if ( patch != nullptr ) {
-                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, renderOptions);
+                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, renderOptions, epsilon);
                 screenBuffer->add(x, y, rad);
             }
         }

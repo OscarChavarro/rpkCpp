@@ -113,7 +113,7 @@ Batch::batchSaveRadianceImage(
 
     t = java::System::nanoTime();
 
-    RadianceImageExporter::exportImage(fileName, outputStream, isPipe, scene, radianceMethod, toneMapOptions, renderOptions);
+    RadianceImageExporter::exportImage(fileName, outputStream, isPipe, scene, radianceMethod, toneMapOptions, renderOptions, VSDK::EPSILON);
 
     java::System::out.printf(
         "%g secs.\n",
@@ -144,7 +144,7 @@ Batch::batchSaveRadianceModel(
     t = java::System::nanoTime();
 
     if ( radianceMethod != nullptr ) {
-        radianceMethod->writeVRML(scene->camera, outputStream, renderOptions);
+        radianceMethod->writeVRML(scene->camera, outputStream, renderOptions, VSDK::EPSILON);
     }
 
     java::System::out.printf(
@@ -158,15 +158,15 @@ Fits the camera's near and far clipping distances to the scene geometry, the
 same way with or without an OpenGL display
 */
 void
-Batch::fitCameraClippingPlanes(Scene *scene) {
+Batch::fitCameraClippingPlanes(Scene *scene, double epsilon) {
     if ( scene->geometryList == nullptr || scene->geometryList->size() == 0 ) {
         scene->camera->far = 10.0;
         scene->camera->near = 0.1;
         return;
     }
-    RpkAxisAlignedBoundingBox bounds;
+    RpkAxisAlignedBoundingBox bounds = RpkAxisAlignedBoundingBox::empty();
     RpkGeometry::listBounds(scene->geometryList, &bounds);
-    scene->camera->fitClippingPlanes(bounds);
+    scene->camera->fitClippingPlanes(bounds, epsilon);
 }
 
 void
@@ -175,7 +175,8 @@ Batch::batchExecuteRadianceSimulation(
     RadianceMethod *radianceMethod,
     const RayTracer *rayTracer,
     ToneMappingContext *toneMapOptions,
-    RendererConfiguration *renderOptions)
+    RendererConfiguration *renderOptions,
+    double epsilon)
 {
     long long startTime;
     long long wasted_start;
@@ -198,7 +199,7 @@ Batch::batchExecuteRadianceSimulation(
         java::System::err.flush();
 
         // The importance computations render patch IDs during the first step
-        Batch::fitCameraClippingPlanes(scene);
+        Batch::fitCameraClippingPlanes(scene, epsilon);
 
         bool done = false;
         for ( int iterationNumber = 0;
@@ -209,7 +210,7 @@ Batch::batchExecuteRadianceSimulation(
                "-----------------------------------\n\n", iterationNumber);
 
             Canvas::canvasPushMode();
-            done = radianceMethod->doStep(scene, renderOptions);
+            done = radianceMethod->doStep(scene, renderOptions, epsilon);
             Canvas::canvasPullMode();
 
             java::System::out.flush();
@@ -217,7 +218,7 @@ Batch::batchExecuteRadianceSimulation(
 
             java::System::out.printf("%s", radianceMethod->getStats());
 
-            Batch::fitCameraClippingPlanes(scene);
+            Batch::fitCameraClippingPlanes(scene, epsilon);
 
             java::System::out.flush();
             java::System::err.flush();
@@ -297,7 +298,8 @@ Batch::batchExecuteRadianceSimulation(
                 radianceMethod,
                 Batch::currentRayTracer,
                 toneMapOptions,
-                renderOptions);
+                renderOptions,
+                epsilon);
 
             if ( batchOptions.timings ) {
                 java::System::out.printf("Raytracing total time %g secs.\n",

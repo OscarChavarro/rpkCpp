@@ -13,7 +13,8 @@ MaximumRadianceVisitor::getAccumulatedRadiance() const {
 void
 MaximumRadianceVisitor::visit(
     GalerkinElement *galerkinElement,
-    const GalerkinState *galerkinState)
+    const GalerkinState *galerkinState,
+    double /*epsilon*/)
 {
     const auto *sourceRadiance =
         galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ||

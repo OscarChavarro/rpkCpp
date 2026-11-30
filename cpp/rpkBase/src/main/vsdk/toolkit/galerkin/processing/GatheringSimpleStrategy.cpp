@@ -21,7 +21,8 @@ void
 GatheringSimpleStrategy::patchLazyCreateInteractions(
     const Scene *scene,
     const Patch *patch,
-    const GalerkinState *galerkinState)
+    const GalerkinState *galerkinState,
+    double epsilon)
 {
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
 
@@ -31,7 +32,8 @@ GatheringSimpleStrategy::patchLazyCreateInteractions(
             scene,
             galerkinState,
             GalerkinRole::SOURCE,
-            topLevelElement);
+            topLevelElement,
+            epsilon);
         topLevelElement->setFlags(topLevelElement->getFlags() | (ElementFlags::INTERACTIONS_CREATED_MASK));
     }
 }
@@ -47,9 +49,9 @@ Converts the accumulated received radiance into exitant radiance, making the
 hierarchical representation consistent and computes a new color for the patch
 */
 void
-GatheringSimpleStrategy::patchUpdateRadiance(Patch *patch, GalerkinState *galerkinState, FaceColorTable *faceColors) {
+GatheringSimpleStrategy::patchUpdateRadiance(Patch *patch, GalerkinState *galerkinState, FaceColorTable *faceColors, double epsilon) {
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
-    GalerkinBasis::pushPullRadiance(topLevelElement, galerkinState);
+    GalerkinBasis::pushPullRadiance(topLevelElement, galerkinState, epsilon);
     GalerkinRadianceMethod::recomputePatchColor(patch, faceColors);
 }
 
@@ -63,14 +65,15 @@ void
 GatheringSimpleStrategy::patchGather(
     Patch *patch,
     const Scene *scene,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
 
     // Don't gather to patches without importance. This optimisation can not
     // be combined with lazy linking based on radiance
     if ( galerkinState->importanceDriven &&
-         topLevelElement->getPotential() < Statistics::instance().potential.maxDirectPotential * VSDK::EPSILON ) {
+         topLevelElement->getPotential() < Statistics::instance().potential.maxDirectPotential * epsilon ) {
         return;
     }
 
@@ -84,19 +87,20 @@ GatheringSimpleStrategy::patchGather(
             scene,
             galerkinState,
             GalerkinRole::RECEIVER,
-            topLevelElement);
+            topLevelElement,
+            epsilon);
         topLevelElement->setFlags(topLevelElement->getFlags() | (ElementFlags::INTERACTIONS_CREATED_MASK));
     }
 
     // Refine the interactions and compute light transport at the leaves
-    HierarchicalRefinementStrategy::refineInteractions(scene, topLevelElement, galerkinState);
+    HierarchicalRefinementStrategy::refineInteractions(scene, topLevelElement, galerkinState, epsilon);
 
     // Immediately convert received radiance into radiance, make the representation
     // consistent and recompute the color of the patch when doing Gauss-Seidel.
     // The new radiance values are immediately used in subsequent steps of
     // the current iteration
     if ( galerkinState->galerkinIterationMethod == GalerkinIterationMethod::GAUSS_SEIDEL ) {
-        GatheringSimpleStrategy::patchUpdateRadiance(patch, galerkinState, scene->getFaceColors());
+        GatheringSimpleStrategy::patchUpdateRadiance(patch, galerkinState, scene->getFaceColors(), epsilon);
     }
 }
 
@@ -113,11 +117,12 @@ bool
 GatheringSimpleStrategy::doGatheringIteration(
     const Scene *scene,
     GalerkinState *galerkinState,
-    RendererConfiguration *renderOptions)
+    RendererConfiguration *renderOptions,
+    double epsilon)
 {
     if ( galerkinState->importanceDriven &&
          ( galerkinState->iterationNumber <= 1 || scene->camera->changed ) ) {
-        Potential::updateDirectPotential(scene, renderOptions);
+        Potential::updateDirectPotential(scene, renderOptions, epsilon);
         scene->camera->changed = false;
     }
 
@@ -129,7 +134,8 @@ GatheringSimpleStrategy::doGatheringIteration(
             GatheringSimpleStrategy::patchLazyCreateInteractions(
                 scene,
                 scene->patchList->get(i),
-                galerkinState);
+                galerkinState,
+                epsilon);
         }
     }
 
@@ -138,7 +144,7 @@ GatheringSimpleStrategy::doGatheringIteration(
 
     // One iteration = gather to all patches
     for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
-        GatheringSimpleStrategy::patchGather(scene->patchList->get(i), scene, galerkinState);
+        GatheringSimpleStrategy::patchGather(scene->patchList->get(i), scene, galerkinState, epsilon);
     }
 
     // Update the radiosity after gathering to all patches with Jacobi, immediately
@@ -146,7 +152,7 @@ GatheringSimpleStrategy::doGatheringIteration(
     // still-to-be-processed patches in the same iteration
     if ( galerkinState->isJacobi() ) {
         for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
-            GatheringSimpleStrategy::patchUpdateRadiance(scene->patchList->get(i), galerkinState, scene->getFaceColors());
+            GatheringSimpleStrategy::patchUpdateRadiance(scene->patchList->get(i), galerkinState, scene->getFaceColors(), epsilon);
         }
     }
 

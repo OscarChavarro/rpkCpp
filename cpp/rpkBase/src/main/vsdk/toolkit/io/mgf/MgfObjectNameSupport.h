@@ -7,7 +7,7 @@ class MgfObjectNameSupport {
   public:
     static int handleObjectEntity(int argc, const char **argv, ParseRuntimeContext *context);
     static void mgfObjectNewSurface(ParseRuntimeContext *context);
-    static void mgfObjectSurfaceDone(ParseRuntimeContext *context);
+    static void mgfObjectSurfaceDone(ParseRuntimeContext *context, double epsilon);
     static void mgfObjectFreeMemory(ParseRuntimeContext *context);
 
   private:

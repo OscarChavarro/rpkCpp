@@ -15,7 +15,8 @@ RadianceImageExporter::exportImage(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions)
+    const RendererConfiguration *renderOptions,
+    double epsilon)
 {
     if ( outputStream == nullptr || scene == nullptr || scene->camera == nullptr ) {
         return;
@@ -27,7 +28,7 @@ RadianceImageExporter::exportImage(
     }
 
     ScreenBuffer screenBuffer(nullptr, scene->camera, toneMapOptions);
-    SoftIdsWrapper idRenderer(scene, renderOptions);
+    SoftIdsWrapper idRenderer(scene, renderOptions, epsilon);
 
     long width;
     long height;
@@ -48,7 +49,8 @@ RadianceImageExporter::exportImage(
                     y,
                     patch,
                     radianceMethod,
-                    renderOptions);
+                    renderOptions,
+                    epsilon);
                 screenBuffer.add(x, y, radiance);
             }
         }
@@ -64,25 +66,25 @@ RadianceImageExporter::exportImage(
 }
 
 void
-RadianceImageExporter::clipUv(int numberOfVertices, double *u, double *v) {
-    if ( *u > 1.0 - VSDK::EPSILON ) {
-        *u = 1.0 - VSDK::EPSILON;
+RadianceImageExporter::clipUv(int numberOfVertices, double *u, double *v, double epsilon) {
+    if ( *u > 1.0 - epsilon ) {
+        *u = 1.0 - epsilon;
     }
-    if ( *v > 1.0 - VSDK::EPSILON ) {
-        *v = 1.0 - VSDK::EPSILON;
+    if ( *v > 1.0 - epsilon ) {
+        *v = 1.0 - epsilon;
     }
-    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - VSDK::EPSILON ) {
+    if ( numberOfVertices == 3 && (*u + *v) > 1.0 - epsilon ) {
         if ( *u > *v ) {
-            *u = 1.0 - *v - VSDK::EPSILON;
+            *u = 1.0 - *v - epsilon;
         } else {
-            *v = 1.0 - *u - VSDK::EPSILON;
+            *v = 1.0 - *u - epsilon;
         }
     }
-    if ( *u < VSDK::EPSILON ) {
-        *u = VSDK::EPSILON;
+    if ( *u < epsilon ) {
+        *u = epsilon;
     }
-    if ( *v < VSDK::EPSILON ) {
-        *v = VSDK::EPSILON;
+    if ( *v < epsilon ) {
+        *v = epsilon;
     }
 }
 
@@ -94,7 +96,8 @@ RadianceImageExporter::getRadianceAtPixel(
     int y,
     const Patch *patch,
     const RadianceMethod *radianceMethod,
-    const RendererConfiguration *renderOptions)
+    const RendererConfiguration *renderOptions,
+    double epsilon)
 {
     const ColorRgb radiance{};
 
@@ -103,10 +106,10 @@ RadianceImageExporter::getRadianceAtPixel(
     }
 
     Vector3Dd rayDirection = screenBuffer->getPixelVector(x, y);
-    rayDirection = rayDirection.normalized(Numeric::EPSILON);
+    rayDirection = rayDirection.normalized(epsilon);
 
     const double denominator = patch->getNormal().dotProduct(rayDirection);
-    if ( denominator <= Numeric::EPSILON && denominator >= -Numeric::EPSILON ) {
+    if ( denominator <= epsilon && denominator >= -epsilon ) {
         return radiance;
     }
 
@@ -118,8 +121,8 @@ RadianceImageExporter::getRadianceAtPixel(
     double u;
     double v;
     patch->uv(&hitPoint, &u, &v);
-    RadianceImageExporter::clipUv(patch->getNumberOfVertices(), &u, &v);
+    RadianceImageExporter::clipUv(patch->getNumberOfVertices(), &u, &v, epsilon);
 
     const Vector3Dd eyeDirection(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-    return radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, renderOptions);
+    return radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, renderOptions, epsilon);
 }

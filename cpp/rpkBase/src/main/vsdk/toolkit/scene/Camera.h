@@ -43,21 +43,22 @@ class Camera {
         double inFieldOfVision,
         int inXSize,
         int inYSize,
-        const ColorRgb *inBackground);
+        const ColorRgb *inBackground,
+        double epsilon);
 
-    void setEyePosition(double x, double y, double z);
-    void setLookPosition(double x, double y, double z);
-    void setUpDirection(double x, double y, double z);
-    void setFieldOfView(double fieldOfView);
-    void fitClippingPlanes(const RpkAxisAlignedBoundingBox &sceneBounds);
-    static void transformBoundingBox(const RpkAxisAlignedBoundingBox &sourceBoundingBox, const Matrix4x4d &transform, RpkAxisAlignedBoundingBox *transformedBoundingBox);
+    void setEyePosition(double x, double y, double z, double epsilon);
+    void setLookPosition(double x, double y, double z, double epsilon);
+    void setUpDirection(double x, double y, double z, double epsilon);
+    void setFieldOfView(double fieldOfView, double epsilon);
+    void fitClippingPlanes(const RpkAxisAlignedBoundingBox &sceneBounds, double epsilon);
+    static void transformBoundingBox(const RpkAxisAlignedBoundingBox &sourceBoundingBox, const Matrix4x4d &transform, RpkAxisAlignedBoundingBox *transformedBoundingBox, double epsilon);
     static Matrix4x4d projectionMatrixFromBoundingBox(const RpkAxisAlignedBoundingBox &boundingBox);
-    static Matrix4x4d lookAtMatrix(const Vector3Dd &eye, const Vector3Dd &centre, const Vector3Dd &up);
+    static Matrix4x4d lookAtMatrix(const Vector3Dd &eye, const Vector3Dd &centre, const Vector3Dd &up, double epsilon);
     static Matrix4x4d perspectiveMatrix(double fieldOfViewInRadians, double aspect, double near, double far);
 
   private:
-    void computeClippingPlanes();
-    Camera *complete();
+    void computeClippingPlanes(double epsilon);
+    Camera *complete(double epsilon);
 };
 
 #endif

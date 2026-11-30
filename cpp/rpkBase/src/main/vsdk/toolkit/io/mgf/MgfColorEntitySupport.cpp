@@ -105,7 +105,8 @@ MgfColorEntitySupport::handleColorEntity(int ac, const char **av, ParseRuntimeCo
                 strtod(av[1], nullptr),
                 strtod(av[2], nullptr),
                 ac - 3,
-                &av[3]);
+                &av[3],
+                VSDK::EPSILON);
         case EntityTypeContext::CCT:
             // Assign black body spectrum
             if ( ac != 2 ) {

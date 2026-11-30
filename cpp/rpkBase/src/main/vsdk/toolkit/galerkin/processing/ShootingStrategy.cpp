@@ -83,7 +83,8 @@ void
 ShootingStrategy::patchPropagateUnShotRadianceAndPotential(
     const Scene *scene,
     const Patch *patch,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
 
@@ -95,7 +96,8 @@ ShootingStrategy::patchPropagateUnShotRadianceAndPotential(
                 scene,
                 galerkinState,
                 GalerkinRole::SOURCE,
-                topLevelElement);
+                topLevelElement,
+                epsilon);
         }
         topLevelElement->setFlags(topLevelElement->getFlags() | (ElementFlags::INTERACTIONS_CREATED_MASK));
     }
@@ -105,7 +107,8 @@ ShootingStrategy::patchPropagateUnShotRadianceAndPotential(
     HierarchicalRefinementStrategy::refineInteractions(
         scene,
         topLevelElement,
-        galerkinState);
+        galerkinState,
+        epsilon);
 
     // Clear the un-shot radiance at all levels
     clearUnShotRadianceAndPotential(topLevelElement);
@@ -149,20 +152,20 @@ ShootingStrategy::shootingPushPullPotential(GalerkinElement *element, double dow
 }
 
 void
-ShootingStrategy::patchUpdateRadianceAndPotential(const Patch *patch, GalerkinState *galerkinState) {
+ShootingStrategy::patchUpdateRadianceAndPotential(const Patch *patch, GalerkinState *galerkinState, double epsilon) {
     GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
     if ( galerkinState->importanceDriven ) {
         shootingPushPullPotential(topLevelElement, 0.0);
     }
-    GalerkinBasis::pushPullRadiance(topLevelElement, galerkinState);
+    GalerkinBasis::pushPullRadiance(topLevelElement, galerkinState, epsilon);
 
     galerkinState->ambientRadiance = galerkinState->ambientRadiance.addScaled(patch->getArea(), galerkinState->topLevelElement(patch)->getUnShotRadiance()[0]);
 }
 
 void
-ShootingStrategy::doPropagate(const Scene *scene, const Patch *shootingPatch, GalerkinState *galerkinState) {
+ShootingStrategy::doPropagate(const Scene *scene, const Patch *shootingPatch, GalerkinState *galerkinState, double epsilon) {
     // Propagate the un-shot power of the shooting patch into the environment
-    patchPropagateUnShotRadianceAndPotential(scene, shootingPatch, galerkinState);
+    patchPropagateUnShotRadianceAndPotential(scene, shootingPatch, galerkinState, epsilon);
 
     // Recompute the colors of all patches, not only the patches that received
     // radiance from the shooting patch, since the ambient term has also changed
@@ -170,12 +173,12 @@ ShootingStrategy::doPropagate(const Scene *scene, const Patch *shootingPatch, Ga
         if ( galerkinState->importanceDriven ) {
             shootingPushPullPotential(galerkinState->topCluster, 0.0);
         }
-        GalerkinBasis::pushPullRadiance(galerkinState->topCluster, galerkinState);
+        GalerkinBasis::pushPullRadiance(galerkinState->topCluster, galerkinState, epsilon);
         galerkinState->ambientRadiance = galerkinState->topCluster->getUnShotRadiance()[0];
     } else {
         galerkinState->ambientRadiance = ColorRgb(0.0, 0.0, 0.0);
         for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
-            patchUpdateRadianceAndPotential(scene->patchList->get(i), galerkinState);
+            patchUpdateRadianceAndPotential(scene->patchList->get(i), galerkinState, epsilon);
         }
         galerkinState->ambientRadiance = galerkinState->ambientRadiance.multiply(1.0 / Statistics::instance().radiance.totalArea);
     }
@@ -188,7 +191,8 @@ ShootingStrategy::doPropagate(const Scene *scene, const Patch *shootingPatch, Ga
 bool
 ShootingStrategy::propagateRadiance(
     const Scene *scene,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     // Choose a shooting patch. also accumulates the total un-shot power into
     // galerkinState->ambientRadiance
@@ -200,7 +204,8 @@ ShootingStrategy::propagateRadiance(
     doPropagate(
         scene,
         shootingPatch,
-        galerkinState);
+        galerkinState,
+        epsilon);
 
     return false;
 }
@@ -250,13 +255,14 @@ ShootingStrategy::choosePotentialShootingPatch(const java::ArrayList<Patch *> *s
 void
 ShootingStrategy::propagatePotential(
     const Scene *scene,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     const Patch *shootingPatch;
 
     shootingPatch = choosePotentialShootingPatch(scene->patchList, galerkinState);
     if ( shootingPatch ) {
-        doPropagate(scene, shootingPatch, galerkinState);
+        doPropagate(scene, shootingPatch, galerkinState, epsilon);
     } else {
         java::System::err.printf("No patches with un-shot potential??\n");
     }
@@ -284,10 +290,10 @@ One step of the progressive refinement radiosity algorithm
 Returns true when converged and false if not
 */
 bool
-ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, const RendererConfiguration *renderOptions) {
+ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, const RendererConfiguration *renderOptions, double epsilon) {
         if ( galerkinState->importanceDriven ) {
         if ( galerkinState->iterationNumber <= 1 || scene->camera->changed ) {
-            Potential::updateDirectPotential(scene, renderOptions);
+            Potential::updateDirectPotential(scene, renderOptions, epsilon);
             for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
                 const Patch *patch = scene->patchList->get(i);
                 GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);
@@ -299,7 +305,7 @@ ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, con
                 clusterUpdatePotential(galerkinState->topCluster);
             }
         }
-        propagatePotential(scene, galerkinState);
+        propagatePotential(scene, galerkinState, epsilon);
     }
-    return propagateRadiance(scene, galerkinState);
+    return propagateRadiance(scene, galerkinState, epsilon);
 }

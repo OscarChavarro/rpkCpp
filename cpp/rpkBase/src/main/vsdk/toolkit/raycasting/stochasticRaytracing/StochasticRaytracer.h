@@ -42,7 +42,8 @@ class StochasticRaytracer final : public RayTracer {
         StochasticRaytracingConfiguration *config,
         StorageReadout readout,
         RadianceMethod *radianceMethod,
-        RendererConfiguration *renderOptions);
+        RendererConfiguration *renderOptions,
+        double epsilon);
     static ColorRgb srGetDirectRadiance(
         Camera *camera,
         const SceneQuery *sceneQuery,
@@ -50,7 +51,8 @@ class StochasticRaytracer final : public RayTracer {
         Background *sceneBackground,
         SimpleRaytracingPathNode *prevNode,
         StochasticRaytracingConfiguration *config,
-        StorageReadout readout);
+        StorageReadout readout,
+        double epsilon);
     static ColorRgb stochasticRaytracerGetRadiance(
         Camera *camera,
         const SceneQuery *sceneQuery,
@@ -61,7 +63,8 @@ class StochasticRaytracer final : public RayTracer {
         StorageReadout readout,
         int usedScatterSamples,
         RadianceMethod *radianceMethod,
-        RendererConfiguration *renderOptions);
+        RendererConfiguration *renderOptions,
+        double epsilon);
 
   public:
     StochasticRaytracer(
@@ -79,7 +82,8 @@ class StochasticRaytracer final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions) const final;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;
     void terminate() const final;

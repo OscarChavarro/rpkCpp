@@ -29,7 +29,7 @@ class RayMatter final : public RayTracer {
     ~RayMatter() final;
 
     void createFilter();
-    void doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace);
+    void doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon);
     void display();
     void save(ImageOutputTarget *ip);
 
@@ -43,7 +43,8 @@ class RayMatter final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions) const final;
+        const RendererConfiguration *renderOptions,
+        double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;
     void terminate() const;

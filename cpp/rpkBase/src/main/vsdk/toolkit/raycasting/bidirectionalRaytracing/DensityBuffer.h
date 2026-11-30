@@ -31,9 +31,9 @@ class DensityBuffer {
   public:
     DensityBuffer(ScreenBuffer *screen, BidirectionalPathRaytracerConfig *paramBaseConfig);
     ~DensityBuffer();
-    void add(double x, double y, const ColorRgb &color);
+    void add(double x, double y, const ColorRgb &color, double epsilon);
     ScreenBuffer *reconstruct();
-    ScreenBuffer *reconstructVariable(ScreenBuffer *dest, double baseSize = 4.0);
+    ScreenBuffer *reconstructVariable(ScreenBuffer *dest, double epsilon, double baseSize = 4.0);
 };
 
 #endif

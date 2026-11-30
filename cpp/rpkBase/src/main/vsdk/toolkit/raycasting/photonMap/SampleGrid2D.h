@@ -33,7 +33,7 @@ class SampleGrid2D {
     // so that they sample a uniform point in the selected grid element.
     // Note that their range is not [0,1] anymore, but smaller
     // probabilityDensityFunction for sampling this point is filled in.
-    void sample(double *x, double *y, double *probabilityDensityFunction) const;
+    void sample(double *x, double *y, double *probabilityDensityFunction, double epsilon) const;
 };
 
 inline int

@@ -9,7 +9,8 @@ class GlutDebugToolsKeyControl final {
     static bool handleKeypress(
         unsigned char keyChar,
         GlutDebugToolsModel &model,
-        void (*printGalerkinElementForPatch)(const Scene *scene, int patchIndex));
+        void (*printGalerkinElementForPatch)(const Scene *scene, int patchIndex),
+        double epsilon);
 
     static bool handleExtendedKeypress(int keyCode, GlutDebugToolsModel &model);
 

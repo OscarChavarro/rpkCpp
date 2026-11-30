@@ -55,7 +55,7 @@ class MgfBoundaryFaceEmitter final {
     it gives.
     @return the MGF error code
     */
-    int emitSolid(PolyhedralBoundedSolid *solid, const MgfSurfaceNormalModel &model, ParseRuntimeContext *context) const;
+    int emitSolid(PolyhedralBoundedSolid *solid, const MgfSurfaceNormalModel &model, ParseRuntimeContext *context, double epsilon) const;
 
     /**
     Collects the vertices of the outer loop of face number `faceIndex` of

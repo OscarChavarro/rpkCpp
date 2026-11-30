@@ -1,46 +1,7 @@
-#include "java/lang/Double.h"
 #include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
 
-RpkAxisAlignedBoundingBox::RpkAxisAlignedBoundingBox(): coordinates() {
-    coordinates[MIN_X] = java::Double::MAX_VALUE;
-    coordinates[MIN_Y] = java::Double::MAX_VALUE;
-    coordinates[MIN_Z] = java::Double::MAX_VALUE;
-    coordinates[MAX_X] = -java::Double::MAX_VALUE;
-    coordinates[MAX_Y] = -java::Double::MAX_VALUE;
-    coordinates[MAX_Z] = -java::Double::MAX_VALUE;
-}
-
-/**
-Enlarge BoundingBox with other
-*/
-void
-RpkAxisAlignedBoundingBox::enlarge(const RpkAxisAlignedBoundingBox *other) {
-    setIfLess(coordinates[MIN_X], other->coordinates[MIN_X]);
-    setIfLess(coordinates[MIN_Y], other->coordinates[MIN_Y]);
-    setIfLess(coordinates[MIN_Z], other->coordinates[MIN_Z]);
-    setIfGreater(coordinates[MAX_X], other->coordinates[MAX_X]);
-    setIfGreater(coordinates[MAX_Y], other->coordinates[MAX_Y]);
-    setIfGreater(coordinates[MAX_Z], other->coordinates[MAX_Z]);
-}
-
-void
-RpkAxisAlignedBoundingBox::enlargeToIncludePoint(const Vector3Dd *point) {
-    setIfLess(coordinates[MIN_X], point->x());
-    setIfLess(coordinates[MIN_Y], point->y());
-    setIfLess(coordinates[MIN_Z], point->z());
-    setIfGreater(coordinates[MAX_X], point->x());
-    setIfGreater(coordinates[MAX_Y], point->y());
-    setIfGreater(coordinates[MAX_Z], point->z());
-}
-
-void
-RpkAxisAlignedBoundingBox::copyFrom(const RpkAxisAlignedBoundingBox *other) {
-    coordinates[MIN_X] = other->coordinates[MIN_X];
-    coordinates[MIN_Y] = other->coordinates[MIN_Y];
-    coordinates[MIN_Z] = other->coordinates[MIN_Z];
-    coordinates[MAX_X] = other->coordinates[MAX_X];
-    coordinates[MAX_Y] = other->coordinates[MAX_Y];
-    coordinates[MAX_Z] = other->coordinates[MAX_Z];
+RpkAxisAlignedBoundingBox::RpkAxisAlignedBoundingBox(): min(0.0, 0.0, 0.0), max(0.0, 0.0, 0.0)
+{
 }
 
 /**
@@ -49,34 +10,19 @@ see F. Tampieri, "Fast Vertex Radiosity Update", Graphics Gems II, p 303
 */
 bool
 RpkAxisAlignedBoundingBox::behindPlane(const Vector3Dd &normal, double distance) const {
-    Vector3Dd P;
-
-    if ( normal.x() > 0.0 ) {
-        P = P.withX(coordinates[MAX_X]);
-    } else {
-        P = P.withX(coordinates[MIN_X]);
-    }
-
-    if ( normal.y() > 0.0 ) {
-        P = P.withY(coordinates[MAX_Y]);
-    } else {
-        P = P.withY(coordinates[MIN_Y]);
-    }
-
-    if ( normal.z() > 0.0 ) {
-        P = P.withZ(coordinates[MAX_Z]);
-    } else {
-        P = P.withZ(coordinates[MIN_Z]);
-    }
+    const Vector3Dd P(
+        normal.x() > 0.0 ? max.x() : min.x(),
+        normal.y() > 0.0 ? max.y() : min.y(),
+        normal.z() > 0.0 ? max.z() : min.z());
 
     return normal.dotProduct(P) + distance <= 0.0;
 }
 
 void
 RpkAxisAlignedBoundingBox::enlargeTinyBit(double epsilon) {
-    double Dx = static_cast<double>((coordinates[MAX_X] - coordinates[MIN_X]) * 1e-4);
-    double Dy = static_cast<double>((coordinates[MAX_Y] - coordinates[MIN_Y]) * 1e-4);
-    double Dz = static_cast<double>((coordinates[MAX_Z] - coordinates[MIN_Z]) * 1e-4);
+    double Dx = (max.x() - min.x()) * 1e-4;
+    double Dy = (max.y() - min.y()) * 1e-4;
+    double Dz = (max.z() - min.z()) * 1e-4;
     if ( Dx < epsilon ) {
         Dx = epsilon;
     }
@@ -86,10 +32,6 @@ RpkAxisAlignedBoundingBox::enlargeTinyBit(double epsilon) {
     if ( Dz < epsilon ) {
         Dz = epsilon;
     }
-    coordinates[MIN_X] -= Dx;
-    coordinates[MAX_X] += Dx;
-    coordinates[MIN_Y] -= Dy;
-    coordinates[MAX_Y] += Dy;
-    coordinates[MIN_Z] -= Dz;
-    coordinates[MAX_Z] += Dz;
+    min = Vector3Dd(min.x() - Dx, min.y() - Dy, min.z() - Dz);
+    max = Vector3Dd(max.x() + Dx, max.y() + Dy, max.z() + Dz);
 }

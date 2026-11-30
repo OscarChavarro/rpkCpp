@@ -11,26 +11,26 @@ Camera OptionsGroupCamera::cameraState;
 
 void
 OptionsGroupCamera::cameraSetEyePositionOption(Vector3Dd &val) {
-    cameraState.setEyePosition(val.x(), val.y(), val.z());
+    cameraState.setEyePosition(val.x(), val.y(), val.z(), VSDK::EPSILON);
 }
 
 void
 OptionsGroupCamera::cameraSetLookPositionOption(Vector3Dd &val) {
-    cameraState.setLookPosition(val.x(), val.y(), val.z());
+    cameraState.setLookPosition(val.x(), val.y(), val.z(), VSDK::EPSILON);
 }
 
 void
 OptionsGroupCamera::cameraSetUpDirectionOption(Vector3Dd &val) {
-    cameraState.setUpDirection(val.x(), val.y(), val.z());
+    cameraState.setUpDirection(val.x(), val.y(), val.z(), VSDK::EPSILON);
 }
 
 void
 OptionsGroupCamera::cameraSetFieldOfViewOption(double &val) {
-    cameraState.setFieldOfView(val);
+    cameraState.setFieldOfView(val, VSDK::EPSILON);
 }
 
 void
-OptionsGroupCamera::cameraDefaults(Camera *camera, int imageWidth, int imageHeight) {
+OptionsGroupCamera::cameraDefaults(Camera *camera, int imageWidth, int imageHeight, double epsilon) {
     Vector3Dd eyePosition = DEFAULT_CAMERA_EYE_POSITION;
     Vector3Dd lookPosition = DEFAULT_CAMERA_LOOK_POSITION;
     Vector3Dd upDirection = DEFAULT_CAMERA_UP_DIRECTION;
@@ -43,7 +43,8 @@ OptionsGroupCamera::cameraDefaults(Camera *camera, int imageWidth, int imageHeig
         DEFAULT_CAMERA_FIELD_OF_VIEW,
         imageWidth,
         imageHeight,
-        &backgroundColorSelected);
+        &backgroundColorSelected,
+        epsilon);
 }
 
 void
@@ -52,7 +53,8 @@ OptionsGroupCamera::cameraParseOptions(
         char **argv,
         Camera *camera,
         int imageWidth,
-        int imageHeight)
+        int imageHeight,
+        double epsilon)
 {
     TypedOption<Vector3Dd> eyePointOpt = {"-eyepoint", &cameraState.eyePosition, 3, OptionsGroupCamera::cameraSetEyePositionOption, OptionsGroupCamera::parseVector3};
     TypedOption<Vector3Dd> centerOpt = {"-center", &cameraState.lookPosition, 3, OptionsGroupCamera::cameraSetLookPositionOption, OptionsGroupCamera::parseVector3};
@@ -65,7 +67,7 @@ OptionsGroupCamera::cameraParseOptions(
         REGISTER_OPTION(double, fovOpt, 4)
     };
 
-    OptionsGroupCamera::cameraDefaults(&cameraState, imageWidth, imageHeight);
+    OptionsGroupCamera::cameraDefaults(&cameraState, imageWidth, imageHeight, epsilon);
     OptionGroup cameraGroups[] = {
         OptionGroup("camera", cameraOptions, 4)
     };

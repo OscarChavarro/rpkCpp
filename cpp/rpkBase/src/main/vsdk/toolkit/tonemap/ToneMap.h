@@ -13,7 +13,7 @@ class ToneMap {
     static ToneMap *activeToneMap;
     Cie colorSpace;
     static int gammaTableEntry(double x);
-    static void recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, double gamma);
+    static void recomputeGammaTable(ToneMappingContext &toneMapOptions, int index, double gamma, double epsilon);
     static ColorRgb toneMapScaleForDisplay(const ColorRgb &radiance);
 
   protected:
@@ -59,7 +59,7 @@ class ToneMap {
 
     static void setActiveToneMap(ToneMap *toneMap);
     static ColorRgb toneMappingGammaCorrection(const ColorRgb &rgb, const ToneMappingContext &toneMapOptions);
-    static void recomputeGammaTables(ToneMappingContext &toneMapOptions, ColorRgb gamma);
+    static void recomputeGammaTables(ToneMappingContext &toneMapOptions, ColorRgb gamma, double epsilon);
     static ColorRgb radianceToRgb(const ColorRgb &color, const ToneMappingContext &toneMapOptions);
 };
 

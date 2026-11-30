@@ -100,7 +100,8 @@ Tracepath::tracePath(
     Patch *origin,
     double birthProb,
     PatchProbabilityCallback survivalProbabilityCallBack,
-    Path *path)
+    Path *path,
+    double epsilon)
 {
     Vector3Dd inPoint = {0.0, 0.0, 0.0};
     Vector3Dd outpoint = {0.0, 0.0, 0.0};
@@ -115,7 +116,7 @@ Tracepath::tracePath(
     pathAddNode(path, origin, birthProb, inPoint, outpoint);
     do {
         StochasticRelaxation::activeState().tracedRays++;
-        ray = Localline::mcrGenerateLocalLine(P, Sample4d::sample4D(static_cast<unsigned int>(McradP::topLevelStochasticRadiosityElement(P)->rayIndex)));
+        ray = Localline::mcrGenerateLocalLine(P, Sample4d::sample4D(static_cast<unsigned int>(McradP::topLevelStochasticRadiosityElement(P)->rayIndex)), epsilon);
         McradP::topLevelStochasticRadiosityElement(P)->rayIndex++;
         if ( path->numberOfNodes > 1 && StochasticRelaxation::activeState().continuousRandomWalk ) {
             // Scattered ray originates at point of incidence of previous ray
@@ -123,7 +124,7 @@ Tracepath::tracePath(
         }
         path->nodes[path->numberOfNodes - 1].outpoint = ray.getOrigin();
 
-        hit = Localline::mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, P, &ray, &hitStore);
+        hit = Localline::mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, P, &ray, &hitStore, epsilon);
         if ( !hit ) {
             // Path disappears into background
             break;
@@ -154,7 +155,8 @@ Tracepath::tracePaths(
     PatchProbabilityCallback survivalProbabilityCallBack,
     ScorePathCallback scorePathCallBack,
     UpdatePatchCallback updateCallBack,
-    const java::ArrayList<Patch *> *scenePatches)
+    const java::ArrayList<Patch *> *scenePatches,
+    double epsilon)
 {
     double rnd;
     double pCumulative;
@@ -171,7 +173,7 @@ Tracepath::tracePaths(
         sumProbabilities += birthProbabilityCallBack(patch);
         Coefficientsmcrad::stochasticRadiosityClearCoefficients(McradP::getTopLevelPatchReceivedRad(patch), McradP::getTopLevelPatchBasis(patch));
     }
-    if ( sumProbabilities < VSDK::EPSILON ) {
+    if ( sumProbabilities < epsilon ) {
         Logger::reportMessage("Tracepath", Logger::WARNING, "tracePaths", "No sources");
         return;
     }
@@ -186,7 +188,7 @@ Tracepath::tracePaths(
         double p = birthProbabilityCallBack(patch) / sumProbabilities;
         long paths_this_patch = static_cast<int>(java::Math::floor((pCumulative + p) * static_cast<double>(numberOfPaths) + rnd)) - pathCount;
         for ( int j = 0; j < paths_this_patch; j++ ) {
-            tracePath(sceneQuery, sceneWorldSceneQueryWorkspace, patch, p, survivalProbabilityCallBack, &path);
+            tracePath(sceneQuery, sceneWorldSceneQueryWorkspace, patch, p, survivalProbabilityCallBack, &path, epsilon);
             scorePathCallBack(&path, numberOfPaths, patchNormalisedBirthProbability);
         }
         pCumulative += p;

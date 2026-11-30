@@ -17,11 +17,12 @@ Importon tracing
 Store a importon/poton. Some acceptance tests are performed first
 **/
 bool
-PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node) {
+PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double epsilon) {
     if ( node->m_hit.getPatch()->getMaterial() ) {
         const PhongBidirectionalScatteringDistributionFunction *bsdf = node->m_hit.getPatch()->getMaterial()->getBsdf();
         return !PhotonMap::zeroAlbedo(bsdf, &node->m_hit,
-                           BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+                           BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT,
+                           epsilon);
     } else {
         return false;
     }
@@ -33,8 +34,8 @@ PhotonMapImportance::bounceDiffuseOrGlossy(const SimpleRaytracingPathNode *node)
 }
 
 bool
-PhotonMapImportance::doImportanceStore(ImportanceMap *map, SimpleRaytracingPathNode *node, const ColorRgb &importance) {
-    if ( PhotonMapImportance::hasDiffuseOrGlossy(node) ) {
+PhotonMapImportance::doImportanceStore(ImportanceMap *map, SimpleRaytracingPathNode *node, const ColorRgb &importance, double epsilon) {
+    if ( PhotonMapImportance::hasDiffuseOrGlossy(node, epsilon) ) {
         double importanceF = static_cast<double>(importance.average());
         double potentialF = 1.0;
 
@@ -57,13 +58,14 @@ PhotonMapImportance::tracePotentialPath(
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
     PhotonMapState &photonMapState,
-    PhotonMapConfig &photonMapConfig)
+    PhotonMapConfig &photonMapConfig,
+    double epsilon)
 {
     SimpleRaytracingPathNode *path = photonMapConfig.biPath.m_eyePath;
     const SamplerConfig &scfg = photonMapConfig.eyeConfig;
 
     // Eye node
-    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, drand48(), drand48(), BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, drand48(), drand48(), BsdfComponentInfo::BSDF_ALL_COMPONENTS, epsilon);
     if ( path == nullptr ) {
         return false;
     }
@@ -101,7 +103,8 @@ PhotonMapImportance::tracePotentialPath(
             node,
             x1,
             x2,
-            static_cast<char>(indirectImportance ? BsdfComponentInfo::BSDF_SPECULAR_COMPONENT : BsdfComponentInfo::BSDF_ALL_COMPONENTS)
+            static_cast<char>(indirectImportance ? BsdfComponentInfo::BSDF_SPECULAR_COMPONENT : BsdfComponentInfo::BSDF_ALL_COMPONENTS),
+            epsilon
             ) ) {
         // Successful trace
         const SimpleRaytracingPathNode *prev = node->previous();
@@ -127,7 +130,7 @@ PhotonMapImportance::tracePotentialPath(
         ImportanceMap *imap = (indirectImportance ? photonMapConfig.importanceMap :
                                 photonMapConfig.importanceCMap);
         if ( imap ) {
-            PhotonMapImportance::doImportanceStore(imap, node, ColorRgb(importanceR, importanceG, importanceB));
+            PhotonMapImportance::doImportanceStore(imap, node, ColorRgb(importanceR, importanceG, importanceB), epsilon);
         }
 
         // New node
@@ -148,7 +151,8 @@ PhotonMapImportance::tracePotentialPaths(
     Background *sceneBackground,
     int numberOfPaths,
     PhotonMapState &photonMapState,
-    PhotonMapConfig &photonMapConfig)
+    PhotonMapConfig &photonMapConfig,
+    double epsilon)
 {
     // Fill in config structures
     photonMapConfig.eyeConfig.maxDepth = 7; // Maximum of 4 specular bounces
@@ -161,7 +165,8 @@ PhotonMapImportance::tracePotentialPaths(
             sceneSceneQueryWorkspace,
             sceneBackground,
             photonMapState,
-            photonMapConfig);
+            photonMapConfig,
+            epsilon);
     }
 
     photonMapConfig.eyeConfig.maxDepth = 1; // Back to NEE state

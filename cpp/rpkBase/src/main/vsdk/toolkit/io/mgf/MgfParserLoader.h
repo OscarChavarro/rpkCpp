@@ -8,7 +8,7 @@
 
 class MgfParserLoader {
   public:
-    static ParseSnapshotContext *readMgf(const char *filename, ParseRuntimeContext *context);
+    static ParseSnapshotContext *readMgf(const char *filename, ParseRuntimeContext *context, double epsilon);
     static void mgfFreeMemory(ParseRuntimeContext *context);
 
   private:

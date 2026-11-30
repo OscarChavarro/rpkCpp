@@ -29,17 +29,18 @@ void
 ClusterTraversalStrategy::traverseAllLeafElements(
     ClusterLeafVisitor *leafVisitor,
     GalerkinElement *parentElement,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     if ( !parentElement->isCluster() && leafVisitor != nullptr ) {
-        leafVisitor->visit(parentElement, galerkinState);
+        leafVisitor->visit(parentElement, galerkinState, epsilon);
     } else {
         for ( int i = 0;
             parentElement->getIrregularSubElements() != nullptr && i < parentElement->getIrregularSubElements()->size();
             i++ ) {
             GalerkinElement *childCluster = static_cast<GalerkinElement *>(parentElement->getIrregularSubElements()->get(i));
             ClusterTraversalStrategy::traverseAllLeafElements(
-                leafVisitor, childCluster, galerkinState);
+                leafVisitor, childCluster, galerkinState, epsilon);
         }
     }
 }
@@ -54,7 +55,8 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
     GalerkinElement *sourceElement,
     Vector3Dd samplePoint,
     ScratchVisibilityWorkspace *scratch,
-    GalerkinState *galerkinState)
+    GalerkinState *galerkinState,
+    double epsilon)
 {
     switch ( galerkinState->clusteringStrategy ) {
         case GalerkinClusteringStrategy::ISOTROPIC:
@@ -67,7 +69,8 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
             ClusterTraversalStrategy::traverseAllLeafElements(
                 &leafVisitor,
                 sourceElement,
-                galerkinState);
+                galerkinState,
+                epsilon);
             const ColorRgb sourceRadiance = leafVisitor.getAccumulatedRadiance();
 
             // Divide by the source area used for computing the form factor:
@@ -76,7 +79,7 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
         }
 
         case GalerkinClusteringStrategy::Z_VISIBILITY:
-            if ( !sourceElement->isCluster() || !sourceElement->getGeometry()->boundingBox.outOfBounds(&samplePoint) ) {
+            if ( !sourceElement->isCluster() || sourceElement->getGeometry()->boundingBox.containsPointWithTolerance(samplePoint, 0.0) ) {
                 return sourceElement->getRadiance()[0];
             } else {
                 double areaFactor;
@@ -84,14 +87,14 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
                 // Render pointers to the elements in the source cluster into the scratch frame
                 // buffer, seen from the samplePoint point
                 const RpkAxisAlignedBoundingBox boundingBox =
-                    ScratchVisibilityStrategy::scratchRenderElements(sourceElement, samplePoint, scratch, galerkinState);
+                    ScratchVisibilityStrategy::scratchRenderElements(sourceElement, samplePoint, scratch, galerkinState, epsilon);
 
                 // Compute average radiance on the virtual screen
                 const ColorRgb sourceRadiance = ScratchVisibilityStrategy::scratchRadiance(scratch, galerkinState);
 
                 // Area factor = area of virtual screen / source cluster area used for
                 // form factor computation
-                areaFactor = (boundingBox.dx() * boundingBox.dy()) / (0.25 * sourceElement->getArea());
+                areaFactor = (boundingBox.extent(0) * boundingBox.extent(1)) / (0.25 * sourceElement->getArea());
                 return sourceRadiance.multiply(static_cast<double>(areaFactor));
             }
 
@@ -107,7 +110,7 @@ the iteration method) emitted by the source cluster towards the
 receiver in the link. The source should be a cluster
 */
 ColorRgb
-ClusterTraversalStrategy::sourceClusterRadiance(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState) {
+ClusterTraversalStrategy::sourceClusterRadiance(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon) {
     GalerkinElement *sourceElement = link->getSourceElement();
     const GalerkinElement *receiverElement = link->getReceiverElement();
 
@@ -117,7 +120,7 @@ ClusterTraversalStrategy::sourceClusterRadiance(Interaction *link, ScratchVisibi
 
     // Take a sample point on the receiver
     return ClusterTraversalStrategy::clusterRadianceToSamplePoint(
-        sourceElement, receiverElement->midPoint(), scratch, galerkinState);
+        sourceElement, receiverElement->midPoint(), scratch, galerkinState, epsilon);
 }
 
 /**
@@ -125,7 +128,7 @@ Computes projected area of receiver surface element towards the sample point.
 Ignores intra cluster visibility
 */
 double
-ClusterTraversalStrategy::surfaceProjectedAreaToSamplePoint(const GalerkinElement *receiverElement) {
+ClusterTraversalStrategy::surfaceProjectedAreaToSamplePoint(const GalerkinElement *receiverElement, double epsilon) {
     double rcvCos;
     double distance;
     Vector3Dd dir;
@@ -133,7 +136,7 @@ ClusterTraversalStrategy::surfaceProjectedAreaToSamplePoint(const GalerkinElemen
 
     dir = samplePoint.subtract(receiverElement->getPatch()->midPoint());
     distance = dir.length();
-    if ( distance < VSDK::EPSILON ) {
+    if ( distance < epsilon ) {
         rcvCos = 1.0;
     } else {
         rcvCos = dir.dotProduct(receiverElement->getPatch()->getNormal()) / distance;
@@ -151,7 +154,7 @@ Computes projected area of receiver cluster as seen from the midpoint of the sou
 ignoring intra-receiver visibility
 */
 double
-ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState) {
+ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon) {
     const GalerkinElement *sourceElement = link->getSourceElement();
     GalerkinElement *receiverElement = link->getReceiverElement();
     Vector3Dd samplePoint;
@@ -171,24 +174,25 @@ ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorks
             ClusterTraversalStrategy::traverseAllLeafElements(
                 &leafVisitor,
                 receiverElement,
-                galerkinState);
+                galerkinState,
+                epsilon);
             projectedArea = leafVisitor.getTotalProjectedArea();
             return projectedArea;
         }
 
         case GalerkinClusteringStrategy::Z_VISIBILITY:
             samplePoint = sourceElement->midPoint();
-            if ( !receiverElement->getGeometry()->boundingBox.outOfBounds(&samplePoint) ) {
+            if ( receiverElement->getGeometry()->boundingBox.containsPointWithTolerance(samplePoint, 0.0) ) {
                 return receiverElement->getArea();
             } else {
                 const RpkAxisAlignedBoundingBox boundingBox =
-                    ScratchVisibilityStrategy::scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState);
+                    ScratchVisibilityStrategy::scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState, epsilon);
 
                 // Projected area is the number of non-background pixels over
                 // the total number of pixels * area of the virtual screen
                 projectedArea =
                     static_cast<double>(ScratchVisibilityStrategy::scratchNonBackgroundPixels(scratch)) *
-                    boundingBox.dx() * boundingBox.dy() /
+                    boundingBox.extent(0) * boundingBox.extent(1) /
                     static_cast<double>(scratch->getBuffer().getViewportWidth() * scratch->getBuffer().getViewportHeight());
                 return projectedArea;
             }
@@ -233,7 +237,7 @@ Distributes the source radiance to the surface elements in the
 receiver cluster
 */
 void
-ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgb *srcRad, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState) {
+ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgb *srcRad, ScratchVisibilityWorkspace *scratch, GalerkinState *galerkinState, double epsilon) {
     const GalerkinElement *sourceElement = link->getSourceElement();
     GalerkinElement *receiverElement = link->getReceiverElement();
 
@@ -250,12 +254,13 @@ ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgb *srcRad, Sc
             ClusterTraversalStrategy::traverseAllLeafElements(
                     &leafVisitor,
                     receiverElement,
-                    galerkinState);
+                    galerkinState,
+                    epsilon);
             break;
         }
         case GalerkinClusteringStrategy::Z_VISIBILITY: {
             double pixelArea;
-            if ( ClusterTraversalStrategy::receiverSamples(link, scratch, galerkinState, &pixelArea) ) {
+            if ( ClusterTraversalStrategy::receiverSamples(link, scratch, galerkinState, &pixelArea, epsilon) ) {
                 const java::ArrayList<ElementSamples> &visible = scratch->getVisibleElements();
                 ClusterTraversalStrategy::gatherRadianceFromSamples(
                     link, srcRad, pixelArea, visible.data(), visible.size());
@@ -264,7 +269,8 @@ ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgb *srcRad, Sc
                 ClusterTraversalStrategy::traverseAllLeafElements(
                         &leafVisitor,
                         receiverElement,
-                        galerkinState);
+                        galerkinState,
+                        epsilon);
             }
             break;
         }
@@ -285,16 +291,17 @@ ClusterTraversalStrategy::receiverSamples(
     Interaction *link,
     ScratchVisibilityWorkspace *scratch,
     GalerkinState *galerkinState,
-    double *pixelArea)
+    double *pixelArea,
+    double epsilon)
 {
     GalerkinElement *receiverElement = link->getReceiverElement();
     Vector3Dd samplePoint = link->getSourceElement()->midPoint();
-    if ( !receiverElement->getGeometry()->boundingBox.outOfBounds(&samplePoint) ) {
+    if ( receiverElement->getGeometry()->boundingBox.containsPointWithTolerance(samplePoint, 0.0) ) {
         return false;
     }
 
     const RpkAxisAlignedBoundingBox boundingBox =
-        ScratchVisibilityStrategy::scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState);
+        ScratchVisibilityStrategy::scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState, epsilon);
 
     // Count how many pixels each element occupies in the scratch frame buffer
     ScratchVisibilityStrategy::scratchPixelsPerElement(scratch, galerkinState);
@@ -328,8 +335,8 @@ ClusterTraversalStrategy::gatherRadianceFromSamples(
 }
 
 ColorRgb
-ClusterTraversalStrategy::maxRadiance(GalerkinElement *cluster, GalerkinState *galerkinState) {
+ClusterTraversalStrategy::maxRadiance(GalerkinElement *cluster, GalerkinState *galerkinState, double epsilon) {
     MaximumRadianceVisitor leafVisitor;
-    ClusterTraversalStrategy::traverseAllLeafElements(&leafVisitor, cluster, galerkinState);
+    ClusterTraversalStrategy::traverseAllLeafElements(&leafVisitor, cluster, galerkinState, epsilon);
     return leafVisitor.getAccumulatedRadiance();
 }

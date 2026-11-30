@@ -32,7 +32,7 @@
 #include "vsdk/toolkit/io/bin/reader/BinaryModelReadCleanup.h"
 
 ParseSnapshotContext *
-BinaryModelDeserializer::read(const char *fileName) {
+BinaryModelDeserializer::read(const char *fileName, double epsilon) {
     if ( fileName == nullptr || fileName[0] == '\0' ) {
         return nullptr;
     }
@@ -416,7 +416,7 @@ BinaryModelDeserializer::read(const char *fileName) {
                 if ( !BinaryModelReadPrimitives::pointerFromIndex(vertices, record.vertexIndices[3], "patch.vertex[3]", &v4) ) goto fail;
             }
 
-            Patch *patch = new Patch(record.numberOfVertices, v1, v2, v3, v4);
+            Patch *patch = new Patch(record.numberOfVertices, v1, v2, v3, v4, epsilon);
             patch->setId(static_cast<unsigned>(record.id));
             // Plane constant is immutable after construction and recomputed from geometry.
             // Plane tolerance is immutable after construction and recomputed from geometry.
@@ -550,15 +550,16 @@ BinaryModelDeserializer::read(const char *fileName) {
                     nullptr,
                     surfaceVertices,
                     faces,
-                    MaterialColorFlags::NO_COLORS);
+                    MaterialColorFlags::NO_COLORS,
+                    epsilon);
                 surface->meshId = record.meshId;
                 geometry = surface;
             } else if ( record.classId == static_cast<int>(GeometryClassId::COMPOUND) ) {
-                geometry = new Compound(new java::ArrayList<RpkGeometry *>());
+                geometry = new Compound(new java::ArrayList<RpkGeometry *>(), epsilon);
             } else if ( record.classId == static_cast<int>(GeometryClassId::PATCH_SET) ) {
                 java::ArrayList<Patch *> *patchList = nullptr;
                 if ( !BinaryModelReadPrimitives::arrayListFromIndices(record.patchSetPatches, patches, "patchSet.patchList", &patchList) ) goto fail;
-                geometry = new PatchSet(patchList);
+                geometry = new PatchSet(patchList, epsilon);
                 delete patchList;
             }
 

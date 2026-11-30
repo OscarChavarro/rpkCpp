@@ -367,7 +367,7 @@ GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpti
 }
 
 bool
-GalerkinRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOptions) {
+GalerkinRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) {
     if ( galerkinState.iterationNumber < 0 ) {
         Logger::reportMessage("GalerkinRadianceMethod", Logger::ERROR, "doGalerkinOneStep", "method not initialized");
         return true; // Done, don't continue!
@@ -383,10 +383,10 @@ GalerkinRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOption
         case GalerkinIterationMethod::JACOBI:
         case GalerkinIterationMethod::PARALLEL_JACOBI:
         case GalerkinIterationMethod::GAUSS_SEIDEL:
-            done = gatheringStrategy->doGatheringIteration(scene, &galerkinState, renderOptions);
+            done = gatheringStrategy->doGatheringIteration(scene, &galerkinState, renderOptions, epsilon);
             break;
         case GalerkinIterationMethod::SOUTH_WELL:
-            done = ShootingStrategy::doShootingStep(scene, &galerkinState, renderOptions);
+            done = ShootingStrategy::doShootingStep(scene, &galerkinState, renderOptions, epsilon);
             break;
         default:
             Logger::reportMessage("GalerkinRadianceMethod", Logger::FATAL_ERROR, "doGalerkinOneStep", java::String::format("Invalid iteration method %d\n", galerkinState.galerkinIterationMethod));
@@ -457,7 +457,8 @@ GalerkinRadianceMethod::getRadiance(
     double u,
     double v,
     Vector3Dd /*dir*/,
-    const RendererConfiguration * /*renderOptions*/) const
+    const RendererConfiguration * /*renderOptions*/,
+    double /*epsilon*/) const
 {
     return computePatchRadiance(patch, u, v);
 }
@@ -520,12 +521,13 @@ void
 GalerkinRadianceMethod::writeVRML(
     const Camera *camera,
     java::OutputStream *outputStream,
-    const RendererConfiguration *renderOptions) const
+    const RendererConfiguration *renderOptions,
+    double epsilon) const
 {
     if ( outputStream == nullptr ) {
         return;
     }
-    VrmlWriter::writeHeader(camera, outputStream, renderOptions);
+    VrmlWriter::writeHeader(camera, outputStream, renderOptions, epsilon);
 
     vrmlOutputStream = outputStream;
     writeCoords();

@@ -56,7 +56,7 @@ Hierarchy::subdivideReceiverCallBack(
         rcv = static_cast<StochasticRadiosityElement *>(rcv->childContainingElement(rcvtop));
     } else {
         if ( !rcv->getRegularSubElements() ) {
-            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions);
+            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions, VSDK::EPSILON);
         }
         rcv = StochasticRadiosityElement::stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr);
     }
@@ -83,7 +83,7 @@ Hierarchy::subdivideSourceCallBack(
         src = static_cast<StochasticRadiosityElement *>(src->childContainingElement(srcTop));
     } else {
         if ( !src->getRegularSubElements() ) {
-            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(src, renderOptions);
+            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(src, renderOptions, VSDK::EPSILON);
         }
         src = StochasticRadiosityElement::stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs);
     }
@@ -122,7 +122,8 @@ Hierarchy::formFactorEstimate(const StochasticRadiosityElement *rcv, const Stoch
 bool
 Hierarchy::lowPowerLink(
     const Link *link,
-    const Statistics *statistics)
+    const Statistics *statistics,
+    double epsilon)
 {
     const StochasticRadiosityElement *rcv = link->rcv;
     const StochasticRadiosityElement *src = link->src;
@@ -148,7 +149,7 @@ Hierarchy::lowPowerLink(
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         propagatedPower *= rcv->importance;
         if ( !rcv->isCluster() ) {
-            propagatedPower *= StochasticRadiosityElement::stochasticRadiosityElementScalarReflectance(rcv);
+            propagatedPower *= StochasticRadiosityElement::stochasticRadiosityElementScalarReflectance(rcv, epsilon);
         }
     }
 
@@ -174,7 +175,7 @@ REFINE_ACTION
 Hierarchy::powerOracle(const Link *link) {
     if ( selfLink(link) ) {
         return static_cast<REFINE_ACTION>(Hierarchy::subdivideReceiverCallBack);
-    } else if ( lowPowerLink(link, &Statistics::instance()) ) {
+    } else if ( lowPowerLink(link, &Statistics::instance(), VSDK::EPSILON) ) {
         return static_cast<REFINE_ACTION>(Hierarchy::dontRefineCallBack);
     } else {
         return subDivideLargest(link);

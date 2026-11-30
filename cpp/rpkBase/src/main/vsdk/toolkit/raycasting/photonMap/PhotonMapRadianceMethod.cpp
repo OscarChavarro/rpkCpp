@@ -71,7 +71,8 @@ void
 PhotonMapRadianceMethod::writeVRML(
     const Camera */*camera*/,
     java::OutputStream */*outputStream*/,
-    const RendererConfiguration */*renderOptions*/) const
+    const RendererConfiguration */*renderOptions*/,
+    double /*epsilon*/) const
 {
 }
 
@@ -211,7 +212,8 @@ ColorRgb
 PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
     Camera *camera,
     PhotonMapConfig *config,
-    const RadianceMethod * /*radianceMethod*/)
+    const RadianceMethod * /*radianceMethod*/,
+    double epsilon)
 {
     BiPath *bp = &config->biPath;
     SimpleRaytracingPathNode *eyePrevNode;
@@ -266,6 +268,7 @@ PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
             SamplerConfig::pathNodeConnect(camera, eyeEndNode, lightEndNode,
                             &config->eyeConfig, &config->lightConfig,
                             CONNECT_EL | CONNECT_LE,
+                            epsilon,
                             BsdfComponentInfo::BSDF_ALL_COMPONENTS, BsdfComponentInfo::BSDF_ALL_COMPONENTS, &bp->m_dirEL);
 
     bp->m_dirLE = bp->m_dirEL.multiply(-1);
@@ -314,7 +317,8 @@ PhotonMapRadianceMethod::photonMapDoScreenNEE(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     PhotonMapConfig *config,
-    const RadianceMethod *radianceMethod)
+    const RadianceMethod *radianceMethod,
+    double epsilon)
 {
     int nx;
     int ny;
@@ -336,19 +340,20 @@ PhotonMapRadianceMethod::photonMapDoScreenNEE(
             bp->m_eyeEndNode,
             bp->m_lightEndNode,
             &pixX,
-            &pixY) ) {
+            &pixY,
+            epsilon) ) {
         // Visible !
-        f = photonMapDoComputePixelFluxEstimate(camera, config, radianceMethod);
+        f = photonMapDoComputePixelFluxEstimate(camera, config, radianceMethod, epsilon);
 
         config->screen->getPixel(pixX, pixY, &nx, &ny);
 
         double factor;
 
         if ( config->currentMap == config->map ) {
-            factor = (ScreenBuffer::computeFluxToRadFactor(camera, nx, ny)
+            factor = (ScreenBuffer::computeFluxToRadFactor(camera, nx, ny, epsilon)
                       / static_cast<double>(photonMapState.totalGPaths));
         } else {
-            factor = (ScreenBuffer::computeFluxToRadFactor(camera, nx, ny)
+            factor = (ScreenBuffer::computeFluxToRadFactor(camera, nx, ny, epsilon)
                       / static_cast<double>(photonMapState.totalCPaths));
         }
 
@@ -366,7 +371,8 @@ bool
 PhotonMapRadianceMethod::photonMapDoPhotonStore(
     const Camera *camera,
     SimpleRaytracingPathNode *node,
-    const ColorRgb &power)
+    const ColorRgb &power,
+    double epsilon)
 {
     if ( node->m_hit.getPatch() && node->m_hit.getPatch()->getMaterial() ) {
         // Only add photons on surfaces with a certain reflection
@@ -375,7 +381,7 @@ PhotonMapRadianceMethod::photonMapDoPhotonStore(
         const PhongBidirectionalScatteringDistributionFunction *bsdf;
         bsdf = node->m_hit.getPatch()->getMaterial()->getBsdf();
 
-        if ( !PhotonMap::zeroAlbedo(bsdf, &node->m_hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT) ) {
+        if ( !PhotonMap::zeroAlbedo(bsdf, &node->m_hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT, epsilon) ) {
             Photon photon(node->m_hit.getPoint(), power, node->m_inDirF);
 
             // Determine photon flags
@@ -415,7 +421,8 @@ PhotonMapRadianceMethod::photonMapHandlePath(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     PhotonMapConfig *config,
-    const RadianceMethod *radianceMethod)
+    const RadianceMethod *radianceMethod,
+    double epsilon)
 {
     bool lDone;
     BiPath *bp = &config->biPath;
@@ -444,19 +451,19 @@ PhotonMapRadianceMethod::photonMapHandlePath(
         // Store photon, but not emitted light
         if ( config->currentMap == config->map ) {
             // Store
-            if ( bp->m_lightSize > 1 && photonMapDoPhotonStore(camera, currentNode, accPower) ) {
+            if ( bp->m_lightSize > 1 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
                 // Screen next event estimation for testing
                 bp->m_lightEndNode = currentNode;
-                photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod);
+                photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
             }
         } else {
             // Caustic map...
             // Store
-            if ( bp->m_lightSize > 2 && photonMapDoPhotonStore(camera, currentNode, accPower) ) {
+            if ( bp->m_lightSize > 2 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
                 // Screen next event estimation for testing
 
                 bp->m_lightEndNode = currentNode;
-                photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod);
+                photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
             }
         }
 
@@ -482,8 +489,9 @@ PhotonMapRadianceMethod::photonMapTracePath(
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
     PhotonMapConfig *config,
-    char bsdfFlags) {
-    config->biPath.m_eyePath = config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config->biPath.m_eyePath);
+    char bsdfFlags,
+    double epsilon) {
+    config->biPath.m_eyePath = config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config->biPath.m_eyePath, epsilon);
 
     // Use qmc for light sampling
     SimpleRaytracingPathNode *path = config->biPath.m_lightPath;
@@ -492,7 +500,7 @@ PhotonMapRadianceMethod::photonMapTracePath(
     double x1 = drand48(); // nrs[0] * RECIP
     double x2 = drand48(); // nrs[1] * RECIP
 
-    path = config->lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, x1, x2, bsdfFlags);
+    path = config->lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, x1, x2, bsdfFlags, epsilon);
     if ( path == nullptr ) {
         return;
     }
@@ -506,10 +514,10 @@ PhotonMapRadianceMethod::photonMapTracePath(
     x1 = drand48(); // nrs[2] * RECIP
     x2 = drand48(); // nrs[3] * RECIP // 4D Niederreiter...
 
-    if ( config->lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node, x1, x2, bsdfFlags) ) {
+    if ( config->lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node, x1, x2, bsdfFlags, epsilon) ) {
         // Successful trace
         node->ensureNext();
-        config->lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node->next(), bsdfFlags);
+        config->lightConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node->next(), epsilon, bsdfFlags);
     }
 }
 
@@ -521,13 +529,14 @@ PhotonMapRadianceMethod::photonMapTracePaths(
     Background *sceneBackground,
     PhotonMapConfig *config,
     int numberOfPaths,
+    double epsilon,
     char bsdfFlags,
     const RadianceMethod *radianceMethod)
 {
     // Fill in config structures
     for ( int i = 0; i < numberOfPaths; i++ ) {
-        photonMapTracePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, sceneBackground, config, bsdfFlags);
-        photonMapHandlePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod);
+        photonMapTracePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, sceneBackground, config, bsdfFlags, epsilon);
+        photonMapHandlePath(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
     }
 }
 
@@ -537,7 +546,8 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Background *sceneBackground,
-    const RadianceMethod *radianceMethod)
+    const RadianceMethod *radianceMethod,
+    double epsilon)
 {
     photonMapState.iterationNumber++;
 
@@ -563,7 +573,8 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
             sceneBackground,
             static_cast<int>(photonMapState.iPathsPerIteration),
             photonMapState,
-            photonMapConfig);
+            photonMapConfig,
+            epsilon);
 
         java::System::err.printf("Total potential paths : %li, Total rays %li\n",
                 photonMapState.totalIPaths,
@@ -587,6 +598,7 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
                 sceneBackground,
                 &photonMapConfig,
                 static_cast<int>(photonMapState.gPathsPerIteration),
+                epsilon,
                 BsdfComponentInfo::BSDF_ALL_COMPONENTS,
                 radianceMethod);
 
@@ -611,6 +623,7 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
             sceneBackground,
             &photonMapConfig,
             static_cast<int>(photonMapState.cPathsPerIteration),
+            epsilon,
             BsdfComponentInfo::BSDF_SPECULAR_COMPONENT);
 
         java::System::err.printf("Caustic map: ");
@@ -625,10 +638,10 @@ colors are used for hardware rendering if the default hardware rendering
 method is not updated in this file
 */
 bool
-PhotonMapRadianceMethod::doStep(Scene *scene, RendererConfiguration */*renderOptions*/) {
+PhotonMapRadianceMethod::doStep(Scene *scene, RendererConfiguration */*renderOptions*/, double epsilon) {
     photonMapState.lastClock = java::System::nanoTime();
 
-    photonMapBRRealIteration(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, this);
+    photonMapBRRealIteration(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, this, epsilon);
     photonMapRadiosityUpdateCpuSecs();
 
     photonMapState.runStopNumber++;
@@ -679,20 +692,20 @@ PhotonMapRadianceMethod::terminate(java::ArrayList<Patch *> */*scenePatches*/) {
 Returns the radiance emitted in the node related direction
 */
 ColorRgb
-PhotonMapRadianceMethod::getNodeGRadiance(SimpleRaytracingPathNode *node) const {
+PhotonMapRadianceMethod::getNodeGRadiance(SimpleRaytracingPathNode *node, double epsilon) const {
     photonMapConfig.map->doBalancing(photonMapState.balanceKDTree);
     return static_cast<ColorRgb>(photonMapConfig.map->reconstruct(
-        &node->m_hit, node->m_inDirF, node->m_useBsdf, node->m_inBsdf, node->m_outBsdf));
+        &node->m_hit, node->m_inDirF, node->m_useBsdf, node->m_inBsdf, node->m_outBsdf, epsilon));
 }
 
 /**
 Returns the radiance emitted in the node related direction
 */
 ColorRgb
-PhotonMapRadianceMethod::getNodeCRadiance(SimpleRaytracingPathNode *node) const {
+PhotonMapRadianceMethod::getNodeCRadiance(SimpleRaytracingPathNode *node, double epsilon) const {
     photonMapConfig.causticMap->doBalancing(photonMapState.balanceKDTree);
     return static_cast<ColorRgb>(photonMapConfig.causticMap->reconstruct(
-        &node->m_hit, node->m_inDirF, node->m_useBsdf, node->m_inBsdf, node->m_outBsdf));
+        &node->m_hit, node->m_inDirF, node->m_useBsdf, node->m_inBsdf, node->m_outBsdf, epsilon));
 }
 
 ColorRgb
@@ -702,7 +715,8 @@ PhotonMapRadianceMethod::getRadiance(
     double u,
     double v,
     Vector3Dd dir,
-    const RendererConfiguration */*renderOptions*/) const
+    const RendererConfiguration */*renderOptions*/,
+    double epsilon) const
 {
     RpkRayHit hit;
     Vector3Dd point;
@@ -714,10 +728,10 @@ PhotonMapRadianceMethod::getRadiance(
     const Vector3Dd patchNormal = patch->getNormal();
     hit.init(patch, &point, &patchNormal, patch->getMaterial());
     Vector3Dd normal = hit.getNormal();
-    hit.shadingNormal(&normal);
+    hit.shadingNormal(&normal, epsilon);
     hit.setNormal(&normal);
 
-    if ( PhotonMap::zeroAlbedo(bsdf, &hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT) ) {
+    if ( PhotonMap::zeroAlbedo(bsdf, &hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT, epsilon) ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
 
@@ -758,11 +772,11 @@ PhotonMapRadianceMethod::getRadiance(
             break;
         case RadiosityReturnOption::GLOBAL_RADIANCE:
             radiance = static_cast<ColorRgb>(photonMapConfig.map->reconstruct(
-                    &hit, dir, bsdf, nullptr, bsdf));
+                    &hit, dir, bsdf, nullptr, bsdf, epsilon));
             break;
         case RadiosityReturnOption::CAUSTIC_RADIANCE:
             radiance = static_cast<ColorRgb>(photonMapConfig.causticMap->reconstruct(
-                    &hit, dir, bsdf, nullptr, bsdf));
+                    &hit, dir, bsdf, nullptr, bsdf, epsilon));
             break;
         default:
             radiance = ColorRgb(0.0, 0.0, 0.0);

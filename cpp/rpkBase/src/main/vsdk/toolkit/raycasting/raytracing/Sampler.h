@@ -28,7 +28,8 @@ class Sampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         Vector3Dd *dir,
-        double pdfDir);
+        double pdfDir,
+        double epsilon);
 
 public:
     // Sample : newNode gets filled, others may change
@@ -48,6 +49,7 @@ public:
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
+        double epsilon,
         bool doRR = false,
         char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) = 0;
 
@@ -56,6 +58,7 @@ public:
         Camera *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
+        double epsilon,
         char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         double *probabilityDensityFunction = nullptr,
         double *probabilityDensityFunctionRR = nullptr) = 0;

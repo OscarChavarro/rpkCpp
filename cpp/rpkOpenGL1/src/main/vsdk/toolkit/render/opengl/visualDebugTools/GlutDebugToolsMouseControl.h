@@ -8,8 +8,8 @@
 
 class GlutDebugToolsMouseControl final {
   public:
-    static bool handleMouseButton(int button, int state, int x, int y, GlutDebugToolsModel &model);
-    static bool handleMouseMotion(int x, int y, GlutDebugToolsModel &model);
+    static bool handleMouseButton(int button, int state, int x, int y, GlutDebugToolsModel &model, double epsilon);
+    static bool handleMouseMotion(int x, int y, GlutDebugToolsModel &model, double epsilon);
 
   private:
     static constexpr int DRAG_START_THRESHOLD_PIXELS = 3;
@@ -28,14 +28,14 @@ class GlutDebugToolsMouseControl final {
     static int lastY;
 
     static bool applyPatchSelection(int pickedPatchIndex, int *selectedPatch);
-    static void syncCameraToViewport(const GlutDebugToolsModel &model);
-    static void buildPickRay(const GlutDebugToolsModel &model, int x, int y, Ray *ray);
-    static bool pickPatchAtMousePosition(const GlutDebugToolsModel &model, int x, int y, int *patchIndex);
-    static void applyInverseDebugRotationToRay(const GlutDebugToolsModel &model, Ray *ray);
+    static void syncCameraToViewport(const GlutDebugToolsModel &model, double epsilon);
+    static void buildPickRay(const GlutDebugToolsModel &model, int x, int y, Ray *ray, double epsilon);
+    static bool pickPatchAtMousePosition(const GlutDebugToolsModel &model, int x, int y, int *patchIndex, double epsilon);
+    static void applyInverseDebugRotationToRay(const GlutDebugToolsModel &model, Ray *ray, double epsilon);
     static Vector3Dd sceneRotationPivot(const Scene *scene);
-    static void viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV);
-    static void rotateVectorAroundAxis(Vector3Dd *vector, const Vector3Dd &axis, double angleDegrees);
-    static bool dollyCameraAlongFront(GlutDebugToolsModel &model, int deltaY);
+    static void viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double epsilon);
+    static void rotateVectorAroundAxis(Vector3Dd *vector, const Vector3Dd &axis, double angleDegrees, double epsilon);
+    static bool dollyCameraAlongFront(GlutDebugToolsModel &model, int deltaY, double epsilon);
     static int clampCoord(int value, int maxExclusive);
     static void clampSelectedHierarchyLevel(GlutDebugToolsModel &model);
 };

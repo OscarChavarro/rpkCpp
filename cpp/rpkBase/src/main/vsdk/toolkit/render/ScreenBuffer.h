@@ -69,7 +69,7 @@ class ScreenBuffer {
 #ifdef RAYTRACING_ENABLED
     double getScreenXMax() const;
     double getScreenYMax() const;
-    static double computeFluxToRadFactor(const Camera *camera, int pixX, int pixY);
+    static double computeFluxToRadFactor(const Camera *camera, int pixX, int pixY, double epsilon);
     ColorRgb getBiLinear(double x, double y) const;
     void scaleRadiance(double inFactor);
     void setAddScaleFactor(double inFactor);

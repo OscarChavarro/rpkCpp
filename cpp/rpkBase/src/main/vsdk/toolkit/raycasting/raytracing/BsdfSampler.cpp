@@ -20,6 +20,7 @@ BsdfSampler::sample(
     SimpleRaytracingPathNode *newNode,
     double x1,
     double x2,
+    double epsilon,
     bool doRR,
     char flags)
 {
@@ -31,7 +32,7 @@ BsdfSampler::sample(
 
     if ( thisNode->m_useBsdf != nullptr ) {
         bool shctxOk = false;
-        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
         if ( !shctxOk ) {
             return false;
         }
@@ -47,7 +48,7 @@ BsdfSampler::sample(
             &pdfDir);
     }
 
-    if ( pdfDir <= VSDK::EPSILON ) {
+    if ( pdfDir <= epsilon ) {
         // No good sample
         return false;
     }
@@ -57,7 +58,7 @@ BsdfSampler::sample(
         ColorRgb albedo(0.0, 0.0, 0.0);
         if ( thisNode->m_useBsdf != nullptr ) {
             bool shctxOk = false;
-            ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+            ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
             if ( shctxOk ) {
                 albedo = thisNode->m_useBsdf->splitBsdfScatteredPower(thisContext, flags);
             }
@@ -69,7 +70,7 @@ BsdfSampler::sample(
     DetermineRayType(thisNode, newNode, &dir);
 
     // Transfer
-    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir) ) {
+    if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
         thisNode->m_rayType = PathRayType::STOPS;
         return false;
     }
@@ -83,7 +84,8 @@ BsdfSampler::sample(
         &thisNode->m_inDirF,
         &newNode->m_inDirT,
         flags,
-        &thisNode->m_bsdfComp);
+        &thisNode->m_bsdfComp,
+        epsilon);
 
     // Accumulate scattering components
     thisNode->m_usedComponents = flags;
@@ -97,7 +99,7 @@ BsdfSampler::sample(
 
         if ( thisNode->m_useBsdf != nullptr ) {
             bool shctxOk = false;
-            ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+            ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
             if ( !shctxOk ) {
                 return false;
             }
@@ -127,6 +129,7 @@ BsdfSampler::evalPDF(
     Camera */*camera*/,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
+    double epsilon,
     char flags,
     double *pdf,
     double *pdfRR)
@@ -149,7 +152,7 @@ BsdfSampler::evalPDF(
     outDir = newNode->m_hit.getPoint().subtract(thisNode->m_hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = java::Math::sqrt(dist2);
-    outDir = outDir.multiplyByInverse(static_cast<double>(dist), Numeric::EPSILON);
+    outDir = outDir.multiplyByInverse(static_cast<double>(dist), epsilon);
 
     // Beware : NOT RECIPROKE!
     double pdfDir;
@@ -157,7 +160,7 @@ BsdfSampler::evalPDF(
     *pdfRR = 0;
     if ( thisNode->m_useBsdf != nullptr ) {
         bool shctxOk = false;
-        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
         if ( !shctxOk ) {
             *pdf = 0.0;
             *pdfRR = 0.0;
@@ -191,7 +194,8 @@ BsdfSampler::EvalPDFPrev(
     SimpleRaytracingPathNode */*newNode*/,
     char flags,
     double *pdf,
-    double *pdfRR)
+    double *pdfRR,
+    double epsilon)
 {
     double pdfDir;
     double cosB;
@@ -208,14 +212,14 @@ BsdfSampler::EvalPDFPrev(
 
     // More efficient with extra params?
     outDir = prevNode->m_hit.getPoint().subtract(thisNode->m_hit.getPoint());
-    outDir = outDir.normalized(Numeric::EPSILON);
+    outDir = outDir.normalized(epsilon);
 
     // Beware : NOT RECIPROCAL!
     pdfDir = 0.0;
     *pdfRR = 0.0;
     if ( thisNode->m_useBsdf != nullptr ) {
         bool shctxOk = false;
-        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk);
+        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
         if ( !shctxOk ) {
             *pdf = 0.0;
             *pdfRR = 0.0;

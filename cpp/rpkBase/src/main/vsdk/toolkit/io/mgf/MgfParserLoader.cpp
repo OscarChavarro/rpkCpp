@@ -647,7 +647,7 @@ snapshot with parser outputs/state pointers is returned.
 Note: this is an implementation of MGF file format with major version number 2.
 */
 ParseSnapshotContext *
-MgfParserLoader::readMgf(const char *filename, ParseRuntimeContext *context) {
+MgfParserLoader::readMgf(const char *filename, ParseRuntimeContext *context, double epsilon) {
     mgfSetNrQuartCircDivs(context->numberOfQuarterCircleDivisions);
     mgfSetMonochrome(context->monochrome, context);
 
@@ -687,7 +687,7 @@ MgfParserLoader::readMgf(const char *filename, ParseRuntimeContext *context) {
     mgfClear(context);
 
     if ( context->inSurface ) {
-        MgfObjectNameSupport::mgfObjectSurfaceDone(context);
+        MgfObjectNameSupport::mgfObjectSurfaceDone(context, epsilon);
     }
     context->geometries = context->currentGeometryList;
 

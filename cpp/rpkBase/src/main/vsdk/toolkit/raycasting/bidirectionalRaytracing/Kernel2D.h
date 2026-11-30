@@ -32,6 +32,7 @@ class Kernel2D final {
         ScreenBuffer *dest,
         int totalSamples,
         int scaleSamples,
+        double epsilon,
         double baseSize = 4.0);
 };
 

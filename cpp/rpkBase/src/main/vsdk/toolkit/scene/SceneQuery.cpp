@@ -18,12 +18,12 @@
 
 static void
 boxValues(const RpkAxisAlignedBoundingBox &box, double *values) {
-    values[0] = box.minX();
-    values[1] = box.minY();
-    values[2] = box.minZ();
-    values[3] = box.maxX();
-    values[4] = box.maxY();
-    values[5] = box.maxZ();
+    values[0] = box.getMin().x();
+    values[1] = box.getMin().y();
+    values[2] = box.getMin().z();
+    values[3] = box.getMax().x();
+    values[4] = box.getMax().y();
+    values[5] = box.getMax().z();
 }
 
 /**
@@ -75,8 +75,8 @@ SceneQuery::buildIndex(const Scene &scene, const SceneAccelerationMethod method)
         for ( int i = 0; i < numberOfFaces; i++ ) {
             const RpkAxisAlignedBoundingBox &box = faceBounds->get(i);
             const double extent = box.maxExtent();
-            const double low[3] = {box.minX(), box.minY(), box.minZ()};
-            const double high[3] = {box.maxX(), box.maxY(), box.maxZ()};
+            const double low[3] = {box.getMin().x(), box.getMin().y(), box.getMin().z()};
+            const double high[3] = {box.getMax().x(), box.getMax().y(), box.getMax().z()};
             const double tolerance = scene.getFace(i)->getTolerance();
             for ( int axis = 0; axis < 3; axis++ ) {
                 const double magnitude = java::Math::max(java::Math::abs(low[axis]), java::Math::abs(high[axis]));
