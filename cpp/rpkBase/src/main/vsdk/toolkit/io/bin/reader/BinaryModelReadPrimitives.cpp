@@ -1,8 +1,8 @@
 #include <cstring>
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 #include "java/lang/Integer.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/geometry/basis/BoundingBoxCoordinateIndex.h"
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -209,13 +209,15 @@ BinaryModelReadPrimitives::readBoundingBoxCoordinates(java::InputStream &input, 
 }
 
 bool
-BinaryModelReadPrimitives::setBoundingBoxFromCoordinates(RpkAxisAlignedBoundingBox *boundingBox, const double coordinates[6]) {
+BinaryModelReadPrimitives::setBoundingBoxFromCoordinates(AxisAlignedBoundingBox *boundingBox, const double coordinates[6]) {
     if ( boundingBox == nullptr || coordinates == nullptr ) {
         return reportReadError("BinaryModelReadPrimitives::setBoundingBoxFromCoordinates", "Invalid bounding box assignment");
     }
-    const Vector3Dd minPoint(coordinates[MIN_X], coordinates[MIN_Y], coordinates[MIN_Z]);
-    const Vector3Dd maxPoint(coordinates[MAX_X], coordinates[MAX_Y], coordinates[MAX_Z]);
-    *boundingBox = RpkAxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
+    // Layout written by BinaryModelSerializer::writeBoundingBox: the minimum
+    // corner, then the maximum corner
+    const Vector3Dd minPoint(coordinates[0], coordinates[1], coordinates[2]);
+    const Vector3Dd maxPoint(coordinates[3], coordinates[4], coordinates[5]);
+    *boundingBox = AxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
     return true;
 }
 

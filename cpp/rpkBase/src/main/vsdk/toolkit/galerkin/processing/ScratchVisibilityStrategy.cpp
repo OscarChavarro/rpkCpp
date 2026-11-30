@@ -37,7 +37,7 @@ in cluster in the scratch frame buffer of the workspace and returns the bounding
 box containing the size of the virtual screen. The cluster nicely fits
 into the virtual screen
 */
-RpkAxisAlignedBoundingBox
+AxisAlignedBoundingBox
 ScratchVisibilityStrategy::scratchRenderElements(
     GalerkinElement *cluster,
     Vector3Dd eye,
@@ -45,7 +45,7 @@ ScratchVisibilityStrategy::scratchRenderElements(
     GalerkinState *galerkinState,
     double epsilon)
 {
-    RpkAxisAlignedBoundingBox &boundingBox = scratchWorkspace->getBounds();
+    AxisAlignedBoundingBox &boundingBox = scratchWorkspace->getBounds();
 
     if ( scratchWorkspace->holdsRendering(cluster, eye) ) {
         return boundingBox;
@@ -193,7 +193,7 @@ ScratchVisibilityStrategy::addSamples(
 
 /** Area of the virtual screen that one sample of the last rendering covers */
 double
-ScratchVisibilityStrategy::scratchPixelArea(const RpkAxisAlignedBoundingBox &boundingBox, const ScratchVisibilityWorkspace *scratchWorkspace) {
+ScratchVisibilityStrategy::scratchPixelArea(const AxisAlignedBoundingBox &boundingBox, const ScratchVisibilityWorkspace *scratchWorkspace) {
     const ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
     return boundingBox.extent(0) * boundingBox.extent(1) /
         static_cast<double>(scratch.getViewportWidth() * scratch.getViewportHeight());

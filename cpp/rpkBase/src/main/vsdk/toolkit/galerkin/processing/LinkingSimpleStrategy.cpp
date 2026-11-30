@@ -12,7 +12,7 @@ LinkingSimpleStrategy::createInitialLink(
     const GalerkinRole role,
     java::ArrayList<RpkGeometry *> **candidateList,
     GalerkinElement *topElement,
-    RpkAxisAlignedBoundingBox *topLevelBoundingBox,
+    AxisAlignedBoundingBox *topLevelBoundingBox,
     Patch *patch,
     double epsilon)
 {
@@ -52,7 +52,7 @@ LinkingSimpleStrategy::createInitialLink(
                 shaft.constructFromPolygonToPolygon(&rcvPolygon, &srcPolygon, epsilon);
             }
         } else {
-            RpkAxisAlignedBoundingBox boundingBox = scene->getFaceBounds()->get(patch->getFaceIndex());
+            AxisAlignedBoundingBox boundingBox = scene->getFaceBounds()->get(patch->getFaceIndex());
             shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox, epsilon);
         }
 
@@ -129,13 +129,13 @@ LinkingSimpleStrategy::geometryLink(
     const GalerkinRole role,
     java::ArrayList<RpkGeometry *> **candidateList,
     GalerkinElement *topElement,
-    RpkAxisAlignedBoundingBox *topLevelBoundingBox,
+    AxisAlignedBoundingBox *topLevelBoundingBox,
     RpkGeometry *geometry,
     double epsilon)
 {
     // Immediately return if the Geometry is bounded and behind the plane of the patch for which interactions are created
     if ( geometry->bounded
-        && geometry->getBoundingBox().behindPlane(topElement->getPatch()->getNormal(), topElement->getPatch()->getPlaneConstant()) ) {
+        && geometry->getBoundingBox().isBehindPlane(topElement->getPatch()->getNormal(), topElement->getPatch()->getPlaneConstant()) ) {
         return;
     }
 
@@ -146,7 +146,7 @@ LinkingSimpleStrategy::geometryLink(
 
     if ( geometry->bounded && oldCandidateList ) {
         Shaft shaft(scene->getFaceBounds());
-        RpkAxisAlignedBoundingBox boundingBox = geometry->getBoundingBox();
+        AxisAlignedBoundingBox boundingBox = geometry->getBoundingBox();
         shaft.constructFromBoundingBoxes(topLevelBoundingBox, &boundingBox, epsilon);
         shaft.setShaftOmit(topElement->getPatch());
         java::ArrayList<RpkGeometry*> *arr = new java::ArrayList<RpkGeometry*>();
@@ -209,7 +209,7 @@ LinkingSimpleStrategy::createInitialLinks(
         Logger::reportMessage("LinkingSimpleStrategy", Logger::FATAL_ERROR, "createInitialLinks", "cannot use this routine for cluster elements");
     }
 
-    RpkAxisAlignedBoundingBox topLevelBoundingBox = scene->getFaceBounds()->get(topElement->getPatch()->getFaceIndex());
+    AxisAlignedBoundingBox topLevelBoundingBox = scene->getFaceBounds()->get(topElement->getPatch()->getFaceIndex());
 
     java::ArrayList<RpkGeometry *> *candidateList = scene->clusteredGeometryList;
 

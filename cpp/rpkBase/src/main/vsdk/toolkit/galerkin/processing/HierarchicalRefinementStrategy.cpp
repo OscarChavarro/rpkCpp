@@ -3,6 +3,7 @@ Hierarchical refinement
 */
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include <cstdint>
 #include <unistd.h>
 
@@ -64,8 +65,8 @@ HierarchicalRefinementStrategy::hierarchicRefinementCull(
         // stores references used later in cullGeometry/doCulling.
         ConvexPolygon rcvPolygon;
         ConvexPolygon srcPolygon;
-        RpkAxisAlignedBoundingBox srcBounds = RpkAxisAlignedBoundingBox::empty();
-        RpkAxisAlignedBoundingBox rcvBounds = RpkAxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox srcBounds = AxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox rcvBounds = AxisAlignedBoundingBox::empty();
 
         if ( galerkinState->exactVisibility
           && !interaction->getReceiverElement()->isCluster()
@@ -757,7 +758,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementSubdivideSourceCluster(
         if ( !childElement->isCluster() ) {
             const Patch *thePatch = childElement->getPatch();
             if ( (receiverElement->isCluster()
-              && receiverElement->getGeometry()->getBoundingBox().behindPlane(thePatch->getNormal(), thePatch->getPlaneConstant())) ||
+              && receiverElement->getGeometry()->getBoundingBox().isBehindPlane(thePatch->getNormal(), thePatch->getPlaneConstant())) ||
                 (!receiverElement->isCluster() && !receiverElement->getPatch()->facing(thePatch)) ) {
                 continue;
             }
@@ -795,7 +796,7 @@ HierarchicalRefinementStrategy::hierarchicRefinementSubdivideReceiverCluster(
         if ( !child->isCluster() ) {
             const Patch *thePatch = child->getPatch();
             if ( (sourceElement->isCluster()
-               && sourceElement->getGeometry()->getBoundingBox().behindPlane(thePatch->getNormal(), thePatch->getPlaneConstant())) ||
+               && sourceElement->getGeometry()->getBoundingBox().isBehindPlane(thePatch->getNormal(), thePatch->getPlaneConstant())) ||
                 (!sourceElement->isCluster() && !sourceElement->getPatch()->facing(thePatch)) ) {
                 continue;
             }

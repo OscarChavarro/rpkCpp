@@ -1,4 +1,5 @@
 #include <cstring>
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
@@ -164,7 +165,7 @@ Batch::fitCameraClippingPlanes(Scene *scene, double epsilon) {
         scene->camera->near = 0.1;
         return;
     }
-    RpkAxisAlignedBoundingBox bounds = RpkAxisAlignedBoundingBox::empty();
+    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
     RpkGeometry::listBounds(scene->geometryList, &bounds);
     scene->camera->fitClippingPlanes(bounds, epsilon);
 }

@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
-#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/skin/GeometryClassId.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -50,7 +50,7 @@ class RpkGeometry {
 
   //public:
     int id; // Unique ID number
-    RpkAxisAlignedBoundingBox boundingBox;
+    AxisAlignedBoundingBox boundingBox;
     Element *radianceData; // Data specific to the radiance algorithm being used
     int itemCount;
     char bounded; // A flag indicating if the geometry has a bounding box, non-zero if bounded geometry
@@ -87,13 +87,13 @@ class RpkGeometry {
         RpkRayHit *hitStore,
         const RayExclusionSet &exclusions);
 
-    RpkAxisAlignedBoundingBox getBoundingBox() const;
+    AxisAlignedBoundingBox getBoundingBox() const;
     RpkGeometry *clone(double epsilon) const;
 
     static void destroy(RpkGeometry *geometry);
     static java::ArrayList<RpkGeometry *> *primitiveListCopy(const RpkGeometry *geometry);
     static java::ArrayList<Patch *> *patchListReference(const RpkGeometry *geometry);
-    static void listBounds(const java::ArrayList<RpkGeometry *> *geometryList, RpkAxisAlignedBoundingBox *boundingBox);
+    static void listBounds(const java::ArrayList<RpkGeometry *> *geometryList, AxisAlignedBoundingBox *boundingBox);
 
     static RpkRayHit *
     listDiscretizationIntersect(
@@ -107,8 +107,8 @@ class RpkGeometry {
         double epsilon);
 
   protected:
-    static RpkAxisAlignedBoundingBox *
-    patchListBounds(const java::ArrayList<Patch *> *patchList, RpkAxisAlignedBoundingBox *boundingBox);
+    static AxisAlignedBoundingBox *
+    patchListBounds(const java::ArrayList<Patch *> *patchList, AxisAlignedBoundingBox *boundingBox);
 };
 
 #endif

@@ -19,7 +19,7 @@ class LinkingSimpleStrategy {
         GalerkinRole role,
         java::ArrayList<RpkGeometry *> **candidateList,
         GalerkinElement *topElement,
-        RpkAxisAlignedBoundingBox *topLevelBoundingBox,
+        AxisAlignedBoundingBox *topLevelBoundingBox,
         Patch *patch,
         double epsilon);
 
@@ -30,7 +30,7 @@ class LinkingSimpleStrategy {
         GalerkinRole role,
         java::ArrayList<RpkGeometry *> **candidateList,
         GalerkinElement *topElement,
-        RpkAxisAlignedBoundingBox *topLevelBoundingBox,
+        AxisAlignedBoundingBox *topLevelBoundingBox,
         RpkGeometry *geometry,
         double epsilon);
   public:

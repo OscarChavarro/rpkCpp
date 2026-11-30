@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer.h"
 #include "vsdk/toolkit/galerkin/processing/ElementSamples.h"
 
@@ -35,7 +35,7 @@ class ScratchVisibilityWorkspace final {
     ScratchVisibilityBuffer buffer;
     const GalerkinElement *lastCluster;
     Vector3Dd lastEye;
-    RpkAxisAlignedBoundingBox bounds;
+    AxisAlignedBoundingBox bounds;
 
     // Visible elements of the last counting, and for each element id the
     // counting that last saw it (countingStamp) and its index in the list
@@ -65,7 +65,7 @@ class ScratchVisibilityWorkspace final {
     }
 
     /** Virtual screen of the last rendering, in the coordinates of its eye */
-    RpkAxisAlignedBoundingBox &getBounds() { return bounds; }
+    AxisAlignedBoundingBox &getBounds() { return bounds; }
 
     /** Starts a new counting: no element is visible */
     void startCounting();

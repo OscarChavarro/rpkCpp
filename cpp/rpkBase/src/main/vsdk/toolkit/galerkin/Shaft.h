@@ -34,13 +34,14 @@ class Shaft {
     // Maximum 16 numberOfPlanesInSet in plane-set: maximum 8 for a box-to-box shaft (see figure [HAIN1991].2),
     // maximum 2 times the total number of vertices for a patch-to-patch shaft
     static constexpr int SHAFT_MAX_PLANES = 16;
-    static constexpr int MIN_MAX_DIMENSIONS = 6;
+    static constexpr int NUMBER_OF_AXES = 3;
+    static constexpr int MIN_MAX_DIMENSIONS = 2 * NUMBER_OF_AXES; // Bounds of a box: minimum then maximum corner
     static constexpr int NONE = -1;
 
     const FaceBoundsTable *const faceBounds; // Owned by the scene; bounds of the culled patches
-    RpkAxisAlignedBoundingBox *referenceItem1; // Bounding boxes of the reference items
-    RpkAxisAlignedBoundingBox *referenceItem2;
-    RpkAxisAlignedBoundingBox extentBoundingBox;
+    AxisAlignedBoundingBox *referenceItem1; // Bounding boxes of the reference items
+    AxisAlignedBoundingBox *referenceItem2;
+    AxisAlignedBoundingBox extentBoundingBox;
     ShaftPlane planeSet[SHAFT_MAX_PLANES];
     long numberOfPlanesInSet;  // Number of planes in plane-set
 
@@ -76,9 +77,12 @@ class Shaft {
     static void ensurePatchSetPoolInitialized();
     static void lowerBoundContribution(double own, double other, double epsilon, bool *ownFlag, bool *otherFlag);
     static void upperBoundContribution(double own, double other, double epsilon, bool *ownFlag, bool *otherFlag);
+    static double boundValue(const AxisAlignedBoundingBox &box, int bound);
+    static double nearestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box);
+    static double farthestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box);
     static void computeContributionFlags(
-        const RpkAxisAlignedBoundingBox &box1,
-        const RpkAxisAlignedBoundingBox &box2,
+        const AxisAlignedBoundingBox &box1,
+        const AxisAlignedBoundingBox &box2,
         bool *hasMinMax1,
         bool *hasMinMax2,
         double epsilon);
@@ -89,7 +93,7 @@ class Shaft {
     ShaftPlanePosition shaftPatchTest(Patch *patch, double epsilon);
     bool closedGeometry(const RpkGeometry *geometry) const;
     int uniqueShaftPlane(const ShaftPlane *parameterPlane, double epsilon) const;
-    ShaftPlanePosition boundingBoxTest(const RpkAxisAlignedBoundingBox *parameterBoundingBox, double epsilon) const;
+    ShaftPlanePosition boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, double epsilon) const;
     void cullPatches(const java::ArrayList<Patch *> *patchList, java::ArrayList<Patch *> *culledPatchList, double epsilon);
     bool patchIsOnOmitSet(unsigned id) const;
     void shaftCullOpen(RpkGeometry *geometry, java::ArrayList<RpkGeometry *> *candidateList, ShaftCullStrategy strategy, double epsilon);
@@ -100,7 +104,7 @@ public:
     static void freeCandidateList(java::ArrayList<RpkGeometry *> *candidateList);
 
     bool isCut() const;
-    void constructFromBoundingBoxes(RpkAxisAlignedBoundingBox *boundingBox1, RpkAxisAlignedBoundingBox *boundingBox2, double epsilon);
+    void constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlignedBoundingBox *boundingBox2, double epsilon);
     void constructFromPolygonToPolygon(const ConvexPolygon *polygon1, const ConvexPolygon *polygon2, double epsilon);
     void setShaftOmit(Patch *patch);
     void setShaftDontOpen(RpkGeometry *geometry);

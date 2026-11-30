@@ -1,4 +1,5 @@
 #include "java/lang/Double.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/galerkin/ColorRgbMath.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
@@ -472,7 +473,7 @@ cluster element (8 vertices). The number of vertices is returned
 int
 GalerkinElement::vertices(Vector3Dd *p) const {
     if ( isCluster() ) {
-        RpkAxisAlignedBoundingBox boundingBox = RpkAxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox boundingBox = AxisAlignedBoundingBox::empty();
         bounds(&boundingBox);
 
         boundingBox.corners(p);
@@ -548,10 +549,10 @@ GalerkinElement::midPoint() const {
 /**
 Computes a bounding box for the element
 */
-RpkAxisAlignedBoundingBox *
-GalerkinElement::bounds(RpkAxisAlignedBoundingBox *boundingBox) const {
+AxisAlignedBoundingBox *
+GalerkinElement::bounds(AxisAlignedBoundingBox *boundingBox) const {
     if ( isCluster() ) {
-        RpkAxisAlignedBoundingBox copy = geometry->getBoundingBox();
+        AxisAlignedBoundingBox copy = geometry->getBoundingBox();
         *boundingBox = copy;
     } else {
         Vector3Dd p[4];

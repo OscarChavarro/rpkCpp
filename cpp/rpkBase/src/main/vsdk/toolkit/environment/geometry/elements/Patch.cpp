@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
@@ -193,8 +194,8 @@ vertices do not move after construction, so every call gives the same box;
 runtime queries read the scene's FaceBoundsTable, built once from this
 */
 void
-Patch::computeBounds(RpkAxisAlignedBoundingBox *bounds) const {
-    *bounds = RpkAxisAlignedBoundingBox::empty();
+Patch::computeBounds(AxisAlignedBoundingBox *bounds) const {
+    *bounds = AxisAlignedBoundingBox::empty();
     for ( int i = 0; i < numberOfVertices; i++ ) {
         *bounds = bounds->expandedBy(*vertex[i]->point);
     }

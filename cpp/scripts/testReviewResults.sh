@@ -17,6 +17,9 @@
 # Parallel Random Walk case 13 uses a different random sequence: its image is
 # compared with compare -metric RMSE after reducing both images to 50%, and
 # must stay within parallel_random_walk_bound.
+# Scenes listed in rmseTolerance() pass when their AE is not zero but their
+# RMSE against the golden image stays within the listed bound: 08_soda gives a
+# few pixels of difference (AE=2, RMSE=0.00043) between runs of the same tree.
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/corpus.sh"
@@ -24,6 +27,13 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 golden_dir="etc/goldenImagesForTests"
 diff_dir="output/diff"
 parallel_random_walk_bound="0.006"
+
+# Normalized RMSE bound of a scene whose exact match is relaxed; empty if none
+rmseTolerance() {
+    case "$1" in
+        08_soda) echo "0.002" ;;
+    esac
+}
 
 isParallelRandomWalk() {
     [ "$1" = "13_floorStochasticRaytracingRandomWalk" ] &&
@@ -112,9 +122,15 @@ checkImage() {
         return
     fi
     if [ $status -ne 0 ]; then
+        rmse=$(runCompare RMSE "$golden" "$output" null:)
+        bound=$(rmseTolerance "$image")
+        if [ -n "$bound" ] && [ -n "$rmse" ] &&
+            awk -v r="$rmse" -v b="$bound" 'BEGIN { exit !(r + 0 <= b + 0) }'; then
+            echo "MATCH: $image AE=$ae RMSE $rmse (within tolerance $bound)"
+            return
+        fi
         mkdir -p "$diff_dir"
         compare "$golden" "$output" "$diff_dir/${image}_vs_golden.png" 2>/dev/null
-        rmse=$(runCompare RMSE "$golden" "$output" null:)
         fail "$image: AE=$ae RMSE=$rmse against golden image (difference: $diff_dir/${image}_vs_golden.png)"
         return
     fi

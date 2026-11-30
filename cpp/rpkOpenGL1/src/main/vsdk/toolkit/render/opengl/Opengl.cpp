@@ -1,4 +1,5 @@
 #include "java/lang/Double.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
@@ -131,7 +132,7 @@ Opengl::sceneRotationPivot(const Scene *scene) {
     }
 
     if ( scene->geometryList != nullptr && scene->geometryList->size() > 0 ) {
-        RpkAxisAlignedBoundingBox sceneBounds = RpkAxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox sceneBounds = AxisAlignedBoundingBox::empty();
         RpkGeometry::listBounds(scene->geometryList, &sceneBounds);
         return sceneBounds.centroid();
     }
@@ -315,9 +316,9 @@ Opengl::openGlRenderOctreeLeaf(
 }
 
 bool
-Opengl::openGlViewCullBounds(const Camera *camera, const RpkAxisAlignedBoundingBox *bounds) {
+Opengl::openGlViewCullBounds(const Camera *camera, const AxisAlignedBoundingBox *bounds) {
     for ( int i = 0; i < Camera::NUMBER_OF_VIEW_PLANES; i++ ) {
-        if ( bounds->behindPlane(camera->viewPlanes[i].normal, camera->viewPlanes[i].d) ) {
+        if ( bounds->isBehindPlane(camera->viewPlanes[i].normal, camera->viewPlanes[i].d) ) {
             return true;
         }
     }
@@ -328,7 +329,7 @@ Opengl::openGlViewCullBounds(const Camera *camera, const RpkAxisAlignedBoundingB
 Squared distance to midpoint (avoid taking square root)
 */
 double
-Opengl::openGlBoundsDistance2(Vector3Dd p, const RpkAxisAlignedBoundingBox *boundingBox) {
+Opengl::openGlBoundsDistance2(Vector3Dd p, const AxisAlignedBoundingBox *boundingBox) {
     Vector3Dd mid = boundingBox->centroid();
     Vector3Dd d;
     d = mid.subtract(p);

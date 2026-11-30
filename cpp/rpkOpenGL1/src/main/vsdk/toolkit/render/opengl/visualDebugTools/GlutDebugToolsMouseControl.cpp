@@ -1,4 +1,5 @@
 #include "java/lang/Double.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsMouseControl.h"
@@ -118,7 +119,7 @@ GlutDebugToolsMouseControl::sceneRotationPivot(const Scene *scene) {
     }
 
     if ( scene->geometryList != nullptr && scene->geometryList->size() > 0 ) {
-        RpkAxisAlignedBoundingBox sceneBounds = RpkAxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox sceneBounds = AxisAlignedBoundingBox::empty();
         RpkGeometry::listBounds(scene->geometryList, &sceneBounds);
         return sceneBounds.centroid();
     }

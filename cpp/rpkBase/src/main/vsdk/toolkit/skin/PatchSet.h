@@ -14,7 +14,7 @@ class PatchSet final : public RpkGeometry {
     // patchBounds: the union of the patches' bounds, which the caller already
     // has (for instance from the scene's FaceBoundsTable); the set is then
     // bounded exactly as by the first constructor, without visiting vertices
-    PatchSet(const java::ArrayList<Patch *> *input, const RpkAxisAlignedBoundingBox &patchBounds, double epsilon);
+    PatchSet(const java::ArrayList<Patch *> *input, const AxisAlignedBoundingBox &patchBounds, double epsilon);
     ~PatchSet() final;
 
     RpkRayHit *

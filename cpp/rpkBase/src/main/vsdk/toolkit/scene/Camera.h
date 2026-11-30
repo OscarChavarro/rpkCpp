@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/scene/Plane.h"
-#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 class Camera {
   public:
@@ -50,9 +50,9 @@ class Camera {
     void setLookPosition(double x, double y, double z, double epsilon);
     void setUpDirection(double x, double y, double z, double epsilon);
     void setFieldOfView(double fieldOfView, double epsilon);
-    void fitClippingPlanes(const RpkAxisAlignedBoundingBox &sceneBounds, double epsilon);
-    static void transformBoundingBox(const RpkAxisAlignedBoundingBox &sourceBoundingBox, const Matrix4x4d &transform, RpkAxisAlignedBoundingBox *transformedBoundingBox, double epsilon);
-    static Matrix4x4d projectionMatrixFromBoundingBox(const RpkAxisAlignedBoundingBox &boundingBox);
+    void fitClippingPlanes(const AxisAlignedBoundingBox &sceneBounds, double epsilon);
+    static void transformBoundingBox(const AxisAlignedBoundingBox &sourceBoundingBox, const Matrix4x4d &transform, AxisAlignedBoundingBox *transformedBoundingBox, double epsilon);
+    static Matrix4x4d projectionMatrixFromBoundingBox(const AxisAlignedBoundingBox &boundingBox);
     static Matrix4x4d lookAtMatrix(const Vector3Dd &eye, const Vector3Dd &centre, const Vector3Dd &up, double epsilon);
     static Matrix4x4d perspectiveMatrix(double fieldOfViewInRadians, double aspect, double near, double far);
 

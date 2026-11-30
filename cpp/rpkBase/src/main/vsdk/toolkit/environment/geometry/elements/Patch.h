@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
-#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/PatchConstants.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
@@ -61,7 +61,7 @@ class Patch {
     ~Patch();
 
     void biLinearToUniform(double *u, double *v) const;
-    void computeBounds(RpkAxisAlignedBoundingBox *bounds) const;
+    void computeBounds(AxisAlignedBoundingBox *bounds) const;
     void computeVertexColors(const FaceColorTable *faceColors) const;
     bool facing(const Patch *other) const;
     double getArea() const;

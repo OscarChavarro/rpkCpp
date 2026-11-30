@@ -34,8 +34,8 @@ class Opengl {
         const RpkGeometry *geometry,
         const OpenGlRenderTraversalCallback &renderPatchCallback,
         const RendererConfiguration *renderOptions);
-    static bool openGlViewCullBounds(const Camera *camera, const RpkAxisAlignedBoundingBox *bounds);
-    static double openGlBoundsDistance2(Vector3Dd p, const RpkAxisAlignedBoundingBox *boundingBox);
+    static bool openGlViewCullBounds(const Camera *camera, const AxisAlignedBoundingBox *bounds);
+    static double openGlBoundsDistance2(Vector3Dd p, const AxisAlignedBoundingBox *boundingBox);
     static void
     openGlRenderOctreeNonLeaf(
         Camera *camera,

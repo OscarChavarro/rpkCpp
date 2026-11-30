@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
@@ -98,7 +99,7 @@ FormFactorStrategy::determineNodes(
     if ( element->isCluster() ) {
         *cr = galerkinState->clusterRule;
 
-        RpkAxisAlignedBoundingBox boundingBox = RpkAxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox boundingBox = AxisAlignedBoundingBox::empty();
         element->bounds(&boundingBox);
 
         double dx = boundingBox.extent(0);
@@ -545,13 +546,13 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
     GalerkinElement *sourceElement = link->getSourceElement();
 
     if ( receiverElement->isCluster() || sourceElement->isCluster() ) {
-        RpkAxisAlignedBoundingBox sourceBoundingBox = RpkAxisAlignedBoundingBox::empty();
-        RpkAxisAlignedBoundingBox receiverBoundingBox = RpkAxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox sourceBoundingBox = AxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox receiverBoundingBox = AxisAlignedBoundingBox::empty();
         receiverElement->bounds(&receiverBoundingBox);
         sourceElement->bounds(&sourceBoundingBox);
 
         // Do not allow interactions between a pair of overlapping source and receiver
-        if ( !receiverBoundingBox.disjointToOtherBoundingBox(sourceBoundingBox) ) {
+        if ( !receiverBoundingBox.isDisjointFrom(sourceBoundingBox) ) {
             // Take 0 as form factor
             if ( link->getNumberOfBasisFunctionsOnReceiver() == 1 && link->getNumberOfBasisFunctionsOnSource() == 1 ) {
                 link->getK()[0] = 0.0;

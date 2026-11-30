@@ -128,7 +128,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
     double fSize = java::Double::MAX_VALUE;
     double tMinimum = rcvDist * epsilon;
     double tMaximum = rcvDist;
-    const RpkAxisAlignedBoundingBox *boundingBox = &geometry->boundingBox;
+    const AxisAlignedBoundingBox *boundingBox = &geometry->boundingBox;
 
     // Check ray/bounding volume intersection and compute feature size of occluder
     Vector3Dd vectorTmp;
@@ -136,7 +136,7 @@ FormFactorClusteredStrategy::geometryMultiResolutionVisibility(
 
     vectorTmp = ray->getOrigin().add(ray->getDirection().multiply(static_cast<double>(tMinimum)));
     if ( !boundingBox->containsPointWithTolerance(vectorTmp, 0.0) ) {
-        if ( !boundingBox->intersectingSegment(*ray, &tMinimum, &tMaximum, epsilon) ) {
+        if ( !boundingBox->clipRaySegment(*ray, &tMinimum, &tMaximum, epsilon) ) {
             // Ray doesn't intersect the bounding box of the Geometry within
             // distance interval tMinimum ... tMaximum
             return 1.0;

@@ -17,7 +17,7 @@
 #include "vsdk/toolkit/scene/SceneQuery.h"
 
 static void
-boxValues(const RpkAxisAlignedBoundingBox &box, double *values) {
+boxValues(const AxisAlignedBoundingBox &box, double *values) {
     values[0] = box.getMin().x();
     values[1] = box.getMin().y();
     values[2] = box.getMin().z();
@@ -73,7 +73,7 @@ SceneQuery::buildIndex(const Scene &scene, const SceneAccelerationMethod method)
     if ( method == SceneAccelerationMethod::WALD2007_ACCELERATION ) {
         java::ArrayList<double> boxes(6L * numberOfFaces);
         for ( int i = 0; i < numberOfFaces; i++ ) {
-            const RpkAxisAlignedBoundingBox &box = faceBounds->get(i);
+            const AxisAlignedBoundingBox &box = faceBounds->get(i);
             const double extent = box.maxExtent();
             const double low[3] = {box.getMin().x(), box.getMin().y(), box.getMin().z()};
             const double high[3] = {box.getMax().x(), box.getMax().y(), box.getMax().z()};

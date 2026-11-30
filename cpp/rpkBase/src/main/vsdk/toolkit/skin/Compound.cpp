@@ -13,7 +13,7 @@ Compound::Compound(java::ArrayList<RpkGeometry *> *geometryList, double epsilon)
     Statistics::instance().reader.numberOfCompounds++;
     children = geometryList;
     RpkGeometry::listBounds(children, &boundingBox);
-    boundingBox.enlargeTinyBit(epsilon);
+    boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     bounded = true;
 }
 

@@ -1,7 +1,7 @@
 #ifndef __CONVEX_POLYGON__
 #define __CONVEX_POLYGON__
 
-#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 /**
@@ -14,7 +14,7 @@ class ConvexPolygon {
   public:
     Vector3Dd normal;
     double planeConstant;
-    RpkAxisAlignedBoundingBox bounds;
+    AxisAlignedBoundingBox bounds;
     Vector3Dd vertex[MAXIMUM_VERTICES_PER_PATCH];
     int numberOfVertices;
     char index;
@@ -26,7 +26,7 @@ inline
 ConvexPolygon::ConvexPolygon():
     normal(),
     planeConstant(),
-    bounds(RpkAxisAlignedBoundingBox::empty()),
+    bounds(AxisAlignedBoundingBox::empty()),
     vertex(),
     numberOfVertices(),
     index()

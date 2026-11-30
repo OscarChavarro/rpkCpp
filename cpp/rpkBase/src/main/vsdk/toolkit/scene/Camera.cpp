@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/scene/Camera.h"
 
 Camera::Camera(): background() {
@@ -38,7 +38,7 @@ hardware renderer needs these before rendering, including the ID renders of
 the importance computations, which run before any image is drawn.
 */
 void
-Camera::fitClippingPlanes(const RpkAxisAlignedBoundingBox &sceneBounds, double epsilon) {
+Camera::fitClippingPlanes(const AxisAlignedBoundingBox &sceneBounds, double epsilon) {
     Vector3Dd minimum;
     Vector3Dd maximum;
     Vector3Dd d;
@@ -216,9 +216,9 @@ Camera::setFieldOfView(double fieldOfView, double epsilon) {
 
 void
 Camera::transformBoundingBox(
-    const RpkAxisAlignedBoundingBox &sourceBoundingBox,
+    const AxisAlignedBoundingBox &sourceBoundingBox,
     const Matrix4x4d &transform,
-    RpkAxisAlignedBoundingBox *transformedBoundingBox,
+    AxisAlignedBoundingBox *transformedBoundingBox,
     double epsilon)
 {
     if ( transformedBoundingBox == nullptr ) {
@@ -228,7 +228,7 @@ Camera::transformBoundingBox(
     Vector3Dd corners[8];
     sourceBoundingBox.corners(corners);
 
-    *transformedBoundingBox = RpkAxisAlignedBoundingBox::empty();
+    *transformedBoundingBox = AxisAlignedBoundingBox::empty();
     for ( int i = 0; i < 8; i++ ) {
         // The corners are points: the translation applies too, as in the
         // TRANSFORM_POINT_3D of RenderPark's BoundsTransform
@@ -248,7 +248,7 @@ Camera::transformBoundingBox(
     maxPoint = maxPoint.withY(maxPoint.y() + (yDelta));
     maxPoint = maxPoint.withZ(maxPoint.z() + (zDelta));
 
-    *transformedBoundingBox = RpkAxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
+    *transformedBoundingBox = AxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
 }
 
 /**
@@ -287,7 +287,7 @@ Camera::perspectiveMatrix(const double fieldOfViewInRadians, const double aspect
 }
 
 Matrix4x4d
-Camera::projectionMatrixFromBoundingBox(const RpkAxisAlignedBoundingBox &boundingBox) {
+Camera::projectionMatrixFromBoundingBox(const AxisAlignedBoundingBox &boundingBox) {
     return Matrix4x4d().orthogonalProjection(
         boundingBox.getMin().x(),
         boundingBox.getMax().x(),

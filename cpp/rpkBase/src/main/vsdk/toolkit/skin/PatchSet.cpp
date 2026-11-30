@@ -10,11 +10,11 @@ PatchSet::PatchSet(const java::ArrayList<Patch *> *input, double epsilon): RpkGe
     }
 
     RpkGeometry::patchListBounds(getPatchList(), &boundingBox);
-    boundingBox.enlargeTinyBit(epsilon);
+    boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     bounded = true;
 }
 
-PatchSet::PatchSet(const java::ArrayList<Patch *> *input, const RpkAxisAlignedBoundingBox &patchBounds, double epsilon):
+PatchSet::PatchSet(const java::ArrayList<Patch *> *input, const AxisAlignedBoundingBox &patchBounds, double epsilon):
     RpkGeometry(GeometryClassId::PATCH_SET)
 {
     memoryPoolManaged = false;
@@ -24,7 +24,7 @@ PatchSet::PatchSet(const java::ArrayList<Patch *> *input, const RpkAxisAlignedBo
     }
 
     boundingBox = boundingBox.enclosing(patchBounds);
-    boundingBox.enlargeTinyBit(epsilon);
+    boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     bounded = true;
 }
 

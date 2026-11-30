@@ -8,7 +8,6 @@
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
-#include "vsdk/toolkit/environment/geometry/basis/BoundingBoxCoordinate.h"
 #include "vsdk/toolkit/galerkin/Shaft.h"
 
 MemoryPool<PatchSet> Shaft::patchSetPool;
@@ -39,15 +38,53 @@ Shaft::upperBoundContribution(double own, double other, double epsilon, bool *ow
 }
 
 /**
-For each of the six coordinates of the boxes (indexed by
-BoundingBoxCoordinateIndex), flags in hasMinMax1 when box1 extends further
-than box2, and in hasMinMax2 when box2 extends further by more than epsilon.
-These flags mark the culled edges of the extent box [HAIN1991]
+Returns one of the six bounds of a box: bounds 0, 1 and 2 are the x, y and z
+components of its minimum corner, bounds 3, 4 and 5 those of its maximum corner
+*/
+inline double
+Shaft::boundValue(const AxisAlignedBoundingBox &box, int bound) {
+    return bound < NUMBER_OF_AXES ? box.getMin().component(bound) : box.getMax().component(bound - NUMBER_OF_AXES);
+}
+
+/**
+Evaluates n . c + d for the corner c of the box nearest to the negative side of
+the plane: on each axis, the minimum bound where the normal is positive and the
+maximum bound elsewhere
+*/
+inline double
+Shaft::nearestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box) {
+    const Vector3Dd &min = box.getMin();
+    const Vector3Dd &max = box.getMax();
+    return plane.n[0] * (plane.n[0] > 0.0 ? min.x() : max.x()) +
+           plane.n[1] * (plane.n[1] > 0.0 ? min.y() : max.y()) +
+           plane.n[2] * (plane.n[2] > 0.0 ? min.z() : max.z()) +
+           plane.d;
+}
+
+/**
+Evaluates n . c + d for the corner c of the box farthest from the negative side
+of the plane, the one opposite to the nearest corner
+*/
+inline double
+Shaft::farthestCornerValue(const ShaftPlane &plane, const AxisAlignedBoundingBox &box) {
+    const Vector3Dd &min = box.getMin();
+    const Vector3Dd &max = box.getMax();
+    return plane.n[0] * (plane.n[0] > 0.0 ? max.x() : min.x()) +
+           plane.n[1] * (plane.n[1] > 0.0 ? max.y() : min.y()) +
+           plane.n[2] * (plane.n[2] > 0.0 ? max.z() : min.z()) +
+           plane.d;
+}
+
+/**
+For each of the six bounds of the boxes (indexed as in boundValue), flags in
+hasMinMax1 when box1 extends further than box2, and in hasMinMax2 when box2
+extends further by more than epsilon. These flags mark the culled edges of the
+extent box [HAIN1991]
 */
 inline void
 Shaft::computeContributionFlags(
-    const RpkAxisAlignedBoundingBox &box1,
-    const RpkAxisAlignedBoundingBox &box2,
+    const AxisAlignedBoundingBox &box1,
+    const AxisAlignedBoundingBox &box2,
     bool *hasMinMax1,
     bool *hasMinMax2,
     double epsilon) {
@@ -55,12 +92,11 @@ Shaft::computeContributionFlags(
     const Vector3Dd &min2 = box2.getMin();
     const Vector3Dd &max1 = box1.getMax();
     const Vector3Dd &max2 = box2.getMax();
-    lowerBoundContribution(min1.x(), min2.x(), epsilon, &hasMinMax1[MIN_X], &hasMinMax2[MIN_X]);
-    lowerBoundContribution(min1.y(), min2.y(), epsilon, &hasMinMax1[MIN_Y], &hasMinMax2[MIN_Y]);
-    lowerBoundContribution(min1.z(), min2.z(), epsilon, &hasMinMax1[MIN_Z], &hasMinMax2[MIN_Z]);
-    upperBoundContribution(max1.x(), max2.x(), epsilon, &hasMinMax1[MAX_X], &hasMinMax2[MAX_X]);
-    upperBoundContribution(max1.y(), max2.y(), epsilon, &hasMinMax1[MAX_Y], &hasMinMax2[MAX_Y]);
-    upperBoundContribution(max1.z(), max2.z(), epsilon, &hasMinMax1[MAX_Z], &hasMinMax2[MAX_Z]);
+    for ( int axis = 0; axis < NUMBER_OF_AXES; axis++ ) {
+        const int upper = axis + NUMBER_OF_AXES;
+        lowerBoundContribution(min1.component(axis), min2.component(axis), epsilon, &hasMinMax1[axis], &hasMinMax2[axis]);
+        upperBoundContribution(max1.component(axis), max2.component(axis), epsilon, &hasMinMax1[upper], &hasMinMax2[upper]);
+    }
 }
 
 void
@@ -75,7 +111,7 @@ PatchSet *
 Shaft::createPatchSetWithPool(const java::ArrayList<Patch *> *patches, double epsilon) const {
     // The union of the face bounds, from the scene's table: the same box
     // RpkGeometry::patchListBounds computes from the vertices
-    RpkAxisAlignedBoundingBox patchBounds = RpkAxisAlignedBoundingBox::empty();
+    AxisAlignedBoundingBox patchBounds = AxisAlignedBoundingBox::empty();
     for ( int i = 0; patches != nullptr && i < patches->size(); i++ ) {
         patchBounds = patchBounds.enclosing(faceBounds->get(patches->get(i)->getFaceIndex()));
     }
@@ -99,7 +135,7 @@ Shaft::Shaft(const FaceBoundsTable *inFaceBounds):
     faceBounds(inFaceBounds),
     referenceItem1(),
     referenceItem2(),
-    extentBoundingBox(RpkAxisAlignedBoundingBox::empty()),
+    extentBoundingBox(AxisAlignedBoundingBox::empty()),
     planeSet(),
     numberOfPlanesInSet(),
     patchIdsToOmit(),
@@ -139,7 +175,7 @@ Shaft::setShaftDontOpen(RpkGeometry *geometry) {
 Constructs a shaft for two given bounding boxes
 */
 void
-Shaft::constructFromBoundingBoxes(RpkAxisAlignedBoundingBox *boundingBox1, RpkAxisAlignedBoundingBox *boundingBox2, double epsilon) {
+Shaft::constructFromBoundingBoxes(AxisAlignedBoundingBox *boundingBox1, AxisAlignedBoundingBox *boundingBox2, double epsilon) {
     numberOfGeometriesToOmit = 0;
     numberOfGeometriesToAvoidOpen = 0;
     cut = false;
@@ -174,23 +210,24 @@ Shaft::constructFromBoundingBoxes(RpkAxisAlignedBoundingBox *boundingBox1, RpkAx
 
         for ( int j = 0; j < MIN_MAX_DIMENSIONS; j++ ) {
             // 3.1. Compute plane normal for marked borders
-            int a = (i % 3); // Directions
-            int b = (j % 3);
+            int a = (i % NUMBER_OF_AXES); // Directions
+            int b = (j % NUMBER_OF_AXES);
 
             if ( !hasMinMax2[j] || a == b ) {
                 // Same direction
                 continue;
             }
 
-            double u1 = BoundingBoxCoordinate::valueAt(*referenceItem1, i);
-            double v1 = BoundingBoxCoordinate::valueAt(*referenceItem1, j);
-            double u2 = BoundingBoxCoordinate::valueAt(*referenceItem2, i);
-            double v2 = BoundingBoxCoordinate::valueAt(*referenceItem2, j);
+            double u1 = boundValue(*referenceItem1, i);
+            double v1 = boundValue(*referenceItem1, j);
+            double u2 = boundValue(*referenceItem2, i);
+            double v2 = boundValue(*referenceItem2, j);
 
             double du = 0.0;
             double dv = 0.0;
 
-            if ( (i <= MIN_Z && j <= MIN_Z) || (i >= MAX_X && j >= MAX_X) ) {
+            if ( (i < NUMBER_OF_AXES) == (j < NUMBER_OF_AXES) ) {
+                // Both bounds on the minimum corner, or both on the maximum one
                 du = v2 - v1;
                 dv = u1 - u2;
             } else {
@@ -205,10 +242,6 @@ Shaft::constructFromBoundingBoxes(RpkAxisAlignedBoundingBox *boundingBox1, RpkAx
             localPlane.n[b] = dv;
             localPlane.n[3 - a - b] = 0.0;
             localPlane.d = -(du * u1 + dv * v1);
-
-            localPlane.coordinateOffset[0] = localPlane.n[0] > 0.0 ? MIN_X : MAX_X;
-            localPlane.coordinateOffset[1] = localPlane.n[1] > 0.0 ? MIN_Y : MAX_Y;
-            localPlane.coordinateOffset[2] = localPlane.n[2] > 0.0 ? MIN_Z : MAX_Z;
 
             localPlaneIndex++;
         }
@@ -357,7 +390,7 @@ Shaft::uniqueShaftPlane(const ShaftPlane *parameterPlane, double epsilon) const 
 }
 
 /**
-Fills in normal and plane constant, as well as the coord_offset parameters
+Fills in normal and plane constant
 */
 void
 Shaft::fillInPlane(ShaftPlane *plane, double nx, double ny, double nz, double d) {
@@ -365,10 +398,6 @@ Shaft::fillInPlane(ShaftPlane *plane, double nx, double ny, double nz, double d)
     plane->n[1] = ny;
     plane->n[2] = nz;
     plane->d = d;
-
-    plane->coordinateOffset[0] = plane->n[0] > 0.0 ? MIN_X : MAX_X;
-    plane->coordinateOffset[1] = plane->n[1] > 0.0 ? MIN_Y : MAX_Y;
-    plane->coordinateOffset[2] = plane->n[2] > 0.0 ? MIN_Z : MAX_Z;
 }
 
 /**
@@ -520,9 +549,9 @@ Tests a bounding volume against the shaft: returns INSIDE if the bounding volume
 is inside the shaft, OVERLAP if it overlaps, OUTSIDE if it is outside the shaft
 */
 ShaftPlanePosition
-Shaft::boundingBoxTest(const RpkAxisAlignedBoundingBox *parameterBoundingBox, double epsilon) const {
+Shaft::boundingBoxTest(const AxisAlignedBoundingBox *parameterBoundingBox, double epsilon) const {
     // Test against extent box
-    if ( parameterBoundingBox->disjointToOtherBoundingBox(extentBoundingBox) ) {
+    if ( parameterBoundingBox->isDisjointFrom(extentBoundingBox) ) {
         return ShaftPlanePosition::OUTSIDE;
     }
 
@@ -531,17 +560,14 @@ Shaft::boundingBoxTest(const RpkAxisAlignedBoundingBox *parameterBoundingBox, do
     for ( int i = 0; i < numberOfPlanesInSet; i++ ) {
         const ShaftPlane *localPlane = &planeSet[i];
 
-        if ( localPlane->n[0] * BoundingBoxCoordinate::valueAt(*parameterBoundingBox, localPlane->coordinateOffset[0]) +
-             localPlane->n[1] * BoundingBoxCoordinate::valueAt(*parameterBoundingBox, localPlane->coordinateOffset[1]) +
-             localPlane->n[2] * BoundingBoxCoordinate::valueAt(*parameterBoundingBox, localPlane->coordinateOffset[2]) +
-             localPlane->d > -java::Math::abs(localPlane->d * epsilon) ) {
+        if ( nearestCornerValue(*localPlane, *parameterBoundingBox) > -java::Math::abs(localPlane->d * epsilon) ) {
             return ShaftPlanePosition::OUTSIDE;
         }
     }
 
     // Test against reference volumeListsOfItems
-    if ((referenceItem1 && !parameterBoundingBox->disjointToOtherBoundingBox(*referenceItem1)) ||
-        (referenceItem2 && !parameterBoundingBox->disjointToOtherBoundingBox(*referenceItem2)) ) {
+    if ((referenceItem1 && !parameterBoundingBox->isDisjointFrom(*referenceItem1)) ||
+        (referenceItem2 && !parameterBoundingBox->isDisjointFrom(*referenceItem2)) ) {
         return ShaftPlanePosition::OVERLAP;
     }
 
@@ -550,10 +576,7 @@ Shaft::boundingBoxTest(const RpkAxisAlignedBoundingBox *parameterBoundingBox, do
     // overlaps the shaft, otherwise it is inside the shaft
     for ( int i = 0; i < numberOfPlanesInSet; i++ ) {
         const ShaftPlane *localPlane = &planeSet[i];
-        if ( localPlane->n[0] * BoundingBoxCoordinate::valueAt(*parameterBoundingBox, (localPlane->coordinateOffset[0] + 3) % 6) +
-             localPlane->n[1] * BoundingBoxCoordinate::valueAt(*parameterBoundingBox, (localPlane->coordinateOffset[1] + 3) % 6) +
-             localPlane->n[2] * BoundingBoxCoordinate::valueAt(*parameterBoundingBox, (localPlane->coordinateOffset[2] + 3) % 6) +
-             localPlane->d > java::Math::abs(localPlane->d * epsilon) ) {
+        if ( farthestCornerValue(*localPlane, *parameterBoundingBox) > java::Math::abs(localPlane->d * epsilon) ) {
             return ShaftPlanePosition::OVERLAP;
         }
     }

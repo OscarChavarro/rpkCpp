@@ -32,6 +32,8 @@
 # The convex polygon clipper of [SUTH1974b] (geometricProcessing/convexPolygonClipper)
 # and the polygon scan converter and visibility buffer of [HECK1990] and
 # [BEKA1997] (render/raster/polygonScanConverter) moved from rpkBase into VITRAL.
+# For doc/aabbPlan.md, AxisAlignedBoundingBox and its RaySlabReciprocals joined
+# the list and replaced RenderPark's RpkAxisAlignedBoundingBox.
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
@@ -160,6 +162,8 @@ vsdk/toolkit/environment/geometry/Geometry.cpp
 vsdk/toolkit/environment/geometry/Geometry.h
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.h
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.cpp
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.cpp
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.cpp
@@ -170,6 +174,8 @@ vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.cpp
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.h
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.cpp
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.cpp
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.h

@@ -13,6 +13,7 @@ Reference:
 */
 
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/skin/Compound.h"
@@ -100,7 +101,7 @@ PatchClusterOctreeNode::clusterAddPatch(Patch *patch) {
     if ( patch != nullptr ) {
         patches->add(patch);
 
-        RpkAxisAlignedBoundingBox patchBoundingBox = RpkAxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox patchBoundingBox = AxisAlignedBoundingBox::empty();
         patch->computeBounds(&patchBoundingBox);
         boundingBox = boundingBox.enclosing(patchBoundingBox);
     }
@@ -124,9 +125,9 @@ PatchClusterOctreeNode::movePatchToSubOctantCluster(const int patchIndexOnParent
     // All patches that were added to the top cluster, which is being split now,
     // have a bounding box computed for them
     Patch *patch = patches->get(patchIndexOnParent);
-    RpkAxisAlignedBoundingBox patchBoundsStore = RpkAxisAlignedBoundingBox::empty();
+    AxisAlignedBoundingBox patchBoundsStore = AxisAlignedBoundingBox::empty();
     patch->computeBounds(&patchBoundsStore);
-    const RpkAxisAlignedBoundingBox *patchBoundingBox = &patchBoundsStore;
+    const AxisAlignedBoundingBox *patchBoundingBox = &patchBoundsStore;
 
     // If the patch is larger than an octant, don´t move current patch from parent to sub-cluster
     double smallestBoxDimension = 10.0 * epsilon;

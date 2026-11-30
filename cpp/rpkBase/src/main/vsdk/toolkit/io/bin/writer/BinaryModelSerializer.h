@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/io/context/TransformSequenceContext.h"
 #include "vsdk/toolkit/io/context/TransformStackContext.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
-#include "vsdk/toolkit/environment/geometry/basis/RpkAxisAlignedBoundingBox.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
@@ -33,7 +33,7 @@ class BinaryModelSerializer {
     static bool writeString(java::OutputStream &output, const char *text);
     static void writeColor(java::OutputStream &output, const ColorRgb &color);
     static void writeVector(java::OutputStream &output, const Vector3Dd &vector);
-    static void writeBoundingBox(java::OutputStream &output, const RpkAxisAlignedBoundingBox &boundingBox);
+    static void writeBoundingBox(java::OutputStream &output, const AxisAlignedBoundingBox &boundingBox);
 
     template <typename T>
     static bool indexOfPointer(const T *ptr, const java::HashMap<const T *, int> &indices, const char *what, int &result);

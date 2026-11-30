@@ -1,4 +1,5 @@
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer.txx"
 #include "vsdk/toolkit/galerkin/processing/ScratchVisibilityWorkspace.h"
 
@@ -8,7 +9,7 @@ ScratchVisibilityWorkspace::ScratchVisibilityWorkspace(int frameBufferSize):
     buffer(frameBufferSize, frameBufferSize, nullptr),
     lastCluster(nullptr),
     lastEye(),
-    bounds(RpkAxisAlignedBoundingBox::empty()),
+    bounds(AxisAlignedBoundingBox::empty()),
     visibleElements(),
     countingStamps(),
     visibleIndices(),

@@ -2,6 +2,7 @@
 #define __PATCH_CLUSTER_OCTREE_NODE__
 
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 
 class PatchClusterOctreeNode {
@@ -12,7 +13,7 @@ class PatchClusterOctreeNode {
 
     java::ArrayList<Patch *> *patches;
     PatchClusterOctreeNode *children[8]{}; // Clusters form an octree
-    RpkAxisAlignedBoundingBox boundingBox = RpkAxisAlignedBoundingBox::empty(); // Bounding box for the cluster
+    AxisAlignedBoundingBox boundingBox = AxisAlignedBoundingBox::empty(); // Bounding box for the cluster
     Vector3Dd boundingBoxCentroid; // Mid-point of the bounding box
     static java::ArrayList<RpkGeometry *> *clusterNodeGeometriesToDelete;
     static void addToDeletionCache(RpkGeometry *geometry);

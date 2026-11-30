@@ -86,7 +86,7 @@ ClusterTraversalStrategy::clusterRadianceToSamplePoint(
 
                 // Render pointers to the elements in the source cluster into the scratch frame
                 // buffer, seen from the samplePoint point
-                const RpkAxisAlignedBoundingBox boundingBox =
+                const AxisAlignedBoundingBox boundingBox =
                     ScratchVisibilityStrategy::scratchRenderElements(sourceElement, samplePoint, scratch, galerkinState, epsilon);
 
                 // Compute average radiance on the virtual screen
@@ -185,7 +185,7 @@ ClusterTraversalStrategy::receiverArea(Interaction *link, ScratchVisibilityWorks
             if ( receiverElement->getGeometry()->boundingBox.containsPointWithTolerance(samplePoint, 0.0) ) {
                 return receiverElement->getArea();
             } else {
-                const RpkAxisAlignedBoundingBox boundingBox =
+                const AxisAlignedBoundingBox boundingBox =
                     ScratchVisibilityStrategy::scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState, epsilon);
 
                 // Projected area is the number of non-background pixels over
@@ -300,7 +300,7 @@ ClusterTraversalStrategy::receiverSamples(
         return false;
     }
 
-    const RpkAxisAlignedBoundingBox boundingBox =
+    const AxisAlignedBoundingBox boundingBox =
         ScratchVisibilityStrategy::scratchRenderElements(receiverElement, samplePoint, scratch, galerkinState, epsilon);
 
     // Count how many pixels each element occupies in the scratch frame buffer

@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
@@ -14,7 +15,7 @@ RpkGeometry::RpkGeometry():
     firstFaceIndex(0),
     lastFaceIndex(-1),
     id(),
-    boundingBox(RpkAxisAlignedBoundingBox::empty()),
+    boundingBox(AxisAlignedBoundingBox::empty()),
     radianceData(),
     itemCount(),
     bounded(),
@@ -33,7 +34,7 @@ RpkGeometry::RpkGeometry(
     GeometryClassId inClassName):
     firstFaceIndex(0),
     lastFaceIndex(-1),
-    boundingBox(RpkAxisAlignedBoundingBox::empty())
+    boundingBox(AxisAlignedBoundingBox::empty())
 {
     Statistics::instance().reader.numberOfGeometries++;
     id = nextGeometryId;
@@ -56,7 +57,7 @@ RpkGeometry::~RpkGeometry() {
 /**
 This function returns a bounding box for the geometry
 */
-RpkAxisAlignedBoundingBox
+AxisAlignedBoundingBox
 RpkGeometry::getBoundingBox() const {
     return boundingBox;
 }
@@ -187,7 +188,7 @@ RpkGeometry::discretizationIntersectPreTest(
         if ( !boundingBox.containsPointWithTolerance(vTmp, 0.0) ) {
             double tMinimum = minimumDistance;
             double tMaximum = *maximumDistance;
-            if ( !boundingBox.intersectingSegment(*ray, &tMinimum, &tMaximum, epsilon) ) {
+            if ( !boundingBox.clipRaySegment(*ray, &tMinimum, &tMaximum, epsilon) ) {
                 return false;
             }
         }
@@ -262,7 +263,7 @@ RpkGeometry::listDiscretizationIntersect(
 This function computes a bounding box for a list of geometries
 */
 void
-RpkGeometry::listBounds(const java::ArrayList<RpkGeometry *> *geometryList, RpkAxisAlignedBoundingBox *boundingBox) {
+RpkGeometry::listBounds(const java::ArrayList<RpkGeometry *> *geometryList, AxisAlignedBoundingBox *boundingBox) {
     for ( int i = 0; geometryList != nullptr && i < geometryList->size(); i++ ) {
         *boundingBox = boundingBox->enclosing(geometryList->get(i)->boundingBox);
     }
@@ -300,9 +301,9 @@ RpkGeometry::patchListIntersect(
     return hit;
 }
 
-RpkAxisAlignedBoundingBox *
-RpkGeometry::patchListBounds(const java::ArrayList<Patch *> *patchList, RpkAxisAlignedBoundingBox *boundingBox) {
-    RpkAxisAlignedBoundingBox currentPatchBoundingBox = RpkAxisAlignedBoundingBox::empty();
+AxisAlignedBoundingBox *
+RpkGeometry::patchListBounds(const java::ArrayList<Patch *> *patchList, AxisAlignedBoundingBox *boundingBox) {
+    AxisAlignedBoundingBox currentPatchBoundingBox = AxisAlignedBoundingBox::empty();
 
     for ( int i = 0; patchList != nullptr && i < patchList->size(); i++ ) {
         patchList->get(i)->computeBounds(&currentPatchBoundingBox);

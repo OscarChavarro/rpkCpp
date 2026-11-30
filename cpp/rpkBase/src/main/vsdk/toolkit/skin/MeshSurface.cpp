@@ -62,7 +62,7 @@ MeshSurface::MeshSurface(
     patchListBounds(faces, &boundingBox);
 
     // Enlarge bounding box a tiny bit for more conservative bounding box culling
-    boundingBox.enlargeTinyBit(epsilon);
+    boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     bounded = true;
     shaftCullGeometry = false;
     radianceData = nullptr;

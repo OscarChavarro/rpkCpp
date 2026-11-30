@@ -3,6 +3,7 @@ Rendering stuff independent of the graphics library being used
 */
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/render/opengl/Opengl.h"
 #include "vsdk/toolkit/render/opengl/RenderOpenGL.h"
 
@@ -13,7 +14,7 @@ Adds a small safety margin and fallback defaults for empty or non-positive range
 */
 void
 RenderOpenGL::renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon) {
-    RpkAxisAlignedBoundingBox bounds = RpkAxisAlignedBoundingBox::empty();
+    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
 
     if ( sceneGeometries == nullptr || sceneGeometries->size() == 0 ) {
         camera->far = 10.0;
@@ -29,7 +30,7 @@ RenderOpenGL::renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry
 Renders a bounding box
 */
 void
-RenderOpenGL::renderBoundingBox(RpkAxisAlignedBoundingBox boundingBox) {
+RenderOpenGL::renderBoundingBox(AxisAlignedBoundingBox boundingBox) {
     Vector3Dd p[8];
 
     const double minX = boundingBox.getMin().x();
@@ -64,7 +65,7 @@ RenderOpenGL::renderBoundingBox(RpkAxisAlignedBoundingBox boundingBox) {
 
 void
 RenderOpenGL::renderGeomBounds(Camera *camera, const RpkGeometry *geometry) {
-    const RpkAxisAlignedBoundingBox geometryBoundingBox = geometry->getBoundingBox();
+    const AxisAlignedBoundingBox geometryBoundingBox = geometry->getBoundingBox();
 
     if ( geometry->bounded ) {
         RenderOpenGL::renderBoundingBox(geometryBoundingBox);
