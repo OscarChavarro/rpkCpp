@@ -85,9 +85,16 @@ GalerkinRadianceMethod::freeMemory() {
     ScratchVisibilityStrategy::scratchTerminate(&GalerkinRadianceMethod::galerkinState);
 }
 
-GalerkinRadianceMethod::GalerkinRadianceMethod() {
+GalerkinRadianceMethod::GalerkinRadianceMethod():
+    gatheringStrategy(nullptr),
+    hierarchyView(&galerkinState)
+{
     className = GALERKIN;
-    gatheringStrategy = nullptr;
+}
+
+const RadianceHierarchyView *
+GalerkinRadianceMethod::getHierarchyView() const {
+    return &hierarchyView;
 }
 
 GalerkinRadianceMethod::~GalerkinRadianceMethod() {

@@ -1,18 +1,22 @@
 #ifndef __GLUT_DEBUG_TOOLS__
 #define __GLUT_DEBUG_TOOLS__
 
-#include "vsdk/toolkit/galerkin/GalerkinElement.h"
+#include "java/util/ArrayList.h"
+#include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsModel.h"
+#include "vsdk/toolkit/scene/RadianceHierarchyLink.h"
+#include "vsdk/toolkit/scene/RadianceHierarchyView.h"
 #include "vsdk/toolkit/scene/Scene.h"
 
 class GlutDebugTools final {
   private:
+    static constexpr unsigned char ESCAPE_KEY = 27;
     GlutDebugToolsModel model;
     int cachedPrimaryPatchIndex;
     int cachedSecondaryPatchIndex;
     int cachedPrimaryHierarchyLevel;
     bool forcePrimaryPatchInteractionsRefresh;
-    java::ArrayList<Interaction *> *cachedInteractionsForPrimaryPatch;
+    java::ArrayList<RadianceHierarchyLink> *cachedInteractionsForPrimaryPatch;
 
     void resizeCallback(int newWidth, int newHeight);
     void keypressCallback(unsigned char keyChar, int x, int y, double epsilon);
@@ -20,16 +24,16 @@ class GlutDebugTools final {
     void mouseButtonCallback(int button, int state, int x, int y, double epsilon);
     void mouseMotionCallback(int x, int y, double epsilon);
     void drawCallback(double epsilon);
-    void printGalerkinElementForPatch(const Scene *scene, int patchIndex);
+    void printElementHierarchyForPatch(const Scene *scene, int patchIndex);
     void clearCachedPrimaryPatchInteractions();
     void updateCachedPrimaryPatchInteractions(
         int selectedPatchIndex,
         int secondarySelectedPatchIndex,
         int selectedHierarchyLevel);
     static void addInteractionIfNotPresent(
-        java::ArrayList<Interaction *> *interactions,
-        Interaction *interaction);
-    java::ArrayList<Interaction *> *getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
+        java::ArrayList<RadianceHierarchyLink> *interactions,
+        const RadianceHierarchyLink &interaction);
+    java::ArrayList<RadianceHierarchyLink> *getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
         const Patch *patch,
         const Patch *secondaryPatch,
         int selectedHierarchyLevel) const;
@@ -41,19 +45,20 @@ class GlutDebugTools final {
     static void mouseButtonCallbackBridge(int button, int state, int x, int y);
     static void mouseMotionCallbackBridge(int x, int y);
     static void drawCallbackBridge();
-    static void printGalerkinElementForPatchBridge(const Scene *scene, int patchIndex);
-    static int maxHierarchyLevelFromElement(const GalerkinElement *element);
+    static void leaveGlutGui();
+    static void printElementHierarchyForPatchBridge(const Scene *scene, int patchIndex);
     static bool isElementInHierarchy(
-        const GalerkinElement *hierarchyRoot,
-        const GalerkinElement *candidateElement);
+        const Element *hierarchyRoot,
+        const Element *candidateElement);
     static void addInteractionsFromElementLevel(
-        const GalerkinElement *element,
+        const RadianceHierarchyView *view,
+        const Element *element,
         int hierarchyLevel,
-        java::ArrayList<Interaction *> *interactions);
+        java::ArrayList<RadianceHierarchyLink> *interactions);
 
     void syncModelWindowSizeFromGlut();
     void syncCameraToViewport(double epsilon) const;
-    void printElementHierarchy(const GalerkinElement *element, int level);
+    static void printElementHierarchy(const RadianceHierarchyView *view, const Element *element, int level);
 
 public:
     explicit GlutDebugTools(const GlutDebugToolsModel &initialModel);

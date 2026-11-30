@@ -80,7 +80,6 @@ class GalerkinElement final : public Element {
     static int getNumberOfSurfaceElements();
     static GalerkinElement *fromPatch(const GalerkinState *galerkinState, const Patch *patch);
     static void initializeBasis();
-    static int renderMode(const RendererConfiguration *renderOptions);
 
     void regularSubDivide(double epsilon);
     GalerkinElement *regularLeafAtPoint(double *u, double *v);

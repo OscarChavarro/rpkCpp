@@ -1,14 +1,12 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugPatchHierarchy.h"
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/galerkin/GalerkinElement.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/render/opengl/GalerkinOpenGLRenderer.h"
+#include "vsdk/toolkit/render/opengl/RadianceHierarchyOpenGLRenderer.h"
 #include "vsdk/toolkit/render/opengl/Opengl.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
@@ -63,7 +61,7 @@ GlutDebugPatchHierarchy::clampLevel(int level, int maxLevel) {
     return level > maxLevel ? maxLevel : level;
 }
 
-const GalerkinElement *
+const Element *
 GlutDebugPatchHierarchy::selectedPatchRoot(const Scene *scene, int patchIndex) {
     if ( scene == nullptr || scene->patchList == nullptr ) {
         return nullptr;
@@ -72,26 +70,18 @@ GlutDebugPatchHierarchy::selectedPatchRoot(const Scene *scene, int patchIndex) {
         return nullptr;
     }
 
-    const Patch *patch = scene->patchList->get(patchIndex);
-    if ( patch == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr ) {
-        return nullptr;
-    }
-    if ( GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
-        return nullptr;
-    }
-
-    return static_cast<const GalerkinElement *>(GalerkinRadianceMethod::galerkinState.boundElement(patch));
+    return RadianceHierarchyOpenGLRenderer::topLevelElement(scene, scene->patchList->get(patchIndex));
 }
 
 int
-GlutDebugPatchHierarchy::maxLevelFromElement(const GalerkinElement *element) {
+GlutDebugPatchHierarchy::maxLevelFromElement(const Element *element) {
     if ( element == nullptr || element->getRegularSubElements() == nullptr ) {
         return 0;
     }
 
     int maxDepth = 0;
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
+        const Element *child = element->getRegularSubElements()[i];
         if ( child == nullptr ) {
             continue;
         }
@@ -105,14 +95,14 @@ GlutDebugPatchHierarchy::maxLevelFromElement(const GalerkinElement *element) {
 
 void
 GlutDebugPatchHierarchy::renderElementGray(
-    const GalerkinElement *element,
+    const RadianceHierarchyView *view,
+    const Element *element,
     const RendererConfiguration *renderOptions)
 {
-    if ( element == nullptr || renderOptions == nullptr ) {
+    if ( view == nullptr || element == nullptr || renderOptions == nullptr ) {
         return;
     }
-    const ToneMappingContext *toneMapOptions =
-        element->getGalerkinState() == nullptr ? nullptr : element->getGalerkinState()->toneMapOptions;
+    const ToneMappingContext *toneMapOptions = view->getToneMapping();
     if ( toneMapOptions == nullptr ) {
         return;
     }
@@ -120,8 +110,8 @@ GlutDebugPatchHierarchy::renderElementGray(
         return;
     }
 
-    Vector3Dd vertices[4];
-    const int numberOfVertices = element->vertices(vertices);
+    Vector3Dd vertices[8];
+    const int numberOfVertices = view->getVertices(element, vertices);
     if ( numberOfVertices < 3 ) {
         return;
     }
@@ -129,23 +119,7 @@ GlutDebugPatchHierarchy::renderElementGray(
     double grayValue = OUTLINE_MIN_GRAY;
 
     if ( renderOptions->isDrawSurfaces() ) {
-        ColorRgb radianceSample{};
-        if ( element->getRadiance() != nullptr ) {
-            radianceSample = static_cast<ColorRgb>(element->getRadiance()[0]);
-        }
-
-        if ( element->getGalerkinState() != nullptr
-             && element->getGalerkinState()->useAmbientRadiance
-             && element->getPatch() != nullptr
-             && GalerkinRadianceMethod::galerkinState.boundElement(element->getPatch()) != nullptr ) {
-            const ColorRgb &reflectance =
-                GalerkinRadianceMethod::galerkinState.boundElement(element->getPatch())->getRd();
-            const ColorRgb &ambient = element->getGalerkinState()->ambientRadiance;
-            radianceSample = ColorRgb(
-                radianceSample.getR() + reflectance.getR() * ambient.getR(),
-                radianceSample.getG() + reflectance.getG() * ambient.getG(),
-                radianceSample.getB() + reflectance.getB() * ambient.getB());
-        }
+        const ColorRgb radianceSample = view->getDisplayRadiance(element);
 
         const ColorRgb rgbColor = ToneMap::radianceToRgb(radianceSample, *toneMapOptions);
         grayValue = toneMappedGrayAndDarkened(toneMapOptions->getColorSpace().spectrumLuminance(rgbColor.getR(), rgbColor.getG(), rgbColor.getB()));
@@ -180,9 +154,10 @@ GlutDebugPatchHierarchy::renderNonSelectedPatchesGray(
     const RendererConfiguration *renderOptions,
     int primaryPatchIndex,
     int secondaryPatchIndex,
-    const java::ArrayList<Interaction *> *interactionsToRender)
+    const java::ArrayList<RadianceHierarchyLink> *interactionsToRender)
 {
-    if ( scene == nullptr || renderOptions == nullptr || scene->patchList == nullptr ) {
+    const RadianceHierarchyView *view = RadianceHierarchyOpenGLRenderer::hierarchyView(scene);
+    if ( view == nullptr || renderOptions == nullptr || scene->patchList == nullptr ) {
         return;
     }
 
@@ -197,25 +172,19 @@ GlutDebugPatchHierarchy::renderNonSelectedPatchesGray(
         }
 
         const Patch *patch = scene->patchList->get(patchIndex);
-        if ( patch == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr ) {
-            continue;
-        }
-        if ( GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
+        const Element *element = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, patch);
+        if ( element == nullptr ) {
             continue;
         }
 
         if ( secondaryPatchIndex < 0 && interactionsToRender != nullptr ) {
             bool isInteractingWithPrimary = false;
             for ( int i = 0; i < interactionsToRender->size(); i++ ) {
-                const Interaction *interaction = interactionsToRender->get(i);
-                if ( interaction == nullptr ) {
-                    continue;
-                }
-
+                const RadianceHierarchyLink interaction = interactionsToRender->get(i);
                 const Patch *sourcePatch =
-                    interaction->getSourceElement() == nullptr ? nullptr : interaction->getSourceElement()->getPatch();
+                    interaction.getSource() == nullptr ? nullptr : view->getPatch(interaction.getSource());
                 const Patch *receiverPatch =
-                    interaction->getReceiverElement() == nullptr ? nullptr : interaction->getReceiverElement()->getPatch();
+                    interaction.getReceiver() == nullptr ? nullptr : view->getPatch(interaction.getReceiver());
 
                 const bool isPrimaryInteraction =
                     sourcePatch == primaryPatch || receiverPatch == primaryPatch;
@@ -232,30 +201,30 @@ GlutDebugPatchHierarchy::renderNonSelectedPatchesGray(
             }
         }
 
-        const GalerkinElement *element = dynamic_cast<const GalerkinElement *>(GalerkinRadianceMethod::galerkinState.boundElement(patch));
-        renderElementGray(element, renderOptions);
+        renderElementGray(view, element, renderOptions);
     }
 }
 
 void
 GlutDebugPatchHierarchy::renderElementAtLevel(
-    const GalerkinElement *element,
+    const RadianceHierarchyView *view,
+    const Element *element,
     int hierarchyLevel,
     const RendererConfiguration *renderOptions)
 {
-    if ( element == nullptr || renderOptions == nullptr ) {
+    if ( view == nullptr || element == nullptr || renderOptions == nullptr ) {
         return;
     }
 
     if ( hierarchyLevel <= 0 || element->getRegularSubElements() == nullptr ) {
-        GalerkinOpenGLRenderer::drawElement(element, GalerkinElement::renderMode(renderOptions), renderOptions);
+        RadianceHierarchyOpenGLRenderer::drawElement(view, element, RadianceHierarchyOpenGLRenderer::renderMode(renderOptions), renderOptions);
         return;
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
+        const Element *child = element->getRegularSubElements()[i];
         if ( child != nullptr ) {
-            renderElementAtLevel(child, hierarchyLevel - 1, renderOptions);
+            renderElementAtLevel(view, child, hierarchyLevel - 1, renderOptions);
         }
     }
 }
@@ -300,16 +269,17 @@ GlutDebugPatchHierarchy::drawCenterMark(
 
 void
 GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
-    const GalerkinElement *topLevelElement,
+    const RadianceHierarchyView *view,
+    const Element *topLevelElement,
     const RendererConfiguration *renderOptions,
     double epsilon)
 {
-    if ( topLevelElement == nullptr || renderOptions == nullptr ) {
+    if ( view == nullptr || topLevelElement == nullptr || renderOptions == nullptr ) {
         return;
     }
 
     Vector3Dd vertices[8];
-    const int numberOfVertices = topLevelElement->vertices(vertices);
+    const int numberOfVertices = view->getVertices(topLevelElement, vertices);
     if ( numberOfVertices < 3 ) {
         return;
     }
@@ -326,8 +296,9 @@ GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
     }
 
     Vector3Dd normal;
-    if ( topLevelElement->getPatch() != nullptr ) {
-        normal = topLevelElement->getPatch()->getNormal();
+    const Patch *patch = view->getPatch(topLevelElement);
+    if ( patch != nullptr ) {
+        normal = patch->getNormal();
     } else {
         Vector3Dd edgeA;
         Vector3Dd edgeB;
@@ -360,7 +331,7 @@ GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
     }
 
     const double radius = 0.08 * averageEdgeSize;
-    const Vector3Dd center = topLevelElement->midPoint();
+    const Vector3Dd center = view->getMidPoint(topLevelElement);
     drawCenterMark(center, radius, 8, axisU, axisV, renderOptions, epsilon);
 }
 
@@ -379,9 +350,10 @@ GlutDebugPatchHierarchy::drawGradientLine(
 
 void
 GlutDebugPatchHierarchy::drawInteractions(
-    const java::ArrayList<Interaction *> *interactionsToRender)
+    const RadianceHierarchyView *view,
+    const java::ArrayList<RadianceHierarchyLink> *interactionsToRender)
 {
-    if ( interactionsToRender == nullptr ) {
+    if ( view == nullptr || interactionsToRender == nullptr ) {
         return;
     }
 
@@ -394,16 +366,14 @@ GlutDebugPatchHierarchy::drawInteractions(
     glLineWidth(2.0);
 
     for ( int i = 0; i < interactionsToRender->size(); i++ ) {
-        const Interaction *interaction = interactionsToRender->get(i);
-        if ( interaction == nullptr
-             || interaction->getSourceElement() == nullptr
-             || interaction->getReceiverElement() == nullptr ) {
+        const RadianceHierarchyLink interaction = interactionsToRender->get(i);
+        if ( interaction.isEmpty() ) {
             continue;
         }
 
         GlutDebugPatchHierarchy::drawGradientLine(
-            interaction->getSourceElement()->midPoint(),
-            interaction->getReceiverElement()->midPoint());
+            view->getMidPoint(interaction.getSource()),
+            view->getMidPoint(interaction.getReceiver()));
     }
 
     glLineWidth(static_cast<GLfloat>(previousLineWidth)); // OpenGL has no double line width
@@ -415,7 +385,7 @@ GlutDebugPatchHierarchy::renderInteractionBetweenSelected(
     const Scene *scene,
     int primaryPatchIndex,
     int secondaryPatchIndex,
-    const java::ArrayList<Interaction *> *interactionsToRender)
+    const java::ArrayList<RadianceHierarchyLink> *interactionsToRender)
 {
     (void)secondaryPatchIndex;
     if ( scene == nullptr ) {
@@ -424,7 +394,7 @@ GlutDebugPatchHierarchy::renderInteractionBetweenSelected(
     if ( primaryPatchIndex < 0 ) {
         return;
     }
-    drawInteractions(interactionsToRender);
+    drawInteractions(RadianceHierarchyOpenGLRenderer::hierarchyView(scene), interactionsToRender);
 }
 
 void
@@ -434,9 +404,10 @@ GlutDebugPatchHierarchy::renderInteractingPatchesAtLevelIfNoSecondary(
     int primaryPatchIndex,
     int secondaryPatchIndex,
     int hierarchyLevel,
-    const java::ArrayList<Interaction *> *interactionsToRender)
+    const java::ArrayList<RadianceHierarchyLink> *interactionsToRender)
 {
-    if ( scene == nullptr || renderOptions == nullptr || interactionsToRender == nullptr ) {
+    const RadianceHierarchyView *view = RadianceHierarchyOpenGLRenderer::hierarchyView(scene);
+    if ( view == nullptr || renderOptions == nullptr || interactionsToRender == nullptr ) {
         return;
     }
     if ( scene->patchList == nullptr || primaryPatchIndex < 0 || primaryPatchIndex >= scene->patchList->size() ) {
@@ -453,15 +424,11 @@ GlutDebugPatchHierarchy::renderInteractingPatchesAtLevelIfNoSecondary(
 
     java::ArrayList<const Patch *> interactingPatches;
     for ( int i = 0; i < interactionsToRender->size(); i++ ) {
-        const Interaction *interaction = interactionsToRender->get(i);
-        if ( interaction == nullptr ) {
-            continue;
-        }
-
+        const RadianceHierarchyLink interaction = interactionsToRender->get(i);
         const Patch *sourcePatch =
-            interaction->getSourceElement() == nullptr ? nullptr : interaction->getSourceElement()->getPatch();
+            interaction.getSource() == nullptr ? nullptr : view->getPatch(interaction.getSource());
         const Patch *receiverPatch =
-            interaction->getReceiverElement() == nullptr ? nullptr : interaction->getReceiverElement()->getPatch();
+            interaction.getReceiver() == nullptr ? nullptr : view->getPatch(interaction.getReceiver());
 
         if ( sourcePatch != primaryPatch ) {
             GlutDebugPatchHierarchy::addPatchIfNotPresent(&interactingPatches, sourcePatch);
@@ -488,14 +455,14 @@ GlutDebugPatchHierarchy::renderInteractingPatchesAtLevelIfNoSecondary(
     glLineWidth(2.0);
 
     for ( int i = 0; i < interactingPatches.size(); i++ ) {
-        const GalerkinElement *topLevelElement = GalerkinElement::fromPatch(&GalerkinRadianceMethod::galerkinState, interactingPatches.get(i));
+        const Element *topLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, interactingPatches.get(i));
         if ( topLevelElement == nullptr || topLevelElement->isCluster() ) {
             continue;
         }
 
         const int maxLevel = maxLevelFromElement(topLevelElement);
         const int clampedLevel = clampLevel(hierarchyLevel, maxLevel);
-        renderElementAtLevel(topLevelElement, clampedLevel, &interactingRenderOptions);
+        renderElementAtLevel(view, topLevelElement, clampedLevel, &interactingRenderOptions);
     }
 
     glLineWidth(static_cast<GLfloat>(previousLineWidth)); // OpenGL has no double line width
@@ -504,7 +471,8 @@ GlutDebugPatchHierarchy::renderInteractingPatchesAtLevelIfNoSecondary(
 
 void
 GlutDebugPatchHierarchy::drawSecondarySelectedPatchMarker(
-    const GalerkinElement *topLevelElement,
+    const RadianceHierarchyView *view,
+    const Element *topLevelElement,
     const RendererConfiguration *renderOptions,
     int hierarchyLevel)
 {
@@ -527,7 +495,7 @@ GlutDebugPatchHierarchy::drawSecondarySelectedPatchMarker(
     glDepthFunc(GL_LEQUAL);
     glLineWidth(2.0);
 
-    renderElementAtLevel(topLevelElement, secondaryHierarchyLevel, &secondaryRenderOptions);
+    renderElementAtLevel(view, topLevelElement, secondaryHierarchyLevel, &secondaryRenderOptions);
 
     glLineWidth(static_cast<GLfloat>(previousLineWidth)); // OpenGL has no double line width
     glDepthFunc(previousDepthFunc);
@@ -535,7 +503,7 @@ GlutDebugPatchHierarchy::drawSecondarySelectedPatchMarker(
 
 int
 GlutDebugPatchHierarchy::maxLevelForSelectedPatch(const Scene *scene, int patchIndex) {
-    const GalerkinElement *topLevelElement = selectedPatchRoot(scene, patchIndex);
+    const Element *topLevelElement = selectedPatchRoot(scene, patchIndex);
     return maxLevelFromElement(topLevelElement);
 }
 
@@ -547,7 +515,7 @@ GlutDebugPatchHierarchy::maxLevelAcrossScene(const Scene *scene) {
 
     int maxLevel = 0;
     for ( int patchIndex = 0; patchIndex < scene->patchList->size(); patchIndex++ ) {
-        const GalerkinElement *topLevelElement = selectedPatchRoot(scene, patchIndex);
+        const Element *topLevelElement = selectedPatchRoot(scene, patchIndex);
         const int patchMaxLevel = maxLevelFromElement(topLevelElement);
         if ( patchMaxLevel > maxLevel ) {
             maxLevel = patchMaxLevel;
@@ -563,7 +531,7 @@ GlutDebugPatchHierarchy::renderSelectedPatchAtLevel(
     int primaryPatchIndex,
     int secondaryPatchIndex,
     int hierarchyLevel,
-    const java::ArrayList<Interaction *> *interactionsToRender,
+    const java::ArrayList<RadianceHierarchyLink> *interactionsToRender,
     double epsilon)
 {
     if ( renderOptions == nullptr ) {
@@ -577,7 +545,8 @@ GlutDebugPatchHierarchy::renderSelectedPatchAtLevel(
         secondaryPatchIndex,
         interactionsToRender);
 
-    const GalerkinElement *primaryTopLevelElement = selectedPatchRoot(scene, primaryPatchIndex);
+    const RadianceHierarchyView *view = RadianceHierarchyOpenGLRenderer::hierarchyView(scene);
+    const Element *primaryTopLevelElement = selectedPatchRoot(scene, primaryPatchIndex);
     if ( primaryTopLevelElement != nullptr ) {
         const int maxLevel = maxLevelFromElement(primaryTopLevelElement);
         const int clampedLevel = clampLevel(hierarchyLevel, maxLevel);
@@ -586,8 +555,8 @@ GlutDebugPatchHierarchy::renderSelectedPatchAtLevel(
         selectedRenderOptions.setDrawSurfaces(true);
         selectedRenderOptions.setDrawOutlines(true);
 
-        renderElementAtLevel(primaryTopLevelElement, clampedLevel, &selectedRenderOptions);
-        drawSelectedPatchCenterMarker(primaryTopLevelElement, renderOptions, epsilon);
+        renderElementAtLevel(view, primaryTopLevelElement, clampedLevel, &selectedRenderOptions);
+        drawSelectedPatchCenterMarker(view, primaryTopLevelElement, renderOptions, epsilon);
     }
 }
 
@@ -602,6 +571,10 @@ GlutDebugPatchHierarchy::renderSecondarySelectedPatchMarker(
         return;
     }
 
-    const GalerkinElement *secondaryTopLevelElement = selectedPatchRoot(scene, secondaryPatchIndex);
-    drawSecondarySelectedPatchMarker(secondaryTopLevelElement, renderOptions, hierarchyLevel);
+    const Element *secondaryTopLevelElement = selectedPatchRoot(scene, secondaryPatchIndex);
+    drawSecondarySelectedPatchMarker(
+        RadianceHierarchyOpenGLRenderer::hierarchyView(scene),
+        secondaryTopLevelElement,
+        renderOptions,
+        hierarchyLevel);
 }

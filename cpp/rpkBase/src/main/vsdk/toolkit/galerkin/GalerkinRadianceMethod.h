@@ -11,12 +11,14 @@
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
+#include "vsdk/toolkit/galerkin/GalerkinHierarchyView.h"
 #include "vsdk/toolkit/galerkin/processing/GatheringStrategy.h"
 
 class GalerkinRadianceMethod final : public RadianceMethod {
   private:
     static constexpr int STRING_LENGTH = 2000;
     GatheringStrategy *gatheringStrategy;
+    GalerkinHierarchyView hierarchyView;
     ColorRgb computePatchRadiance(const Patch *patch, double u, double v) const;
 
     static void patchInit(Patch *patch, const DirectPotentialTable *directPotentials, FaceColorTable *faceColors);
@@ -63,6 +65,7 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     Element *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
+    const RadianceHierarchyView *getHierarchyView() const final;
     void setStrategy();
 };
 

@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
-#include "vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor.h"
+#include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
 #include "vsdk/toolkit/io/bin/reader/BinaryModelDeserializer.h"
@@ -18,7 +18,6 @@
 #ifdef MGF_ENABLED
     #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 #endif
-#include "vsdk/toolkit/render/RenderHookList.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "Adaptation.h"
 #include "Batch.h"
@@ -651,9 +650,6 @@ SceneBuilder::sceneBuilderReadFile(
     java::System::err.printf(
         "%g secs.\n",
         static_cast<double>(static_cast<double>(t - last) / 1000000000.0));
-
-    // Remove possible render hooks
-    RenderHookList::removeAllRenderHooks();
 
     SceneBuilder::removeEmptyMeshSurfaces(mgfContext, scene->geometryList);
 

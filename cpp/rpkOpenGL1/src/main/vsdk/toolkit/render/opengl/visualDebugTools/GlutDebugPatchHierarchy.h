@@ -2,13 +2,17 @@
 #define __GLUT_DEBUG_PATCH_HIERARCHY__
 
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/galerkin/GalerkinElement.h"
+#include "java/util/ArrayList.h"
+#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/scene/RadianceHierarchyLink.h"
+#include "vsdk/toolkit/scene/RadianceHierarchyView.h"
 #include "vsdk/toolkit/scene/Scene.h"
 
 class GlutDebugPatchHierarchy final {
   public:
     static int maxLevelForSelectedPatch(const Scene *scene, int patchIndex);
     static int maxLevelAcrossScene(const Scene *scene);
+    static int maxLevelFromElement(const Element *element);
 
     static void renderSelectedPatchAtLevel(
         const Scene *scene,
@@ -16,20 +20,20 @@ class GlutDebugPatchHierarchy final {
         int primaryPatchIndex,
         int secondaryPatchIndex,
         int hierarchyLevel,
-        const java::ArrayList<Interaction *> *interactionsToRender,
+        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender,
         double epsilon);
     static void renderInteractionBetweenSelected(
         const Scene *scene,
         int primaryPatchIndex,
         int secondaryPatchIndex,
-        const java::ArrayList<Interaction *> *interactionsToRender);
+        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
     static void renderInteractingPatchesAtLevelIfNoSecondary(
         const Scene *scene,
         const RendererConfiguration *renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
         int hierarchyLevel,
-        const java::ArrayList<Interaction *> *interactionsToRender);
+        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
     static void renderSecondarySelectedPatchMarker(
         const Scene *scene,
         const RendererConfiguration *renderOptions,
@@ -50,11 +54,10 @@ class GlutDebugPatchHierarchy final {
         const RendererConfiguration *renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
-        const java::ArrayList<Interaction *> *interactionsToRender);
-    static void renderElementGray(const GalerkinElement *element, const RendererConfiguration *renderOptions);
-    static const GalerkinElement *selectedPatchRoot(const Scene *scene, int patchIndex);
-    static int maxLevelFromElement(const GalerkinElement *element);
-    static void renderElementAtLevel(const GalerkinElement *element, int hierarchyLevel, const RendererConfiguration *renderOptions);
+        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
+    static void renderElementGray(const RadianceHierarchyView *view, const Element *element, const RendererConfiguration *renderOptions);
+    static const Element *selectedPatchRoot(const Scene *scene, int patchIndex);
+    static void renderElementAtLevel(const RadianceHierarchyView *view, const Element *element, int hierarchyLevel, const RendererConfiguration *renderOptions);
     static void drawCenterMark(
         const Vector3Dd &center,
         double radius,
@@ -66,13 +69,14 @@ class GlutDebugPatchHierarchy final {
     static void drawGradientLine(
         const Vector3Dd &start,
         const Vector3Dd &end);
-    static void drawSelectedPatchCenterMarker(const GalerkinElement *topLevelElement, const RendererConfiguration *renderOptions, double epsilon);
-    static void drawInteractions(const java::ArrayList<Interaction *> *interactionsToRender);
+    static void drawSelectedPatchCenterMarker(const RadianceHierarchyView *view, const Element *topLevelElement, const RendererConfiguration *renderOptions, double epsilon);
+    static void drawInteractions(const RadianceHierarchyView *view, const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
     static void addPatchIfNotPresent(
         java::ArrayList<const Patch *> *patches,
         const Patch *patch);
     static void drawSecondarySelectedPatchMarker(
-        const GalerkinElement *topLevelElement,
+        const RadianceHierarchyView *view,
+        const Element *topLevelElement,
         const RendererConfiguration *renderOptions,
         int hierarchyLevel);
 };

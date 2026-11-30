@@ -9,13 +9,13 @@ class GlutDebugToolsKeyControl final {
     static bool handleKeypress(
         unsigned char keyChar,
         GlutDebugToolsModel &model,
-        void (*printGalerkinElementForPatch)(const Scene *scene, int patchIndex),
+        void (*printElementHierarchyForPatch)(const Scene *scene, int patchIndex),
         double epsilon);
 
     static bool handleExtendedKeypress(int keyCode, GlutDebugToolsModel &model);
 
   private:
-    static bool isGalerkinPatchIndex(const Scene *scene, int patchIndex);
+    static bool isHierarchyPatchIndex(const Scene *scene, int patchIndex);
     static int selectedPatchMaxHierarchyLevel(const GlutDebugToolsModel &model);
     static void clampHierarchyLevel(GlutDebugToolsModel &model);
     static void stepSelectedPatchIndex(int *selectedPatchIndex, int delta, const Scene *scene);

@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/scene/RadianceHierarchyView.h"
 #include "vsdk/toolkit/scene/RadianceMethodAlgorithm.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
@@ -51,6 +52,11 @@ class RadianceMethod {
 
     // Returns a string with statistics information about the current run so far
     virtual char *getStats() const = 0;
+
+    // Read-only view of the element hierarchy of the method, published with its
+    // elements in the scene's RadianceElementTable, or nullptr (the default) when
+    // the method gives none. Owned by the method
+    virtual const RadianceHierarchyView *getHierarchyView() const;
 };
 
 #endif

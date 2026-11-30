@@ -7,7 +7,6 @@ Routines dealing with view potential
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
-#include "vsdk/toolkit/render/Canvas.h"
 #include "vsdk/toolkit/render/Potential.h"
 #include "vsdk/toolkit/render/Softids.h"
 
@@ -21,14 +20,10 @@ Updates directly received potential for all patches
 */
 void
 Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
-    Canvas::canvasPushMode();
-
     FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
     SoftIds::renderVisibleFaces(*scene, renderOptions, target, epsilon);
     const long x = target.getWidth();
     const long y = target.getHeight();
-
-    Canvas::canvasPullMode();
 
     long lostPixels = 0;
 
@@ -144,7 +139,5 @@ Updates view visibility status of all patches
 */
 void
 Potential::updateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
-    Canvas::canvasPushMode();
     Potential::softUpdateDirectVisibility(scene, renderOptions, epsilon);
-    Canvas::canvasPullMode();
 }

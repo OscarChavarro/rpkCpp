@@ -13,8 +13,6 @@ GlutDebugToolsModel::GlutDebugToolsModel():
     radianceMethod(nullptr),
     renderOptions(nullptr),
     toneMapOptions(nullptr),
-    debugState(nullptr),
-    memoryFreeCallBack(nullptr),
-    mgfContext(nullptr)
+    debugState(nullptr)
 {
 }

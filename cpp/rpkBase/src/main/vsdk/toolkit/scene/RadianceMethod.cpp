@@ -5,3 +5,8 @@ RadianceMethod::RadianceMethod() {
 
 RadianceMethod::~RadianceMethod() {
 }
+
+const RadianceHierarchyView *
+RadianceMethod::getHierarchyView() const {
+    return nullptr;
+}

@@ -7,8 +7,7 @@
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/render/opengl/OpenGLCallbacks.h"
-#include "vsdk/toolkit/render/opengl/OpenGlRenderTraversalCallback.h"
+#include "vsdk/toolkit/environment/geometry/elements/FaceColorTable.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 
 class Opengl {
@@ -16,32 +15,6 @@ class Opengl {
     static const ToneMappingContext *activeToneMapOptions;
     static void openGlRenderPatchFlat(const Patch *patch, const ColorRgb &color, const RendererConfiguration *renderOptions);
     static void openGlRenderPatchSmooth(const Patch *patch, const RendererConfiguration *renderOptions);
-    static void
-    openGlInvokeRenderPatch(
-        const OpenGlRenderTraversalCallback &renderPatch,
-        const Patch *patch,
-        const Camera *camera,
-        const RendererConfiguration *renderOptions);
-    static void
-    openGlReallyRenderOctreeLeaf(
-        const Camera *camera,
-        const RpkGeometry *geometry,
-        const OpenGlRenderTraversalCallback &renderPatch,
-        const RendererConfiguration *renderOptions);
-    static void
-    openGlRenderOctreeLeaf(
-        const Camera *camera,
-        const RpkGeometry *geometry,
-        const OpenGlRenderTraversalCallback &renderPatchCallback,
-        const RendererConfiguration *renderOptions);
-    static bool openGlViewCullBounds(const Camera *camera, const AxisAlignedBoundingBox *bounds);
-    static double openGlBoundsDistance2(Vector3Dd p, const AxisAlignedBoundingBox *boundingBox);
-    static void
-    openGlRenderOctreeNonLeaf(
-        Camera *camera,
-        const RpkGeometry *geometry,
-        const OpenGlRenderTraversalCallback &renderPatchCallback,
-        const RendererConfiguration *renderOptions);
     static void openGlRenderSetLineWidth(double width);
     static void
     openGlReallyRender(
@@ -75,12 +48,6 @@ class Opengl {
     static void openGlRenderClearWindow(const Camera *camera);
     static void openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon);
     static void openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *debugState, double epsilon);
-
-    static void
-    openGlRenderWorldOctree(
-        const Scene *scene,
-        OpenGlRenderPatchCallback renderPatchCallback,
-        const RendererConfiguration *renderOptions);
 
     static void
     openGlRenderScene(

@@ -7,7 +7,6 @@
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
-#include "vsdk/toolkit/render/Canvas.h"
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
@@ -105,8 +104,6 @@ Batch::batchSaveRadianceImage(
         return;
     }
 
-    Canvas::canvasPushMode();
-
     extension = ImageOutputTarget::imageFileExtension(fileName);
     if ( strncasecmp(extension, "logluv", 6) == 0 ) {
         java::System::out.printf("Saving LOGLUV image to file '%s' ....... ", fileName);
@@ -122,7 +119,6 @@ Batch::batchSaveRadianceImage(
     java::System::out.printf(
         "%g secs.\n",
         static_cast<double>(static_cast<double>(java::System::nanoTime() - t) / 1000000000.0));
-    Canvas::canvasPullMode();
 }
 
 /**
@@ -180,7 +176,6 @@ Batch::batchSaveRadianceModel(
         return;
     }
 
-    Canvas::canvasPushMode();
     java::System::out.printf("Saving VRML model to file '%s' ... ", fileName);
     java::System::out.flush();
     t = java::System::nanoTime();
@@ -196,7 +191,6 @@ Batch::batchSaveRadianceModel(
     java::System::out.printf(
         "%g secs.\n",
         static_cast<double>(static_cast<double>(java::System::nanoTime() - t) / 1000000000.0));
-    Canvas::canvasPullMode();
 }
 
 /**
@@ -255,9 +249,7 @@ Batch::batchExecuteRadianceSimulation(
                "radiance iteration %04d\n"
                "-----------------------------------\n\n", iterationNumber);
 
-            Canvas::canvasPushMode();
             done = radianceMethod->doStep(scene, renderOptions, epsilon);
-            Canvas::canvasPullMode();
 
             java::System::out.flush();
             java::System::err.flush();

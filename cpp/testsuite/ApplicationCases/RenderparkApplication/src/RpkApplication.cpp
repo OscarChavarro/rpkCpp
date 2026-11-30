@@ -331,8 +331,6 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
             debugToolsModel.renderOptions = renderOptions;
             debugToolsModel.toneMapOptions = &toneMapOptions;
             debugToolsModel.debugState = &debugState;
-            debugToolsModel.memoryFreeCallBack = RpkApplication::freeMemory;
-            debugToolsModel.mgfContext = mgfContext;
 
             GlutDebugTools *glutDebugTools = new GlutDebugTools(debugToolsModel);
             glutDebugTools->executeGlutGui(argc, argv);

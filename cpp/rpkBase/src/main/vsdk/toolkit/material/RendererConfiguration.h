@@ -23,7 +23,6 @@ class RendererConfiguration {
     char backfaceCulling; // True for backface culling
     bool drawBoundingBoxes; // True for showing bounding boxes
     bool drawClusters; // True for showing cluster hierarchy
-    char frustumCulling; // Frustum culling accelerates rendering of large scenes.
     char renderRayTracedImage; // For freezing ray-traced image on the screen when appropriate
     char trace; // High-dynamic range ray-traced tiff
     static constexpr bool DEFAULT_SMOOTH_SHADING = true;
@@ -48,7 +47,6 @@ class RendererConfiguration {
     char isBackfaceCulling() const;
     bool isDrawBoundingBoxes() const;
     bool isDrawClusters() const;
-    char isFrustumCulling() const;
     char isRenderRayTracedImage() const;
     char isTrace() const;
 
@@ -60,7 +58,6 @@ class RendererConfiguration {
     void setBackfaceCulling(char enabled);
     void setDrawBoundingBoxes(bool enabled);
     void setDrawClusters(bool enabled);
-    void setFrustumCulling(char enabled);
     void setRenderRayTracedImage(char enabled);
     void setTrace(char enabled);
 
@@ -103,8 +100,6 @@ inline bool
 RendererConfiguration::isDrawBoundingBoxes() const { return drawBoundingBoxes; }
 inline bool
 RendererConfiguration::isDrawClusters() const { return drawClusters; }
-inline char
-RendererConfiguration::isFrustumCulling() const { return frustumCulling; }
 inline char
 RendererConfiguration::isRenderRayTracedImage() const { return renderRayTracedImage; }
 inline char

@@ -2,7 +2,6 @@
 #define __GLUT_DEBUG_TOOLS_MODEL__
 
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugMode.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
@@ -24,8 +23,6 @@ class GlutDebugToolsModel {
     RendererConfiguration *renderOptions;
     ToneMappingContext *toneMapOptions;
     GlutDebugState *debugState;
-    void (*memoryFreeCallBack)(ParseRuntimeContext *mgfContext);
-    ParseRuntimeContext *mgfContext;
 
     GlutDebugToolsModel();
 };

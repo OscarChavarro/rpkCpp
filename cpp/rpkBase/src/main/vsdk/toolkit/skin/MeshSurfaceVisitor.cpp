@@ -1,9 +1,8 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 
 /**
-Initializes MeshSurface/Patch links with safe defaults without running numerical analysis.
+Gives every face of the mesh the material of the mesh
 */
 void
 MeshSurfaceVisitor::initializeFacesDefaults(MeshSurface *mesh) {

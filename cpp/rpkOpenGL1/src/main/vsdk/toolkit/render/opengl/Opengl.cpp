@@ -12,17 +12,13 @@
         #include <GL/glu.h>
     #endif
 
-    #include "vsdk/toolkit/render/RenderHookList.h"
     #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #endif
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
-#include "vsdk/toolkit/render/Canvas.h"
-#include "vsdk/toolkit/render/opengl/GalerkinOpenGLRenderer.h"
-#include "vsdk/toolkit/render/OctreeChild.h"
-#include "vsdk/toolkit/render/opengl/OpenGlRenderTraversalCallback.h"
+#include "vsdk/toolkit/render/opengl/RadianceHierarchyOpenGLRenderer.h"
 #include "vsdk/toolkit/render/opengl/Opengl.h"
 #include "vsdk/toolkit/render/opengl/RenderOpenGL.h"
 #include "java/lang/System.h"
@@ -277,164 +273,6 @@ Opengl::openGlRenderPatchOutline(const Patch *patch) {
 #endif
 }
 
-#ifdef OPEN_GL_ENABLED
-void
-Opengl::openGlInvokeRenderPatch(
-    const OpenGlRenderTraversalCallback &renderPatch,
-    const Patch *patch,
-    const Camera *camera,
-    const RendererConfiguration *renderOptions)
-{
-    if ( renderPatch.callbackWithData != nullptr ) {
-        renderPatch.callbackWithData(patch, camera, renderOptions, renderPatch.callbackData);
-    } else if ( renderPatch.callbackWithoutData != nullptr ) {
-        renderPatch.callbackWithoutData(patch, camera, renderOptions);
-    }
-}
-
-void
-Opengl::openGlReallyRenderOctreeLeaf(
-    const Camera *camera,
-    const RpkGeometry *geometry,
-    const OpenGlRenderTraversalCallback &renderPatch,
-    const RendererConfiguration *renderOptions)
-{
-    const java::ArrayList<Patch *> *patchList = RpkGeometry::patchListReference(geometry);
-    for ( int i = 0; patchList != nullptr && i < patchList->size(); i++ ) {
-        Opengl::openGlInvokeRenderPatch(renderPatch, patchList->get(i), camera, renderOptions);
-    }
-}
-
-void
-Opengl::openGlRenderOctreeLeaf(
-    const Camera *camera,
-    const RpkGeometry *geometry,
-    const OpenGlRenderTraversalCallback &renderPatchCallback,
-    const RendererConfiguration *renderOptions)
-{
-    Opengl::openGlReallyRenderOctreeLeaf(camera, geometry, renderPatchCallback, renderOptions);
-}
-
-bool
-Opengl::openGlViewCullBounds(const Camera *camera, const AxisAlignedBoundingBox *bounds) {
-    for ( int i = 0; i < Camera::NUMBER_OF_VIEW_PLANES; i++ ) {
-        if ( bounds->isBehindPlane(camera->viewPlanes[i].normal, camera->viewPlanes[i].d) ) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
-Squared distance to midpoint (avoid taking square root)
-*/
-double
-Opengl::openGlBoundsDistance2(Vector3Dd p, const AxisAlignedBoundingBox *boundingBox) {
-    Vector3Dd mid = boundingBox->centroid();
-    Vector3Dd d;
-    d = mid.subtract(p);
-
-    return d.lengthSquared();
-}
-
-/**
-Geometry is a surface or a compound with 1 surface and up to 8 compound children geometries,
-clusteredWorldGeom is such a geometry e.g.
-*/
-void
-Opengl::openGlRenderOctreeNonLeaf(
-    Camera *camera,
-    const RpkGeometry *geometry,
-    const OpenGlRenderTraversalCallback &renderPatchCallback,
-    const RendererConfiguration *renderOptions)
-{
-    OctreeChild octree_children[8];
-    java::ArrayList<RpkGeometry *> *children = RpkGeometry::primitiveListCopy(geometry);
-
-    int i = 0;
-    for ( int j = 0; children != nullptr && j < children->size(); j++ ) {
-        RpkGeometry *child = children->get(j);
-        if ( child->isCompound() ) {
-            if ( i >= 8 ) {
-                Logger::reportMessage("Opengl", Logger::ERROR, "openGlRenderOctreeNonLeaf", "Invalid octree geometry node (more than 8 compound children)");
-                delete children;
-                return;
-            }
-            octree_children[i++].geometry = child;
-        } else {
-            // Render the patches associated with the octree node right away
-            Opengl::openGlRenderOctreeLeaf(camera, child, renderPatchCallback, renderOptions);
-        }
-    }
-    int n = i; // Number of compound children
-
-    // cull the non-leaf octree children geoms
-    for ( i = 0; i < n; i++ ) {
-        if ( Opengl::openGlViewCullBounds(camera, &octree_children[i].geometry->boundingBox) ) {
-            octree_children[i].geometry = nullptr; // culled
-            octree_children[i].distance = java::Double::MAX_VALUE;
-        } else {
-            // Not culled, compute distance from eye to midpoint of child
-            octree_children[i].distance = Opengl::openGlBoundsDistance2(
-                camera->eyePosition, &octree_children[i].geometry->boundingBox);
-        }
-    }
-
-    // Render children geometries, front to back order
-    int remaining = n;
-    while ( remaining > 0 ) {
-        // Find the closest remaining child
-        int closest = 0;
-        for ( i = 1; i < n; i++ ) {
-            if ( octree_children[i].distance < octree_children[closest].distance ) {
-                closest = i;
-            }
-        }
-
-        if ( !octree_children[closest].geometry ) {
-            break;
-        }
-
-        // render it
-        Opengl::openGlRenderOctreeNonLeaf(camera, octree_children[closest].geometry, renderPatchCallback, renderOptions);
-
-        // remove it from the list
-        octree_children[closest].geometry = nullptr;
-        octree_children[closest].distance = java::Double::MAX_VALUE;
-        remaining--;
-    }
-    delete children;
-}
-#endif
-
-/**
-Traverses the patches in the scene in such a way to obtain
-hierarchical view frustum culling + sorted (large patches first +
-near to far) rendering. For every patch that is not culled,
-renderPatchCallback is called
-*/
-void
-Opengl::openGlRenderWorldOctree(
-    const Scene *scene,
-    OpenGlRenderPatchCallback renderPatchCallback,
-    const RendererConfiguration *renderOptions)
-{
-    if ( scene->clusteredRootGeometry == nullptr ) {
-        return;
-    }
-#ifdef OPEN_GL_ENABLED
-    const OpenGlRenderTraversalCallback callbackContext(
-        renderPatchCallback,
-        renderPatchCallback == nullptr ? Opengl::openGlRenderPatchCallBack : nullptr,
-        renderPatchCallback == nullptr ? scene->getFaceColors() : nullptr);
-    if ( scene->clusteredRootGeometry->isCompound() ) {
-        Opengl::openGlRenderOctreeNonLeaf(scene->camera, scene->clusteredRootGeometry, callbackContext, renderOptions);
-    } else {
-        Opengl::openGlRenderOctreeLeaf(scene->camera, scene->clusteredRootGeometry, callbackContext, renderOptions);
-    }
-#endif
-}
-
 /**
 Renders the all the patches using default colors
 */
@@ -526,14 +364,12 @@ Opengl::openGlReallyRender(
     glPushMatrix();
     Opengl::openGlApplyDebugSceneRotation(scene, debugState, epsilon);
     if ( radianceMethod != nullptr ) {
-        if ( radianceMethod->className == GALERKIN ) {
-            GalerkinOpenGLRenderer::renderScene(scene, renderOptions, debugState);
+        if ( RadianceHierarchyOpenGLRenderer::hierarchyView(scene) != nullptr ) {
+            RadianceHierarchyOpenGLRenderer::renderScene(scene, renderOptions, debugState);
         } else {
-            java::System::err.println("OpenGL supports only rendering of Galerkin patches");
+            java::System::err.println("OpenGL supports only rendering of radiance methods with an element hierarchy view");
             java::System::exit(1);
         }
-    } else if ( renderOptions->isFrustumCulling() ) {
-        Opengl::openGlRenderWorldOctree(scene, nullptr, renderOptions);
     } else {
         for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
             Opengl::openGlRenderPatchCallBack(scene->patchList->get(i), scene->camera, renderOptions, scene->getFaceColors());
@@ -600,18 +436,12 @@ Opengl::openGlRenderScene(
 
     Opengl::openGlRenderSetLineWidth(renderOptions->getLineWidth());
 
-    Canvas::canvasPushMode();
-
     if ( !renderOptions->isRenderRayTracedImage() ) {
         Opengl::openGlRenderRadiance(scene, radianceMethod, renderOptions, debugState, epsilon);
     }
 
-    // Call installed render hooks, that want to render something in the scene
-    RenderHookList::renderHooks();
-
     glFinish();
 
-    Canvas::canvasPullMode();
     Opengl::activeToneMapOptions = nullptr;
 #endif
 }

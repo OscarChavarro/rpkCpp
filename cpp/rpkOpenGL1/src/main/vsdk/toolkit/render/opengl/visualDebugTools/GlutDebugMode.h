@@ -3,7 +3,7 @@
 
 enum class GlutDebugMode {
     RADIANCE_SCENE,
-    GALERKIN_ELEMENT_HIERARCHY
+    ELEMENT_HIERARCHY
 };
 
 class GlutDebugModeTools final {

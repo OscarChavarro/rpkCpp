@@ -6,7 +6,6 @@
 #include <cstring>
 
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/render/Canvas.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
@@ -144,7 +143,6 @@ Raytrace::rayTraceExecute(
     renderOptions->setRenderRayTracedImage(true);
     scene->camera->changed = false;
 
-    Canvas::canvasPushMode();
     RayTracer::rayTrace(
         filename,
         stream,
@@ -155,7 +153,6 @@ Raytrace::rayTraceExecute(
         toneMapOptions,
         renderOptions,
         epsilon);
-    Canvas::canvasPullMode();
 }
 
 #endif

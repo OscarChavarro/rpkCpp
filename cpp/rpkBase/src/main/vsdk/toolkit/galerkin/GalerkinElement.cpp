@@ -247,25 +247,6 @@ GalerkinElement::fromPatch(const GalerkinState *galerkinState, const Patch *patc
     return galerkinState->topLevelElement(patch);
 }
 
-int
-GalerkinElement::renderMode(const RendererConfiguration *renderOptions) {
-    if ( renderOptions == nullptr ) {
-        return GalerkinElementRenderMode::FLAT;
-    }
-
-    int renderCode = 0;
-    if ( renderOptions->isDrawOutlines() ) {
-        renderCode |= GalerkinElementRenderMode::OUTLINE;
-    }
-    if ( renderOptions->isSmoothShading() ) {
-        renderCode |= GalerkinElementRenderMode::GOURAUD;
-    } else {
-        renderCode |= GalerkinElementRenderMode::FLAT;
-    }
-
-    return renderCode;
-}
-
 /**
 Re-sizes the coefficients that represent radiance, received radiance and
 un-shot radiance on the element. They live in the element table, with room

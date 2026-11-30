@@ -1,5 +1,5 @@
-#include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsKeyControl.h"
+#include "vsdk/toolkit/render/opengl/RadianceHierarchyOpenGLRenderer.h"
 
 #ifdef __APPLE__
     #include <GLUT/glut.h>
@@ -7,7 +7,6 @@
     #include <GL/glut.h>
 #endif
 
-#include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
@@ -17,7 +16,7 @@
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugPatchHierarchy.h"
 
 bool
-GlutDebugToolsKeyControl::isGalerkinPatchIndex(const Scene *scene, int patchIndex) {
+GlutDebugToolsKeyControl::isHierarchyPatchIndex(const Scene *scene, int patchIndex) {
     if ( scene == nullptr || scene->patchList == nullptr ) {
         return false;
     }
@@ -25,12 +24,7 @@ GlutDebugToolsKeyControl::isGalerkinPatchIndex(const Scene *scene, int patchInde
         return false;
     }
 
-    const Patch *patch = scene->patchList->get(patchIndex);
-    if ( patch == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr ) {
-        return false;
-    }
-
-    return GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() == ElementTypes::ELEMENT_GALERKIN;
+    return RadianceHierarchyOpenGLRenderer::topLevelElement(scene, scene->patchList->get(patchIndex)) != nullptr;
 }
 
 void
@@ -65,18 +59,18 @@ GlutDebugToolsKeyControl::stepSelectedPatchIndex(
             return;
         }
         if ( nextPatchIndex >= patchCount ) {
-            if ( GlutDebugToolsKeyControl::isGalerkinPatchIndex(scene, *selectedPatchIndex) ) {
+            if ( GlutDebugToolsKeyControl::isHierarchyPatchIndex(scene, *selectedPatchIndex) ) {
                 return;
             }
 
             int fallback = patchCount - 1;
-            while ( fallback >= 0 && !GlutDebugToolsKeyControl::isGalerkinPatchIndex(scene, fallback) ) {
+            while ( fallback >= 0 && !GlutDebugToolsKeyControl::isHierarchyPatchIndex(scene, fallback) ) {
                 fallback--;
             }
             *selectedPatchIndex = fallback;
             return;
         }
-        if ( GlutDebugToolsKeyControl::isGalerkinPatchIndex(scene, nextPatchIndex) ) {
+        if ( GlutDebugToolsKeyControl::isHierarchyPatchIndex(scene, nextPatchIndex) ) {
             *selectedPatchIndex = nextPatchIndex;
             return;
         }
@@ -104,18 +98,12 @@ bool
 GlutDebugToolsKeyControl::handleKeypress(
     unsigned char keyChar,
     GlutDebugToolsModel &model,
-    void (*printGalerkinElementForPatch)(const Scene *scene, int patchIndex),
+    void (*printElementHierarchyForPatch)(const Scene *scene, int patchIndex),
     double epsilon)
 {
     GlutDebugState *const debugState = model.debugState;
 
     switch ( keyChar ) {
-        case 27:
-            if ( model.memoryFreeCallBack != nullptr ) {
-                model.memoryFreeCallBack(model.mgfContext);
-            }
-            java::System::exit(1);
-            return false;
         case '0':
             if ( debugState == nullptr ) {
                 return false;
@@ -149,7 +137,7 @@ GlutDebugToolsKeyControl::handleKeypress(
             stepSelectedPatchIndex(&debugState->selectedSelectedPatch, 1, model.scene);
             break;
         case '3':
-            if ( model.mode != GlutDebugMode::GALERKIN_ELEMENT_HIERARCHY ) {
+            if ( model.mode != GlutDebugMode::ELEMENT_HIERARCHY ) {
                 return false;
             }
             if ( model.selectedHierarchyLevel > 0 ) {
@@ -157,7 +145,7 @@ GlutDebugToolsKeyControl::handleKeypress(
             }
             break;
         case '4':
-            if ( model.mode != GlutDebugMode::GALERKIN_ELEMENT_HIERARCHY ) {
+            if ( model.mode != GlutDebugMode::ELEMENT_HIERARCHY ) {
                 return false;
             }
             GlutDebugToolsKeyControl::clampHierarchyLevel(model);
@@ -179,8 +167,8 @@ GlutDebugToolsKeyControl::handleKeypress(
             }
             break;
         case 'e':
-            if ( printGalerkinElementForPatch != nullptr && model.scene != nullptr && debugState != nullptr ) {
-                printGalerkinElementForPatch(model.scene, debugState->primarySelectedPatch);
+            if ( printElementHierarchyForPatch != nullptr && model.scene != nullptr && debugState != nullptr ) {
+                printElementHierarchyForPatch(model.scene, debugState->primarySelectedPatch);
             }
             break;
         case 'p':

@@ -1,7 +1,6 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsMouseControl.h"
 
 #ifdef __APPLE__
@@ -15,6 +14,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
+#include "vsdk/toolkit/render/opengl/RadianceHierarchyOpenGLRenderer.h"
 #include "vsdk/toolkit/render/opengl/RenderOpenGL.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugPatchHierarchy.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
@@ -350,7 +350,7 @@ GlutDebugToolsMouseControl::pickPatchAtMousePosition(
         if ( patch == nullptr ) {
             continue;
         }
-        if ( GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
+        if ( RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, patch) == nullptr ) {
             continue;
         }
 

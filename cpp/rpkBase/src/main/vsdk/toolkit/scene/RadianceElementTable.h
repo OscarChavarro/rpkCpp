@@ -2,19 +2,23 @@
 #define __RADIANCE_ELEMENT_TABLE__
 
 class Element;
+class RadianceHierarchyView;
 
 /**
 Top-level radiance element of every face of a scene, indexed by the dense face
 index (Patch::getFaceIndex()). The current radiance method creates one element
 per face when it is selected (Radiance::setRadianceMethod) and destroys them
 when it is replaced; the slots are null otherwise. The table only binds faces
-to elements: the elements' contents are the solver's state. Owned by the
-scene; the elements are owned by the radiance method that created them.
+to elements: the elements' contents are the solver's state, which displays and
+tools read through the hierarchy view the method publishes with its elements
+(nullptr when the method gives none). Owned by the scene; the elements and the
+view are owned by the radiance method that created them.
 */
 class RadianceElementTable {
   private:
     Element **elements;
     const int numberOfFaces;
+    const RadianceHierarchyView *hierarchyView;
 
   public:
     explicit RadianceElementTable(int inNumberOfFaces);
@@ -25,6 +29,8 @@ class RadianceElementTable {
     int getNumberOfFaces() const;
     Element *get(int faceIndex) const;
     void set(int faceIndex, Element *element);
+    const RadianceHierarchyView *getHierarchyView() const;
+    void setHierarchyView(const RadianceHierarchyView *view);
 };
 
 inline int
@@ -40,6 +46,16 @@ RadianceElementTable::get(const int faceIndex) const {
 inline void
 RadianceElementTable::set(const int faceIndex, Element *element) {
     elements[faceIndex] = element;
+}
+
+inline const RadianceHierarchyView *
+RadianceElementTable::getHierarchyView() const {
+    return hierarchyView;
+}
+
+inline void
+RadianceElementTable::setHierarchyView(const RadianceHierarchyView *view) {
+    hierarchyView = view;
 }
 
 #endif

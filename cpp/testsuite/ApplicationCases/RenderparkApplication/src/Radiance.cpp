@@ -17,6 +17,7 @@ Radiance::setRadianceMethod(RadianceMethod *radianceMethod, Scene *scene, ToneMa
         // Until we have radiance data convertors, we dispose of the old data and
         // allocate new data for the new method
         RadianceElementTable *radianceElements = scene->getRadianceElements();
+        radianceElements->setHierarchyView(nullptr);
         for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
             radianceMethod->destroyPatchData(scene->patchList->get(i));
             radianceElements->set(scene->patchList->get(i)->getFaceIndex(), nullptr);
@@ -25,6 +26,7 @@ Radiance::setRadianceMethod(RadianceMethod *radianceMethod, Scene *scene, ToneMa
             Patch *patch = scene->patchList->get(i);
             radianceElements->set(patch->getFaceIndex(), radianceMethod->createPatchData(patch));
         }
+        radianceElements->setHierarchyView(radianceMethod->getHierarchyView());
         radianceMethod->initialize(scene, toneMapOptions);
     }
 }

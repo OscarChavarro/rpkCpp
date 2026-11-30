@@ -5,7 +5,7 @@ Hierarchical object names tracking
 #include <cstring>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor.h"
+#include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfObjectNameSupport.h"

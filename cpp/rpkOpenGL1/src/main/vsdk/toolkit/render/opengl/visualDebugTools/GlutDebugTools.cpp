@@ -1,12 +1,11 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugTools.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsKeyControl.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsMouseControl.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugPatchHierarchy.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutHudConsole.h"
-#include "vsdk/toolkit/galerkin/GalerkinElement.h"
+#include "vsdk/toolkit/render/opengl/RadianceHierarchyOpenGLRenderer.h"
 
 #ifdef OPEN_GL_ENABLED
 
@@ -14,6 +13,7 @@
     #include <GLUT/glut.h>
 #else
     #include <GL/glut.h>
+    #include <GL/freeglut_ext.h>
 #endif
 
 #include <cstdio>
@@ -22,30 +22,10 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/opengl/Opengl.h"
 
-int
-GlutDebugTools::maxHierarchyLevelFromElement(const GalerkinElement *element) {
-    if ( element == nullptr || element->getRegularSubElements() == nullptr ) {
-        return 0;
-    }
-
-    int maxDepth = 0;
-    for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
-        if ( child == nullptr ) {
-            continue;
-        }
-        const int childDepth = 1 + GlutDebugTools::maxHierarchyLevelFromElement(child);
-        if ( childDepth > maxDepth ) {
-            maxDepth = childDepth;
-        }
-    }
-    return maxDepth;
-}
-
 bool
 GlutDebugTools::isElementInHierarchy(
-    const GalerkinElement *hierarchyRoot,
-    const GalerkinElement *candidateElement)
+    const Element *hierarchyRoot,
+    const Element *candidateElement)
 {
     if ( hierarchyRoot == nullptr || candidateElement == nullptr ) {
         return false;
@@ -58,7 +38,7 @@ GlutDebugTools::isElementInHierarchy(
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(hierarchyRoot->getRegularSubElements()[i]);
+        const Element *child = hierarchyRoot->getRegularSubElements()[i];
         if ( child != nullptr && GlutDebugTools::isElementInHierarchy(child, candidateElement) ) {
             return true;
         }
@@ -68,18 +48,19 @@ GlutDebugTools::isElementInHierarchy(
 
 void
 GlutDebugTools::addInteractionsFromElementLevel(
-    const GalerkinElement *element,
+    const RadianceHierarchyView *view,
+    const Element *element,
     int hierarchyLevel,
-    java::ArrayList<Interaction *> *interactions)
+    java::ArrayList<RadianceHierarchyLink> *interactions)
 {
-    if ( element == nullptr || interactions == nullptr ) {
+    if ( view == nullptr || element == nullptr || interactions == nullptr ) {
         return;
     }
 
     if ( hierarchyLevel <= 0 || element->getRegularSubElements() == nullptr ) {
-        for ( int i = 0; i < element->getNumberOfInteractions(); i++ ) {
-            Interaction *interaction = element->getInteraction(i);
-            if ( interaction != nullptr && interaction->getReceiverElement() == element ) {
+        for ( int i = 0; i < view->getNumberOfLinks(element); i++ ) {
+            const RadianceHierarchyLink interaction = view->getLink(element, i);
+            if ( interaction.getId() >= 0 && interaction.getReceiver() == element ) {
                 GlutDebugTools::addInteractionIfNotPresent(interactions, interaction);
             }
         }
@@ -87,9 +68,9 @@ GlutDebugTools::addInteractionsFromElementLevel(
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const GalerkinElement *child = static_cast<const GalerkinElement *>(element->getRegularSubElements()[i]);
+        const Element *child = element->getRegularSubElements()[i];
         if ( child != nullptr ) {
-            GlutDebugTools::addInteractionsFromElementLevel(child, hierarchyLevel - 1, interactions);
+            GlutDebugTools::addInteractionsFromElementLevel(view, child, hierarchyLevel - 1, interactions);
         }
     }
 }
@@ -149,10 +130,10 @@ GlutDebugTools::drawCallbackBridge() {
 }
 
 void
-GlutDebugTools::printGalerkinElementForPatchBridge(const Scene *scene, int patchIndex) {
+GlutDebugTools::printElementHierarchyForPatchBridge(const Scene *scene, int patchIndex) {
     GlutDebugTools * const activeInstance = activeGlutDebugToolsInstance();
     if ( activeInstance != nullptr ) {
-        activeInstance->printGalerkinElementForPatch(scene, patchIndex);
+        activeInstance->printElementHierarchyForPatch(scene, patchIndex);
     }
 }
 
@@ -181,15 +162,15 @@ GlutDebugTools::clearCachedPrimaryPatchInteractions() {
 
 void
 GlutDebugTools::addInteractionIfNotPresent(
-    java::ArrayList<Interaction *> *interactions,
-    Interaction *interaction)
+    java::ArrayList<RadianceHierarchyLink> *interactions,
+    const RadianceHierarchyLink &interaction)
 {
-    if ( interactions == nullptr || interaction == nullptr ) {
+    if ( interactions == nullptr ) {
         return;
     }
 
     for ( int i = 0; i < interactions->size(); i++ ) {
-        if ( interactions->get(i) == interaction ) {
+        if ( interactions->get(i).getId() == interaction.getId() ) {
             return;
         }
     }
@@ -197,21 +178,18 @@ GlutDebugTools::addInteractionIfNotPresent(
     interactions->add(interaction);
 }
 
-java::ArrayList<Interaction *> *
+java::ArrayList<RadianceHierarchyLink> *
 GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
     const Patch *patch,
     const Patch *secondaryPatch,
     int selectedHierarchyLevel) const
 {
-    java::ArrayList<Interaction *> *interactions = new java::ArrayList<Interaction *>();
+    java::ArrayList<RadianceHierarchyLink> *interactions = new java::ArrayList<RadianceHierarchyLink>();
     if ( patch == nullptr ) {
         return interactions;
     }
-    if ( GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
-        return interactions;
-    }
-
-    const GalerkinElement *topLevelElement = GalerkinElement::fromPatch(&GalerkinRadianceMethod::galerkinState, patch);
+    const RadianceHierarchyView *view = RadianceHierarchyOpenGLRenderer::hierarchyView(model.scene);
+    const Element *topLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, patch);
     if ( topLevelElement == nullptr ) {
         return interactions;
     }
@@ -220,38 +198,28 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
     if ( clampedLevel < 0 ) {
         clampedLevel = 0;
     }
-    const int maxLevel = GlutDebugTools::maxHierarchyLevelFromElement(topLevelElement);
+    const int maxLevel = GlutDebugPatchHierarchy::maxLevelFromElement(topLevelElement);
     if ( clampedLevel > maxLevel ) {
         clampedLevel = maxLevel;
     }
 
-    GlutDebugTools::addInteractionsFromElementLevel(topLevelElement, clampedLevel, interactions);
+    GlutDebugTools::addInteractionsFromElementLevel(view, topLevelElement, clampedLevel, interactions);
     if ( secondaryPatch == nullptr ) {
         return interactions;
     }
-    if ( GalerkinRadianceMethod::galerkinState.boundElement(secondaryPatch) == nullptr
-         || GalerkinRadianceMethod::galerkinState.boundElement(secondaryPatch)->getClassName() != ElementTypes::ELEMENT_GALERKIN ) {
-        delete interactions;
-        interactions = new java::ArrayList<Interaction *>();
-        return interactions;
-    }
 
-    const GalerkinElement *secondaryTopLevelElement = GalerkinElement::fromPatch(&GalerkinRadianceMethod::galerkinState, secondaryPatch);
+    const Element *secondaryTopLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, secondaryPatch);
     if ( secondaryTopLevelElement == nullptr ) {
         delete interactions;
-        interactions = new java::ArrayList<Interaction *>();
+        interactions = new java::ArrayList<RadianceHierarchyLink>();
         return interactions;
     }
 
-    java::ArrayList<Interaction *> *filteredInteractions = new java::ArrayList<Interaction *>();
+    java::ArrayList<RadianceHierarchyLink> *filteredInteractions = new java::ArrayList<RadianceHierarchyLink>();
     for ( int i = 0; i < interactions->size(); i++ ) {
-        Interaction *interaction = interactions->get(i);
-        if ( interaction == nullptr ) {
-            continue;
-        }
-
-        if ( GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction->getSourceElement())
-             || GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction->getReceiverElement()) ) {
+        const RadianceHierarchyLink interaction = interactions->get(i);
+        if ( GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction.getSource())
+             || GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction.getReceiver()) ) {
             GlutDebugTools::addInteractionIfNotPresent(filteredInteractions, interaction);
         }
     }
@@ -356,7 +324,7 @@ GlutDebugTools::syncCameraToViewport(double epsilon) const {
 }
 
 void
-GlutDebugTools::printElementHierarchy(const GalerkinElement *element, int level) {
+GlutDebugTools::printElementHierarchy(const RadianceHierarchyView *view, const Element *element, int level) {
     switch ( level ) {
         case 0:
             break;
@@ -379,7 +347,7 @@ GlutDebugTools::printElementHierarchy(const GalerkinElement *element, int level)
     const ColorRgb radiance = hasRadiance
         ? ColorRgb(sourceRadiance->getR(), sourceRadiance->getG(), sourceRadiance->getB())
         : ColorRgb(0.0, 0.0, 0.0);
-    const long int numberOfInteractions = element->getNumberOfInteractions();
+    const long int numberOfInteractions = view->getNumberOfLinks(element);
 
     if ( element->getRegularSubElements() == nullptr ) {
         if ( !hasRadiance ) {
@@ -396,35 +364,39 @@ GlutDebugTools::printElementHierarchy(const GalerkinElement *element, int level)
                radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
         }
         for ( int i = 0; i < 4; i++ ) {
-            const GalerkinElement *child = static_cast<GalerkinElement *>(element->getRegularSubElements()[i]);
+            const Element *child = element->getRegularSubElements()[i];
             if ( child != nullptr ) {
-                printElementHierarchy(child, level + 1);
+                printElementHierarchy(view, child, level + 1);
             }
         }
     }
 }
 
 void
-GlutDebugTools::printGalerkinElementForPatch(const Scene *scene, int patchIndex) {
+GlutDebugTools::printElementHierarchyForPatch(const Scene *scene, int patchIndex) {
     java::System::out.printf("================================================================================\n");
     if ( patchIndex < 0 || scene->patchList == nullptr || patchIndex >= scene->patchList->size() ) {
         return;
     }
     const Patch *patch = scene->patchList->get(patchIndex);
-    if  ( patch == nullptr || GalerkinRadianceMethod::galerkinState.boundElement(patch) == nullptr ) {
+    const Element *element = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, patch);
+    if ( element == nullptr ) {
         return;
     }
-    const GalerkinElement *element = GalerkinElement::fromPatch(&GalerkinRadianceMethod::galerkinState, patch);
-    java::System::out.printf("Galerkin element for patch[%d] %d\n", patchIndex, patch->getId());
-    printElementHierarchy(element, 0);
+    java::System::out.printf("Element hierarchy for patch[%d] %d\n", patchIndex, patch->getId());
+    printElementHierarchy(RadianceHierarchyOpenGLRenderer::hierarchyView(scene), element, 0);
 }
 
 void
 GlutDebugTools::keypressCallback(unsigned char keyChar, int /*x*/, int /*y*/, double epsilon) {
+    if ( keyChar == ESCAPE_KEY ) {
+        GlutDebugTools::leaveGlutGui();
+        return;
+    }
     if ( GlutDebugToolsKeyControl::handleKeypress(
              keyChar,
              model,
-             printGalerkinElementForPatchBridge,
+             printElementHierarchyForPatchBridge,
              epsilon) ) {
         if ( keyChar == ' ' ) {
             forcePrimaryPatchInteractionsRefresh = true;
@@ -523,7 +495,7 @@ GlutDebugTools::drawCallback(double epsilon) {
             model.renderOptions,
             epsilon,
             model.debugState);
-    } else if ( model.mode == GlutDebugMode::GALERKIN_ELEMENT_HIERARCHY ) {
+    } else if ( model.mode == GlutDebugMode::ELEMENT_HIERARCHY ) {
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         Opengl::openGlRenderSetCamera(model.scene->camera, model.scene->geometryList, epsilon);
         glPushMatrix();
@@ -581,7 +553,7 @@ GlutDebugTools::drawCallback(double epsilon) {
     }
     GlutHudConsole::printTextLine(hudSelectedElementText, 0, 1, model.width, model.height);
 
-    if ( model.mode == GlutDebugMode::GALERKIN_ELEMENT_HIERARCHY ) {
+    if ( model.mode == GlutDebugMode::ELEMENT_HIERARCHY ) {
         char hudSecondarySelectedElementText[256];
         if ( secondarySelectedPatchIndex >= 0 ) {
             std::snprintf(
@@ -656,6 +628,24 @@ GlutDebugTools::drawCallback(double epsilon) {
     glutSwapBuffers();
 }
 
+/**
+Ends the GUI: glutMainLoop returns and executeGlutGui returns to its caller,
+which owns the application state and decides how the program ends. Apple GLUT
+cannot leave glutMainLoop, so there the process ends here
+*/
+void
+GlutDebugTools::leaveGlutGui() {
+#ifdef __APPLE__
+    java::System::exit(0);
+#else
+    glutLeaveMainLoop();
+#endif
+}
+
+/**
+Runs the GUI until the escape key is pressed or the window is closed, then
+returns (except with Apple GLUT, see leaveGlutGui)
+*/
 void
 GlutDebugTools::executeGlutGui(int argc, char *argv[]) {
     model.fullScreenApplied = false;
@@ -663,6 +653,9 @@ GlutDebugTools::executeGlutGui(int argc, char *argv[]) {
     activeGlutDebugToolsInstance() = this;
 
     glutInit(&argc, argv);
+#ifndef __APPLE__
+    glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
+#endif
     glutInitWindowPosition(0, 0);
     glutInitWindowSize(model.width, model.height);
     glutInitDisplayMode(GLUT_RGB | GLUT_DOUBLE | GLUT_DEPTH);
@@ -671,8 +664,6 @@ GlutDebugTools::executeGlutGui(int argc, char *argv[]) {
         java::System::out.printf("ERROR: Can not open GLUT window, check OpenGL/GLUT setup.\n");
         java::System::exit(1);
     }
-
-    model.renderOptions->setFrustumCulling(false);
 
     glutReshapeFunc(resizeCallbackBridge);
     glutKeyboardFunc(keypressCallbackBridge);

@@ -15,7 +15,6 @@ RendererConfiguration::RendererConfiguration():
     backfaceCulling(),
     drawBoundingBoxes(),
     drawClusters(),
-    frustumCulling(),
     renderRayTracedImage(),
     trace()
 {
@@ -25,7 +24,6 @@ RendererConfiguration::RendererConfiguration():
     drawOutlines = DEFAULT_OUTLINE_DRAWING;
     drawBoundingBoxes = DEFAULT_BOUNDING_BOX_DRAWING;
     drawClusters = DEFAULT_CLUSTER_DRAWING;
-    frustumCulling = false;
     noShading = false;
     lineWidth = 1.0;
     renderRayTracedImage = false;
@@ -72,11 +70,6 @@ RendererConfiguration::setDrawBoundingBoxes(const bool enabled) {
 void
 RendererConfiguration::setDrawClusters(const bool enabled) {
     drawClusters = enabled;
-}
-
-void
-RendererConfiguration::setFrustumCulling(const char enabled) {
-    frustumCulling = enabled;
 }
 
 void
