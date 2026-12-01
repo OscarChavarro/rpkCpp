@@ -1,11 +1,12 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/tonemap/WardToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/WardToneMap.h"
 
 /**
 References:
 
 [WARD1994] G. Ward. A Contrast-Based Scalefactor for Luminance Display,
 Graphics Gems IV, chapter VII.2, Academic Press, 1994, pp. 415-421.
+PDF: doc/references/GraphicsGems4.pdf
 This Gem is the primary publication of the operator; its equations are
 not numbered, so they are cited by section and page. Its visibility
 model is Blackwell's threshold data as published by the CIE:

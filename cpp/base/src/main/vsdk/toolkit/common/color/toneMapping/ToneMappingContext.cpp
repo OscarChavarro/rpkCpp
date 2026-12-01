@@ -1,10 +1,10 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 ToneMappingContext::ToneMappingContext(double epsilon):
-    brightness_adjust(),
-    pow_bright_adjust(),
+    brightnessAdjust(),
+    powBrightnessAdjust(),
     staticAdaptationMethod(),
     realWorldAdaptionLuminance(),
     referenceLuminance(),
@@ -19,8 +19,8 @@ ToneMappingContext::ToneMappingContext(double epsilon):
         0.150, 0.060,
         0.333333333333, 0.333333333333)
 {
-    brightness_adjust = 0.0;
-    pow_bright_adjust = java::Math::pow(2.0, brightness_adjust);
+    brightnessAdjust = 0.0;
+    powBrightnessAdjust = java::Math::pow(2.0, brightnessAdjust);
 
     staticAdaptationMethod = ToneMapAdaptationMethod::TMA_MEDIAN;
     realWorldAdaptionLuminance = DEFAULT_TM_LWA;

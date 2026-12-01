@@ -2,7 +2,7 @@
 #define __RADIANCE__
 
 #include "vsdk/toolkit/scene/RadianceMethod.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"

@@ -1,6 +1,6 @@
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterateState.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.h"

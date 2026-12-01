@@ -1,5 +1,5 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/tonemap/FerwerdaToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.h"
 
 /**
 References:
@@ -7,10 +7,12 @@ References:
 [FERW1996] J.A. Ferwerda, S.N. Pattanaik, P. Shirley, D. Greenberg. A Model of
 Visual Adaptation for Realistic Image Synthesis, SIGGRAPH 1996,
 pp. 249-258. Section 4, Equations (1) to (6).
+PDF: doc/references/[FERW1996]_*.pdf
 
 [WARD1994] G. Ward. A Contrast-Based Scalefactor for Luminance Display,
 Graphics Gems IV, chapter VII.2, Academic Press, 1994, pp. 415-421: the
 visibility matching that [FERW1996] extends with a rod system.
+PDF: doc/references/GraphicsGems4.pdf
 
 This is a partial implementation of [FERW1996], as the original RenderPark
 code named it ("Partial Ferwerda's Mapping"): it has the photopic and
@@ -28,7 +30,7 @@ Differences with the paper, kept from the original RenderPark code:
 */
 
 FerwerdaToneMap::FerwerdaToneMap():
-    sf(0.062, 0.608, 0.330),
+    scotopicWeights(0.062, 0.608, 0.330),
     msf(),
     pmComp(),
     pmDisplay(),
@@ -86,7 +88,7 @@ FerwerdaToneMap::map(const ColorRgb &radiance, double photopicScale, double scot
     const ColorRgb p = radiance.multiply(getColorSpace().getLuminousEfficacy());
 
     // k(L_a) L_ds: the scotopic grayscale shift
-    const double sl = scotopicScale * msf * (p.getR() * sf.getR() + p.getG() * sf.getG() + p.getB() * sf.getB());
+    const double sl = scotopicScale * msf * (p.getR() * scotopicWeights.getR() + p.getG() * scotopicWeights.getG() + p.getB() * scotopicWeights.getB());
 
     // L_dp: the photopic luminance
     const ColorRgb photopic = p.multiply(photopicScale);

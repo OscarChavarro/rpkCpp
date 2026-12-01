@@ -2,7 +2,7 @@
 #define __OPENGL__
 
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"

@@ -3,7 +3,7 @@
 
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 /**
 Most of the functions have similar meaning as for a radiance or ray-tracing method

@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 #ifdef RAYTRACING_ENABLED
 class Raytrace final {

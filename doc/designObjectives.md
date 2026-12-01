@@ -73,8 +73,9 @@ class-by-class comparison.
     readers/writers.
   - `toolkit/render` — `ScreenBuffer`, `Canvas`, software rasterizer (`sgl`),
     optional OpenGL debug visualization.
-  - `toolkit/tonemap` — tone-mapping operators (Ward, TumblinRushmeier and
-    revised variant, Ferwerda, Lightness, Identity).
+  - tone-mapping operators (Ward, TumblinRushmeier and revised variant,
+    Ferwerda, Lightness) now live in VITRAL's `common/color/toneMapping`,
+    taken through `cpp/base`.
 - **`cpp/base/src/main/java/`** — a C++ mirror of the JDK (`java::String`,
   `java::Math`, `java::ArrayList`, `java::HashMap`, `java::io`-style classes),
   kept as a sibling of `vsdk/` (matching VITRAL and the Java/TypeScript ports),
@@ -84,7 +85,7 @@ class-by-class comparison.
   `Batch`) — the engine itself is a library.
 - **Golden scene corpus**: `cpp/scripts/01..08_*` (Galerkin: cube with three
   iteration methods, corridor, hospital, office1–3, salón, soda), `10..14_*`
-  (raytracers) and `21..22_*` (tone mapping), rendered from the MGF models in
+  (raytracers) and `21..24_*` (tone mapping), rendered from the MGF models in
   `etc/` and compared against `cpp/etc/goldenImagesForTests`.
 
 ## Strengths

@@ -2,7 +2,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 ToneMap *ToneMap::activeToneMap = nullptr;
 
@@ -82,7 +82,7 @@ ToneMap::setActiveToneMap(ToneMap *toneMap) {
 
 ColorRgb
 ToneMap::radianceToRgb(const ColorRgb &color, const ToneMappingContext &toneMapOptions) {
-    const ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.pow_bright_adjust));
+    const ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.powBrightnessAdjust));
     const double r = scaled.getR();
     const double g = scaled.getG();
     const double b = scaled.getB();

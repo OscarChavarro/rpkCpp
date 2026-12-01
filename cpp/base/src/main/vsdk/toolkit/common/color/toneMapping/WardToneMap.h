@@ -1,7 +1,7 @@
 #ifndef __WARD_TONE_MAP__
 #define __WARD_TONE_MAP__
 
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 class WardToneMap final : public ToneMap {
   private:

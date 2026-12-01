@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class GlutDebugToolsModel {
   public:

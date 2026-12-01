@@ -1,11 +1,11 @@
 #ifndef __FERWERDA_TONE_MAP__
 #define __FERWERDA_TONE_MAP__
 
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 class FerwerdaToneMap final : public ToneMap {
   private:
-    ColorRgb sf;
+    ColorRgb scotopicWeights;
     double msf;
     double pmComp;
     double pmDisplay;

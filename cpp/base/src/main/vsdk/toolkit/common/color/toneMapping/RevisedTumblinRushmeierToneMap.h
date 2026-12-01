@@ -1,11 +1,11 @@
 #ifndef __REVISED_TUMBLIN_RUSHMEIER_TONE_MAP__
 #define __REVISED_TUMBLIN_RUSHMEIER_TONE_MAP__
 
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 class RevisedTumblinRushmeierToneMap final : public ToneMap {
   private:
-    double g;
+    double gammaRatio;
     double comp;
     double display;
     double lwaRTR;

@@ -1,16 +1,18 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/tonemap/TumblinRushmeierToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.h"
 
 /**
 References:
 
 [TUMB1993] J. Tumblin, H.E. Rushmeier. Tone Reproduction for Realistic Images,
 IEEE Computer Graphics and Applications, 13:6, 1993, pp. 42-48.
+PDF: doc/references/[TUMB1993]_*.pdf
 
 [COHE1993] M.F. Cohen, J.R. Wallace. Radiosity and Realistic Image Synthesis,
 Academic Press, 1993, section 9.5 retells this operator. Its Equation
 (9.16) prints the alpha slope as 0.41: an erratum, the primary source
 [TUMB1993](9) gives 0.4, which is used here.
+PDF: doc/references/[COHE1993]_*.pdf
 
 The observer model of [TUMB1993] works in lamberts (Stevens' data, Equation
 (8a)), hence the tmoCandelaLambert conversions. The display gamma 1/gamma_d

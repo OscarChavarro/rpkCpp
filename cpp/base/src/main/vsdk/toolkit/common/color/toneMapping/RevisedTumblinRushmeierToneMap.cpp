@@ -1,18 +1,19 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/tonemap/RevisedTumblinRushmeierToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.h"
 
 /**
 References:
 
 [TUMB1999b] J. Tumblin, J.K. Hodgins, B.K. Guenter. Two Methods for Display of High
 Contrast Images, ACM Transactions on Graphics, 18:1, 1999, pp. 56-94.
+PDF: doc/references/[TUMB1999b]_*.pdf
 Section 5, Equations (15) to (20): the revised Tumblin-Rushmeier operator
     L_d = m(L_wa) L_da (L_w / L_wa)^(gamma_w / gamma_d)               (17)
 All luminances in cd/m^2.
 */
 
 RevisedTumblinRushmeierToneMap::RevisedTumblinRushmeierToneMap():
-    g(),
+    gammaRatio(),
     comp(),
     display(),
     lwaRTR(),
@@ -35,7 +36,7 @@ RevisedTumblinRushmeierToneMap::initParameters(const ToneMappingContext &toneMap
 
     // Equations [TUMB1999b](16) and (17): exponent gamma_w / gamma_d, with
     // gamma_w = gamma(L_wa) and gamma_d = gamma(L_da) from Equation (18)
-    g = stevensGamma(lwaRTR) / stevensGamma(ldaRTR);
+    gammaRatio = stevensGamma(lwaRTR) / stevensGamma(ldaRTR);
 
     // Equation [TUMB1999b](20): gamma_wd = gamma_w / (1.855 + 0.4 log(L_da)).
     // The paper does not print the base of this logarithm; base 10 is taken
@@ -62,7 +63,7 @@ RevisedTumblinRushmeierToneMap::scaleForComputations(const ColorRgb &radiance) c
 
     if ( rwl > 0.0 ) {
         // Equation [TUMB1999b](17) in multiplicative scale form
-        scale = comp * java::Math::pow(rwl / lwaRTR, g) / rwl;
+        scale = comp * java::Math::pow(rwl / lwaRTR, gammaRatio) / rwl;
     } else {
         scale = 0.0;
     }
@@ -85,7 +86,7 @@ RevisedTumblinRushmeierToneMap::scaleForDisplay(const ColorRgb &radiance) const 
     double scale;
     if ( rwl > 0.0 ) {
         // Equation [TUMB1999b](17) in multiplicative scale form
-        scale = display * java::Math::pow(rwl / lwaRTR, g) / rwl;
+        scale = display * java::Math::pow(rwl / lwaRTR, gammaRatio) / rwl;
     } else {
         scale = 0.0;
     }

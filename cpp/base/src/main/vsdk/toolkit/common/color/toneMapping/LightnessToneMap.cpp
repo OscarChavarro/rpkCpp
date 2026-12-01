@@ -1,6 +1,6 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/tonemap/LightnessToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h"
 
 /**
 References:

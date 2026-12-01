@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/render/opengl/RenderOpenGL.h"
 #include "vsdk/toolkit/render/opengl/Opengl.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 const RadianceHierarchyView *
 RadianceHierarchyOpenGLRenderer::hierarchyView(const RadianceElementTable *radianceElements) {

@@ -1,7 +1,7 @@
 #ifndef __LIGHTNESS_TONE_MAP__
 #define __LIGHTNESS_TONE_MAP__
 
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 class LightnessToneMap final : public ToneMap {
   private:

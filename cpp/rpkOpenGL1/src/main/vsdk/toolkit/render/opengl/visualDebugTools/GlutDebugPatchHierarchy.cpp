@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/render/opengl/RadianceHierarchyOpenGLRenderer.h"
 #include "vsdk/toolkit/render/opengl/Opengl.h"
 #include "vsdk/toolkit/scene/Scene.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 #ifdef __APPLE__
     #include <OpenGL/gl.h>

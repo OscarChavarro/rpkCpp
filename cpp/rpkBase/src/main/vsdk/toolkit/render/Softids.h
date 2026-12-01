@@ -12,7 +12,7 @@ due to frame buffer formats, etc.
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/render/FaceVisibilityBuffer.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class SoftIds {
   private:

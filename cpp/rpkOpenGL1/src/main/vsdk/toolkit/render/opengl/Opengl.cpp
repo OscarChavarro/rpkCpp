@@ -17,7 +17,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/render/opengl/RadianceHierarchyOpenGLRenderer.h"
 #include "vsdk/toolkit/render/opengl/Opengl.h"
 #include "vsdk/toolkit/render/opengl/RenderOpenGL.h"

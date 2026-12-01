@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "Batch.h"
 #include "options/OptionsGroupBatch.h"
 

@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/common/color/Cie.h"
 #include "vsdk/toolkit/common/commandLineOptions/OptionParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/TypedOption.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "options/OptionsGroupToneMapping.h"
 
 char OptionsGroupToneMapping::toneMappingMethodsString[OptionsGroupToneMapping::TONE_MAPPING_METHODS_STRING_LENGTH];
@@ -34,7 +34,7 @@ OptionsGroupToneMapping::brightnessAdjustOption(double & /*value*/) {
     if ( toneMapOptions == nullptr ) {
         Logger::reportMessage("OptionsGroupToneMapping", Logger::FATAL_ERROR, "CommandLineToneMappingOptionsGroup::brightnessAdjustOption", "ToneMappingContext not set");
     }
-    (*toneMapOptions).pow_bright_adjust = static_cast<double>(java::Math::pow(2.0, static_cast<double>((*toneMapOptions).brightness_adjust)));
+    (*toneMapOptions).powBrightnessAdjust = static_cast<double>(java::Math::pow(2.0, static_cast<double>((*toneMapOptions).brightnessAdjust)));
 }
 
 void
@@ -130,7 +130,7 @@ OptionsGroupToneMapping::toneMapParseOptions(
     Vector3Dd whiteChromaticityValue(0.0, 0.0, 0.0);
     double gammaScalar = toneMapOptionsContext.gamma.getR();
     TypedOption<char *> toneMappingOpt = {"-tonemapping", &toneMapMethodName, 1, OptionsGroupToneMapping::toneMappingMethodOption, nullptr};
-    TypedOption<double> brightnessAdjustOpt = {"-brightness-adjust", &toneMapOptionsContext.brightness_adjust, 1, OptionsGroupToneMapping::brightnessAdjustOption, nullptr};
+    TypedOption<double> brightnessAdjustOpt = {"-brightness-adjust", &toneMapOptionsContext.brightnessAdjust, 1, OptionsGroupToneMapping::brightnessAdjustOption, nullptr};
     TypedOption<char *> adaptOpt = {"-adapt", &adaptMethodName, 1, OptionsGroupToneMapping::toneMappingCommandLineOptionDescAdaptMethodOption, nullptr};
     TypedOption<double> lwaOpt = {"-lwa", &toneMapOptionsContext.realWorldAdaptionLuminance, 1, nullptr, nullptr};
     TypedOption<double> ldmaxOpt = {"-ldmax", &toneMapOptionsContext.maximumDisplayLuminance, 1, nullptr, nullptr};

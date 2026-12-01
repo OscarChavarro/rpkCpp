@@ -16,7 +16,7 @@
 #include "vsdk/toolkit/galerkin/GalerkinShaftCullMode.h"
 #include "vsdk/toolkit/galerkin/ShaftCullStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/FormFactorWorkspace.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/scene/DirectPotentialTable.h"
 #include "vsdk/toolkit/scene/RadianceElementTable.h"

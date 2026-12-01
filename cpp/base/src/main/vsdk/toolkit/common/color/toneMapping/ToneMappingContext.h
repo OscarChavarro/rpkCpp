@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/color/Cie.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/tonemap/ToneMapAdaptationMethod.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod.h"
 
 class ToneMappingContext {
   public:
@@ -12,8 +12,8 @@ class ToneMappingContext {
     static constexpr int GAMMA_TABLE_SIZE = (1 << GAMMA_TABLE_BITS) + 1;
 
     // Fixed radiance rescaling before tone mapping
-    double brightness_adjust; // Brightness adjustment factor
-    double pow_bright_adjust; // pow(2, brightness_adjust)
+    double brightnessAdjust; // Brightness adjustment factor
+    double powBrightnessAdjust; // pow(2, brightnessAdjust)
 
     // Variable / non-linear radiance rescaling parameters
     ToneMapAdaptationMethod staticAdaptationMethod;
