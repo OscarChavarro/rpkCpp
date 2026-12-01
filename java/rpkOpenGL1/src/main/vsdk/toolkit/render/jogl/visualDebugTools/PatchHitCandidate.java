@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
-public class PatchHitCandidate {
+public final class PatchHitCandidate {
     public int patchIndex;
     public double distance;
     public boolean frontFacing;

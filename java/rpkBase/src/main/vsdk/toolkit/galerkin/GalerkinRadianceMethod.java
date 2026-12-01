@@ -27,6 +27,7 @@ import vsdk.toolkit.galerkin.processing.GatheringStrategy;
 import vsdk.toolkit.galerkin.processing.ScratchVisibilityStrategy;
 import vsdk.toolkit.galerkin.processing.ShootingStrategy;
 import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
@@ -50,6 +51,7 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
             | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
     private GatheringStrategy gatheringStrategy;
+    private final GalerkinHierarchyView hierarchyView;
 
     public static GalerkinState galerkinState = new GalerkinState();
 
@@ -78,8 +80,14 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     public GalerkinRadianceMethod() {
-        className = RadianceMethodAlgorithm.GALERKIN;
         gatheringStrategy = null;
+        hierarchyView = new GalerkinHierarchyView(galerkinState);
+        className = RadianceMethodAlgorithm.GALERKIN;
+    }
+
+    @Override
+    public RadianceHierarchyView getHierarchyView() {
+        return hierarchyView;
     }
 
     @Override

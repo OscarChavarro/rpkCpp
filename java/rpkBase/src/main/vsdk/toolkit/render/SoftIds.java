@@ -28,7 +28,7 @@ public class SoftIds {
         FaceVisibilityBuffer target,
         double epsilon)
     {
-        if ( renderOptions.backfaceCulling &&
+        if ( renderOptions.isBackfaceCulling() &&
              patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon ) {
             return;
         }

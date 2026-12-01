@@ -19,7 +19,6 @@ import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
 import vsdk.toolkit.raycasting.common.RayTracer;
-import vsdk.toolkit.render.Canvas;
 import vsdk.toolkit.render.RadianceImageExporter;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
@@ -118,8 +117,6 @@ This routine was copied from uit.c, leaving out all interface related things
             return;
         }
 
-        Canvas.canvasPushMode();
-
         String extension = ImageOutputTarget.imageFileExtension(fileName);
         if ( extension != null && extension.regionMatches(true, 0, "logluv", 0, 6) ) {
             System.out.printf("Saving LOGLUV image to file '%s' ....... ", fileName);
@@ -142,7 +139,6 @@ This routine was copied from uit.c, leaving out all interface related things
             VSDK.EPSILON);
 
         System.out.printf(Locale.US, "%g secs.\n", (double)(System.nanoTime() - t) / 1000000000.0);
-        Canvas.canvasPullMode();
     }
 
     /**
@@ -199,7 +195,6 @@ This routine was copied from uit.c, leaving out all interface related things
             return;
         }
 
-        Canvas.canvasPushMode();
         System.out.printf("Saving VRML model to file '%s' ... ", fileName);
         System.out.flush();
         long t = System.nanoTime();
@@ -213,7 +208,6 @@ This routine was copied from uit.c, leaving out all interface related things
         }
 
         System.out.printf(Locale.US, "%g secs.\n", (double)(System.nanoTime() - t) / 1000000000.0);
-        Canvas.canvasPullMode();
     }
 
     private static String formatFileName(String format, int iterationNumber) {
@@ -279,9 +273,7 @@ This routine was copied from uit.c, leaving out all interface related things
                     + "-----------------------------------\n\n",
                     iterationNumber);
 
-                Canvas.canvasPushMode();
                 done = radianceMethod.doStep(scene, renderOptions, epsilon);
-                Canvas.canvasPullMode();
 
                 System.out.flush();
                 System.err.flush();

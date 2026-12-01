@@ -1085,7 +1085,7 @@ Compute new vertex colors
     {
         ColorRgb radiance = new ColorRgb();
         if ( elem.basis.size == 1 ) {
-            if ( renderOptions.smoothShading ) {
+            if ( renderOptions.isSmoothShading() ) {
                 // Do Gouraud interpolation if required
                 ColorRgb[] rad = new ColorRgb[4];
                 for ( int i = 0; i < elem.numberOfVertices; i++ ) {

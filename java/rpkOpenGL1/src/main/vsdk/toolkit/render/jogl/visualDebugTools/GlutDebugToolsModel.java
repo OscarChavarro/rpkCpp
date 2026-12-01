@@ -1,8 +1,6 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
-import java.util.function.Consumer;
 import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.tonemap.ToneMappingContext;
@@ -21,8 +19,6 @@ public class GlutDebugToolsModel {
     public RendererConfiguration renderOptions;
     public ToneMappingContext toneMapOptions;
     public GlutDebugState debugState;
-    public Consumer<ParseRuntimeContext> memoryFreeCallBack;
-    public ParseRuntimeContext mgfContext;
 
     public GlutDebugToolsModel() {
         mode = GlutDebugMode.RADIANCE_SCENE;
@@ -38,7 +34,5 @@ public class GlutDebugToolsModel {
         renderOptions = null;
         toneMapOptions = null;
         debugState = null;
-        memoryFreeCallBack = null;
-        mgfContext = null;
     }
 }

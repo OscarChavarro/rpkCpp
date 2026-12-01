@@ -24,14 +24,10 @@ public class Potential {
 Updates directly received potential for all patches
 */
     public static void updateDirectPotential(Scene scene, RendererConfiguration renderOptions, double epsilon) {
-        Canvas.canvasPushMode();
-
         FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
         SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
         long[] x = {target.getWidth()};
         long[] y = {target.getHeight()};
-
-        Canvas.canvasPullMode();
 
         long lostPixels = 0;
 
@@ -142,8 +138,6 @@ Updates directly received potential for all patches
 Updates view visibility status of all patches
 */
     public static void updateDirectVisibility(Scene scene, RendererConfiguration renderOptions, double epsilon) {
-        Canvas.canvasPushMode();
         Potential.softUpdateDirectVisibility(scene, renderOptions, epsilon);
-        Canvas.canvasPullMode();
     }
 }

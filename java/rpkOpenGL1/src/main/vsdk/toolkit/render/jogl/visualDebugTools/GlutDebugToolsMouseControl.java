@@ -1,17 +1,16 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
-import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
+import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
 import vsdk.toolkit.render.jogl.RenderOpenGL;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.environment.geometry.elements.ElementTypes;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
@@ -20,11 +19,14 @@ import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 public final class GlutDebugToolsMouseControl {
     private static final int DRAG_START_THRESHOLD_PIXELS = 3;
     private static final double DRAG_ROTATION_DEGREES_PER_PIXEL = 0.25;
-    private static final double DEGREES_TO_RADIANS = (double)Math.PI / 180.0;
+    private static final double DRAG_DOLLY_VIEW_DISTANCE_FACTOR_PER_PIXEL = 0.01;
+    private static final double DEGREES_TO_RADIANS = 3.14159265358979323846 / 180.0;
 
     private static boolean leftButtonDown = false;
+    private static boolean rightButtonDown = false;
     private static boolean dragging = false;
     private static boolean pressWithShift = false;
+    private static int activeDragButton = -1;
     private static int pressX = 0;
     private static int pressY = 0;
     private static int lastX = 0;
@@ -95,19 +97,8 @@ public final class GlutDebugToolsMouseControl {
     }
 
     private static void clampSelectedHierarchyLevel(GlutDebugToolsModel model) {
-        if ( model.debugState == null ) {
-            return;
-        }
-
-        int maxHierarchyLevel = GlutDebugPatchHierarchy.maxLevelForSelectedPatch(
-            model.scene,
-            model.debugState.primarySelectedPatch);
-
         if ( model.selectedHierarchyLevel < 0 ) {
             model.selectedHierarchyLevel = 0;
-        }
-        if ( model.selectedHierarchyLevel > maxHierarchyLevel ) {
-            model.selectedHierarchyLevel = maxHierarchyLevel;
         }
     }
 
@@ -198,6 +189,46 @@ public final class GlutDebugToolsMouseControl {
         return rotation.withoutTranslation().multiply(vector);
     }
 
+    private static boolean dollyCameraAlongFront(GlutDebugToolsModel model, int deltaY, double epsilon) {
+        if ( deltaY == 0 || model.scene == null || model.scene.camera == null ) {
+            return false;
+        }
+
+        syncCameraToViewport(model, epsilon);
+
+        Camera camera = model.scene.camera;
+        Vector3Dd viewDirection = camera.lookPosition.subtract(camera.eyePosition);
+        final double viewDistance = viewDirection.length();
+        if ( viewDistance < epsilon ) {
+            return false;
+        }
+        viewDirection = viewDirection.multiplyByInverse(viewDistance, epsilon);
+
+        final double translationDistance =
+            -(double)deltaY * viewDistance * DRAG_DOLLY_VIEW_DISTANCE_FACTOR_PER_PIXEL;
+        if ( Math.abs(translationDistance) < epsilon ) {
+            return false;
+        }
+
+        Vector3Dd translation = viewDirection.multiply(translationDistance);
+
+        Vector3Dd newEyePosition = camera.eyePosition.add(translation);
+        Vector3Dd newLookPosition = camera.lookPosition.add(translation);
+
+        final int viewportWidth = model.width > 0 ? model.width : camera.xSize;
+        final int viewportHeight = model.height > 0 ? model.height : camera.ySize;
+        camera.set(
+            newEyePosition,
+            newLookPosition,
+            camera.upDirection,
+            camera.fieldOfVision,
+            viewportWidth,
+            viewportHeight,
+            camera.background,
+            epsilon);
+        return true;
+    }
+
     // Java adaptation: the C++ port changes the ray through a pointer; Java rays
     // are immutable, so the changed ray is returned
     private static Ray applyInverseDebugRotationToRay(GlutDebugToolsModel model, Ray ray, double epsilon) {
@@ -285,14 +316,14 @@ public final class GlutDebugToolsMouseControl {
 
         Ray ray = buildPickRay(model, x, y, epsilon);
 
-        ArrayList<PatchHitCandidate> hitCandidates = new ArrayList<>();
+        ArrayList<PatchHitCandidate> hitCandidates = new ArrayList<>(model.scene.patchList.size());
 
         for ( int i = 0; i < model.scene.patchList.size(); i++ ) {
             Patch patch = model.scene.patchList.get(i);
-            if ( patch == null || GalerkinRadianceMethod.galerkinState.boundElement(patch) == null ) {
+            if ( patch == null ) {
                 continue;
             }
-            if ( GalerkinRadianceMethod.galerkinState.boundElement(patch).getClassName() != ElementTypes.ELEMENT_GALERKIN ) {
+            if ( RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, patch) == null ) {
                 continue;
             }
 
@@ -348,17 +379,30 @@ public final class GlutDebugToolsMouseControl {
         return true;
     }
 
+    /**
+    Java adaptation: the shift state comes with the AWT event (glutGetModifiers
+    in the C++ port), and the buttons and states are the AWT ones
+    */
     public static boolean handleMouseButton(int button, int state, int x, int y, boolean shiftDown, GlutDebugToolsModel model, double epsilon) {
-        if ( button != MouseEvent.BUTTON1 ) {
+        final boolean isLeftButton = button == MouseEvent.BUTTON1;
+        final boolean isRightButton = button == MouseEvent.BUTTON3;
+        if ( !isLeftButton && !isRightButton ) {
             return false;
         }
 
-        int clampedX = clampCoord(x, model.width);
-        int clampedY = clampCoord(y, model.height);
+        final int clampedX = clampCoord(x, model.width);
+        final int clampedY = clampCoord(y, model.height);
 
         if ( state == MouseEvent.MOUSE_PRESSED ) {
-            pressWithShift = shiftDown;
-            leftButtonDown = true;
+            leftButtonDown = isLeftButton;
+            rightButtonDown = isRightButton;
+            activeDragButton = button;
+            if ( isLeftButton ) {
+                pressWithShift = shiftDown;
+            }
+            else {
+                pressWithShift = false;
+            }
             dragging = false;
             pressX = clampedX;
             pressY = clampedY;
@@ -367,15 +411,39 @@ public final class GlutDebugToolsMouseControl {
             return false;
         }
 
-        if ( state != MouseEvent.MOUSE_RELEASED || !leftButtonDown ) {
+        if ( state != MouseEvent.MOUSE_RELEASED ) {
+            return false;
+        }
+
+        if ( isRightButton ) {
+            if ( !rightButtonDown ) {
+                return false;
+            }
+            rightButtonDown = false;
+            if ( activeDragButton == MouseEvent.BUTTON3 ) {
+                activeDragButton = -1;
+                dragging = false;
+            }
+            return false;
+        }
+
+        if ( !leftButtonDown ) {
             return false;
         }
 
         leftButtonDown = false;
-        boolean shouldSelectPatch = !dragging;
-        dragging = false;
+        final boolean shouldSelectPatch =
+            !dragging
+            && activeDragButton == MouseEvent.BUTTON1;
+        if ( activeDragButton == MouseEvent.BUTTON1 ) {
+            activeDragButton = -1;
+            dragging = false;
+        }
 
-        if ( !shouldSelectPatch || model.debugState == null ) {
+        if ( !shouldSelectPatch ) {
+            return false;
+        }
+        if ( model.debugState == null ) {
             return false;
         }
 
@@ -384,8 +452,9 @@ public final class GlutDebugToolsMouseControl {
             patchIndex[0] = -1;
         }
 
+        // Java adaptation: the selection is changed in a holder and copied back
         int[] targetSelection = new int[] {model.debugState.primarySelectedPatch};
-        boolean isPrimarySelection = !pressWithShift;
+        final boolean isPrimarySelection = !pressWithShift;
         if ( pressWithShift ) {
             targetSelection[0] = model.debugState.selectedSelectedPatch;
         }
@@ -393,14 +462,12 @@ public final class GlutDebugToolsMouseControl {
         if ( !applyPatchSelection(patchIndex[0], targetSelection) ) {
             return false;
         }
-
         if ( pressWithShift ) {
             model.debugState.selectedSelectedPatch = targetSelection[0];
         }
         else {
             model.debugState.primarySelectedPatch = targetSelection[0];
         }
-
         if ( isPrimarySelection ) {
             clampSelectedHierarchyLevel(model);
         }
@@ -409,15 +476,24 @@ public final class GlutDebugToolsMouseControl {
     }
 
     public static boolean handleMouseMotion(int x, int y, GlutDebugToolsModel model, double epsilon) {
-        if ( !leftButtonDown ) {
+        if ( activeDragButton != MouseEvent.BUTTON1
+             && activeDragButton != MouseEvent.BUTTON3 ) {
+            return false;
+        }
+        if ( activeDragButton == MouseEvent.BUTTON1
+             && !leftButtonDown ) {
+            return false;
+        }
+        if ( activeDragButton == MouseEvent.BUTTON3
+             && !rightButtonDown ) {
             return false;
         }
 
-        int clampedX = clampCoord(x, model.width);
-        int clampedY = clampCoord(y, model.height);
+        final int clampedX = clampCoord(x, model.width);
+        final int clampedY = clampCoord(y, model.height);
 
-        int deltaX = clampedX - lastX;
-        int deltaY = clampedY - lastY;
+        final int deltaX = clampedX - lastX;
+        final int deltaY = clampedY - lastY;
         lastX = clampedX;
         lastY = clampedY;
 
@@ -426,19 +502,26 @@ public final class GlutDebugToolsMouseControl {
         }
 
         if ( !dragging ) {
-            int fromPressX = Math.abs(clampedX - pressX);
-            int fromPressY = Math.abs(clampedY - pressY);
+            final int fromPressX = (int)Math.abs((double)(clampedX - pressX));
+            final int fromPressY = (int)Math.abs((double)(clampedY - pressY));
             if ( fromPressX >= DRAG_START_THRESHOLD_PIXELS || fromPressY >= DRAG_START_THRESHOLD_PIXELS ) {
                 dragging = true;
             }
         }
 
-        if ( !dragging || model.debugState == null ) {
+        if ( !dragging ) {
             return false;
         }
 
-        model.debugState.angleAroundViewportV -= (double)deltaX * DRAG_ROTATION_DEGREES_PER_PIXEL;
-        model.debugState.angleAroundViewportU += (double)deltaY * DRAG_ROTATION_DEGREES_PER_PIXEL;
-        return true;
+        if ( activeDragButton == MouseEvent.BUTTON1 ) {
+            if ( model.debugState == null ) {
+                return false;
+            }
+            model.debugState.angleAroundViewportV -= (double)deltaX * DRAG_ROTATION_DEGREES_PER_PIXEL;
+            model.debugState.angleAroundViewportU += (double)deltaY * DRAG_ROTATION_DEGREES_PER_PIXEL;
+            return true;
+        }
+
+        return dollyCameraAlongFront(model, deltaY, epsilon);
     }
 }

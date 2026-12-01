@@ -18,9 +18,8 @@ import vsdk.toolkit.io.mgf.MgfParserLoader;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.material.XxdfComponentFlag;
-import vsdk.toolkit.numericalAnalysis.MeshSurfaceVisitor;
+import vsdk.toolkit.skin.MeshSurfaceVisitor;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
-import vsdk.toolkit.render.RenderHookList;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.PatchClusterOctreeNode;
 import vsdk.toolkit.scene.Scene;
@@ -634,9 +633,6 @@ Returns true if successful
 
         t = System.nanoTime();
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);
-
-        // Remove possible render hooks
-        RenderHookList.removeAllRenderHooks();
 
         SceneBuilder.removeEmptyMeshSurfaces(mgfContext, scene.geometryList);
 

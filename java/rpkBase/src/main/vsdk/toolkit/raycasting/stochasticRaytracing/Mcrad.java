@@ -455,7 +455,7 @@ Returns the radiance emitted from the patch at the point with parameters
         double[] vv = new double[] {v};
         StochasticRadiosityElement leaf = StochasticRadiosityElement.stochasticRadiosityElementRegularLeafElementAtPoint(
             McradP.topLevelStochasticRadiosityElement(patch), uu, vv);
-        ColorRgb usedRdAtPoint = renderOptions.smoothShading
+        ColorRgb usedRdAtPoint = renderOptions.isSmoothShading()
             ? monteCarloRadiosityInterpolatedReflectanceAtPoint(leaf, uu[0], vv[0])
             : leaf.getRd();
         ColorRgb radianceAtPoint = StochasticRadiosityElement.stochasticRadiosityElementDisplayRadianceAtPoint(leaf, uu[0], vv[0], renderOptions);

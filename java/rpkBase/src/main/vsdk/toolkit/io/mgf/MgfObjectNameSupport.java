@@ -7,7 +7,7 @@ import vsdk.toolkit.io.context.GeometryAssemblyContext;
 import vsdk.toolkit.io.context.ParseErrorContext;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.TokenValidationContext;
-import vsdk.toolkit.numericalAnalysis.MeshSurfaceVisitor;
+import vsdk.toolkit.skin.MeshSurfaceVisitor;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.material.MaterialColorFlags;

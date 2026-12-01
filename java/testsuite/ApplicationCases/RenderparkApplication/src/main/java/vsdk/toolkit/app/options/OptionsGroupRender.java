@@ -13,19 +13,19 @@ public final class OptionsGroupRender {
     private static ColorRgb outlineColor = new ColorRgb();
 
     private static void flatOption(TypedOption.MutableValue<Integer> value) {
-        renderOptionsState.smoothShading = false;
+        renderOptionsState.setSmoothShading(false);
     }
 
     private static void noCullingOption(TypedOption.MutableValue<Integer> value) {
-        renderOptionsState.backfaceCulling = false;
+        renderOptionsState.setBackfaceCulling(false);
     }
 
     private static void outlinesOption(TypedOption.MutableValue<Integer> value) {
-        renderOptionsState.drawOutlines = true;
+        renderOptionsState.setDrawOutlines(true);
     }
 
     private static void traceOption(TypedOption.MutableValue<Integer> value) {
-        renderOptionsState.trace = true;
+        renderOptionsState.setTrace(true);
     }
 
     private static boolean parseColor3(
@@ -46,27 +46,6 @@ public final class OptionsGroupRender {
         catch (NumberFormatException e) {
             return false;
         }
-    }
-
-    private static void copyFrom(RendererConfiguration source, RendererConfiguration target) {
-        if (source == null || target == null) {
-            return;
-        }
-
-        target.outlineColor = new ColorRgb(source.outlineColor.getR(), source.outlineColor.getG(), source.outlineColor.getB());
-        target.boundingBoxColor = new ColorRgb(source.boundingBoxColor.getR(), source.boundingBoxColor.getG(), source.boundingBoxColor.getB());
-        target.clusterColor = new ColorRgb(source.clusterColor.getR(), source.clusterColor.getG(), source.clusterColor.getB());
-        target.lineWidth = source.lineWidth;
-        target.drawOutlines = source.drawOutlines;
-        target.drawSurfaces = source.drawSurfaces;
-        target.noShading = source.noShading;
-        target.smoothShading = source.smoothShading;
-        target.backfaceCulling = source.backfaceCulling;
-        target.drawBoundingBoxes = source.drawBoundingBoxes;
-        target.drawClusters = source.drawClusters;
-        target.frustumCulling = source.frustumCulling;
-        target.renderRayTracedImage = source.renderRayTracedImage;
-        target.trace = source.trace;
     }
 
     public static void renderParseOptions(
@@ -112,13 +91,13 @@ public final class OptionsGroupRender {
             TypedOption.REGISTER_OPTION(outlineColorOpt, 10)
         };
 
-        copyFrom(renderOptions, renderOptionsState);
+        renderOptionsState.copyFrom(renderOptions);
         OptionGroup[] renderGroups = new OptionGroup[] {
             new OptionGroup("render", renderingOptions, 5)
         };
         OptionParser.parse(argc, argv, renderGroups, 1);
 
-        copyFrom(renderOptionsState, renderOptions);
-        renderOptions.outlineColor = outlineColor;
+        renderOptions.copyFrom(renderOptionsState);
+        renderOptions.setOutlineColor(outlineColor);
     }
 }

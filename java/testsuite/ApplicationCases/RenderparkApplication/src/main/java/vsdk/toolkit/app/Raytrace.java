@@ -15,7 +15,6 @@ import vsdk.toolkit.raycasting.simple.RayMatter;
 import vsdk.toolkit.raycasting.simple.RayMatterState;
 import vsdk.toolkit.raycasting.stochasticRaytracing.StochasticRaytracer;
 import vsdk.toolkit.raycasting.stochasticRaytracing.StochasticRayTracingState;
-import vsdk.toolkit.render.Canvas;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.tonemap.ToneMappingContext;
@@ -151,10 +150,9 @@ This routine sets the current raytracing method to be used
         RendererConfiguration renderOptions,
         double epsilon)
     {
-        renderOptions.renderRayTracedImage = true;
+        renderOptions.setRenderRayTracedImage(true);
         scene.camera.changed = 0;
 
-        Canvas.canvasPushMode();
         RayTracer.rayTrace(
             fileName,
             stream,
@@ -164,6 +162,5 @@ This routine sets the current raytracing method to be used
             radianceMethod,
             toneMapOptions,
             renderOptions, epsilon);
-        Canvas.canvasPullMode();
     }
 }

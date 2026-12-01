@@ -1,17 +1,15 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
-import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import java.awt.event.KeyEvent;
 import java.util.function.BiConsumer;
+import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.environment.geometry.elements.ElementTypes;
-import vsdk.toolkit.environment.geometry.elements.Patch;
 
 public final class GlutDebugToolsKeyControl {
     private GlutDebugToolsKeyControl() {
     }
 
-    private static boolean isGalerkinPatchIndex(Scene scene, int patchIndex) {
+    private static boolean isHierarchyPatchIndex(Scene scene, int patchIndex) {
         if ( scene == null || scene.patchList == null ) {
             return false;
         }
@@ -19,11 +17,7 @@ public final class GlutDebugToolsKeyControl {
             return false;
         }
 
-        Patch patch = scene.patchList.get(patchIndex);
-        if ( patch == null || GalerkinRadianceMethod.galerkinState.boundElement(patch) == null ) {
-            return false;
-        }
-        return GalerkinRadianceMethod.galerkinState.boundElement(patch).getClassName() == ElementTypes.ELEMENT_GALERKIN;
+        return RadianceHierarchyOpenGLRenderer.topLevelElement(scene, scene.patchList.get(patchIndex)) != null;
     }
 
     private static void stepSelectedPatchIndex(int[] selectedPatchIndex, int delta, Scene scene) {
@@ -50,17 +44,17 @@ public final class GlutDebugToolsKeyControl {
                 return;
             }
             if ( nextPatchIndex >= patchCount ) {
-                if ( isGalerkinPatchIndex(scene, selectedPatchIndex[0]) ) {
+                if ( isHierarchyPatchIndex(scene, selectedPatchIndex[0]) ) {
                     return;
                 }
                 int fallback = patchCount - 1;
-                while ( fallback >= 0 && !isGalerkinPatchIndex(scene, fallback) ) {
+                while ( fallback >= 0 && !isHierarchyPatchIndex(scene, fallback) ) {
                     fallback--;
                 }
                 selectedPatchIndex[0] = fallback;
                 return;
             }
-            if ( isGalerkinPatchIndex(scene, nextPatchIndex) ) {
+            if ( isHierarchyPatchIndex(scene, nextPatchIndex) ) {
                 selectedPatchIndex[0] = nextPatchIndex;
                 return;
             }
@@ -75,25 +69,15 @@ public final class GlutDebugToolsKeyControl {
     }
 
     private static void clampHierarchyLevel(GlutDebugToolsModel model) {
-        int maxHierarchyLevel = selectedPatchMaxHierarchyLevel(model);
         if ( model.selectedHierarchyLevel < 0 ) {
             model.selectedHierarchyLevel = 0;
         }
-        if ( model.selectedHierarchyLevel > maxHierarchyLevel ) {
-            model.selectedHierarchyLevel = maxHierarchyLevel;
-        }
     }
 
-    public static boolean handleKeypress(char keyChar, GlutDebugToolsModel model, BiConsumer<Scene, Integer> printGalerkinElementForPatch, double epsilon) {
+    public static boolean handleKeypress(char keyChar, GlutDebugToolsModel model, BiConsumer<Scene, Integer> printElementHierarchyForPatch, double epsilon) {
         GlutDebugState debugState = model.debugState;
 
         switch ( keyChar ) {
-            case 27:
-                if ( model.memoryFreeCallBack != null ) {
-                    model.memoryFreeCallBack.accept(model.mgfContext);
-                }
-                System.exit(1);
-                return false;
             case '0':
                 if ( debugState == null ) {
                     return false;
@@ -135,7 +119,7 @@ public final class GlutDebugToolsKeyControl {
                 debugState.selectedSelectedPatch = p6[0];
                 break;
             case '3':
-                if ( model.mode != GlutDebugMode.GALERKIN_ELEMENT_HIERARCHY ) {
+                if ( model.mode != GlutDebugMode.ELEMENT_HIERARCHY ) {
                     return false;
                 }
                 if ( model.selectedHierarchyLevel > 0 ) {
@@ -143,7 +127,7 @@ public final class GlutDebugToolsKeyControl {
                 }
                 break;
             case '4':
-                if ( model.mode != GlutDebugMode.GALERKIN_ELEMENT_HIERARCHY ) {
+                if ( model.mode != GlutDebugMode.ELEMENT_HIERARCHY ) {
                     return false;
                 }
                 clampHierarchyLevel(model);
@@ -161,11 +145,12 @@ public final class GlutDebugToolsKeyControl {
             case ' ':
                 if ( model.radianceMethod != null && model.scene != null && model.renderOptions != null ) {
                     model.radianceMethod.doStep(model.scene, model.renderOptions, epsilon);
+                    model.selectedHierarchyLevel = GlutDebugPatchHierarchy.maxLevelAcrossScene(model.scene);
                 }
                 break;
             case 'e':
-                if ( printGalerkinElementForPatch != null && model.scene != null && debugState != null ) {
-                    printGalerkinElementForPatch.accept(model.scene, debugState.primarySelectedPatch);
+                if ( printElementHierarchyForPatch != null && model.scene != null && debugState != null ) {
+                    printElementHierarchyForPatch.accept(model.scene, debugState.primarySelectedPatch);
                 }
                 break;
             case 'p':
@@ -189,16 +174,16 @@ public final class GlutDebugToolsKeyControl {
 
         switch ( keyCode ) {
             case KeyEvent.VK_F2:
-                model.renderOptions.drawOutlines = !model.renderOptions.drawOutlines;
+                model.renderOptions.setDrawOutlines(!model.renderOptions.isDrawOutlines());
                 break;
             case KeyEvent.VK_F3:
-                model.renderOptions.drawSurfaces = !model.renderOptions.drawSurfaces;
+                model.renderOptions.setDrawSurfaces(!model.renderOptions.isDrawSurfaces());
                 break;
             case KeyEvent.VK_F4:
-                model.renderOptions.drawBoundingBoxes = !model.renderOptions.drawBoundingBoxes;
+                model.renderOptions.setDrawBoundingBoxes(!model.renderOptions.isDrawBoundingBoxes());
                 break;
             case KeyEvent.VK_F5:
-                model.renderOptions.drawClusters = !model.renderOptions.drawClusters;
+                model.renderOptions.setDrawClusters(!model.renderOptions.isDrawClusters());
                 break;
             case KeyEvent.VK_LEFT:
                 if ( debugState == null ) {

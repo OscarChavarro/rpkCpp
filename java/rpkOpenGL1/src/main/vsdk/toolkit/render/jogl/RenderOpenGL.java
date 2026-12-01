@@ -2,6 +2,7 @@ package vsdk.toolkit.render.jogl;
 
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
+import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.Camera;
@@ -85,7 +86,8 @@ public final class RenderOpenGL {
         if ( renderOptions == null ) {
             return;
         }
-        Opengl.openGlRenderSetColor(renderOptions.boundingBoxColor, renderOptions);
+        ColorRgb boundingBoxColor = renderOptions.getBoundingBoxColor();
+        Opengl.openGlRenderSetColor(boundingBoxColor, renderOptions);
         for ( int i = 0; sceneGeometries != null && i < sceneGeometries.size(); i++ ) {
             renderGeomBounds(camera, sceneGeometries.get(i));
         }
@@ -95,7 +97,8 @@ public final class RenderOpenGL {
         if ( renderOptions == null ) {
             return;
         }
-        Opengl.openGlRenderSetColor(renderOptions.clusterColor, renderOptions);
+        ColorRgb clusterColor = renderOptions.getClusterColor();
+        Opengl.openGlRenderSetColor(clusterColor, renderOptions);
         for ( int i = 0; clusteredGeometryList != null && i < clusteredGeometryList.size(); i++ ) {
             renderGeomBounds(camera, clusteredGeometryList.get(i));
         }

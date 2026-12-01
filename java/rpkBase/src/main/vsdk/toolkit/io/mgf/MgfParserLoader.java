@@ -578,6 +578,7 @@ Note: this is an implementation of MGF file format with major version number 2.
 
     public static void mgfFreeMemory(ParseRuntimeContext context) {
         if (context.currentGeometryList != null) {
+            System.out.printf("Freeing %d geometries\n", context.currentGeometryList.size());
             long surfaces = 0;
             long patchSets = 0;
             long compounds = 0;

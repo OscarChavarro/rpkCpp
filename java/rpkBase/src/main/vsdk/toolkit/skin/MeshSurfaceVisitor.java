@@ -1,11 +1,10 @@
-package vsdk.toolkit.numericalAnalysis;
+package vsdk.toolkit.skin;
 
-import vsdk.toolkit.skin.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
 public class MeshSurfaceVisitor {
     /**
-    Initializes MeshSurface/Patch links with safe defaults without running numerical analysis.
+    Gives every face of the mesh the material of the mesh
     */
     public static void initializeFacesDefaults(MeshSurface mesh) {
         if (mesh == null) {

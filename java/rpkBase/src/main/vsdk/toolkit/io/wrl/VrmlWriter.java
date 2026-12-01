@@ -228,7 +228,7 @@ Write VRML ViewPoint node for the given camera position
             modelRotationAxis[0].z(),
             modelRotationAngle[0]);
 
-        writeFormatted(outputStream, "\tsolid %s\n", renderOptions.backfaceCulling ? "TRUE" : "FALSE");
+        writeFormatted(outputStream, "\tsolid %s\n", renderOptions.isBackfaceCulling() ? "TRUE" : "FALSE");
     }
 
     private static void writeTrailer(OutputStream outputStream) {
@@ -258,7 +258,7 @@ Write VRML ViewPoint node for the given camera position
     Writes the color of each vertex, four per line
     */
     private static void writeColors(OutputStream outputStream, RendererConfiguration renderOptions, VrmlFaceSet faceSet) {
-        if ( !renderOptions.smoothShading ) {
+        if ( !renderOptions.isSmoothShading() ) {
             Logger.reportMessage(null, Logger.WARNING, "", "I assume you want a smooth shaded model ...");
         }
         writeFormatted(outputStream, "\tcolorPerVertex %s\n", "TRUE");

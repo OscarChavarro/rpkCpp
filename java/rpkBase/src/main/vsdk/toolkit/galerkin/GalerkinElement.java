@@ -10,7 +10,6 @@ import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.XxdfComponentFlag;
@@ -238,25 +237,6 @@ public class GalerkinElement extends Element {
             GalerkinBasis.mutableBasisForVertexCount(3),
             triangleToParentTransformMatrix,
             TriangleCubatureRule.degree8Rule());
-    }
-
-    public static int renderMode(RendererConfiguration renderOptions) {
-        if ( renderOptions == null ) {
-            return GalerkinElementRenderMode.FLAT.value;
-        }
-
-        int renderCode = 0;
-        if ( renderOptions.drawOutlines ) {
-            renderCode |= GalerkinElementRenderMode.OUTLINE.value;
-        }
-        if ( renderOptions.smoothShading ) {
-            renderCode |= GalerkinElementRenderMode.GOURAUD.value;
-        }
-        else {
-            renderCode |= GalerkinElementRenderMode.FLAT.value;
-        }
-
-        return renderCode;
     }
 
     public void regularSubDivide(double epsilon) {

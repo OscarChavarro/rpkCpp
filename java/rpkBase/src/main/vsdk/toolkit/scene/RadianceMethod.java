@@ -50,4 +50,11 @@ public abstract class RadianceMethod {
 
     // Returns a string with statistics information about the current run so far
     public abstract String getStats();
+
+    // Read-only view of the element hierarchy of the method, published with its
+    // elements in the scene's RadianceElementTable, or null (the default) when
+    // the method gives none. Owned by the method
+    public RadianceHierarchyView getHierarchyView() {
+        return null;
+    }
 }

@@ -1,7 +1,6 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
 import vsdk.toolkit.environment.geometry.elements.Numeric;
-import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GLAutoDrawable;
@@ -25,19 +24,30 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.util.ArrayList;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.galerkin.GalerkinElement;
-import vsdk.toolkit.render.jogl.Opengl;
-import vsdk.toolkit.scene.Camera;
-import vsdk.toolkit.scene.Scene;
+import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
+import vsdk.toolkit.render.jogl.Opengl;
+import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
+import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.scene.RadianceHierarchyLink;
+import vsdk.toolkit.scene.RadianceHierarchyView;
+import vsdk.toolkit.scene.Scene;
 
-public class GlutDebugTools implements GLEventListener {
+public final class GlutDebugTools implements GLEventListener {
+    private static final char ESCAPE_KEY = 27;
     private final GlutDebugToolsModel model;
+    private int cachedPrimaryPatchIndex;
+    private int cachedSecondaryPatchIndex;
+    private int cachedPrimaryHierarchyLevel;
+    private boolean forcePrimaryPatchInteractionsRefresh;
+    private ArrayList<RadianceHierarchyLink> cachedInteractionsForPrimaryPatch;
     private JFrame frame;
     private GLJPanel panel;
     private GLCapabilities panelCapabilities;
@@ -48,6 +58,168 @@ public class GlutDebugTools implements GLEventListener {
 
     public GlutDebugTools(GlutDebugToolsModel initialModel) {
         model = initialModel;
+        cachedPrimaryPatchIndex = -2;
+        cachedSecondaryPatchIndex = -2;
+        cachedPrimaryHierarchyLevel = -1;
+        forcePrimaryPatchInteractionsRefresh = false;
+        cachedInteractionsForPrimaryPatch = null;
+        model.selectedHierarchyLevel = GlutDebugPatchHierarchy.maxLevelAcrossScene(model.scene);
+    }
+
+    private static boolean isElementInHierarchy(
+        Element hierarchyRoot,
+        Element candidateElement)
+    {
+        if ( hierarchyRoot == null || candidateElement == null ) {
+            return false;
+        }
+        if ( hierarchyRoot == candidateElement ) {
+            return true;
+        }
+        if ( hierarchyRoot.getRegularSubElements() == null ) {
+            return false;
+        }
+
+        for ( int i = 0; i < 4; i++ ) {
+            Element child = hierarchyRoot.getRegularSubElements()[i];
+            if ( child != null && GlutDebugTools.isElementInHierarchy(child, candidateElement) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void addInteractionsFromElementLevel(
+        RadianceHierarchyView view,
+        Element element,
+        int hierarchyLevel,
+        ArrayList<RadianceHierarchyLink> interactions)
+    {
+        if ( view == null || element == null || interactions == null ) {
+            return;
+        }
+
+        if ( hierarchyLevel <= 0 || element.getRegularSubElements() == null ) {
+            for ( int i = 0; i < view.getNumberOfLinks(element); i++ ) {
+                final RadianceHierarchyLink interaction = view.getLink(element, i);
+                if ( interaction.getId() >= 0 && interaction.getReceiver() == element ) {
+                    GlutDebugTools.addInteractionIfNotPresent(interactions, interaction);
+                }
+            }
+            return;
+        }
+
+        for ( int i = 0; i < 4; i++ ) {
+            Element child = element.getRegularSubElements()[i];
+            if ( child != null ) {
+                GlutDebugTools.addInteractionsFromElementLevel(view, child, hierarchyLevel - 1, interactions);
+            }
+        }
+    }
+
+    private void clearCachedPrimaryPatchInteractions() {
+        cachedInteractionsForPrimaryPatch = null;
+    }
+
+    private static void addInteractionIfNotPresent(
+        ArrayList<RadianceHierarchyLink> interactions,
+        RadianceHierarchyLink interaction)
+    {
+        if ( interactions == null ) {
+            return;
+        }
+
+        for ( int i = 0; i < interactions.size(); i++ ) {
+            if ( interactions.get(i).getId() == interaction.getId() ) {
+                return;
+            }
+        }
+
+        interactions.add(interaction);
+    }
+
+    private ArrayList<RadianceHierarchyLink> getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
+        Patch patch,
+        Patch secondaryPatch,
+        int selectedHierarchyLevel)
+    {
+        ArrayList<RadianceHierarchyLink> interactions = new ArrayList<>();
+        if ( patch == null ) {
+            return interactions;
+        }
+        final RadianceHierarchyView view = RadianceHierarchyOpenGLRenderer.hierarchyView(model.scene);
+        final Element topLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, patch);
+        if ( topLevelElement == null ) {
+            return interactions;
+        }
+
+        int clampedLevel = selectedHierarchyLevel;
+        if ( clampedLevel < 0 ) {
+            clampedLevel = 0;
+        }
+        final int maxLevel = GlutDebugPatchHierarchy.maxLevelFromElement(topLevelElement);
+        if ( clampedLevel > maxLevel ) {
+            clampedLevel = maxLevel;
+        }
+
+        GlutDebugTools.addInteractionsFromElementLevel(view, topLevelElement, clampedLevel, interactions);
+        if ( secondaryPatch == null ) {
+            return interactions;
+        }
+
+        final Element secondaryTopLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, secondaryPatch);
+        if ( secondaryTopLevelElement == null ) {
+            interactions = new ArrayList<>();
+            return interactions;
+        }
+
+        ArrayList<RadianceHierarchyLink> filteredInteractions = new ArrayList<>();
+        for ( int i = 0; i < interactions.size(); i++ ) {
+            final RadianceHierarchyLink interaction = interactions.get(i);
+            if ( GlutDebugTools.isElementInHierarchy(secondaryTopLevelElement, interaction.getSource())
+                 || GlutDebugTools.isElementInHierarchy(secondaryTopLevelElement, interaction.getReceiver()) ) {
+                GlutDebugTools.addInteractionIfNotPresent(filteredInteractions, interaction);
+            }
+        }
+
+        return filteredInteractions;
+    }
+
+    private void updateCachedPrimaryPatchInteractions(
+        int selectedPatchIndex,
+        int secondarySelectedPatchIndex,
+        int selectedHierarchyLevel)
+    {
+        if ( !forcePrimaryPatchInteractionsRefresh
+             && selectedPatchIndex == cachedPrimaryPatchIndex
+             && secondarySelectedPatchIndex == cachedSecondaryPatchIndex
+             && selectedHierarchyLevel == cachedPrimaryHierarchyLevel ) {
+            return;
+        }
+        forcePrimaryPatchInteractionsRefresh = false;
+
+        cachedPrimaryPatchIndex = selectedPatchIndex;
+        cachedSecondaryPatchIndex = secondarySelectedPatchIndex;
+        cachedPrimaryHierarchyLevel = selectedHierarchyLevel;
+        clearCachedPrimaryPatchInteractions();
+
+        if ( selectedPatchIndex < 0
+             || model.scene == null
+             || model.scene.patchList == null
+             || selectedPatchIndex >= model.scene.patchList.size() ) {
+            return;
+        }
+
+        Patch secondaryPatch = null;
+        if ( secondarySelectedPatchIndex >= 0 && secondarySelectedPatchIndex < model.scene.patchList.size() ) {
+            secondaryPatch = model.scene.patchList.get(secondarySelectedPatchIndex);
+        }
+
+        final Patch selectedPatch = model.scene.patchList.get(selectedPatchIndex);
+        cachedInteractionsForPrimaryPatch = getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
+            selectedPatch,
+            secondaryPatch,
+            selectedHierarchyLevel);
     }
 
     private GLJPanel createConfiguredPanel() {
@@ -153,11 +325,7 @@ public class GlutDebugTools implements GLEventListener {
             camera.background, epsilon);
     }
 
-    private void printElementHierarchy(GalerkinElement element, int level) {
-        if ( element == null ) {
-            return;
-        }
-
+    private static void printElementHierarchy(RadianceHierarchyView view, Element element, int level) {
         switch ( level ) {
             case 0:
                 break;
@@ -175,51 +343,51 @@ public class GlutDebugTools implements GLEventListener {
                 System.out.printf("-> ");
                 break;
         }
-
-        ColorRgb c = element.getRadiance() == null ? null : element.getRadiance()[0].toColorRgb();
-        long numberOfInteractions = element.getNumberOfInteractions();
+        final ColorRgb sourceRadiance = view.getRadiance(element);
+        final boolean hasRadiance = sourceRadiance != null;
+        final ColorRgb radiance = hasRadiance
+            ? new ColorRgb(sourceRadiance.getR(), sourceRadiance.getG(), sourceRadiance.getB())
+            : new ColorRgb(0.0, 0.0, 0.0);
+        final long numberOfInteractions = view.getNumberOfLinks(element);
 
         if ( element.getRegularSubElements() == null ) {
-            if ( c == null ) {
+            if ( !hasRadiance ) {
                 System.out.printf("Child element no radiance\n");
             }
             else {
-                System.out.printf(
-                    "Child element radiance <%0.4f, %0.4f, %0.4f>, interactions: %d\n",
-                    c.getR(), c.getG(), c.getB(), numberOfInteractions);
+                System.out.printf(Locale.US, "Child element radiance <%.4f, %.4f, %.4f>, interactions: %d\n",
+                   radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
             }
         }
         else {
-            if ( c == null ) {
+            if ( !hasRadiance ) {
                 System.out.printf("Container element no radiance\n");
             }
             else {
-                System.out.printf(
-                    "Container element radiance <%0.4f, %0.4f, %0.4f>, interactions: %d\n",
-                    c.getR(), c.getG(), c.getB(), numberOfInteractions);
+                System.out.printf(Locale.US, "Container element radiance <%.4f, %.4f, %.4f>, interactions: %d\n",
+                   radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
             }
             for ( int i = 0; i < 4; i++ ) {
-                if ( element.getRegularSubElements()[i] instanceof GalerkinElement ) {
-                    printElementHierarchy((GalerkinElement)element.getRegularSubElements()[i], level + 1);
+                Element child = element.getRegularSubElements()[i];
+                if ( child != null ) {
+                    printElementHierarchy(view, child, level + 1);
                 }
             }
         }
     }
 
-    private void printGalerkinElementForPatch(Scene scene, int patchIndex) {
+    private void printElementHierarchyForPatch(Scene scene, int patchIndex) {
         System.out.printf("================================================================================\n");
-        if ( scene == null || scene.patchList == null || patchIndex < 0 || patchIndex >= scene.patchList.size() ) {
+        if ( patchIndex < 0 || scene.patchList == null || patchIndex >= scene.patchList.size() ) {
             return;
         }
-
-        Patch patch = scene.patchList.get(patchIndex);
-        if ( patch == null || GalerkinRadianceMethod.galerkinState.boundElement(patch) == null ) {
+        final Patch patch = scene.patchList.get(patchIndex);
+        final Element element = RadianceHierarchyOpenGLRenderer.topLevelElement(scene, patch);
+        if ( element == null ) {
             return;
         }
-
-        GalerkinElement element = GalerkinElement.fromPatch(GalerkinRadianceMethod.galerkinState, patch);
-        System.out.printf("Galerkin element for patch[%d] %d\n", patchIndex, patch.getId());
-        printElementHierarchy(element, 0);
+        System.out.printf("Element hierarchy for patch[%d] %d\n", patchIndex, patch.getId());
+        printElementHierarchy(RadianceHierarchyOpenGLRenderer.hierarchyView(scene), element, 0);
     }
 
     private void postRedisplay() {
@@ -242,26 +410,32 @@ public class GlutDebugTools implements GLEventListener {
     }
 
     private void keypressCallback(char keyChar, double epsilon) {
-        if ( keyChar == 27 ) {
-            requestGracefulShutdown();
+        if ( keyChar == ESCAPE_KEY ) {
+            leaveGlutGui();
             return;
         }
-
-        if ( GlutDebugToolsKeyControl.handleKeypress(keyChar, model, this::printGalerkinElementForPatch, epsilon) ) {
+        if ( GlutDebugToolsKeyControl.handleKeypress(
+                 keyChar,
+                 model,
+                 this::printElementHierarchyForPatch,
+                 epsilon) ) {
+            if ( keyChar == ' ' ) {
+                forcePrimaryPatchInteractionsRefresh = true;
+            }
             applyFullscreenStateIfNeeded();
             postRedisplay();
         }
     }
 
-    private void requestGracefulShutdown() {
+    /**
+    Ends the GUI: the window is closed and executeGlutGui returns to its
+    caller, which owns the application state and decides how the program ends
+    */
+    private void leaveGlutGui() {
         if ( shutdownInProgress ) {
             return;
         }
         shutdownInProgress = true;
-
-        if ( model.memoryFreeCallBack != null ) {
-            model.memoryFreeCallBack.accept(model.mgfContext);
-        }
 
         SwingUtilities.invokeLater(() -> {
             try {
@@ -464,9 +638,6 @@ public class GlutDebugTools implements GLEventListener {
         GL2 gl = drawable.getGL().getGL2();
         gl.glEnable(GL.GL_DEPTH_TEST);
         gl.glDisable(GL2.GL_LIGHTING);
-        if ( model.renderOptions != null ) {
-            model.renderOptions.frustumCulling = false;
-        }
     }
 
     @Override
@@ -528,6 +699,10 @@ public class GlutDebugTools implements GLEventListener {
                 secondarySelectedPatchIndex = -1;
             }
         }
+        updateCachedPrimaryPatchInteractions(
+            selectedPatchIndex,
+            secondarySelectedPatchIndex,
+            model.selectedHierarchyLevel);
 
         if ( model.mode == GlutDebugMode.RADIANCE_SCENE ) {
             // Keep filled rasterization in radiance scene; outlines are handled by RenderOptions.
@@ -541,7 +716,7 @@ public class GlutDebugTools implements GLEventListener {
                 epsilon,
                 model.debugState);
         }
-        else if ( model.mode == GlutDebugMode.GALERKIN_ELEMENT_HIERARCHY ) {
+        else if ( model.mode == GlutDebugMode.ELEMENT_HIERARCHY ) {
             gl.glPolygonMode(GL.GL_FRONT_AND_BACK, GL2.GL_FILL);
             Opengl.openGlRenderSetCamera(model.scene.camera, model.scene.geometryList, epsilon);
             gl.glPushMatrix();
@@ -551,11 +726,26 @@ public class GlutDebugTools implements GLEventListener {
                 model.renderOptions,
                 selectedPatchIndex,
                 secondarySelectedPatchIndex,
-                model.selectedHierarchyLevel, epsilon);
+                model.selectedHierarchyLevel,
+                cachedInteractionsForPrimaryPatch,
+                epsilon);
             GlutDebugPatchHierarchy.renderSecondarySelectedPatchMarker(
                 model.scene,
                 model.renderOptions,
-                secondarySelectedPatchIndex);
+                secondarySelectedPatchIndex,
+                model.selectedHierarchyLevel);
+            GlutDebugPatchHierarchy.renderInteractingPatchesAtLevelIfNoSecondary(
+                model.scene,
+                model.renderOptions,
+                selectedPatchIndex,
+                secondarySelectedPatchIndex,
+                model.selectedHierarchyLevel,
+                cachedInteractionsForPrimaryPatch);
+            GlutDebugPatchHierarchy.renderInteractionBetweenSelected(
+                model.scene,
+                selectedPatchIndex,
+                secondarySelectedPatchIndex,
+                cachedInteractionsForPrimaryPatch);
             gl.glPopMatrix();
         }
 
@@ -575,7 +765,7 @@ public class GlutDebugTools implements GLEventListener {
         }
         GlutHudConsole.printTextLine(selectedElementText, 0, 1, model.width, model.height);
 
-        if ( model.mode == GlutDebugMode.GALERKIN_ELEMENT_HIERARCHY ) {
+        if ( model.mode == GlutDebugMode.ELEMENT_HIERARCHY ) {
             String secondaryText;
             if ( secondarySelectedPatchIndex >= 0 ) {
                 secondaryText = String.format(
@@ -617,6 +807,22 @@ public class GlutDebugTools implements GLEventListener {
                 currentLevelLabel,
                 maxHierarchyLevel);
             GlutHudConsole.printTextLine(subdivisionText, 0, 3, model.width, model.height);
+
+            int primaryInteractionCount = 0;
+            if ( selectedPatchIndex >= 0 && cachedInteractionsForPrimaryPatch != null ) {
+                primaryInteractionCount = cachedInteractionsForPrimaryPatch.size();
+            }
+
+            String primaryInteractionsText;
+            if ( selectedPatchIndex >= 0 ) {
+                primaryInteractionsText = String.format(
+                    "Primary element Iteration: %d",
+                    primaryInteractionCount);
+            }
+            else {
+                primaryInteractionsText = "Primary element Iteration: none";
+            }
+            GlutHudConsole.printTextLine(primaryInteractionsText, 0, 4, model.width, model.height);
         }
     }
 

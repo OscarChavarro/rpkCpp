@@ -37,6 +37,7 @@ This routine sets the current radiance method to be used + initializes
             // Until we have radiance data convertors, we dispose of the old data and
             // allocate new data for the new method
             RadianceElementTable radianceElements = scene.getRadianceElements();
+            radianceElements.setHierarchyView(null);
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                 radianceMethod.destroyPatchData(scene.patchList.get(i));
                 radianceElements.set(scene.patchList.get(i).getFaceIndex(), null);
@@ -45,6 +46,7 @@ This routine sets the current radiance method to be used + initializes
                 Patch patch = scene.patchList.get(i);
                 radianceElements.set(patch.getFaceIndex(), radianceMethod.createPatchData(patch));
             }
+            radianceElements.setHierarchyView(radianceMethod.getHierarchyView());
             radianceMethod.initialize(scene, toneMapOptions);
         }
     }

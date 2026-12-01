@@ -9,47 +9,20 @@ If this is undefined, the raytracing code can be trimmed as follows:
 
 Build-time feature flags are configured from CMake.
 */
-
-// Color in which to draw outlines
-
-// Color in which to draw bounding boxes
-
-// Color in which to show cluster bounding boxes
-
-// True for drawing facet outlines
-
-// False for using any kind of shading
-
-// True for rendering with Gouraud interpolation
-
-// True for backface culling
-
-// True for showing bounding boxes
-
-// True for showing cluster hierarchy
-
-// Frustum culling accelerates rendering of large scenes.
-
-// For freezing ray-traced image on the screen when appropriate
-
-// High-dynamic range ray-traced tiff
-
 public class RendererConfiguration {
-    public ColorRgb outlineColor;
-    public ColorRgb boundingBoxColor;
-    public ColorRgb clusterColor;
-    public double lineWidth;
-    public boolean drawOutlines;
-    public boolean drawSurfaces;
-    public boolean noShading;
-    public boolean smoothShading;
-    public boolean backfaceCulling;
-    public boolean drawBoundingBoxes;
-    public boolean drawClusters;
-    public boolean frustumCulling;
-    public boolean renderRayTracedImage;
-    public boolean trace;
-
+    private ColorRgb outlineColor; // Color in which to draw outlines
+    private ColorRgb boundingBoxColor; // Color in which to draw bounding boxes
+    private ColorRgb clusterColor; // Color in which to show cluster bounding boxes
+    private double lineWidth;
+    private boolean drawOutlines; // True for drawing facet outlines
+    private boolean drawSurfaces;
+    private boolean noShading; // False for using any kind of shading
+    private boolean smoothShading; // True for rendering with Gouraud interpolation
+    private boolean backfaceCulling; // True for backface culling
+    private boolean drawBoundingBoxes; // True for showing bounding boxes
+    private boolean drawClusters; // True for showing cluster hierarchy
+    private boolean renderRayTracedImage; // For freezing ray-traced image on the screen when appropriate
+    private boolean trace; // High-dynamic range ray-traced tiff
     private static final boolean DEFAULT_SMOOTH_SHADING = true;
     private static final boolean DEFAULT_BACKFACE_CULLING = true;
     private static final boolean DEFAULT_OUTLINE_DRAWING = false;
@@ -61,9 +34,9 @@ public class RendererConfiguration {
     private static final ColorRgb DEFAULT_CLUSTER_COLOR = new ColorRgb(1.0, 0.5, 0.0);
 
     public RendererConfiguration() {
-        outlineColor = new ColorRgb();
-        boundingBoxColor = new ColorRgb();
-        clusterColor = new ColorRgb();
+        outlineColor = DEFAULT_OUTLINE_COLOR;
+        boundingBoxColor = DEFAULT_BOUNDING_BOX_COLOR;
+        clusterColor = DEFAULT_CLUSTER_COLOR;
 
         smoothShading = DEFAULT_SMOOTH_SHADING;
         backfaceCulling = DEFAULT_BACKFACE_CULLING;
@@ -71,15 +44,142 @@ public class RendererConfiguration {
         drawOutlines = DEFAULT_OUTLINE_DRAWING;
         drawBoundingBoxes = DEFAULT_BOUNDING_BOX_DRAWING;
         drawClusters = DEFAULT_CLUSTER_DRAWING;
-
-        outlineColor = new ColorRgb(DEFAULT_OUTLINE_COLOR.getR(), DEFAULT_OUTLINE_COLOR.getG(), DEFAULT_OUTLINE_COLOR.getB());
-        boundingBoxColor = new ColorRgb(DEFAULT_BOUNDING_BOX_COLOR.getR(), DEFAULT_BOUNDING_BOX_COLOR.getG(), DEFAULT_BOUNDING_BOX_COLOR.getB());
-        clusterColor = new ColorRgb(DEFAULT_CLUSTER_COLOR.getR(), DEFAULT_CLUSTER_COLOR.getG(), DEFAULT_CLUSTER_COLOR.getB());
-
-        frustumCulling = false;
         noShading = false;
         lineWidth = 1.0;
         renderRayTracedImage = false;
         trace = false;
+    }
+
+    /**
+    Java stand-in for the C++ copy constructor: a configuration with the
+    values of the other one
+    */
+    public RendererConfiguration(RendererConfiguration other) {
+        this();
+        copyFrom(other);
+    }
+
+    /**
+    Java stand-in for the C++ assignment operator: takes every value of the
+    other configuration (colours are immutable, so they are shared)
+    */
+    public void copyFrom(RendererConfiguration other) {
+        outlineColor = other.outlineColor;
+        boundingBoxColor = other.boundingBoxColor;
+        clusterColor = other.clusterColor;
+        lineWidth = other.lineWidth;
+        drawOutlines = other.drawOutlines;
+        drawSurfaces = other.drawSurfaces;
+        noShading = other.noShading;
+        smoothShading = other.smoothShading;
+        backfaceCulling = other.backfaceCulling;
+        drawBoundingBoxes = other.drawBoundingBoxes;
+        drawClusters = other.drawClusters;
+        renderRayTracedImage = other.renderRayTracedImage;
+        trace = other.trace;
+    }
+
+    public double getLineWidth() {
+        return lineWidth;
+    }
+
+    public boolean isDrawOutlines() {
+        return drawOutlines;
+    }
+
+    public boolean isDrawSurfaces() {
+        return drawSurfaces;
+    }
+
+    public boolean isNoShading() {
+        return noShading;
+    }
+
+    public boolean isSmoothShading() {
+        return smoothShading;
+    }
+
+    public boolean isBackfaceCulling() {
+        return backfaceCulling;
+    }
+
+    public boolean isDrawBoundingBoxes() {
+        return drawBoundingBoxes;
+    }
+
+    public boolean isDrawClusters() {
+        return drawClusters;
+    }
+
+    public boolean isRenderRayTracedImage() {
+        return renderRayTracedImage;
+    }
+
+    public boolean isTrace() {
+        return trace;
+    }
+
+    public void setLineWidth(double width) {
+        lineWidth = width;
+    }
+
+    public void setDrawOutlines(boolean enabled) {
+        drawOutlines = enabled;
+    }
+
+    public void setDrawSurfaces(boolean enabled) {
+        drawSurfaces = enabled;
+    }
+
+    public void setNoShading(boolean enabled) {
+        noShading = enabled;
+    }
+
+    public void setSmoothShading(boolean enabled) {
+        smoothShading = enabled;
+    }
+
+    public void setBackfaceCulling(boolean enabled) {
+        backfaceCulling = enabled;
+    }
+
+    public void setDrawBoundingBoxes(boolean enabled) {
+        drawBoundingBoxes = enabled;
+    }
+
+    public void setDrawClusters(boolean enabled) {
+        drawClusters = enabled;
+    }
+
+    public void setRenderRayTracedImage(boolean enabled) {
+        renderRayTracedImage = enabled;
+    }
+
+    public void setTrace(boolean enabled) {
+        trace = enabled;
+    }
+
+    public ColorRgb getOutlineColor() {
+        return outlineColor;
+    }
+
+    public ColorRgb getBoundingBoxColor() {
+        return boundingBoxColor;
+    }
+
+    public ColorRgb getClusterColor() {
+        return clusterColor;
+    }
+
+    public void setOutlineColor(ColorRgb color) {
+        outlineColor = color;
+    }
+
+    public void setBoundingBoxColor(ColorRgb color) {
+        boundingBoxColor = color;
+    }
+
+    public void setClusterColor(ColorRgb color) {
+        clusterColor = color;
     }
 }

@@ -9,15 +9,11 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.environment.geometry.elements.Numeric;
+import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.render.Canvas;
-import vsdk.toolkit.render.OctreeChild;
-import vsdk.toolkit.render.RenderHookList;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
-import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -40,6 +36,14 @@ public final class Opengl {
 
     private static GL2 gl() {
         return CURRENT_GL.get();
+    }
+
+    /**
+    Java adaptation: the GL that the global OpenGL calls of the C++ port go
+    to (the one of the drawable being displayed), or null outside a display
+    */
+    public static GL2 getCurrentGl() {
+        return gl();
     }
 
     public static void openGlRenderClearWindow(Camera camera) {
@@ -73,9 +77,9 @@ public final class Opengl {
             return;
         }
 
-        ColorRgb corrected = new ColorRgb(rgb.getR(), rgb.getG(), rgb.getB());
+        ColorRgb corrected = rgb;
         if ( activeToneMapOptions != null ) {
-            ToneMap.toneMappingGammaCorrection(corrected, activeToneMapOptions);
+            corrected = ToneMap.toneMappingGammaCorrection(corrected, activeToneMapOptions);
         }
         else if ( !openGlMissingToneMapWarningShown ) {
             Logger.reportMessage(null, Logger.WARNING, "Opengl::openGlRenderSetColor", "Tone mapping context not set in active scene, using uncorrected color");
@@ -162,116 +166,6 @@ public final class Opengl {
         gl.glEnd();
     }
 
-    private static void openGlInvokeRenderPatch(OpenGlRenderTraversalCallback<?> renderPatch, Patch patch, Camera camera, RendererConfiguration renderOptions) {
-        if ( renderPatch == null ) {
-            return;
-        }
-        renderPatch.apply(patch, camera, renderOptions);
-    }
-
-    private static void openGlReallyRenderOctreeLeaf(Camera camera, RpkGeometry geometry, OpenGlRenderTraversalCallback<?> renderPatch, RendererConfiguration renderOptions) {
-        ArrayList<Patch> patchList = RpkGeometry.patchListReference(geometry);
-        for ( int i = 0; patchList != null && i < patchList.size(); i++ ) {
-            openGlInvokeRenderPatch(renderPatch, patchList.get(i), camera, renderOptions);
-        }
-    }
-
-    private static void openGlRenderOctreeLeaf(Camera camera, RpkGeometry geometry, OpenGlRenderTraversalCallback<?> renderPatch, RendererConfiguration renderOptions) {
-        openGlReallyRenderOctreeLeaf(camera, geometry, renderPatch, renderOptions);
-    }
-
-    private static boolean openGlViewCullBounds(Camera camera, AxisAlignedBoundingBox bounds) {
-        if ( camera == null || bounds == null ) {
-            return false;
-        }
-        for ( int i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++ ) {
-            if ( bounds.isBehindPlane(camera.viewPlanes[i].normal, camera.viewPlanes[i].d) ) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static double openGlBoundsDistance2(Vector3Dd p, AxisAlignedBoundingBox boundingBox) {
-        Vector3Dd mid = boundingBox.centroid();
-        Vector3Dd d = new Vector3Dd();
-        d = mid.subtract(p);
-        return d.lengthSquared();
-    }
-
-    private static void openGlRenderOctreeNonLeaf(Camera camera, RpkGeometry geometry, OpenGlRenderTraversalCallback<?> renderPatchCallback, RendererConfiguration renderOptions) {
-        OctreeChild[] octreeChildren = new OctreeChild[8];
-        for ( int i = 0; i < octreeChildren.length; i++ ) {
-            octreeChildren[i] = new OctreeChild();
-        }
-
-        ArrayList<RpkGeometry> children = RpkGeometry.primitiveListCopy(geometry);
-
-        int i = 0;
-        for ( int j = 0; children != null && j < children.size(); j++ ) {
-            RpkGeometry child = children.get(j);
-            if ( child.isCompound() ) {
-                if ( i >= 8 ) {
-                    Logger.reportMessage(null, Logger.ERROR, "openGlRenderOctreeNonLeaf", "Invalid octree geometry node (more than 8 compound children)");
-                    return;
-                }
-                octreeChildren[i++].geometry = child;
-            }
-            else {
-                openGlRenderOctreeLeaf(camera, child, renderPatchCallback, renderOptions);
-            }
-        }
-
-        int n = i;
-        for ( i = 0; i < n; i++ ) {
-            if ( openGlViewCullBounds(camera, octreeChildren[i].geometry.boundingBox) ) {
-                octreeChildren[i].geometry = null;
-                octreeChildren[i].distance = Double.MAX_VALUE;
-            }
-            else {
-                octreeChildren[i].distance = openGlBoundsDistance2(camera.eyePosition, octreeChildren[i].geometry.boundingBox);
-            }
-        }
-
-        int remaining = n;
-        while ( remaining > 0 ) {
-            int closest = 0;
-            for ( i = 1; i < n; i++ ) {
-                if ( octreeChildren[i].distance < octreeChildren[closest].distance ) {
-                    closest = i;
-                }
-            }
-
-            if ( octreeChildren[closest].geometry == null ) {
-                break;
-            }
-
-            openGlRenderOctreeNonLeaf(camera, octreeChildren[closest].geometry, renderPatchCallback, renderOptions);
-            octreeChildren[closest].geometry = null;
-            octreeChildren[closest].distance = Double.MAX_VALUE;
-            remaining--;
-        }
-    }
-
-    public static void openGlRenderWorldOctree(Scene scene, OpenGlRenderPatchCallback renderPatchCallback, RendererConfiguration renderOptions) {
-        if ( scene == null || scene.clusteredRootGeometry == null ) {
-            return;
-        }
-
-        OpenGlRenderTraversalCallback<FaceColorTable> callbackContext =
-            new OpenGlRenderTraversalCallback<>(
-                renderPatchCallback,
-                renderPatchCallback == null ? Opengl::openGlRenderPatchCallBack : null,
-                renderPatchCallback == null ? scene.getFaceColors() : null);
-
-        if ( scene.clusteredRootGeometry.isCompound() ) {
-            openGlRenderOctreeNonLeaf(scene.camera, scene.clusteredRootGeometry, callbackContext, renderOptions);
-        }
-        else {
-            openGlRenderOctreeLeaf(scene.camera, scene.clusteredRootGeometry, callbackContext, renderOptions);
-        }
-    }
-
     /**
     Renders the all the patches using default colors
     */
@@ -280,8 +174,8 @@ public final class Opengl {
             return;
         }
 
-        if ( !renderOptions.noShading ) {
-            if ( renderOptions.smoothShading ) {
+        if ( !renderOptions.isNoShading() ) {
+            if ( renderOptions.isSmoothShading() ) {
                 openGlRenderPatchSmooth(patch, renderOptions);
             }
             else {
@@ -289,9 +183,10 @@ public final class Opengl {
             }
         }
 
-        if ( renderOptions.drawOutlines
-             && (patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() > Numeric.EPSILON) ) {
-            openGlRenderSetColor(renderOptions.outlineColor, renderOptions);
+        if ( renderOptions.isDrawOutlines()
+             && (patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() > VSDK.EPSILON) ) {
+            ColorRgb outlineColor = renderOptions.getOutlineColor();
+            openGlRenderSetColor(outlineColor, renderOptions);
             openGlRenderPatchOutline(patch);
         }
     }
@@ -438,16 +333,13 @@ public final class Opengl {
         openGlApplyDebugSceneRotation(scene, debugState, epsilon);
 
         if ( radianceMethod != null ) {
-            if ( radianceMethod.className == RadianceMethodAlgorithm.GALERKIN ) {
-                GalerkinOpenGLRenderer.renderScene(scene, renderOptions, debugState);
+            if ( RadianceHierarchyOpenGLRenderer.hierarchyView(scene) != null ) {
+                RadianceHierarchyOpenGLRenderer.renderScene(scene, renderOptions, debugState);
             }
             else {
-                System.err.println("OpenGL supports only rendering of Galerkin patches");
+                System.err.println("OpenGL supports only rendering of radiance methods with an element hierarchy view");
                 System.exit(1);
             }
-        }
-        else if ( renderOptions.frustumCulling ) {
-            openGlRenderWorldOctree(scene, null, renderOptions);
         }
         else {
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
@@ -464,10 +356,16 @@ public final class Opengl {
             return;
         }
 
-        gl.glShadeModel(renderOptions.smoothShading ? GL2.GL_SMOOTH : GL2.GL_FLAT);
+        if ( renderOptions.isSmoothShading() ) {
+            gl.glShadeModel(GL2.GL_SMOOTH);
+        }
+        else {
+            gl.glShadeModel(GL2.GL_FLAT);
+        }
+
         openGlRenderSetCamera(scene.camera, scene.geometryList, epsilon);
 
-        if ( renderOptions.backfaceCulling ) {
+        if ( renderOptions.isBackfaceCulling() ) {
             gl.glEnable(GL.GL_CULL_FACE);
         }
         else {
@@ -476,11 +374,11 @@ public final class Opengl {
 
         openGlReallyRender(scene, radianceMethod, renderOptions, debugState, epsilon);
 
-        if ( renderOptions.drawBoundingBoxes ) {
+        if ( renderOptions.isDrawBoundingBoxes() ) {
             RenderOpenGL.renderBoundingBoxHierarchy(scene.camera, scene.geometryList, renderOptions);
         }
 
-        if ( renderOptions.drawClusters ) {
+        if ( renderOptions.isDrawClusters() ) {
             RenderOpenGL.renderClusterHierarchy(scene.camera, scene.clusteredGeometryList, renderOptions);
         }
     }
@@ -496,20 +394,17 @@ public final class Opengl {
             openGlMissingToneMapWarningShown = true;
         }
 
-        openGlRenderSetLineWidth(renderOptions.lineWidth);
+        openGlRenderSetLineWidth(renderOptions.getLineWidth());
 
-        Canvas.canvasPushMode();
-        if ( !renderOptions.renderRayTracedImage ) {
+        if ( !renderOptions.isRenderRayTracedImage() ) {
             openGlRenderRadiance(scene, radianceMethod, renderOptions, debugState, epsilon);
         }
-        RenderHookList.renderHooks();
 
         GL2 gl = gl();
         if ( gl != null ) {
             gl.glFinish();
         }
 
-        Canvas.canvasPullMode();
         activeToneMapOptions = null;
     }
 }
