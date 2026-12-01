@@ -13,7 +13,6 @@ References:
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
@@ -122,7 +121,7 @@ Hierarchy::formFactorEstimate(const StochasticRadiosityElement *rcv, const Stoch
 bool
 Hierarchy::lowPowerLink(
     const Link *link,
-    const Statistics *statistics,
+    const SceneRadiometry &radiometry,
     double epsilon)
 {
     const StochasticRadiosityElement *rcv = link->rcv;
@@ -144,7 +143,7 @@ Hierarchy::lowPowerLink(
     }
     const ColorRgb rhoSrcRad(rhoR, rhoG, rhoB);
 
-    threshold = ElementHierarchyState::activeState().epsilon * statistics->radiance.maxSelfEmittedPower.maximumComponent();
+    threshold = ElementHierarchyState::activeState().epsilon * radiometry.getMaxSelfEmittedPower().maximumComponent();
     propagatedPower = rcv->getArea() * ff * rhoSrcRad.maximumComponent();
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         propagatedPower *= rcv->importance;
@@ -175,7 +174,7 @@ REFINE_ACTION
 Hierarchy::powerOracle(const Link *link) {
     if ( selfLink(link) ) {
         return static_cast<REFINE_ACTION>(Hierarchy::subdivideReceiverCallBack);
-    } else if ( lowPowerLink(link, &Statistics::instance(), VSDK::EPSILON) ) {
+    } else if ( lowPowerLink(link, StochasticRelaxation::activeState().getSceneRadiometry(), VSDK::EPSILON) ) {
         return static_cast<REFINE_ACTION>(Hierarchy::dontRefineCallBack);
     } else {
         return subDivideLargest(link);

@@ -158,6 +158,8 @@ vsdk/toolkit/common/statistics/RaytraceCounters.cpp
 vsdk/toolkit/common/statistics/RaytraceCounters.h
 vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
 vsdk/toolkit/common/statistics/RaytraceStatistics.h
+vsdk/toolkit/common/statistics/RenderRayStatistics.cpp
+vsdk/toolkit/common/statistics/RenderRayStatistics.h
 vsdk/toolkit/environment/geometry/Geometry.cpp
 vsdk/toolkit/environment/geometry/Geometry.h
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp

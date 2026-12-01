@@ -10,7 +10,6 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/common/BoxFilter.h"
@@ -128,7 +127,6 @@ RayMatter::createFilter() {
 
 void
 RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon) {
-    const long long t = java::System::nanoTime();
     unsigned short rayMatterRngState[3] = {0x1234, 0x5678, 0x9ABC};
 
     createFilter();
@@ -172,10 +170,6 @@ RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQu
 
         screenBuffer->renderScanline(y);
     }
-
-    Statistics::instance().rayTracer.totalTime = static_cast<double>(java::System::nanoTime() - t) / 1000000000.0;
-    Statistics::instance().rayTracer.rayCount = 0;
-    Statistics::instance().rayTracer.pixelCount = 0;
 }
 
 void

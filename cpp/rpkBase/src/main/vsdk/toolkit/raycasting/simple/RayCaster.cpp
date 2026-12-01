@@ -8,7 +8,6 @@ a software frame buffer directly.
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/render/SoftIdsWrapper.h"
 #include "vsdk/toolkit/raycasting/simple/RayCaster.h"
 
@@ -160,9 +159,6 @@ RayCaster::render(
     double epsilon)
 {
     screenBuffer->setToneMappingContext(toneMapOptions);
-#ifdef RAYTRACING_ENABLED
-    long long t = java::System::nanoTime();
-#endif
 
     SoftIdsWrapper *idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
@@ -187,12 +183,6 @@ RayCaster::render(
     }
 
     delete idRenderer;
-
-#ifdef RAYTRACING_ENABLED
-    Statistics::instance().rayTracer.totalTime = static_cast<double>(java::System::nanoTime() - t) / 1000000000.0;
-    Statistics::instance().rayTracer.rayCount = 0;
-    Statistics::instance().rayTracer.pixelCount = 0;
-#endif
 }
 
 void

@@ -7,6 +7,7 @@ ToneMappingContext::ToneMappingContext(double epsilon):
     pow_bright_adjust(),
     staticAdaptationMethod(),
     realWorldAdaptionLuminance(),
+    referenceLuminance(),
     maximumDisplayLuminance(),
     maximumDisplayContrast(),
     gamma(),

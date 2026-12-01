@@ -46,7 +46,8 @@ StochasticRelaxation::StochasticRelaxation():
     initialLightSourceSamples(),
     lastClock(),
     cpuSeconds(),
-    toneMapOptions()
+    toneMapOptions(),
+    sceneRadiometry()
 {
     toneMapOptions = nullptr;
 }

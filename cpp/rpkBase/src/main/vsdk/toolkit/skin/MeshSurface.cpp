@@ -1,5 +1,4 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
@@ -25,7 +24,6 @@ MeshSurface::MeshSurface(
     MaterialColorFlags inFlags,
     double epsilon)
 {
-    Statistics::instance().reader.numberOfSurfaces++;
 
     id = nextGeometryId;
     nextGeometryId++;

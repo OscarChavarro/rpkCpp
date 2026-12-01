@@ -16,7 +16,13 @@ class SceneBuilder final {
         double epsilon);
 
   private:
-    static void sceneBuilderPatchAccumulateStats(Patch *patch, double *powerSum, double *reflectivitySum);
+    static void sceneBuilderPatchAccumulateStats(
+        Patch *patch,
+        double *powerSum,
+        double *reflectivitySum,
+        double *totalArea,
+        ColorRgb *maxSelfEmittedRadiance,
+        ColorRgb *maxSelfEmittedPower);
     static void sceneBuilderComputeStats(Scene *scene);
     static void sceneBuilderAddBackgroundToLightSourceList(Scene *scene);
     static void sceneBuilderAddPatchToLightSourceListIfLightSource(java::ArrayList<Patch *> *lights, Patch *patch);

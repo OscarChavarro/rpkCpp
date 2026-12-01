@@ -1,16 +1,18 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/tonemap/LightnessToneMap.h"
 
-LightnessToneMap::LightnessToneMap() {
+LightnessToneMap::LightnessToneMap():
+    context()
+{
 }
 
 LightnessToneMap::~LightnessToneMap() {
 }
 
 void
-LightnessToneMap::initParameters(const ToneMappingContext &/*toneMapOptions*/) {
+LightnessToneMap::initParameters(const ToneMappingContext &toneMapOptions) {
+    context = &toneMapOptions;
 }
 
 ColorRgb
@@ -40,12 +42,12 @@ LightnessToneMap::scaleForDisplay(const ColorRgb &radiance) const {
 }
 
 double
-LightnessToneMap::lightness(double luminance) {
-    if ( Statistics::instance().radiance.referenceLuminance == 0.0 ) {
+LightnessToneMap::lightness(double luminance) const {
+    if ( context == nullptr || context->referenceLuminance == 0.0 ) {
         return 0.0;
     }
 
-    const double relativeLuminance = luminance / static_cast<double>(Statistics::instance().radiance.referenceLuminance);
+    const double relativeLuminance = luminance / static_cast<double>(context->referenceLuminance);
     if ( relativeLuminance > 0.008856 ) {
         return 1.16 * java::Math::pow(relativeLuminance, 0.33) - 0.16;
     } else {

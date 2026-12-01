@@ -117,12 +117,17 @@ when building the new prepared scene.
 
 ## 11. Statistics
 
-RenderPark divides counters into reader, radiance, ray tracer, shadow and
-potential groups. Its `Statistics::instance()` still exposes global
-state. VITRAL's `RaytraceStatistics` exposes a static recording API.
-The extracted solver needs per-solve counters, with per-worker collection
-and aggregation where needed. Keep the iteration counts and ray
-fingerprints used to compare against RenderPark.
+RenderPark's former `Statistics::instance()` singleton is gone. Its ray
+and shadow counters are VITRAL `RenderRayStatistics` instances owned by
+the algorithm that reports them (`GalerkinState`, `PhotonMapState`,
+`StochasticRayTracingState`), counted per worker and summed with `add`.
+Its radiance and potential groups were solver inputs, not counters: they
+are `SceneRadiometry` (owned by `Scene`), the maximums of
+`DirectPotentialTable` and the reference luminance of
+`ToneMappingContext`. The reader counters were id generators and live
+counts, now private to `RpkVertex` and `RpkGeometry`. VITRAL's
+`RaytraceStatistics` keeps its static, property-switched recording API
+for acceleration structure profiling.
 
 ## 12. Remaining subsystem boundaries
 

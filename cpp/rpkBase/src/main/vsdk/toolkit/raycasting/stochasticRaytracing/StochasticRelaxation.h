@@ -2,6 +2,7 @@
 #define __STOCHASTIC_RELAXATION__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/scene/SceneRadiometry.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkEstimatorKind.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkEstimatorType.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sample4d.h"
@@ -64,7 +65,12 @@ class StochasticRelaxation {
     static void setActiveState(StochasticRelaxation &state);
     static StochasticRelaxation &activeState();
 
+    /** The radiometric summary of the scene being solved, bound when the method initializes */
+    const SceneRadiometry &getSceneRadiometry() const { return *sceneRadiometry; }
+    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) { sceneRadiometry = inSceneRadiometry; }
+
   private:
+    const SceneRadiometry *sceneRadiometry; // Not owned
     static StochasticRelaxation *&activeStatePtr();
 };
 

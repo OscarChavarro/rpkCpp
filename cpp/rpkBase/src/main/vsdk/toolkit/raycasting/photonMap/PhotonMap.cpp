@@ -12,7 +12,6 @@
 
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/photonMap/Photon.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 bool
@@ -275,13 +274,13 @@ PhotonMap::GetMaxR2() {
      * taking into account all the stored photons (N_all) (some kind
      * of ambient radiance). R_all is the radius including all photons.
      * R_all^2 / N_all is approximated by
-     * Statistics::instance().radiance.totalArea / M_PI * m_totalPaths
+     * photonMapState.sceneArea / M_PI * m_totalPaths
      * (This is an over estimation, which is ok for a maxr estimate)
      * BRDF eval are approximated by 1.
      */
     const double radFraction = 0.03;
 
-    double maxr2 = (static_cast<double>(*m_estimate_nrp) * Statistics::instance().radiance.totalArea /
+    double maxr2 = (static_cast<double>(*m_estimate_nrp) * photonMapState.sceneArea /
                     (M_PI * static_cast<double>(m_totalPaths) * radFraction));
 
     return maxr2;

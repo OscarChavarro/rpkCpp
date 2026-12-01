@@ -12,7 +12,6 @@ Non diffuse first shot
 #ifdef RAYTRACING_ENABLED
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/LightSourceTable.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
@@ -28,7 +27,7 @@ double Nondiff::totalFlux = 0.0;
 void
 Nondiff::makeLightSourceTable(const java::ArrayList<Patch *> *scenePatches, const java::ArrayList<Patch *> *lightPatches) {
     totalFlux = 0.0;
-    numberOfLights = Statistics::instance().reader.numberOfLightSources;
+    numberOfLights = lightPatches != nullptr ? static_cast<int>(lightPatches->size()) : 0;
     lights = new LightSourceTable[numberOfLights];
 
     for ( int i = 0; lightPatches != nullptr && i < lightPatches->size(); i++ ) {

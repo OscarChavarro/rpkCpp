@@ -6,7 +6,7 @@ Hierarchical refinement stuff (includes Jan's elementP.h)
 #define __HIERARCHY__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
+#include "vsdk/toolkit/scene/SceneRadiometry.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Link.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/HierarchyClusteringMode.h"
@@ -67,7 +67,7 @@ class Hierarchy final {
         const RendererConfiguration *renderOptions);
     static bool selfLink(const Link *link);
     static double formFactorEstimate(const StochasticRadiosityElement *rcv, const StochasticRadiosityElement *src);
-    static bool lowPowerLink(const Link *link, const Statistics *statistics, double epsilon);
+    static bool lowPowerLink(const Link *link, const SceneRadiometry &radiometry, double epsilon);
     static REFINE_ACTION subDivideLargest(const Link *link);
 };
 

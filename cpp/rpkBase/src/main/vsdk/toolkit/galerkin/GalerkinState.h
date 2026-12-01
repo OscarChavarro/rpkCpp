@@ -17,7 +17,10 @@
 #include "vsdk/toolkit/galerkin/ShaftCullStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/FormFactorWorkspace.h"
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/scene/DirectPotentialTable.h"
 #include "vsdk/toolkit/scene/RadianceElementTable.h"
+#include "vsdk/toolkit/scene/SceneRadiometry.h"
 
 class ScratchVisibilityWorkspace;
 
@@ -95,6 +98,20 @@ class GalerkinState {
     void setRadianceElements(const RadianceElementTable *inRadianceElements);
 
     /**
+    The scene's radiometric summary and direct potentials, bound when the
+    method is initialized (null before): the refinement takes its thresholds
+    and its potential error references from them
+    */
+    const SceneRadiometry *getSceneRadiometry() const { return sceneRadiometry; }
+    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) { sceneRadiometry = inSceneRadiometry; }
+    const DirectPotentialTable *getDirectPotentials() const { return directPotentials; }
+    void setDirectPotentials(const DirectPotentialTable *inDirectPotentials) { directPotentials = inDirectPotentials; }
+
+    /** Shadow rays of the solve, with the ones the shadow cache answered */
+    RenderRayStatistics *getShadowStatistics() { return &shadowStatistics; }
+    const RenderRayStatistics *getShadowStatistics() const { return &shadowStatistics; }
+
+    /**
     Creates the element table of the solve, with the radiance coefficients
     per element of the largest basis of the basis type, and the link list
     table, if they do not exist yet; called before an element is created. A
@@ -132,6 +149,9 @@ class GalerkinState {
     GalerkinElementTable *elements;
     GalerkinLinkListTable *linkLists;
     GalerkinLinkTable *links;
+    const SceneRadiometry *sceneRadiometry; // Not owned
+    const DirectPotentialTable *directPotentials; // Not owned
+    RenderRayStatistics shadowStatistics;
     static constexpr bool DEFAULT_GAL_HIERARCHICAL = true;
     static constexpr GalerkinIterationMethod DEFAULT_GAL_ITERATION_METHOD = GalerkinIterationMethod::JACOBI;
     static constexpr double DEFAULT_GAL_REL_MIN_ELEM_AREA = 1e-6;

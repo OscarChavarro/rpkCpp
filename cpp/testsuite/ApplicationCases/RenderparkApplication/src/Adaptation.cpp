@@ -9,7 +9,6 @@ Estimate static adaptation for tone mapping
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "Adaptation.h"
@@ -22,6 +21,7 @@ int Adaptation::lumAreaIndex = 0;
 double Adaptation::lumMin = java::Double::MAX_VALUE; // Note java::Double::MAX_VALUE; will cause an issue here
 double Adaptation::lumMax = 0.0;
 Adaptation::PatchRadianceEstimateFn Adaptation::patchRadianceEstimate = nullptr;
+const SceneRadiometry *Adaptation::sceneRadiometry = nullptr;
 
 /**
 A-priori estimate of a patch's radiance
@@ -30,7 +30,7 @@ ColorRgb
 Adaptation::initRadianceEstimate(Patch *patch) {
     const ColorRgb E = PatchVisitor::averageEmittance(patch, XxdfComponentFlagInfo::ALL_COMPONENTS);
     const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, BsdfComponentInfo::BSDF_ALL_COMPONENTS);
-    const ColorRgb &average = Statistics::instance().radiance.estimatedAverageRadiance;
+    const ColorRgb &average = sceneRadiometry->getEstimatedAverageRadiance();
     const double scale = 1.0 / static_cast<double>(M_PI);
     return ColorRgb(R.getR() * average.getR() + scale * E.getR(),
                     R.getG() * average.getG() + scale * E.getG(),
@@ -84,15 +84,15 @@ Adaptation::patchFillLumArea(Patch *patch, const Cie &colorSpace, double epsilon
 /**
 Computes the static adaptation luminance value choosing the median value
 of area-weighted luminance values. Needs a correct
-Statistics::instance().radiance.totalArea.
+total area of the scene, totalArea.
 */
 double
-Adaptation::meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs) {
+Adaptation::meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs, double totalArea) {
     if ( numPairs <= 0 ) {
         return 0.0;
     }
 
-    const double areaMax = Statistics::instance().radiance.totalArea / 2.0;
+    const double areaMax = totalArea / 2.0;
     double areaCnt = 0.0;
     int pairIndex = 0;
 
@@ -119,10 +119,13 @@ void
 Adaptation::estimateSceneAdaptation(
     PatchRadianceEstimateFn patchRadiance,
     const java::ArrayList<Patch *> *scenePatches,
+    const SceneRadiometry &radiometry,
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
     patchRadianceEstimate = patchRadiance;
+    sceneRadiometry = &radiometry;
+    const int numberOfPatches = scenePatches != nullptr ? static_cast<int>(scenePatches->size()) : 0;
 
     switch ( toneMapOptions.staticAdaptationMethod ) {
         case ToneMapAdaptationMethod::TMA_NONE:
@@ -134,12 +137,12 @@ Adaptation::estimateSceneAdaptation(
                 Adaptation::patchComputeLogAreaLum(scenePatches->get(i), toneMapOptions.getColorSpace(), epsilon);
             }
             // Equation [TUMB1999b](7): convert mean log-luminance back to luminance domain
-            toneMapOptions.realWorldAdaptionLuminance = java::Math::exp(static_cast<double>(logAreaLum) / Statistics::instance().radiance.totalArea + 0.84);
+            toneMapOptions.realWorldAdaptionLuminance = java::Math::exp(static_cast<double>(logAreaLum) / radiometry.getTotalArea() + 0.84);
             break;
         }
         case ToneMapAdaptationMethod::TMA_MEDIAN: {
             // Static adaptation inspired by [TUMB1999b]
-            LuminanceArea * const la = new LuminanceArea[Statistics::instance().reader.numberOfPatches];
+            LuminanceArea * const la = new LuminanceArea[numberOfPatches];
 
             lumArea = la;
             lumAreaIndex = 0;
@@ -147,7 +150,7 @@ Adaptation::estimateSceneAdaptation(
             for ( int i = 0; scenePatches != nullptr && i < scenePatches->size(); i++ ) {
                 Adaptation::patchFillLumArea(scenePatches->get(i), toneMapOptions.getColorSpace(), epsilon);
             }
-            toneMapOptions.realWorldAdaptionLuminance = Adaptation::meanAreaWeightedLuminance(la, Statistics::instance().reader.numberOfPatches);
+            toneMapOptions.realWorldAdaptionLuminance = Adaptation::meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea());
 
             delete[] la;
             break;
@@ -164,8 +167,9 @@ Used when loading a new scene
 void
 Adaptation::initSceneAdaptation(
     const java::ArrayList<Patch *> *scenePatches,
+    const SceneRadiometry &radiometry,
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    Adaptation::estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, toneMapOptions, epsilon);
+    Adaptation::estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, radiometry, toneMapOptions, epsilon);
 }

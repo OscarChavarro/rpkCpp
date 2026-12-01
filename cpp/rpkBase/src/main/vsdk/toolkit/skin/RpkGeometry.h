@@ -34,8 +34,19 @@ class RpkGeometry {
     static java::ArrayList<RpkGeometry *> *
     cloneGeometryList(const java::ArrayList<RpkGeometry *> *input);
 
+    // Geometries alive, counted as the C++ port of RenderPark always did:
+    // incremented when a geometry is built and again when it is cloned,
+    // decremented when it is destroyed. A clone takes it as its id
+    static int numberOfGeometries;
+
   public: // Will become protected
     static int nextGeometryId;
+
+    /**
+    Accounts for a geometry destroyed in place instead of through destroy
+    (the pool-managed patch sets of shaft culling)
+    */
+    static void forgetDestroyedGeometry();
 
     explicit RpkGeometry(GeometryClassId inClassName);
 

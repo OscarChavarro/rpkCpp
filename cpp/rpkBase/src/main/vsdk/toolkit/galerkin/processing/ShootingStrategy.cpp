@@ -5,7 +5,6 @@ Southwell Galerkin radiosity (progressive refinement radiosity)
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/render/Potential.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
@@ -180,7 +179,7 @@ ShootingStrategy::doPropagate(const Scene *scene, const Patch *shootingPatch, Ga
         for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
             patchUpdateRadianceAndPotential(scene->patchList->get(i), galerkinState, epsilon);
         }
-        galerkinState->ambientRadiance = galerkinState->ambientRadiance.multiply(1.0 / Statistics::instance().radiance.totalArea);
+        galerkinState->ambientRadiance = galerkinState->ambientRadiance.multiply(1.0 / scene->getRadiometry().getTotalArea());
     }
 
     for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {

@@ -7,17 +7,14 @@
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 
 
 void
 RayTools::countRay(SceneQueryWorkspace *workspace) {
-    long *count = workspace->getRayCount();
-    if ( count != nullptr ) {
-        ++*count;
-    } else {
-        Statistics::instance().rayTracer.rayCount++;
+    RenderRayStatistics *statistics = workspace->getRayStatistics();
+    if ( statistics != nullptr ) {
+        statistics->recordRay();
     }
 }
 

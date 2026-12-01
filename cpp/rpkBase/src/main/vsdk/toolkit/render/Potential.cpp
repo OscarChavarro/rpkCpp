@@ -6,7 +6,6 @@ Routines dealing with view potential
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/render/Potential.h"
 #include "vsdk/toolkit/render/Softids.h"
 
@@ -83,28 +82,25 @@ Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration
         Logger::reportMessage("Potential", Logger::WARNING, "", java::String::format("%d lost pixels", lostPixels));
     }
 
-    Statistics::instance().potential.averageDirectPotential = Statistics::instance().potential.totalDirectPotential =
-    Statistics::instance().potential.maxDirectPotential = Statistics::instance().potential.maxDirectImportance = 0.0;
+    DirectPotentialTable * const directPotentials = scene->getDirectPotentials();
+    double maximumPotential = 0.0;
+    double maximumImportance = 0.0;
     for ( unsigned long i = 1; i <= maximumPatchId; i++ ) {
         Patch * const patch = id2patch[i];
 
         if ( patch != nullptr ) {
-            DirectPotentialTable * const directPotentials = scene->getDirectPotentials();
             const int faceIndex = patch->getFaceIndex();
             directPotentials->set(faceIndex, static_cast<double>(newDirectImportance[i] / patch->getArea()));
 
-            if ( directPotentials->get(faceIndex) > Statistics::instance().potential.maxDirectPotential ) {
-                Statistics::instance().potential.maxDirectPotential = directPotentials->get(faceIndex);
+            if ( directPotentials->get(faceIndex) > maximumPotential ) {
+                maximumPotential = directPotentials->get(faceIndex);
             }
-            Statistics::instance().potential.totalDirectPotential += newDirectImportance[i];
-            Statistics::instance().potential.averageDirectPotential += newDirectImportance[i];
-
-            if ( newDirectImportance[i] > Statistics::instance().potential.maxDirectImportance ) {
-                Statistics::instance().potential.maxDirectImportance = newDirectImportance[i];
+            if ( newDirectImportance[i] > maximumImportance ) {
+                maximumImportance = newDirectImportance[i];
             }
         }
     }
-    Statistics::instance().potential.averageDirectPotential /= Statistics::instance().radiance.totalArea;
+    directPotentials->setMaximums(maximumPotential, maximumImportance);
 
     delete[] newDirectImportance;
     delete[] id2patch;

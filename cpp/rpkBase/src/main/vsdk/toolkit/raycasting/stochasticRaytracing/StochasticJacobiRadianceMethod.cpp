@@ -14,7 +14,6 @@ Stochastic Relaxation Radiosity (currently only stochastic Jacobi)
 #include "java/util/ArrayList.txx"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
@@ -101,6 +100,7 @@ StochasticJacobiRadianceMethod::destroyPatchData(Patch *patch) {
 void
 StochasticJacobiRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
+    stochasticRelaxationState.setSceneRadiometry(&scene->getRadiometry());
     ElementHierarchyState::setActiveState(elementHierarchyState);
     StochasticRadiosityBasisState::setActiveState(stochasticRadiosityBasisState);
     ElementHierarchyState::activeState().setRadianceElements(scene->getRadianceElements());
@@ -301,7 +301,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityElementIncrementImp
 void
 StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityPrintIncrementalImportanceStats() {
     java::System::err.printf("%g secs., importance rays = %ld, un-shot importance = %g, total importance = %g, total area = %g\n",
-            StochasticRelaxation::activeState().cpuSeconds, StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().unShotYmp, StochasticRelaxation::activeState().totalYmp, Statistics::instance().radiance.totalArea);
+            StochasticRelaxation::activeState().cpuSeconds, StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().unShotYmp, StochasticRelaxation::activeState().totalYmp, StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea());
 }
 
 void
@@ -416,7 +416,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityPrintRegularStats()
     java::System::err.printf("%g %g %g", StochasticRelaxation::activeState().totalFlux.getR(), StochasticRelaxation::activeState().totalFlux.getG(), StochasticRelaxation::activeState().totalFlux.getB());
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         java::System::err.printf("\ntotal importance rays = %ld, total importance = %g, total area = %g",
-                StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().totalYmp, Statistics::instance().radiance.totalArea);
+                StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().totalYmp, StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea());
     }
     java::System::err.printf("\n");
 }

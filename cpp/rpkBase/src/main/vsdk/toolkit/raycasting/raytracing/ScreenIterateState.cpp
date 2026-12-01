@@ -2,6 +2,8 @@
 
 ScreenIterateState::ScreenIterateState():
     lastTime(),
+    cpuSeconds(),
+    pixelCount(),
     wakeUp()
 {
 }

@@ -16,7 +16,6 @@ Hierarchical refinement
 #include "java/util/concurrent/atomic/AtomicLong.h"
 #include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/galerkin/processing/ClusterTraversalStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/FormFactorStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/HierarchicalRefinementStrategy.h"
@@ -27,17 +26,17 @@ Hierarchical refinement
 
 void
 HierarchicalRefinementStrategy::prepareRefinementIterationState(GalerkinState *galerkinState) {
-    const Statistics &statistics = Statistics::instance();
+    const SceneRadiometry *radiometry = galerkinState->getSceneRadiometry();
     galerkinState->refinementMinimumArea =
-        statistics.radiance.totalArea * galerkinState->relMinElemArea;
+        radiometry->getTotalArea() * galerkinState->relMinElemArea;
     galerkinState->refinementRadianceErrorThreshold =
-        hierarchicRefinementColorToError(statistics.radiance.maxSelfEmittedRadiance)
+        hierarchicRefinementColorToError(radiometry->getMaxSelfEmittedRadiance())
         * galerkinState->relLinkErrorThreshold;
     galerkinState->refinementPowerErrorThresholdNumerator =
-        hierarchicRefinementColorToError(statistics.radiance.maxSelfEmittedPower)
+        hierarchicRefinementColorToError(radiometry->getMaxSelfEmittedPower())
         * galerkinState->relLinkErrorThreshold;
     galerkinState->refinementMaxDirectPotential =
-        statistics.potential.maxDirectPotential;
+        galerkinState->getDirectPotentials()->getMaximumPotential();
 }
 
 /**
@@ -231,11 +230,11 @@ HierarchicalRefinementStrategy::hierarchicRefinementApproximationError(
                 switch ( galerkinState->errorNorm ) {
                     case GalerkinErrorNorm::RADIANCE_ERROR:
                         approxError2 *= hierarchicRefinementColorToError(
-                            Statistics::instance().radiance.maxSelfEmittedRadiance) / Statistics::instance().potential.maxDirectPotential;
+                            galerkinState->getSceneRadiometry()->getMaxSelfEmittedRadiance()) / galerkinState->getDirectPotentials()->getMaximumPotential();
                         break;
                     case GalerkinErrorNorm::POWER_ERROR:
                         approxError2 *= hierarchicRefinementColorToError(
-                            Statistics::instance().radiance.maxSelfEmittedPower) / M_PI / Statistics::instance().potential.maxDirectImportance;
+                            galerkinState->getSceneRadiometry()->getMaxSelfEmittedPower()) / M_PI / galerkinState->getDirectPotentials()->getMaximumImportance();
                         break;
                 }
                 if ( approxError2 > approxError ) {
@@ -1302,7 +1301,7 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
     const int firstNewElementId = GalerkinElement::getNumberOfElements() + 1;
     java::ReentrantLock subdivisionLock;
     RefinementRecord *records = new RefinementRecord[numberOfThreads];
-    ShadowStatistics *shadowStatistics = new ShadowStatistics[numberOfThreads];
+    RenderRayStatistics *shadowStatistics = new RenderRayStatistics[numberOfThreads];
     runWorkers(numberOfThreads, [&](int w) {
         SceneQueryWorkspace sceneQueryWorkspace(*scene->getSceneQuery());
         FormFactorWorkspace formFactorWorkspace(&shadowStatistics[w]);
@@ -1351,8 +1350,7 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
         delete scratchVisibilityWorkspace;
     });
     for ( int w = 0; w < numberOfThreads; w++ ) {
-        Statistics::instance().shadow.numberOfShadowRays += shadowStatistics[w].numberOfShadowRays;
-        Statistics::instance().shadow.numberOfShadowCacheHits += shadowStatistics[w].numberOfShadowCacheHits;
+        galerkinState->getShadowStatistics()->add(shadowStatistics[w]);
     }
     delete[] shadowStatistics;
     if ( scheduler.hasFailed() ) {

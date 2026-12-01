@@ -1,5 +1,4 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
 
@@ -30,7 +29,7 @@ ScreenIterate::sequential(
         for ( int j = 0; j < width; j++ ) {
             col = callback(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, j, i, data);
             rgb[j] = ToneMap::radianceToRgb(col, toneMapOptions);
-            Statistics::instance().rayTracer.pixelCount++;
+            state.pixelCount++;
         }
 
         SoftIds::softRenderPixels(width, 1, rgb, toneMapOptions);
@@ -119,7 +118,7 @@ ScreenIterate::progressive(
                     pixelRGB = ToneMap::radianceToRgb(col, toneMapOptions);
                     fillRect(camera, x0, y0, x1, y1, pixelRGB, rgb);
 
-                    Statistics::instance().rayTracer.pixelCount++;
+                    state.pixelCount++;
 
                     if ( state.wakeUp & wakeUpRender() ) {
                         state.wakeUp &= static_cast<unsigned char>(~wakeUpRender());

@@ -6,7 +6,6 @@
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/galerkin/processing/FormFactorClusteredStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/FormFactorStrategy.h"
 
@@ -41,11 +40,11 @@ FormFactorStrategy::shadowTestDiscretization(
     const RayExclusionSet &exclusions,
     double epsilon)
 {
-    ShadowStatistics *shadowStatistics = formFactorWorkspace->getShadowStatistics();
-    shadowStatistics->numberOfShadowRays++;
+    RenderRayStatistics *shadowStatistics = formFactorWorkspace->getShadowStatistics();
+    shadowStatistics->recordShadowRay();
     RpkRayHit *hit = shadowCache->cacheHit(ray, &minimumDistance, hitStore, exclusions, epsilon);
     if ( hit != nullptr ) {
-        shadowStatistics->numberOfShadowCacheHits++;
+        shadowStatistics->recordShadowCacheHit();
     } else {
         if ( !isClusteredGeometry && !isSceneGeometry ) {
             hit = RpkGeometry::listDiscretizationIntersect(
@@ -246,7 +245,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
     } else {
         // Case never used if clustering disabled
         double minimumFeatureSize = 2.0
-            * static_cast<double>(java::Math::sqrt(Statistics::instance().radiance.totalArea * galerkinState->relMinElemArea / M_PI));
+            * static_cast<double>(java::Math::sqrt(galerkinState->getSceneRadiometry()->getTotalArea() * galerkinState->relMinElemArea / M_PI));
         visibilityFactor = FormFactorClusteredStrategy::geomListMultiResolutionVisibility(
             shadowGeometryList, shadowCache, &ray, shortenedDistance, sourceElement->getBlockerSize(), minimumFeatureSize, exclusions, epsilon);
     }

@@ -15,7 +15,6 @@ Monte Carlo Radiosity: common code for stochastic relaxation and random walks
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/render/Potential.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
@@ -300,10 +299,10 @@ Mcrad::monteCarloRadiosityDetermineAreaFraction(
         qSortFloatCompare);
 
     // Find the patch such that 10% of the total surface area is filled by smaller patches
-    for ( i = numberOfPatchIds - 1, cumulative = 0.0; i >= 0 && cumulative < Statistics::instance().radiance.totalArea * 0.1; i-- ) {
+    for ( i = numberOfPatchIds - 1, cumulative = 0.0; i >= 0 && cumulative < StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea() * 0.1; i-- ) {
         cumulative += areas[i];
     }
-    areaFrac = (i >= 0 && areas[i] > 0.0) ? Statistics::instance().radiance.totalArea / areas[i] : static_cast<double>(Statistics::instance().reader.numberOfPatches);
+    areaFrac = (i >= 0 && areas[i] > 0.0) ? StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea() / areas[i] : static_cast<double>(scenePatches != nullptr ? scenePatches->size() : 0);
 
     delete[] areas;
 
@@ -327,6 +326,7 @@ Really initialises: before the first iteration step
 */
 void
 Mcrad::monteCarloRadiosityReInit(Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
+    StochasticRelaxation::activeState().setSceneRadiometry(&scene->getRadiometry());
     if ( StochasticRelaxation::activeState().inited ) {
         return;
     }

@@ -14,7 +14,6 @@ Galerkin radiosity, with the following variants:
 #include "java/util/ArrayList.txx"
 #include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
@@ -192,6 +191,8 @@ GalerkinRadianceMethod::parseOptions(int * /*argc*/, char ** /*argv*/) {
 void
 GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
     galerkinState.setRadianceElements(scene->getRadianceElements());
+    galerkinState.setSceneRadiometry(&scene->getRadiometry());
+    galerkinState.setDirectPotentials(scene->getDirectPotentials());
     galerkinState.toneMapOptions = toneMapOptions;
     if ( galerkinState.toneMapOptions == nullptr ) {
         Logger::reportMessage("GalerkinRadianceMethod", Logger::FATAL_ERROR, "GalerkinRadianceMethod::initialize", "Tone mapping context not provided");
@@ -203,11 +204,11 @@ GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpti
     GalerkinElement::initializeBasis();
     galerkinState.prepareLinks();
 
-    galerkinState.constantRadiance = Statistics::instance().radiance.estimatedAverageRadiance;
+    galerkinState.constantRadiance = scene->getRadiometry().getEstimatedAverageRadiance();
     if ( galerkinState.useConstantRadiance ) {
         galerkinState.ambientRadiance = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        galerkinState.ambientRadiance = Statistics::instance().radiance.estimatedAverageRadiance;
+        galerkinState.ambientRadiance = scene->getRadiometry().getEstimatedAverageRadiance();
     }
 
     for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
@@ -349,6 +350,8 @@ GalerkinRadianceMethod::getStats() const {
 
     int statsOffset = 0;
 
+    const SceneRadiometry radiometry =
+        galerkinState.getSceneRadiometry() != nullptr ? *galerkinState.getSceneRadiometry() : SceneRadiometry();
     appendStatsText(stats, &statsOffset, "Galerkin Radiosity Statistics:\n\n");
     appendStatsText(stats, &statsOffset, "Iteration: %d\n\n", galerkinState.iterationNumber);
     appendStatsText(stats, &statsOffset, "Nr. elements: %d\n", GalerkinElement::getNumberOfElements());
@@ -359,16 +362,16 @@ GalerkinRadianceMethod::getStats() const {
     appendStatsText(stats, &statsOffset, "cluster to surface: %d\n", Interaction::getNumberOfClusterToSurfaceInteractions());
     appendStatsText(stats, &statsOffset, "surface to cluster: %d\n", Interaction::getNumberOfSurfaceToClusterInteractions());
     appendStatsText(stats, &statsOffset, "surface to surface: %d\n", Interaction::getNumberOfSurfaceToSurfaceInteractions());
-    appendStatsText(stats, &statsOffset, "shadow hits: %d\n", Statistics::instance().shadow.numberOfShadowRays);
-    appendStatsText(stats, &statsOffset, "shadow hits cached: %d\n", Statistics::instance().shadow.numberOfShadowCacheHits);
+    appendStatsText(stats, &statsOffset, "shadow hits: %lld\n", galerkinState.getShadowStatistics()->getShadowRays());
+    appendStatsText(stats, &statsOffset, "shadow hits cached: %lld\n", galerkinState.getShadowStatistics()->getShadowCacheHits());
     appendStatsText(stats, &statsOffset, "CPU time: %g secs.\n", galerkinState.cpuSeconds);
-    appendStatsText(stats, &statsOffset, "Minimum element area: %g m^2\n", Statistics::instance().radiance.totalArea * static_cast<double>(galerkinState.relMinElemArea));
+    appendStatsText(stats, &statsOffset, "Minimum element area: %g m^2\n", radiometry.getTotalArea() * static_cast<double>(galerkinState.relMinElemArea));
     appendStatsText(stats, &statsOffset, "Link error threshold: %g %s\n\n",
          (galerkinState.errorNorm == RADIANCE_ERROR ?
                    M_PI * (galerkinState.relLinkErrorThreshold *
-                           galerkinState.toneMapOptions->getColorSpace().spectrumLuminance(Statistics::instance().radiance.maxSelfEmittedRadiance.getR(), Statistics::instance().radiance.maxSelfEmittedRadiance.getG(), Statistics::instance().radiance.maxSelfEmittedRadiance.getB())) :
+                           galerkinState.toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedRadiance().getR(), radiometry.getMaxSelfEmittedRadiance().getG(), radiometry.getMaxSelfEmittedRadiance().getB())) :
                    galerkinState.relLinkErrorThreshold *
-                   galerkinState.toneMapOptions->getColorSpace().spectrumLuminance(Statistics::instance().radiance.maxSelfEmittedPower.getR(), Statistics::instance().radiance.maxSelfEmittedPower.getG(), Statistics::instance().radiance.maxSelfEmittedPower.getB())),
+                   galerkinState.toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedPower().getR(), radiometry.getMaxSelfEmittedPower().getG(), radiometry.getMaxSelfEmittedPower().getB())),
          (galerkinState.errorNorm == RADIANCE_ERROR ? "lux" : "lumen"));
 
     return stats;

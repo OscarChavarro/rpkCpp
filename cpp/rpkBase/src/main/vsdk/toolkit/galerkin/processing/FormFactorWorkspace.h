@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/statistics/ShadowStatistics.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
 
 class GalerkinElement;
@@ -32,11 +32,11 @@ class FormFactorWorkspace {
     double kernel[CubatureRule::MAXIMUM_NODES][CubatureRule::MAXIMUM_NODES];
     double maximumKernelValue;
     unsigned visibilityCount; // Number of rays that "pass" occluders
-    ShadowStatistics *shadowStatistics; // Not owned
+    RenderRayStatistics *shadowStatistics; // Not owned
     java::ArrayList<const GalerkinElement *> *deferredNodesTooClose; // Not owned; nullptr to report at once
 
   public:
-    explicit FormFactorWorkspace(ShadowStatistics *inShadowStatistics);
+    explicit FormFactorWorkspace(RenderRayStatistics *inShadowStatistics);
     FormFactorWorkspace(const FormFactorWorkspace &) = delete;
     FormFactorWorkspace &operator=(const FormFactorWorkspace &) = delete;
 
@@ -56,7 +56,7 @@ class FormFactorWorkspace {
     inline void setMaximumKernelValue(double value);
     inline unsigned getVisibilityCount() const;
     inline void setVisibilityCount(unsigned value);
-    inline ShadowStatistics *getShadowStatistics() const;
+    inline RenderRayStatistics *getShadowStatistics() const;
     inline void setDeferredNodesTooClose(java::ArrayList<const GalerkinElement *> *pairs);
     inline bool deferNodesTooClose(const GalerkinElement *receiver, const GalerkinElement *source);
 };
@@ -131,7 +131,7 @@ FormFactorWorkspace::setVisibilityCount(const unsigned value) {
     visibilityCount = value;
 }
 
-inline ShadowStatistics *
+inline RenderRayStatistics *
 FormFactorWorkspace::getShadowStatistics() const {
     return shadowStatistics;
 }

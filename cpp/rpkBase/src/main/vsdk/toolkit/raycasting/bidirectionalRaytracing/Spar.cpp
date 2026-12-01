@@ -1,6 +1,5 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Spar.h"
 
 Spar::Spar() {

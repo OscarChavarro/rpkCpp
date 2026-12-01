@@ -2,7 +2,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/render/Potential.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
@@ -73,7 +72,7 @@ GatheringSimpleStrategy::patchGather(
     // Don't gather to patches without importance. This optimisation can not
     // be combined with lazy linking based on radiance
     if ( galerkinState->importanceDriven &&
-         topLevelElement->getPotential() < Statistics::instance().potential.maxDirectPotential * epsilon ) {
+         topLevelElement->getPotential() < scene->getDirectPotentials()->getMaximumPotential() * epsilon ) {
         return;
     }
 

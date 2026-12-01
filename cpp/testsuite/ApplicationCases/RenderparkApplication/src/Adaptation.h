@@ -8,6 +8,7 @@ Estimate static adaptation luminance in the current scene
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
+#include "vsdk/toolkit/scene/SceneRadiometry.h"
 #include "LuminanceArea.h"
 #include "vsdk/toolkit/tonemap/ToneMappingContext.h"
 
@@ -15,6 +16,7 @@ class Adaptation final {
   public:
     static void initSceneAdaptation(
         const java::ArrayList<Patch *> *scenePatches,
+        const SceneRadiometry &radiometry,
         ToneMappingContext &toneMapOptions,
         double epsilon);
 
@@ -28,16 +30,18 @@ class Adaptation final {
     static double lumMin;
     static double lumMax;
     static PatchRadianceEstimateFn patchRadianceEstimate;
+    static const SceneRadiometry *sceneRadiometry; // Of the scene being estimated
 
     static ColorRgb initRadianceEstimate(Patch *patch);
     static int adaptationLumAreaComp(const void *la1, const void *la2);
     static double patchBrightnessEstimate(Patch *patch, const Cie &colorSpace, double epsilon);
     static void patchComputeLogAreaLum(Patch *patch, const Cie &colorSpace, double epsilon);
     static void patchFillLumArea(Patch *patch, const Cie &colorSpace, double epsilon);
-    static double meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs);
+    static double meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs, double totalArea);
     static void estimateSceneAdaptation(
         PatchRadianceEstimateFn patchRadiance,
         const java::ArrayList<Patch *> *scenePatches,
+        const SceneRadiometry &radiometry,
         ToneMappingContext &toneMapOptions,
         double epsilon);
 };

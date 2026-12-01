@@ -8,7 +8,6 @@
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightSampler.h"
@@ -113,6 +112,7 @@ PhotonMapRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpt
 
     photonMapState.lastClock = java::System::nanoTime();
     photonMapState.cpuSecs = 0.0;
+    photonMapState.sceneArea = scene->getRadiometry().getTotalArea();
     photonMapState.gIterationNumber = 0;
     photonMapState.cIterationNumber = 0;
     photonMapState.i_iteration_nr = 0;
@@ -162,7 +162,7 @@ PhotonMapRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpt
     cfg->minDepth = photonMapState.minimumLightPathDepth;
     cfg->maxDepth = photonMapState.maximumLightPathDepth;
 
-    Statistics::instance().rayTracer.rayCount = 0;
+    photonMapState.rayStatistics.clear();
 
     // mainInitApplication the photon map
 
@@ -567,9 +567,9 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
             photonMapConfig,
             epsilon);
 
-        java::System::err.printf("Total potential paths : %li, Total rays %li\n",
+        java::System::err.printf("Total potential paths : %li, Total rays %lld\n",
                 photonMapState.totalIPaths,
-                Statistics::instance().rayTracer.rayCount);
+                photonMapState.rayStatistics.getRays());
     }
 
     // Global map
@@ -632,7 +632,12 @@ bool
 PhotonMapRadianceMethod::doStep(Scene *scene, RendererConfiguration */*renderOptions*/, double epsilon) {
     photonMapState.lastClock = java::System::nanoTime();
 
-    photonMapBRRealIteration(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, this, epsilon);
+    // The rays of the iteration are counted in the method's statistics
+    SceneQueryWorkspace *workspace = scene->getSceneQueryWorkspace();
+    RenderRayStatistics *previousStatistics = workspace->getRayStatistics();
+    workspace->setRayStatistics(&photonMapState.rayStatistics);
+    photonMapBRRealIteration(scene->camera, scene->getSceneQuery(), workspace, scene->background, this, epsilon);
+    workspace->setRayStatistics(previousStatistics);
     photonMapRadiosityUpdateCpuSecs();
 
     photonMapState.runStopNumber++;
@@ -783,7 +788,7 @@ PhotonMapRadianceMethod::getStats() const {
     int statsOffset = 0;
 
     PhotonMapRadianceMethod::appendStatsText(stats, &statsOffset, "Photon map Statistics:\n\n");
-    PhotonMapRadianceMethod::appendStatsText(stats, &statsOffset, "Ray count %li\n", Statistics::instance().rayTracer.rayCount);
+    PhotonMapRadianceMethod::appendStatsText(stats, &statsOffset, "Ray count %lld\n", photonMapState.rayStatistics.getRays());
     PhotonMapRadianceMethod::appendStatsText(stats, &statsOffset, "Time %g\n", photonMapState.cpuSecs);
 
     if ( photonMapConfig.map ) {

@@ -5,7 +5,6 @@
 #include <new>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/MemoryPool.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/galerkin/Shaft.h"
@@ -895,7 +894,7 @@ Shaft::freeCandidateList(java::ArrayList<RpkGeometry *> *candidateList) {
                 if ( patchSet->isMemoryPoolManaged() ) {
                     patchSet->~PatchSet();
                     patchSetPool.free(1);
-                    Statistics::instance().reader.numberOfGeometries--;
+                    RpkGeometry::forgetDestroyedGeometry();
                 } else {
                     RpkGeometry::destroy(geometry);
                 }

@@ -18,6 +18,7 @@ class ToneMappingContext {
     // Variable / non-linear radiance rescaling parameters
     ToneMapAdaptationMethod staticAdaptationMethod;
     double realWorldAdaptionLuminance;
+    double referenceLuminance; // Of the lightness operator (cd/m^2), estimated when the scene is built
     double maximumDisplayLuminance;
     double maximumDisplayContrast;
 

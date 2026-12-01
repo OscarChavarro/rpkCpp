@@ -5,6 +5,7 @@ Options and runtime state for stochastic raytracing.
 #ifndef __STOCHASTIC_RAY_TRACING_STATE__
 #define __STOCHASTIC_RAY_TRACING_STATE__
 
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingLightMode.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingRadMode.h"
@@ -40,6 +41,9 @@ class StochasticRayTracingState {
     int samplesPerPixel;
     int progressiveTracing;
     int randomWalkFinalThreads = 0;
+
+    // Rays traced by the parallel final image of the last execution
+    RenderRayStatistics rayStatistics;
 
     int doFrameCoherent;
     int doCorrelatedSampling;

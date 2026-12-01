@@ -5,7 +5,11 @@
 
 class LightnessToneMap final : public ToneMap {
   private:
-    static double lightness(double luminance);
+    // The context of init: its reference luminance is read when tone mapping,
+    // since the scene builder estimates it after the operator is chosen
+    const ToneMappingContext *context;
+
+    double lightness(double luminance) const;
 
   protected:
     void initParameters(const ToneMappingContext &toneMapOptions) final;

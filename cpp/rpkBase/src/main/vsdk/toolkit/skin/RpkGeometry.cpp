@@ -2,7 +2,6 @@
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
@@ -10,6 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
 int RpkGeometry::nextGeometryId = 0;
+int RpkGeometry::numberOfGeometries = 0;
 
 RpkGeometry::RpkGeometry():
     firstFaceIndex(0),
@@ -36,7 +36,7 @@ RpkGeometry::RpkGeometry(
     lastFaceIndex(-1),
     boundingBox(AxisAlignedBoundingBox::empty())
 {
-    Statistics::instance().reader.numberOfGeometries++;
+    numberOfGeometries++;
     id = nextGeometryId;
     nextGeometryId++;
     className = inClassName;
@@ -71,7 +71,12 @@ RpkGeometry::destroy(RpkGeometry *geometry) {
         return;
     }
     delete geometry;
-    Statistics::instance().reader.numberOfGeometries--;
+    numberOfGeometries--;
+}
+
+void
+RpkGeometry::forgetDestroyedGeometry() {
+    numberOfGeometries--;
 }
 
 /**
@@ -153,7 +158,7 @@ RpkGeometry::clone(double epsilon) const {
     }
 
     PatchSet *newPatchSet = new PatchSet(RpkGeometry::patchListReference(this), epsilon);
-    newPatchSet->id = Statistics::instance().reader.numberOfGeometries;
+    newPatchSet->id = numberOfGeometries;
     newPatchSet->boundingBox = boundingBox;
     newPatchSet->radianceData = radianceData;
     newPatchSet->itemCount = itemCount;
@@ -163,7 +168,7 @@ RpkGeometry::clone(double epsilon) const {
     newPatchSet->isDuplicate = true;
     newPatchSet->setFaceIndexRange(firstFaceIndex, lastFaceIndex);
 
-    Statistics::instance().reader.numberOfGeometries++;
+    numberOfGeometries++;
 
     return newPatchSet;
 }

@@ -8,7 +8,6 @@
 #include "java/lang/System.h"
 #include "java/lang/Thread.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/raycasting/common/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
@@ -54,7 +53,7 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
     ColorRgb *pixels;
     int firstRow;
     int rowStride;
-    long rayCount = 0;
+    RenderRayStatistics rayStatistics;
     bool finished = false;
     LightList *lights = nullptr;
     StochasticRaytracingConfiguration config;
@@ -76,7 +75,7 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
     void run() override {
         const SceneQuery *query = scene->getSceneQuery();
         SceneQueryWorkspace workspace(*query);
-        workspace.setRayCount(&rayCount);
+        workspace.setRayStatistics(&rayStatistics);
         const int width = scene->camera->xSize;
         uint64_t sampleIndex;
         config.sampleIndex = &sampleIndex;
@@ -91,7 +90,7 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
         finished = true;
     }
 
-    long getRayCount() const { return rayCount; }
+    const RenderRayStatistics &getRayStatistics() const { return rayStatistics; }
     bool hasFinished() const { return finished; }
 };
 
@@ -102,9 +101,8 @@ StochasticRaytracer::traceRandomWalkInParallel(Scene *scene, RadianceMethod *rad
     const int height = scene->camera->ySize;
     const int workers = rayTracingState.randomWalkFinalThreads < height
         ? rayTracingState.randomWalkFinalThreads : height;
-    const long long start = java::System::nanoTime();
-    RayTracerStatistics &stats = Statistics::instance().rayTracer;
-    stats.resetCounters();
+    RenderRayStatistics &stats = rayTracingState.rayStatistics;
+    stats.clear();
     // Resolve the shared statistics setting before any traversal can read it.
     RaytraceStatistics::isEnabled();
     java::System::err.printf("Tracing Random Walk final image with %d workers\n", workers);
@@ -127,7 +125,7 @@ StochasticRaytracer::traceRandomWalkInParallel(Scene *scene, RadianceMethod *rad
         if ( !tasks[i]->hasFinished() ) {
             tasks[i]->run();
         }
-        stats.rayCount += tasks[i]->getRayCount();
+        stats.add(tasks[i]->getRayStatistics());
         delete threads[i];
         delete tasks[i];
     }
@@ -140,8 +138,6 @@ StochasticRaytracer::traceRandomWalkInParallel(Scene *scene, RadianceMethod *rad
         }
     }
     delete[] pixels;
-    stats.pixelCount = pixelCount;
-    stats.totalTime = static_cast<double>(java::System::nanoTime() - start) / 1000000000.0;
 }
 
 /**

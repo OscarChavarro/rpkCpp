@@ -1,6 +1,5 @@
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/tonemap/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterateState.h"
@@ -19,7 +18,7 @@ For counting how much CPU time was used for the computations
 void
 ScreenIterate::updateCpuSecs() {
     const long long now = java::System::nanoTime();
-    Statistics::instance().rayTracer.totalTime += static_cast<double>(now - state.lastTime) / 1000000000.0;
+    state.cpuSeconds += static_cast<double>(now - state.lastTime) / 1000000000.0;
     state.lastTime = now;
 }
 
@@ -30,9 +29,10 @@ ScreenIterate::init() {
     state.wakeUp = 0;
 #endif
 
-    // initialize for statistics etc.
+    // initialize the timer
     state.lastTime = java::System::nanoTime();
-    Statistics::instance().rayTracer.resetCounters();
+    state.cpuSeconds = 0.0;
+    state.pixelCount = 0;
 }
 
 void

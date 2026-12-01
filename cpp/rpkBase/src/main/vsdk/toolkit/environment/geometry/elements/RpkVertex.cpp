@@ -1,9 +1,9 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 #include "vsdk/toolkit/environment/geometry/elements/FaceColorTable.h"
 
 unsigned int RpkVertex::currentComparisonFlags = VERTEX_COMPARE_LOCATION | VERTEX_COMPARE_NORMAL | VERTEX_COMPARE_TEXTURE_COORDINATE;
+int RpkVertex::numberOfVertices = 0;
 
 /**
 Create a vertex with given coordinates, inNormal vector and list of inPatches
@@ -18,7 +18,7 @@ RpkVertex::RpkVertex(
     color(),
     tmp()
 {
-    id = Statistics::instance().reader.numberOfVertices++;
+    id = numberOfVertices++;
     point = inPoint;
     normal = inNormal;
     textureCoordinates = inTextureCoordinates;
@@ -33,7 +33,7 @@ Destroys the vertex. Does not destroy the coordinate vector and
 normal vector, neither the patches sharing the vertex
 */
 RpkVertex::~RpkVertex() {
-    Statistics::instance().reader.numberOfVertices--;
+    numberOfVertices--;
     delete patches;
 }
 

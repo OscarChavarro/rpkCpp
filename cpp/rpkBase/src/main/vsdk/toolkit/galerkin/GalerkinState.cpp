@@ -2,7 +2,6 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
 #include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
 
 GalerkinState::GalerkinState():
@@ -20,9 +19,12 @@ GalerkinState::GalerkinState():
     radianceElements(),
     elements(),
     linkLists(),
-    links()
+    links(),
+    sceneRadiometry(),
+    directPotentials(),
+    shadowStatistics()
 {
-    formFactorWorkspace = new FormFactorWorkspace(&Statistics::instance().shadow);
+    formFactorWorkspace = new FormFactorWorkspace(&shadowStatistics);
     hierarchical = DEFAULT_GAL_HIERARCHICAL;
     galerkinIterationMethod = DEFAULT_GAL_ITERATION_METHOD;
     numberOfThreads = 0;

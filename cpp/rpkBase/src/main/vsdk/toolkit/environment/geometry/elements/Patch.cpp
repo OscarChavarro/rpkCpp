@@ -5,7 +5,6 @@
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
@@ -154,7 +153,6 @@ Patch::Patch(
         java::System::exit(2);
     }
 
-    Statistics::instance().reader.numberOfElements++;
     twin = nullptr;
     id = patchId;
     patchId++;
@@ -171,7 +169,6 @@ Patch::Patch(
     face = PlanarFace(inNumberOfVertices, positions);
     if ( !face.isValid() ) {
         Logger::reportMessage("Patch", Logger::WARNING, "patchNormal", java::String::format("degenerate patch (id %d)", id));
-        Statistics::instance().reader.numberOfElements--;
         Logger::reportMessage("Patch", Logger::ERROR, "Patch::Patch", "Error computing patch normal");
         java::System::exit(3);
     }
