@@ -25,16 +25,17 @@ class ToneMap {
     virtual void initParameters(const ToneMappingContext &toneMapOptions) = 0;
 
     /**
-    Transforms luminance from cd/m^2 to lamberts. Luminance in lamberts
-    is needed for example by algorithms that are based on experiments of
-    Stevens and Stevens (original Tumblin-Rushmeier tone operator). The
-    transformation rule comes from Glassner's book, table 13.3, seems to
-    be OK.
+    Transforms luminance from cd/m^2 to lamberts: 1 L = (1 / pi) 10^4 cd/m^2.
+    Luminance in lamberts is needed for example by algorithms that are based
+    on experiments of Stevens and Stevens (original Tumblin-Rushmeier tone
+    operator, [TUMB1993] Equation (8a)). The original RenderPark code cites
+    "Glassner's book, table 13.3" for the rule, most likely A.S. Glassner,
+    Principles of Digital Image Synthesis, Morgan Kaufmann, 1995.
     */
     static double tmoCandelaLambert(double a);
 
     /**
-    Transforms luminance from lamberts to cd/m^2 to lamberts.
+    Transforms luminance from lamberts to cd/m^2.
     */
     static double tmoLambertCandela(double a);
 
@@ -44,9 +45,10 @@ class ToneMap {
     void init(const ToneMappingContext &toneMapOptions);
 
     /**
-    Knowing the display luminance "dl" this function determines the
-    correct scaling value that transforms display luminance back into
-    the real world luminance.
+    Maps the real world colour "radiance" to the display luminance the
+    operator gives it, before the division by the maximum display luminance
+    and the clipping that scaleForDisplay applies. No algorithm calls it at
+    present.
     */
     virtual ColorRgb scaleForComputations(const ColorRgb &radiance) const = 0;
 

@@ -94,7 +94,10 @@ OptionsGroupToneMapping::toneMappingCommandLineOptionDescAdaptMethodOption(char 
     if ( toneMapOptions == nullptr ) {
         Logger::reportMessage("OptionsGroupToneMapping", Logger::FATAL_ERROR, "CommandLineToneMappingOptionsGroup::toneMappingCommandLineOptionDescAdaptMethodOption", "ToneMappingContext not set");
     }
-    if ( strncasecmp(name, "average", 2) == 0 ) {
+    if ( strncasecmp(name, "none", 2) == 0 ) {
+        // Keeps the world adaptation luminance given with -lwa
+        (*toneMapOptions).staticAdaptationMethod = ToneMapAdaptationMethod::TMA_NONE;
+    } else if ( strncasecmp(name, "average", 2) == 0 ) {
         (*toneMapOptions).staticAdaptationMethod = ToneMapAdaptationMethod::TMA_AVERAGE;
     } else if ( strncasecmp(name, "median", 2) == 0 ) {
         (*toneMapOptions).staticAdaptationMethod = ToneMapAdaptationMethod::TMA_MEDIAN;

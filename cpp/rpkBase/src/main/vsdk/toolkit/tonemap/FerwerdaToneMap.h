@@ -16,6 +16,7 @@ class FerwerdaToneMap final : public ToneMap {
     static double photopicOperator(double logLa);
     static double scotopicOperator(double logLa);
     static double mesopicScaleFactor(double logLwa);
+    ColorRgb map(const ColorRgb &radiance, double photopicScale, double scotopicScale) const;
 
   protected:
     void initParameters(const ToneMappingContext &toneMapOptions) final;
