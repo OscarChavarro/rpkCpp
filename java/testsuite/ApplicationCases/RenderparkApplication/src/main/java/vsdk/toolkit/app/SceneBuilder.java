@@ -29,7 +29,7 @@ import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.skin.GeometryClassId;
 import vsdk.toolkit.skin.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 public final class SceneBuilder {
@@ -590,7 +590,7 @@ Returns true if successful
 
         Statistics.instance().reader.numberOfPatches = Statistics.instance().reader.numberOfElements;
         SceneBuilder.sceneBuilderComputeStats(scene);
-        Statistics.instance().radiance.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(Statistics.instance().radiance.averageReflectivity.getR(), Statistics.instance().radiance.averageReflectivity.getG(), Statistics.instance().radiance.averageReflectivity.getB())) * colorSpace.spectrumLuminance(Statistics.instance().radiance.estimatedAverageRadiance.getR(), Statistics.instance().radiance.estimatedAverageRadiance.getG(), Statistics.instance().radiance.estimatedAverageRadiance.getB()));
+        toneMapOptions.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(Statistics.instance().radiance.averageReflectivity.getR(), Statistics.instance().radiance.averageReflectivity.getG(), Statistics.instance().radiance.averageReflectivity.getB())) * colorSpace.spectrumLuminance(Statistics.instance().radiance.estimatedAverageRadiance.getR(), Statistics.instance().radiance.estimatedAverageRadiance.getG(), Statistics.instance().radiance.estimatedAverageRadiance.getB()));
 
         t = System.nanoTime();
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);

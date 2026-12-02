@@ -8,7 +8,7 @@ import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 /**
 TODO: This should be converted on to the Raytracer interface for inheriting the current four

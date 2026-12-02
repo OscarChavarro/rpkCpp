@@ -13,7 +13,7 @@ import vsdk.toolkit.numericalAnalysis.CubatureDegree;
 import vsdk.toolkit.numericalAnalysis.CubatureRule;
 import vsdk.toolkit.numericalAnalysis.QuadCubatureRule;
 import vsdk.toolkit.numericalAnalysis.TriangleCubatureRule;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public class GalerkinState {
     public int iterationNumber;

@@ -2,7 +2,7 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 /**
 Used for stochastic relaxation and for random walk radiosity

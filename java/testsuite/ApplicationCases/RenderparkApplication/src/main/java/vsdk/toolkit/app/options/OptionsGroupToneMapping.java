@@ -8,9 +8,9 @@ import vsdk.toolkit.common.commandLineOptions.OptionGroup;
 import vsdk.toolkit.common.commandLineOptions.OptionParser;
 import vsdk.toolkit.common.commandLineOptions.TypedOption;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.tonemap.ToneMap;
-import vsdk.toolkit.tonemap.ToneMapAdaptationMethod;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMapAdaptationMethod;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class OptionsGroupToneMapping {
     private static final int TONE_MAPPING_METHODS_STRING_LENGTH = 1000;
@@ -46,7 +46,7 @@ public final class OptionsGroupToneMapping {
         if ( toneMapOptions == null ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "CommandLineToneMappingOptionsGroup::brightnessAdjustOption", "ToneMappingContext not set");
         }
-        toneMapOptions.pow_bright_adjust = (double)Math.pow(2.0, (double) toneMapOptions.brightness_adjust);
+        toneMapOptions.powBrightnessAdjust = (double)Math.pow(2.0, (double) toneMapOptions.brightnessAdjust);
     }
 
     private static void redChromaOption(TypedOption.MutableValue<Vector3Dd> value) {
@@ -101,7 +101,11 @@ public final class OptionsGroupToneMapping {
         if ( toneMapOptions == null ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "CommandLineToneMappingOptionsGroup::toneMappingCommandLineOptionDescAdaptMethodOption", "ToneMappingContext not set");
         }
-        if ( OptionTextUtils.equalsIgnoreCasePrefix(name.value, "average", 2) ) {
+        if ( OptionTextUtils.equalsIgnoreCasePrefix(name.value, "none", 2) ) {
+            // Keeps the world adaptation luminance given with -lwa
+            toneMapOptions.staticAdaptationMethod = ToneMapAdaptationMethod.TMA_NONE;
+        }
+        else if ( OptionTextUtils.equalsIgnoreCasePrefix(name.value, "average", 2) ) {
             toneMapOptions.staticAdaptationMethod = ToneMapAdaptationMethod.TMA_AVERAGE;
         }
         else if ( OptionTextUtils.equalsIgnoreCasePrefix(name.value, "median", 2) ) {
@@ -141,7 +145,7 @@ public final class OptionsGroupToneMapping {
             null);
         TypedOption<Double> brightnessAdjustOpt = new TypedOption<>(
             "-brightness-adjust",
-            TypedOption.reference(() -> toneMapOptionsContext.brightness_adjust, v -> toneMapOptionsContext.brightness_adjust = v),
+            TypedOption.reference(() -> toneMapOptionsContext.brightnessAdjust, v -> toneMapOptionsContext.brightnessAdjust = v),
             1,
             OptionsGroupToneMapping::brightnessAdjustOption,
             null);

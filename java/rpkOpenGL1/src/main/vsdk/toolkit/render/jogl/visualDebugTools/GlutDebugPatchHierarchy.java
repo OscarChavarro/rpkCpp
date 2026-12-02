@@ -13,8 +13,8 @@ import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
 import vsdk.toolkit.scene.RadianceHierarchyLink;
 import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.tonemap.ToneMap;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class GlutDebugPatchHierarchy {
     private static final double GRAY_DARKEN_FACTOR = 0.42;

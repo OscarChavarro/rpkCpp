@@ -20,7 +20,12 @@ CORPUS_TABLE='01_cubeJacobi|01_runCubeJacobi|01_jacobi
 15_cubeJacobiImportance|15_runCubeJacobiImportance|15
 17_floorStochasticJacobiImportance|17_floorStochasticJacobiImportance|17
 21_tonemapWard|21_tonemap_Ward|21
-22_tonemapTumblinRushmeier|22_tonemap_TumblinRushmeier|22'
+22_tonemapTumblinRushmeier|22_tonemap_TumblinRushmeier|22
+23a_tonemapFerwerda1000|23a_tonemap_Ferwerda1000|23a
+23b_tonemapFerwerda10|23b_tonemap_Ferwerda10|23b
+23c_tonemapFerwerda0p04|23c_tonemap_Ferwerda0p04|23c
+23d_tonemapFerwerda0p001|23d_tonemap_Ferwerda0p001|23d
+24_tonemapRevisedTumblinRushmeier|24_tonemap_RevisedTumblinRushmeier|24'
 
 # Scenes outside the corpus, with the same columns. scripts/runAll.sh starts
 # them beside the corpus and does not wait for them, so

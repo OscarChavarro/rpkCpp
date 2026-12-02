@@ -7,7 +7,7 @@ import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.scene.RadianceHierarchyLink;
 import vsdk.toolkit.scene.RadianceHierarchyView;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 /**
 Read-only view of the Galerkin element hierarchy of a solve (see

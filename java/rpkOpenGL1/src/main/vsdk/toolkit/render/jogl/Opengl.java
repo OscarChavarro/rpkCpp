@@ -17,8 +17,8 @@ import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.tonemap.ToneMap;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class Opengl {
     private static final ThreadLocal<GL2> CURRENT_GL = new ThreadLocal<>();

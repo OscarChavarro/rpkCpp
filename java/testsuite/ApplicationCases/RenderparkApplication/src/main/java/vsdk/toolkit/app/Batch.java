@@ -12,7 +12,7 @@ import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.io.wrl.VrmlFaceSet;
 import vsdk.toolkit.io.wrl.VrmlWriter;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
-import vsdk.toolkit.tonemap.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.app.options.BatchOptions;
 import vsdk.toolkit.app.options.OptionsGroupBatch;
 import vsdk.toolkit.material.RendererConfiguration;
@@ -24,7 +24,7 @@ import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class Batch {
     @FunctionalInterface

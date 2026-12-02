@@ -3,7 +3,7 @@ package vsdk.toolkit.render.jogl.visualDebugTools;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public class GlutDebugToolsModel {
     public GlutDebugMode mode;

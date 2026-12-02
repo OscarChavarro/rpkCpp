@@ -3,7 +3,7 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.render.ScreenBuffer;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 /**
 Bidirectional path tracing configuration structure.

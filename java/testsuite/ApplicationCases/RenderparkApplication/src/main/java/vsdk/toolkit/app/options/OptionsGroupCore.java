@@ -13,7 +13,7 @@ import vsdk.toolkit.scene.ConstantColorBackground;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneAccelerationMethod;
 import vsdk.toolkit.scene.SceneQuery;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class OptionsGroupCore {
     private static final int DEFAULT_NUMBER_OF_QUARTIC_DIVISIONS = 4;

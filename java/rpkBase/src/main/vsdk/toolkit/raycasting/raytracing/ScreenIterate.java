@@ -14,8 +14,8 @@ import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
-import vsdk.toolkit.tonemap.ToneMap;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public class ScreenIterate {
     private static ScreenIterateState state = new ScreenIterateState();

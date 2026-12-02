@@ -36,7 +36,7 @@ import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class BidirectionalPathRaytracer extends RayTracer {
     private static final int STRINGS_SIZE = 300;

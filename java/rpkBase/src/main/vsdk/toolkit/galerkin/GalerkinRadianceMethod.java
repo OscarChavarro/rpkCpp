@@ -33,8 +33,8 @@ import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.tonemap.ToneMap;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class GalerkinRadianceMethod extends RadianceMethod {
     private static final int STRING_LENGTH = 2000;

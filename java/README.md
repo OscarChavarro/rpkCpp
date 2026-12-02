@@ -8,7 +8,7 @@ The build (`settings.gradle` of this folder) stacks four Gradle modules:
 | --- | --- | --- |
 | `base/` | `:base` | Only the VITRAL files RenderPark takes, byte-identical to `~/VITRAL/vitral/java/base/src/main` (list in `scripts/vitralSubset.txt`) |
 | `awt/` | `:awt` | VITRAL's AWT image persistence plugin (`ImagePersistenceAwt`, PNG output through `javax.imageio`), byte-identical to `~/VITRAL/vitral/java/awt/src/main` (list in `scripts/vitralAwtSubset.txt`); the program only needs it at run time |
-| `rpkBase/` | `:rpkBase` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, MGF reader, tone mapping, support classes; it also builds the native random number generator of `pkgs/` |
+| `rpkBase/` | `:rpkBase` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, MGF reader, support classes (the tone mapping operators come from VITRAL's `common/color/toneMapping` in `base/`); it also builds the native random number generator of `pkgs/` |
 | `rpkOpenGL1/` | `:rpkOpenGL1` | Interactive viewer and visual debug tools over fixed-function OpenGL 1 (JOGL) |
 | `testsuite/ApplicationCases/RenderparkApplication/` | `:testsuite:ApplicationCases:RenderparkApplication` | The program: command line, options and the rendering driver |
 

@@ -9,8 +9,8 @@ import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
 import vsdk.toolkit.scene.RadianceElementTable;
 import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.tonemap.ToneMap;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 /**
 Renders the element hierarchies of the radiance method bound to a scene,

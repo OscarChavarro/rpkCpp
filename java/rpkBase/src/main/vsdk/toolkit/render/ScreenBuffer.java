@@ -10,8 +10,8 @@ import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
 import vsdk.toolkit.media.RGBImageFloatUncompressed;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.scene.Camera;
-import vsdk.toolkit.tonemap.ToneMap;
-import vsdk.toolkit.tonemap.ToneMappingContext;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 /**
 Class for storing pixel radiance/fluxes

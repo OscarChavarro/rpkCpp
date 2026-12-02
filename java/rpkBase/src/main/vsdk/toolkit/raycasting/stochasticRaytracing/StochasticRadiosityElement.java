@@ -24,7 +24,7 @@ import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
-import vsdk.toolkit.tonemap.ToneMap;
+import vsdk.toolkit.common.color.toneMapping.ToneMap;
 
 public final class StochasticRadiosityElement extends Element {
     public Patch patch;
