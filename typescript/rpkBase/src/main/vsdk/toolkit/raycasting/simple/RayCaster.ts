@@ -19,7 +19,7 @@ import { Camera } from "../../scene/Camera";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "../../tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 export class RayCaster extends RayTracer {

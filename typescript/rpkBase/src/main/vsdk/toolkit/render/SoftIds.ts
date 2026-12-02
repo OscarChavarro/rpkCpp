@@ -9,8 +9,8 @@ import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/
 import { Camera } from "../scene/Camera";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { ToneMap } from "../tonemap/ToneMap";
-import { ToneMappingContext } from "../tonemap/ToneMappingContext";
+import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { FaceIndexSample, type FaceVisibilityBuffer } from "./FaceVisibilityBuffer";
 
@@ -102,7 +102,7 @@ export class SoftIds {
           rgb[rowRgbStart + i]!.g,
           rgb[rowRgbStart + i]!.b
         );
-        ToneMap.toneMappingGammaCorrection(correctedRgb, toneMapOptions);
+        correctedRgb.setFromImmutable(ToneMap.toneMappingGammaCorrection(correctedRgb.toImmutable(), toneMapOptions));
         const pixelOffset = rowStart + 4 * i;
         c[pixelOffset] = globalThis.Math.trunc(correctedRgb.r * 255.0) & 0xFF;
         c[pixelOffset + 1] = globalThis.Math.trunc(correctedRgb.g * 255.0) & 0xFF;

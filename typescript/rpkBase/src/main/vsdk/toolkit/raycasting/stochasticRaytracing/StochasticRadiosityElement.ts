@@ -22,7 +22,7 @@ import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RayHit } from "../../environment/geometry/elements/RayHit";
 import { Vertex } from "../../environment/geometry/elements/Vertex";
-import { ToneMap } from "../../tonemap/ToneMap";
+import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import { Basismcrad } from "./Basismcrad";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
 import { ElementHierarchyState } from "./ElementHierarchyState";
@@ -923,11 +923,10 @@ done so before. Returns the list of created sub-elements
     switch (StochasticRelaxation.activeState().show) {
       case WhatToShow.SHOW_TOTAL_RADIANCE:
       case WhatToShow.SHOW_INDIRECT_RADIANCE:
-        ToneMap.radianceToRgb(
-          StochasticRadiosityElement.stochasticRadiosityElementDisplayRadiance(element),
-          color,
+        color.setFromImmutable(ToneMap.radianceToRgb(
+          StochasticRadiosityElement.stochasticRadiosityElementDisplayRadiance(element).toImmutable(),
           StochasticRelaxation.activeState().toneMapOptions!
-        );
+        ));
         break;
       case WhatToShow.SHOW_IMPORTANCE: {
         let gray: number;
@@ -1005,11 +1004,10 @@ Same as above but for importance
     switch (StochasticRelaxation.activeState().show) {
       case WhatToShow.SHOW_TOTAL_RADIANCE:
       case WhatToShow.SHOW_INDIRECT_RADIANCE:
-        ToneMap.radianceToRgb(
-          StochasticRadiosityElement.vertexRadiance(v),
-          v.color,
+        v.color.setFromImmutable(ToneMap.radianceToRgb(
+          StochasticRadiosityElement.vertexRadiance(v).toImmutable(),
           StochasticRelaxation.activeState().toneMapOptions!
-        );
+        ));
         break;
       case WhatToShow.SHOW_IMPORTANCE: {
         let gray = StochasticRadiosityElement.vertexImportance(v);

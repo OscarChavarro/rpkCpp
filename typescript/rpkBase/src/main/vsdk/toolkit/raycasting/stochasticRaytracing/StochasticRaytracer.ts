@@ -19,7 +19,7 @@ import { Scene } from "../../scene/Scene";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "../../tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { LightList } from "../bidirectionalRaytracing/LightList";
 import { PathRayType } from "../common/PathRayType";
 import { RayTools } from "../common/RayTools";

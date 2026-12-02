@@ -8,8 +8,8 @@ import { BsdfComponent } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponent
 import { XxdfComponentFlag } from "rpk-base/dist/vsdk/toolkit/material/XxdfComponentFlag";
 import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/numericalAnalysis/PatchVisitor";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
-import { ToneMapAdaptationMethod } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMapAdaptationMethod";
-import { ToneMappingContext } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMappingContext";
+import { ToneMapAdaptationMethod } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { LuminanceArea } from "./LuminanceArea";
 
 /**
@@ -61,7 +61,7 @@ export class Adaptation {
 
   private static patchComputeLogAreaLum(patch: Patch, colorSpace: Cie, epsilon: number): void {
     const brightness = Adaptation.patchBrightnessEstimate(patch, colorSpace, epsilon);
-    // Equation [TUMB1999b](7): log(Lwa) as mean(log(Lw)), here area-weighted over patches
+    // Area-weighted sum of log(L_w) over the patches, for E{log(L_w)} of [TUMB1993](11)
     Adaptation.logAreaLum += patch.getArea() * globalThis.Math.log(brightness);
   }
 
@@ -129,18 +129,29 @@ export class Adaptation {
       case ToneMapAdaptationMethod.TMA_NONE:
         break;
       case ToneMapAdaptationMethod.TMA_AVERAGE: {
-        // Gibson's static adaptation after [TUMB1999b]
+        // Static adaptation after [TUMB1993] J. Tumblin, H.E. Rushmeier. Tone
+        // Reproduction for Realistic Images, IEEE Computer Graphics and
+        // Applications, 13:6, 1993, pp. 42-48 (as the original RenderPark
+        // code says, "Gibson's static adaptation after Tumblin[1993]")
         Adaptation.logAreaLum = 0.0;
         for (let i = 0; scenePatches !== null && i < scenePatches.length; i++) {
           Adaptation.patchComputeLogAreaLum(scenePatches[i]!, toneMapOptions.getColorSpace(), epsilon);
         }
-        // Equation [TUMB1999b](7): convert mean log-luminance back to luminance domain
+        // Equation [TUMB1993](11): log10(L_wa) = E{log10(L_w)} + 0.84, the
+        // 8.4 dB "brightness constancy" contour of Stevens' data. This code,
+        // as the original RenderPark code, averages natural logarithms and
+        // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
+        // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
         toneMapOptions.realWorldAdaptionLuminance =
           globalThis.Math.exp(Adaptation.logAreaLum / Statistics.instance().radiance.totalArea + 0.84);
         break;
       }
       case ToneMapAdaptationMethod.TMA_MEDIAN: {
-        // Static adaptation inspired by [TUMB1999b]
+        // Area-weighted median of the patch luminances: a RenderPark choice
+        // without a published source. [TUMB1999b] (J. Tumblin, J.K. Hodgins,
+        // B.K. Guenter. Two Methods for Display of High Contrast Images,
+        // ACM Transactions on Graphics, 18:1, 1999), section 5, uses the
+        // log average instead
         let pairCount = Statistics.instance().reader.numberOfPatches;
         if (pairCount <= 0) {
           pairCount = scenePatches === null ? 0 : scenePatches.length;

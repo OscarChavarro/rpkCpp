@@ -22,7 +22,7 @@ import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Element } from "../../environment/geometry/elements/Element";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RayHit } from "../../environment/geometry/elements/RayHit";
-import { ToneMappingContext } from "../../tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { BiPath } from "../bidirectionalRaytracing/BiPath";
 import { LightDirSampler } from "../bidirectionalRaytracing/LightDirSampler";
 import { LightList } from "../bidirectionalRaytracing/LightList";

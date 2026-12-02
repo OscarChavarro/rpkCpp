@@ -260,4 +260,14 @@ export class ColorRgbMutable {
   public toImmutable(): ColorRgb {
     return new ColorRgb(this.r, this.g, this.b);
   }
+
+  /**
+  Copies the components of an immutable colour, such as the ones the VITRAL
+  tone maps return
+  */
+  public setFromImmutable(c: ColorRgb): void {
+    this.r = c.getR();
+    this.g = c.getG();
+    this.b = c.getB();
+  }
 }

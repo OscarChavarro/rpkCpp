@@ -5,7 +5,7 @@ import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "../../tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 
 export abstract class RayTracer {
   public abstract defaults(): void;

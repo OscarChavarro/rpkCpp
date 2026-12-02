@@ -13,7 +13,7 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { SceneAccelerationMethod } from "rpk-base/dist/vsdk/toolkit/scene/SceneAccelerationMethod";
 import { SceneQuery } from "rpk-base/dist/vsdk/toolkit/scene/SceneQuery";
-import { ToneMappingContext } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { EnumAppOptions } from "./EnumAppOptions";
 import { EnumBackgroundMode } from "./EnumBackgroundMode";
 import { OptionTextUtils } from "./OptionTextUtils";

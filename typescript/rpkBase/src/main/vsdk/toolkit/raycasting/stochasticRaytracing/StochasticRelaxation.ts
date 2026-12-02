@@ -1,6 +1,6 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { ToneMappingContext } from "../../tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { RandomWalkEstimatorKind } from "./RandomWalkEstimatorKind";
 import { RandomWalkEstimatorType } from "./RandomWalkEstimatorType";
 import { Sampler4DSequence } from "./Sampler4DSequence";

@@ -45,6 +45,8 @@
 # Then VITRAL 29d98de3 (All ports: sync with cpp latest version): the
 # AxisAlignedBoundingBox and RaySlabReciprocals of boundingVolumeHierarchy,
 # which replace RenderPark's own bounding box, as in C++.
+# RenderPark's tone mapping operators and their context moved into VITRAL's
+# common/color/toneMapping package, as in C++.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -114,6 +116,14 @@ vsdk/toolkit/common/_EntityAccessors.ts
 vsdk/toolkit/common/_EntityJavaClassNames.ts
 vsdk/toolkit/common/color/Cie.ts
 vsdk/toolkit/common/color/ColorRgb.ts
+vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.ts
+vsdk/toolkit/common/color/toneMapping/LightnessToneMap.ts
+vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.ts
+vsdk/toolkit/common/color/toneMapping/ToneMap.ts
+vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod.ts
+vsdk/toolkit/common/color/toneMapping/ToneMappingContext.ts
+vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.ts
+vsdk/toolkit/common/color/toneMapping/WardToneMap.ts
 vsdk/toolkit/common/dataStructures/ArrayLinkable.ts
 vsdk/toolkit/common/dataStructures/ArrayListOfDoubles.ts
 vsdk/toolkit/common/dataStructures/ArrayListOfInts.ts

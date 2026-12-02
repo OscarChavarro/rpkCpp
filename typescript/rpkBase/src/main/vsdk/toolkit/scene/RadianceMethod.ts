@@ -4,7 +4,7 @@ import { RendererConfiguration } from "../material/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Element } from "../environment/geometry/elements/Element";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "../tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Camera } from "./Camera";
 import { RadianceMethodAlgorithm } from "./RadianceMethodAlgorithm";
 import { Scene } from "./Scene";

@@ -11,7 +11,7 @@ import { Canvas } from "rpk-base/dist/vsdk/toolkit/render/Canvas";
 import { RadianceImageExporter } from "rpk-base/dist/vsdk/toolkit/render/RadianceImageExporter";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
-import { ToneMappingContext } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Raytrace } from "./Raytrace";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Element } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Element";
@@ -20,7 +20,7 @@ import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/Gale
 import { VrmlFaceSet } from "rpk-base/dist/vsdk/toolkit/io/wrl/VrmlFaceSet";
 import { VrmlWriter } from "rpk-base/dist/vsdk/toolkit/io/wrl/VrmlWriter";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
-import { ToneMap } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMap";
+import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
@@ -192,7 +192,7 @@ export class Batch {
       const numberOfVertices = leaf.vertices(points);
       leaf.vertexRadiances(radiances);
       for (let i = 0; i < numberOfVertices; i++) {
-        ToneMap.radianceToRgb(radiances[i]!, colors[i]!, toneMapOptions);
+        colors[i]!.setFromImmutable(ToneMap.radianceToRgb(radiances[i]!.toImmutable(), toneMapOptions));
       }
       faceSet.addFace(numberOfVertices, points, colors);
     }

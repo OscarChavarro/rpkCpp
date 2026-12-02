@@ -1,15 +1,15 @@
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { Cie } from "vitral/dist/vsdk/toolkit/common/color/Cie";
-import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
+import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { OptionBase } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionBase";
 import { OptionGroup } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionGroup";
 import { OptionParser } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionParser";
 import { TypedOption } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/TypedOption";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { ToneMap } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMap";
-import { ToneMapAdaptationMethod } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMapAdaptationMethod";
-import { ToneMappingContext } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMappingContext";
+import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMapAdaptationMethod } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { OptionTextUtils } from "./OptionTextUtils";
 
 export class OptionsGroupToneMapping {
@@ -48,9 +48,9 @@ export class OptionsGroupToneMapping {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "CommandLineToneMappingOptionsGroup::brightnessAdjustOption", "ToneMappingContext not set");
       return;
     }
-    OptionsGroupToneMapping.toneMapOptions.pow_bright_adjust = globalThis.Math.pow(
+    OptionsGroupToneMapping.toneMapOptions.powBrightnessAdjust = globalThis.Math.pow(
       2.0,
-      OptionsGroupToneMapping.toneMapOptions.brightness_adjust
+      OptionsGroupToneMapping.toneMapOptions.brightnessAdjust
     );
   }
 
@@ -112,7 +112,11 @@ export class OptionsGroupToneMapping {
       return;
     }
     const value = name.value ?? "";
-    if (OptionTextUtils.equalsIgnoreCasePrefix(value, "average", 2)) {
+    if (OptionTextUtils.equalsIgnoreCasePrefix(value, "none", 2)) {
+      // Keeps the world adaptation luminance given with -lwa
+      OptionsGroupToneMapping.toneMapOptions.staticAdaptationMethod = ToneMapAdaptationMethod.TMA_NONE;
+    }
+    else if (OptionTextUtils.equalsIgnoreCasePrefix(value, "average", 2)) {
       OptionsGroupToneMapping.toneMapOptions.staticAdaptationMethod = ToneMapAdaptationMethod.TMA_AVERAGE;
     }
     else if (OptionTextUtils.equalsIgnoreCasePrefix(value, "median", 2)) {
@@ -128,7 +132,7 @@ export class OptionsGroupToneMapping {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "CommandLineToneMappingOptionsGroup::gammaOption", "ToneMappingContext not set");
       return;
     }
-    OptionsGroupToneMapping.toneMapOptions.gamma.set(gam.value, gam.value, gam.value);
+    OptionsGroupToneMapping.toneMapOptions.gamma = new ColorRgb(gam.value, gam.value, gam.value);
   }
 
   public static toneMapParseOptions(
@@ -144,6 +148,7 @@ export class OptionsGroupToneMapping {
     const greenChromaticityValue = new Vector3Dd(0.0, 0.0, 0.0);
     const blueChromaticityValue = new Vector3Dd(0.0, 0.0, 0.0);
     const whiteChromaticityValue = new Vector3Dd(0.0, 0.0, 0.0);
+    const gammaScalar = TypedOption.valueRef<number>(toneMapOptionsContext.gamma.getR());
 
     const toneMappingOpt = new TypedOption<string | null>(
       "-tonemapping",
@@ -155,9 +160,9 @@ export class OptionsGroupToneMapping {
     const brightnessAdjustOpt = new TypedOption<number>(
       "-brightness-adjust",
       TypedOption.reference(
-        () => toneMapOptionsContext.brightness_adjust,
+        () => toneMapOptionsContext.brightnessAdjust,
         (v) => {
-          toneMapOptionsContext.brightness_adjust = v;
+          toneMapOptionsContext.brightnessAdjust = v;
         }
       ),
       1,
@@ -209,17 +214,12 @@ export class OptionsGroupToneMapping {
     );
     const gammaOpt = new TypedOption<number>(
       "-gamma",
-      TypedOption.reference(
-        () => toneMapOptionsContext.gamma.r,
-        (v) => {
-          toneMapOptionsContext.gamma.r = v;
-        }
-      ),
+      gammaScalar,
       1,
       OptionsGroupToneMapping.gammaOption,
       null
     );
-    const rgbGammaOpt = new TypedOption<ColorRgbMutable>(
+    const rgbGammaOpt = new TypedOption<ColorRgb>(
       "-rgbgamma",
       TypedOption.reference(
         () => toneMapOptionsContext.gamma,
@@ -289,7 +289,7 @@ export class OptionsGroupToneMapping {
   private static parseColor3(
     argc: number,
     argv: string[] | null,
-    value: TypedOption.MutableValue<ColorRgbMutable>
+    value: TypedOption.MutableValue<ColorRgb>
   ): boolean {
     if (argc < 3 || argv === null || argv[0] === null || argv[1] === null || argv[2] === null) {
       return false;
@@ -300,9 +300,7 @@ export class OptionsGroupToneMapping {
     if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
       return false;
     }
-    value.value.r = r;
-    value.value.g = g;
-    value.value.b = b;
+    value.value = new ColorRgb(r, g, b);
     return true;
   }
 

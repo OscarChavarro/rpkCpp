@@ -2,7 +2,7 @@
   "name": "rpk-base",
   "version": "0.7.0",
   "private": true,
-  "description": "RenderPark's own classes (rpkBase): radiosity, raytracers and raycasters, scene model, MGF reader, tone mapping, support classes",
+  "description": "RenderPark's own classes (rpkBase): radiosity, raytracers and raycasters, scene model, MGF reader, support classes",
   "files": [
     "dist"
   ],

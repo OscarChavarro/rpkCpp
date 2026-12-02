@@ -27,7 +27,7 @@ import { Geometry } from "rpk-base/dist/vsdk/toolkit/skin/Geometry";
 import { GeometryClassId } from "rpk-base/dist/vsdk/toolkit/skin/GeometryClassId";
 import { MeshSurface } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurface";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
-import { ToneMappingContext } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Adaptation } from "./Adaptation";
 import { Batch } from "./Batch";
@@ -616,7 +616,7 @@ export class SceneBuilder {
     Statistics.instance().reader.numberOfPatches = Statistics.instance().reader.numberOfElements;
     SceneBuilder.sceneBuilderComputeStats(scene);
     const colorSpace = toneMapOptions.getColorSpace();
-    Statistics.instance().radiance.referenceLuminance =
+    toneMapOptions.referenceLuminance =
       5.42
       * (
         (1.0 - colorSpace.spectrumGray(

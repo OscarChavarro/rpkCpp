@@ -11,7 +11,7 @@ import { StochasticRelaxation } from "rpk-base/dist/vsdk/toolkit/raycasting/stoc
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
-import { ToneMappingContext } from "rpk-base/dist/vsdk/toolkit/tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 
 /**
 Stuff common to all radiance methods

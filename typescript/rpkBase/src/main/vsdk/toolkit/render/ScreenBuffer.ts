@@ -9,8 +9,8 @@ import { RGBImageFloatUncompressed } from "vitral/dist/vsdk/toolkit/media/RGBIma
 import { RGBImageUncompressed } from "vitral/dist/vsdk/toolkit/media/RGBImageUncompressed";
 import { FileUncompressWrapper } from "../io/wrapper/FileUncompressWrapper";
 import { Camera } from "../scene/Camera";
-import { ToneMap } from "../tonemap/ToneMap";
-import { ToneMappingContext } from "../tonemap/ToneMappingContext";
+import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { SoftIds } from "./SoftIds";
 
 export class ScreenBuffer {
@@ -241,7 +241,7 @@ export class ScreenBuffer {
       else {
         const activeToneMapOptions = this.requireToneMappingContext();
         // For default radiance -> display RGB
-        const gamma = [activeToneMapOptions.gamma.r, activeToneMapOptions.gamma.g, activeToneMapOptions.gamma.b];
+        const gamma = [activeToneMapOptions.gamma.getR(), activeToneMapOptions.gamma.getG(), activeToneMapOptions.gamma.getB()];
         const image = new RGBImageUncompressed();
         if (image.initNoFill(width, height)) {
           for (let row = 0; row < height; row++) {
@@ -251,7 +251,7 @@ export class ScreenBuffer {
               const displayRgb = new ColorRgbMutable(color.r, color.g, color.b);
               if (!this.isRgbImage()) {
                 // Convert RGB radiance to display RGB
-                ToneMap.radianceToRgb(color, displayRgb, activeToneMapOptions);
+                displayRgb.setFromImmutable(ToneMap.radianceToRgb(color.toImmutable(), activeToneMapOptions));
               }
               ScreenBuffer.gammaCorrect(displayRgb, gamma);
               image.putPixel(
@@ -314,7 +314,7 @@ export class ScreenBuffer {
     for (let i = 0; i < this.camera.xSize * this.camera.ySize; i++) {
       tmpRad.scaledCopy(this.factor, (this.radiance as ColorRgbMutable[])[i]!);
       if (!this.isRgbImage()) {
-        ToneMap.radianceToRgb(tmpRad, (this.rgbColor as ColorRgbMutable[])[i]!, activeToneMapOptions);
+        (this.rgbColor as ColorRgbMutable[])[i]!.setFromImmutable(ToneMap.radianceToRgb(tmpRad.toImmutable(), activeToneMapOptions));
       }
       else {
         tmpRad.set((this.rgbColor as ColorRgbMutable[])[i]!.r, (this.rgbColor as ColorRgbMutable[])[i]!.g, (this.rgbColor as ColorRgbMutable[])[i]!.b);
@@ -332,7 +332,7 @@ export class ScreenBuffer {
       const idx = lineNumber * this.camera.xSize + i;
       tmpRad.scaledCopy(this.factor, (this.radiance as ColorRgbMutable[])[idx]!);
       if (!this.isRgbImage()) {
-        ToneMap.radianceToRgb(tmpRad, (this.rgbColor as ColorRgbMutable[])[idx]!, activeToneMapOptions);
+        (this.rgbColor as ColorRgbMutable[])[idx]!.setFromImmutable(ToneMap.radianceToRgb(tmpRad.toImmutable(), activeToneMapOptions));
       }
       else {
         tmpRad = (this.rgbColor as ColorRgbMutable[])[idx]!;

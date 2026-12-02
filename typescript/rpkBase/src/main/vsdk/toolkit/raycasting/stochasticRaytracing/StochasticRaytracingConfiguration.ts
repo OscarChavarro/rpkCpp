@@ -7,7 +7,7 @@ import { Camera } from "../../scene/Camera";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "../../tonemap/ToneMappingContext";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { ImportantLightSampler } from "../bidirectionalRaytracing/ImportantLightSampler";
 import { LightList } from "../bidirectionalRaytracing/LightList";
 import { UniformLightSampler } from "../bidirectionalRaytracing/UniformLightSampler";

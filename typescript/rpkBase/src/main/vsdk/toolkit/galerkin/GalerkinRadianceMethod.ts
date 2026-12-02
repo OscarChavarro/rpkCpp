@@ -22,8 +22,8 @@ import { RadianceMethodAlgorithm } from "../scene/RadianceMethodAlgorithm";
 import { Scene } from "../scene/Scene";
 import { Element } from "../environment/geometry/elements/Element";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { ToneMap } from "../tonemap/ToneMap";
-import { ToneMappingContext } from "../tonemap/ToneMappingContext";
+import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { GalerkinBasis } from "./GalerkinBasis";
 import { GalerkinClusteringStrategy } from "./GalerkinClusteringStrategy";
 import { GalerkinElement } from "./GalerkinElement";
@@ -74,21 +74,17 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     if (GalerkinRadianceMethod.galerkinState.useAmbientRadiance !== 0) {
       radVis.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.ambientRadiance);
       radVis.add(radVis, (element.getRadiance() as ColorRgbMutable[])[0]!);
-      const patchColor = new ColorRgbMutable(0.0, 0.0, 0.0);
-      ToneMap.radianceToRgb(
-        radVis,
-        patchColor,
+      const patchColor = new ColorRgbMutable(ToneMap.radianceToRgb(
+        radVis.toImmutable(),
         GalerkinRadianceMethod.galerkinState.toneMapOptions as ToneMappingContext,
-      );
+      ));
       faceColors.set(patch.getFaceIndex(), patchColor);
     }
     else {
-      const patchColor = new ColorRgbMutable(0.0, 0.0, 0.0);
-      ToneMap.radianceToRgb(
-        (element.getRadiance() as ColorRgbMutable[])[0]!,
-        patchColor,
+      const patchColor = new ColorRgbMutable(ToneMap.radianceToRgb(
+        (element.getRadiance() as ColorRgbMutable[])[0]!.toImmutable(),
         GalerkinRadianceMethod.galerkinState.toneMapOptions as ToneMappingContext,
-      );
+      ));
       faceColors.set(patch.getFaceIndex(), patchColor);
     }
     patch.computeVertexColors(faceColors);
