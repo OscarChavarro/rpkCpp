@@ -1,4 +1,3 @@
-#include <cstring>
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
 
@@ -12,15 +11,11 @@ RpkMaterial::RpkMaterial(
     const double refractionIndexReal,
     const double refractionIndexImaginary,
     const bool inSided):
-    name(nullptr),
-    sided(inSided),
     texture(inTexture),
     surfaceMaterial(nullptr),
     edf(nullptr),
     bsdf(nullptr)
 {
-    name = new char[strlen(inName) + 1];
-    strcpy(name, inName);
     surfaceMaterial = new PhongMaterial(
         inName, reflection, transmission, emission, texture, inSided, refractionIndexReal, refractionIndexImaginary);
     if ( emission != nullptr ) {
@@ -39,5 +34,4 @@ RpkMaterial::~RpkMaterial() {
     delete edf;
     delete surfaceMaterial;
     delete texture;
-    delete[] name;
 }

@@ -36,7 +36,7 @@ class SurfaceSampler : public Sampler {
         const PhongBidirectionalScatteringDistributionFunction *outBsdf,
         const Vector3Dd *in,
         const Vector3Dd *out,
-        char flags,
+        int flags,
         BsdfComp *bsdfComp,
         double epsilon) const;
 
@@ -56,7 +56,7 @@ class SurfaceSampler : public Sampler {
         double x2,
         double epsilon,
         bool doRR,
-        char flags) = 0;
+        int flags) = 0;
 
     // EvalPDF : returns probabilityDensityFunction INCLUDING russian roulette. Separate
     // components can be obtained through probabilityDensityFunction and probabilityDensityFunctionRR params
@@ -66,7 +66,7 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags,
+        int flags,
         double *probabilityDensityFunction = nullptr,
         double *probabilityDensityFunctionRR = nullptr) = 0;
 
@@ -79,7 +79,7 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *prevNode,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
-        char flags,
+        int flags,
         double *probabilityDensityFunction,
         double *probabilityDensityFunctionRR,
         double epsilon) = 0;

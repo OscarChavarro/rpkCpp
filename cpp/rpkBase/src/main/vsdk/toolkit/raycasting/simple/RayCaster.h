@@ -2,7 +2,7 @@
 #define __RAY_CASTER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"

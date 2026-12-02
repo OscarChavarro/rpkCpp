@@ -22,8 +22,8 @@ class ContribHandler {
   protected:
     virtual void doRegExp(char *regExp, bool subtract);
     void doSyntaxError(const char *errString);
-    bool getFlags(const char *regExp, int *pos, char *flags);
-    bool getToken(const char *regExp, int *pos, char *token, char *flags);
+    bool getFlags(const char *regExp, int *pos, int *flags);
+    bool getToken(const char *regExp, int *pos, char *token, int *flags);
     void doRegExpGeneral(const char *regExp, bool subtract);
 };
 

@@ -1,4 +1,6 @@
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/FlagChain.h"
@@ -32,7 +34,7 @@ FlagChain::init(const int inLength, bool const inSubtract) {
     length = inLength;
     subtract = inSubtract;
     if ( inLength > 0 ) {
-        chain = new char[inLength];
+        chain = new int[inLength];
         for ( int i = 0; i < inLength; i++ ) {
             chain[i] = 0;
         }
@@ -97,7 +99,7 @@ FlagChain::combine(const FlagChain *c1, const FlagChain *c2) {
     if ( nrDifferent == 1 ) {
         // Combinable
         FlagChain *newFlagChain = new FlagChain(*c1);
-        newFlagChain->chain[diffIndex] = static_cast<char>(c1->chain[diffIndex] | c2->chain[diffIndex]);
+        newFlagChain->chain[diffIndex] = c1->chain[diffIndex] | c2->chain[diffIndex];
         return newFlagChain;
     }
 
@@ -354,7 +356,7 @@ ContribHandler::doSyntaxError(const char *errString) {
 }
 
 bool
-ContribHandler::getFlags(const char *regExp, int *pos, char *flags) {
+ContribHandler::getFlags(const char *regExp, int *pos, int *flags) {
     char c;
     int p = *pos;
 
@@ -371,14 +373,14 @@ ContribHandler::getFlags(const char *regExp, int *pos, char *flags) {
                 switch ( regExp[p] ) {
                     case 'T':
                         p++;
-                        *flags |= BTDF_SPECULAR_COMPONENT;
+                        *flags |= ScatteringComponent::TRANSMISSION_SPECULAR;
                         break;
                     case 'R':
                         p++;
-                        *flags |= BRDF_SPECULAR_COMPONENT;
+                        *flags |= ScatteringComponent::REFLECTION_SPECULAR;
                         break;
                     default:
-                        *flags |= BTDF_SPECULAR_COMPONENT | BRDF_SPECULAR_COMPONENT;
+                        *flags |= ScatteringComponent::TRANSMISSION_SPECULAR | ScatteringComponent::REFLECTION_SPECULAR;
                         break;
                 }
                 break;
@@ -386,14 +388,14 @@ ContribHandler::getFlags(const char *regExp, int *pos, char *flags) {
                 switch ( regExp[p] ) {
                     case 'T':
                         p++;
-                        *flags |= BTDF_GLOSSY_COMPONENT;
+                        *flags |= ScatteringComponent::TRANSMISSION_GLOSSY;
                         break;
                     case 'R':
                         p++;
-                        *flags |= BRDF_GLOSSY_COMPONENT;
+                        *flags |= ScatteringComponent::REFLECTION_GLOSSY;
                         break;
                     default:
-                        *flags |= BTDF_GLOSSY_COMPONENT | BRDF_GLOSSY_COMPONENT;
+                        *flags |= ScatteringComponent::TRANSMISSION_GLOSSY | ScatteringComponent::REFLECTION_GLOSSY;
                         break;
                 }
                 break;
@@ -401,14 +403,14 @@ ContribHandler::getFlags(const char *regExp, int *pos, char *flags) {
                 switch ( regExp[p] ) {
                     case 'T':
                         p++;
-                        *flags |= BTDF_DIFFUSE_COMPONENT;
+                        *flags |= ScatteringComponent::TRANSMISSION_DIFFUSE;
                         break;
                     case 'R':
                         p++;
-                        *flags |= BRDF_DIFFUSE_COMPONENT;
+                        *flags |= ScatteringComponent::REFLECTION_DIFFUSE;
                         break;
                     default:
-                        *flags |= BTDF_DIFFUSE_COMPONENT | BRDF_DIFFUSE_COMPONENT;
+                        *flags |= ScatteringComponent::TRANSMISSION_DIFFUSE | ScatteringComponent::REFLECTION_DIFFUSE;
                         break;
                 }
                 break;
@@ -416,13 +418,13 @@ ContribHandler::getFlags(const char *regExp, int *pos, char *flags) {
                 switch ( regExp[p] ) {
                     case 'T':
                         p++;
-                        *flags |= (BTDF_DIFFUSE_COMPONENT | BTDF_GLOSSY_COMPONENT |
-                                   BTDF_SPECULAR_COMPONENT);
+                        *flags |= (ScatteringComponent::TRANSMISSION_DIFFUSE | ScatteringComponent::TRANSMISSION_GLOSSY |
+                                   ScatteringComponent::TRANSMISSION_SPECULAR);
                         break;
                     case 'R':
                         p++;
-                        *flags |= (BRDF_DIFFUSE_COMPONENT | BRDF_GLOSSY_COMPONENT |
-                                   BRDF_SPECULAR_COMPONENT);
+                        *flags |= (ScatteringComponent::REFLECTION_DIFFUSE | ScatteringComponent::REFLECTION_GLOSSY |
+                                   ScatteringComponent::REFLECTION_SPECULAR);
                         break;
                     default:
                         *flags |= BsdfComponentInfo::BSDF_ALL_COMPONENTS;
@@ -458,7 +460,7 @@ ContribHandler::getFlags(const char *regExp, int *pos, char *flags) {
 }
 
 bool
-ContribHandler::getToken(const char *regExp, int *pos, char *token, char *flags) {
+ContribHandler::getToken(const char *regExp, int *pos, char *token, int *flags) {
     switch ( regExp[*pos] ) {
         case '\0':
             return false;
@@ -489,14 +491,14 @@ ContribHandler::doRegExpGeneral(const char *regExp, bool subtract) {
     // Build iteration arrays (not tree so no nested brackets!)
     const int MAX_REGEXP_ITEMS = 15;
 
-    char flagArray[MAX_REGEXP_ITEMS];
+    int flagArray[MAX_REGEXP_ITEMS];
     char typeArray[MAX_REGEXP_ITEMS];
     int countArray[MAX_REGEXP_ITEMS];
     int pos = 0;
     int tokenCount = -1;
     int iteratorCount = 0;
     char token;
-    char data;
+    int data;
 
     while ( getToken(regExp, &pos, &token, &data) ) {
         if ( token == 'F' ) {

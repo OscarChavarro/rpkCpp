@@ -1,7 +1,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
@@ -136,9 +137,9 @@ StochasticRadiosityElement::stochasticRadiosityElementCreateFromPatch(Patch *pat
     Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getUnShotRadiance(), elem->basis);
     Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getReceivedRadiance(), elem->basis);
 
-    elem->setEd(PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT));
+    elem->setEd(PatchVisitor::averageEmittance(patch, ScatteringComponent::DIFFUSE));
     elem->setEd(elem->getEd().scaleInverse(static_cast<double>(M_PI)));
-    elem->setRd(PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT));
+    elem->setRd(PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
 
     return elem;
 }
@@ -578,8 +579,7 @@ StochasticRadiosityElement::stochasticRadiosityElementIsTextured(const Stochasti
         return false;
     }
     const RpkMaterial *mat = elem->patch->getMaterial();
-    return mat->getBsdf() != nullptr
-        && (mat->getBsdf()->splitBsdfIsTextured() || PhongEmittanceDistributionFunction::edfIsTextured());
+    return mat->getBsdf() != nullptr && mat->getBsdf()->splitBsdfIsTextured();
 }
 
 /**
@@ -637,19 +637,19 @@ StochasticRadiosityElement::monteCarloRadiosityElementComputeAverageReflectanceA
         if ( patch->getMaterial()->getBsdf() ) {
             sample = ColorRgb(0.0, 0.0, 0.0);
             if ( patch->getMaterial()->getBsdf() != nullptr ) {
-                bool shctxOk = false;
-                ShadingContext shctx = hit.shadingContext(&shctxOk, epsilon);
-                if ( shctxOk ) {
-                    sample = patch->getMaterial()->getBsdf()->splitBsdfScatteredPower(shctx, BRDF_DIFFUSE_COMPONENT);
+                bool shadingPointOk = false;
+                SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+                if ( shadingPointOk ) {
+                    sample = patch->getMaterial()->getBsdf()->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
                 }
             }
             albedo = albedo.add(sample);
         }
         if ( patch->getMaterial()->getEdf() ) {
-            bool shctxOk = false;
-            ShadingContext shctx = hit.shadingContext(&shctxOk, epsilon);
-            if ( shctxOk ) {
-                sample = patch->getMaterial()->getEdf()->phongEmittance(&shctx, DIFFUSE_COMPONENT);
+            bool shadingPointOk = false;
+            SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( shadingPointOk ) {
+                sample = patch->getMaterial()->getEdf()->phongEmittance(&shadingPoint, ScatteringComponent::DIFFUSE);
             } else {
                 sample = ColorRgb(0.0, 0.0, 0.0);
             }

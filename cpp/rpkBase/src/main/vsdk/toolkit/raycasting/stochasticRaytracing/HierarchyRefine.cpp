@@ -1,6 +1,6 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Hierarchical element refinement.
@@ -12,7 +12,6 @@ References:
 
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"

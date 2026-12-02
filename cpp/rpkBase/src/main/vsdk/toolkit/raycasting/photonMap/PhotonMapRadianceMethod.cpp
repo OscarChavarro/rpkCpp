@@ -2,7 +2,8 @@
 #include <cstdlib>
 
 #include "java/util/Formatter.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -481,7 +482,7 @@ PhotonMapRadianceMethod::photonMapTracePath(
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
     PhotonMapConfig *config,
-    char bsdfFlags,
+    int bsdfFlags,
     double epsilon) {
     config->biPath.m_eyePath = config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config->biPath.m_eyePath, epsilon);
 
@@ -522,7 +523,7 @@ PhotonMapRadianceMethod::photonMapTracePaths(
     PhotonMapConfig *config,
     int numberOfPaths,
     double epsilon,
-    char bsdfFlags,
+    int bsdfFlags,
     const RadianceMethod *radianceMethod)
 {
     // Fill in config structures

@@ -1,3 +1,4 @@
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
@@ -50,11 +51,11 @@ LightList::LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPa
                 if ( light->getMaterial()->getEdf() == nullptr ) {
                     e = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    e = light->getMaterial()->getEdf()->phongEmittance(nullptr, DIFFUSE_COMPONENT);
+                    e = light->getMaterial()->getEdf()->phongEmittance(nullptr, ScatteringComponent::DIFFUSE);
                 }
                 info.emittedFlux = e.average();
             } else {
-                lightColor = PatchVisitor::averageEmittance(light, DIFFUSE_COMPONENT);
+                lightColor = PatchVisitor::averageEmittance(light, ScatteringComponent::DIFFUSE);
                 info.emittedFlux = lightColor.average() * light->getArea();
             }
 
@@ -135,7 +136,7 @@ LightList::evalPdfVirtual(const Patch *light, const Vector3Dd */*point*/) const 
     double probabilityDensityFunction;
 
     // Prob for choosing this light
-    char all = DIFFUSE_COMPONENT | GLOSSY_COMPONENT | SPECULAR_COMPONENT;
+    int all = ScatteringComponent::ALL;
 
     ColorRgb e(0.0, 0.0, 0.0);
     if ( light->getMaterial()->getEdf() == nullptr) {
@@ -154,7 +155,7 @@ LightList::evalPdfReal(const Patch *light, const Vector3Dd */*point*/) const {
     ColorRgb color(0.0, 0.0, 0.0);
     double pdf;
 
-    color = PatchVisitor::averageEmittance(light, DIFFUSE_COMPONENT);
+    color = PatchVisitor::averageEmittance(light, ScatteringComponent::DIFFUSE);
 
     // Prob for choosing this light
     pdf = color.average() * light->getArea() / totalFlux;
@@ -186,7 +187,7 @@ LightList::computeOneLightImportanceVirtual(
     const Vector3Dd *,
     double) {
     // ComputeOneLightImportance for virtual patches
-    char all = DIFFUSE_COMPONENT | GLOSSY_COMPONENT | SPECULAR_COMPONENT;
+    int all = ScatteringComponent::ALL;
 
     ColorRgb e(0.0, 0.0, 0.0);
 

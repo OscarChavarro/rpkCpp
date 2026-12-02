@@ -4,7 +4,7 @@
 #include <cstdarg>
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
 #include "vsdk/toolkit/scene/Background.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"

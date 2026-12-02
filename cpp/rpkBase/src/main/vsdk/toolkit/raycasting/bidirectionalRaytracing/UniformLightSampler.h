@@ -1,7 +1,6 @@
 #ifndef __UNIFORM_LIGHT_SAMPLER__
 #define __UNIFORM_LIGHT_SAMPLER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -36,7 +35,7 @@ class UniformLightSampler final : public NextEventSampler {
         double x2,
         double epsilon,
         bool doRR,
-        char flags) final;
+        int flags) final;
 
     double
     evalPDF(
@@ -44,7 +43,7 @@ class UniformLightSampler final : public NextEventSampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags,
+        int flags,
         double *pdf,
         double *pdfRR) final;
 };

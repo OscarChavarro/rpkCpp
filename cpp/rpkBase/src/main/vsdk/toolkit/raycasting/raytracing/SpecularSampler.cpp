@@ -1,10 +1,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/environment/material/ScatteringFrame.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/SpecularSampler.h"
@@ -22,7 +22,7 @@ SpecularSampler::sample(
     double /*x2*/,
     double epsilon,
     bool /*doRR*/,
-    char flags)
+    int flags)
 {
     Vector3Dd dir;
     double pdfDir = 1.0;
@@ -31,25 +31,25 @@ SpecularSampler::sample(
     // Choose a scattering mode : reflection vs. refraction
     ColorRgb reflectance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != nullptr ) {
-        bool shctxOk = false;
-        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
-        if ( !shctxOk ) {
+        bool shadingPointOk = false;
+        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( !shadingPointOk ) {
             return false;
         }
         reflectance = thisNode->m_useBsdf->splitBsdfScatteredPower(
-                thisContext,
-                BsdfComponentFlag::getBrdfFlags(flags));
+                thisShadingPoint,
+                ScatteringComponent::reflectionComponents(flags));
     }
     ColorRgb transmittance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != nullptr ) {
-        bool shctxOk = false;
-        ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
-        if ( !shctxOk ) {
+        bool shadingPointOk = false;
+        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( !shadingPointOk ) {
             return false;
         }
         transmittance = thisNode->m_useBsdf->splitBsdfScatteredPower(
-                thisContext,
-                BsdfComponentFlag::getBtdfFlags(flags));
+                thisShadingPoint,
+                ScatteringComponent::transmissionComponents(flags));
     }
 
     double avgReflectance = static_cast<double>(reflectance.average());
@@ -66,31 +66,21 @@ SpecularSampler::sample(
         reflect = true;
         pdfDir *= avgReflectance / avgScattering;
 
-        dir = Xxdf::idealReflectedDirection(&thisNode->m_inDirT, &thisNode->m_normal);
+        dir = ScatteringFrame::idealReflection(thisNode->m_inDirT, thisNode->m_normal);
     } else {
         // REFRACT
         bool dummyBoolean;
-        RefractionIndex inIndex{};
-        RefractionIndex outIndex{};
 
         reflect = false;
         pdfDir *= avgTransmittance / avgScattering;
 
-        if ( thisNode->m_inBsdf == nullptr ) {
-            inIndex.set(1.0, 0.0); // Vacuum
-        } else {
-            thisNode->m_inBsdf->indexOfRefraction(&inIndex);
-        }
+        // A null medium is vacuum
+        const double inIndex = thisNode->m_inBsdf == nullptr ? 1.0 : thisNode->m_inBsdf->indexOfRefraction().getNr();
+        const double outIndex = thisNode->m_outBsdf == nullptr ? 1.0 : thisNode->m_outBsdf->indexOfRefraction().getNr();
 
-        if ( thisNode->m_outBsdf == nullptr ) {
-            outIndex.set(1.0, 0.0); // Vacuum
-        } else {
-            thisNode->m_outBsdf->indexOfRefraction(&outIndex);
-        }
-
-        dir = Xxdf::idealRefractedDirection(
-            &thisNode->m_inDirT,
-            &thisNode->m_normal,
+        dir = ScatteringFrame::idealRefraction(
+            thisNode->m_inDirT,
+            thisNode->m_normal,
             inIndex,
             outIndex,
             &dummyBoolean);
@@ -150,7 +140,7 @@ SpecularSampler::evalPDF(
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
     double /*epsilon*/,
-    char /*flags*/,
+    int /*flags*/,
     double *probabilityDensityFunction,
     double *probabilityDensityFunctionRR)
 {
@@ -170,7 +160,7 @@ SpecularSampler::EvalPDFPrev(
     SimpleRaytracingPathNode */*prevNode*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
-    char /*flags*/,
+    int /*flags*/,
     double *probabilityDensityFunction,
     double *probabilityDensityFunctionRR,
     double /*epsilon*/)

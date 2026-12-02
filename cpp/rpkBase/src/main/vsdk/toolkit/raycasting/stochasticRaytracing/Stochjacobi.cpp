@@ -16,7 +16,7 @@ TODO: lines and line bundles.
 #include <cstdlib>
 
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Stochjacobi.h"
 
 #ifdef RAYTRACING_ENABLED

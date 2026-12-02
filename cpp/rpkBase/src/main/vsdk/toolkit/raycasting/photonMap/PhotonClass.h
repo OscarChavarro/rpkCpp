@@ -3,7 +3,6 @@
 
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/material/Xxdf.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 
 // Non-compact photon representation
@@ -45,7 +44,7 @@ class Photon {
     // Importance sampling utility functions
 
     // Find the r,s values in a [0,1[^2 square corresponding to the photon
-    void findRS(double *r, double *s, const CoordinateSystem *coord, char flag, double n, double epsilon) const;
+    void findRS(double *r, double *s, const CoordinateSystem *coord, int flag, double n, double epsilon) const;
 };
 
 #endif

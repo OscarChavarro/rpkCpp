@@ -1,7 +1,6 @@
 #ifndef __IMPORTANT_LIGHT_SAMPLER__
 #define __IMPORTANT_LIGHT_SAMPLER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -29,7 +28,7 @@ class ImportantLightSampler final : public NextEventSampler {
         double x2,
         double epsilon,
         bool doRR,
-        char flags) final;
+        int flags) final;
 
     double
     evalPDF(
@@ -37,7 +36,7 @@ class ImportantLightSampler final : public NextEventSampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags,
+        int flags,
         double *pdf,
         double *pdfRR) final;
 };

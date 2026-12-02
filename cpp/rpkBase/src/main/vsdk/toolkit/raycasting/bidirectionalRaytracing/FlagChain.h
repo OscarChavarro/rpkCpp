@@ -16,7 +16,7 @@ A chain list is a set of scattering modes
 
 class FlagChain {
   public:
-    char *chain;
+    int *chain;
     int length;
     bool subtract;
 

@@ -1,7 +1,7 @@
 #ifndef __STOCHASTIC_RAYTRACING_CONFIGURATION__
 #define __STOCHASTIC_RAYTRACING_CONFIGURATION__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 #ifdef RAYTRACING_ENABLED
 

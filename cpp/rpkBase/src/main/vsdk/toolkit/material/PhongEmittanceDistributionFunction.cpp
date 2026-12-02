@@ -8,56 +8,30 @@ PhongEmittanceDistributionFunction::PhongEmittanceDistributionFunction(const Pho
 PhongEmittanceDistributionFunction::~PhongEmittanceDistributionFunction() {
 }
 
-bool
-PhongEmittanceDistributionFunction::edfIsTextured() {
-    return false;
-}
-
-/**
-No emitter defines its own shading frame: callers build a default one
-*/
-bool
-PhongEmittanceDistributionFunction::edfShadingFrame(
-    const ShadingContext & /*context*/,
-    const Vector3Dd * /*X*/,
-    const Vector3Dd * /*Y*/,
-    const Vector3Dd * /*Z*/) {
-    return false;
-}
-
 ColorRgb
-PhongEmittanceDistributionFunction::phongEmittance(const ShadingContext * /*context*/, const char flags) const {
+PhongEmittanceDistributionFunction::phongEmittance(const SurfaceShadingPoint * /*point*/, const int flags) const {
     return material->emittance(flags);
 }
 
 ColorRgb
 PhongEmittanceDistributionFunction::phongEdfEval(
-    const ShadingContext *context,
+    const SurfaceShadingPoint *point,
     const Vector3Dd *out,
-    const char flags,
+    const int flags,
     double *probabilityDensityFunction) const
 {
-    if ( context == nullptr ) {
-        return material->emissionEvaluate(nullptr, *out, flags, probabilityDensityFunction);
-    }
-    const SurfaceShadingPoint point = context->toShadingPoint();
-    return material->emissionEvaluate(&point, *out, flags, probabilityDensityFunction);
+    return material->emissionEvaluate(point, *out, flags, probabilityDensityFunction);
 }
 
 Vector3Dd
 PhongEmittanceDistributionFunction::phongEdfSample(
-    const ShadingContext *context,
-    const char flags,
+    const SurfaceShadingPoint *point,
+    const int flags,
     const double xi1,
     const double xi2,
     ColorRgb *selfEmittedRadiance,
     double *probabilityDensityFunction) const
 {
-    if ( context == nullptr ) {
-        return material->emissionSample(
-            nullptr, flags, xi1, xi2, selfEmittedRadiance, probabilityDensityFunction);
-    }
-    const SurfaceShadingPoint point = context->toShadingPoint();
     return material->emissionSample(
-        &point, flags, xi1, xi2, selfEmittedRadiance, probabilityDensityFunction);
+        point, flags, xi1, xi2, selfEmittedRadiance, probabilityDensityFunction);
 }

@@ -6,7 +6,8 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "java/util/Formatter.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -15,13 +16,13 @@
 #include "vsdk/toolkit/raycasting/photonMap/Photon.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 bool
-PhotonMap::zeroAlbedo(const PhongBidirectionalScatteringDistributionFunction *bsdf, RpkRayHit *hit, char flags, double epsilon) {
-    bool shctxOk = false;
-    ShadingContext shctx = hit->shadingContext(&shctxOk, epsilon);
-    if ( !shctxOk || bsdf == nullptr ) {
+PhotonMap::zeroAlbedo(const PhongBidirectionalScatteringDistributionFunction *bsdf, RpkRayHit *hit, int flags, double epsilon) {
+    bool shadingPointOk = false;
+    SurfaceShadingPoint shadingPoint = hit->shadingPoint(&shadingPointOk, epsilon);
+    if ( !shadingPointOk || bsdf == nullptr ) {
         return true;
     } else {
-        const ColorRgb color = bsdf->splitBsdfScatteredPower(shctx, flags);
+        const ColorRgb color = bsdf->splitBsdfScatteredPower(shadingPoint, flags);
         return color.average() < epsilon;
     }
 }
@@ -375,12 +376,12 @@ PhotonMap::reconstruct(
     ColorRgb diffuseAlbedo(0.0, 0.0, 0.0);
     ColorRgb glossyAlbedo(0.0, 0.0, 0.0);
 
-    bool shctxOk = false;
-    ShadingContext shctx = hit->shadingContext(&shctxOk, epsilon);
-    if ( bsdf != nullptr && shctxOk ) {
-        diffuseAlbedo = bsdf->splitBsdfScatteredPower(shctx, BRDF_DIFFUSE_COMPONENT);
+    bool shadingPointOk = false;
+    SurfaceShadingPoint shadingPoint = hit->shadingPoint(&shadingPointOk, epsilon);
+    if ( bsdf != nullptr && shadingPointOk ) {
+        diffuseAlbedo = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
         // -- TODO Irradiance pre-computation for diffuse transmission
-        glossyAlbedo = bsdf->splitBsdfScatteredPower(shctx, BTDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+        glossyAlbedo = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::TRANSMISSION_DIFFUSE | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
     }
 
     checkNBalance();
@@ -417,11 +418,11 @@ PhotonMap::reconstruct(
         Vector3Dd dir = m_photons[i]->dir();
 
         ColorRgb eval(0.0, 0.0, 0.0);
-        if ( bsdf == nullptr || !shctxOk ) {
+        if ( bsdf == nullptr || !shadingPointOk ) {
             eval = ColorRgb(0.0, 0.0, 0.0);
         } else {
             eval = bsdf->evaluate(
-                shctx, inBsdf, outBsdf, &outDir, &dir, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+                shadingPoint, inBsdf, outBsdf, &outDir, &dir, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
         }
         const ColorRgb power = m_photons[i]->power();
         const double colR = eval.getR() * power.getR();
@@ -486,7 +487,7 @@ PhotonMap::sample(
     double *r,
     double *s,
     const CoordinateSystem *coord,
-    char flag,
+    int flag,
     double epsilon,
     double n)
 {

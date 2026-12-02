@@ -4,7 +4,6 @@ Determination of constant control radiosity value
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

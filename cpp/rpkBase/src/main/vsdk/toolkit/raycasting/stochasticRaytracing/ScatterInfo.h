@@ -10,7 +10,7 @@ This info is used during scattering, but also when weighting or reading storage 
 class ScatterInfo {
   public:
     // The components under consideration
-    char flags;
+    int flags;
     // Spawning factor if no 'flags' bounce was made before
     int nrSamplesBefore;
     // Spawning factor after at least one 'flags' bounce

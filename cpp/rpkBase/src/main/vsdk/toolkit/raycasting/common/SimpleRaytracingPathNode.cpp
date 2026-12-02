@@ -1,5 +1,4 @@
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 /**
 Class implementation of path nodes. These node are building blocks of paths.
@@ -8,7 +7,6 @@ and contain necessary information for raytracing-like algorithms
 
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/io/wrapper/Vector3DPrinter.h"

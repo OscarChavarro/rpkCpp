@@ -6,7 +6,7 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/Formatter.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Stochastic Relaxation Radiosity (currently only stochastic Jacobi)

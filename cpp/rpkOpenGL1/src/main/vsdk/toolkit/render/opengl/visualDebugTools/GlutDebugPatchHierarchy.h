@@ -1,7 +1,7 @@
 #ifndef __GLUT_DEBUG_PATCH_HIERARCHY__
 #define __GLUT_DEBUG_PATCH_HIERARCHY__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyLink.h"

@@ -1,7 +1,7 @@
 #ifndef __RAY_MATTER__
 #define __RAY_MATTER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

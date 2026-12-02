@@ -1,7 +1,7 @@
 #ifndef __BIDIRECTIONAL_PATH_RAYTRACER__
 #define __BIDIRECTIONAL_PATH_RAYTRACER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

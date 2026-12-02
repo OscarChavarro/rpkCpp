@@ -5,7 +5,6 @@ The real importance map storage
 #ifndef __IMPORTANCE_MAP__
 #define __IMPORTANCE_MAP__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

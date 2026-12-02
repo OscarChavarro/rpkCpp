@@ -1,10 +1,9 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightSampler.h"
 
@@ -63,7 +62,7 @@ UniformLightSampler::sample(
     double x2,
     double epsilon,
     bool /*doRR*/,
-    char flags)
+    int flags)
 {
     double pdfLight;
     double pdfPoint;
@@ -111,12 +110,12 @@ UniformLightSampler::sample(
         Vector3Dd dir(0.0, 0.0, 0.0);
 
         if ( light->getMaterial()->getEdf() != nullptr ) {
-            bool shctxOk = false;
-            ShadingContext thisContext = thisNode->m_hit.shadingContext(&shctxOk, epsilon);
-            if ( !shctxOk ) {
+            bool shadingPointOk = false;
+            SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( !shadingPointOk ) {
                 return false;
             }
-            dir = light->getMaterial()->getEdf()->phongEdfSample(&thisContext, flags, x1, x2, nullptr, &pdf);
+            dir = light->getMaterial()->getEdf()->phongEdfSample(&thisShadingPoint, flags, x1, x2, nullptr, &pdf);
         }
 
         point = (thisNode->m_hit.getPoint()).subtract(dir); // Fake hit at distance 1!
@@ -146,7 +145,7 @@ UniformLightSampler::sample(
     newNode->m_pdfFromPrev = pdfLight * pdfPoint;
 
     // Component propagation
-    newNode->m_accUsedComponents = XxdfComponentFlagInfo::NO_COMPONENTS; // Light has no accumulated comps.
+    newNode->m_accUsedComponents = ScatteringComponent::NONE; // Light has no accumulated comps.
 
     newNode->accumulatedRussianRouletteFactors = 1.0;
 
@@ -159,7 +158,7 @@ UniformLightSampler::evalPDF(
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
-    char /*flags*/,
+    int /*flags*/,
     double * /*pdf*/,
     double * /*pdfRR*/)
 {
@@ -187,7 +186,7 @@ UniformLightSampler::evalPDF(
             newNode->m_hit.getPatch()->getMaterial()->getEdf()->phongEdfEval(
                 nullptr,
                 &newNode->m_inDirF,
-                DIFFUSE_COMPONENT | GLOSSY_COMPONENT | SPECULAR_COMPONENT,
+                ScatteringComponent::ALL,
                 &pdfDir);
         }
 
@@ -225,7 +224,7 @@ ImportantLightSampler::sample(
     double x2,
     double epsilon,
     bool /*doRR*/,
-    char flags)
+    int flags)
 {
     double pdfLight;
     double pdfPoint;
@@ -322,7 +321,7 @@ ImportantLightSampler::evalPDF(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
-    char /*flags*/,
+    int /*flags*/,
     double * /*pdf*/,
     double * /*pdfRR*/)
 {
@@ -352,7 +351,7 @@ ImportantLightSampler::evalPDF(
             newNode->m_hit.getPatch()->getMaterial()->getEdf()->phongEdfEval(
                 nullptr,
                 &newNode->m_inDirF,
-                DIFFUSE_COMPONENT | GLOSSY_COMPONENT | SPECULAR_COMPONENT,
+                ScatteringComponent::ALL,
                 &pdfDir);
         }
 

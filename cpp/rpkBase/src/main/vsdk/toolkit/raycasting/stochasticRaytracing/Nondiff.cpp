@@ -7,7 +7,8 @@ Non diffuse first shot
 
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -32,7 +33,7 @@ Nondiff::makeLightSourceTable(const java::ArrayList<Patch *> *scenePatches, cons
 
     for ( int i = 0; lightPatches != nullptr && i < lightPatches->size(); i++ ) {
         Patch *light = lightPatches->get(i);
-        const ColorRgb emittedRadiance = PatchVisitor::averageEmittance(light, XxdfComponentFlagInfo::ALL_COMPONENTS);
+        const ColorRgb emittedRadiance = PatchVisitor::averageEmittance(light, ScatteringComponent::ALL);
         double flux = M_PI * light->getArea() * (java::Math::abs(emittedRadiance.getR()) + java::Math::abs(emittedRadiance.getG()) + java::Math::abs(emittedRadiance.getB()));
         totalFlux += flux;
         lights[i] = LightSourceTable(light, flux);
@@ -83,14 +84,14 @@ Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selec
         *dirSelectionPdf = 0.0;
         ray.setDirection(Vector3Dd(0.0, 0.0, 0.0));
         if ( patch->getMaterial()->getEdf() != nullptr ) {
-            bool shctxOk = false;
-            ShadingContext shctx = hit.shadingContext(&shctxOk, epsilon);
-            if ( !shctxOk ) {
+            bool shadingPointOk = false;
+            SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( !shadingPointOk ) {
                 continue;
             }
             ColorRgb emittedRadiance(0.0, 0.0, 0.0);
             ray.setDirection(patch->getMaterial()->getEdf()->phongEdfSample(
-                &shctx, XxdfComponentFlagInfo::ALL_COMPONENTS, zeta[2], zeta[3], &emittedRadiance, dirSelectionPdf));
+                &shadingPoint, ScatteringComponent::ALL, zeta[2], zeta[3], &emittedRadiance, dirSelectionPdf));
             *emitted_rad = emittedRadiance;
         }
     } while ( *dirSelectionPdf == 0.0 );

@@ -1,7 +1,7 @@
 #ifndef __RADIANCE_HIERARCHY_OPEN_GL_RENDERER__
 #define __RADIANCE_HIERARCHY_OPEN_GL_RENDERER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #include "vsdk/toolkit/scene/RadianceElementTable.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyView.h"

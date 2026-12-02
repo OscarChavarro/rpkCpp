@@ -1,6 +1,6 @@
 #include <cstdlib>
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -8,7 +8,6 @@
 /**
 Importon tracing
 */
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapImportance.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/Importon.h"
@@ -103,7 +102,7 @@ PhotonMapImportance::tracePotentialPath(
             node,
             x1,
             x2,
-            static_cast<char>(indirectImportance ? BsdfComponentInfo::BSDF_SPECULAR_COMPONENT : BsdfComponentInfo::BSDF_ALL_COMPONENTS),
+            indirectImportance ? BsdfComponentInfo::BSDF_SPECULAR_COMPONENT : BsdfComponentInfo::BSDF_ALL_COMPONENTS,
             epsilon
             ) ) {
         // Successful trace

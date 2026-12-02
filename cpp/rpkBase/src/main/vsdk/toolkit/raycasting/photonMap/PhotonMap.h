@@ -92,7 +92,7 @@ class PhotonMap {
 
   public:
     static bool
-    zeroAlbedo(const PhongBidirectionalScatteringDistributionFunction *bsdf, RpkRayHit *hit, char flags, double epsilon);
+    zeroAlbedo(const PhongBidirectionalScatteringDistributionFunction *bsdf, RpkRayHit *hit, int flags, double epsilon);
 
     // Convert a value val given a maximum into some nice color
     static ColorRgb getFalseColor(double val, const PhotonMapState &photonMapState);
@@ -145,7 +145,7 @@ class PhotonMap {
 
     // OUT: r,s are changed for importance sampling, probabilityDensityFunction is returned
     double
-    sample(Vector3Dd position, double *r, double *s, const CoordinateSystem *coord, char flag, double epsilon, double n = 1);
+    sample(Vector3Dd position, double *r, double *s, const CoordinateSystem *coord, int flag, double epsilon, double n = 1);
 
     // Utility functions
 

@@ -31,7 +31,7 @@ texture coordinate cached for the previous sample, so every sample reads the
 texel at its own position.
 */
 ColorRgb
-PatchVisitor::averageNormalAlbedo(const Patch *patch, char components) {
+PatchVisitor::averageNormalAlbedo(const Patch *patch, int components) {
     double albedo[3] = {0.0, 0.0, 0.0};
     const PhongMaterial *material = patch->getMaterial()->getSurfaceMaterial();
     RpkRayHit hit;
@@ -71,7 +71,7 @@ same number of samples as the albedo so that the rounding of the result is
 the established one.
 */
 ColorRgb
-PatchVisitor::averageEmittance(const Patch *patch, char components) {
+PatchVisitor::averageEmittance(const Patch *patch, int components) {
     double emittance[3] = {0.0, 0.0, 0.0};
     const PhongMaterial *material = patch->getMaterial()->getSurfaceMaterial();
 

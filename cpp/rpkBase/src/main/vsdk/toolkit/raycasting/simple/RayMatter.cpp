@@ -1,7 +1,7 @@
 #include <cstdlib>
 
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
@@ -9,7 +9,6 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/common/BoxFilter.h"

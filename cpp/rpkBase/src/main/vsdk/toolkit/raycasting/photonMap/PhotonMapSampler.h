@@ -8,7 +8,6 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 #ifndef __PHOTON_MAP_SAMPLER__
 #define __PHOTON_MAP_SAMPLER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -20,13 +19,13 @@ class PhotonMapSampler final : public BsdfSampler {
   private:
     PhotonMap *m_photonMap; // To be used for importance sampling
 
-    static RefractionIndex
+    static double
     bsdfGeometricIOR(const PhongBidirectionalScatteringDistributionFunction *bsdf, double epsilon);
 
     static bool
     chooseFresnelDirection(
         SimpleRaytracingPathNode *thisNode,
-        char flags,
+        int flags,
         double x2,
         Vector3Dd *dir,
         double *pdfDir,
@@ -43,7 +42,7 @@ class PhotonMapSampler final : public BsdfSampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double x2,
-        char flags,
+        int flags,
         double epsilon);
 
     bool
@@ -57,7 +56,7 @@ class PhotonMapSampler final : public BsdfSampler {
         SimpleRaytracingPathNode *newNode,
         double x1,
         double x2,
-        char flags,
+        int flags,
         double epsilon);
 
     // Randomly choose between 2 scattering components, using
@@ -65,8 +64,8 @@ class PhotonMapSampler final : public BsdfSampler {
     // Returns true a component was chosen, false if absorbed
     static bool
     chooseComponent(
-        char flags1,
-        char flags2,
+        int flags1,
+        int flags2,
         const PhongBidirectionalScatteringDistributionFunction *bsdf,
         RpkRayHit *hit,
         bool doRR,
@@ -94,7 +93,7 @@ class PhotonMapSampler final : public BsdfSampler {
         double x2,
         double epsilon,
         bool doRR,
-        char flags) final;
+        int flags) final;
 };
 
 #endif

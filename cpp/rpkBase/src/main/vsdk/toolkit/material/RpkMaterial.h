@@ -8,10 +8,10 @@
 #include "vsdk/toolkit/material/PhongEmittanceDistributionFunction.h"
 
 /**
-RenderPark material: the VITRAL PhongMaterial that holds its lobes and
-answers every integrated and directional query (plan steps 2a and 2b), and
-the two RenderPark views of it the raytracers call, with RenderPark's
-argument types: the scattering view (null when the material has no BSDF)
+RenderPark material: the VITRAL PhongMaterial that holds its name, sidedness
+and lobes and answers every integrated and directional query (plan steps 2a
+and 2b), and the two RenderPark views of it the raytracers call, with
+RenderPark's argument types: the scattering view (null when the material has no BSDF)
 and the emission view (null when it does not emit). Each material has its
 own views, so a view pointer identifies its material (the raytracers use
 them as media).
@@ -21,8 +21,6 @@ views and the texture.
 */
 class RpkMaterial {
   private:
-    char *name; // Material name
-    bool sided; // True for 1-sided surface, false for 2-sided, see mgf docs
     Texture *texture; // Owned; shared read-only by the PhongMaterial
     const PhongMaterial *surfaceMaterial; // Owned
     PhongEmittanceDistributionFunction *edf; // Owned view, null when not emitting
@@ -51,8 +49,8 @@ class RpkMaterial {
 
     PhongEmittanceDistributionFunction *getEdf() const;
     PhongBidirectionalScatteringDistributionFunction *getBsdf() const;
-    bool isSided() const;
-    char *getName() const;
+    bool isSided() const; // True for 1-sided surface, false for 2-sided, see mgf docs
+    const char *getName() const;
     const PhongMaterial *getSurfaceMaterial() const;
 };
 
@@ -68,12 +66,12 @@ RpkMaterial::getBsdf() const {
 
 inline bool
 RpkMaterial::isSided() const {
-    return sided;
+    return surfaceMaterial->isSided();
 }
 
-inline char *
+inline const char *
 RpkMaterial::getName() const {
-    return name;
+    return surfaceMaterial->getName();
 }
 
 inline const PhongMaterial *

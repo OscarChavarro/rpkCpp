@@ -8,7 +8,8 @@ Monte Carlo Radiosity: common code for stochastic relaxation and random walks
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Mcrad.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -404,10 +405,10 @@ Mcrad::monteCarloRadiosityDiffuseReflectanceAtPoint(const Patch *patch, double u
     hit.init(patch, &point, &patchNormal, patch->getMaterial());
     hit.setUv(u, v);
     if ( hit.getMaterial()->getBsdf() != nullptr ) {
-        bool shctxOk = false;
-        ShadingContext shctx = hit.shadingContext(&shctxOk, epsilon);
-        if ( shctxOk ) {
-            return hit.getMaterial()->getBsdf()->splitBsdfScatteredPower(shctx, BRDF_DIFFUSE_COMPONENT);
+        bool shadingPointOk = false;
+        SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( shadingPointOk ) {
+            return hit.getMaterial()->getBsdf()->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
         }
     }
     return ColorRgb(0.0, 0.0, 0.0);

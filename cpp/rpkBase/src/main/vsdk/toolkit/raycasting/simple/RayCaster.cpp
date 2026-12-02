@@ -7,7 +7,7 @@ a software frame buffer directly.
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/render/SoftIdsWrapper.h"
 #include "vsdk/toolkit/raycasting/simple/RayCaster.h"
 

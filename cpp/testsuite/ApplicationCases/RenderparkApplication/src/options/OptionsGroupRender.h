@@ -2,7 +2,7 @@
 #define __OPTIONS_GROUP_RENDER__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 class OptionsGroupRender final {
   public:

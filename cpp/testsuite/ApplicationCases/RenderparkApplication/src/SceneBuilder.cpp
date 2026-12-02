@@ -1,3 +1,5 @@
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include <cstring>
 
@@ -33,7 +35,7 @@ SceneBuilder::sceneBuilderPatchAccumulateStats(
     ColorRgb *maxSelfEmittedRadiance,
     ColorRgb *maxSelfEmittedPower)
 {
-    const ColorRgb E = PatchVisitor::averageEmittance(patch, XxdfComponentFlagInfo::ALL_COMPONENTS);
+    const ColorRgb E = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
     const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, BsdfComponentInfo::BSDF_ALL_COMPONENTS);
     const double area = patch->getArea();
     const ColorRgb power(area * E.getR(), area * E.getG(), area * E.getB());

@@ -18,26 +18,12 @@ PhongBidirectionalScatteringDistributionFunction::~PhongBidirectionalScatteringD
 }
 
 /**
-No material defines its own shading frame: callers build a default one
-*/
-bool
-PhongBidirectionalScatteringDistributionFunction::bsdfShadingFrame(
-    const ShadingContext & /*context*/,
-    const Vector3Dd * /*X*/,
-    const Vector3Dd * /*Y*/,
-    const Vector3Dd * /*Z*/)
-{
-    return false;
-}
-
-/**
 Scattered power (diffuse/glossy/specular reflectance and/or transmittance) according to flags
 */
 ColorRgb
-PhongBidirectionalScatteringDistributionFunction::splitBsdfScatteredPower(const ShadingContext &context, const char flags) const {
-    const Vector3Dd textureCoordinate = context.getTexCoord();
+PhongBidirectionalScatteringDistributionFunction::splitBsdfScatteredPower(const SurfaceShadingPoint &point, const int flags) const {
     return material->scatteredPower(
-        flags, context.hasFlag(SHCTX_TEXTURE_COORDINATE) ? &textureCoordinate : nullptr);
+        flags, point.hasTextureCoordinate() ? &point.getTextureCoordinate() : nullptr);
 }
 
 bool
@@ -47,71 +33,71 @@ PhongBidirectionalScatteringDistributionFunction::splitBsdfIsTextured() const {
 
 #ifdef RAYTRACING_ENABLED
 
-void
-PhongBidirectionalScatteringDistributionFunction::indexOfRefraction(RefractionIndex *index) const {
-    index->set(material->getRefractionIndex(), material->getRefractionIndexImaginary());
+RefractionIndex
+PhongBidirectionalScatteringDistributionFunction::indexOfRefraction() const {
+    return RefractionIndex(material->getRefractionIndex(), material->getRefractionIndexImaginary());
 }
 
 Vector3Dd
 PhongBidirectionalScatteringDistributionFunction::sample(
-    const ShadingContext &context,
+    const SurfaceShadingPoint &point,
     const PhongBidirectionalScatteringDistributionFunction *inBsdf,
     const PhongBidirectionalScatteringDistributionFunction *outBsdf,
     const Vector3Dd *in,
     const int doRussianRoulette,
-    const char flags,
+    const int flags,
     const double x1,
     const double x2,
     double *probabilityDensityFunction) const
 {
     return material->scatteringSample(
-        context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf), *in,
+        point, mediumOf(inBsdf), mediumOf(outBsdf), *in,
         doRussianRoulette != 0, flags, x1, x2, probabilityDensityFunction);
 }
 
 ColorRgb
 PhongBidirectionalScatteringDistributionFunction::evaluate(
-    const ShadingContext &context,
+    const SurfaceShadingPoint &point,
     const PhongBidirectionalScatteringDistributionFunction *inBsdf,
     const PhongBidirectionalScatteringDistributionFunction *outBsdf,
     const Vector3Dd *in,
     const Vector3Dd *out,
-    const char flags) const
+    const int flags) const
 {
     return material->scatteringEvaluate(
-        context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf),
+        point, mediumOf(inBsdf), mediumOf(outBsdf),
         *in, *out, flags);
 }
 
 void
 PhongBidirectionalScatteringDistributionFunction::evaluateProbabilityDensityFunction(
-    const ShadingContext &context,
+    const SurfaceShadingPoint &point,
     const PhongBidirectionalScatteringDistributionFunction *inBsdf,
     const PhongBidirectionalScatteringDistributionFunction *outBsdf,
     const Vector3Dd *in,
     const Vector3Dd *out,
-    const char flags,
+    const int flags,
     double *probabilityDensityFunction,
     double *probabilityDensityFunctionRR) const
 {
     material->scatteringDensity(
-        context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf),
+        point, mediumOf(inBsdf), mediumOf(outBsdf),
         *in, *out, flags,
         probabilityDensityFunction, probabilityDensityFunctionRR);
 }
 
 ColorRgb
 PhongBidirectionalScatteringDistributionFunction::bsdfEvalComponents(
-    const ShadingContext &context,
+    const SurfaceShadingPoint &point,
     const PhongBidirectionalScatteringDistributionFunction *inBsdf,
     const PhongBidirectionalScatteringDistributionFunction *outBsdf,
     const Vector3Dd *in,
     const Vector3Dd *out,
-    const char flags,
+    const int flags,
     ColorRgb *colArray) const
 {
     return material->scatteringEvaluateComponents(
-        context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf),
+        point, mediumOf(inBsdf), mediumOf(outBsdf),
         *in, *out, flags, colArray);
 }
 

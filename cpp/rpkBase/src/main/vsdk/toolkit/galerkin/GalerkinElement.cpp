@@ -1,4 +1,5 @@
 #include "java/lang/Double.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/galerkin/ColorRgbMath.h"
@@ -135,10 +136,10 @@ GalerkinElement::GalerkinElement(Patch *parameterPatch, GalerkinState *inGalerki
     setBlockerSize(2.0 * static_cast<double>(java::Math::sqrt(getArea() / M_PI)));
     setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
-    setRd(PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT));
+    setRd(PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
     if ( patch->getMaterial() != nullptr && patch->getMaterial()->getEdf() != nullptr ) {
         setFlags(getFlags() | (ElementFlags::IS_LIGHT_SOURCE_MASK));
-        setEd(PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT));
+        setEd(PatchVisitor::averageEmittance(patch, ScatteringComponent::DIFFUSE));
         setEd(getEd().scaleInverse(M_PI));
     }
 

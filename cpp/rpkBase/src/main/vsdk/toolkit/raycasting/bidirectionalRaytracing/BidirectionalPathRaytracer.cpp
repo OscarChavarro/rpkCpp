@@ -3,7 +3,9 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/Formatter.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -369,20 +371,20 @@ BidirectionalPathRaytracer::handlePathX0(
             if ( endingEdf == nullptr ) {
                 eyeEndNode->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
             } else {
-                bool shctxOk = false;
-                ShadingContext endContext = eyeEndNode->m_hit.shadingContext(&shctxOk, epsilon);
-                if ( !shctxOk ) {
+                bool shadingPointOk = false;
+                SurfaceShadingPoint endShadingPoint = eyeEndNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                if ( !shadingPointOk ) {
                     eyeEndNode->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
                 } else {
                 eyeEndNode->m_bsdfEval = endingEdf->phongEdfEval(
-                    &endContext,
+                    &endShadingPoint,
                     &eyeEndNode->m_inDirF,
-                    XxdfComponentFlagInfo::ALL_COMPONENTS,
+                    ScatteringComponent::ALL,
                     nullptr);
                 }
             }
             eyeEndNode->m_bsdfComp.Fill(eyeEndNode->m_bsdfEval,
-                                        BRDF_DIFFUSE_COMPONENT);
+                                        ScatteringComponent::REFLECTION_DIFFUSE);
 
             if ( config->lightConfig.maxDepth > 0 ) {
                 eyeEndNode->m_pdfFromNext = config->lightConfig.pointSampler->evalPDF(camera, nullptr, eyeEndNode, epsilon);
@@ -419,7 +421,7 @@ BidirectionalPathRaytracer::handlePathX0(
                 nullptr);
             eyeEndNode->m_bsdfComp.Fill(
                 eyeEndNode->m_bsdfEval,
-                BRDF_DIFFUSE_COMPONENT);
+                ScatteringComponent::REFLECTION_DIFFUSE);
 
             eyeEndNode->m_pdfFromNext = 0.0;
             eyeEndNode->m_rrPdfFromNext = 0.0;

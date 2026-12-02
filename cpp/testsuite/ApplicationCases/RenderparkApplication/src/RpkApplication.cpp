@@ -1,7 +1,7 @@
 #include <cstring>
 
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h"

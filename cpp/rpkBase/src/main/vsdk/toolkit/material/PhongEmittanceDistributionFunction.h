@@ -2,14 +2,12 @@
 #define __PHONG_EMITTANCE_DISTRIBUTION_FUNCTION__
 
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
-#include "vsdk/toolkit/material/ShadingContext.h"
-#include "vsdk/toolkit/material/Xxdf.h"
+#include "vsdk/toolkit/environment/material/SurfaceShadingPoint.h"
 
 /**
 RenderPark's view of the self-emitted radiance distribution of a light
-source material, with RenderPark's argument types: every function converts
-its arguments and answers through the VITRAL PhongMaterial, whose emission
-lobe is the model (plan step 2b).
+source material: every function answers through the VITRAL PhongMaterial,
+whose emission lobe is the model (plan step 2b).
 
 Read-only after construction; does not own the PhongMaterial.
 */
@@ -21,16 +19,8 @@ class PhongEmittanceDistributionFunction {
     explicit PhongEmittanceDistributionFunction(const PhongMaterial *inMaterial);
     virtual ~PhongEmittanceDistributionFunction();
 
-    static bool edfIsTextured();
-    static bool
-    edfShadingFrame(
-        const ShadingContext &context,
-        const Vector3Dd *X,
-        const Vector3Dd *Y,
-        const Vector3Dd *Z);
-
     /** Emittance (self-emitted radiant exitance) [W / m^2] of the components in flags */
-    ColorRgb phongEmittance(const ShadingContext *context, char flags) const;
+    ColorRgb phongEmittance(const SurfaceShadingPoint *point, int flags) const;
 
     /**
     Exitant radiance [W / m^2 sr] into the direction out; when
@@ -39,9 +29,9 @@ class PhongEmittanceDistributionFunction {
     */
     ColorRgb
     phongEdfEval(
-        const ShadingContext *context,
+        const SurfaceShadingPoint *point,
         const Vector3Dd *out,
-        char flags,
+        int flags,
         double *probabilityDensityFunction) const;
 
     /**
@@ -50,8 +40,8 @@ class PhongEmittanceDistributionFunction {
     */
     Vector3Dd
     phongEdfSample(
-        const ShadingContext *context,
-        char flags,
+        const SurfaceShadingPoint *point,
+        int flags,
         double xi1,
         double xi2,
         ColorRgb *selfEmittedRadiance,

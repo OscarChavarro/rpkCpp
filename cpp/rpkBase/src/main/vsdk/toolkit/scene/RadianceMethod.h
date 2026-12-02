@@ -2,7 +2,6 @@
 #define __RADIANCE_METHOD__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
@@ -11,6 +10,8 @@
 #include "vsdk/toolkit/scene/RadianceMethodAlgorithm.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
+
+class RendererConfiguration;
 
 class RadianceMethod {
   public:

@@ -1,8 +1,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 
@@ -19,7 +18,7 @@ EyeSampler::sample(
     double /*x2*/,
     double /*epsilon*/,
     bool /*doRR*/,
-    char /*flags*/)
+    int /*flags*/)
 {
     if ( prevNode != nullptr || thisNode != nullptr ) {
         Logger::reportMessage("EyeSampler", Logger::WARNING, "EyeSampler::sample", "Not first node in path ?!");
@@ -55,7 +54,7 @@ EyeSampler::sample(
     newNode->m_outBsdf = nullptr;
 
     // Component propagation
-    newNode->m_accUsedComponents = XxdfComponentFlagInfo::NO_COMPONENTS; // Eye had no accumulated comps.
+    newNode->m_accUsedComponents = ScatteringComponent::NONE; // Eye had no accumulated comps.
 
     newNode->accumulatedRussianRouletteFactors = 1.0; // No russian roulette
 
@@ -68,7 +67,7 @@ EyeSampler::evalPDF(
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
     double /*epsilon*/,
-    char /*flags*/,
+    int /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/) {
     return 1.0;

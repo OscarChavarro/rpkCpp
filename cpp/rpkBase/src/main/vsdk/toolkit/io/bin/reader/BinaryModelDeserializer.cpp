@@ -12,7 +12,7 @@
 #include "vsdk/toolkit/environment/material/Texture.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
-#include "vsdk/toolkit/material/MaterialColorFlags.h"
+#include "vsdk/toolkit/skin/MaterialColorFlags.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/skin/PatchSet.h"

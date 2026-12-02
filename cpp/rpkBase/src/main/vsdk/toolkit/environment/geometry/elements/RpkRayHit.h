@@ -9,8 +9,7 @@ used as a parameter for BSDF/EDF queries
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/material/ShadingContext.h"
+#include "vsdk/toolkit/environment/material/SurfaceShadingPoint.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 
 class Patch; // TODO: this is coupling RayHit with skin level classes :(
@@ -47,7 +46,7 @@ public:
 
     bool getTexCoord(Vector3Dd *outTexCoord);
     bool shadingNormal(Vector3Dd *inNormal, double epsilon);
-    ShadingContext shadingContext(bool *ok, double epsilon) const;
+    SurfaceShadingPoint shadingPoint(bool *ok, double epsilon) const;
 
     const Patch *getPatch() const;
     void setPatch(const Patch *inPatch);

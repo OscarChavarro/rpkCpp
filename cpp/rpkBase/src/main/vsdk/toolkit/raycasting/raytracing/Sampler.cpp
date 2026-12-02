@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
@@ -139,12 +139,12 @@ SurfaceSampler::DoBsdfEval(
     const PhongBidirectionalScatteringDistributionFunction *outBsdf,
     const Vector3Dd *in,
     const Vector3Dd *out,
-    char flags,
+    int flags,
     BsdfComp *bsdfComp,
     double epsilon) const
 {
     bool ok = false;
-    const ShadingContext context = hit->shadingContext(&ok, epsilon);
+    const SurfaceShadingPoint context = hit->shadingPoint(&ok, epsilon);
 
     if ( m_computeBsdfComponents ) {
         if ( bsdf == nullptr ) {

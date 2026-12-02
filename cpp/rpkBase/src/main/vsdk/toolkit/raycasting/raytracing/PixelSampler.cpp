@@ -1,9 +1,8 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/PixelSampler.h"
 
@@ -20,7 +19,7 @@ PixelSampler::sample(
     double x2,
     double epsilon,
     bool /*doRR*/,
-    char /*flags*/)
+    int /*flags*/)
 {
     Vector3Dd dir;
 
@@ -57,11 +56,11 @@ PixelSampler::sample(
 
     // Make sure evaluation of eye components always includes the diff ref.
     thisNode->m_bsdfComp.Clear();
-    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, BRDF_DIFFUSE_COMPONENT);
+    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
 
     // Component propagation
-    thisNode->m_usedComponents = XxdfComponentFlagInfo::NO_COMPONENTS; // the eye...
-    newNode->m_accUsedComponents = static_cast<char>(thisNode->m_accUsedComponents | thisNode->m_usedComponents);
+    thisNode->m_usedComponents = ScatteringComponent::NONE; // the eye...
+    newNode->m_accUsedComponents = thisNode->m_accUsedComponents | thisNode->m_usedComponents;
 
     newNode->accumulatedRussianRouletteFactors = thisNode->accumulatedRussianRouletteFactors; // No russian roulette
 
@@ -85,7 +84,7 @@ PixelSampler::evalPDF(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
-    char /*flags*/,
+    int /*flags*/,
     double * /*pdf*/,
     double * /*pdfRR*/)
 {

@@ -15,7 +15,6 @@ I currently use it only in classical raytracing
 #ifndef __SPECULAR_SAMPLER__
 #define __SPECULAR_SAMPLER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -44,7 +43,7 @@ class SpecularSampler : public SurfaceSampler {
         double x2,
         double epsilon,
         bool doRR,
-        char flags);
+        int flags);
 
     // Use this for N.E.E. : connecting a light node with an eye node
 
@@ -55,7 +54,7 @@ class SpecularSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags,
+        int flags,
         double *probabilityDensityFunction = nullptr,
         double *probabilityDensityFunctionRR = nullptr);
 
@@ -69,7 +68,7 @@ class SpecularSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *prevNode,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
-        char flags,
+        int flags,
         double *probabilityDensityFunction,
         double *probabilityDensityFunctionRR,
         double epsilon) final;

@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Rendering elements

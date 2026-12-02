@@ -1,7 +1,6 @@
 #ifndef __BIDIRECTIONAL_PATH_TRACING_CONFIGURATION__
 #define __BIDIRECTIONAL_PATH_TRACING_CONFIGURATION__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

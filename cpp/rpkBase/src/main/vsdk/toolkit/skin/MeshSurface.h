@@ -8,7 +8,7 @@ Surfaces are basically a list of patches representing a simple object with given
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
-#include "vsdk/toolkit/material/MaterialColorFlags.h"
+#include "vsdk/toolkit/skin/MaterialColorFlags.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 
 class MeshSurface final : public RpkGeometry {
