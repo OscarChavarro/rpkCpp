@@ -33,8 +33,10 @@ class System {
     Sets a system property (as `-Dkey=value` does in Java).
     @param key name of the property
     @param value value of the property
+    @return its previous value, or an empty string if it was not set (Java
+    returns null)
     */
-    static void setProperty(const java::String& key, const java::String& value);
+    static java::String setProperty(const java::String& key, const java::String& value);
 
   private:
     static java::FileOutputStream standardOutput;

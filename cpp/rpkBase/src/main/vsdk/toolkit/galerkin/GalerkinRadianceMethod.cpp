@@ -1,3 +1,4 @@
+#include <cstdarg>
 #include <cstdio>
 /**
 Galerkin radiosity, with the following variants:
@@ -13,7 +14,6 @@ Galerkin radiosity, with the following variants:
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"

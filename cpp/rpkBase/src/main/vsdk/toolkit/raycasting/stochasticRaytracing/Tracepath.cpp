@@ -27,7 +27,7 @@ double Tracepath::sumProbabilities = 0.0;
 Initialises numberOfNodes, nodes allocated to zero and 'nodes' to the nullptr pointer
 */
 void
-Tracepath::initPath(Path *path) {
+Tracepath::initPath(StochasticRaytracingPath *path) {
     path->numberOfNodes = path->nodesAllocated = 0;
     path->nodes = nullptr;
 }
@@ -36,7 +36,7 @@ Tracepath::initPath(Path *path) {
 Sets numberOfNodes to zero (forgets old path, but does not free the memory for the nodes
 */
 void
-Tracepath::clearPath(Path *path) {
+Tracepath::clearPath(StochasticRaytracingPath *path) {
     path->numberOfNodes = 0;
 }
 
@@ -44,7 +44,7 @@ Tracepath::clearPath(Path *path) {
 Adds a node to the path. Re-allocates more space for the nodes if necessary
 */
 void
-Tracepath::pathAddNode(Path *path, const Patch *patch, double prob, Vector3Dd inPoint, Vector3Dd outpoint) {
+Tracepath::pathAddNode(StochasticRaytracingPath *path, const Patch *patch, double prob, Vector3Dd inPoint, Vector3Dd outpoint) {
     StochasticRaytracingPathNode *node;
 
     if ( path->numberOfNodes >= path->nodesAllocated ) {
@@ -72,7 +72,7 @@ Tracepath::pathAddNode(Path *path, const Patch *patch, double prob, Vector3Dd in
 Disposes of the memory for storing path nodes
 */
 void
-Tracepath::freePathNodes(Path *path) {
+Tracepath::freePathNodes(StochasticRaytracingPath *path) {
     if ( path->nodes != nullptr ) {
         delete[] path->nodes;
         path->nodes = nullptr;
@@ -88,19 +88,19 @@ Traces a random walk originating at 'origin', with birth stochasticJacobiProbabi
 estimation is being suppressed --- survival stochasticJacobiProbability at the origin is
 1). Survival stochasticJacobiProbability at other nodes than the origin is calculated by
 'survivalProbabilityCallBack()', results are stored in 'path', which should be an
-Path, previously initialised by initPath(). If required, photonMapTracePath()
+StochasticRaytracingPath, previously initialised by initPath(). If required, photonMapTracePath()
 allocates extra space for storing nodes calls to pathAddNode().
 freePathNodes() should be called in order to dispose of this memory
 when no longer needed
 */
-Path *
+StochasticRaytracingPath *
 Tracepath::tracePath(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Patch *origin,
     double birthProb,
     PatchProbabilityCallback survivalProbabilityCallBack,
-    Path *path,
+    StochasticRaytracingPath *path,
     double epsilon)
 {
     Vector3Dd inPoint = {0.0, 0.0, 0.0};
@@ -161,7 +161,7 @@ Tracepath::tracePaths(
     double rnd;
     double pCumulative;
     long pathCount;
-    Path path{};
+    StochasticRaytracingPath path{};
 
     StochasticRelaxation::activeState().prevTracedRays = StochasticRelaxation::activeState().tracedRays;
     birthProbability = birthProbabilityCallBack;

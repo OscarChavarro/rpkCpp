@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
-#include "vsdk/toolkit/raycasting/stochasticRaytracing/Path.h"
+#include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingPath.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
@@ -40,9 +40,9 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
     static double randomWalkRadiosityScalarReflectance(const Patch *patch);
     static ColorRgb *randomWalkRadiosityGetSelfEmittedRadiance(const StochasticRadiosityElement *elem);
     static void randomWalkRadiosityReduceSource(const java::ArrayList<Patch *> *scenePatches);
-    static double randomWalkRadiosityScoreWeight(const Path *path, int nodeIndex);
+    static double randomWalkRadiosityScoreWeight(const StochasticRaytracingPath *path, int nodeIndex);
     static void randomWalkRadiosityShootingScore(
-        const Path *path,
+        const StochasticRaytracingPath *path,
         long numberOfPaths,
         double (*birthProbability)(const Patch *patch));
     static void randomWalkRadiosityShootingUpdate(const Patch *patch, double w);
@@ -53,7 +53,7 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
         double epsilon);
     static ColorRgb randomWalkRadiosityDetermineGatheringControlRadiosity(const java::ArrayList<Patch *> *scenePatches);
     static void randomWalkRadiosityCollisionGatheringScore(
-        const Path *path,
+        const StochasticRaytracingPath *path,
         long numberOfPaths,
         double (*birthProbability)(const Patch *patch));
     static void randomWalkRadiosityGatheringUpdate(const Patch *patch, double w);

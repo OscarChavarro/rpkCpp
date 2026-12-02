@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "java/nio/file/Path.h"
 #include "java/util/ArrayList.txx"
 namespace java {
 
@@ -65,11 +66,6 @@ File::isDirectoryByReadProbe(const char *rawPath) {
         return true;
     }
     return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
-}
-
-File::File():
-    path()
-{
 }
 
 File::File(const char *path):
@@ -213,6 +209,18 @@ File::mkdirs() const {
     delete[] tmp;
 
     return created || isDirectoryByReadProbe(rawPath);
+}
+
+bool
+File::renameTo(const File &dest) const {
+    const java::String from = toPath().toString();
+    const java::String to = dest.toPath().toString();
+    return std::rename(from.c_str(), to.c_str()) == 0;
+}
+
+java::Path
+File::toPath() const {
+    return Path::of(path);
 }
 
 java::ArrayList<java::String>

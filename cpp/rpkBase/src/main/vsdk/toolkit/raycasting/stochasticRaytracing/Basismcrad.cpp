@@ -1,5 +1,4 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
 #include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
@@ -7,6 +6,7 @@
 
 #ifdef RAYTRACING_ENABLED
 
+#include <cstdio>
 #include <cstring>
 
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -112,7 +112,7 @@ Basismcrad::makeBasis(StochasticRadiosityElementType et, StochasticRaytracingApp
 
     basis.size = basisState.approxDesc[at].basis_size;
 
-    java::Formatter::format(
+    std::snprintf(
         desc, 100, "%s orthonormal basis for %s", basisState.approxDesc[at].name, elem);
     basis.description = strdup(desc);
 

@@ -42,7 +42,8 @@ class RpkApplication {
             int *argc,
             char **argv,
             char *rayTracerName,
-            char *toneMapName
+            char *toneMapName,
+            double epsilon
 #ifdef RAYTRACING_ENABLED
             ,
             StochasticRelaxation &stochasticRelaxationState,
@@ -52,20 +53,19 @@ class RpkApplication {
             PhotonMapConfig &photonMapConfig,
             RayMatterState &rayMatterState,
             BidirectionalPathTracingState &bidirectionalPathState,
-            StochasticRayTracingState &stochasticRayTracingState,
-            double epsilon
+            StochasticRayTracingState &stochasticRayTracingState
 #endif
             );
     void mainCreateOffscreenCanvasWindow() const;
     void executeRendering(
-        const char *rayTracerName
+        const char *rayTracerName,
+        double epsilon
 #ifdef RAYTRACING_ENABLED
         ,
         RayMatterState &rayMatterState,
         BidirectionalPathTracingState &bidirectionalPathState,
         StochasticRayTracingState &stochasticRayTracingState,
-        LightList *&lightList,
-        double epsilon
+        LightList *&lightList
 #endif
         );
     static void freeMemory(ParseRuntimeContext *mgfContext);

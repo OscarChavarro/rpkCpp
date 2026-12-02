@@ -1,13 +1,13 @@
 #include "java/lang/Math.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/io/mgf/MgfTransformationSupport.h"
 
 /**
 Routines for 4x4 homogeneous, rigid-body transformations
 */
 
+#include <cstdio>
 #include <cstring>
 #include <cstdlib>
 
@@ -487,7 +487,7 @@ MgfTransformationSupport::handleTransformationEntity(const java::ArrayList<java:
                 if ( rv != ParseErrorContext::MGF_OK ) {
                     return rv;
                 }
-                java::Formatter::format(ap->transformArguments[n].arg, 8, "%d", ap->transformArguments[n].i);
+                std::snprintf(ap->transformArguments[n].arg, 8, "%d", ap->transformArguments[n].i);
                 transformName(ap, context);
             }
         }

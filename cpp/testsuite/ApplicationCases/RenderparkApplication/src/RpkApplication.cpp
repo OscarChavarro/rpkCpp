@@ -147,7 +147,8 @@ RpkApplication::mainParseOptions(
         int *argc,
         char **argv,
         char *rayTracerName,
-        char *toneMapName
+        char *toneMapName,
+        double epsilon
 #ifdef RAYTRACING_ENABLED
         ,
         StochasticRelaxation &stochasticRelaxationState,
@@ -157,8 +158,7 @@ RpkApplication::mainParseOptions(
         PhotonMapConfig &photonMapConfig,
         RayMatterState &rayMatterState,
         BidirectionalPathTracingState &bidirectionalPathState,
-        StochasticRayTracingState &stochasticRayTracingState,
-        double epsilon
+        StochasticRayTracingState &stochasticRayTracingState
 #endif
         )
 {
@@ -212,14 +212,14 @@ RpkApplication::mainCreateOffscreenCanvasWindow() const {
 
 void
 RpkApplication::executeRendering(
-    const char *rayTracerName
+    const char *rayTracerName,
+    double epsilon
 #ifdef RAYTRACING_ENABLED
     ,
     RayMatterState &rayMatterState,
     BidirectionalPathTracingState &bidirectionalPathState,
     StochasticRayTracingState &stochasticRayTracingState,
-    LightList *&lightList,
-    double epsilon
+    LightList *&lightList
 #endif
     )
 {
@@ -284,7 +284,8 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
         &argc,
         argv,
         rayTracerName,
-        renderToneMapName
+        renderToneMapName,
+        epsilon
 #ifdef RAYTRACING_ENABLED
         ,
         stochasticRelaxationState,
@@ -294,8 +295,7 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
         photonMapConfig,
         rayMatterState,
         bidirectionalPathState,
-        stochasticRayTracingState,
-        epsilon
+        stochasticRayTracingState
 #endif
         );
 
@@ -310,14 +310,14 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
 
     // 4. Run main radiosity simulation and export result
     executeRendering(
-        rayTracerName
+        rayTracerName,
+        epsilon
 #ifdef RAYTRACING_ENABLED
         ,
         rayMatterState,
         bidirectionalPathState,
         stochasticRayTracingState,
-        lightList,
-        epsilon
+        lightList
 #endif
         );
 

@@ -1,8 +1,8 @@
+#include <cstdio>
 #include "java/io/BufferedInputStream.h"
 #include "java/lang/StringBuilder.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
 #include "java/util/StringTokenizer.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
@@ -95,7 +95,7 @@ MgfParserLoader::mgfReadNextLine(const ParseRuntimeContext *context) {
             return len;
         }
 
-        lineBuilder.append(readBuffer, readLength);
+        lineBuilder.append(readBuffer, 0, readLength);
         len = lineBuilder.length();
         if ( len >= ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1 ) {
             context->readerContext->inputLine = lineBuilder.toString();
@@ -198,13 +198,13 @@ MgfParserLoader::mgfPutCSpec(ParseRuntimeContext *context)
         java::ArrayList<java::String> newAv;
         newAv.ensureCapacity(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3);
         newAv.add(context->entityNames[EntityTypeContext::C_SPEC]);
-        java::Formatter::format(buffer, 6, "%d", COLOR_MINIMUM_WAVE_LENGTH);
+        std::snprintf(buffer, 6, "%d", COLOR_MINIMUM_WAVE_LENGTH);
         newAv.add(buffer);
-        java::Formatter::format(buffer, 6, "%d", COLOR_MAXIMUM_WAVE_LENGTH);
+        std::snprintf(buffer, 6, "%d", COLOR_MAXIMUM_WAVE_LENGTH);
         newAv.add(buffer);
         const double sf = static_cast<double>(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES) / static_cast<double>(context->currentColor->spectralStraightSum);
         for ( int i = 0; i < ColorContext::NUMBER_OF_SPECTRAL_SAMPLES; i++ ) {
-            java::Formatter::format(buffer, 24, "%.4F", sf * context->currentColor->straightSamples[i]);
+            std::snprintf(buffer, 24, "%.4F", sf * context->currentColor->straightSamples[i]);
             newAv.add(buffer);
         }
         int status = MgfEntityControl::mgfHandle(EntityTypeContext::C_SPEC, newAv, context);
@@ -223,9 +223,9 @@ MgfParserLoader::mgfPutCxy(ParseRuntimeContext *context) {
     char buffer[24];
     java::ArrayList<java::String> cCom; // Entity "cxy x y"
     cCom.add(context->entityNames[EntityTypeContext::CXY]);
-    java::Formatter::format(buffer, 24, "%.4F", context->currentColor->cx);
+    std::snprintf(buffer, 24, "%.4F", context->currentColor->cx);
     cCom.add(buffer);
-    java::Formatter::format(buffer, 24, "%.4F", context->currentColor->cy);
+    std::snprintf(buffer, 24, "%.4F", context->currentColor->cy);
     cCom.add(buffer);
     return MgfEntityControl::mgfHandle(EntityTypeContext::CXY, cCom, context);
 }

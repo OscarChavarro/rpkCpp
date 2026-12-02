@@ -258,17 +258,17 @@ ArrayList<T>::contains(const T &elem) const {
     return indexOf(elem) >= 0;
 }
 
-template <class T> void
+template <class T> bool
 ArrayList<T>::addAll(const ArrayList<T> &other) {
     if ( this == &other ) {
         ArrayList<T> copy(other);
-        addAll(copy);
-        return;
+        return addAll(copy);
     }
     ensureCapacity(currentSize + other.currentSize);
     for ( long int i = 0; i < other.currentSize; i++ ) {
         add(other.Data[i]);
     }
+    return other.currentSize > 0;
 }
 
 template <class T> bool

@@ -1,3 +1,4 @@
+#include <cstdarg>
 #include <cstdio>
 /**
 Saves a model as a VRML 2.0 file
@@ -6,7 +7,6 @@ Saves a model as a VRML 2.0 file
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
@@ -191,7 +191,7 @@ VrmlWriter::writeViewPoints(
     while ( (localCamera = nextSavedCamera(localCamera)) != nullptr ) {
         count++;
         char viewPointNameBuffer[32];
-        java::Formatter::format(viewPointNameBuffer, static_cast<int>(sizeof(viewPointNameBuffer)), "ViewPoint %d", count);
+        std::snprintf(viewPointNameBuffer, static_cast<int>(sizeof(viewPointNameBuffer)), "ViewPoint %d", count);
         const java::String viewPointName(viewPointNameBuffer);
         writeViewPoint(outputStream, modelTransform, localCamera, viewPointName.c_str(), epsilon);
     }

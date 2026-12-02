@@ -1,8 +1,8 @@
+#include <cstdio>
 #include <cstring>
 
 #include "java/io/FileInputStream.h"
 #include "java/io/FileOutputStream.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/io/wrapper/PipeInputStream.h"
@@ -28,34 +28,34 @@ FileUncompressWrapper::buildPipeCommand(const char *fileName, StreamOpenMode ope
     }
 
     if ( fileName[0] == '|' ) {
-        java::Formatter::format(command, commandLength, "%s", &fileName[1]);
+        std::snprintf(command, commandLength, "%s", &fileName[1]);
         return true;
     }
 
     const char *ext = strrchr(fileName, '.');
     if ( ext && std::strcmp(ext, ".gz") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            java::Formatter::format(command, commandLength, "gunzip < %s", fileName);
+            std::snprintf(command, commandLength, "gunzip < %s", fileName);
         } else {
-            java::Formatter::format(command, commandLength, "gzip > %s", fileName);
+            std::snprintf(command, commandLength, "gzip > %s", fileName);
         }
     } else if ( ext && std::strcmp(ext, ".Z") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            java::Formatter::format(command, commandLength, "uncompress < %s", fileName);
+            std::snprintf(command, commandLength, "uncompress < %s", fileName);
         } else {
-            java::Formatter::format(command, commandLength, "compress > %s", fileName);
+            std::snprintf(command, commandLength, "compress > %s", fileName);
         }
     } else if ( ext && std::strcmp(ext, ".bz") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            java::Formatter::format(command, commandLength, "bunzip < %s", fileName);
+            std::snprintf(command, commandLength, "bunzip < %s", fileName);
         } else {
-            java::Formatter::format(command, commandLength, "bzip > %s", fileName);
+            std::snprintf(command, commandLength, "bzip > %s", fileName);
         }
     } else if ( ext && std::strcmp(ext, ".bz2") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            java::Formatter::format(command, commandLength, "bunzip2 < %s", fileName);
+            std::snprintf(command, commandLength, "bunzip2 < %s", fileName);
         } else {
-            java::Formatter::format(command, commandLength, "bzip2 > %s", fileName);
+            std::snprintf(command, commandLength, "bzip2 > %s", fileName);
         }
     } else {
         return false;

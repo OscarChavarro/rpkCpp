@@ -146,10 +146,12 @@ SurfaceSampler::DoBsdfEval(
     bool ok = false;
     const SurfaceShadingPoint context = hit->shadingPoint(&ok, epsilon);
 
+    bsdfComp->Clear();
+    if ( bsdf == nullptr ) {
+        return ColorRgb(0.0, 0.0, 0.0);
+    }
+
     if ( m_computeBsdfComponents ) {
-        if ( bsdf == nullptr ) {
-            return ColorRgb(0.0, 0.0, 0.0);
-        }
         java::ArrayList<ColorRgb> componentArray(BsdfComponentInfo::BSDF_COMPONENTS);
         for ( int i = 0; i < BsdfComponentInfo::BSDF_COMPONENTS; i++ ) {
             componentArray.add(ColorRgb(0.0, 0.0, 0.0));
@@ -162,10 +164,6 @@ SurfaceSampler::DoBsdfEval(
         return radiance;
     }
 
-    bsdfComp->Clear();
-    if ( bsdf == nullptr ) {
-        return ColorRgb(0.0, 0.0, 0.0);
-    }
     return bsdf->evaluate(context, inBsdf, outBsdf, in, out, flags);
 }
 

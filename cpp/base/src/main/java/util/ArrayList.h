@@ -115,7 +115,10 @@ namespace java {
         */
         long int indexOf(const T &elem) const;
         bool contains(const T &elem) const;
-        void addAll(const ArrayList &other);
+        /**
+        @return true if this list changed
+        */
+        bool addAll(const ArrayList &other);
 
         /**
         @return true if both lists have equal (`Objects.equals`) elements in the same

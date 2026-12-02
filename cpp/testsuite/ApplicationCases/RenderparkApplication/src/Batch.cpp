@@ -1,9 +1,9 @@
+#include <cstdio>
 #include <cstring>
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
@@ -273,7 +273,7 @@ Batch::batchExecuteRadianceSimulation(
             if ( saveImage && *batchOptions.radianceImageFileNameFormat ) {
                 const int n = static_cast<int>(strlen(batchOptions.radianceImageFileNameFormat)) + 1;
                 char * const fileName = new char[n];
-                java::Formatter::format(
+                std::snprintf(
                     fileName,
                     n,
                     batchOptions.radianceImageFileNameFormat,
@@ -292,7 +292,7 @@ Batch::batchExecuteRadianceSimulation(
             if ( saveModel && *batchOptions.radianceModelFileNameFormat ) {
                 const int n = static_cast<int>(strlen(batchOptions.radianceModelFileNameFormat)) + 1;
                 char * const fileName = new char[n];
-                java::Formatter::format(
+                std::snprintf(
                     fileName,
                     n,
                     batchOptions.radianceModelFileNameFormat,

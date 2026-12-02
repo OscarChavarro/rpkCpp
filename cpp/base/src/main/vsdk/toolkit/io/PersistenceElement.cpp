@@ -12,7 +12,6 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 const bool PersistenceElement::bigEndianArchitecture = false;
 
 int
@@ -594,15 +593,12 @@ PersistenceElement::readAsciiFixedSizeString(java::InputStream &is, int size) {
         return duplicateCString("");
     }
 
-    java::ArrayList<unsigned char> bytesForString(size);
-    readBytes(is, ArrayListStorage::data(bytesForString), size);
-
     char *msg = static_cast<char *>(std::malloc(static_cast<size_t>(size) + 1));
     if ( msg == nullptr ) {
         Logger::reportMessage("PersistenceElement", Logger::ERROR, "readAsciiFixedSizeString", "allocation failure");
         return duplicateCString("");
     }
-    std::memcpy(msg, ArrayListStorage::data(bytesForString), static_cast<size_t>(size));
+    readBytes(is, reinterpret_cast<unsigned char *>(msg), size);
     msg[size] = '\0';
 
     unsigned char skip[1] = {0};

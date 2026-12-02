@@ -35,6 +35,9 @@ class BiPath {
     // valid bidirectional paths
     ColorRgb evalRadiance() const;
 
+    // Product of the geometry factors of all nodes and of the connection
+    double computeTotalGeomFactor() const;
+
     // Evaluate accumulated PDF of a bipath (no weighting)
     double evalPdfAcc() const;
 

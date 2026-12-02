@@ -1,10 +1,10 @@
+#include <cstdarg>
 #include <cstdio>
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
@@ -175,7 +175,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityReduceSource(const java::ArrayList<
 }
 
  double
-RandomWalkRadianceMethod::randomWalkRadiosityScoreWeight(const Path *path, int n) {
+RandomWalkRadianceMethod::randomWalkRadiosityScoreWeight(const StochasticRaytracingPath *path, int n) {
     double w = 0.0;
     int t = path->numberOfNodes - ((StochasticRelaxation::activeState().randomWalkNumLast > 0) ? StochasticRelaxation::activeState().randomWalkNumLast : 1);
 
@@ -221,7 +221,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityScoreWeight(const Path *path, int n
 }
 
  void
-RandomWalkRadianceMethod::randomWalkRadiosityShootingScore(const Path *path, long nr_paths, double (* /*birthProb*/)(const Patch *)) {
+RandomWalkRadianceMethod::randomWalkRadiosityShootingScore(const StochasticRaytracingPath *path, long nr_paths, double (* /*birthProb*/)(const Patch *)) {
     ColorRgb accumPow(0.0, 0.0, 0.0);
     const StochasticRaytracingPathNode &firstNode = path->nodes[0];
 
@@ -368,7 +368,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityDetermineGatheringControlRadiosity(
 }
 
  void
-RandomWalkRadianceMethod::randomWalkRadiosityCollisionGatheringScore(const Path *path, long /*nr_paths*/, double (* /*birthProb*/)(const Patch *)) {
+RandomWalkRadianceMethod::randomWalkRadiosityCollisionGatheringScore(const StochasticRaytracingPath *path, long /*nr_paths*/, double (* /*birthProb*/)(const Patch *)) {
     ColorRgb accumRad(0.0, 0.0, 0.0);
     const int lastNodeIndex = path->numberOfNodes - 1;
     accumRad = McradP::topLevelStochasticRadiosityElement(path->nodes[lastNodeIndex].patch)->sourceRad;

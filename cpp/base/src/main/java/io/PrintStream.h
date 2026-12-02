@@ -4,6 +4,7 @@
 #include <cstdarg>
 
 #include "java/io/OutputStream.h"
+#include "java/lang/Appendable.h"
 namespace java {
 
 /**
@@ -11,7 +12,7 @@ C++ port of `java.io.PrintStream`. As in Java, it never throws
 `IOException`: a failed write, flush or close of the wrapped stream is
 recorded, and `checkError` reports it.
 */
-class PrintStream : public OutputStream {
+class PrintStream : public OutputStream, public Appendable {
   private:
     OutputStream *stream;
     bool autoFlush;
@@ -40,6 +41,15 @@ class PrintStream : public OutputStream {
 
     PrintStream &
     printf(const char *format, ...);
+
+    PrintStream &
+    append(const String &text) override;
+
+    PrintStream &
+    append(const String &text, int start, int end) override;
+
+    PrintStream &
+    append(char ch) override;
 
     void
     print(const char *text) const;

@@ -70,10 +70,15 @@ System::getProperty(const java::String& key, const java::String& defaultValue) {
     }
 }
 
-void
+java::String
 System::setProperty(const java::String& key, const java::String& value) {
+    java::String previous;
     propertiesLock().lock();
     try {
+        const java::String *found = properties().get(key);
+        if ( found != nullptr ) {
+            previous = *found;
+        }
         properties().put(key, value);
     }
     catch ( ... ) {
@@ -81,6 +86,7 @@ System::setProperty(const java::String& key, const java::String& value) {
         throw;
     }
     propertiesLock().unlock();
+    return previous;
 }
 
 }

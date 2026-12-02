@@ -1,7 +1,7 @@
+#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/render/RendererConfiguration.h"
 

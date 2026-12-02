@@ -1,12 +1,12 @@
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/skin/Compound.h"
+#include <cstdio>
 #include <cstring>
 
 #include "java/io/FileInputStream.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
@@ -467,7 +467,7 @@ SceneBuilder::sceneBuilderReadFile(
     const unsigned long n = strlen(inputName) + 1;
 
     char * const currentDirectory = new char[n];
-    java::Formatter::format(currentDirectory, static_cast<int>(n), "%s", inputName);
+    std::snprintf(currentDirectory, static_cast<int>(n), "%s", inputName);
     char *slash = strrchr(currentDirectory, '/');
     if ( slash != nullptr ) {
         *slash = '\0';

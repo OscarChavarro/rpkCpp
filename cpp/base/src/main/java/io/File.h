@@ -5,6 +5,8 @@
 #include "java/util/ArrayList.h"
 namespace java {
 
+class Path;
+
 class File {
   private:
     java::String path;
@@ -19,7 +21,6 @@ class File {
     isDirectoryByReadProbe(const char *rawPath);
 
   public:
-    File();
     explicit File(const char *path);
     explicit File(const java::String &path);
     ~File();
@@ -55,6 +56,17 @@ class File {
 
     bool
     mkdirs() const;
+
+    /**
+    Renames this file; an existing file `dest` is replaced, as Java does in
+    Unix.
+    @return true if the file was renamed
+    */
+    bool
+    renameTo(const File &dest) const;
+
+    Path
+    toPath() const;
 
     /**
     Names of the entries of this directory (no "." / ".."), in unspecified

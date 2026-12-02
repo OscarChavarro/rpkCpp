@@ -41,6 +41,9 @@
 # _HashMapEntry / _TreeMapEntry renames, Iterator, Objects, ByteArray streams),
 # plus ArrayListStorage (contiguous access to Galerkin table columns) and
 # ReentrantLockGuard, which replace ArrayList::data() and java::ReentrantLockGuard.
+# Its part 2 (PrintStream, StringBuilder and Formatter over Appendable, and File
+# over Path) added Closeable, AutoCloseable, Flushable, Appendable,
+# FormatterClosedException and java/nio/file/Path.
 java/io/_FileDescriptorImpl.h
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
@@ -50,6 +53,7 @@ java/io/ByteArrayInputStream.cpp
 java/io/ByteArrayInputStream.h
 java/io/ByteArrayOutputStream.cpp
 java/io/ByteArrayOutputStream.h
+java/io/Closeable.h
 java/io/File.cpp
 java/io/File.h
 java/io/FileDescriptor.h
@@ -57,12 +61,15 @@ java/io/FileInputStream.cpp
 java/io/FileInputStream.h
 java/io/FileOutputStream.cpp
 java/io/FileOutputStream.h
+java/io/Flushable.h
 java/io/InputStream.cpp
 java/io/InputStream.h
 java/io/IOException.h
 java/io/OutputStream.h
 java/io/PrintStream.cpp
 java/io/PrintStream.h
+java/lang/Appendable.h
+java/lang/AutoCloseable.h
 java/lang/Boolean.h
 java/lang/Byte.h
 java/lang/Character.cpp
@@ -101,6 +108,8 @@ java/lang/UnsupportedOperationException.h
 java/nio/channels/_FileChannelImpl.h
 java/nio/channels/FileChannel.cpp
 java/nio/channels/FileChannel.h
+java/nio/file/Path.cpp
+java/nio/file/Path.h
 java/util/_CFormatter.cpp
 java/util/_CFormatter.h
 java/util/ArrayDeque.h
@@ -112,6 +121,7 @@ java/util/Collections.txx
 java/util/Comparator.h
 java/util/Formatter.cpp
 java/util/Formatter.h
+java/util/FormatterClosedException.h
 java/util/HashMap.h
 java/util/HashMap.txx
 java/util/_HashMapEntry.h

@@ -2,13 +2,13 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -67,7 +67,7 @@ BidirectionalPathRaytracer::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration * /*renderOptions*/,
+    const RendererConfiguration *renderOptions,
     double epsilon) const
 {
     // Install the samplers to be used in the state
@@ -140,6 +140,10 @@ BidirectionalPathRaytracer::execute(
 
         sc->leSpar = leSpar;
         sc->ldSpar = ldSpar;
+        sc->radianceMethod = radianceMethod;
+        sc->camera = scene->camera;
+        sc->rendererConfiguration = renderOptions;
+        sc->epsilon = epsilon;
 
         leSpar->init(sc, radianceMethod);
         ldSpar->init(sc, radianceMethod);
@@ -953,12 +957,12 @@ BidirectionalPathRaytracer::doBptAndSubsequentImages(
     const char *lastOcc = strrchr(bidirectionalPathState.baseFilename, '.');
 
     if ( lastOcc == nullptr ) {
-        java::Formatter::format(
+        std::snprintf(
             format1,
             STRINGS_SIZE,
             "%s%%i.tif",
             bidirectionalPathState.baseFilename);
-        java::Formatter::format(
+        std::snprintf(
             format2,
             STRINGS_SIZE,
             "%s%%i.ppm.gz",
@@ -1003,11 +1007,11 @@ BidirectionalPathRaytracer::doBptAndSubsequentImages(
 
         // Save images
         if ( format1[0] != '\0' ) {
-            java::Formatter::format(filename, STRINGS_SIZE, format1, totalSamples);
+            std::snprintf(filename, STRINGS_SIZE, format1, totalSamples);
             config->screen->writeFile(filename);
         }
         if ( format2[0] != '\0' ) {
-            java::Formatter::format(filename, STRINGS_SIZE, format2, totalSamples);
+            std::snprintf(filename, STRINGS_SIZE, format2, totalSamples);
             config->screen->writeFile(filename);
         }
 
@@ -1166,16 +1170,16 @@ BidirectionalPathRaytracer::doBptDensityEstimation(
         // Render screen & write
 
         config->dest->render();
-        java::Formatter::format(fileName, STRINGS_SIZE, "deScreen%i.ppm.gz", newTotalSPP);
+        std::snprintf(fileName, STRINGS_SIZE, "deScreen%i.ppm.gz", newTotalSPP);
 
         if ( config->dest2 ) {
             config->dest2->render();
-            java::Formatter::format(fileName, STRINGS_SIZE, "de2Screen%i.ppm.gz", newTotalSPP);
+            std::snprintf(fileName, STRINGS_SIZE, "de2Screen%i.ppm.gz", newTotalSPP);
 
             // Merge two images (just add!) into screen
             config->screen->merge(config->dest, config->dest2, camera);
             config->screen->render();
-            java::Formatter::format(fileName, STRINGS_SIZE, "deMRGScreen%i.ppm.gz", newTotalSPP);
+            std::snprintf(fileName, STRINGS_SIZE, "deMRGScreen%i.ppm.gz", newTotalSPP);
         } else {
             config->screen->copy(config->dest, camera);
         }
