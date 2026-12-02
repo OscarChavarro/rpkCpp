@@ -1,6 +1,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/GalerkinLinkListTable.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 GalerkinLinkListTable::GalerkinLinkListTable(ArrayAllocator *inAllocator):
     allocator(inAllocator),
@@ -30,7 +32,7 @@ GalerkinLinkListTable::~GalerkinLinkListTable() {
 
 void
 GalerkinLinkListTable::prepare(int element) {
-    java::ReentrantLockGuard guard(lock);
+    ReentrantLockGuard guard(lock);
     const int chunkIndex = element >> CHUNK_BITS;
     if ( chunkIndex >= MAXIMUM_CHUNKS ) {
         Logger::reportMessage("GalerkinLinkListTable", Logger::FATAL_ERROR, "prepare", "Too many Galerkin elements");
@@ -40,9 +42,9 @@ GalerkinLinkListTable::prepare(int element) {
         allocator->allocateUint8(newChunk->segmentClass, CHUNK_SIZE);
         allocator->allocateInt32(newChunk->segment, CHUNK_SIZE);
         allocator->allocateInt32(newChunk->size, CHUNK_SIZE);
-        newChunk->segmentClassCells = newChunk->segmentClass.data();
-        newChunk->segmentCells = newChunk->segment.data();
-        newChunk->sizeCells = newChunk->size.data();
+        newChunk->segmentClassCells = ArrayListStorage::data(newChunk->segmentClass);
+        newChunk->segmentCells = ArrayListStorage::data(newChunk->segment);
+        newChunk->sizeCells = ArrayListStorage::data(newChunk->size);
         chunks[chunkIndex] = newChunk;
     }
     Chunk *elementChunk = chunks[chunkIndex];
@@ -57,7 +59,7 @@ A segment of the class, the last freed first; takes the lock
 */
 int
 GalerkinLinkListTable::allocateSegment(int segmentClass) {
-    java::ReentrantLockGuard guard(lock);
+    ReentrantLockGuard guard(lock);
     java::ArrayList<int> &free = freeSegments[segmentClass];
     if ( !free.isEmpty() ) {
         const int segment = free.get(free.size() - 1);
@@ -73,7 +75,7 @@ GalerkinLinkListTable::allocateSegment(int segmentClass) {
     if ( segmentChunks[segmentClass][chunkIndex] == nullptr ) {
         SegmentChunk *newChunk = new SegmentChunk();
         allocator->allocateInt32(newChunk->rows, static_cast<long int>(perChunk) << segmentClass);
-        newChunk->rowCells = newChunk->rows.data();
+        newChunk->rowCells = ArrayListStorage::data(newChunk->rows);
         segmentChunks[segmentClass][chunkIndex] = newChunk;
     }
     segmentCount[segmentClass]++;
@@ -82,7 +84,7 @@ GalerkinLinkListTable::allocateSegment(int segmentClass) {
 
 void
 GalerkinLinkListTable::freeSegment(int segmentClass, int segment) {
-    java::ReentrantLockGuard guard(lock);
+    ReentrantLockGuard guard(lock);
     freeSegments[segmentClass].add(segment);
 }
 

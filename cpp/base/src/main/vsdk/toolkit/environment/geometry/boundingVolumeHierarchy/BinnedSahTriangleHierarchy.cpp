@@ -11,6 +11,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
 #include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTriangleHierarchy.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 BinnedSahTriangleHierarchy::BinnedSahTriangleHierarchy()
 {
@@ -49,12 +50,12 @@ BinnedSahTriangleHierarchy::build(const java::ArrayList<double> &positions,
     const java::ArrayList<int> &order = hierarchy.getPrimitiveOrder();
     getArrayAllocator()->allocateFloat64(leafVertices, 9L * primitiveCount);
     for (int i = 0; i < primitiveCount; i++) {
-        const int triangle = order[i];
+        const int triangle = order.get(i);
         for (int k = 0; k < 3; k++) {
-            const int vertex = indexes[triangle * 3 + k];
-            leafVertices[9L * i + 3 * k] = positions[vertex * 3];
-            leafVertices[9L * i + 3 * k + 1] = positions[vertex * 3 + 1];
-            leafVertices[9L * i + 3 * k + 2] = positions[vertex * 3 + 2];
+            const int vertex = indexes.get(triangle * 3 + k);
+            leafVertices.get(9L * i + 3 * k) = positions.get(vertex * 3);
+            leafVertices.get(9L * i + 3 * k + 1) = positions.get(vertex * 3 + 1);
+            leafVertices.get(9L * i + 3 * k + 2) = positions.get(vertex * 3 + 2);
         }
     }
 }
@@ -71,10 +72,10 @@ BinnedSahTriangleHierarchy::firstHit(const Ray &ray,
     RaytraceCounters *statistics =
         workspace != nullptr ? &workspace->getStatistics() : nullptr;
     const BinnedSahHierarchy::RaySlab slab(ray);
-    const double *bounds = hierarchy.getNodeBounds().data();
-    const int *links = hierarchy.getNodeLinks().data();
-    const double *vertexArray = leafVertices.data();
-    const int *orderArray = hierarchy.getPrimitiveOrder().data();
+    const double *bounds = ArrayListStorage::data(hierarchy.getNodeBounds());
+    const int *links = ArrayListStorage::data(hierarchy.getNodeLinks());
+    const double *vertexArray = ArrayListStorage::data(leafVertices);
+    const int *orderArray = ArrayListStorage::data(hierarchy.getPrimitiveOrder());
 
     // Same initial bound and tie rule as the brute force loop.
     double bestT = 1e308;

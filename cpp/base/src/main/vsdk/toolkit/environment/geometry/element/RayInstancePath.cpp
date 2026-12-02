@@ -10,7 +10,7 @@ RayInstancePath& RayInstancePath::operator=(const RayInstancePath& other)
     if (this != &other) {
         surfaceIndex = other.surfaceIndex;
         instances.clear();
-        for (long i = 0; i < other.instances.size(); i++) instances.add(other.instances[i]);
+        for (long i = 0; i < other.instances.size(); i++) instances.add(other.instances.get(i));
     }
     return *this;
 }
@@ -27,7 +27,7 @@ long RayInstancePath::getInstanceCount() const { return instances.size(); }
 bool RayInstancePath::getInstance(long index, RayInstanceStep& result) const
 {
     if (index < 0 || index >= instances.size()) return false;
-    result = instances[index]; return true;
+    result = instances.get(index); return true;
 }
 void RayInstancePath::clearInstances() { instances.clear(); }
 void RayInstancePath::clear() { surfaceIndex = -1; instances.clear(); }

@@ -34,8 +34,14 @@ class StringBuilder {
     char
     charAt(int index) const;
 
+    /**
+    As Java `StringBuilder.setLength`: truncates the text, or extends it
+    with null characters (which end the text given by `toString`, a C
+    string).
+    @throws IndexOutOfBoundsException when `newLength` is negative
+    */
     void
-    clear();
+    setLength(int newLength);
 
     StringBuilder &
     append(const String &text);

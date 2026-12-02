@@ -36,14 +36,6 @@ class System {
     */
     static void setProperty(const java::String& key, const java::String& value);
 
-    /**
-    Sets the system properties given as `-Dkey=value` (or `-Dkey`, which
-    means `true`) command line arguments; the others are ignored.
-    @param argc number of arguments
-    @param argv arguments
-    */
-    static void setPropertiesFromArguments(int argc, char* argv[]);
-
   private:
     static java::FileOutputStream standardOutput;
     static java::FileOutputStream standardError;

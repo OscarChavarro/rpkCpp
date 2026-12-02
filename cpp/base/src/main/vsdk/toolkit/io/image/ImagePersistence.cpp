@@ -23,6 +23,7 @@
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 int readIntLE(const unsigned char* data, int offset) {
     return (data[offset] & 0xFF) |
            ((data[offset + 1] & 0xFF) << 8) |
@@ -57,7 +58,7 @@ unsigned int readU32BE(const unsigned char* p) {
 IndexedColorImageUncompressed* importSgiIndexed(const java::File& inImageFd)
 {
     java::String filePath = inImageFd.getPath();
-    FILE* f = std::fopen(filePath.toCString(), "rb");
+    FILE* f = std::fopen(filePath.c_str(), "rb");
     if (f == nullptr) return nullptr;
 
     unsigned char header[512];
@@ -83,24 +84,24 @@ IndexedColorImageUncompressed* importSgiIndexed(const java::File& inImageFd)
 
     const int tables = (int)ySize * (int)channels;
     java::ArrayList<unsigned int> starts;
-    starts.reserve((long int)tables);
+    starts.ensureCapacity((long int)tables);
     for (long int i = 0; i < (long int)tables; i++) starts.add(0u);
     java::ArrayList<unsigned int> lengths;
-    lengths.reserve((long int)tables);
+    lengths.ensureCapacity((long int)tables);
     for (long int i = 0; i < (long int)tables; i++) lengths.add(0u);
     java::ArrayList<unsigned char> tmp;
-    tmp.reserve((long int)tables * 4);
+    tmp.ensureCapacity((long int)tables * 4);
     for (long int i = 0; i < (long int)tables * 4; i++) tmp.add(0u);
-    if (std::fread(tmp.data(), 1, (size_t)tmp.size(), f) != (size_t)tmp.size()) {
+    if (std::fread(ArrayListStorage::data(tmp), 1, (size_t)tmp.size(), f) != (size_t)tmp.size()) {
         std::fclose(f);
         return nullptr;
     }
-    for (int i = 0; i < tables; i++) starts[(long int)i] = readU32BE(&tmp[(long int)i * 4]);
-    if (std::fread(tmp.data(), 1, (size_t)tmp.size(), f) != (size_t)tmp.size()) {
+    for (int i = 0; i < tables; i++) starts.get((long int)i) = readU32BE(&tmp.get((long int)i * 4));
+    if (std::fread(ArrayListStorage::data(tmp), 1, (size_t)tmp.size(), f) != (size_t)tmp.size()) {
         std::fclose(f);
         return nullptr;
     }
-    for (int i = 0; i < tables; i++) lengths[(long int)i] = readU32BE(&tmp[(long int)i * 4]);
+    for (int i = 0; i < tables; i++) lengths.get((long int)i) = readU32BE(&tmp.get((long int)i * 4));
 
     IndexedColorImageUncompressed* img = new IndexedColorImageUncompressed(new GrayScalePalette());
     if (!img->init((int)xSize, (int)ySize)) {
@@ -110,33 +111,33 @@ IndexedColorImageUncompressed* importSgiIndexed(const java::File& inImageFd)
     }
 
     for (int y = 0; y < (int)ySize; y++) {
-        const unsigned int start = starts[(long int)y];
-        const unsigned int length = lengths[(long int)y];
+        const unsigned int start = starts.get((long int)y);
+        const unsigned int length = lengths.get((long int)y);
         if (length == 0) continue;
         if (std::fseek(f, (long)start, SEEK_SET) != 0) continue;
         java::ArrayList<unsigned char> line;
-        line.reserve((long int)length);
+        line.ensureCapacity((long int)length);
         for (long int li = 0; li < (long int)length; li++) line.add(0u);
-        if (std::fread(line.data(), 1, length, f) != length) continue;
+        if (std::fread(ArrayListStorage::data(line), 1, length, f) != length) continue;
 
         int x = 0;
         for (unsigned int pos = 0; pos < length && x < (int)xSize; pos++) {
-            bool literal = (line[(long int)pos] & 0x80) != 0;
-            int count = (line[(long int)pos] & 0x7F);
+            bool literal = (line.get((long int)pos) & 0x80) != 0;
+            int count = (line.get((long int)pos) & 0x7F);
             if (count == 0) break;
 
             if (literal) {
                 for (int i = 0; i < count && x < (int)xSize; i++) {
                     pos++;
                     if (pos >= length) break;
-                    img->putPixel(x, (int)ySize - y - 1, (char)line[(long int)pos]);
+                    img->putPixel(x, (int)ySize - y - 1, (char)line.get((long int)pos));
                     x++;
                 }
             }
             else {
                 pos++;
                 if (pos >= length) break;
-                char v = (char)line[(long int)pos];
+                char v = (char)line.get((long int)pos);
                 for (int i = 0; i < count && x < (int)xSize; i++) {
                     img->putPixel(x, (int)ySize - y - 1, v);
                     x++;
@@ -151,9 +152,9 @@ IndexedColorImageUncompressed* importSgiIndexed(const java::File& inImageFd)
 
 RGBAImageCompressed* importDDSCompressed(const java::File& inImageFd) {
     java::String filePath = inImageFd.getPath();
-    FILE* f = std::fopen(filePath.toCString(), "rb");
+    FILE* f = std::fopen(filePath.c_str(), "rb");
     if (f == nullptr) {
-        std::fprintf(stderr, "Error: could not open DDS file \"%s\"\\n", filePath.toCString());
+        std::fprintf(stderr, "Error: could not open DDS file \"%s\"\\n", filePath.c_str());
         return nullptr;
     }
 
@@ -167,32 +168,32 @@ RGBAImageCompressed* importDDSCompressed(const java::File& inImageFd) {
     }
 
     java::ArrayList<unsigned char> fileData;
-    fileData.reserve((long int)fileSize);
+    fileData.ensureCapacity((long int)fileSize);
     for (long int i = 0; i < (long int)fileSize; i++) fileData.add(0u);
-    size_t readCount = std::fread(fileData.data(), 1, (size_t)fileData.size(), f);
+    size_t readCount = std::fread(ArrayListStorage::data(fileData), 1, (size_t)fileData.size(), f);
     std::fclose(f);
     if (readCount != (size_t)fileData.size()) {
         std::fprintf(stderr, "Error: could not read complete DDS file\\n");
         return nullptr;
     }
 
-    if (fileData[0] != 'D' || fileData[1] != 'D' ||
-        fileData[2] != 'S' || fileData[3] != (unsigned char)' ') {
+    if (fileData.get(0) != 'D' || fileData.get(1) != 'D' ||
+        fileData.get(2) != 'S' || fileData.get(3) != (unsigned char)' ') {
         std::fprintf(stderr, "Error: DDS signature not recognized\\n");
         return nullptr;
     }
 
-    int headerSize = readIntLE(fileData.data(), 4);
+    int headerSize = readIntLE(ArrayListStorage::data(fileData), 4);
     if (headerSize != 124) {
         std::fprintf(stderr, "Error: DDS header size not recognized\\n");
         return nullptr;
     }
 
-    int height = readIntLE(fileData.data(), 12);
-    int width = readIntLE(fileData.data(), 16);
-    int pixelFormatFlags = readIntLE(fileData.data(), 80);
+    int height = readIntLE(ArrayListStorage::data(fileData), 12);
+    int width = readIntLE(ArrayListStorage::data(fileData), 16);
+    int pixelFormatFlags = readIntLE(ArrayListStorage::data(fileData), 80);
     char fourCC[5] = {0, 0, 0, 0, 0};
-    std::memcpy(fourCC, fileData.data() + 84, 4);
+    std::memcpy(fourCC, ArrayListStorage::data(fileData) + 84, 4);
 
     if ((pixelFormatFlags & 0x04) == 0) {
         std::fprintf(stderr, "Error: DDS file does not use a FourCC compressed format\\n");
@@ -214,7 +215,7 @@ RGBAImageCompressed* importDDSCompressed(const java::File& inImageFd) {
 
     RGBAImageCompressed* image = new RGBAImageCompressed();
     if (!image->initCompressed(width, height, compressionFormat,
-                               reinterpret_cast<char*>(fileData.data() + dataOffset),
+                               reinterpret_cast<char*>(ArrayListStorage::data(fileData) + dataOffset),
                                dataSize)) {
         delete image;
         std::fprintf(stderr, "Error: could not initialize compressed DDS image\\n");
@@ -248,13 +249,13 @@ bool ImagePersistence::isTextComment(const java::String& line) {
 
 java::String* ImagePersistence::extractExtensionFromFile(const java::File& fd) {
     java::String path = fd.getName();
-    const char* pathStr = path.toCString();
+    const char* pathStr = path.c_str();
 
     const char* lastDot = strrchr(pathStr, '.');
     if (lastDot != nullptr && lastDot != pathStr) {
         java::String* ext = new java::String(lastDot + 1);
         char extBuffer[256];
-        strcpy(extBuffer, ext->toCString());
+        strcpy(extBuffer, ext->c_str());
         for (int i = 0; i < (int)strlen(extBuffer); i++) {
             extBuffer[i] = tolower(extBuffer[i]);
         }
@@ -272,7 +273,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
 #ifdef VITRAL_WITH_JPEG
     if (type->equals("jpg") || type->equals("jpeg")) {
         java::String nameStr = inImageFd.getPath();
-        const char* filename = nameStr.toCString();
+        const char* filename = nameStr.c_str();
         FILE* infile = fopen(filename, "rb");
         if (infile == nullptr) {
             fprintf(stderr, "Cannot open JPEG file: %s\n", filename);
@@ -329,7 +330,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
 #ifdef VITRAL_WITH_PNG
     if (type->equals("png")) {
         java::String pngNameStr = inImageFd.getPath();
-        const char* filename = pngNameStr.toCString();
+        const char* filename = pngNameStr.c_str();
         FILE* fp = std::fopen(filename, "rb");
         if (fp == nullptr) {
             delete type;
@@ -375,15 +376,15 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
         png_read_update_info(png_ptr, info_ptr);
 
         java::ArrayList<unsigned char> pixels;
-        pixels.reserve((long int)width * (long int)height * 3);
+        pixels.ensureCapacity((long int)width * (long int)height * 3);
         for (long int i = 0; i < (long int)width * (long int)height * 3; i++) pixels.add(0u);
         java::ArrayList<png_bytep> row_ptrs;
-        row_ptrs.reserve((long int)height);
+        row_ptrs.ensureCapacity((long int)height);
         for (long int i = 0; i < (long int)height; i++) row_ptrs.add(nullptr);
         for (int y = 0; y < height; y++) {
-            row_ptrs[(long int)y] = reinterpret_cast<png_bytep>(&pixels[(long int)y * (long int)width * 3]);
+            row_ptrs.get((long int)y) = reinterpret_cast<png_bytep>(&pixels.get((long int)y * (long int)width * 3));
         }
-        png_read_image(png_ptr, row_ptrs.data());
+        png_read_image(png_ptr, ArrayListStorage::data(row_ptrs));
 
         png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
         std::fclose(fp);
@@ -399,9 +400,9 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 retImage->putPixel(x, y,
-                    (char)pixels[pos + 0],
-                    (char)pixels[pos + 1],
-                    (char)pixels[pos + 2]);
+                    (char)pixels.get(pos + 0),
+                    (char)pixels.get(pos + 1),
+                    (char)pixels.get(pos + 2));
                 pos += 3;
             }
         }
@@ -413,7 +414,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
 
     if (type->equals("ppm")) {
         java::String ppmNameStr = inImageFd.getPath();
-        java::FileInputStream fis(ppmNameStr.toCString());
+        java::FileInputStream fis(ppmNameStr.c_str());
         java::BufferedInputStream bis(&fis);
 
         bool exit = false;
@@ -568,9 +569,9 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const java::File& inImageFd)
     delete type;
     if (isPng) {
         java::String pngNameStr = inImageFd.getPath();
-        FILE* fp = std::fopen(pngNameStr.toCString(), "rb");
+        FILE* fp = std::fopen(pngNameStr.c_str(), "rb");
         if (!fp) {
-            fprintf(stderr, "Cannot open PNG file: %s\n", pngNameStr.toCString());
+            fprintf(stderr, "Cannot open PNG file: %s\n", pngNameStr.c_str());
             return nullptr;
         }
         png_structp png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
@@ -608,9 +609,9 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const java::File& inImageFd)
         java::ArrayList<unsigned char> pixels = java::Collections::nCopies<unsigned char>((size_t)width * (size_t)height * 4, (unsigned char)0);
         java::ArrayList<png_bytep> rows = java::Collections::nCopies<png_bytep>((size_t)height, nullptr);
         for (int y = 0; y < height; y++) {
-            rows[(size_t)y] = &pixels[(size_t)y * (size_t)width * 4];
+            rows.get((size_t)y) = &pixels.get((size_t)y * (size_t)width * 4);
         }
-        png_read_image(png_ptr, rows.data());
+        png_read_image(png_ptr, ArrayListStorage::data(rows));
         png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
         std::fclose(fp);
 
@@ -622,8 +623,8 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const java::File& inImageFd)
         size_t pos = 0;
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                retImage->putPixel(x, y, (char)pixels[pos], (char)pixels[pos + 1],
-                                   (char)pixels[pos + 2], (char)pixels[pos + 3]);
+                retImage->putPixel(x, y, (char)pixels.get(pos), (char)pixels.get(pos + 1),
+                                   (char)pixels.get(pos + 2), (char)pixels.get(pos + 3));
                 pos += 4;
             }
         }
@@ -667,7 +668,7 @@ bool ImagePersistence::exportPPM(const java::File& fd, Image* img) {
     }
 
     java::String ppmExportName = fd.getPath();
-    java::FileOutputStream fos(ppmExportName.toCString());
+    java::FileOutputStream fos(ppmExportName.c_str());
     java::BufferedOutputStream writer(&fos);
     return exportPPM(writer, img);
 }
@@ -689,20 +690,20 @@ bool ImagePersistence::exportPPM(java::OutputStream& os, Image* img) {
     // Use raw ASCII writes (without trailing NUL bytes) for valid PPM header text lines.
     PersistenceElement::writeBytes(
         os,
-        reinterpret_cast<const unsigned char*>(line1.toCString()),
-        static_cast<int>(std::strlen(line1.toCString())));
+        reinterpret_cast<const unsigned char*>(line1.c_str()),
+        static_cast<int>(std::strlen(line1.c_str())));
     PersistenceElement::writeBytes(
         os,
-        reinterpret_cast<const unsigned char*>(line2.toCString()),
-        static_cast<int>(std::strlen(line2.toCString())));
+        reinterpret_cast<const unsigned char*>(line2.c_str()),
+        static_cast<int>(std::strlen(line2.c_str())));
     PersistenceElement::writeBytes(
         os,
-        reinterpret_cast<const unsigned char*>(line3.toCString()),
-        static_cast<int>(std::strlen(line3.toCString())));
+        reinterpret_cast<const unsigned char*>(line3.c_str()),
+        static_cast<int>(std::strlen(line3.c_str())));
     PersistenceElement::writeBytes(
         os,
-        reinterpret_cast<const unsigned char*>(line4.toCString()),
-        static_cast<int>(std::strlen(line4.toCString())));
+        reinterpret_cast<const unsigned char*>(line4.c_str()),
+        static_cast<int>(std::strlen(line4.c_str())));
 
     // One row at a time, without allocating a pixel per sample
     const int xSize = img->getXSize();
@@ -728,7 +729,7 @@ bool ImagePersistence::exportRGBE(const java::File& fd, const RGBImageFloatUncom
     }
 
     java::String rgbeExportName = fd.getPath();
-    java::FileOutputStream fos(rgbeExportName.toCString());
+    java::FileOutputStream fos(rgbeExportName.c_str());
     java::BufferedOutputStream writer(&fos);
     return exportRGBE(writer, img);
 }
@@ -744,7 +745,7 @@ RGBImageFloatUncompressed* ImagePersistence::importRGBE(const java::File& inImag
             java::String("Cannot open RGBE file ") + rgbeImportName);
         return nullptr;
     }
-    java::FileInputStream fis(rgbeImportName.toCString());
+    java::FileInputStream fis(rgbeImportName.c_str());
     java::BufferedInputStream reader(&fis);
     RGBImageFloatUncompressed* image = ImagePersistenceRgbe::importRgbe(reader);
     if (image == nullptr) {
@@ -775,7 +776,7 @@ bool ImagePersistence::exportJPEG(const java::File& fd, Image* img, int quality)
     jpeg_create_compress(&cinfo);
 
     java::String jpegExportName = fd.getPath();
-    const char* filename = jpegExportName.toCString();
+    const char* filename = jpegExportName.c_str();
     if ((outfile = fopen(filename, "wb")) == nullptr) {
         fprintf(stderr, "Cannot open file %s for writing\n", filename);
         return false;
@@ -858,12 +859,12 @@ bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
     }
 
     java::String pngExportName = fd.getPath();
-    java::File file(pngExportName.toCString());
+    java::File file(pngExportName.c_str());
     if (file.isDirectory() || !file.canWrite()) {
-        fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.toCString());
+        fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
         return false;
     }
-    java::FileOutputStream fos(pngExportName.toCString());
+    java::FileOutputStream fos(pngExportName.c_str());
     java::BufferedOutputStream writer(&fos);
     return exportPNG(writer, img);
 #endif

@@ -84,7 +84,7 @@ double PolyhedralBoundedSolidNumericPolicy::estimatePointsScale(
     double maxZ = -HUGE_VAL;
 
     for ( long i = 0; i < points.size(); i++ ) {
-        const Vector3Dd& p = points[i];
+        const Vector3Dd& p = points.get(i);
         if ( p.x() < minX ) minX = p.x();
         if ( p.y() < minY ) minY = p.y();
         if ( p.z() < minZ ) minZ = p.z();

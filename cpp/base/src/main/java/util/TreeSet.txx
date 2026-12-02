@@ -41,7 +41,7 @@ TreeSet<T>::lowerBound(const T &element) const
     long high = elements.size();
     while ( low < high ) {
         long middle = low + (high - low) / 2;
-        if ( naturalOrderLess(elements[middle], element) ) {
+        if ( _naturalOrderLess(elements.get(middle), element) ) {
             low = middle + 1;
         }
         else {
@@ -77,7 +77,7 @@ bool
 TreeSet<T>::contains(const T &element) const
 {
     long index = lowerBound(element);
-    return index < elements.size() && !naturalOrderLess(element, elements[index]);
+    return index < elements.size() && !_naturalOrderLess(element, elements.get(index));
 }
 
 template <class T>
@@ -85,7 +85,7 @@ bool
 TreeSet<T>::add(const T &element)
 {
     long index = lowerBound(element);
-    if ( index < elements.size() && !naturalOrderLess(element, elements[index]) ) {
+    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
         return false;
     }
     if ( index == elements.size() ) {
@@ -102,7 +102,7 @@ bool
 TreeSet<T>::remove(const T &element)
 {
     long index = lowerBound(element);
-    if ( index < elements.size() && !naturalOrderLess(element, elements[index]) ) {
+    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
         elements.remove(index);
         return true;
     }
@@ -117,8 +117,8 @@ TreeSet<T>::equals(const TreeSet<T> &other) const
         return false;
     }
     for ( long i = 0; i < elements.size(); i++ ) {
-        if ( naturalOrderLess(elements[i], other.elements[i]) ||
-             naturalOrderLess(other.elements[i], elements[i]) ) {
+        if ( _naturalOrderLess(elements.get(i), other.elements.get(i)) ||
+             _naturalOrderLess(other.elements.get(i), elements.get(i)) ) {
             return false;
         }
     }
@@ -126,24 +126,52 @@ TreeSet<T>::equals(const TreeSet<T> &other) const
 }
 
 template <class T>
+Iterator<T>
+TreeSet<T>::iterator() const
+{
+    // The elements in order, through the index of the sorted list
+    class TreeSetIterator : public Iterator<T> {
+      public:
+        explicit TreeSetIterator(const TreeSet<T> *set)
+        {
+            this->source = set;
+            this->sizeOf = &TreeSetIterator::count;
+            this->elementAt = &TreeSetIterator::at;
+        }
+
+        static long
+        count(const void *set)
+        {
+            return static_cast<const TreeSet<T> *>(set)->elements.size();
+        }
+
+        static const T &
+        at(const void *set, long index)
+        {
+            return static_cast<const TreeSet<T> *>(set)->elements.get(index);
+        }
+    };
+    return TreeSetIterator(this);
+}
+
+template <class T>
 const T &
-TreeSet<T>::get(long index) const
+TreeSet<T>::first() const
 {
-    return elements[index];
+    if ( elements.isEmpty() ) {
+        throw NoSuchElementException();
+    }
+    return elements.get(0);
 }
 
 template <class T>
-const T *
-TreeSet<T>::begin() const
+const T &
+TreeSet<T>::last() const
 {
-    return elements.begin();
-}
-
-template <class T>
-const T *
-TreeSet<T>::end() const
-{
-    return elements.end();
+    if ( elements.isEmpty() ) {
+        throw NoSuchElementException();
+    }
+    return elements.get(elements.size() - 1);
 }
 
 }

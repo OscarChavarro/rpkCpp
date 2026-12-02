@@ -69,16 +69,16 @@ public:
           rank(java::Collections::nCopies<unsigned char>(size, 0))
     {
         for ( int i = 0; i < size; i++ ) {
-            parent[(size_t)i] = i;
+            parent.get((size_t)i) = i;
         }
     }
 
     int find(int value)
     {
-        if ( parent[(size_t)value] != value ) {
-            parent[(size_t)value] = find(parent[(size_t)value]);
+        if ( parent.get((size_t)value) != value ) {
+            parent.get((size_t)value) = find(parent.get((size_t)value));
         }
-        return parent[(size_t)value];
+        return parent.get((size_t)value);
     }
 
     void unite(int first, int second)
@@ -88,15 +88,15 @@ public:
         if ( firstRoot == secondRoot ) {
             return;
         }
-        if ( rank[(size_t)firstRoot] < rank[(size_t)secondRoot] ) {
-            parent[(size_t)firstRoot] = secondRoot;
+        if ( rank.get((size_t)firstRoot) < rank.get((size_t)secondRoot) ) {
+            parent.get((size_t)firstRoot) = secondRoot;
         }
-        else if ( rank[(size_t)firstRoot] > rank[(size_t)secondRoot] ) {
-            parent[(size_t)secondRoot] = firstRoot;
+        else if ( rank.get((size_t)firstRoot) > rank.get((size_t)secondRoot) ) {
+            parent.get((size_t)secondRoot) = firstRoot;
         }
         else {
-            parent[(size_t)secondRoot] = firstRoot;
-            rank[(size_t)firstRoot]++;
+            parent.get((size_t)secondRoot) = firstRoot;
+            rank.get((size_t)firstRoot)++;
         }
     }
 };
@@ -176,21 +176,23 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
         reachedFaces++;
     }
     int componentFaceTotal = 0;
+    const java::ArrayList<java::ArrayList<_PolyhedralBoundedSolidFace*> > componentFaceLists =
+        componentFaces.values();
     long c;
-    for ( c = 0; c < componentFaces.size(); c++ ) {
-        componentFaceTotal += (int)componentFaces.getValue(c).size();
+    for ( c = 0; c < componentFaceLists.size(); c++ ) {
+        componentFaceTotal += (int)componentFaceLists.get(c).size();
     }
     everyFaceReachedExactlyOnce =
         (int)faceIndexes.size() == faceCount &&
         reachedFaces == faceCount && componentFaceTotal == faceCount;
 
     int totalAdjustedFaceTerm = 0;
-    for ( c = 0; c < componentFaces.size(); c++ ) {
+    for ( c = 0; c < componentFaceLists.size(); c++ ) {
         const java::ArrayList<_PolyhedralBoundedSolidFace*>& faces =
-            componentFaces.getValue(c);
+            componentFaceLists.get(c);
         java::TreeSet<_PolyhedralBoundedSolidFace*> faceSet;
         for ( long f = 0; f < faces.size(); f++ ) {
-            faceSet.add(faces[f]);
+            faceSet.add(faces.get(f));
         }
         java::TreeSet<_PolyhedralBoundedSolidEdge*> shellEdges;
         java::TreeSet<_PolyhedralBoundedSolidVertex*> shellVertices;
@@ -198,8 +200,8 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
         bool closed = true;
 
         for ( long int f = 0; f < faces.size(); f++ ) {
-            adjustedFaceTerm += 2 - (int)faces[f]->boundariesList.size();
-            collectFaceVertices(faces[f], shellVertices);
+            adjustedFaceTerm += 2 - (int)faces.get(f)->boundariesList.size();
+            collectFaceVertices(faces.get(f), shellVertices);
         }
         totalAdjustedFaceTerm += adjustedFaceTerm;
 
@@ -260,7 +262,7 @@ bool PolyhedralBoundedSolidTopologySummary::hasUniversalContradiction() const
         return true;
     }
     for ( long int i = 0; i < shells.size(); i++ ) {
-        if ( !shells[i].isClosedOrientableEulerCompatible() ) {
+        if ( !shells.get(i).isClosedOrientableEulerCompatible() ) {
             return true;
         }
     }
@@ -274,7 +276,7 @@ java::String PolyhedralBoundedSolidTopologySummary::toString() const
         if ( i > 0 ) {
             perShell += ", ";
         }
-        perShell += shells[i].toString().c_str();
+        perShell += shells.get(i).toString().c_str();
     }
     perShell += "]";
     java::String msg = "TopologySummary{faces=" + java::String::valueOf(faceCount) +

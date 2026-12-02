@@ -3,6 +3,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "java/util/TreeMap.h"
+#include "java/util/TreeSet.txx"
 #include "java/util/Comparator.h"
 
 namespace java {
@@ -39,10 +40,10 @@ template <class K, class V>
 void
 TreeMap<K, V>::copyFrom(const TreeMap<K, V> &other)
 {
-    entries.reserve(other.entries.size());
+    entries.ensureCapacity(other.entries.size());
     for ( long i = 0; i < other.entries.size(); i++ ) {
-        entries.add(new TreeMapEntry<K, V>(other.entries[i]->key,
-            other.entries[i]->value));
+        entries.add(new _TreeMapEntry<K, V>(other.entries.get(i)->key,
+            other.entries.get(i)->value));
     }
 }
 
@@ -57,7 +58,7 @@ TreeMap<K, V>::lowerBound(const K &key) const
     long high = entries.size();
     while ( low < high ) {
         long middle = low + (high - low) / 2;
-        if ( naturalOrderLess(entries[middle]->key, key) ) {
+        if ( _naturalOrderLess(entries.get(middle)->key, key) ) {
             low = middle + 1;
         }
         else {
@@ -75,7 +76,7 @@ long
 TreeMap<K, V>::indexOf(const K &key) const
 {
     long index = lowerBound(key);
-    if ( index < entries.size() && !naturalOrderLess(key, entries[index]->key) ) {
+    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->key) ) {
         return index;
     }
     return -1;
@@ -86,7 +87,7 @@ void
 TreeMap<K, V>::clear()
 {
     for ( long i = 0; i < entries.size(); i++ ) {
-        delete entries[i];
+        delete entries.get(i);
     }
     entries.clear();
 }
@@ -120,7 +121,7 @@ TreeMap<K, V>::get(const K &key)
     if ( index < 0 ) {
         return nullptr;
     }
-    return &entries[index]->value;
+    return &entries.get(index)->value;
 }
 
 template <class K, class V>
@@ -131,7 +132,7 @@ TreeMap<K, V>::get(const K &key) const
     if ( index < 0 ) {
         return nullptr;
     }
-    return &entries[index]->value;
+    return &entries.get(index)->value;
 }
 
 template <class K, class V>
@@ -142,7 +143,7 @@ TreeMap<K, V>::getOrDefault(const K &key, const V &defaultValue) const
     if ( index < 0 ) {
         return defaultValue;
     }
-    return entries[index]->value;
+    return entries.get(index)->value;
 }
 
 template <class K, class V>
@@ -150,11 +151,11 @@ bool
 TreeMap<K, V>::put(const K &key, const V &value)
 {
     long index = lowerBound(key);
-    if ( index < entries.size() && !naturalOrderLess(key, entries[index]->key) ) {
-        entries[index]->value = value;
+    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->key) ) {
+        entries.get(index)->value = value;
         return false;
     }
-    TreeMapEntry<K, V> *entry = new TreeMapEntry<K, V>(key, value);
+    _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
     if ( index == entries.size() ) {
         entries.add(entry);
     }
@@ -169,10 +170,10 @@ V &
 TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
 {
     long index = lowerBound(key);
-    if ( index < entries.size() && !naturalOrderLess(key, entries[index]->key) ) {
-        return entries[index]->value;
+    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->key) ) {
+        return entries.get(index)->value;
     }
-    TreeMapEntry<K, V> *entry = new TreeMapEntry<K, V>(key, value);
+    _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
     if ( index == entries.size() ) {
         entries.add(entry);
     }
@@ -190,30 +191,32 @@ TreeMap<K, V>::remove(const K &key)
     if ( index < 0 ) {
         return false;
     }
-    delete entries[index];
+    delete entries.get(index);
     entries.remove(index);
     return true;
 }
 
 template <class K, class V>
-const K &
-TreeMap<K, V>::getKey(long index) const
+TreeSet<K>
+TreeMap<K, V>::keySet() const
 {
-    return entries[index]->key;
+    TreeSet<K> keys;
+    for ( long i = 0; i < entries.size(); i++ ) {
+        keys.add(entries.get(i)->key);
+    }
+    return keys;
 }
 
 template <class K, class V>
-V &
-TreeMap<K, V>::getValue(long index)
+ArrayList<V>
+TreeMap<K, V>::values() const
 {
-    return entries[index]->value;
-}
-
-template <class K, class V>
-const V &
-TreeMap<K, V>::getValue(long index) const
-{
-    return entries[index]->value;
+    ArrayList<V> result;
+    result.ensureCapacity(entries.size());
+    for ( long i = 0; i < entries.size(); i++ ) {
+        result.add(entries.get(i)->value);
+    }
+    return result;
 }
 
 }

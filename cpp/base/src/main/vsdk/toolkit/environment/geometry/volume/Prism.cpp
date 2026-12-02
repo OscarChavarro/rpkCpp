@@ -73,19 +73,19 @@ Prism::setBase(const java::ArrayList<Vector2Dd>& value)
     double twiceArea = 0.0;
     long int n = value.size();
     for ( long int i = 0; i < n; i++ ) {
-        const Vector2Dd& a = value[i];
-        const Vector2Dd& b = value[(i + 1) % n];
+        const Vector2Dd& a = value.get(i);
+        const Vector2Dd& b = value.get((i + 1) % n);
         twiceArea += a.x * b.y - b.x * a.y;
     }
     base.clear();
     if ( twiceArea < 0.0 ) {
         for ( long int i = n - 1; i >= 0; i-- ) {
-            base.add(value[i]);
+            base.add(value.get(i));
         }
     }
     else {
         for ( long int i = 0; i < n; i++ ) {
-            base.add(value[i]);
+            base.add(value.get(i));
         }
     }
     updateBaseCache();
@@ -130,7 +130,7 @@ Prism::getCircumradius() const
 {
     double r = 0.0;
     for ( long int i = 0; i < base.size(); i++ ) {
-        double d = base[i].length();
+        double d = base.get(i).length();
         if ( d > r ) {
             r = d;
         }
@@ -148,7 +148,7 @@ Prism::setCircumradius(double value)
     double factor = value / r;
     java::ArrayList<Vector2Dd> polygon;
     for ( long int i = 0; i < base.size(); i++ ) {
-        polygon.add(base[i].multiply(factor));
+        polygon.add(base.get(i).multiply(factor));
     }
     setBase(polygon);
 }
@@ -207,7 +207,7 @@ Prism::updateBaseCache()
     minX = minY = java::Double::POSITIVE_INFINITY;
     maxX = maxY = java::Double::NEGATIVE_INFINITY;
     for ( long int i = 0; i < n; i++ ) {
-        const Vector2Dd& p = base[i];
+        const Vector2Dd& p = base.get(i);
         if ( !java::Double::isFinite(p.x) || !java::Double::isFinite(p.y) ) {
             validBase = false;
         }
@@ -223,8 +223,8 @@ Prism::updateBaseCache()
     // Non-zero area (setBase made it counterclockwise)
     double twiceArea = 0.0;
     for ( long int i = 0; i < n; i++ ) {
-        const Vector2Dd& a = base[i];
-        const Vector2Dd& b = base[(i + 1) % n];
+        const Vector2Dd& a = base.get(i);
+        const Vector2Dd& b = base.get((i + 1) % n);
         twiceArea += a.x * b.y - b.x * a.y;
     }
     if ( !(twiceArea > 0.0) ) {
@@ -235,15 +235,15 @@ Prism::updateBaseCache()
     // Simple polygon: no repeated consecutive vertices, adjacent edges
     // only share their common vertex, other edges share nothing
     for ( long int i = 0; i < n && validBase; i++ ) {
-        const Vector2Dd& a = base[i];
-        const Vector2Dd& b = base[(i + 1) % n];
+        const Vector2Dd& a = base.get(i);
+        const Vector2Dd& b = base.get((i + 1) % n);
         if ( a == b ) {
             validBase = false;
             break;
         }
         for ( long int j = i + 1; j < n; j++ ) {
-            const Vector2Dd& c = base[j];
-            const Vector2Dd& d = base[(j + 1) % n];
+            const Vector2Dd& c = base.get(j);
+            const Vector2Dd& d = base.get((j + 1) % n);
             bool adjacent = j == i + 1 || (i == 0 && j == n - 1);
             if ( adjacent ) {
                 // Shared vertex: they may not fold back over each other
@@ -289,9 +289,9 @@ Prism::triangulateBase(java::ArrayList<int>& outTriangles) const
         long int m = remaining.size();
         bool clipped = false;
         for ( long int i = 0; i < m && !clipped; i++ ) {
-            const Vector2Dd& a = base[remaining[(i + m - 1) % m]];
-            const Vector2Dd& b = base[remaining[i]];
-            const Vector2Dd& c = base[remaining[(i + 1) % m]];
+            const Vector2Dd& a = base.get(remaining.get((i + m - 1) % m));
+            const Vector2Dd& b = base.get(remaining.get(i));
+            const Vector2Dd& c = base.get(remaining.get((i + 1) % m));
             // Convex corner of a counterclockwise polygon
             if ( !(cross(b.x - a.x, b.y - a.y, c.x - b.x, c.y - b.y) > 0) ) {
                 continue;
@@ -301,7 +301,7 @@ Prism::triangulateBase(java::ArrayList<int>& outTriangles) const
                 if ( j == i || j == (i + m - 1) % m || j == (i + 1) % m ) {
                     continue;
                 }
-                const Vector2Dd& p = base[remaining[j]];
+                const Vector2Dd& p = base.get(remaining.get(j));
                 if ( p == a || p == b || p == c ) {
                     continue;
                 }
@@ -313,9 +313,9 @@ Prism::triangulateBase(java::ArrayList<int>& outTriangles) const
                 }
             }
             if ( ear ) {
-                outTriangles.add(remaining[(i + m - 1) % m]);
-                outTriangles.add(remaining[i]);
-                outTriangles.add(remaining[(i + 1) % m]);
+                outTriangles.add(remaining.get((i + m - 1) % m));
+                outTriangles.add(remaining.get(i));
+                outTriangles.add(remaining.get((i + 1) % m));
                 remaining.remove(i);
                 triangles++;
                 clipped = true;
@@ -327,9 +327,9 @@ Prism::triangulateBase(java::ArrayList<int>& outTriangles) const
             return 0;
         }
     }
-    outTriangles.add(remaining[0]);
-    outTriangles.add(remaining[1]);
-    outTriangles.add(remaining[2]);
+    outTriangles.add(remaining.get(0));
+    outTriangles.add(remaining.get(1));
+    outTriangles.add(remaining.get(2));
     return triangles + 1;
 }
 
@@ -342,8 +342,8 @@ Prism::distanceToBaseBoundary(double x, double y, int& closestEdge) const
     long int n = base.size();
     closestEdge = 0;
     for ( long int i = 0; i < n; i++ ) {
-        const Vector2Dd& a = base[i];
-        const Vector2Dd& b = base[(i + 1) % n];
+        const Vector2Dd& a = base.get(i);
+        const Vector2Dd& b = base.get((i + 1) % n);
         double ex = b.x - a.x;
         double ey = b.y - a.y;
         double lengthSquared = ex * ex + ey * ey;
@@ -372,8 +372,8 @@ Prism::classifyBasePoint(double x, double y) const
     long int n = base.size();
     bool inside = false;
     for ( long int i = 0; i < n; i++ ) {
-        const Vector2Dd& a = base[i];
-        const Vector2Dd& b = base[(i + 1) % n];
+        const Vector2Dd& a = base.get(i);
+        const Vector2Dd& b = base.get((i + 1) % n);
         double side = cross(b.x - a.x, b.y - a.y, x - a.x, y - a.y);
         if ( side == 0 &&
              x >= java::Math::min(a.x, b.x) && x <= java::Math::max(a.x, b.x) &&
@@ -449,8 +449,8 @@ Prism::computeInteriorIntervals(const Vector3Dd& origin,
         // simplicity), so the crossings always pair as entering / leaving.
         java::ArrayList<EdgeCrossing> crossings;
         for ( long int i = 0; i < n; i++ ) {
-            const Vector2Dd& a = base[i];
-            const Vector2Dd& b = base[(i + 1) % n];
+            const Vector2Dd& a = base.get(i);
+            const Vector2Dd& b = base.get((i + 1) % n);
             double sideA = cross(dx, dy, a.x - ox, a.y - oy);
             double sideB = cross(dx, dy, b.x - ox, b.y - oy);
             if ( sideA == 0.0 && sideB == 0.0 ) {
@@ -468,26 +468,26 @@ Prism::computeInteriorIntervals(const Vector3Dd& origin,
             // Insertion in increasing order of t
             long int position = crossings.size();
             crossings.add(EdgeCrossing(t, (int)i));
-            while ( position > 0 && crossings[position - 1].lineParameter > t ) {
-                crossings[position] = crossings[position - 1];
+            while ( position > 0 && crossings.get(position - 1).lineParameter > t ) {
+                crossings.get(position) = crossings.get(position - 1);
                 position--;
             }
-            crossings[position] = EdgeCrossing(t, (int)i);
+            crossings.get(position) = EdgeCrossing(t, (int)i);
         }
         for ( long int i = 0; i + 1 < crossings.size(); i += 2 ) {
-            double start = crossings[i].lineParameter;
-            double end = crossings[i + 1].lineParameter;
+            double start = crossings.get(i).lineParameter;
+            double end = crossings.get(i + 1).lineParameter;
             if ( !(start < end) ) {
                 // The line only touches a vertex
                 continue;
             }
-            int startSurface = SURFACE_FIRST_WALL + crossings[i].edge;
-            int endSurface = SURFACE_FIRST_WALL + crossings[i + 1].edge;
+            int startSurface = SURFACE_FIRST_WALL + crossings.get(i).edge;
+            int endSurface = SURFACE_FIRST_WALL + crossings.get(i + 1).edge;
             if ( planar.size() > 0 &&
-                 planar[planar.size() - 1].end == start ) {
+                 planar.get(planar.size() - 1).end == start ) {
                 // The line goes through a reflex vertex: no boundary there
-                planar[planar.size() - 1].end = end;
-                planar[planar.size() - 1].endSurface = endSurface;
+                planar.get(planar.size() - 1).end = end;
+                planar.get(planar.size() - 1).endSurface = endSurface;
             }
             else {
                 planar.add(Interval(start, startSurface, end, endSurface));
@@ -497,7 +497,7 @@ Prism::computeInteriorIntervals(const Vector3Dd& origin,
 
     //- Slab intersected with the planar intervals ---------------------
     for ( long int i = 0; i < planar.size(); i++ ) {
-        Interval body = planar[i];
+        Interval body = planar.get(i);
         if ( slab.start > body.start ) {
             body.start = slab.start;
             body.startSurface = slab.startSurface;
@@ -529,13 +529,13 @@ Prism::firstSurfaceHit(const Ray& ray, double minT, int& surface,
     overlap = !computeInteriorIntervals(ray.getOrigin(), ray.getDirection(),
         intervals);
     for ( long int i = 0; i < intervals.size(); i++ ) {
-        if ( intervals[i].start > minT ) {
-            surface = intervals[i].startSurface;
-            return intervals[i].start;
+        if ( intervals.get(i).start > minT ) {
+            surface = intervals.get(i).startSurface;
+            return intervals.get(i).start;
         }
-        if ( intervals[i].end > minT ) {
-            surface = intervals[i].endSurface;
-            return intervals[i].end;
+        if ( intervals.get(i).end > minT ) {
+            surface = intervals.get(i).endSurface;
+            return intervals.get(i).end;
         }
     }
     return java::Double::NaN;
@@ -635,8 +635,8 @@ Prism::fillSurfaceData(const Ray& ray, double t, int surface,
         if ( edge < 0 || edge >= n ) {
             edge = 0;
         }
-        const Vector2Dd& a = base[edge];
-        const Vector2Dd& b = base[(edge + 1) % n];
+        const Vector2Dd& a = base.get(edge);
+        const Vector2Dd& b = base.get((edge + 1) % n);
         double ex = b.x - a.x;
         double ey = b.y - a.y;
         double length = java::Math::sqrt(ex * ex + ey * ey);
@@ -721,22 +721,22 @@ Prism::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         return RayCrossingSupport::Indeterminate;
     }
     for ( long int i = 0; i < intervals.size(); i++ ) {
-        if ( !java::Double::isFinite(intervals[i].start) ||
-             !java::Double::isFinite(intervals[i].end) ) {
+        if ( !java::Double::isFinite(intervals.get(i).start) ||
+             !java::Double::isFinite(intervals.get(i).end) ) {
             return RayCrossingSupport::Indeterminate;
         }
     }
     for ( long int i = 0; i < intervals.size(); i++ ) {
-        double entry = intervals[i].start;
-        double exit = intervals[i].end;
+        double entry = intervals.get(i).start;
+        double exit = intervals.get(i).end;
         if ( entry >= query.minT && entry <= query.maxT ) {
             RayCrossing crossing(entry, this, RayCrossingKind::Entering);
-            crossing.surfaceIndex = intervals[i].startSurface;
+            crossing.surfaceIndex = intervals.get(i).startSurface;
             sink.crossing(crossing);
         }
         if ( exit >= query.minT && exit <= query.maxT ) {
             RayCrossing crossing(exit, this, RayCrossingKind::Leaving);
-            crossing.surfaceIndex = intervals[i].endSurface;
+            crossing.surfaceIndex = intervals.get(i).endSurface;
             sink.crossing(crossing);
         }
     }
@@ -845,8 +845,8 @@ Prism::classifyRay(const Ray& ray, const RayCrossingQuery& query,
     bool startsInside = false;
 
     for ( long int i = 0; i < intervals.size(); i++ ) {
-        if ( query.minT > intervals[i].start &&
-             query.minT <= intervals[i].end ) {
+        if ( query.minT > intervals.get(i).start &&
+             query.minT <= intervals.get(i).end ) {
             startsInside = true;
         }
     }
@@ -854,11 +854,11 @@ Prism::classifyRay(const Ray& ray, const RayCrossingQuery& query,
         return RaySolidQueryStatus::Indeterminate;
     }
     for ( long int i = 0; i < intervals.size(); i++ ) {
-        double entry = intervals[i].start;
-        double exit = intervals[i].end;
+        double entry = intervals.get(i).start;
+        double exit = intervals.get(i).end;
         if ( entry >= query.minT && entry <= query.maxT ) {
             if ( !result.boundaries.add(RaySolidBoundary(entry, this, false,
-                     intervals[i].startSurface)) ||
+                     intervals.get(i).startSurface)) ||
                  !result.insideSegments.add(true) ) {
                 result.clear();
                 return RaySolidQueryStatus::Indeterminate;
@@ -866,7 +866,7 @@ Prism::classifyRay(const Ray& ray, const RayCrossingQuery& query,
         }
         if ( exit >= query.minT && exit <= query.maxT ) {
             if ( !result.boundaries.add(RaySolidBoundary(exit, this, false,
-                     intervals[i].endSurface)) ||
+                     intervals.get(i).endSurface)) ||
                  !result.insideSegments.add(false) ) {
                 result.clear();
                 return RaySolidQueryStatus::Indeterminate;
@@ -965,10 +965,10 @@ Prism::buildPolyhedralBoundedSolid()
     int i;
 
     PolyhedralBoundedSolidEulerOperators::mvfs(solid,
-        Vector3Dd(base[0].x, base[0].y, 0.0), 1, 1);
+        Vector3Dd(base.get(0).x, base.get(0).y, 0.0), 1, 1);
     for ( i = 1; i < n; i++ ) {
         PolyhedralBoundedSolidEulerOperators::smev(solid, 1, i, i + 1,
-            Vector3Dd(base[i].x, base[i].y, 0.0));
+            Vector3Dd(base.get(i).x, base.get(i).y, 0.0));
     }
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, n, 1, 2);
     Matrix4x4d t;

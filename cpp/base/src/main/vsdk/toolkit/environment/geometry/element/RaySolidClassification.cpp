@@ -19,9 +19,9 @@ RaySolidClassification& RaySolidClassification::operator=(const RaySolidClassifi
     // Reuses the existing storage, see RayInstancePath.
     if (this != &other) {
         boundaries.clear();
-        for (long i = 0; i < other.boundaries.size(); i++) boundaries.add(other.boundaries[i]);
+        for (long i = 0; i < other.boundaries.size(); i++) boundaries.add(other.boundaries.get(i));
         insideSegments.clear();
-        for (long i = 0; i < other.insideSegments.size(); i++) insideSegments.add(other.insideSegments[i]);
+        for (long i = 0; i < other.insideSegments.size(); i++) insideSegments.add(other.insideSegments.get(i));
     }
     return *this;
 }

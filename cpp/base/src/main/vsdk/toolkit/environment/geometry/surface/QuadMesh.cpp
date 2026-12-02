@@ -43,23 +43,23 @@ void QuadMesh::getVertexAt(int i, Vertex& vertex) const
 
 void QuadMesh::initVertexPositionsArray(int n)
 {
-    vertexPositions.clear(); vertexPositions.reserve((long int)n*3);
+    vertexPositions.clear(); vertexPositions.ensureCapacity((long int)n*3);
     for (long int i = 0; i < (long int)n*3; i++) vertexPositions.add(0.0);
-    incidentQuadsPerVertexArray.clear(); incidentQuadsPerVertexArray.reserve((long int)n);
+    incidentQuadsPerVertexArray.clear(); incidentQuadsPerVertexArray.ensureCapacity((long int)n);
     for (long int i = 0; i < (long int)n; i++) incidentQuadsPerVertexArray.add(java::ArrayList<int>());
 }
 
 void QuadMesh::initVertexColorsArray()
 {
     long int nn = (long int)getNumVertices()*3;
-    vertexColors.clear(); vertexColors.reserve(nn);
+    vertexColors.clear(); vertexColors.ensureCapacity(nn);
     for (long int i = 0; i < nn; i++) vertexColors.add(0.0);
 }
 
 void QuadMesh::initVertexNormalsArray()
 {
     long int nn = (long int)getNumVertices()*3;
-    vertexNormals.clear(); vertexNormals.reserve(nn);
+    vertexNormals.clear(); vertexNormals.ensureCapacity(nn);
     for (long int i = 0; i < nn; i++) vertexNormals.add(0.0);
 }
 
@@ -69,53 +69,53 @@ void QuadMesh::setVertexes(const java::ArrayList<Vertex>& vertexes)
     initVertexNormalsArray();
     for (int i = 0; i < (int)vertexes.size(); i++) {
         Vertex v = vertexes.get(i);
-        vertexPositions[3*i] = v.position.x();
-        vertexPositions[3*i+1] = v.position.y();
-        vertexPositions[3*i+2] = v.position.z();
-        vertexNormals[3*i] = v.normal.x();
-        vertexNormals[3*i+1] = v.normal.y();
-        vertexNormals[3*i+2] = v.normal.z();
+        vertexPositions.get(3*i) = v.position.x();
+        vertexPositions.get(3*i+1) = v.position.y();
+        vertexPositions.get(3*i+2) = v.position.z();
+        vertexNormals.get(3*i) = v.normal.x();
+        vertexNormals.get(3*i+1) = v.normal.y();
+        vertexNormals.get(3*i+2) = v.normal.z();
     }
 }
 
 void QuadMesh::initQuadArrays(int n)
 {
-    quadIndices.clear(); quadIndices.reserve((long int)n*4);
+    quadIndices.clear(); quadIndices.ensureCapacity((long int)n*4);
     for (long int i = 0; i < (long int)n*4; i++) quadIndices.add(0);
 }
 
 void QuadMesh::setVertexAt(int i, const Vertex& vertex)
 {
-    vertexPositions[3*i] = vertex.position.x();
-    vertexPositions[3*i+1] = vertex.position.y();
-    vertexPositions[3*i+2] = vertex.position.z();
+    vertexPositions.get(3*i) = vertex.position.x();
+    vertexPositions.get(3*i+1) = vertex.position.y();
+    vertexPositions.get(3*i+2) = vertex.position.z();
     if ((int)vertexNormals.size() >= (i+1)*3) {
-        vertexNormals[3*i] = vertex.normal.x();
-        vertexNormals[3*i+1] = vertex.normal.y();
-        vertexNormals[3*i+2] = vertex.normal.z();
+        vertexNormals.get(3*i) = vertex.normal.x();
+        vertexNormals.get(3*i+1) = vertex.normal.y();
+        vertexNormals.get(3*i+2) = vertex.normal.z();
     }
     if ((int)vertexBinormals.size() >= (i+1)*3) {
-        vertexBinormals[3*i] = vertex.binormal.x();
-        vertexBinormals[3*i+1] = vertex.binormal.y();
-        vertexBinormals[3*i+2] = vertex.binormal.z();
+        vertexBinormals.get(3*i) = vertex.binormal.x();
+        vertexBinormals.get(3*i+1) = vertex.binormal.y();
+        vertexBinormals.get(3*i+2) = vertex.binormal.z();
     }
     if ((int)vertexTangents.size() >= (i+1)*3) {
-        vertexTangents[3*i] = vertex.tangent.x();
-        vertexTangents[3*i+1] = vertex.tangent.y();
-        vertexTangents[3*i+2] = vertex.tangent.z();
+        vertexTangents.get(3*i) = vertex.tangent.x();
+        vertexTangents.get(3*i+1) = vertex.tangent.y();
+        vertexTangents.get(3*i+2) = vertex.tangent.z();
     }
     if ((int)vertexUvs.size() >= (i+1)*2) {
-        vertexUvs[2*i] = vertex.u;
-        vertexUvs[2*i+1] = vertex.v;
+        vertexUvs.get(2*i) = vertex.u;
+        vertexUvs.get(2*i+1) = vertex.v;
     }
 }
 
 void QuadMesh::setQuadAt(int i, int p0, int p1, int p2, int p3)
 {
-    quadIndices[4*i] = p0;
-    quadIndices[4*i+1] = p1;
-    quadIndices[4*i+2] = p2;
-    quadIndices[4*i+3] = p3;
+    quadIndices.get(4*i) = p0;
+    quadIndices.get(4*i+1) = p1;
+    quadIndices.get(4*i+2) = p2;
+    quadIndices.get(4*i+3) = p3;
 }
 
 int QuadMesh::getNumVertices() const
@@ -140,20 +140,20 @@ void QuadMesh::calculateNormals()
 {
     initVertexNormalsArray();
     for (int i = 0; i < getNumQuads(); i++) {
-        int i0 = quadIndices[4*i];
-        int i1 = quadIndices[4*i+1];
-        int i2 = quadIndices[4*i+2];
-        int i3 = quadIndices[4*i+3];
+        int i0 = quadIndices.get(4*i);
+        int i1 = quadIndices.get(4*i+1);
+        int i2 = quadIndices.get(4*i+2);
+        int i3 = quadIndices.get(4*i+3);
         if (i0 < 0 || i1 < 0 || i2 < 0 || i3 < 0 ||
             i0 >= getNumVertices() || i1 >= getNumVertices() ||
             i2 >= getNumVertices() || i3 >= getNumVertices()) {
             continue;
         }
 
-        Vector3Dd v0(vertexPositions[3*i0], vertexPositions[3*i0+1], vertexPositions[3*i0+2]);
-        Vector3Dd v1(vertexPositions[3*i1], vertexPositions[3*i1+1], vertexPositions[3*i1+2]);
-        Vector3Dd v2(vertexPositions[3*i2], vertexPositions[3*i2+1], vertexPositions[3*i2+2]);
-        Vector3Dd v3(vertexPositions[3*i3], vertexPositions[3*i3+1], vertexPositions[3*i3+2]);
+        Vector3Dd v0(vertexPositions.get(3*i0), vertexPositions.get(3*i0+1), vertexPositions.get(3*i0+2));
+        Vector3Dd v1(vertexPositions.get(3*i1), vertexPositions.get(3*i1+1), vertexPositions.get(3*i1+2));
+        Vector3Dd v2(vertexPositions.get(3*i2), vertexPositions.get(3*i2+1), vertexPositions.get(3*i2+2));
+        Vector3Dd v3(vertexPositions.get(3*i3), vertexPositions.get(3*i3+1), vertexPositions.get(3*i3+2));
 
         Vector3Dd n1 = v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
         Vector3Dd n2 = v2.subtract(v0).crossProduct(v3.subtract(v0)).normalized();
@@ -162,18 +162,18 @@ void QuadMesh::calculateNormals()
         int ids[4] = {i0, i1, i2, i3};
         for (int k = 0; k < 4; k++) {
             int idx = ids[k];
-            vertexNormals[3*idx] += n.x();
-            vertexNormals[3*idx+1] += n.y();
-            vertexNormals[3*idx+2] += n.z();
+            vertexNormals.get(3*idx) += n.x();
+            vertexNormals.get(3*idx+1) += n.y();
+            vertexNormals.get(3*idx+2) += n.z();
         }
     }
 
     for (int i = 0; i < getNumVertices(); i++) {
-        Vector3Dd n(vertexNormals[3*i], vertexNormals[3*i+1], vertexNormals[3*i+2]);
+        Vector3Dd n(vertexNormals.get(3*i), vertexNormals.get(3*i+1), vertexNormals.get(3*i+2));
         n = n.normalized();
-        vertexNormals[3*i] = n.x();
-        vertexNormals[3*i+1] = n.y();
-        vertexNormals[3*i+2] = n.z();
+        vertexNormals.get(3*i) = n.x();
+        vertexNormals.get(3*i+1) = n.y();
+        vertexNormals.get(3*i+2) = n.z();
     }
 }
 
@@ -190,9 +190,9 @@ double* QuadMesh::calculateMinMaxPositions() const
     double maxX = -1e308, maxY = -1e308, maxZ = -1e308;
 
     for (int i = 0; i < getNumVertices(); i++) {
-        double x = vertexPositions[3*i];
-        double y = vertexPositions[3*i+1];
-        double z = vertexPositions[3*i+2];
+        double x = vertexPositions.get(3*i);
+        double y = vertexPositions.get(3*i+1);
+        double z = vertexPositions.get(3*i+2);
         minX = java::Math::min(minX, x);
         minY = java::Math::min(minY, y);
         minZ = java::Math::min(minZ, z);
@@ -227,12 +227,12 @@ TriangleMeshGroup* QuadMesh::exportToTriangleMeshGroup() const
 
     int t = 0;
     for (int i = 0; i < getNumQuads(); i++) {
-        int p0 = quadIndices[4*i];
-        int p1 = quadIndices[4*i+1];
-        int p2 = quadIndices[4*i+2];
-        int p3 = quadIndices[4*i+3];
-        tri[3*t] = p0; tri[3*t+1] = p1; tri[3*t+2] = p2; t++;
-        tri[3*t] = p0; tri[3*t+1] = p2; tri[3*t+2] = p3; t++;
+        int p0 = quadIndices.get(4*i);
+        int p1 = quadIndices.get(4*i+1);
+        int p2 = quadIndices.get(4*i+2);
+        int p3 = quadIndices.get(4*i+3);
+        tri.get(3*t) = p0; tri.get(3*t+1) = p1; tri.get(3*t+2) = p2; t++;
+        tri.get(3*t) = p0; tri.get(3*t+1) = p2; tri.get(3*t+2) = p3; t++;
     }
     mesh.calculateNormals();
 

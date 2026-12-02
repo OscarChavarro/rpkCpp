@@ -113,7 +113,7 @@ Pass entity to appropriate handler
 */
 int
 MgfEntityControl::mgfHandle(int entityIndex, const java::ArrayList<java::String> &arguments, ParseRuntimeContext *context) {
-    entityIndex = MgfEntityControl::mgfEntity(arguments[0], context);
+    entityIndex = MgfEntityControl::mgfEntity(arguments.get(0), context);
     if ( entityIndex < 0 ) {
         // Unknown entity
         return MgfEntityControl::mgfDefaultHandlerForUnknownEntities(arguments, context);
@@ -154,7 +154,7 @@ MgfEntityControl::mgfOpen(ReaderContext *readerContext, const char *functionCall
     readerContext->fileName = functionCallback;
     if ( context->readerContext != nullptr ) {
         const java::String &currentFileName = context->readerContext->fileName;
-        const int slashIndex = currentFileName.find_last_of("/");
+        const int slashIndex = currentFileName.lastIndexOf('/');
         if ( slashIndex >= 0 ) {
             readerContext->fileName = currentFileName.substring(0, slashIndex + 1) + functionCallback;
         }

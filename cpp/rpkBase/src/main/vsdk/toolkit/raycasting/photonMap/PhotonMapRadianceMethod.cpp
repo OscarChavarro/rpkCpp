@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <cstdlib>
 
 #include "java/util/Formatter.h"
@@ -31,7 +32,7 @@ PhotonMapRadianceMethod::appendStatsText(char *buffer, int *offset, const char *
     va_list arguments;
     va_start(arguments, format);
     const int available = STRING_LENGTH - *offset;
-    const int written = java::Formatter::vformat(&buffer[*offset], available, format, arguments);
+    const int written = std::vsnprintf(&buffer[*offset], available, format, arguments);
     va_end(arguments);
 
     if ( written <= 0 ) {

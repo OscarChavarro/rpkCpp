@@ -24,7 +24,7 @@ void RGBAImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
     java::ArrayList<char> moved;
     getArrayAllocator()->allocateUint8Buffer(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
-        moved[i] = data[i];
+        moved.get(i) = data.get(i);
     }
     data = moved;
 }
@@ -34,7 +34,7 @@ bool RGBAImageUncompressed::init(int width, int height) {
         data = java::ArrayList<char>();
         getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
         for (int i = 0; i < width * height * BYTES_PER_PIXEL; i++) {
-            data[i] = 0;
+            data.get(i) = 0;
         }
     } catch (...) {
         data = java::ArrayList<char>();
@@ -68,10 +68,10 @@ int RGBAImageUncompressed::pixelBaseIndex(int x, int y) const {
 
 void RGBAImageUncompressed::putPixel(int x, int y, char r, char g, char b, char a) {
     int index = pixelBaseIndex(x, y);
-    data[index] = r;
-    data[index + 1] = g;
-    data[index + 2] = b;
-    data[index + 3] = a;
+    data.get(index) = r;
+    data.get(index + 1) = g;
+    data.get(index + 2) = b;
+    data.get(index + 3) = a;
 }
 
 void RGBAImageUncompressed::putPixelA(int x, int y, char r, char g, char b, char a) {
@@ -80,36 +80,36 @@ void RGBAImageUncompressed::putPixelA(int x, int y, char r, char g, char b, char
 
 void RGBAImageUncompressed::putPixel(int x, int y, const RGBAPixel* p) {
     int index = pixelBaseIndex(x, y);
-    data[index] = p->r;
-    data[index + 1] = p->g;
-    data[index + 2] = p->b;
-    data[index + 3] = p->a;
+    data.get(index) = p->r;
+    data.get(index + 1) = p->g;
+    data.get(index + 2) = p->b;
+    data.get(index + 3) = p->a;
 }
 
 void RGBAImageUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
     int index = pixelBaseIndex(x, y);
-    data[index] = p->r;
-    data[index + 1] = p->g;
-    data[index + 2] = p->b;
-    data[index + 3] = (char)255;
+    data.get(index) = p->r;
+    data.get(index + 1) = p->g;
+    data.get(index + 2) = p->b;
+    data.get(index + 3) = (char)255;
 }
 
 RGBAPixel* RGBAImageUncompressed::getPixel(int x, int y) const {
     RGBAPixel* p = new RGBAPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
-    p->a = data[index + 3];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
+    p->a = data.get(index + 3);
     return p;
 }
 
 RGBPixel* RGBAImageUncompressed::getPixelRgb(int x, int y) const {
     RGBPixel* p = new RGBPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
     return p;
 }
 
@@ -119,17 +119,17 @@ RGBAPixel* RGBAImageUncompressed::getPixelRgba(int x, int y) const {
 
 void RGBAImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
 }
 
 void RGBAImageUncompressed::getPixelRgba(int x, int y, RGBAPixel* p) const {
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
-    p->a = data[index + 3];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
+    p->a = data.get(index + 3);
 }
 
 int RGBAImageUncompressed::getXSize() const {
@@ -146,7 +146,7 @@ char* RGBAImageUncompressed::getRawImage() const {
     }
     char* copy = new char[xSize * ySize * BYTES_PER_PIXEL];
     for (int i = 0; i < xSize * ySize * BYTES_PER_PIXEL; i++) {
-        copy[i] = data[i];
+        copy[i] = data.get(i);
     }
     return copy;
 }
@@ -160,7 +160,7 @@ void RGBAImageUncompressed::setRawImage(int width, int height, char* imageData) 
         int size = width * height * BYTES_PER_PIXEL;
         getArrayAllocator()->allocateUint8Buffer(data, size);
         for (int i = 0; i < size; i++) {
-            data[i] = imageData[i];
+            data.get(i) = imageData[i];
         }
     } else {
         data = java::ArrayList<char>();

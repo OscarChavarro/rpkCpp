@@ -4,6 +4,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/Formatter.h"
+#include "java/util/_CFormatter.h"
 namespace java {
 
 void
@@ -63,38 +64,18 @@ String::operator=(const char *other) {
 }
 
 const char *
-String::toCString() const {
-    return value == nullptr ? "" : value;
-}
-
-const char *
 String::c_str() const {
-    return toCString();
-}
-
-const char *
-String::data() const {
-    return toCString();
+    return value == nullptr ? "" : value;
 }
 
 int
 String::length() const {
-    return static_cast<int>(std::strlen(toCString()));
-}
-
-int
-String::size() const {
-    return length();
+    return static_cast<int>(std::strlen(c_str()));
 }
 
 bool
 String::isEmpty() const {
-    return toCString()[0] == '\0';
-}
-
-bool
-String::empty() const {
-    return isEmpty();
+    return c_str()[0] == '\0';
 }
 
 char
@@ -102,57 +83,23 @@ String::charAt(int index) const {
     if ( index < 0 || index >= length() ) {
         return '\0';
     }
-    return toCString()[index];
-}
-
-char
-String::operator[](int index) const {
-    return charAt(index);
-}
-
-char &
-String::operator[](int index) {
-    static char nullChar = '\0';
-    if ( index < 0 || index >= length() ) {
-        return nullChar;
-    }
-    return value[index];
-}
-
-char *
-String::begin() {
-    return value == nullptr ? nullptr : value;
-}
-
-char *
-String::end() {
-    return value == nullptr ? nullptr : (value + length());
-}
-
-const char *
-String::begin() const {
-    return toCString();
-}
-
-const char *
-String::end() const {
-    return toCString() + length();
+    return c_str()[index];
 }
 
 bool
 String::equals(const String &other) const {
-    return std::strcmp(toCString(), other.toCString()) == 0;
+    return std::strcmp(c_str(), other.c_str()) == 0;
 }
 
 bool
 String::equals(const char *other) const {
-    return std::strcmp(toCString(), other == nullptr ? "" : other) == 0;
+    return std::strcmp(c_str(), other == nullptr ? "" : other) == 0;
 }
 
 String
 String::substring(int beginIndex) const {
     if ( beginIndex <= 0 ) {
-        return String(toCString());
+        return String(c_str());
     }
     const int sourceLength = length();
     if ( beginIndex >= sourceLength ) {
@@ -163,7 +110,7 @@ String::substring(int beginIndex) const {
 
 String
 String::substring(int beginIndex, int endIndex) const {
-    const char *source = toCString();
+    const char *source = c_str();
     const int sourceLength = length();
     if ( beginIndex < 0 ) {
         beginIndex = 0;
@@ -185,25 +132,12 @@ String::substring(int beginIndex, int endIndex) const {
     return result;
 }
 
-String
-String::substr(int beginIndex) const {
-    return substring(beginIndex);
-}
-
-String
-String::substr(int beginIndex, int count) const {
-    if ( count <= 0 ) {
-        return String();
-    }
-    return substring(beginIndex, beginIndex + count);
-}
-
 int
 String::indexOf(char token, int fromIndex) const {
     if ( fromIndex < 0 ) {
         fromIndex = 0;
     }
-    const char *source = toCString();
+    const char *source = c_str();
     const int sourceLength = length();
     if ( fromIndex >= sourceLength ) {
         return -1;
@@ -216,128 +150,27 @@ String::indexOf(char token, int fromIndex) const {
     return -1;
 }
 
-int
-String::find(char token, int fromIndex) const {
-    return indexOf(token, fromIndex);
-}
-
-int
-String::find_last_of(const char *tokens) const {
-    if ( tokens == nullptr || tokens[0] == '\0' ) {
-        return -1;
-    }
-    const char *source = toCString();
-    for ( int i = length() - 1; i >= 0; --i ) {
-        for ( int j = 0; tokens[j] != '\0'; ++j ) {
-            if ( source[i] == tokens[j] ) {
-                return i;
-            }
-        }
-    }
-    return -1;
-}
-
-String &
-String::erase(int index, int count) {
-    const int sourceLength = length();
-    if ( index < 0 || index >= sourceLength || count <= 0 ) {
-        return *this;
-    }
-    if ( index + count > sourceLength ) {
-        count = sourceLength - index;
-    }
-    char *buffer = new char[static_cast<std::size_t>(sourceLength - count) + 1];
-    int out = 0;
-    for ( int i = 0; i < sourceLength; ++i ) {
-        if ( i < index || i >= index + count ) {
-            buffer[out++] = toCString()[i];
-        }
-    }
-    buffer[out] = '\0';
-    assignText(buffer);
-    delete[] buffer;
-    return *this;
-}
-
 bool
 String::startsWith(const char *prefix) const {
     if ( prefix == nullptr ) {
         return false;
     }
     const std::size_t prefixLength = std::strlen(prefix);
-    const std::size_t sourceLength = std::strlen(toCString());
+    const std::size_t sourceLength = std::strlen(c_str());
     if ( prefixLength > sourceLength ) {
         return false;
     }
-    return std::strncmp(toCString(), prefix, prefixLength) == 0;
-}
-
-int
-String::rfind(char token) const {
-    const char *source = toCString();
-    for ( int i = length() - 1; i >= 0; i-- ) {
-        if ( source[i] == token ) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int
-String::rfind(const char *token) const {
-    if ( token == nullptr || token[0] == '\0' ) {
-        return length();
-    }
-    const int tokenLength = static_cast<int>(std::strlen(token));
-    const int sourceLength = length();
-    if ( tokenLength > sourceLength ) {
-        return -1;
-    }
-    const char *source = toCString();
-    for ( int i = sourceLength - tokenLength; i >= 0; i-- ) {
-        if ( std::strncmp(source + i, token, static_cast<std::size_t>(tokenLength)) == 0 ) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int
-String::rfind(const char *token, int fromIndex) const {
-    if ( token == nullptr || token[0] == '\0' ) {
-        return length();
-    }
-    const int tokenLength = static_cast<int>(std::strlen(token));
-    const int sourceLength = length();
-    if ( tokenLength > sourceLength ) {
-        return -1;
-    }
-    int start = sourceLength - tokenLength;
-    if ( fromIndex >= 0 && fromIndex < start ) {
-        start = fromIndex;
-    }
-    const char *source = toCString();
-    for ( int i = start; i >= 0; i-- ) {
-        if ( std::strncmp(source + i, token, static_cast<std::size_t>(tokenLength)) == 0 ) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int
-String::rfind(const String &token) const {
-    return rfind(token.toCString());
+    return std::strncmp(c_str(), prefix, prefixLength) == 0;
 }
 
 String
 String::concat(const String &other) const {
-    return concat(other.toCString());
+    return concat(other.c_str());
 }
 
 String
 String::concat(const char *other) const {
-    const char *left = toCString();
+    const char *left = c_str();
     const char *right = other == nullptr ? "null" : other;
 
     const std::size_t leftLength = std::strlen(left);
@@ -387,44 +220,61 @@ String::operator+=(char other) {
     return *this;
 }
 
-bool
-String::operator==(const String &other) const {
-    return equals(other);
+int
+String::lastIndexOf(char token) const {
+    return lastIndexOf(token, length() - 1);
 }
 
-bool
-String::operator==(const char *other) const {
-    return equals(other);
+int
+String::lastIndexOf(char token, int fromIndex) const {
+    const char *source = c_str();
+    if ( fromIndex >= length() ) {
+        fromIndex = length() - 1;
+    }
+    for ( int i = fromIndex; i >= 0; i-- ) {
+        if ( source[i] == token ) {
+            return i;
+        }
+    }
+    return -1;
 }
 
-bool
-String::operator!=(const String &other) const {
-    return !equals(other);
+int
+String::lastIndexOf(const String &text) const {
+    return lastIndexOf(text, length());
 }
 
-bool
-String::operator!=(const char *other) const {
-    return !equals(other);
+int
+String::lastIndexOf(const String &text, int fromIndex) const {
+    const int textLength = text.length();
+    const int start = length() - textLength;
+    if ( fromIndex > start ) {
+        fromIndex = start;
+    }
+    if ( fromIndex < 0 ) {
+        return -1;
+    }
+    const char *source = c_str();
+    for ( int i = fromIndex; i >= 0; i-- ) {
+        if ( std::strncmp(source + i, text.c_str(), static_cast<std::size_t>(textLength)) == 0 ) {
+            return i;
+        }
+    }
+    return -1;
 }
 
-bool
-String::operator<(const String &other) const {
-    return std::strcmp(toCString(), other.toCString()) < 0;
-}
-
-bool
-String::operator<=(const String &other) const {
-    return std::strcmp(toCString(), other.toCString()) <= 0;
-}
-
-bool
-String::operator>(const String &other) const {
-    return std::strcmp(toCString(), other.toCString()) > 0;
-}
-
-bool
-String::operator>=(const String &other) const {
-    return std::strcmp(toCString(), other.toCString()) >= 0;
+int
+String::compareTo(const String &other) const {
+    const unsigned char *a = reinterpret_cast<const unsigned char *>(c_str());
+    const unsigned char *b = reinterpret_cast<const unsigned char *>(other.c_str());
+    int i = 0;
+    while ( a[i] != '\0' && a[i] == b[i] ) {
+        i++;
+    }
+    if ( a[i] != '\0' && b[i] != '\0' ) {
+        return static_cast<int>(a[i]) - static_cast<int>(b[i]);
+    }
+    return length() - other.length();
 }
 
 String
@@ -487,41 +337,8 @@ String
 String::format(const char *format, ...) {
     va_list arguments;
     va_start(arguments, format);
-    String result = formatCStringToJavaString(format, arguments);
+    String result = _CFormatter::toString(format, arguments);
     va_end(arguments);
-    return result;
-}
-
-String
-String::formatCStringToJavaString(const char *format, va_list arguments) {
-    if ( format == nullptr ) {
-        return String();
-    }
-
-    char localBuffer[256];
-    va_list argumentsCopy;
-    va_copy(argumentsCopy, arguments);
-    const int required = java::Formatter::vformat(
-        localBuffer,
-        static_cast<int>(sizeof(localBuffer)),
-        format,
-        argumentsCopy);
-    va_end(argumentsCopy);
-
-    if ( required < 0 ) {
-        return String();
-    }
-    if ( required < static_cast<int>(sizeof(localBuffer)) ) {
-        return String(localBuffer);
-    }
-
-    char *dynamicBuffer = new char[required + 1];
-    va_copy(argumentsCopy, arguments);
-    java::Formatter::vformat(dynamicBuffer, required + 1, format, argumentsCopy);
-    va_end(argumentsCopy);
-
-    String result(dynamicBuffer);
-    delete[] dynamicBuffer;
     return result;
 }
 
@@ -531,17 +348,17 @@ String::startsWith(const char *prefix, int offset) const {
         return false;
     }
     const std::size_t prefixLength = std::strlen(prefix);
-    const std::size_t sourceLength = std::strlen(toCString());
+    const std::size_t sourceLength = std::strlen(c_str());
     if ( static_cast<std::size_t>(offset) > sourceLength ||
          prefixLength > sourceLength - static_cast<std::size_t>(offset) ) {
         return false;
     }
-    return std::strncmp(toCString() + offset, prefix, prefixLength) == 0;
+    return std::strncmp(c_str() + offset, prefix, prefixLength) == 0;
 }
 
 int
 String::indexOf(const String &text, int fromIndex) const {
-    const char *source = toCString();
+    const char *source = c_str();
     const int sourceLength = length();
     if ( fromIndex < 0 ) {
         fromIndex = 0;
@@ -549,7 +366,7 @@ String::indexOf(const String &text, int fromIndex) const {
     if ( fromIndex > sourceLength ) {
         return -1;
     }
-    const char *found = std::strstr(source + fromIndex, text.toCString());
+    const char *found = std::strstr(source + fromIndex, text.c_str());
     return found == nullptr ? -1 : static_cast<int>(found - source);
 }
 
@@ -563,8 +380,8 @@ String::endsWith(const String &suffix) const {
     const int sourceLength = length();
     const int suffixLength = suffix.length();
     return suffixLength <= sourceLength &&
-        std::strcmp(toCString() + sourceLength - suffixLength,
-                    suffix.toCString()) == 0;
+        std::strcmp(c_str() + sourceLength - suffixLength,
+                    suffix.c_str()) == 0;
 }
 
 String
@@ -616,7 +433,7 @@ String::equalsIgnoreCase(const String &other) const {
 
 String
 String::trim() const {
-    const char *source = toCString();
+    const char *source = c_str();
     int begin = 0;
     int end = length();
     while ( begin < end &&

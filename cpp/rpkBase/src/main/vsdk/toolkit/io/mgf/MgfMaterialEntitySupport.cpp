@@ -272,7 +272,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
     MaterialContext *&currentMaterialContext = materials.currentMaterialContext;
     const MaterialContext *templateMaterial;
 
-    switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
+    switch ( MgfEntityControl::mgfEntity(av.get(0), context) ) {
 
         case EntityTypeContext::MGF_MATERIAL:
             // Get / set material context
@@ -286,11 +286,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
                 context->currentMaterialName = "";
                 return ParseErrorContext::MGF_OK;
             }
-            if ( !TokenValidationContext::isName(av[1]) ) {
+            if ( !TokenValidationContext::isName(av.get(1)) ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
-            currentMaterialContext = materials.find(av[1]); // Lookup context
-            context->currentMaterialName = currentMaterialContext != nullptr ? av[1] : java::String();
+            currentMaterialContext = materials.find(av.get(1)); // Lookup context
+            context->currentMaterialName = currentMaterialContext != nullptr ? av.get(1) : java::String();
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( currentMaterialContext == nullptr) {
@@ -298,12 +298,12 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
                 }
                 return ParseErrorContext::MGF_OK;
             }
-            if ( av[2][0] != '=' || av[2][1] ) {
+            if ( av.get(2).charAt(0) != '=' || av.get(2).charAt(1) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
             if ( currentMaterialContext == nullptr ) {
                 // Create new material
-                context->currentMaterialName = av[1];
+                context->currentMaterialName = av.get(1);
                 currentMaterialContext = materials.create(context->currentMaterialName);
                 currentMaterialContext->clock = 0;
             }
@@ -314,7 +314,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
                 currentMaterialContext->clock = i + 1;
                 return ParseErrorContext::MGF_OK;
             }
-            templateMaterial = materials.find(av[3]); // Lookup template
+            templateMaterial = materials.find(av.get(3)); // Lookup template
             if ( templateMaterial == nullptr ) {
                 return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
             }
@@ -327,11 +327,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
             if ( ac != 3 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->nr = strtod(av[1].c_str(), nullptr);
-            currentMaterialContext->ni = strtod(av[2].c_str(), nullptr);
+            currentMaterialContext->nr = strtod(av.get(1).c_str(), nullptr);
+            currentMaterialContext->ni = strtod(av.get(2).c_str(), nullptr);
             if ( currentMaterialContext->nr <= VSDK::EPSILON ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -343,10 +343,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
             if ( ac != 2 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rd = strtod(av[1].c_str(), nullptr);
+            currentMaterialContext->rd = strtod(av.get(1).c_str(), nullptr);
             if ( currentMaterialContext->rd < 0. || currentMaterialContext->rd > 1.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -359,10 +359,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
             if ( ac != 2 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ed = strtod(av[1].c_str(), nullptr);
+            currentMaterialContext->ed = strtod(av.get(1).c_str(), nullptr);
             if ( currentMaterialContext->ed < 0.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -375,10 +375,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
             if ( ac != 2 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->td = strtod(av[1].c_str(), nullptr);
+            currentMaterialContext->td = strtod(av.get(1).c_str(), nullptr);
             if ( currentMaterialContext->td < 0.0 || currentMaterialContext->td > 1.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -391,11 +391,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
             if ( ac != 3 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rs = strtod(av[1].c_str(), nullptr);
-            currentMaterialContext->rs_a = strtod(av[2].c_str(), nullptr);
+            currentMaterialContext->rs = strtod(av.get(1).c_str(), nullptr);
+            currentMaterialContext->rs_a = strtod(av.get(2).c_str(), nullptr);
             if ( currentMaterialContext->rs < 0.0 || currentMaterialContext->rs > 1.0 ||
                  currentMaterialContext->rs_a < 0.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -409,11 +409,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
             if ( ac != 3 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ts = strtod(av[1].c_str(), nullptr);
-            currentMaterialContext->ts_a = strtod(av[2].c_str(), nullptr);
+            currentMaterialContext->ts = strtod(av.get(1).c_str(), nullptr);
+            currentMaterialContext->ts_a = strtod(av.get(2).c_str(), nullptr);
             if ( currentMaterialContext->ts < 0.0 || currentMaterialContext->ts > 1.0 ||
                  currentMaterialContext->ts_a < 0.0 ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -427,10 +427,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Strin
             if ( ac != 2 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isInt(av[1]) ) {
+            if ( !TokenValidationContext::isInt(av.get(1)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            i = static_cast<int>(strtol(av[1].c_str(), nullptr, 10));
+            i = static_cast<int>(strtol(av.get(1).c_str(), nullptr, 10));
             if ( i == 1 ) {
                 currentMaterialContext->sided = true;
             } else if ( i == 2 ) {

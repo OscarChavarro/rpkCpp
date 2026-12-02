@@ -60,8 +60,8 @@ GridSpatialIndex::testGroup(
     SpatialQueryResult &result,
     long int &tests) const
 {
-    if ( groupBounded[group] != 0 ) {
-        const double *box = &groupBoxes[6 * group];
+    if ( groupBounded.get(group) != 0 ) {
+        const double *box = &groupBoxes.get(6 * group);
         double p[3];
         for ( int k = 0; k < 3; k++ ) {
             p[k] = gridSpatialIndexDetail::component(ray.getOrigin(), k) + minimumT * gridSpatialIndexDetail::component(ray.getDirection(), k);
@@ -73,8 +73,8 @@ GridSpatialIndex::testGroup(
     }
 
     bool accepted = false;
-    for ( int i = groupFirstMember[group]; i < groupFirstMember[group + 1]; i++ ) {
-        const int member = groupMembers[i];
+    for ( int i = groupFirstMember.get(group); i < groupFirstMember.get(group + 1); i++ ) {
+        const int member = groupMembers.get(i);
         bool hit;
         if ( SpatialGroupTree::isGroupMember(member) ) {
             hit = testGroup(SpatialGroupTree::memberGroup(member), ray, minimumT, inOutBestT, anyHit, test, result, tests);
@@ -110,8 +110,8 @@ GridSpatialIndex::testItem(
     SpatialQueryResult &result,
     long int &tests) const
 {
-    const int reference = itemReference[item];
-    if ( itemKind[item] == PRIMITIVE_ITEM ) {
+    const int reference = itemReference.get(item);
+    if ( itemKind.get(item) == PRIMITIVE_ITEM ) {
         double t;
         tests++;
         if ( test.test(reference, minimumT, inOutBestT, &t) ) {
@@ -121,7 +121,7 @@ GridSpatialIndex::testItem(
         }
         return false;
     }
-    if ( itemKind[item] == GROUP_ITEM ) {
+    if ( itemKind.get(item) == GROUP_ITEM ) {
         return testGroup(reference, ray, minimumT, inOutBestT, anyHit, test, result, tests);
     }
     long int visits = 0;
@@ -149,9 +149,9 @@ GridSpatialIndex::traverseGrid(
     long int &tests,
     long int &visits) const
 {
-    const double *box = &gridBoxes[6 * grid];
-    const int resolution = gridResolution[grid];
-    const double *cellSize = &gridCellSizes[3 * grid];
+    const double *box = &gridBoxes.get(6 * grid);
+    const int resolution = gridResolution.get(grid);
+    const double *cellSize = &gridCellSizes.get(3 * grid);
     const bool mailbox = workspace.getNumberOfPrimitives() >= getNumberOfItems();
 
     // Where the ray enters the grid
@@ -198,14 +198,14 @@ GridSpatialIndex::traverseGrid(
         }
     }
 
-    const int firstCell = gridFirstCell[grid];
+    const int firstCell = gridFirstCell.get(grid);
     bool accepted = false;
     bool inGrid;
     do {
         visits++;
         const int cell = firstCell + (g[0] * resolution + g[1]) * resolution + g[2];
-        for ( int i = cellStart[cell]; i < cellStart[cell + 1]; i++ ) {
-            const int item = cellItems[i];
+        for ( int i = cellStart.get(cell); i < cellStart.get(cell + 1); i++ ) {
+            const int item = cellItems.get(i);
             if ( !mailbox || workspace.firstVisit(item) ) {
                 if ( testItem(item, ray, minimumT, inOutBestT, anyHit, test, workspace, result, tests) ) {
                     accepted = true;

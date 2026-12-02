@@ -4,13 +4,16 @@
 namespace java {
 
 template <class K, class V>
-class HashMapEntry {
+/**
+An entry of a `HashMap` bucket (internal to `HashMap`).
+*/
+class _HashMapEntry {
   public:
     K key;
     V value;
-    HashMapEntry *next;
+    _HashMapEntry *next;
 
-    HashMapEntry(const K &inKey, const V &inValue, HashMapEntry *inNext):
+    _HashMapEntry(const K &inKey, const V &inValue, _HashMapEntry *inNext):
         key(inKey),
         value(inValue),
         next(inNext)

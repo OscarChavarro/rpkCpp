@@ -8,7 +8,7 @@ StringTokenizer::StringTokenizer(const java::String &text, const char *delimiter
     delimiters(nullptr),
     cursor(0)
 {
-    const char *sourceText = text.toCString();
+    const char *sourceText = text.c_str();
     const char *sourceDelimiters = delimiters == nullptr ? " \t\n\r\f" : delimiters;
 
     this->text = new char[std::strlen(sourceText) + 1];

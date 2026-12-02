@@ -94,10 +94,10 @@ MgfObjectNameSupport::handleObject2Entity(const java::ArrayList<java::String> &a
     if ( ac != 2 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    if ( !TokenValidationContext::isName(av[1]) ) {
+    if ( !TokenValidationContext::isName(av.get(1)) ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
-    return context->objectHierarchyState.pushName(av[1]);
+    return context->objectHierarchyState.pushName(av.get(1));
 }
 
 void

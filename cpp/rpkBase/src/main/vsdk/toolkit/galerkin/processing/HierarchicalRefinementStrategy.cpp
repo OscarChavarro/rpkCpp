@@ -23,6 +23,7 @@ Hierarchical refinement
 #include "vsdk/toolkit/galerkin/processing/ElementSamples.h"
 #include "vsdk/toolkit/galerkin/processing/ScratchVisibilityWorkspace.h"
 #include "vsdk/toolkit/galerkin/Shaft.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 void
 HierarchicalRefinementStrategy::prepareRefinementIterationState(GalerkinState *galerkinState) {
@@ -433,7 +434,7 @@ HierarchicalRefinementStrategy::receiverLightTransport(
         if ( plan != nullptr && plan->hasReceiverSamples() ) {
             ClusterTraversalStrategy::gatherRadianceFromSamples(
                 const_cast<Interaction *>(interaction), srcRad, plan->getPixelArea(),
-                samplePools[plan->getPool()].data() + plan->getFirstSample(), plan->getNumberOfSamples());
+                ArrayListStorage::data(samplePools[plan->getPool()]) + plan->getFirstSample(), plan->getNumberOfSamples());
         } else {
             ClusterTraversalStrategy::gatherRadiance(const_cast<Interaction *>(interaction), srcRad, scratch, galerkinState, epsilon);
         }
@@ -1160,7 +1161,7 @@ HierarchicalRefinementStrategy::planClusterTransport(
         const java::ArrayList<ElementSamples> &visible = scratch->getVisibleElements();
         plan->setReceiverSamples(pixelArea, pool, samplePool->size(), visible.size());
         for ( long int i = 0; i < visible.size(); i++ ) {
-            samplePool->add(visible[i]);
+            samplePool->add(visible.get(i));
         }
     }
 }
@@ -1290,7 +1291,7 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
     java::ArrayList<Interaction *> items;
     collectRefinementItems(parentElement, &groups, &items);
     java::ArrayList<RefinementTask *> *itemTasks = new java::ArrayList<RefinementTask *>();
-    itemTasks->reserve(items.size());
+    itemTasks->ensureCapacity(items.size());
     for ( long int i = 0; i < items.size(); i++ ) {
         itemTasks->add(new RefinementTask(items.get(i)));
     }
@@ -1363,7 +1364,7 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
     java::ArrayList<Interaction *> transports;
     int nextElementId = firstNewElementId;
     for ( long int g = 0; g < groups.size(); g++ ) {
-        const RefinementGroup &group = groups[g];
+        const RefinementGroup &group = groups.get(g);
         const GalerkinElement *element = group.getElement();
         int writeIndex = 0;
         for ( int readIndex = 0; readIndex < element->getNumberOfInteractions(); readIndex++ ) {

@@ -38,7 +38,7 @@ freeze(ArrayAllocator *allocator, const java::ArrayList<int> &values, java::Arra
 {
     allocator->allocateInt32(outArray, values.size());
     for ( long int i = 0; i < values.size(); i++ ) {
-        outArray[i] = values[i];
+        outArray.get(i) = values.get(i);
     }
 }
 
@@ -47,7 +47,7 @@ freeze(ArrayAllocator *allocator, const java::ArrayList<double> &values, java::A
 {
     allocator->allocateFloat64(outArray, values.size());
     for ( long int i = 0; i < values.size(); i++ ) {
-        outArray[i] = values[i];
+        outArray.get(i) = values.get(i);
     }
 }
 
@@ -56,7 +56,7 @@ freeze(ArrayAllocator *allocator, const java::ArrayList<char> &values, java::Arr
 {
     allocator->allocateUint8(outArray, values.size());
     for ( long int i = 0; i < values.size(); i++ ) {
-        outArray[i] = values[i];
+        outArray.get(i) = values.get(i);
     }
 }
 
@@ -186,11 +186,11 @@ GridSpatialIndex::buildGrid(_GridSpatialIndexBuild &build, const SpatialGroupTre
     const int resolution = static_cast<int>(java::Math::floor(java::Math::pow(static_cast<double>(count), 0.33333) + 1.0));
 
     for ( int k = 0; k < 6; k++ ) {
-        build.gridBoxes.add(build.groupBoxes[6 * group + k]);
+        build.gridBoxes.add(build.groupBoxes.get(6 * group + k));
     }
     build.gridResolution.add(resolution);
     for ( int k = 0; k < 3; k++ ) {
-        build.gridCellSizes.add((build.gridBoxes[6 * grid + 3 + k] - build.gridBoxes[6 * grid + k]) / resolution);
+        build.gridCellSizes.add((build.gridBoxes.get(6 * grid + 3 + k) - build.gridBoxes.get(6 * grid + k)) / resolution);
     }
     build.gridFirstCell.add(0);
 
@@ -212,19 +212,19 @@ GridSpatialIndex::buildGrid(_GridSpatialIndexBuild &build, const SpatialGroupTre
             } else {
                 double box[6];
                 for ( int k = 0; k < 6; k++ ) {
-                    box[k] = tree.getPrimitiveBoxes()[6 * member + k];
+                    box[k] = tree.getPrimitiveBoxes().get(6 * member + k);
                 }
                 insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), box);
             }
         }
     }
 
-    build.gridFirstCell[grid] = static_cast<int>(build.cellStart.size());
+    build.gridFirstCell.get(grid) = static_cast<int>(build.cellStart.size());
     for ( int c = 0; c < numberOfCells; c++ ) {
         build.cellStart.add(static_cast<int>(build.cellItems.size()));
         if ( cells[c] != nullptr ) {
             for ( long int i = 0; i < cells[c]->size(); i++ ) {
-                build.cellItems.add((*cells[c])[i]);
+                build.cellItems.add((*cells[c]).get(i));
             }
             delete cells[c];
         }
@@ -241,7 +241,7 @@ GridSpatialIndex::fitsInCell(const _GridSpatialIndexBuild &build, const SpatialG
         return false;
     }
     for ( int k = 0; k < 3; k++ ) {
-        if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > build.gridCellSizes[3 * grid + k] ) {
+        if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > build.gridCellSizes.get(3 * grid + k) ) {
             return false;
         }
     }
@@ -260,7 +260,7 @@ GridSpatialIndex::insert(_GridSpatialIndexBuild &build, const SpatialGroupTree &
             const int subGrid = buildGrid(build, tree, group);
             double box[6];
             for ( int k = 0; k < 6; k++ ) {
-                box[k] = build.gridBoxes[6 * subGrid + k];
+                box[k] = build.gridBoxes.get(6 * subGrid + k);
             }
             insertItem(build, grid, cells, newItem(build, GRID_ITEM, subGrid), box);
         } else {
@@ -280,7 +280,7 @@ GridSpatialIndex::insert(_GridSpatialIndexBuild &build, const SpatialGroupTree &
         } else {
             double box[6];
             for ( int k = 0; k < 6; k++ ) {
-                box[k] = tree.getPrimitiveBoxes()[6 * member + k];
+                box[k] = tree.getPrimitiveBoxes().get(6 * member + k);
             }
             insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), box);
         }
@@ -293,12 +293,12 @@ GridSpatialIndex::insertItem(const _GridSpatialIndexBuild &build, const int grid
 {
     double padded[6];
     enlargedBox(box, padded);
-    const int resolution = build.gridResolution[grid];
+    const int resolution = build.gridResolution.get(grid);
     int lo[3];
     int hi[3];
     for ( int k = 0; k < 3; k++ ) {
-        lo[k] = cellCoordinate(padded[k], build.gridBoxes[6 * grid + k], build.gridCellSizes[3 * grid + k], resolution);
-        hi[k] = cellCoordinate(padded[3 + k], build.gridBoxes[6 * grid + k], build.gridCellSizes[3 * grid + k], resolution);
+        lo[k] = cellCoordinate(padded[k], build.gridBoxes.get(6 * grid + k), build.gridCellSizes.get(3 * grid + k), resolution);
+        hi[k] = cellCoordinate(padded[3 + k], build.gridBoxes.get(6 * grid + k), build.gridCellSizes.get(3 * grid + k), resolution);
     }
     for ( int a = lo[0]; a <= hi[0]; a++ ) {
         for ( int b = lo[1]; b <= hi[1]; b++ ) {
@@ -340,7 +340,7 @@ GridSpatialIndex::getNumberOfItems() const
 int
 GridSpatialIndex::getResolution(const int grid) const
 {
-    return gridResolution[grid];
+    return gridResolution.get(grid);
 }
 
 /**

@@ -35,14 +35,14 @@ MgfVitralPrimitiveTessellator::handleSphere(const java::ArrayList<java::String> 
     if ( argumentCount != 3 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    const VertexContext *center = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues[1], context);
+    const VertexContext *center = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), context);
     if ( center == nullptr ) {
         return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
     }
-    if ( !TokenValidationContext::isFloat(argumentValues[2]) ) {
+    if ( !TokenValidationContext::isFloat(argumentValues.get(2)) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double radius = strtod(argumentValues[2].c_str(), nullptr);
+    double radius = strtod(argumentValues.get(2).c_str(), nullptr);
     if ( java::Math::abs(radius) <= VSDK::EPSILON ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
@@ -72,12 +72,12 @@ MgfVitralPrimitiveTessellator::handleCylinder(const java::ArrayList<java::String
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
     java::ArrayList<java::String> coneArguments;
-    coneArguments.reserve(5);
+    coneArguments.ensureCapacity(5);
     coneArguments.add(context->entityNames[EntityTypeContext::CONE]);
-    coneArguments.add(argumentValues[1]);
-    coneArguments.add(argumentValues[2]);
-    coneArguments.add(argumentValues[3]);
-    coneArguments.add(argumentValues[2]);
+    coneArguments.add(argumentValues.get(1));
+    coneArguments.add(argumentValues.get(2));
+    coneArguments.add(argumentValues.get(3));
+    coneArguments.add(argumentValues.get(2));
     return handleCone(coneArguments, context);
 }
 
@@ -92,17 +92,17 @@ MgfVitralPrimitiveTessellator::handleCone(const java::ArrayList<java::String> &a
     if ( argumentCount != 5 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    const VertexContext *v1Context = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues[1], context);
-    const VertexContext *v2Context = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues[3], context);
+    const VertexContext *v1Context = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), context);
+    const VertexContext *v2Context = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(3), context);
     if ( v1Context == nullptr || v2Context == nullptr ) {
         return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
     }
-    if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[4]) ) {
+    if ( !TokenValidationContext::isFloat(argumentValues.get(2)) || !TokenValidationContext::isFloat(argumentValues.get(4)) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double radius1 = strtod(argumentValues[2].c_str(), nullptr);
+    double radius1 = strtod(argumentValues.get(2).c_str(), nullptr);
     Numeric::roundDeltaToZero(radius1, VSDK::EPSILON);
-    double radius2 = strtod(argumentValues[4].c_str(), nullptr);
+    double radius2 = strtod(argumentValues.get(4).c_str(), nullptr);
     Numeric::roundDeltaToZero(radius2, VSDK::EPSILON);
 
     if ( radius1 == 0.0 && radius2 == 0.0 ) {
@@ -160,19 +160,19 @@ MgfVitralPrimitiveTessellator::handleTorus(const java::ArrayList<java::String> &
     if ( argumentCount != 4 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    const VertexContext *center = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues[1], context);
+    const VertexContext *center = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), context);
     if ( center == nullptr ) {
         return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
     }
     if ( MgfTessellationMath::isNull(center->n, VSDK::EPSILON) ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
-    if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[3]) ) {
+    if ( !TokenValidationContext::isFloat(argumentValues.get(2)) || !TokenValidationContext::isFloat(argumentValues.get(3)) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double minRadius = strtod(argumentValues[2].c_str(), nullptr);
+    double minRadius = strtod(argumentValues.get(2).c_str(), nullptr);
     Numeric::roundDeltaToZero(minRadius, VSDK::EPSILON);
-    double maxRadius = strtod(argumentValues[3].c_str(), nullptr);
+    double maxRadius = strtod(argumentValues.get(3).c_str(), nullptr);
     if ( minRadius == 0.0 || (minRadius > 0.0 ? maxRadius - minRadius : minRadius - maxRadius) <= 0.0 ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
@@ -202,19 +202,19 @@ MgfVitralPrimitiveTessellator::handleRing(const java::ArrayList<java::String> &a
     if ( argumentCount != 4 ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    const VertexContext *center = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues[1], context);
+    const VertexContext *center = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), context);
     if ( center == nullptr ) {
         return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
     }
     if ( MgfTessellationMath::isNull(center->n, VSDK::EPSILON) ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
-    if ( !TokenValidationContext::isFloat(argumentValues[2]) || !TokenValidationContext::isFloat(argumentValues[3]) ) {
+    if ( !TokenValidationContext::isFloat(argumentValues.get(2)) || !TokenValidationContext::isFloat(argumentValues.get(3)) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double minRadius = strtod(argumentValues[2].c_str(), nullptr);
+    double minRadius = strtod(argumentValues.get(2).c_str(), nullptr);
     Numeric::roundDeltaToZero(minRadius, VSDK::EPSILON);
-    double maxRadius = strtod(argumentValues[3].c_str(), nullptr);
+    double maxRadius = strtod(argumentValues.get(3).c_str(), nullptr);
     if ( minRadius < 0.0 || maxRadius <= minRadius ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
@@ -246,10 +246,10 @@ MgfVitralPrimitiveTessellator::handlePrism(const java::ArrayList<java::String> &
     if ( argumentCount < 5 || argumentCount - 2 > maximumVertices ) {
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
-    if ( !TokenValidationContext::isFloat(argumentValues[argumentCount - 1]) ) {
+    if ( !TokenValidationContext::isFloat(argumentValues.get(argumentCount - 1)) ) {
         return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
     }
-    double length = strtod(argumentValues[argumentCount - 1].c_str(), nullptr);
+    double length = strtod(argumentValues.get(argumentCount - 1).c_str(), nullptr);
     if ( length <= VSDK::EPSILON && length >= -VSDK::EPSILON ) {
         return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
@@ -260,7 +260,7 @@ MgfVitralPrimitiveTessellator::handlePrism(const java::ArrayList<java::String> &
     Vector3Dd normal(0.0, 0.0, 0.0);
     Vector3Dd previous(0.0, 0.0, 0.0);
     for ( int i = 0; i < numberOfVertices; i++ ) {
-        polygon[i] = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues[i + 1], context);
+        polygon[i] = MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(i + 1), context);
         if ( polygon[i] == nullptr ) {
             return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
         }
@@ -315,8 +315,8 @@ MgfVitralPrimitiveTessellator::handlePrism(const java::ArrayList<java::String> &
                 int closest = 0;
                 double closestDistance = -1.0;
                 for ( int i = 0; i < numberOfVertices; i++ ) {
-                    double dx = points[k].x() - base[i].x;
-                    double dy = points[k].y() - base[i].y;
+                    double dx = points[k].x() - base.get(i).x;
+                    double dy = points[k].y() - base.get(i).y;
                     double distance = dx * dx + dy * dy;
                     if ( closestDistance < 0.0 || distance < closestDistance ) {
                         closest = i;

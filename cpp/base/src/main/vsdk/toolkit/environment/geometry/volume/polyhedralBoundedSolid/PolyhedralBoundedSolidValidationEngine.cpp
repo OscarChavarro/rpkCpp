@@ -38,13 +38,13 @@ bool runStrategies(
     long int i;
 
     for ( i = 0; i < strategies.size(); i++ ) {
-        if ( !strategies[i]->validate(solid, numericContext, msg) ) {
+        if ( !strategies.get(i)->validate(solid, numericContext, msg) ) {
             ok = false;
             break;
         }
     }
     for ( i = 0; i < strategies.size(); i++ ) {
-        delete strategies[i];
+        delete strategies.get(i);
     }
     return ok;
 }
@@ -236,12 +236,12 @@ bool PolyhedralBoundedSolidValidationEngine::areGeometricallyIdentical(
         Vector3Dd pa = a->getVerticesList().get(i)->position;
         bool found = false;
         for ( long int j = 0; j < n; j++ ) {
-            if ( matched[j] ) continue;
+            if ( matched.get(j) ) continue;
             Vector3Dd pb = b->getVerticesList().get(j)->position;
             if ( std::fabs(pa.x() - pb.x()) <= tolerance
                  && std::fabs(pa.y() - pb.y()) <= tolerance
                  && std::fabs(pa.z() - pb.z()) <= tolerance ) {
-                matched[j] = true;
+                matched.get(j) = true;
                 found = true;
                 break;
             }

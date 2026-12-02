@@ -6,12 +6,13 @@
 
 #include "java/lang/Object.h"
 #include "java/lang/String.h"
-#include "java/util/HashMapEntry.h"
+#include "java/util/Objects.h"
+#include "java/util/_HashMapEntry.h"
 namespace java {
 template <class K, class V>
 class HashMap final: public Object {
   private:
-    using Entry = HashMapEntry<K, V>;
+    using Entry = _HashMapEntry<K, V>;
 
     Entry **buckets;
     long bucketCount;
@@ -21,6 +22,12 @@ class HashMap final: public Object {
     void initialize(long initialBucketCount);
     void rehash(long newBucketCount);
     long bucketIndexFor(const K &key) const;
+    /**
+    @return true if the key is present, giving its value through `valueOut`
+    when it is not nullptr
+    */
+    bool tryGet(const K &key, V *valueOut) const;
+
     static size_t hashFNV1a(const unsigned char *bytes, size_t length);
 
     template <class T>
@@ -49,7 +56,6 @@ class HashMap final: public Object {
     bool containsKey(const K &key) const;
     V *get(const K &key);
     const V *get(const K &key) const;
-    bool tryGet(const K &key, V *valueOut) const;
     V getOrDefault(const K &key, const V &defaultValue) const;
     bool put(const K &key, const V &value);
     bool remove(const K &key);

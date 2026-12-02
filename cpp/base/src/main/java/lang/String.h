@@ -12,7 +12,6 @@ class String {
     assignText(const char *text);
 
   public:
-    static constexpr int npos = -1;
 
     String();
     String(const String &other);
@@ -29,46 +28,16 @@ class String {
     operator=(const char *other);
 
     const char *
-    toCString() const;
-
-    const char *
     c_str() const;
-
-    const char *
-    data() const;
 
     int
     length() const;
 
-    int
-    size() const;
-
     bool
     isEmpty() const;
 
-    bool
-    empty() const;
-
     char
     charAt(int index) const;
-
-    char
-    operator[](int index) const;
-
-    char &
-    operator[](int index);
-
-    char *
-    begin();
-
-    char *
-    end();
-
-    const char *
-    begin() const;
-
-    const char *
-    end() const;
 
     bool
     equals(const String &other) const;
@@ -82,23 +51,8 @@ class String {
     String
     substring(int beginIndex, int endIndex) const;
 
-    String
-    substr(int beginIndex) const;
-
-    String
-    substr(int beginIndex, int count) const;
-
     int
     indexOf(char token, int fromIndex = 0) const;
-
-    int
-    find(char token, int fromIndex = 0) const;
-
-    int
-    find_last_of(const char *tokens) const;
-
-    String &
-    erase(int index, int count = 1);
 
     bool
     startsWith(const char *prefix) const;
@@ -115,6 +69,41 @@ class String {
     */
     int
     indexOf(const String &text, int fromIndex = 0) const;
+
+    /**
+    As Java `String.lastIndexOf(int)`.
+    @return the index of the last occurrence of the character, or -1
+    */
+    int
+    lastIndexOf(char token) const;
+
+    /**
+    As Java `String.lastIndexOf(int, int)`: searches backward from
+    `fromIndex` (-1 when `fromIndex` is negative).
+    */
+    int
+    lastIndexOf(char token, int fromIndex) const;
+
+    /**
+    As Java `String.lastIndexOf(String)`: the length for an empty text.
+    */
+    int
+    lastIndexOf(const String &text) const;
+
+    /**
+    As Java `String.lastIndexOf(String, int)`: the last occurrence that
+    starts at `fromIndex` or before (-1 when `fromIndex` is negative).
+    */
+    int
+    lastIndexOf(const String &text, int fromIndex) const;
+
+    /**
+    As Java `String.compareTo`: lexicographic order of the bytes.
+    @return a negative number, zero or a positive number when this string
+    goes before, is equal to or goes after `other`
+    */
+    int
+    compareTo(const String &other) const;
 
     bool
     contains(const String &text) const;
@@ -147,18 +136,6 @@ class String {
     String
     trim() const;
 
-    int
-    rfind(char token) const;
-
-    int
-    rfind(const char *token) const;
-
-    int
-    rfind(const char *token, int fromIndex) const;
-
-    int
-    rfind(const String &token) const;
-
     String
     concat(const String &other) const;
 
@@ -166,46 +143,22 @@ class String {
     concat(const char *other) const;
 
     String
-    operator+(const String &other) const;
+    operator+ (const String &other) const;
 
     String
-    operator+(const char *other) const;
+    operator+ (const char *other) const;
 
     String &
-    operator+=(const String &other);
+    operator+= (const String &other);
 
     String &
-    operator+=(const char *other);
+    operator+= (const char *other);
 
     String
-    operator+(char other) const;
+    operator+ (char other) const;
 
     String &
-    operator+=(char other);
-
-    bool
-    operator==(const String &other) const;
-
-    bool
-    operator==(const char *other) const;
-
-    bool
-    operator!=(const String &other) const;
-
-    bool
-    operator!=(const char *other) const;
-
-    bool
-    operator<(const String &other) const;
-
-    bool
-    operator<=(const String &other) const;
-
-    bool
-    operator>(const String &other) const;
-
-    bool
-    operator>=(const String &other) const;
+    operator+= (char other);
 
     static String
     valueOf(long long value);
@@ -231,9 +184,6 @@ class String {
     static String
     valueOf(float value);
 
-    static String
-    formatCStringToJavaString(const char *format, va_list arguments);
-
     /**
     Emulation of `String.format`, with the conversions of C `printf`.
     */
@@ -242,7 +192,7 @@ class String {
 
 };
 
-String operator+(const char *left, const String &right);
+String operator+ (const char *left, const String &right);
 
 }
 

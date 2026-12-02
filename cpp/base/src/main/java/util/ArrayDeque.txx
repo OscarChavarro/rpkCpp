@@ -201,12 +201,30 @@ E ArrayDeque<E>::pollLast() {
 }
 
 template <class E>
-E ArrayDeque<E>::get(long index) const {
-    if (index < 0 || index >= size()) {
-        return E();
-    }
-    long m = mask();
-    return elements[(head + index) & m];
+Iterator<E> ArrayDeque<E>::iterator() const {
+    class ArrayDequeIterator : public Iterator<E> {
+      public:
+        explicit ArrayDequeIterator(const ArrayDeque<E> *deque)
+        {
+            this->source = deque;
+            this->sizeOf = &ArrayDequeIterator::count;
+            this->elementAt = &ArrayDequeIterator::at;
+        }
+
+        static long
+        count(const void *deque)
+        {
+            return static_cast<const ArrayDeque<E> *>(deque)->size();
+        }
+
+        static const E &
+        at(const void *deque, long index)
+        {
+            const ArrayDeque<E> *self = static_cast<const ArrayDeque<E> *>(deque);
+            return self->elements[(self->head + index) & self->mask()];
+        }
+    };
+    return ArrayDequeIterator(this);
 }
 
 }

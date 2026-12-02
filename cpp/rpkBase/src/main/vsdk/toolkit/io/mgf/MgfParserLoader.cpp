@@ -196,7 +196,7 @@ MgfParserLoader::mgfPutCSpec(ParseRuntimeContext *context)
     if ( !mgfHandlerMatches(context->readerStackState.handleCallbacks[EntityTypeContext::C_SPEC], HandlerRoleContext::HANDLE_COLOR) ) {
         // Entity "cspec minimumWaveLength maximumWaveLength sample..."
         java::ArrayList<java::String> newAv;
-        newAv.reserve(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3);
+        newAv.ensureCapacity(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3);
         newAv.add(context->entityNames[EntityTypeContext::C_SPEC]);
         java::Formatter::format(buffer, 6, "%d", COLOR_MINIMUM_WAVE_LENGTH);
         newAv.add(buffer);
@@ -298,7 +298,7 @@ MgfParserLoader::handleIncludedFile(const java::ArrayList<java::String> &av, Par
         return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
 
-    int rv = MgfEntityControl::mgfOpen(&readerContext, av[1].c_str(), context);
+    int rv = MgfEntityControl::mgfOpen(&readerContext, av.get(1).c_str(), context);
     if ( rv != ParseErrorContext::MGF_OK ) {
         return rv;
     }
@@ -306,7 +306,7 @@ MgfParserLoader::handleIncludedFile(const java::ArrayList<java::String> &av, Par
         transformArgument.add(context->entityNames[EntityTypeContext::TRANSFORM]);
         transformClose.add(context->entityNames[EntityTypeContext::TRANSFORM]);
         for ( int i = 1; i < ac - 1; i++ ) {
-            transformArgument.add(av[i + 1]);
+            transformArgument.add(av.get(i + 1));
         }
         rv = MgfEntityControl::mgfHandle(EntityTypeContext::TRANSFORM, transformArgument, context);
         if ( rv != ParseErrorContext::MGF_OK ) {

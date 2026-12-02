@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -154,9 +155,9 @@ SurfaceSampler::DoBsdfEval(
             componentArray.add(ColorRgb(0.0, 0.0, 0.0));
         }
         const ColorRgb radiance = bsdf->bsdfEvalComponents(
-            context, inBsdf, outBsdf, in, out, flags, componentArray.data());
+            context, inBsdf, outBsdf, in, out, flags, ArrayListStorage::data(componentArray));
         for ( int i = 0; i < BsdfComponentInfo::BSDF_COMPONENTS; i++ ) {
-            (*bsdfComp)[i] = componentArray[i];
+            (*bsdfComp)[i] = componentArray.get(i);
         }
         return radiance;
     }

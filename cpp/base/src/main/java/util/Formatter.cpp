@@ -4,12 +4,13 @@
 
 #include "java/io/OutputStream.h"
 #include "java/util/Formatter.h"
+#include "java/util/_CFormatter.h"
 namespace java {
 
 java::String
 Formatter::appendText(const java::String &left, const java::String &right) {
-    const char *leftRaw = left.toCString();
-    const char *rightRaw = right.toCString();
+    const char *leftRaw = left.c_str();
+    const char *rightRaw = right.c_str();
     const std::size_t leftLength = std::strlen(leftRaw);
     const std::size_t rightLength = std::strlen(rightRaw);
 
@@ -25,31 +26,7 @@ Formatter::appendText(const java::String &left, const java::String &right) {
 
 java::String
 Formatter::formatToString(const char *formatText, va_list arguments) {
-    if ( formatText == nullptr ) {
-        return java::String();
-    }
-
-    char localBuffer[256];
-    va_list argumentsCopy;
-    va_copy(argumentsCopy, arguments);
-    const int required = Formatter::vformat(localBuffer, static_cast<int>(sizeof(localBuffer)), formatText, argumentsCopy);
-    va_end(argumentsCopy);
-
-    if ( required < 0 ) {
-        return java::String();
-    }
-    if ( required < static_cast<int>(sizeof(localBuffer)) ) {
-        return java::String(localBuffer);
-    }
-
-    char *dynamicBuffer = new char[required + 1];
-    va_copy(argumentsCopy, arguments);
-    Formatter::vformat(dynamicBuffer, required + 1, formatText, argumentsCopy);
-    va_end(argumentsCopy);
-
-    java::String result(dynamicBuffer);
-    delete[] dynamicBuffer;
-    return result;
+    return _CFormatter::toString(formatText, arguments);
 }
 
 Formatter::Formatter():
@@ -106,7 +83,7 @@ Formatter::format(const char *formatText, ...) {
 
     content = appendText(content, text);
     if ( outputStream != nullptr && !text.isEmpty() ) {
-        outputStream->write(reinterpret_cast<const unsigned char *>(text.toCString()), 0, text.length());
+        outputStream->write(reinterpret_cast<const unsigned char *>(text.c_str()), 0, text.length());
     }
     return *this;
 }
@@ -115,21 +92,8 @@ int
 Formatter::format(char *buffer, int bufferSize, const char *formatText, ...) {
     va_list arguments;
     va_start(arguments, formatText);
-    const int written = vformat(buffer, bufferSize, formatText, arguments);
+    const int written = _CFormatter::vformat(buffer, bufferSize, formatText, arguments);
     va_end(arguments);
-    return written;
-}
-
-int
-Formatter::vformat(char *buffer, int bufferSize, const char *formatText, va_list arguments) {
-    if ( buffer == nullptr || bufferSize <= 0 || formatText == nullptr ) {
-        return -1;
-    }
-
-    const int written = std::vsnprintf(buffer, static_cast<std::size_t>(bufferSize), formatText, arguments);
-    if ( written < 0 ) {
-        buffer[0] = '\0';
-    }
     return written;
 }
 

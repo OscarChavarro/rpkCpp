@@ -24,7 +24,7 @@ VrmlFaceSet::getNumberOfFaces() const {
 
 int
 VrmlFaceSet::getFaceSize(int face) const {
-    return faceSizes[face];
+    return faceSizes.get(face);
 }
 
 int
@@ -34,10 +34,10 @@ VrmlFaceSet::getNumberOfVertices() const {
 
 const Vector3Dd &
 VrmlFaceSet::getPoint(int vertex) const {
-    return points[vertex];
+    return points.get(vertex);
 }
 
 const ColorRgb &
 VrmlFaceSet::getColor(int vertex) const {
-    return colors[vertex];
+    return colors.get(vertex);
 }

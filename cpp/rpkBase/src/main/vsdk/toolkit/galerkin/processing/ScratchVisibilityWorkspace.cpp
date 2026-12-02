@@ -29,9 +29,9 @@ ScratchVisibilityWorkspace::addSamples(GalerkinElement *element, int elementId, 
         countingStamps.add(0);
         visibleIndices.add(0);
     }
-    if ( countingStamps[elementId] == countingStamp ) {
-        const int index = visibleIndices[elementId];
-        visibleElements.set(index, ElementSamples(element, visibleElements[index].getSamples() + samples));
+    if ( countingStamps.get(elementId) == countingStamp ) {
+        const int index = visibleIndices.get(elementId);
+        visibleElements.set(index, ElementSamples(element, visibleElements.get(index).getSamples() + samples));
     } else {
         countingStamps.set(elementId, countingStamp);
         visibleIndices.set(elementId, static_cast<int>(visibleElements.size()));

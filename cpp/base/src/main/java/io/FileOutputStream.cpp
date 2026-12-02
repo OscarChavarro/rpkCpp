@@ -1,6 +1,7 @@
 #include <cstdio>
 
 #include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
 namespace java {
 
 FileOutputStream::FileOutputStream(const char *fileName):
@@ -9,15 +10,19 @@ FileOutputStream::FileOutputStream(const char *fileName):
     if ( fileName != nullptr && fileName[0] != '\0' ) {
         stream = std::fopen(fileName, "wb");
     }
+    fd.setValid(stream != nullptr);
+    channel.setStream(stream);
 }
 
 FileOutputStream::FileOutputStream(FILE *openStream):
     stream(openStream), ownsStream(false)
 {
+    fd.setValid(stream != nullptr);
+    channel.setStream(stream);
 }
 
 FileOutputStream::~FileOutputStream() {
-    close();
+    closeQuietly();
 }
 
 void
@@ -26,7 +31,10 @@ FileOutputStream::write(int value) {
     if ( fileHandle == nullptr ) {
         return;
     }
-    fputc(static_cast<unsigned char>(value & 0xFF), fileHandle);
+    if ( fputc(static_cast<unsigned char>(value & 0xFF), fileHandle) == EOF ) {
+        std::clearerr(fileHandle);
+        throw IOException("Write error");
+    }
 }
 
 void
@@ -38,7 +46,10 @@ FileOutputStream::write(const unsigned char *buffer, int offset, int length) {
     if ( length == 0 ) {
         return;
     }
-    fwrite(buffer + offset, 1, static_cast<size_t>(length), fileHandle);
+    if ( fwrite(buffer + offset, 1, static_cast<size_t>(length), fileHandle) != static_cast<size_t>(length) ) {
+        std::clearerr(fileHandle);
+        throw IOException("Write error");
+    }
 }
 
 void
@@ -47,7 +58,10 @@ FileOutputStream::flush() {
     if ( fileHandle == nullptr ) {
         return;
     }
-    fflush(fileHandle);
+    if ( fflush(fileHandle) != 0 ) {
+        std::clearerr(fileHandle);
+        throw IOException("Write error");
+    }
 }
 
 void
@@ -56,18 +70,42 @@ FileOutputStream::close() {
     if ( fileHandle == nullptr ) {
         return;
     }
-    if ( ownsStream ) {
-        std::fclose(fileHandle);
-    }
-    else {
-        fflush(fileHandle);
-    }
     stream = nullptr;
+    channel.setStream(nullptr);
+    fd.setValid(false);
+    if ( ownsStream ) {
+        if ( std::fclose(fileHandle) != 0 ) {
+            throw IOException("Write error");
+        }
+    }
+    else if ( fflush(fileHandle) != 0 ) {
+        std::clearerr(fileHandle);
+        throw IOException("Write error");
+    }
+}
+
+void
+FileOutputStream::closeQuietly() {
+    try {
+        close();
+    }
+    catch ( const IOException & ) {
+    }
 }
 
 void
 FileOutputStream::dispose() {
-    close();
+    closeQuietly();
+}
+
+FileDescriptor &
+FileOutputStream::getFD() {
+    return fd;
+}
+
+FileChannel *
+FileOutputStream::getChannel() {
+    return &channel;
 }
 
 }

@@ -38,7 +38,7 @@ bool containsApproxDistance(
     double tolerance)
 {
     for (long int i = 0; i < values.size(); ++i) {
-        if (std::abs(values[i] - value) < tolerance) {
+        if (std::abs(values.get(i) - value) < tolerance) {
             return true;
         }
     }
@@ -161,7 +161,7 @@ java::ArrayList<double> collectBoundaryCrossings(
         }
     }
 
-    java::Collections::sort(crossings, java::NaturalOrderComparator<double>());
+    crossings.sort(nullptr);
     return crossings;
 }
 
@@ -180,7 +180,7 @@ bool PolyhedralBoundedSolidPredicates::isPointInside(
     const java::ArrayList<Vector3Dd>& probes = probeDirections();
     for (long int i = 0; i < probes.size(); ++i) {
         int crossings = countBoundaryCrossingsToInfinity(
-            solid, point, probes[i], maxT, bigEps);
+            solid, point, probes.get(i), maxT, bigEps);
         if (crossings >= 0) {
             return (crossings & 1) == 1;
         }
@@ -247,7 +247,7 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     bool previousInterior = false;
     double previousBound = 0.0;
     for (long int i = 0; i <= crossings.size(); ++i) {
-        double upper = i < crossings.size() ? crossings[i] : reach;
+        double upper = i < crossings.size() ? crossings.get(i) : reach;
         if (upper - previousBound > eps) {
             Vector3Dd mid = eye.add(
                 direction.multiply((previousBound + upper) * 0.5));

@@ -924,7 +924,7 @@ bool PolyhedralBoundedSolidGeometricValidator::validateNoCollapsedLaminae(
 
     for ( i = 0; i < shells.size(); i++ ) {
         java::ArrayList<_PolyhedralBoundedSolidFace*>& shell =
-            shells[i];
+            shells.get(i);
         if ( shell.size() != 2 ) {
             continue;
         }

@@ -71,7 +71,7 @@ MgfBoundaryFaceEmitter::emitFace(
         normalEntity.add("");
     }
     java::ArrayList<java::String> faceEntity;
-    faceEntity.reserve(numberOfVertices + 1);
+    faceEntity.ensureCapacity(numberOfVertices + 1);
     faceEntity.add(context->entityNames[EntityTypeContext::FACE]);
 
     for ( int i = 0; i < numberOfVertices; i++ ) {

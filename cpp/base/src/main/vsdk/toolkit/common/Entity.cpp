@@ -94,22 +94,22 @@ java::String
 Entity::controlNameOf(const java::String &specification)
 {
     java::String text(specification.c_str());
-    int begin = text.find(';');
-    if ( begin == java::String::npos ) {
+    int begin = text.indexOf(';');
+    if ( begin == -1 ) {
         return java::String();
     }
     begin++;
-    int end = text.find(';', begin);
-    if ( end == java::String::npos ) {
-        end = text.size();
+    int end = text.indexOf(';', begin);
+    if ( end == -1 ) {
+        end = text.length();
     }
-    while ( begin < end && std::isspace((unsigned char)text[begin]) ) {
+    while ( begin < end && std::isspace((unsigned char)text.charAt(begin)) ) {
         begin++;
     }
-    while ( end > begin && std::isspace((unsigned char)text[end - 1]) ) {
+    while ( end > begin && std::isspace((unsigned char)text.charAt(end - 1)) ) {
         end--;
     }
-    return java::String(text.substr(begin, end - begin).c_str());
+    return java::String(text.substring(begin, begin + (end - begin)).c_str());
 }
 
 const EntityControlAccessor *
@@ -119,7 +119,7 @@ Entity::getControlAccessor(const java::String &name) const
         return nullptr;
     }
     for ( long int i = 0; i < controlAccessors->size(); i++ ) {
-        if ( controlAccessors->get(i)->getName() == name ) {
+        if ( controlAccessors->get(i)->getName().equals(name) ) {
             return controlAccessors->get(i);
         }
     }
@@ -215,14 +215,14 @@ Entity::getClassSimpleName() const
     std::free(demangled);
 #else
     // MSVC names are "class Sphere"
-    int space = name.rfind(' ');
-    if ( space != java::String::npos ) {
-        name = name.substr(space + 1);
+    int space = name.lastIndexOf(' ');
+    if ( space != -1 ) {
+        name = name.substring(space + 1);
     }
 #endif
-    int scope = name.rfind("::");
-    if ( scope != java::String::npos ) {
-        name = name.substr(scope + 2);
+    int scope = name.lastIndexOf("::");
+    if ( scope != -1 ) {
+        name = name.substring(scope + 2);
     }
     return java::String(name.c_str());
 }

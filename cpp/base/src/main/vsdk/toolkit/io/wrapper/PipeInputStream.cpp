@@ -1,13 +1,23 @@
-#include <cstdio>
-
+#include "java/io/IOException.h"
 #include "java/lang/ProcessBuilder.h"
 #include "vsdk/toolkit/io/wrapper/PipeInputStream.h"
+
+/**
+Starts the command with its standard input inherited, as `popen(command,
+"r")` does.
+*/
 PipeInputStream::PipeInputStream(const char *command):
-    pipeHandle(nullptr)
+    process(nullptr)
 {
     if ( command != nullptr && command[0] != '\0' ) {
-        java::ProcessBuilder processBuilder(command);
-        pipeHandle = processBuilder.startRead();
+        try {
+            java::ProcessBuilder processBuilder(command);
+            processBuilder.redirectInput(java::ProcessBuilder::Redirect::INHERIT);
+            process = processBuilder.start();
+        }
+        catch ( const java::IOException & ) {
+            process = nullptr;
+        }
     }
 }
 
@@ -17,45 +27,33 @@ PipeInputStream::~PipeInputStream() {
 
 bool
 PipeInputStream::isOpen() const {
-    return pipeHandle != nullptr;
+    return process != nullptr;
 }
 
 int
 PipeInputStream::read() {
-    FILE *handle = pipeHandle;
-    if ( handle == nullptr ) {
+    if ( process == nullptr ) {
         return -1;
     }
-    return fgetc(handle);
+    return process->getInputStream()->read();
 }
 
 int
 PipeInputStream::read(unsigned char *buffer, int offset, int length) {
-    FILE *handle = pipeHandle;
-    if ( handle == nullptr ) {
+    if ( process == nullptr ) {
         return -1;
     }
-    if ( buffer == nullptr || offset < 0 || length < 0 ) {
-        return -1;
-    }
-    if ( length == 0 ) {
-        return 0;
-    }
-    const int readCount = static_cast<int>(fread(&buffer[offset], 1, static_cast<size_t>(length), handle));
-    if ( readCount == 0 && feof(handle) ) {
-        return -1;
-    }
-    return readCount;
+    return process->getInputStream()->read(buffer, offset, length);
 }
 
 void
 PipeInputStream::close() {
-    FILE *handle = pipeHandle;
-    if ( handle == nullptr ) {
+    if ( process == nullptr ) {
         return;
     }
-    java::ProcessBuilder::close(handle);
-    pipeHandle = nullptr;
+    process->waitFor();
+    delete process;
+    process = nullptr;
 }
 
 void

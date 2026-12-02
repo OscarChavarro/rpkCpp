@@ -7,6 +7,7 @@
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/Object.h"
 #include "java/lang/String.h"
+#include "java/util/Objects.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayLinkable.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 
@@ -186,12 +187,12 @@ public:
         if ( handle != nullptr ) {
             int index = handle->getListIndex();
             if ( handle->getListOwner() == this && index >= 0 &&
-                 index < currentSize && elements[index] == e ) {
+                 index < currentSize && java::Objects::equals(elements[index], e) ) {
                 return index;
             }
         }
         for ( i = 0; i < currentSize; i++ ) {
-            if ( elements[i] == e ) {
+            if ( java::Objects::equals(elements[i], e) ) {
                 return i;
             }
         }

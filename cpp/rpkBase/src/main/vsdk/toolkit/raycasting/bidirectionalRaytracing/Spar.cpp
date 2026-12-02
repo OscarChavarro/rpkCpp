@@ -125,7 +125,7 @@ SparList::handlePath(
     ColorRgb bptRadiance(0.0, 0.0, 0.0);
 
     for ( long i = 0; i < spars.size(); i++ ) {
-        Spar *spar = spars[i];
+        Spar *spar = spars.get(i);
         const ColorRgb contribution = spar->handlePath(config, path);
 
         if ( spar == config->leSpar ) {

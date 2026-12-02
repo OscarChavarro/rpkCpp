@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 /**
 Axis aligned box of the build. The default box is the "negative box"
@@ -86,16 +87,16 @@ static void
 setNodeBounds(java::ArrayList<double> &nodeBounds, int node, const _BinnedSahBox &box)
 {
     for (int a = 0; a < 3; a++) {
-        nodeBounds[6 * node + a] = box.minimum[a];
-        nodeBounds[6 * node + 3 + a] = box.maximum[a];
+        nodeBounds.get(6 * node + a) = box.minimum[a];
+        nodeBounds.get(6 * node + 3 + a) = box.maximum[a];
     }
 }
 
 static void
 setNodeLinks(java::ArrayList<int> &nodeLinks, int node, int leftOrFirst, int count)
 {
-    nodeLinks[2 * node] = leftOrFirst;
-    nodeLinks[2 * node + 1] = count;
+    nodeLinks.get(2 * node) = leftOrFirst;
+    nodeLinks.get(2 * node + 1) = count;
 }
 
 /** Appends a node with an empty box and no links; returns its index */
@@ -121,11 +122,11 @@ freezeNodes(ArrayAllocator *allocator,
 {
     allocator->allocateFloat64(nodeBounds, scratchBounds.size());
     for (long int i = 0; i < scratchBounds.size(); i++) {
-        nodeBounds[i] = scratchBounds[i];
+        nodeBounds.get(i) = scratchBounds.get(i);
     }
     allocator->allocateInt32(nodeLinks, scratchLinks.size());
     for (long int k = 0; k < scratchLinks.size(); k++) {
-        nodeLinks[k] = scratchLinks[k];
+        nodeLinks.get(k) = scratchLinks.get(k);
     }
 }
 
@@ -170,7 +171,7 @@ findSplit(const java::ArrayList<_BinnedSahBox> &boxes,
             binCounts[b] = 0;
         }
         for (int i = first; i < first + count; i++) {
-            const _BinnedSahBox &box = boxes[order[i]];
+            const _BinnedSahBox &box = boxes.get(order.get(i));
             const int b = binOf(box.centroid(axis), lo, scale);
             binCounts[b]++;
             binBoxes[b].enclose(box);
@@ -265,8 +266,8 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
     for (int i = 0; i < primitiveCount; i++) {
         _BinnedSahBox box;
         for (int a = 0; a < 3; a++) {
-            box.minimum[a] = boxValues[6 * i + a];
-            box.maximum[a] = boxValues[6 * i + 3 + a];
+            box.minimum[a] = boxValues.get(6 * i + a);
+            box.maximum[a] = boxValues.get(6 * i + 3 + a);
         }
         boxes.add(box);
     }
@@ -275,7 +276,7 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
     // 2N - 1 nodes, ids initialized to 0, 1, 2, ...
     arrayAllocator->allocateInt32(primitiveOrder, primitiveCount);
     for (int i = 0; i < primitiveCount; i++) {
-        primitiveOrder[i] = i;
+        primitiveOrder.get(i) = i;
     }
 
     // Built in heap scratch; `freezeNodes` moves the nodes to arrays of the
@@ -283,8 +284,8 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
     java::ArrayList<double> scratchBounds;
     java::ArrayList<int> scratchLinks;
     const int maximumNodes = primitiveCount > 0 ? 2 * primitiveCount - 1 : 1;
-    scratchBounds.reserve(6 * maximumNodes);
-    scratchLinks.reserve(2 * maximumNodes);
+    scratchBounds.ensureCapacity(6 * maximumNodes);
+    scratchLinks.ensureCapacity(2 * maximumNodes);
     addEmptyNode(scratchBounds, scratchLinks);
     if (primitiveCount == 0) {
         // One empty leaf: its negative box never passes the slab test.
@@ -302,7 +303,7 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
 
     java::ArrayList<int> scratch(primitiveCount);
     while (stack.size() > 0) {
-        task = stack[stack.size() - 1];
+        task = stack.get(stack.size() - 1);
         stack.remove(stack.size() - 1);
 
         // [WALD2007].3.2 Node bounds and centroid bounds of the range
@@ -310,7 +311,7 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
         _BinnedSahBox bounds;
         _BinnedSahBox centroidBox;
         for (int i = task.first; i < task.first + task.count; i++) {
-            const _BinnedSahBox &box = boxes[primitiveOrder[i]];
+            const _BinnedSahBox &box = boxes.get(primitiveOrder.get(i));
             bounds.enclose(box);
             double c[3];
             for (int a = 0; a < 3; a++) {
@@ -345,9 +346,9 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
             const double scale = (double)BIN_COUNT / centroidBox.extent(axis);
             scratch.clear();
             for (int i = task.first; i < task.first + task.count; i++) {
-                const int p = primitiveOrder[i];
-                if (binOf(boxes[p].centroid(axis), lo, scale) <= splitBin) {
-                    primitiveOrder[task.first + leftCount] = p;
+                const int p = primitiveOrder.get(i);
+                if (binOf(boxes.get(p).centroid(axis), lo, scale) <= splitBin) {
+                    primitiveOrder.get(task.first + leftCount) = p;
                     leftCount++;
                 }
                 else {
@@ -355,7 +356,7 @@ BinnedSahHierarchy::build(const java::ArrayList<double> &boxValues,
                 }
             }
             for (long int i = 0; i < scratch.size(); i++) {
-                primitiveOrder[task.first + leftCount + i] = scratch[i];
+                primitiveOrder.get(task.first + leftCount + i) = scratch.get(i);
             }
         }
         else {
@@ -502,8 +503,8 @@ BinnedSahHierarchy::traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visito
     long int nodeVisits = 0;
     long int entryTests = 0;
     NeverStoppingVisitor loopVisitor(visitor);
-    const bool completed = traverseNodes(nodeBounds.data(), nodeLinks.data(),
-        primitiveOrder.data(), ray,
+    const bool completed = traverseNodes(ArrayListStorage::data(nodeBounds), ArrayListStorage::data(nodeLinks),
+        ArrayListStorage::data(primitiveOrder), ray,
         loopVisitor, inOutBestT, nodeVisits, entryTests,
         scratch.getNodeStack(level), scratch.getDistanceStack(level));
     RaytraceStatistics::recordInstanceLevelTraversal(scratch.getStatistics(),
@@ -529,8 +530,8 @@ BinnedSahHierarchy::traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visit
     }
     BinnedSahTraversalWorkspace temporary;
     BinnedSahTraversalWorkspace &scratch = workspace != nullptr ? *workspace : temporary;
-    return traverseNodes(nodeBounds.data(), nodeLinks.data(),
-        primitiveOrder.data(), ray, visitor,
+    return traverseNodes(ArrayListStorage::data(nodeBounds), ArrayListStorage::data(nodeLinks),
+        ArrayListStorage::data(primitiveOrder), ray, visitor,
         inOutBestT, nodeVisits, entryTests,
         scratch.getNodeStack(level), scratch.getDistanceStack(level));
 }
@@ -556,13 +557,13 @@ BinnedSahHierarchy::getPrimitiveOrder() const
 int
 BinnedSahHierarchy::getLeftOrFirst(int node) const
 {
-    return nodeLinks[2 * node];
+    return nodeLinks.get(2 * node);
 }
 
 int
 BinnedSahHierarchy::getCount(int node) const
 {
-    return nodeLinks[2 * node + 1];
+    return nodeLinks.get(2 * node + 1);
 }
 
 long int
@@ -584,8 +585,8 @@ BinnedSahHierarchy::getDepth() const
     int maximum = 0;
     while (pendingNodes.size() > 0) {
         const long int last = pendingNodes.size() - 1;
-        const int node = pendingNodes[last];
-        const int d = pendingDepths[last];
+        const int node = pendingNodes.get(last);
+        const int d = pendingDepths.get(last);
         pendingNodes.remove(last);
         pendingDepths.remove(last);
         if (d > maximum) {

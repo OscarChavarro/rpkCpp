@@ -5,6 +5,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "java/util/Comparator.h"
+#include "java/util/Objects.h"
 namespace java {
 
 /**
@@ -148,32 +149,17 @@ ArrayList<T>::size() const {
 }
 
 template <class T> T &
-ArrayList<T>::operator[](long int i) {
+ArrayList<T>::get(long int i) {
     return Data[i];
 }
 
 template <class T> const T &
-ArrayList<T>::operator[](long int i) const {
-    return Data[i];
-}
-
-template <class T> T
 ArrayList<T>::get(long int i) const {
     return Data[i];
 }
 
-template <class T> T*
-ArrayList<T>::data() {
-    return Data;
-}
-
-template <class T> const T*
-ArrayList<T>::data() const {
-    return Data;
-}
-
 template <class T> void
-ArrayList<T>::reserve(long int n) {
+ArrayList<T>::ensureCapacity(long int n) {
     if (n <= maxSize) return;
     T* newData = new T[n];
     for (long int i = 0; i < currentSize; i++) {
@@ -227,21 +213,19 @@ ArrayList<T>::remove(long int pos)
     currentSize--;
 }
 
-template <class T> void
-ArrayList<T>::remove(T data)
+template <class T>
+template <class U>
+typename _ArrayListElementRemoval<U>::type
+ArrayList<T>::remove(const typename _ArrayListElementRemoval<U>::element &data)
 {
-    bool shouldRemove = false;
     long int i;
     for ( i = 0; i < size(); i++ ) {
-        if ( Data[i] == data ) {
-            shouldRemove = true;
-            break;
+        if ( Objects::equals(Data[i], data) ) {
+            remove(i);
+            return true;
         }
     }
-
-    if ( shouldRemove ) {
-        remove(i);
-    }
+    return false;
 }
 
 template <class T> void
@@ -262,7 +246,7 @@ ArrayList<T>::isEmpty() const {
 template <class T> long int
 ArrayList<T>::indexOf(const T &elem) const {
     for ( long int i = 0; i < currentSize; i++ ) {
-        if ( Data[i] == elem ) {
+        if ( Objects::equals(Data[i], elem) ) {
             return i;
         }
     }
@@ -281,7 +265,7 @@ ArrayList<T>::addAll(const ArrayList<T> &other) {
         addAll(copy);
         return;
     }
-    reserve(currentSize + other.currentSize);
+    ensureCapacity(currentSize + other.currentSize);
     for ( long int i = 0; i < other.currentSize; i++ ) {
         add(other.Data[i]);
     }
@@ -293,31 +277,11 @@ ArrayList<T>::equals(const ArrayList<T> &other) const {
         return false;
     }
     for ( long int i = 0; i < currentSize; i++ ) {
-        if ( !(Data[i] == other.Data[i]) ) {
+        if ( !Objects::equals(Data[i], other.Data[i]) ) {
             return false;
         }
     }
     return true;
-}
-
-template <class T> T *
-ArrayList<T>::begin() {
-    return Data;
-}
-
-template <class T> T *
-ArrayList<T>::end() {
-    return Data + currentSize;
-}
-
-template <class T> const T *
-ArrayList<T>::begin() const {
-    return Data;
-}
-
-template <class T> const T *
-ArrayList<T>::end() const {
-    return Data + currentSize;
 }
 
 template <class T>
@@ -333,7 +297,7 @@ ArrayList<T>::mergeSort(T *buffer, long int from, long int to, const C &comparat
     mergeSort(buffer, middle, to, comparator);
     // Only "goes before" questions are asked (as the C++ ordering
     // predicates do), so both kinds of comparators give the same result
-    if ( !_goesBefore(comparator(Data[middle], Data[middle - 1])) ) {
+    if ( !_goesBefore(_compareWith(comparator, Data[middle], Data[middle - 1])) ) {
         return;
     }
     long int i;
@@ -345,7 +309,7 @@ ArrayList<T>::mergeSort(T *buffer, long int from, long int to, const C &comparat
     long int target = from;
     while ( left < middle && right < to ) {
         // Takes the right element only when strictly smaller: stable
-        if ( _goesBefore(comparator(Data[right], buffer[left])) ) {
+        if ( _goesBefore(_compareWith(comparator, Data[right], buffer[left])) ) {
             Data[target++] = Data[right++];
         }
         else {
@@ -360,7 +324,7 @@ ArrayList<T>::mergeSort(T *buffer, long int from, long int to, const C &comparat
 template <class T>
 void
 ArrayList<T>::sort(decltype(nullptr)) {
-    sort(NaturalOrderComparator<T>());
+    sort(_NaturalOrderComparator<T>());
 }
 
 template <class T>
@@ -373,6 +337,34 @@ ArrayList<T>::sort(const C &comparator) {
     T *buffer = new T[currentSize];
     mergeSort(buffer, 0, currentSize, comparator);
     delete[] buffer;
+}
+
+template <class T>
+Iterator<T>
+ArrayList<T>::iterator() const
+{
+    class ArrayListIterator : public Iterator<T> {
+      public:
+        explicit ArrayListIterator(const ArrayList<T> *list)
+        {
+            this->source = list;
+            this->sizeOf = &ArrayListIterator::count;
+            this->elementAt = &ArrayListIterator::at;
+        }
+
+        static long
+        count(const void *list)
+        {
+            return static_cast<const ArrayList<T> *>(list)->size();
+        }
+
+        static const T &
+        at(const void *list, long index)
+        {
+            return static_cast<const ArrayList<T> *>(list)->get(index);
+        }
+    };
+    return ArrayListIterator(this);
 }
 
 }

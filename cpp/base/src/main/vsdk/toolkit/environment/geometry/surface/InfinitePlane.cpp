@@ -307,9 +307,9 @@ QuadMesh* InfinitePlane::exportToQuadMesh(const Vector3Dd& near, double size,
             Vector3Dd p = corner.add(u.multiply(i * cell))
                 .add(v.multiply(j * cell));
             index = i*vertices + j;
-            positions[3*index] = p.x();
-            positions[3*index+1] = p.y();
-            positions[3*index+2] = p.z();
+            positions.get(3*index) = p.x();
+            positions.get(3*index+1) = p.y();
+            positions.get(3*index+2) = p.z();
         }
     }
     mesh->initQuadArrays(tiles*tiles);

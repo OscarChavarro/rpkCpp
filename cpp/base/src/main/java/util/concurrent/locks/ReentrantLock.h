@@ -3,6 +3,8 @@
 
 #include <pthread.h>
 
+#include "java/util/concurrent/locks/Condition.h"
+
 namespace java {
 
 /**
@@ -12,6 +14,42 @@ POSIX mutex.
 class ReentrantLock {
   private:
     pthread_mutex_t mutex;
+
+    // The conditions of this lock, over its mutex
+    class LockCondition : public Condition {
+      private:
+        ReentrantLock &lock;
+        pthread_cond_t condition;
+
+      public:
+        explicit LockCondition(ReentrantLock &inLock) : lock(inLock)
+        {
+            pthread_cond_init(&condition, nullptr);
+        }
+
+        ~LockCondition() override
+        {
+            pthread_cond_destroy(&condition);
+        }
+
+        void
+        await() override
+        {
+            pthread_cond_wait(&condition, &lock.mutex);
+        }
+
+        void
+        signal() override
+        {
+            pthread_cond_signal(&condition);
+        }
+
+        void
+        signalAll() override
+        {
+            pthread_cond_broadcast(&condition);
+        }
+    };
 
   public:
     ReentrantLock()
@@ -44,35 +82,13 @@ class ReentrantLock {
     }
 
     /**
-    @return the native mutex, for the `Condition` objects of this lock
+    As Java `ReentrantLock.newCondition`: a new condition bound to this lock.
+    The caller owns it (deletes it before the lock is destroyed).
     */
-    pthread_mutex_t *
-    nativeMutex()
+    Condition *
+    newCondition()
     {
-        return &mutex;
-    }
-};
-
-/**
-Holds a `ReentrantLock` during its lifetime, as the `synchronized` blocks
-of Java.
-*/
-class ReentrantLockGuard {
-  private:
-    ReentrantLock &lock;
-
-  public:
-    explicit ReentrantLockGuard(ReentrantLock &inLock) : lock(inLock)
-    {
-        lock.lock();
-    }
-
-    ReentrantLockGuard(const ReentrantLockGuard &) = delete;
-    ReentrantLockGuard &operator=(const ReentrantLockGuard &) = delete;
-
-    ~ReentrantLockGuard()
-    {
-        lock.unlock();
+        return new LockCondition(*this);
     }
 };
 

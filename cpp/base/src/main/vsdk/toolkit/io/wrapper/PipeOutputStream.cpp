@@ -1,13 +1,23 @@
-#include <cstdio>
-
+#include "java/io/IOException.h"
 #include "java/lang/ProcessBuilder.h"
 #include "vsdk/toolkit/io/wrapper/PipeOutputStream.h"
+
+/**
+Starts the command with its standard output inherited, as `popen(command,
+"w")` does.
+*/
 PipeOutputStream::PipeOutputStream(const char *command):
-    pipeHandle(nullptr)
+    process(nullptr)
 {
     if ( command != nullptr && command[0] != '\0' ) {
-        java::ProcessBuilder processBuilder(command);
-        pipeHandle = processBuilder.startWrite();
+        try {
+            java::ProcessBuilder processBuilder(command);
+            processBuilder.redirectOutput(java::ProcessBuilder::Redirect::INHERIT);
+            process = processBuilder.start();
+        }
+        catch ( const java::IOException & ) {
+            process = nullptr;
+        }
     }
 }
 
@@ -17,47 +27,38 @@ PipeOutputStream::~PipeOutputStream() {
 
 bool
 PipeOutputStream::isOpen() const {
-    return pipeHandle != nullptr;
+    return process != nullptr;
 }
 
 void
 PipeOutputStream::write(int value) {
-    FILE *handle = pipeHandle;
-    if ( handle == nullptr ) {
-        return;
+    if ( process != nullptr ) {
+        process->getOutputStream()->write(value);
     }
-    fputc(static_cast<unsigned char>(value & 0xFF), handle);
 }
 
 void
 PipeOutputStream::write(const unsigned char *buffer, int offset, int length) {
-    FILE *handle = pipeHandle;
-    if ( handle == nullptr || buffer == nullptr || offset < 0 || length < 0 ) {
-        return;
+    if ( process != nullptr ) {
+        process->getOutputStream()->write(buffer, offset, length);
     }
-    if ( length == 0 ) {
-        return;
-    }
-    fwrite(buffer + offset, 1, static_cast<size_t>(length), handle);
 }
 
 void
 PipeOutputStream::flush() {
-    FILE *handle = pipeHandle;
-    if ( handle == nullptr ) {
-        return;
+    if ( process != nullptr ) {
+        process->getOutputStream()->flush();
     }
-    fflush(handle);
 }
 
 void
 PipeOutputStream::close() {
-    FILE *handle = pipeHandle;
-    if ( handle == nullptr ) {
+    if ( process == nullptr ) {
         return;
     }
-    java::ProcessBuilder::close(handle);
-    pipeHandle = nullptr;
+    process->waitFor();
+    delete process;
+    process = nullptr;
 }
 
 void

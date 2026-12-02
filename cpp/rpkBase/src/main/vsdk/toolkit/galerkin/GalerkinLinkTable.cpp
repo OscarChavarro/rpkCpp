@@ -2,6 +2,8 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/Interaction.h"
 #include "vsdk/toolkit/galerkin/GalerkinLinkTable.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 GalerkinLinkTable::GalerkinLinkTable(
     int inCoefficientsPerLink,
@@ -27,7 +29,7 @@ GalerkinLinkTable::~GalerkinLinkTable() {
 
 Interaction *
 GalerkinLinkTable::allocate() {
-    java::ReentrantLockGuard guard(lock);
+    ReentrantLockGuard guard(lock);
     int row;
     if ( !freeRows.isEmpty() ) {
         row = freeRows.get(freeRows.size() - 1);
@@ -48,14 +50,14 @@ GalerkinLinkTable::allocate() {
             allocator->allocateUint8(newChunk->receiverBasisSize, CHUNK_SIZE);
             allocator->allocateUint8(newChunk->sourceBasisSize, CHUNK_SIZE);
             allocator->allocateUint8(newChunk->receiverCubatureSize, CHUNK_SIZE);
-            newChunk->receiverCells = newChunk->receiver.data();
-            newChunk->sourceCells = newChunk->source.data();
-            newChunk->coefficientCells = newChunk->coefficients.data();
-            newChunk->deltaKCells = newChunk->deltaK.data();
-            newChunk->visibilityCells = newChunk->visibility.data();
-            newChunk->receiverBasisSizeCells = newChunk->receiverBasisSize.data();
-            newChunk->sourceBasisSizeCells = newChunk->sourceBasisSize.data();
-            newChunk->receiverCubatureSizeCells = newChunk->receiverCubatureSize.data();
+            newChunk->receiverCells = ArrayListStorage::data(newChunk->receiver);
+            newChunk->sourceCells = ArrayListStorage::data(newChunk->source);
+            newChunk->coefficientCells = ArrayListStorage::data(newChunk->coefficients);
+            newChunk->deltaKCells = ArrayListStorage::data(newChunk->deltaK);
+            newChunk->visibilityCells = ArrayListStorage::data(newChunk->visibility);
+            newChunk->receiverBasisSizeCells = ArrayListStorage::data(newChunk->receiverBasisSize);
+            newChunk->sourceBasisSizeCells = ArrayListStorage::data(newChunk->sourceBasisSize);
+            newChunk->receiverCubatureSizeCells = ArrayListStorage::data(newChunk->receiverCubatureSize);
             newChunk->links = new Interaction[CHUNK_SIZE];
             const int firstRow = chunkIndex << CHUNK_BITS;
             for ( int i = 0; i < CHUNK_SIZE; i++ ) {
@@ -71,7 +73,7 @@ GalerkinLinkTable::allocate() {
 
 void
 GalerkinLinkTable::release(Interaction *link) {
-    java::ReentrantLockGuard guard(lock);
+    ReentrantLockGuard guard(lock);
     freeRows.add(link->getRow());
 }
 

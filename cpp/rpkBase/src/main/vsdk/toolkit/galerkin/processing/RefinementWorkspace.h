@@ -173,7 +173,7 @@ class RefinementScheduler {
     */
     RefinementScheduler(java::ArrayList<RefinementTask *> *inItems, long int inChunk, long int inForkThreshold):
         items(inItems), numberOfItems(inItems->size()), nextItem(0), chunk(inChunk),
-        lock(), condition(lock), forked(), pending(), pendingCount(0), running(0), failed(false),
+        lock(), condition(lock.newCondition()), forked(), pending(), pendingCount(0), running(0), failed(false),
         forkThreshold(inForkThreshold) {}
 
     RefinementScheduler(const RefinementScheduler &) = delete;
@@ -187,6 +187,7 @@ class RefinementScheduler {
         for ( long int i = 0; i < forked.size(); i++ ) {
             delete forked.get(i);
         }
+        delete condition;
     }
 
     /**
@@ -224,7 +225,7 @@ class RefinementScheduler {
         forked.add(task);
         pending.add(static_cast<int>(index));
         pendingCount.incrementAndGet();
-        condition.signal();
+        condition->signal();
         lock.unlock();
         return index;
     }
@@ -238,7 +239,7 @@ class RefinementScheduler {
     takeForked() {
         lock.lock();
         while ( pending.isEmpty() && running > 0 && !failed ) {
-            condition.await();
+            condition->await();
         }
         RefinementTask *task = nullptr;
         if ( !pending.isEmpty() && !failed ) {
@@ -247,7 +248,7 @@ class RefinementScheduler {
             pendingCount.decrementAndGet();
             running++;
         } else {
-            condition.signalAll();
+            condition->signalAll();
         }
         lock.unlock();
         return task;
@@ -267,7 +268,7 @@ class RefinementScheduler {
         lock.lock();
         running--;
         if ( running == 0 && pending.isEmpty() ) {
-            condition.signalAll();
+            condition->signalAll();
         }
         lock.unlock();
     }
@@ -279,7 +280,7 @@ class RefinementScheduler {
         running--;
         failed = true;
         nextItem.set(numberOfItems);
-        condition.signalAll();
+        condition->signalAll();
         lock.unlock();
     }
 
@@ -294,7 +295,7 @@ class RefinementScheduler {
     java::AtomicLong nextItem;
     long int chunk;
     java::ReentrantLock lock;
-    java::Condition condition;
+    java::Condition *condition; // Of lock, owned
     java::ArrayList<RefinementTask *> forked;
     java::ArrayList<int> pending; // Indices of forked tasks (int: ArrayList<long>::remove would be ambiguous)
     java::AtomicLong pendingCount;

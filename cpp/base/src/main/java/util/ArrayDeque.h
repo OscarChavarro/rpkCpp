@@ -2,6 +2,7 @@
 #define __ARRAY_DEQUE__
 
 #include "java/lang/Object.h"
+#include "java/util/Iterator.h"
 namespace java {
     template <class E>
     class ArrayDeque final : public Object {
@@ -49,8 +50,11 @@ namespace java {
         // Utility
         void dispose();
 
-        // Iterator-like access (minimal)
-        E get(long index) const;
+        /**
+        As Java `ArrayDeque.iterator`: from the first (head) to the last
+        element.
+        */
+        Iterator<E> iterator() const;
     };
 }
 

@@ -57,8 +57,8 @@ TriangleMesh::~TriangleMesh()
 {
     if (ownsMaterials) {
         for (long int i = 0; i < materials.size(); i++) {
-            if (materials[i] != 0) {
-                delete materials[i];
+            if (materials.get(i) != 0) {
+                delete materials.get(i);
             }
         }
     }
@@ -92,7 +92,7 @@ void TriangleMesh::initVertexPositionsArray(int n)
 {
     accelerationStructure.reset(0);
     arrayAllocator->allocateFloat64(vertexPositions, (long int)n*3);
-    vertexSelections.clear(); vertexSelections.reserve((long int)n);
+    vertexSelections.clear(); vertexSelections.ensureCapacity((long int)n);
     for (long int i = 0; i < (long int)n; i++) vertexSelections.add(false);
 }
 void TriangleMesh::initVertexNormalsArray()
@@ -123,7 +123,7 @@ void TriangleMesh::initVertexUvsArray()
 void TriangleMesh::initIncidentTrianglesPerVertexArray()
 {
     int nv = getNumVertices();
-    incidentTrianglesPerVertexArray.clear(); incidentTrianglesPerVertexArray.reserve((long int)nv);
+    incidentTrianglesPerVertexArray.clear(); incidentTrianglesPerVertexArray.ensureCapacity((long int)nv);
     for (int i = 0; i < nv; i++) incidentTrianglesPerVertexArray.add(java::ArrayList<int>());
 }
 
@@ -184,20 +184,20 @@ PRE: 0 <= i < vertexPositions.length/3
 void TriangleMesh::setVertexAt(int i, const Vertex& v)
 {
     accelerationStructure.reset(0);
-    vertexPositions[i*3] = v.position.x();
-    vertexPositions[i*3+1] = v.position.y();
-    vertexPositions[i*3+2] = v.position.z();
+    vertexPositions.get(i*3) = v.position.x();
+    vertexPositions.get(i*3+1) = v.position.y();
+    vertexPositions.get(i*3+2) = v.position.z();
     if ((int)vertexNormals.size() >= (i+1)*3) {
-        vertexNormals[i*3] = v.normal.x(); vertexNormals[i*3+1] = v.normal.y(); vertexNormals[i*3+2] = v.normal.z();
+        vertexNormals.get(i*3) = v.normal.x(); vertexNormals.get(i*3+1) = v.normal.y(); vertexNormals.get(i*3+2) = v.normal.z();
     }
     if ((int)vertexBinormals.size() >= (i+1)*3) {
-        vertexBinormals[i*3] = v.binormal.x(); vertexBinormals[i*3+1] = v.binormal.y(); vertexBinormals[i*3+2] = v.binormal.z();
+        vertexBinormals.get(i*3) = v.binormal.x(); vertexBinormals.get(i*3+1) = v.binormal.y(); vertexBinormals.get(i*3+2) = v.binormal.z();
     }
     if ((int)vertexTangents.size() >= (i+1)*3) {
-        vertexTangents[i*3] = v.tangent.x(); vertexTangents[i*3+1] = v.tangent.y(); vertexTangents[i*3+2] = v.tangent.z();
+        vertexTangents.get(i*3) = v.tangent.x(); vertexTangents.get(i*3+1) = v.tangent.y(); vertexTangents.get(i*3+2) = v.tangent.z();
     }
     if ((int)vertexUvs.size() >= (i+1)*2) {
-        vertexUvs[i*2] = v.u; vertexUvs[i*2+1] = v.v;
+        vertexUvs.get(i*2) = v.u; vertexUvs.get(i*2+1) = v.v;
     }
 }
 
@@ -211,13 +211,13 @@ PRE: 0 <= i < vertexPositions.length/3
 void TriangleMesh::setTriangleAt(int i, const Triangle& t)
 {
     accelerationStructure.reset(0);
-    triangleIndexes[i*3] = t.getPoint0();
-    triangleIndexes[i*3+1] = t.getPoint1();
-    triangleIndexes[i*3+2] = t.getPoint2();
+    triangleIndexes.get(i*3) = t.getPoint0();
+    triangleIndexes.get(i*3+1) = t.getPoint1();
+    triangleIndexes.get(i*3+2) = t.getPoint2();
     if ((int)triangleNormals.size() >= (i+1)*3) {
-        triangleNormals[i*3] = t.getNormal().x();
-        triangleNormals[i*3+1] = t.getNormal().y();
-        triangleNormals[i*3+2] = t.getNormal().z();
+        triangleNormals.get(i*3) = t.getNormal().x();
+        triangleNormals.get(i*3+1) = t.getNormal().y();
+        triangleNormals.get(i*3+2) = t.getNormal().z();
     }
 }
 
@@ -228,7 +228,7 @@ java::ArrayList<bool>& TriangleMesh::getVertexSelections()
 {
     if ((int)vertexSelections.size() != getNumVertices()) {
         int nv = getNumVertices();
-        vertexSelections.clear(); vertexSelections.reserve((long int)nv);
+        vertexSelections.clear(); vertexSelections.ensureCapacity((long int)nv);
         for (int i = 0; i < nv; i++) vertexSelections.add(false);
     }
     return vertexSelections;
@@ -245,7 +245,7 @@ java::ArrayList<double>& TriangleMesh::getTriangleNormals() { return triangleNor
 java::ArrayList<SimpleMaterial*>& TriangleMesh::getMaterials() { return materials; }
 java::ArrayList<Image*>& TriangleMesh::getTextures() { return textures; }
 Image* TriangleMesh::getTextureAt(int index) const { return (index>=0 && index<(int)textures.size()) ? textures.get(index) : nullptr; }
-void TriangleMesh::setTextureAt(int index, Image* image) { if (index>=0 && index<(int)textures.size()) textures[index] = image; }
+void TriangleMesh::setTextureAt(int index, Image* image) { if (index>=0 && index<(int)textures.size()) textures.get(index) = image; }
 
 java::ArrayList< java::ArrayList<int> >& TriangleMesh::getTextureRanges() { return textureRanges; }
 /*
@@ -274,28 +274,28 @@ void TriangleMesh::calculateNormals()
     initVertexNormalsArray();
     {
         long int nn = (long int)getNumTriangles()*3;
-        triangleNormals.clear(); triangleNormals.reserve(nn);
+        triangleNormals.clear(); triangleNormals.ensureCapacity(nn);
         for (long int i = 0; i < nn; i++) triangleNormals.add(0.0);
     }
 
     for (int i = 0; i < getNumTriangles(); i++) {
-        int i0 = triangleIndexes[i*3], i1 = triangleIndexes[i*3+1], i2 = triangleIndexes[i*3+2];
-        Vector3Dd v0(vertexPositions[i0*3], vertexPositions[i0*3+1], vertexPositions[i0*3+2]);
-        Vector3Dd v1(vertexPositions[i1*3], vertexPositions[i1*3+1], vertexPositions[i1*3+2]);
-        Vector3Dd v2(vertexPositions[i2*3], vertexPositions[i2*3+1], vertexPositions[i2*3+2]);
+        int i0 = triangleIndexes.get(i*3), i1 = triangleIndexes.get(i*3+1), i2 = triangleIndexes.get(i*3+2);
+        Vector3Dd v0(vertexPositions.get(i0*3), vertexPositions.get(i0*3+1), vertexPositions.get(i0*3+2));
+        Vector3Dd v1(vertexPositions.get(i1*3), vertexPositions.get(i1*3+1), vertexPositions.get(i1*3+2));
+        Vector3Dd v2(vertexPositions.get(i2*3), vertexPositions.get(i2*3+1), vertexPositions.get(i2*3+2));
         Vector3Dd n = v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
 
-        triangleNormals[i*3] = n.x(); triangleNormals[i*3+1] = n.y(); triangleNormals[i*3+2] = n.z();
+        triangleNormals.get(i*3) = n.x(); triangleNormals.get(i*3+1) = n.y(); triangleNormals.get(i*3+2) = n.z();
 
-        vertexNormals[i0*3] += n.x(); vertexNormals[i0*3+1] += n.y(); vertexNormals[i0*3+2] += n.z();
-        vertexNormals[i1*3] += n.x(); vertexNormals[i1*3+1] += n.y(); vertexNormals[i1*3+2] += n.z();
-        vertexNormals[i2*3] += n.x(); vertexNormals[i2*3+1] += n.y(); vertexNormals[i2*3+2] += n.z();
+        vertexNormals.get(i0*3) += n.x(); vertexNormals.get(i0*3+1) += n.y(); vertexNormals.get(i0*3+2) += n.z();
+        vertexNormals.get(i1*3) += n.x(); vertexNormals.get(i1*3+1) += n.y(); vertexNormals.get(i1*3+2) += n.z();
+        vertexNormals.get(i2*3) += n.x(); vertexNormals.get(i2*3+1) += n.y(); vertexNormals.get(i2*3+2) += n.z();
     }
 
     for (int i = 0; i < getNumVertices(); i++) {
-        Vector3Dd n(vertexNormals[i*3], vertexNormals[i*3+1], vertexNormals[i*3+2]);
+        Vector3Dd n(vertexNormals.get(i*3), vertexNormals.get(i*3+1), vertexNormals.get(i*3+2));
         n = n.normalized();
-        vertexNormals[i*3] = n.x(); vertexNormals[i*3+1] = n.y(); vertexNormals[i*3+2] = n.z();
+        vertexNormals.get(i*3) = n.x(); vertexNormals.get(i*3+1) = n.y(); vertexNormals.get(i*3+2) = n.z();
     }
 }
 
@@ -307,12 +307,12 @@ here, so that a query never completes the shared mesh.
 Vector3Dd TriangleMesh::faceNormal(int tri) const
 {
     if ((int)triangleNormals.size() >= getNumTriangles()*3) {
-        return Vector3Dd(triangleNormals[tri*3], triangleNormals[tri*3+1], triangleNormals[tri*3+2]);
+        return Vector3Dd(triangleNormals.get(tri*3), triangleNormals.get(tri*3+1), triangleNormals.get(tri*3+2));
     }
-    int i0 = triangleIndexes[tri*3], i1 = triangleIndexes[tri*3+1], i2 = triangleIndexes[tri*3+2];
-    Vector3Dd v0(vertexPositions[i0*3], vertexPositions[i0*3+1], vertexPositions[i0*3+2]);
-    Vector3Dd v1(vertexPositions[i1*3], vertexPositions[i1*3+1], vertexPositions[i1*3+2]);
-    Vector3Dd v2(vertexPositions[i2*3], vertexPositions[i2*3+1], vertexPositions[i2*3+2]);
+    int i0 = triangleIndexes.get(tri*3), i1 = triangleIndexes.get(tri*3+1), i2 = triangleIndexes.get(tri*3+2);
+    Vector3Dd v0(vertexPositions.get(i0*3), vertexPositions.get(i0*3+1), vertexPositions.get(i0*3+2));
+    Vector3Dd v1(vertexPositions.get(i1*3), vertexPositions.get(i1*3+1), vertexPositions.get(i1*3+2));
+    Vector3Dd v2(vertexPositions.get(i2*3), vertexPositions.get(i2*3+1), vertexPositions.get(i2*3+2));
     return v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
 }
 
@@ -325,11 +325,11 @@ bool TriangleMesh::isPrepared() const
 
 void TriangleMesh::reorientateNormals()
 {
-    for (long int i = 0; i < vertexNormals.size(); i++) vertexNormals[i] = -vertexNormals[i];
+    for (long int i = 0; i < vertexNormals.size(); i++) vertexNormals.get(i) = -vertexNormals.get(i);
     for (int i = 0; i < getNumTriangles(); i++) {
-        int tmp = triangleIndexes[i*3+1];
-        triangleIndexes[i*3+1] = triangleIndexes[i*3+2];
-        triangleIndexes[i*3+2] = tmp;
+        int tmp = triangleIndexes.get(i*3+1);
+        triangleIndexes.get(i*3+1) = triangleIndexes.get(i*3+2);
+        triangleIndexes.get(i*3+2) = tmp;
     }
 }
 
@@ -338,7 +338,7 @@ double* TriangleMesh::calculateMinMaxPositions() const
     double* m = new double[6];
     double minX=1e308,minY=1e308,minZ=1e308,maxX=-1e308,maxY=-1e308,maxZ=-1e308;
     for (int i = 0; i < getNumVertices(); i++) {
-        double x=vertexPositions[i*3], y=vertexPositions[i*3+1], z=vertexPositions[i*3+2];
+        double x=vertexPositions.get(i*3), y=vertexPositions.get(i*3+1), z=vertexPositions.get(i*3+2);
         minX=java::Math::min(minX,x); minY=java::Math::min(minY,y); minZ=java::Math::min(minZ,z);
         maxX=java::Math::max(maxX,x); maxY=java::Math::max(maxY,y); maxZ=java::Math::max(maxZ,z);
     }
@@ -355,10 +355,10 @@ void TriangleMesh::getBounds(GeometryBounds& result) const
     Vector3Dd minimum, maximum;
     bool first = true;
     for (long int i = 0; i < triangleIndexes.size(); ++i) {
-        const int index = triangleIndexes[i];
+        const int index = triangleIndexes.get(i);
         if (index < 0 || index >= getNumVertices()) { result.setIndeterminate(); return; }
-        const double x = vertexPositions[index*3], y = vertexPositions[index*3+1];
-        const double z = vertexPositions[index*3+2];
+        const double x = vertexPositions.get(index*3), y = vertexPositions.get(index*3+1);
+        const double z = vertexPositions.get(index*3+2);
         if (!java::Double::isFinite(x) || !java::Double::isFinite(y) || !java::Double::isFinite(z)) {
             result.setIndeterminate(); return;
         }
@@ -376,12 +376,12 @@ bool TriangleMesh::getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Ve
 {
     if (index < 0 || index >= getNumTriangles() || vertexPositions.size() % 3 != 0 ||
         triangleIndexes.size() % 3 != 0) return false;
-    const int a = triangleIndexes[index*3], b = triangleIndexes[index*3+1], c = triangleIndexes[index*3+2];
+    const int a = triangleIndexes.get(index*3), b = triangleIndexes.get(index*3+1), c = triangleIndexes.get(index*3+2);
     if (a < 0 || b < 0 || c < 0 || a >= getNumVertices() || b >= getNumVertices() || c >= getNumVertices())
         return false;
-    p0 = Vector3Dd(vertexPositions[a*3], vertexPositions[a*3+1], vertexPositions[a*3+2]);
-    p1 = Vector3Dd(vertexPositions[b*3], vertexPositions[b*3+1], vertexPositions[b*3+2]);
-    p2 = Vector3Dd(vertexPositions[c*3], vertexPositions[c*3+1], vertexPositions[c*3+2]);
+    p0 = Vector3Dd(vertexPositions.get(a*3), vertexPositions.get(a*3+1), vertexPositions.get(a*3+2));
+    p1 = Vector3Dd(vertexPositions.get(b*3), vertexPositions.get(b*3+1), vertexPositions.get(b*3+2));
+    p2 = Vector3Dd(vertexPositions.get(c*3), vertexPositions.get(c*3+1), vertexPositions.get(c*3+2));
     return true;
 }
 
@@ -405,10 +405,10 @@ void TriangleMesh::fillTypedDetail(const Ray& ray, double t, int face, double u,
         }
     }
     if (hit->needsTextureCoordinates() && vertexUvs.size() >= (long)getNumVertices()*2) {
-        const int a = triangleIndexes[face*3], b = triangleIndexes[face*3+1], c = triangleIndexes[face*3+2];
+        const int a = triangleIndexes.get(face*3), b = triangleIndexes.get(face*3+1), c = triangleIndexes.get(face*3+2);
         const double w = 1.0-u-v;
-        const double texU = w*vertexUvs[a*2] + u*vertexUvs[b*2] + v*vertexUvs[c*2];
-        const double texV = w*vertexUvs[a*2+1] + u*vertexUvs[b*2+1] + v*vertexUvs[c*2+1];
+        const double texU = w*vertexUvs.get(a*2) + u*vertexUvs.get(b*2) + v*vertexUvs.get(c*2);
+        const double texV = w*vertexUvs.get(a*2+1) + u*vertexUvs.get(b*2+1) + v*vertexUvs.get(c*2+1);
         if (java::Double::isFinite(texU) && java::Double::isFinite(texV)) {
             hit->u = texU; hit->v = texV; hit->markDetailAvailable(RayHit::DETAIL_UV);
         }
@@ -504,14 +504,14 @@ RayCrossingSupport TriangleMesh::emitRayCrossings(const Ray& ray, const RayCross
             if (!java::Double::isFinite(point.x()) || !java::Double::isFinite(point.y()) ||
                 !java::Double::isFinite(point.z())) return RayCrossingSupport::Indeterminate;
             long int at = 0;
-            while (at < depths.size() && depths[at] <= t) ++at;
+            while (at < depths.size() && depths.get(at) <= t) ++at;
             if (at == depths.size()) { depths.add(t); faces.add(i); }
             else { depths.add(at, t); faces.add(at, i); }
         }
     }
     for (long int i = 0; i < depths.size(); ++i) {
-        RayCrossing event(depths[i], this, RayCrossing::Kind::Unclassified);
-        event.surfaceIndex = faces[i];
+        RayCrossing event(depths.get(i), this, RayCrossing::Kind::Unclassified);
+        event.surfaceIndex = faces.get(i);
         sink.crossing(event);
     }
     return RayCrossingSupport::Supported;
@@ -543,7 +543,7 @@ static void moveDoubles(ArrayAllocator *allocator, java::ArrayList<double> &valu
     java::ArrayList<double> moved;
     allocator->allocateFloat64(moved, values.size());
     for (long int i = 0; i < values.size(); i++) {
-        moved[i] = values[i];
+        moved.get(i) = values.get(i);
     }
     values = moved;
 }
@@ -561,7 +561,7 @@ void TriangleMesh::setArrayAllocator(ArrayAllocator *inArrayAllocator)
     java::ArrayList<int> movedIndexes;
     arrayAllocator->allocateInt32(movedIndexes, triangleIndexes.size());
     for (long int i = 0; i < triangleIndexes.size(); i++) {
-        movedIndexes[i] = triangleIndexes[i];
+        movedIndexes.get(i) = triangleIndexes.get(i);
     }
     triangleIndexes = movedIndexes;
 }
@@ -614,15 +614,15 @@ Ray* TriangleMesh::doIntersectionFirstHit(const Ray& inOut_Ray) const
 void TriangleMesh::interpolateTriangleData(int tri, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection) const
 {
     if (outHit == 0) return;
-    int i0 = triangleIndexes[tri*3], i1 = triangleIndexes[tri*3+1], i2 = triangleIndexes[tri*3+2];
+    int i0 = triangleIndexes.get(tri*3), i1 = triangleIndexes.get(tri*3+1), i2 = triangleIndexes.get(tri*3+2);
     double w = 1.0 - u - v;
 
     if (outHit->needsNormal()) {
         if ((int)vertexNormals.size() >= getNumVertices()*3 && (int)vertexUvs.size() >= getNumVertices()*2) {
             Vector3Dd n(
-                w*vertexNormals[i0*3] + u*vertexNormals[i1*3] + v*vertexNormals[i2*3],
-                w*vertexNormals[i0*3+1] + u*vertexNormals[i1*3+1] + v*vertexNormals[i2*3+1],
-                w*vertexNormals[i0*3+2] + u*vertexNormals[i1*3+2] + v*vertexNormals[i2*3+2]);
+                w*vertexNormals.get(i0*3) + u*vertexNormals.get(i1*3) + v*vertexNormals.get(i2*3),
+                w*vertexNormals.get(i0*3+1) + u*vertexNormals.get(i1*3+1) + v*vertexNormals.get(i2*3+1),
+                w*vertexNormals.get(i0*3+2) + u*vertexNormals.get(i1*3+2) + v*vertexNormals.get(i2*3+2));
             outHit->normal = n.normalized();
         }
         else {
@@ -632,22 +632,22 @@ void TriangleMesh::interpolateTriangleData(int tri, double u, double v, RayHit* 
     }
 
     if (outHit->needsTextureCoordinates() && (int)vertexUvs.size() >= getNumVertices()*2) {
-        outHit->u = w*vertexUvs[i0*2] + u*vertexUvs[i1*2] + v*vertexUvs[i2*2];
-        outHit->v = w*vertexUvs[i0*2+1] + u*vertexUvs[i1*2+1] + v*vertexUvs[i2*2+1];
+        outHit->u = w*vertexUvs.get(i0*2) + u*vertexUvs.get(i1*2) + v*vertexUvs.get(i2*2);
+        outHit->v = w*vertexUvs.get(i0*2+1) + u*vertexUvs.get(i1*2+1) + v*vertexUvs.get(i2*2+1);
     }
 }
 
 void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit) const
 {
     if (outHit == 0) return;
-    if (materials.size() != 0) outHit->material = materials[0];
+    if (materials.size() != 0) outHit->material = materials.get(0);
 
     if (materialRanges.size() != 0) {
         for (long int i = 0; i + 1 < materialRanges.size(); i++) {
-            if (materialRanges[i].size() >= 1 && materialRanges[i+1].size() >= 2 &&
-                triangleIndex >= materialRanges[i][0] && triangleIndex < materialRanges[i+1][0]) {
-                int idx = materialRanges[i+1][1];
-                if (idx >= 0 && idx < (int)materials.size()) outHit->material = materials[idx];
+            if (materialRanges.get(i).size() >= 1 && materialRanges.get(i+1).size() >= 2 &&
+                triangleIndex >= materialRanges.get(i).get(0) && triangleIndex < materialRanges.get(i+1).get(0)) {
+                int idx = materialRanges.get(i+1).get(1);
+                if (idx >= 0 && idx < (int)materials.size()) outHit->material = materials.get(idx);
                 break;
             }
         }
@@ -656,10 +656,10 @@ void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit) con
     outHit->texture = 0;
     if (textureRanges.size() != 0) {
         for (long int i = 0; i + 1 < textureRanges.size(); i++) {
-            if (textureRanges[i].size() >= 1 && textureRanges[i+1].size() >= 2 &&
-                triangleIndex >= textureRanges[i][0] && triangleIndex < textureRanges[i+1][0]) {
-                int idx = textureRanges[i+1][1] - 1;
-                if (idx >= 0 && idx < (int)textures.size()) outHit->texture = textures[idx];
+            if (textureRanges.get(i).size() >= 1 && textureRanges.get(i+1).size() >= 2 &&
+                triangleIndex >= textureRanges.get(i).get(0) && triangleIndex < textureRanges.get(i+1).get(0)) {
+                int idx = textureRanges.get(i+1).get(1) - 1;
+                if (idx >= 0 && idx < (int)textures.size()) outHit->texture = textures.get(idx);
                 break;
             }
         }
@@ -762,9 +762,9 @@ void TriangleMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outD
 int TriangleMesh::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
 {
     for (int i = 0; i < getNumTriangles(); i++) {
-        Vector3Dd p0(vertexPositions[3*triangleIndexes[3*i+0]+0], vertexPositions[3*triangleIndexes[3*i+0]+1], vertexPositions[3*triangleIndexes[3*i+0]+2]);
-        Vector3Dd p1(vertexPositions[3*triangleIndexes[3*i+1]+0], vertexPositions[3*triangleIndexes[3*i+1]+1], vertexPositions[3*triangleIndexes[3*i+1]+2]);
-        Vector3Dd p2(vertexPositions[3*triangleIndexes[3*i+2]+0], vertexPositions[3*triangleIndexes[3*i+2]+1], vertexPositions[3*triangleIndexes[3*i+2]+2]);
+        Vector3Dd p0(vertexPositions.get(3*triangleIndexes.get(3*i+0)+0), vertexPositions.get(3*triangleIndexes.get(3*i+0)+1), vertexPositions.get(3*triangleIndexes.get(3*i+0)+2));
+        Vector3Dd p1(vertexPositions.get(3*triangleIndexes.get(3*i+1)+0), vertexPositions.get(3*triangleIndexes.get(3*i+1)+1), vertexPositions.get(3*triangleIndexes.get(3*i+1)+2));
+        Vector3Dd p2(vertexPositions.get(3*triangleIndexes.get(3*i+2)+0), vertexPositions.get(3*triangleIndexes.get(3*i+2)+1), vertexPositions.get(3*triangleIndexes.get(3*i+2)+2));
         int status = Triangle::containmentTest(p0, p1, p2, p, distanceTolerance);
         if (status != OUTSIDE) return LIMIT;
     }
@@ -787,18 +787,18 @@ void TriangleMesh::compact()
 
     int n = getNumVertices();
     java::ArrayList<bool> count;
-    count.reserve((long int)n);
+    count.ensureCapacity((long int)n);
     for (long int i = 0; i < (long int)n; i++) count.add(false);
     for (long int i = 0; i < triangleIndexes.size(); i++) {
-        int a = triangleIndexes[i];
-        if (a >= 0 && a < n) count[a] = true;
+        int a = triangleIndexes.get(i);
+        if (a >= 0 && a < n) count.get(a) = true;
     }
 
     int j = 0;
     java::ArrayList<int> map;
-    map.reserve((long int)n);
+    map.ensureCapacity((long int)n);
     for (long int i = 0; i < (long int)n; i++) map.add(-1);
-    for (int i = 0; i < n; i++) if (count[i]) map[i] = j++;
+    for (int i = 0; i < n; i++) if (count.get(i)) map.get(i) = j++;
 
     java::ArrayList<double> oldPos = vertexPositions;
     java::ArrayList<double> oldNor = vertexNormals;
@@ -808,14 +808,14 @@ void TriangleMesh::compact()
 
     j = 0;
     for (int i = 0; i < n; i++) {
-        if (count[i]) {
-            vertexPositions[3*j+0] = oldPos[3*i+0];
-            vertexPositions[3*j+1] = oldPos[3*i+1];
-            vertexPositions[3*j+2] = oldPos[3*i+2];
+        if (count.get(i)) {
+            vertexPositions.get(3*j+0) = oldPos.get(3*i+0);
+            vertexPositions.get(3*j+1) = oldPos.get(3*i+1);
+            vertexPositions.get(3*j+2) = oldPos.get(3*i+2);
             if (oldNor.size() != 0) {
-                vertexNormals[3*j+0] = oldNor[3*i+0];
-                vertexNormals[3*j+1] = oldNor[3*i+1];
-                vertexNormals[3*j+2] = oldNor[3*i+2];
+                vertexNormals.get(3*j+0) = oldNor.get(3*i+0);
+                vertexNormals.get(3*j+1) = oldNor.get(3*i+1);
+                vertexNormals.get(3*j+2) = oldNor.get(3*i+2);
             }
             j++;
         }
@@ -824,19 +824,19 @@ void TriangleMesh::compact()
     java::ArrayList<int> oldTri = triangleIndexes;
     j = 0;
     for (int i = 0; i < (int)oldTri.size()/3; i++) {
-        int a = oldTri[3*i+0], b = oldTri[3*i+1], c = oldTri[3*i+2];
+        int a = oldTri.get(3*i+0), b = oldTri.get(3*i+1), c = oldTri.get(3*i+2);
         if (!(a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n)) j++;
     }
 
     initTriangleArrays(j);
     j = 0;
     for (int i = 0; i < (int)oldTri.size()/3; i++) {
-        int a = oldTri[3*i+0], b = oldTri[3*i+1], c = oldTri[3*i+2];
+        int a = oldTri.get(3*i+0), b = oldTri.get(3*i+1), c = oldTri.get(3*i+2);
         if (a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n) {}
         else {
-            triangleIndexes[3*j+0] = map[a];
-            triangleIndexes[3*j+1] = map[b];
-            triangleIndexes[3*j+2] = map[c];
+            triangleIndexes.get(3*j+0) = map.get(a);
+            triangleIndexes.get(3*j+1) = map.get(b);
+            triangleIndexes.get(3*j+2) = map.get(c);
             j++;
         }
     }
@@ -853,14 +853,14 @@ void TriangleMesh::removeSelectedVertices()
 
     int n = getNumVertices();
     for (int i = 0; i < (int)triangleIndexes.size()/3; i++) {
-        int a = triangleIndexes[3*i+0];
-        int b = triangleIndexes[3*i+1];
-        int c = triangleIndexes[3*i+2];
+        int a = triangleIndexes.get(3*i+0);
+        int b = triangleIndexes.get(3*i+1);
+        int c = triangleIndexes.get(3*i+2);
         if (a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n ||
-            vertexSelections[a] || vertexSelections[b] || vertexSelections[c]) {
-            triangleIndexes[3*i+0] = -1;
-            triangleIndexes[3*i+1] = -1;
-            triangleIndexes[3*i+2] = -1;
+            vertexSelections.get(a) || vertexSelections.get(b) || vertexSelections.get(c)) {
+            triangleIndexes.get(3*i+0) = -1;
+            triangleIndexes.get(3*i+1) = -1;
+            triangleIndexes.get(3*i+2) = -1;
         }
     }
 
@@ -979,14 +979,14 @@ void TriangleMesh::slice(InfinitePlane& p)
     int nv = getNumVertices();
 
     for (int i = 0; i < (int)triangleIndexes.size()/3; i++) {
-        int ia = triangleIndexes[3*i+0];
-        int ib = triangleIndexes[3*i+1];
-        int ic = triangleIndexes[3*i+2];
+        int ia = triangleIndexes.get(3*i+0);
+        int ib = triangleIndexes.get(3*i+1);
+        int ic = triangleIndexes.get(3*i+2);
         if (ia < 0 || ib < 0 || ic < 0 || ia >= getNumVertices() || ib >= getNumVertices() || ic >= getNumVertices()) continue;
 
-        Vector3Dd p1(vertexPositions[3*ia+0], vertexPositions[3*ia+1], vertexPositions[3*ia+2]);
-        Vector3Dd p2(vertexPositions[3*ib+0], vertexPositions[3*ib+1], vertexPositions[3*ib+2]);
-        Vector3Dd p3(vertexPositions[3*ic+0], vertexPositions[3*ic+1], vertexPositions[3*ic+2]);
+        Vector3Dd p1(vertexPositions.get(3*ia+0), vertexPositions.get(3*ia+1), vertexPositions.get(3*ia+2));
+        Vector3Dd p2(vertexPositions.get(3*ib+0), vertexPositions.get(3*ib+1), vertexPositions.get(3*ib+2));
+        Vector3Dd p3(vertexPositions.get(3*ic+0), vertexPositions.get(3*ic+1), vertexPositions.get(3*ic+2));
 
         int t1 = p.doContainmentTestHalfSpace(p1, VSDK::EPSILON);
         int t2 = p.doContainmentTestHalfSpace(p2, VSDK::EPSILON);
@@ -999,11 +999,11 @@ void TriangleMesh::slice(InfinitePlane& p)
             (t1 == LIMIT && t2 == LIMIT && t3 == OUTSIDE) ||
             (t1 == LIMIT && t2 == OUTSIDE && t3 == LIMIT) ||
             (t1 == OUTSIDE && t2 == LIMIT && t3 == LIMIT)) {
-            triangleIndexes[3*i+0] = triangleIndexes[3*i+1] = triangleIndexes[3*i+2] = -1;
+            triangleIndexes.get(3*i+0) = triangleIndexes.get(3*i+1) = triangleIndexes.get(3*i+2) = -1;
         }
         else if (t1 == LIMIT && t2 == LIMIT && t3 == LIMIT) {
             Vector3Dd n = p2.subtract(p1).crossProduct(p3.subtract(p1));
-            if (n.dotProduct(p.getNormal()) > 0) triangleIndexes[3*i+0] = triangleIndexes[3*i+1] = triangleIndexes[3*i+2] = -1;
+            if (n.dotProduct(p.getNormal()) > 0) triangleIndexes.get(3*i+0) = triangleIndexes.get(3*i+1) = triangleIndexes.get(3*i+2) = -1;
         }
         else if ((t1 == LIMIT && t2 == INSIDE && t3 == INSIDE) ||
                  (t1 == INSIDE && t2 == LIMIT && t3 == INSIDE) ||
@@ -1092,9 +1092,9 @@ java::String TriangleMesh::toString() const
             java::ArrayList<int> mr = materialRanges.get(i);
             if (mr.size() >= 2) {
                 msg += "    . ";
-                msg += intToStr(mr[0]);
+                msg += intToStr(mr.get(0));
                 msg += " -> ";
-                msg += intToStr(mr[1]);
+                msg += intToStr(mr.get(1));
                 msg += "\n";
             }
         }
@@ -1116,9 +1116,9 @@ java::String TriangleMesh::toString() const
             java::ArrayList<int> tr = textureRanges.get(i);
             if (tr.size() >= 2) {
                 msg += "    . ";
-                msg += intToStr(tr[0]);
+                msg += intToStr(tr.get(0));
                 msg += " -> ";
-                msg += intToStr(tr[1]);
+                msg += intToStr(tr.get(1));
                 msg += "\n";
             }
         }

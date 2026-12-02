@@ -65,9 +65,9 @@ BinnedSahSpatialIndex::BinnedSahSpatialIndex(
         unbounded.add(0);
     }
     for ( long int i = 0; i < inUnboundedPrimitives.size(); i++ ) {
-        const int primitive = inUnboundedPrimitives[i];
-        if ( primitive >= 0 && primitive < numberOfPrimitives && unbounded[primitive] == 0 ) {
-            unbounded[primitive] = 1;
+        const int primitive = inUnboundedPrimitives.get(i);
+        if ( primitive >= 0 && primitive < numberOfPrimitives && unbounded.get(primitive) == 0 ) {
+            unbounded.get(primitive) = 1;
             unboundedPrimitives.add(primitive);
         }
     }
@@ -76,7 +76,7 @@ BinnedSahSpatialIndex::BinnedSahSpatialIndex(
     java::ArrayList<double> boundedBoxes;
     for ( int i = 0; i < numberOfPrimitives; i++ ) {
         for ( int k = 0; k < 6; k++ ) {
-            boundedBoxes.add(unbounded[i] != 0 ? (k < 3 ? 1.0 : -1.0) : boxes[6 * i + k]);
+            boundedBoxes.add(unbounded.get(i) != 0 ? (k < 3 ? 1.0 : -1.0) : boxes.get(6 * i + k));
         }
     }
     hierarchy.build(boundedBoxes, maximumLeafSize);
@@ -119,7 +119,7 @@ BinnedSahSpatialIndex::query(
 
     bool stopped = false;
     for ( long int i = 0; i < unboundedPrimitives.size() && !stopped; i++ ) {
-        stopped = visitor.visit(unboundedPrimitives[i], bestT);
+        stopped = visitor.visit(unboundedPrimitives.get(i), bestT);
     }
 
     if ( !stopped ) {
@@ -130,7 +130,7 @@ BinnedSahSpatialIndex::query(
             // Stack overflow (not reachable while MAXIMUM_DEPTH < STACK_SIZE):
             // the bounded primitives are tested linearly instead
             for ( int primitive = 0; primitive < numberOfPrimitives; primitive++ ) {
-                if ( unbounded[primitive] == 0 && visitor.visit(primitive, bestT) ) {
+                if ( unbounded.get(primitive) == 0 && visitor.visit(primitive, bestT) ) {
                     break;
                 }
             }

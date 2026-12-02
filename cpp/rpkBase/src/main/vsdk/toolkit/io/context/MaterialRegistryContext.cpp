@@ -40,7 +40,7 @@ MaterialRegistryContext::~MaterialRegistryContext() {
 void
 MaterialRegistryContext::deleteNamedMaterials() {
     for ( long i = 0; i < ownedMaterials.size(); i++ ) {
-        delete ownedMaterials[i];
+        delete ownedMaterials.get(i);
     }
     ownedMaterials.clear();
     namedMaterials.clear();

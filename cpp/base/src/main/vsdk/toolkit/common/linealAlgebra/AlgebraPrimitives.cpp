@@ -159,7 +159,7 @@ java::String* Quaterniond::toString() const
 {
     java::String* d = direction_.toString();
     char buf[256];
-    std::snprintf(buf, sizeof(buf), "%s / %s", d->toCString(), VSDK::formatDouble(magnitude_).c_str());
+    std::snprintf(buf, sizeof(buf), "%s / %s", d->c_str(), VSDK::formatDouble(magnitude_).c_str());
     java::String* out = new java::String(buf);
     delete d;
     return out;

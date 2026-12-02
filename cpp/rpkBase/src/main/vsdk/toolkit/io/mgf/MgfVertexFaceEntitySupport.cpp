@@ -26,7 +26,7 @@ into faces, through the VITRAL geometry of MgfVitralPrimitiveTessellator
 */
 int
 MgfVertexFaceEntitySupport::doDiscreteConic(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context) {
-    int en = MgfEntityControl::mgfEntity(argv[0], context);
+    int en = MgfEntityControl::mgfEntity(argv.get(0), context);
 
     switch ( en ) {
         case EntityTypeContext::SPHERE:
@@ -496,7 +496,7 @@ MgfVertexFaceEntitySupport::handleFaceEntity(const java::ArrayList<java::String>
     RpkVertex *backV[MAXIMUM_FACE_VERTICES + 1];
 
     for ( int i = 0; i < argc - 1; i++ ) {
-        v[i] = getVertex(argv[i + 1], context, Numeric::EPSILON);
+        v[i] = getVertex(argv.get(i + 1), context, Numeric::EPSILON);
         if ( v[i] == nullptr ) {
             // This is however a reason to stop parsing the input
             return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
@@ -603,12 +603,12 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java
     // argv[i] is kept in v[i] (i=1 ... argc-1, and argv[i] not a contour
     // separator)
     for ( i = 1; i < argc; i++ ) {
-        if ( argv[i][0] == '-' ) {
+        if ( argv.get(i).charAt(0) == '-' ) {
             // Skip contour separators
             continue;
         }
 
-        const VertexContext *vp = MgfVertexFaceEntitySupport::getNamedVertex(argv[i], context);
+        const VertexContext *vp = MgfVertexFaceEntitySupport::getNamedVertex(argv.get(i), context);
         if ( !vp ) {
             // Undefined vertex
             return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
@@ -620,7 +620,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java
 
     // Copy the outer contour
     int numberOfVerticesInNewContour = 0;
-    for ( i = 1; i < argc && argv[i][0] != '-'; i++ ) {
+    for ( i = 1; i < argc && argv.get(i).charAt(0) != '-'; i++ ) {
         newContour[numberOfVerticesInNewContour++] = i;
         copied[i] = true;
     }
@@ -628,7 +628,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java
     // Find next not yet copied vertex in argv (i++ should suffice, but
     // this way we can also skip multiple "-"s ...)
     for ( ; i < argc; i++ ) {
-        if ( argv[i][0] == '-' ) {
+        if ( argv.get(i).charAt(0) == '-' ) {
             // Skip contour separators
             continue;
         }
@@ -651,7 +651,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java
         int nearestCopied = nearestOther = 0;
         double minimumDistance = Numeric::HUGE_DOUBLE_VALUE;
         for ( j = i; j < argc; j++ ) {
-            if ( argv[j][0] == '-' || copied[j] ) {
+            if ( argv.get(j).charAt(0) == '-' || copied[j] ) {
                 // Contour separator or already copied vertex
                 continue;
             }
@@ -668,11 +668,11 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java
         }
 
         // Find first vertex of this nearest contour
-        for ( first = nearestOther; argv[first][0] != '-'; first-- ) {}
+        for ( first = nearestOther; argv.get(first).charAt(0) != '-'; first-- ) {}
         first++;
 
         // Find last vertex in this nearest contour
-        for ( last = nearestOther; last < argc && argv[last][0] != '-'; last++ ) {}
+        for ( last = nearestOther; last < argc && argv.get(last).charAt(0) != '-'; last++ ) {}
         last--;
 
         // Number of vertices in the nearest contour
@@ -707,7 +707,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java
 
         // Find next not yet copied vertex in argv
         for ( ; i < argc; i++ ) {
-            if ( argv[i][0] == '-' ) {
+            if ( argv.get(i).charAt(0) == '-' ) {
                 continue;
             }
             // Skip contour separators
@@ -720,10 +720,10 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const java::ArrayList<java
 
     // Build an argument list for the new polygon without holes
     java::ArrayList<java::String> argumentsToFaceWithoutHoles;
-    argumentsToFaceWithoutHoles.reserve(numberOfVerticesInNewContour + 1);
+    argumentsToFaceWithoutHoles.ensureCapacity(numberOfVerticesInNewContour + 1);
     argumentsToFaceWithoutHoles.add("f");
     for ( i = 0; i < numberOfVerticesInNewContour; i++ ) {
-        argumentsToFaceWithoutHoles.add(argv[newContour[i]]);
+        argumentsToFaceWithoutHoles.add(argv.get(newContour[i]));
     }
 
     // And handle the face without holes
@@ -740,7 +740,7 @@ MgfVertexFaceEntitySupport::handleVertexEntity(const java::ArrayList<java::Strin
     VertexContext *&currentVertexContext = vertices.currentVertex;
     const VertexContext *templateVertex;
 
-    switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
+    switch ( MgfEntityControl::mgfEntity(av.get(0), context) ) {
         case EntityTypeContext::VERTEX:
             // get/set vertex context
             if ( ac > 4 ) {
@@ -753,11 +753,11 @@ MgfVertexFaceEntitySupport::handleVertexEntity(const java::ArrayList<java::Strin
                 context->currentVertexName = "";
                 return ParseErrorContext::MGF_OK;
             }
-            if ( !TokenValidationContext::isName(av[1]) ) {
+            if ( !TokenValidationContext::isName(av.get(1)) ) {
                 return ParseErrorContext::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
-            currentVertexContext = vertices.find(av[1]); // Lookup context
-            context->currentVertexName = currentVertexContext != nullptr ? av[1] : java::String();
+            currentVertexContext = vertices.find(av.get(1)); // Lookup context
+            context->currentVertexName = currentVertexContext != nullptr ? av.get(1) : java::String();
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( currentVertexContext == nullptr) {
@@ -765,12 +765,12 @@ MgfVertexFaceEntitySupport::handleVertexEntity(const java::ArrayList<java::Strin
                 }
                 return ParseErrorContext::MGF_OK;
             }
-            if ( av[2][0] != '=' || av[2][1] ) {
+            if ( av.get(2).charAt(0) != '=' || av.get(2).charAt(1) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
             if ( currentVertexContext == nullptr  ) {
                 // Create new vertex context
-                context->currentVertexName = av[1];
+                context->currentVertexName = av.get(1);
                 currentVertexContext = vertices.create(context->currentVertexName);
             }
             if ( ac == 3 ) {
@@ -778,7 +778,7 @@ MgfVertexFaceEntitySupport::handleVertexEntity(const java::ArrayList<java::Strin
                 *currentVertexContext = context->vertexRepository.defaultVertexContext;
                 return ParseErrorContext::MGF_OK;
             }
-            templateVertex = vertices.find(av[3]); // Lookup template
+            templateVertex = vertices.find(av.get(3)); // Lookup template
             if ( templateVertex == nullptr) {
                 return ParseErrorContext::MGF_ERROR_UNDEFINED_REFERENCE;
             }
@@ -790,10 +790,10 @@ MgfVertexFaceEntitySupport::handleVertexEntity(const java::ArrayList<java::Strin
             if ( ac != 4 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) || !TokenValidationContext::isFloat(av[3]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) || !TokenValidationContext::isFloat(av.get(3)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentVertexContext->p = Vector3Dd(strtod(av[1].c_str(), nullptr), strtod(av[2].c_str(), nullptr), strtod(av[3].c_str(), nullptr));
+            currentVertexContext->p = Vector3Dd(strtod(av.get(1).c_str(), nullptr), strtod(av.get(2).c_str(), nullptr), strtod(av.get(3).c_str(), nullptr));
             currentVertexContext->clock++;
             return ParseErrorContext::MGF_OK;
         case EntityTypeContext::MGF_NORMAL:
@@ -801,10 +801,10 @@ MgfVertexFaceEntitySupport::handleVertexEntity(const java::ArrayList<java::Strin
             if ( ac != 4 ) {
                 return ParseErrorContext::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) || !TokenValidationContext::isFloat(av[3]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) || !TokenValidationContext::isFloat(av.get(3)) ) {
                 return ParseErrorContext::MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentVertexContext->n = Vector3Dd(strtod(av[1].c_str(), nullptr), strtod(av[2].c_str(), nullptr), strtod(av[3].c_str(), nullptr));
+            currentVertexContext->n = Vector3Dd(strtod(av.get(1).c_str(), nullptr), strtod(av.get(2).c_str(), nullptr), strtod(av.get(3).c_str(), nullptr));
             MgfTessellationMath::normalizeAndGivePreviousNorm(&currentVertexContext->n, VSDK::EPSILON);
             currentVertexContext->clock++;
             return ParseErrorContext::MGF_OK;

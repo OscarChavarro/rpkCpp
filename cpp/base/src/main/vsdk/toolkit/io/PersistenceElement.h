@@ -4,6 +4,23 @@
 #include "java/io/File.h"
 #include "java/io/InputStream.h"
 #include "java/io/OutputStream.h"
+
+/**
+Result of the checked operations of `PersistenceElement` (the methods that
+return an `int` status instead of logging the problem). They never throw.
+*/
+enum PersistenceStatus {
+    PERSISTENCE_OK = 0,
+    // the stream ended before the requested bytes
+    PERSISTENCE_END_OF_STREAM,
+    // the stream could not be opened or reported a read or write failure
+    PERSISTENCE_IO_ERROR,
+    // null buffer or value pointer, negative length, count or position
+    PERSISTENCE_INVALID_ARGUMENT,
+    // the stream can not position (or does not know its position or length)
+    PERSISTENCE_NOT_SEEKABLE
+};
+
 /**
 A `PersistenceElement` in VitralSDK is a software element with
 algorithms and data structures (i.e. a class) with the specific functionality
@@ -98,6 +115,69 @@ class PersistenceElement {
     static void writeAsciiLine(java::OutputStream &writer, const char *cad);
     static void writeUtf8Line(java::OutputStream &writer, const char *cad);
     static bool verifyLibrary(const char *libname);
+
+    // Checked operations: they return a `PersistenceStatus` and give the value
+    // through the last parameter (untouched unless the result is
+    // PERSISTENCE_OK). Unlike `readBytes`, a short read is reported, not
+    // logged nor filled with zeros silently.
+
+    static int readBytesChecked(java::InputStream &is, unsigned char *bytesBuffer, int length,
+                                int *bytesRead = nullptr);
+    static int writeBytesChecked(java::OutputStream &os, const unsigned char *bytesBuffer, int length);
+
+    static int readInt8(java::InputStream &is, int *value);
+    static int readUnsignedInt8(java::InputStream &is, int *value);
+    static int readInt16LE(java::InputStream &is, int *value);
+    static int readInt16BE(java::InputStream &is, int *value);
+    static int readUnsignedInt16LE(java::InputStream &is, int *value);
+    static int readUnsignedInt16BE(java::InputStream &is, int *value);
+    static int readInt32LE(java::InputStream &is, int *value);
+    static int readInt32BE(java::InputStream &is, int *value);
+    static int readUnsignedInt32LE(java::InputStream &is, unsigned int *value);
+    static int readUnsignedInt32BE(java::InputStream &is, unsigned int *value);
+
+    // A text line without its end ('\n'); '\r' and NUL bytes are dropped, as
+    // in `readAsciiLine`. PERSISTENCE_END_OF_STREAM when the stream ends
+    // before the first byte, so an empty last line is told apart from the end.
+    static int readAsciiLineChecked(java::InputStream &is, java::String *line);
+
+    // Flush and close an output stream, giving a failure (`IOException`)
+    // as PERSISTENCE_IO_ERROR.
+    static int flushChecked(java::OutputStream &os);
+    static int closeChecked(java::OutputStream &os);
+
+    // Positioning, on the streams that support it: `FileInputStream` and
+    // `FileOutputStream` (through their `FileChannel`), `ByteArrayInputStream`
+    // and `ByteArrayOutputStream` (`tellOutput` only). Other streams give
+    // PERSISTENCE_NOT_SEEKABLE. `skipBytes` stops at the end of the data:
+    // skipping past it gives PERSISTENCE_END_OF_STREAM.
+
+    static int seek(java::InputStream &is, long position);
+    static int tell(java::InputStream &is, long *position);
+    static int skipBytes(java::InputStream &is, long count);
+    static int length(java::InputStream &is, long *length);
+    static int seekOutput(java::OutputStream &os, long position);
+    static int tellOutput(java::OutputStream &os, long *position);
+
+    // Byte arrays: the cases missing above, independent of the byte order of
+    // the machine.
+
+    static int byteArray2signedByte(const unsigned char *arr, int start);
+    static int byteArray2unsignedByte(const unsigned char *arr, int start);
+    static int byteArray2unsignedShortLE(const unsigned char *arr, int start);
+    static int byteArray2unsignedShortBE(const unsigned char *arr, int start);
+    static int byteArray2signedIntLE(const unsigned char *arr, int start);
+    static int byteArray2signedIntBE(const unsigned char *arr, int start);
+    static unsigned int byteArray2unsignedIntLE(const unsigned char *arr, int start);
+    static unsigned int byteArray2unsignedIntBE(const unsigned char *arr, int start);
+    static void signedInt2byteArrayLE(unsigned char *arr, int start, int num);
+    static void signedInt2byteArrayBE(unsigned char *arr, int start, int num);
+
+    static void writeUnsignedShortLE(java::OutputStream &os, int num);
+    static void writeUnsignedShortBE(java::OutputStream &os, int num);
+    static void writeInt32BE(java::OutputStream &os, int num);
+    static void writeUnsignedInt32LE(java::OutputStream &os, unsigned int num);
+    static void writeUnsignedInt32BE(java::OutputStream &os, unsigned int num);
     static bool checkDirectory(const char *dirName);
 
   protected:
@@ -106,15 +186,6 @@ class PersistenceElement {
   private:
     static const bool bigEndianArchitecture;
 
-    // Those are not thread safe / re-entrant... each different thread should
-    // use its own arrays
-    static unsigned char byteBuffer1byte[1];
-    static unsigned char byteBuffer2byte[2];
-    static unsigned char byteBuffer4byte[4];
-    static unsigned char byteBuffer8byte[8];
-
-    // Long int should use an 8-sized array, not a 4-sized. Check.
-    static unsigned char bytesForLong[4];
 
     static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
 

@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 RGBImageUncompressed::RGBImageUncompressed() :
     data(), xSize(0), ySize(0), rowStride(0) {
 }
@@ -24,7 +25,7 @@ void RGBImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
     java::ArrayList<char> moved;
     getArrayAllocator()->allocateUint8Buffer(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
-        moved[i] = data[i];
+        moved.get(i) = data.get(i);
     }
     data = moved;
 }
@@ -34,7 +35,7 @@ bool RGBImageUncompressed::init(int width, int height) {
         data = java::ArrayList<char>();
         getArrayAllocator()->allocateUint8Buffer(data, width * height * BYTES_PER_PIXEL);
         for (int i = 0; i < width * height * BYTES_PER_PIXEL; i++) {
-            data[i] = 0;
+            data.get(i) = 0;
         }
     } catch (...) {
         data = java::ArrayList<char>();
@@ -70,48 +71,48 @@ int RGBImageUncompressed::pixelBaseIndex(int x, int y) const {
 
 void RGBImageUncompressed::putPixel(int x, int y, char r, char g, char b) {
     int index = pixelBaseIndex(x, y);
-    data[index] = r;
-    data[index + 1] = g;
-    data[index + 2] = b;
+    data.get(index) = r;
+    data.get(index + 1) = g;
+    data.get(index + 2) = b;
 }
 
 void RGBImageUncompressed::putPixel(int x, int y, const RGBPixel* p) {
     int index = pixelBaseIndex(x, y);
-    data[index] = p->r;
-    data[index + 1] = p->g;
-    data[index + 2] = p->b;
+    data.get(index) = p->r;
+    data.get(index + 1) = p->g;
+    data.get(index + 2) = p->b;
 }
 
 void RGBImageUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
     int index = pixelBaseIndex(x, y);
-    data[index] = p->r;
-    data[index + 1] = p->g;
-    data[index + 2] = p->b;
+    data.get(index) = p->r;
+    data.get(index + 1) = p->g;
+    data.get(index + 2) = p->b;
 }
 
 RGBPixel* RGBImageUncompressed::getPixel(int x, int y) const {
     RGBPixel* p = new RGBPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
     return p;
 }
 
 RGBPixel* RGBImageUncompressed::getPixelRgb(int x, int y) const {
     RGBPixel* p = new RGBPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
     return p;
 }
 
 void RGBImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
 }
 
 int RGBImageUncompressed::getXSize() const {
@@ -128,13 +129,13 @@ char* RGBImageUncompressed::getRawImage() const {
     }
     char* copy = new char[xSize * ySize * BYTES_PER_PIXEL];
     for (int i = 0; i < xSize * ySize * BYTES_PER_PIXEL; i++) {
-        copy[i] = data[i];
+        copy[i] = data.get(i);
     }
     return copy;
 }
 
 char* RGBImageUncompressed::getRawImageDirectBuffer() {
-    return data.size() > 0 ? data.data() : nullptr;
+    return data.size() > 0 ? ArrayListStorage::data(data) : nullptr;
 }
 
 void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
@@ -147,7 +148,7 @@ void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
         int size = width * height * BYTES_PER_PIXEL;
         getArrayAllocator()->allocateUint8Buffer(data, size);
         for (int i = 0; i < size; i++) {
-            data[i] = imageData[i];
+            data.get(i) = imageData[i];
         }
     } else {
         data = java::ArrayList<char>();

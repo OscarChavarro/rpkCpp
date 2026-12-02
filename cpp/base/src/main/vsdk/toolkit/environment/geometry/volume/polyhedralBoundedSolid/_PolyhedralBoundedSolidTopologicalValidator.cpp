@@ -72,7 +72,7 @@ bool _PolyhedralBoundedSolidTopologicalValidator::validateTopologicalIntegrity(
                 }
                 for ( k = 0; k < (long int)edgeCount.size(); k++ ) {
                     if ( he->parentEdge == solid->getEdgesList().get(k) ) {
-                        edgeCount[k]++;
+                        edgeCount.get(k)++;
                         break;
                     }
                 }
@@ -81,7 +81,7 @@ bool _PolyhedralBoundedSolidTopologicalValidator::validateTopologicalIntegrity(
     }
 
     for ( i = 0; i < (long int)edgeCount.size(); i++ ) {
-        if ( edgeCount[i] != 2 ) {
+        if ( edgeCount.get(i) != 2 ) {
             Logger::reportMessage(CLASS_NAME, Logger::WARNING,
                 "validateTopologicalIntegrity",
                 "Edges with different halfedges than 2!");

@@ -2,16 +2,18 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "java/io/ByteArrayInputStream.h"
+#include "java/io/ByteArrayOutputStream.h"
+#include "java/io/FileInputStream.h"
+#include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
 #include "java/lang/System.h"
+#include "java/nio/channels/FileChannel.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 const bool PersistenceElement::bigEndianArchitecture = false;
-unsigned char PersistenceElement::byteBuffer1byte[1] = {0};
-unsigned char PersistenceElement::byteBuffer2byte[2] = {0, 0};
-unsigned char PersistenceElement::byteBuffer4byte[4] = {0, 0, 0, 0};
-unsigned char PersistenceElement::byteBuffer8byte[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-unsigned char PersistenceElement::bytesForLong[4] = {0, 0, 0, 0};
 
 int
 PersistenceElement::signedByte2unsignedInteger(unsigned char value) {
@@ -20,12 +22,14 @@ PersistenceElement::signedByte2unsignedInteger(unsigned char value) {
 
 int
 PersistenceElement::readByteInt(java::InputStream &is) {
+    unsigned char byteBuffer1byte[1] = {0};
     readBytes(is, byteBuffer1byte, 1);
     return static_cast<int>(static_cast<signed char>(byteBuffer1byte[0]));
 }
 
 int
 PersistenceElement::readByteUnsignedInt(java::InputStream &is) {
+    unsigned char byteBuffer1byte[1] = {0};
     readBytes(is, byteBuffer1byte, 1);
     return signedByte2unsignedInteger(byteBuffer1byte[0]);
 }
@@ -43,7 +47,8 @@ PersistenceElement::writeBool(java::OutputStream &os, bool value) {
 /**
 Given a previously initialized array of bytes, this method fills it
 with information readed from the given input stream.  If it is not
-enough information to read, this method generates an Exception.
+enough information to read (or a read fails), the rest of the array is
+zero-filled and the error is logged.
 @param is
 @param bytesBuffer
 */
@@ -55,13 +60,18 @@ PersistenceElement::readBytes(java::InputStream &is, unsigned char *bytesBuffer,
     }
     int offset = 0;
     int numRead = 0;
-    do {
-        numRead = is.read(bytesBuffer, offset, (length - offset));
-        if ( numRead <= 0 ) {
-            break;
-        }
-        offset += numRead;
-    } while ( offset < length && numRead >= 0 );
+    try {
+        do {
+            numRead = is.read(bytesBuffer, offset, (length - offset));
+            if ( numRead <= 0 ) {
+                break;
+            }
+            offset += numRead;
+        } while ( offset < length && numRead >= 0 );
+    }
+    catch ( const java::IOException & ) {
+        Logger::reportMessage("PersistenceElement", Logger::ERROR, "readBytes", "read error");
+    }
 
     if ( offset < length ) {
         std::memset(bytesBuffer + offset, 0, static_cast<size_t>(length - offset));
@@ -71,8 +81,8 @@ PersistenceElement::readBytes(java::InputStream &is, unsigned char *bytesBuffer,
 
 /**
 Given a previously initialized array of bytes, this method writes it
-with information readed from the given output stream.  If it is not
-enough information to read, this method generates an Exception.
+to the given output stream.  A failed write is logged (use
+`writeBytesChecked` to know about it).
 @param os
 @param bytesBuffer
 */
@@ -85,7 +95,12 @@ PersistenceElement::writeBytes(java::OutputStream &os, const unsigned char *byte
     if ( length == 0 ) {
         return;
     }
-    os.write(bytesBuffer, 0, length);
+    try {
+        os.write(bytesBuffer, 0, length);
+    }
+    catch ( const java::IOException & ) {
+        Logger::reportMessage("PersistenceElement", Logger::ERROR, "writeBytes", "write error");
+    }
 }
 
 /**
@@ -104,6 +119,7 @@ PersistenceElement::signedShort2byteArrayDirect(
     const int inStartIndexInsideArray,
     const int inNumberToConvert)
 {
+    unsigned char byteBuffer2byte[2] = {0};
     int i;
     const int length = 2;
 
@@ -135,6 +151,7 @@ PersistenceElement::signedShort2byteArrayInvert(
     int inStartIndexInsideArray,
     int inNumberToConvert)
 {
+    unsigned char byteBuffer2byte[2] = {0};
     int i;
     const int length = 2;
 
@@ -434,6 +451,7 @@ PersistenceElement::byteArray2doubleBE(const unsigned char *arr, int start) {
 
 int
 PersistenceElement::readSignedShortLE(java::InputStream &is) {
+    unsigned char byteBuffer2byte[2] = {0};
     readBytes(is, byteBuffer2byte, 2);
     return byteArray2signedShortLE(byteBuffer2byte, 0);
 }
@@ -447,12 +465,14 @@ PersistenceElement::readSignedShortBE(java::InputStream &is) {
 
 void
 PersistenceElement::writeSignedShortBE(java::OutputStream &os, int num) {
+    unsigned char byteBuffer2byte[2] = {0};
     signedShort2byteArrayBE(byteBuffer2byte, 0, num);
     writeBytes(os, byteBuffer2byte, 2);
 }
 
 void
 PersistenceElement::writeSignedShortLE(java::OutputStream &os, int num) {
+    unsigned char byteBuffer2byte[2] = {0};
     signedShort2byteArrayLE(byteBuffer2byte, 0, num);
     writeBytes(os, byteBuffer2byte, 2);
 }
@@ -464,6 +484,7 @@ Pending to check. Is this really managing 64 bit long integers?
 */
 long
 PersistenceElement::readLongLE(java::InputStream &is) {
+    unsigned char bytesForLong[4] = {0};
     readBytes(is, bytesForLong, 4);
     return byteArray2longLE(bytesForLong, 0);
 }
@@ -496,30 +517,35 @@ Pending to check. Is this really managing 64 bit long integers?
 */
 long
 PersistenceElement::readLongBE(java::InputStream &is) {
+    unsigned char bytesForLong[4] = {0};
     readBytes(is, bytesForLong, 4);
     return byteArray2longBE(bytesForLong, 0);
 }
 
 float
 PersistenceElement::readFloatLE(java::InputStream &is) {
+    unsigned char byteBuffer4byte[4] = {0};
     readBytes(is, byteBuffer4byte, 4);
     return byteArray2floatLE(byteBuffer4byte, 0);
 }
 
 double
 PersistenceElement::readDoubleLE(java::InputStream &is) {
+    unsigned char byteBuffer8byte[8] = {0};
     readBytes(is, byteBuffer8byte, 8);
     return byteArray2doubleLE(byteBuffer8byte, 0);
 }
 
 double
 PersistenceElement::readDoubleBE(java::InputStream &is) {
+    unsigned char byteBuffer8byte[8] = {0};
     readBytes(is, byteBuffer8byte, 8);
     return byteArray2doubleBE(byteBuffer8byte, 0);
 }
 
 float
 PersistenceElement::readFloatBE(java::InputStream &is) {
+    unsigned char byteBuffer4byte[4] = {0};
     readBytes(is, byteBuffer4byte, 4);
     const long i = byteArray2longBE(byteBuffer4byte, 0);
     const unsigned int j = static_cast<unsigned int>(i);
@@ -530,18 +556,21 @@ PersistenceElement::readFloatBE(java::InputStream &is) {
 
 void
 PersistenceElement::writeFloatBE(java::OutputStream &os, float num) {
+    unsigned char byteBuffer4byte[4] = {0};
     float2byteArrayBE(byteBuffer4byte, 0, num);
     writeBytes(os, byteBuffer4byte, 4);
 }
 
 void
 PersistenceElement::writeFloatLE(java::OutputStream &os, float num) {
+    unsigned char byteBuffer4byte[4] = {0};
     float2byteArrayLE(byteBuffer4byte, 0, num);
     writeBytes(os, byteBuffer4byte, 4);
 }
 
 void
 PersistenceElement::writeLongBE(java::OutputStream &os, long num) {
+    unsigned char bytesForLong[4] = {0};
     if ( bigEndianArchitecture ) {
         signedInt2byteArrayDirect(bytesForLong, 0, num);
     }
@@ -551,6 +580,7 @@ PersistenceElement::writeLongBE(java::OutputStream &os, long num) {
 
 void
 PersistenceElement::writeLongLE(java::OutputStream &os, long num) {
+    unsigned char bytesForLong[4] = {0};
     if ( bigEndianArchitecture ) {
         signedInt2byteArrayInvert(bytesForLong, 0, num);
     }
@@ -565,14 +595,14 @@ PersistenceElement::readAsciiFixedSizeString(java::InputStream &is, int size) {
     }
 
     java::ArrayList<unsigned char> bytesForString(size);
-    readBytes(is, bytesForString.data(), size);
+    readBytes(is, ArrayListStorage::data(bytesForString), size);
 
     char *msg = static_cast<char *>(std::malloc(static_cast<size_t>(size) + 1));
     if ( msg == nullptr ) {
         Logger::reportMessage("PersistenceElement", Logger::ERROR, "readAsciiFixedSizeString", "allocation failure");
         return duplicateCString("");
     }
-    std::memcpy(msg, bytesForString.data(), static_cast<size_t>(size));
+    std::memcpy(msg, ArrayListStorage::data(bytesForString), static_cast<size_t>(size));
     msg[size] = '\0';
 
     unsigned char skip[1] = {0};
@@ -1070,7 +1100,7 @@ more than one dot.  Needs to be fixed.
 char *
 PersistenceElement::extractExtensionFromFile(const java::File &fd) {
     java::String javaFilename = fd.getName();
-    const char *raw = javaFilename.toCString();
+    const char *raw = javaFilename.c_str();
     if ( raw == nullptr || raw[0] == '\0' ) {
         javaFilename.dispose();
         return duplicateCString("");
@@ -1090,4 +1120,565 @@ PersistenceElement::extractExtensionFromFile(const java::File &fd) {
     char *output = duplicateCString(extension);
     javaFilename.dispose();
     return output;
+}
+
+// Checked operations (see PersistenceStatus)
+
+namespace {
+
+// Access to the protected fields of `java::ByteArrayInputStream` (the index
+// of the next byte and the end of the data), which Java gives to subclasses.
+class ByteArrayInputStreamFields : public java::ByteArrayInputStream {
+  public:
+    static int java::ByteArrayInputStream::*position() { return &ByteArrayInputStreamFields::pos; }
+    static int java::ByteArrayInputStream::*end() { return &ByteArrayInputStreamFields::count; }
+};
+
+// The channel of a file stream, or nullptr for other streams
+java::FileChannel *
+channelOf(java::InputStream &is) {
+    java::FileInputStream *file = dynamic_cast<java::FileInputStream *>(&is);
+    return file != nullptr ? file->getChannel() : nullptr;
+}
+
+java::FileChannel *
+channelOf(java::OutputStream &os) {
+    java::FileOutputStream *file = dynamic_cast<java::FileOutputStream *>(&os);
+    return file != nullptr ? file->getChannel() : nullptr;
+}
+
+// False for a file stream whose file could not be opened
+bool
+isOpen(java::InputStream &is) {
+    java::FileInputStream *file = dynamic_cast<java::FileInputStream *>(&is);
+    return file == nullptr || file->getFD().valid();
+}
+
+bool
+isOpen(java::OutputStream &os) {
+    java::FileOutputStream *file = dynamic_cast<java::FileOutputStream *>(&os);
+    return file == nullptr || file->getFD().valid();
+}
+
+}
+
+int
+PersistenceElement::readBytesChecked(java::InputStream &is, unsigned char *bytesBuffer, int length,
+                                     int *bytesRead) {
+    if ( bytesRead != nullptr ) {
+        *bytesRead = 0;
+    }
+    if ( bytesBuffer == nullptr || length < 0 ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    if ( !isOpen(is) ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    int offset = 0;
+    int status = PERSISTENCE_OK;
+    try {
+        while ( offset < length ) {
+            const int n = is.read(bytesBuffer, offset, length - offset);
+            if ( n <= 0 ) {
+                break;
+            }
+            offset += n;
+        }
+        if ( offset < length ) {
+            status = PERSISTENCE_END_OF_STREAM;
+        }
+    }
+    catch ( const java::IOException & ) {
+        status = PERSISTENCE_IO_ERROR;
+    }
+    if ( bytesRead != nullptr ) {
+        *bytesRead = offset;
+    }
+    return status;
+}
+
+int
+PersistenceElement::readAsciiLineChecked(java::InputStream &is, java::String *line) {
+    if ( line == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    java::String text;
+    unsigned char character[1] = {0};
+    bool anyByte = false;
+    while ( true ) {
+        const int status = readBytesChecked(is, character, 1);
+        if ( status != PERSISTENCE_OK ) {
+            if ( status == PERSISTENCE_END_OF_STREAM && anyByte ) {
+                break;
+            }
+            return status;
+        }
+        anyByte = true;
+        if ( character[0] == '\n' ) {
+            break;
+        }
+        if ( character[0] != '\r' && character[0] != 0x00 ) {
+            text += static_cast<char>(character[0]);
+        }
+    }
+    *line = text;
+    return PERSISTENCE_OK;
+}
+
+int
+PersistenceElement::writeBytesChecked(java::OutputStream &os, const unsigned char *bytesBuffer, int length) {
+    if ( bytesBuffer == nullptr || length < 0 ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    if ( !isOpen(os) ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    try {
+        os.write(bytesBuffer, 0, length);
+    }
+    catch ( const java::IOException & ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    return PERSISTENCE_OK;
+}
+
+int
+PersistenceElement::flushChecked(java::OutputStream &os) {
+    if ( !isOpen(os) ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    try {
+        os.flush();
+    }
+    catch ( const java::IOException & ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    return PERSISTENCE_OK;
+}
+
+int
+PersistenceElement::closeChecked(java::OutputStream &os) {
+    if ( !isOpen(os) ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    try {
+        os.close();
+    }
+    catch ( const java::IOException & ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    return PERSISTENCE_OK;
+}
+
+int
+PersistenceElement::readInt8(java::InputStream &is, int *value) {
+    unsigned char arr[1] = {0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 1);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2signedByte(arr, 0);
+    }
+    return status;
+}
+
+int
+PersistenceElement::readUnsignedInt8(java::InputStream &is, int *value) {
+    unsigned char arr[1] = {0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 1);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2unsignedByte(arr, 0);
+    }
+    return status;
+}
+
+int
+PersistenceElement::readInt16LE(java::InputStream &is, int *value) {
+    unsigned char arr[2] = {0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 2);
+    if ( status == PERSISTENCE_OK ) {
+        *value = static_cast<int>(static_cast<short>(byteArray2unsignedShortLE(arr, 0)));
+    }
+    return status;
+}
+
+int
+PersistenceElement::readInt16BE(java::InputStream &is, int *value) {
+    unsigned char arr[2] = {0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 2);
+    if ( status == PERSISTENCE_OK ) {
+        *value = static_cast<int>(static_cast<short>(byteArray2unsignedShortBE(arr, 0)));
+    }
+    return status;
+}
+
+int
+PersistenceElement::readUnsignedInt16LE(java::InputStream &is, int *value) {
+    unsigned char arr[2] = {0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 2);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2unsignedShortLE(arr, 0);
+    }
+    return status;
+}
+
+int
+PersistenceElement::readUnsignedInt16BE(java::InputStream &is, int *value) {
+    unsigned char arr[2] = {0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 2);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2unsignedShortBE(arr, 0);
+    }
+    return status;
+}
+
+int
+PersistenceElement::readInt32LE(java::InputStream &is, int *value) {
+    unsigned char arr[4] = {0, 0, 0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 4);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2signedIntLE(arr, 0);
+    }
+    return status;
+}
+
+int
+PersistenceElement::readInt32BE(java::InputStream &is, int *value) {
+    unsigned char arr[4] = {0, 0, 0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 4);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2signedIntBE(arr, 0);
+    }
+    return status;
+}
+
+int
+PersistenceElement::readUnsignedInt32LE(java::InputStream &is, unsigned int *value) {
+    unsigned char arr[4] = {0, 0, 0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 4);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2unsignedIntLE(arr, 0);
+    }
+    return status;
+}
+
+int
+PersistenceElement::readUnsignedInt32BE(java::InputStream &is, unsigned int *value) {
+    unsigned char arr[4] = {0, 0, 0, 0};
+    if ( value == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    const int status = readBytesChecked(is, arr, 4);
+    if ( status == PERSISTENCE_OK ) {
+        *value = byteArray2unsignedIntBE(arr, 0);
+    }
+    return status;
+}
+
+// Positioning
+
+int
+PersistenceElement::seek(java::InputStream &is, long position) {
+    if ( position < 0 ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    java::FileChannel *channel = channelOf(is);
+    if ( channel != nullptr ) {
+        if ( !channel->isOpen() ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        try {
+            channel->position(position);
+        }
+        catch ( const java::IOException & ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        return PERSISTENCE_OK;
+    }
+    java::ByteArrayInputStream *bytes = dynamic_cast<java::ByteArrayInputStream *>(&is);
+    if ( bytes != nullptr ) {
+        if ( position > bytes->*ByteArrayInputStreamFields::end() ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        bytes->*ByteArrayInputStreamFields::position() = static_cast<int>(position);
+        return PERSISTENCE_OK;
+    }
+    return PERSISTENCE_NOT_SEEKABLE;
+}
+
+int
+PersistenceElement::tell(java::InputStream &is, long *position) {
+    if ( position == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    java::FileChannel *channel = channelOf(is);
+    if ( channel != nullptr ) {
+        if ( !channel->isOpen() ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        try {
+            *position = channel->position();
+        }
+        catch ( const java::IOException & ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        return PERSISTENCE_OK;
+    }
+    java::ByteArrayInputStream *bytes = dynamic_cast<java::ByteArrayInputStream *>(&is);
+    if ( bytes != nullptr ) {
+        *position = bytes->*ByteArrayInputStreamFields::position();
+        return PERSISTENCE_OK;
+    }
+    return PERSISTENCE_NOT_SEEKABLE;
+}
+
+int
+PersistenceElement::skipBytes(java::InputStream &is, long count) {
+    if ( count < 0 ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    long here = 0;
+    long total = 0;
+    if ( tell(is, &here) == PERSISTENCE_OK && length(is, &total) == PERSISTENCE_OK ) {
+        // A seekable stream: stop at the end of the data
+        const long target = here + count > total ? total : here + count;
+        const int status = seek(is, target);
+        if ( status != PERSISTENCE_OK ) {
+            return status;
+        }
+        return target < here + count ? PERSISTENCE_END_OF_STREAM : PERSISTENCE_OK;
+    }
+    if ( !isOpen(is) ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    long skipped = 0;
+    try {
+        while ( skipped < count ) {
+            const long n = is.skip(count - skipped);
+            if ( n <= 0 ) {
+                break;
+            }
+            skipped += n;
+        }
+    }
+    catch ( const java::IOException & ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    return skipped < count ? PERSISTENCE_END_OF_STREAM : PERSISTENCE_OK;
+}
+
+int
+PersistenceElement::length(java::InputStream &is, long *length) {
+    if ( length == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    java::FileChannel *channel = channelOf(is);
+    if ( channel != nullptr ) {
+        if ( !channel->isOpen() ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        try {
+            *length = channel->size();
+        }
+        catch ( const java::IOException & ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        return PERSISTENCE_OK;
+    }
+    java::ByteArrayInputStream *bytes = dynamic_cast<java::ByteArrayInputStream *>(&is);
+    if ( bytes != nullptr ) {
+        *length = bytes->*ByteArrayInputStreamFields::end();
+        return PERSISTENCE_OK;
+    }
+    return PERSISTENCE_NOT_SEEKABLE;
+}
+
+int
+PersistenceElement::seekOutput(java::OutputStream &os, long position) {
+    if ( position < 0 ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    java::FileChannel *channel = channelOf(os);
+    if ( channel == nullptr ) {
+        return PERSISTENCE_NOT_SEEKABLE;
+    }
+    if ( !channel->isOpen() ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    try {
+        channel->position(position);
+    }
+    catch ( const java::IOException & ) {
+        return PERSISTENCE_IO_ERROR;
+    }
+    return PERSISTENCE_OK;
+}
+
+int
+PersistenceElement::tellOutput(java::OutputStream &os, long *position) {
+    if ( position == nullptr ) {
+        return PERSISTENCE_INVALID_ARGUMENT;
+    }
+    java::FileChannel *channel = channelOf(os);
+    if ( channel != nullptr ) {
+        if ( !channel->isOpen() ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        try {
+            *position = channel->position();
+        }
+        catch ( const java::IOException & ) {
+            return PERSISTENCE_IO_ERROR;
+        }
+        return PERSISTENCE_OK;
+    }
+    java::ByteArrayOutputStream *bytes = dynamic_cast<java::ByteArrayOutputStream *>(&os);
+    if ( bytes != nullptr ) {
+        *position = bytes->size();
+        return PERSISTENCE_OK;
+    }
+    return PERSISTENCE_NOT_SEEKABLE;
+}
+
+// Byte arrays
+
+int
+PersistenceElement::byteArray2signedByte(const unsigned char *arr, int start) {
+    return static_cast<int>(static_cast<signed char>(arr[start]));
+}
+
+int
+PersistenceElement::byteArray2unsignedByte(const unsigned char *arr, int start) {
+    return static_cast<int>(arr[start]);
+}
+
+int
+PersistenceElement::byteArray2unsignedShortLE(const unsigned char *arr, int start) {
+    return static_cast<int>(arr[start]) | (static_cast<int>(arr[start + 1]) << 8);
+}
+
+int
+PersistenceElement::byteArray2unsignedShortBE(const unsigned char *arr, int start) {
+    return (static_cast<int>(arr[start]) << 8) | static_cast<int>(arr[start + 1]);
+}
+
+unsigned int
+PersistenceElement::byteArray2unsignedIntLE(const unsigned char *arr, int start) {
+    return static_cast<unsigned int>(arr[start])
+        | (static_cast<unsigned int>(arr[start + 1]) << 8)
+        | (static_cast<unsigned int>(arr[start + 2]) << 16)
+        | (static_cast<unsigned int>(arr[start + 3]) << 24);
+}
+
+unsigned int
+PersistenceElement::byteArray2unsignedIntBE(const unsigned char *arr, int start) {
+    return (static_cast<unsigned int>(arr[start]) << 24)
+        | (static_cast<unsigned int>(arr[start + 1]) << 16)
+        | (static_cast<unsigned int>(arr[start + 2]) << 8)
+        | static_cast<unsigned int>(arr[start + 3]);
+}
+
+// Two's complement conversion without implementation-defined casts
+static int
+unsignedToSignedInt(unsigned int bits) {
+    if ( bits <= 0x7fffffffU ) {
+        return static_cast<int>(bits);
+    }
+    return -static_cast<int>(~bits) - 1;
+}
+
+int
+PersistenceElement::byteArray2signedIntLE(const unsigned char *arr, int start) {
+    return unsignedToSignedInt(byteArray2unsignedIntLE(arr, start));
+}
+
+int
+PersistenceElement::byteArray2signedIntBE(const unsigned char *arr, int start) {
+    return unsignedToSignedInt(byteArray2unsignedIntBE(arr, start));
+}
+
+void
+PersistenceElement::signedInt2byteArrayLE(unsigned char *arr, int start, int num) {
+    const unsigned int bits = static_cast<unsigned int>(num);
+    arr[start] = static_cast<unsigned char>(bits & 0xff);
+    arr[start + 1] = static_cast<unsigned char>((bits >> 8) & 0xff);
+    arr[start + 2] = static_cast<unsigned char>((bits >> 16) & 0xff);
+    arr[start + 3] = static_cast<unsigned char>((bits >> 24) & 0xff);
+}
+
+void
+PersistenceElement::signedInt2byteArrayBE(unsigned char *arr, int start, int num) {
+    const unsigned int bits = static_cast<unsigned int>(num);
+    arr[start] = static_cast<unsigned char>((bits >> 24) & 0xff);
+    arr[start + 1] = static_cast<unsigned char>((bits >> 16) & 0xff);
+    arr[start + 2] = static_cast<unsigned char>((bits >> 8) & 0xff);
+    arr[start + 3] = static_cast<unsigned char>(bits & 0xff);
+}
+
+void
+PersistenceElement::writeUnsignedShortLE(java::OutputStream &os, int num) {
+    unsigned char arr[2];
+    arr[0] = static_cast<unsigned char>(num & 0xff);
+    arr[1] = static_cast<unsigned char>((num >> 8) & 0xff);
+    writeBytes(os, arr, 2);
+}
+
+void
+PersistenceElement::writeUnsignedShortBE(java::OutputStream &os, int num) {
+    unsigned char arr[2];
+    arr[0] = static_cast<unsigned char>((num >> 8) & 0xff);
+    arr[1] = static_cast<unsigned char>(num & 0xff);
+    writeBytes(os, arr, 2);
+}
+
+void
+PersistenceElement::writeInt32BE(java::OutputStream &os, int num) {
+    unsigned char arr[4];
+    signedInt2byteArrayBE(arr, 0, num);
+    writeBytes(os, arr, 4);
+}
+
+void
+PersistenceElement::writeUnsignedInt32LE(java::OutputStream &os, unsigned int num) {
+    unsigned char arr[4];
+    arr[0] = static_cast<unsigned char>(num & 0xff);
+    arr[1] = static_cast<unsigned char>((num >> 8) & 0xff);
+    arr[2] = static_cast<unsigned char>((num >> 16) & 0xff);
+    arr[3] = static_cast<unsigned char>((num >> 24) & 0xff);
+    writeBytes(os, arr, 4);
+}
+
+void
+PersistenceElement::writeUnsignedInt32BE(java::OutputStream &os, unsigned int num) {
+    unsigned char arr[4];
+    arr[0] = static_cast<unsigned char>((num >> 24) & 0xff);
+    arr[1] = static_cast<unsigned char>((num >> 16) & 0xff);
+    arr[2] = static_cast<unsigned char>((num >> 8) & 0xff);
+    arr[3] = static_cast<unsigned char>(num & 0xff);
+    writeBytes(os, arr, 4);
 }

@@ -1,3 +1,4 @@
+#include <cstdio>
 /**
 Saves a model as a VRML 2.0 file
 */
@@ -24,7 +25,7 @@ VrmlWriter::writeFormatted(java::OutputStream *outputStream, const char *format,
     char localBuffer[256];
     va_list argumentsCopy;
     va_copy(argumentsCopy, arguments);
-    const int required = java::Formatter::vformat(localBuffer, static_cast<int>(sizeof(localBuffer)), format, argumentsCopy);
+    const int required = std::vsnprintf(localBuffer, static_cast<int>(sizeof(localBuffer)), format, argumentsCopy);
     va_end(argumentsCopy);
 
     java::String text;
@@ -34,7 +35,7 @@ VrmlWriter::writeFormatted(java::OutputStream *outputStream, const char *format,
         } else {
             char *dynamicBuffer = new char[required + 1];
             va_copy(argumentsCopy, arguments);
-            java::Formatter::vformat(dynamicBuffer, required + 1, format, argumentsCopy);
+            std::vsnprintf(dynamicBuffer, required + 1, format, argumentsCopy);
             va_end(argumentsCopy);
             text = java::String(dynamicBuffer);
             delete[] dynamicBuffer;
@@ -48,7 +49,7 @@ VrmlWriter::writeFormatted(java::OutputStream *outputStream, const char *format,
 
     PersistenceElement::writeBytes(
         *outputStream,
-        reinterpret_cast<const unsigned char *>(text.toCString()),
+        reinterpret_cast<const unsigned char *>(text.c_str()),
         text.length());
 }
 
@@ -192,7 +193,7 @@ VrmlWriter::writeViewPoints(
         char viewPointNameBuffer[32];
         java::Formatter::format(viewPointNameBuffer, static_cast<int>(sizeof(viewPointNameBuffer)), "ViewPoint %d", count);
         const java::String viewPointName(viewPointNameBuffer);
-        writeViewPoint(outputStream, modelTransform, localCamera, viewPointName.toCString(), epsilon);
+        writeViewPoint(outputStream, modelTransform, localCamera, viewPointName.c_str(), epsilon);
     }
 }
 

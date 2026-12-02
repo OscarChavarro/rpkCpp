@@ -1,7 +1,6 @@
 #include "java/lang/String.h"
 #include "java/util/TreeMap.txx"
 #include <cstdlib>
-#include <cstring>
 #include <ctime>
 #include "java/util/concurrent/locks/ReentrantLock.h"
 
@@ -58,36 +57,30 @@ System::getProperty(const java::String& key) {
 
 java::String
 System::getProperty(const java::String& key, const java::String& defaultValue) {
-    java::ReentrantLockGuard guard(propertiesLock());
-    const java::String *found = properties().get(key);
-    if ( found == nullptr ) {
-        return defaultValue;
+    propertiesLock().lock();
+    try {
+        const java::String *found = properties().get(key);
+        java::String value = found == nullptr ? defaultValue : *found;
+        propertiesLock().unlock();
+        return value;
     }
-    return *found;
+    catch ( ... ) {
+        propertiesLock().unlock();
+        throw;
+    }
 }
 
 void
 System::setProperty(const java::String& key, const java::String& value) {
-    java::ReentrantLockGuard guard(propertiesLock());
-    properties().put(key, value);
-}
-
-void
-System::setPropertiesFromArguments(int argc, char* argv[]) {
-    for ( int i = 1; i < argc; i++ ) {
-        if ( argv[i] == nullptr || std::strncmp(argv[i], "-D", 2) != 0 ) {
-            continue;
-        }
-        java::String definition(argv[i] + 2);
-        int equals = definition.find('=');
-        if ( equals == -1 ) {
-            setProperty(definition.c_str(), "true");
-        }
-        else {
-            setProperty(definition.substr(0, equals).c_str(),
-                        definition.substr(equals + 1).c_str());
-        }
+    propertiesLock().lock();
+    try {
+        properties().put(key, value);
     }
+    catch ( ... ) {
+        propertiesLock().unlock();
+        throw;
+    }
+    propertiesLock().unlock();
 }
 
 }

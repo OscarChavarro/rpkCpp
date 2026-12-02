@@ -1,6 +1,7 @@
 #include <cstring>
 
 #include "java/lang/Double.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/StringBuilder.h"
 namespace java {
 
@@ -55,7 +56,7 @@ StringBuilder::StringBuilder(const String &text):
     lengthValue(0),
     capacity(0)
 {
-    assignFromCString(text.toCString());
+    assignFromCString(text.c_str());
 }
 
 StringBuilder::~StringBuilder() {
@@ -94,16 +95,23 @@ StringBuilder::charAt(int index) const {
 }
 
 void
-StringBuilder::clear() {
-    lengthValue = 0;
-    if ( value != nullptr ) {
-        value[0] = '\0';
+StringBuilder::setLength(int newLength) {
+    if ( newLength < 0 ) {
+        throw IndexOutOfBoundsException("StringBuilder::setLength: negative length");
     }
+    if ( newLength > lengthValue ) {
+        ensureCapacity(newLength);
+        std::memset(value + lengthValue, 0, static_cast<std::size_t>(newLength - lengthValue + 1));
+    }
+    else if ( value != nullptr ) {
+        value[newLength] = '\0';
+    }
+    lengthValue = newLength;
 }
 
 StringBuilder &
 StringBuilder::append(const String &text) {
-    return append(text.toCString());
+    return append(text.c_str());
 }
 
 StringBuilder &

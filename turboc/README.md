@@ -288,6 +288,10 @@ the golden `cpp/etc/goldenImagesForTests/08_soda.png`. For that reason the
 corpus (`scripts/corpus.sh`) leaves `08_soda` out, and `scripts/08_runSoda.sh`
 is kept so the scene can still be rendered by hand.
 
+`scripts/runAll.sh` (in the background) and `scripts/runCorpus.sh` (waits) build
+the program first (`scripts/corpusPrepare.sh`), so they can be used right after
+`scripts/clean.sh`; a failed build is reported and no scene is run.
+
 `scripts/testReviewResults.sh` checks, as in the cpp port, that every output
 equals its reference image `etc/goldenImagesForTests/<image>.png`
 (`compare -metric AE` = 0); `--capture-references` copies the current outputs

@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
@@ -26,7 +27,7 @@ RandomWalkRadianceMethod::appendRandomWalkStatsText(char *buffer, int *offset, c
     va_list arguments;
     va_start(arguments, format);
     const int available = STRING_LENGTH - *offset;
-    const int written = java::Formatter::vformat(&buffer[*offset], available, format, arguments);
+    const int written = std::vsnprintf(&buffer[*offset], available, format, arguments);
     va_end(arguments);
 
     if ( written <= 0 ) {

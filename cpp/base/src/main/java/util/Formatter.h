@@ -27,9 +27,6 @@ class Formatter {
     static int
     format(char *buffer, int bufferSize, const char *format, ...);
 
-    static int
-    vformat(char *buffer, int bufferSize, const char *format, va_list arguments);
-
   private:
     static java::String
     appendText(const java::String &left, const java::String &right);

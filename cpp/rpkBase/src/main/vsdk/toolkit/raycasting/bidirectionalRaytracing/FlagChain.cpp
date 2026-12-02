@@ -178,7 +178,7 @@ FlagChainList::getCount() const {
 void
 FlagChainList::clear() {
     for ( long i = 0; i < chains.size(); i++ ) {
-        delete chains[i];
+        delete chains.get(i);
     }
     chains.clear();
     count = 0;
@@ -192,7 +192,7 @@ FlagChainList::add(const FlagChainList *list) {
     const long listSize = list->chains.size();
 
     for ( long i = 0; i < listSize; i++ ) {
-        add(*list->chains[i]);
+        add(*list->chains.get(i));
     }
 }
 
@@ -227,7 +227,7 @@ FlagChainList::addDisjoint(const FlagChain &chain) {
     bool found = false;
 
     for ( long i = 0; i < chains.size() && !found; i++ ) {
-        found = FlagChain::compare(chains[i], &chain);
+        found = FlagChain::compare(chains.get(i), &chain);
     }
 
     if ( !found ) {
@@ -243,7 +243,7 @@ FlagChainList::compute(BiPath *path) const {
     double blue = 0.0;
 
     for ( long i = 0; i < chains.size(); i++ ) {
-        const ColorRgb tmpCol = chains[i]->compute(path);
+        const ColorRgb tmpCol = chains.get(i)->compute(path);
         red = red + tmpCol.getR();
         green = green + tmpCol.getG();
         blue = blue + tmpCol.getB();
@@ -265,11 +265,11 @@ FlagChainList::simplify() const {
     const long listSize = chains.size();
 
     if ( listSize > 0 ) {
-        const FlagChain *c1 = chains[0];
+        const FlagChain *c1 = chains.get(0);
         FlagChain *combinedOwned = nullptr; // c1 when it is a combined chain
 
         for ( long i = 1; i < listSize; i++ ) {
-            const FlagChain *c2 = chains[i];
+            const FlagChain *c2 = chains.get(i);
             FlagChain *cCombined = FlagChain::combine(c1, c2);
             if ( cCombined != nullptr ) {
                 // Combined

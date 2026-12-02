@@ -9,9 +9,9 @@ RGBColorPalette::RGBColorPalette() {
 
 RGBColorPalette::~RGBColorPalette() {
     for (long int i = 0; i < colors.size(); i++) {
-        if (colors[i] != nullptr) {
-            delete colors[i];
-            colors[i] = nullptr;
+        if (colors.get(i) != nullptr) {
+            delete colors.get(i);
+            colors.get(i) = nullptr;
         }
     }
     colors.clear();
@@ -19,9 +19,9 @@ RGBColorPalette::~RGBColorPalette() {
 
 void RGBColorPalette::init(int size) {
     for (long int i = 0; i < colors.size(); i++) {
-        if (colors[i] != nullptr) {
-            delete colors[i];
-            colors[i] = nullptr;
+        if (colors.get(i) != nullptr) {
+            delete colors.get(i);
+            colors.get(i) = nullptr;
         }
     }
     colors.clear();
@@ -39,10 +39,10 @@ int RGBColorPalette::size() const {
 void RGBColorPalette::buildGrayLevelsTable() {
     double val = 0.0;
     for (long int i = 0; i < colors.size(); i++) {
-        if (colors[i] != nullptr) {
-            delete colors[i];
+        if (colors.get(i) != nullptr) {
+            delete colors.get(i);
         }
-        colors[i] = new ColorRgb(val, val, val);
+        colors.get(i) = new ColorRgb(val, val, val);
         val += 1.0 / ((double)(colors.size() - 1));
     }
 }
@@ -61,13 +61,13 @@ void RGBColorPalette::setColorAt(int i, ColorRgb* c) {
     if (i < 0 || i >= (int)colors.size()) {
         return;
     }
-    if (colors[i] != nullptr) {
-        delete colors[i];
+    if (colors.get(i) != nullptr) {
+        delete colors.get(i);
     }
     if (c != nullptr) {
-        colors[i] = new ColorRgb(*c);
+        colors.get(i) = new ColorRgb(*c);
     } else {
-        colors[i] = nullptr;
+        colors.get(i) = nullptr;
     }
 }
 
@@ -75,10 +75,10 @@ void RGBColorPalette::setColorAt(int i, double r, double g, double b) {
     if (i < 0 || i >= (int)colors.size()) {
         return;
     }
-    if (colors[i] != nullptr) {
-        delete colors[i];
+    if (colors.get(i) != nullptr) {
+        delete colors.get(i);
     }
-    colors[i] = new ColorRgb(r, g, b);
+    colors.get(i) = new ColorRgb(r, g, b);
 }
 
 void RGBColorPalette::addColor(ColorRgb* c) {
