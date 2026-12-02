@@ -10,7 +10,7 @@ Estimate static adaptation luminance in the current scene
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "app/LuminanceArea.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class Adaptation {
   public:

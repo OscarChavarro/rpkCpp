@@ -38,6 +38,9 @@
 # AxisAlignedBoundingBox and its RaySlabReciprocals replaced RenderPark's
 # RpkAxisAlignedBoundingBox; java/util/ArrayList.txx carries the add(int, E)
 # fix of VITRAL 6ccdf0ae.
+# Added with cpp 695a55e1 and 3faa725e: RenderPark's tone mapping operators
+# and their context moved into VITRAL's common/color/toneMapping package
+# (VITRAL test base/src/test/tone_mapping_tests.cpp).
 # Files of the cpp port's subset left out of this port, although VITRAL's
 # turboc port carries them: PlanarFace (plan step 3 part 2), the
 # environment/material files of step 2a (Material.h, PhongLobe, PhongMaterial,
@@ -132,6 +135,21 @@ vsdk/toolkit/common/color/Cie.cpp
 vsdk/toolkit/common/color/Cie.h
 vsdk/toolkit/common/color/ColorRgb.cpp
 vsdk/toolkit/common/color/ColorRgb.h
+vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.cpp
+vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.h
+vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp
+vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h
+vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.cpp
+vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.h
+vsdk/toolkit/common/color/toneMapping/ToneMap.cpp
+vsdk/toolkit/common/color/toneMapping/ToneMap.h
+vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod.h
+vsdk/toolkit/common/color/toneMapping/ToneMappingContext.cpp
+vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h
+vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.cpp
+vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.h
+vsdk/toolkit/common/color/toneMapping/WardToneMap.cpp
+vsdk/toolkit/common/color/toneMapping/WardToneMap.h
 vsdk/toolkit/common/dataStructures/ArrayLinkable.h
 vsdk/toolkit/common/dataStructures/BalancedKDTreeNode.h
 vsdk/toolkit/common/dataStructures/BinaryTreeNode.h

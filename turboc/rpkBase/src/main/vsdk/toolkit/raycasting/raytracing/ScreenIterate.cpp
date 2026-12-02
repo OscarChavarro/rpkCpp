@@ -1,7 +1,7 @@
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterateState.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.h"
@@ -64,7 +64,7 @@ ScreenIterate::sequential(
     for ( int i = 0; i < height; i++ ) {
         for ( int j = 0; j < width; j++ ) {
             col = callback.call(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, j, i);
-            ToneMap::radianceToRgb(col, &rgb[j], toneMapOptions);
+            rgb[j] = ToneMap::radianceToRgb(col, toneMapOptions);
             Statistics::instance().rayTracer.pixelCount++;
         }
 
@@ -169,7 +169,7 @@ ScreenIterate::progressive(
 
                 if ( !skip || (ySteps & 1) || (xSteps & 1) ) {
                     col = callback.call(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, x0, height - y0 - 1);
-                    ToneMap::radianceToRgb(col, &pixelRGB, toneMapOptions);
+                    pixelRGB = ToneMap::radianceToRgb(col, toneMapOptions);
                     fillRect(camera, x0, y0, x1, y1, pixelRGB, rgb);
 
                     Statistics::instance().rayTracer.pixelCount++;

@@ -8,7 +8,6 @@ class RadianceStatistics {
     double totalArea;
     ColorRgb maxSelfEmittedRadiance;
     ColorRgb maxSelfEmittedPower;
-    double referenceLuminance;
     ColorRgb totalEmittedPower;
     ColorRgb estimatedAverageRadiance;
     ColorRgb averageReflectivity;

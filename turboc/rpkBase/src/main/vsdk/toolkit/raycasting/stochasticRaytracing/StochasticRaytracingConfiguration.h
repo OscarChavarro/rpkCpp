@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ScatterInfo.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StorageReadout.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class StochRaytrConfig {
   public:

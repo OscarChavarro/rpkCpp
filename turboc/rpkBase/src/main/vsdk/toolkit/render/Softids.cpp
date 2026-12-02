@@ -6,7 +6,7 @@ formats, etc.
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
 
 void
@@ -88,8 +88,8 @@ SoftIds::softRenderPixels(int width, int height, const ColorRgb *rgb, const Tone
         const int rowRgbStart = j * width;
         const int rowStart = j * rowLength;
         for ( int i = 0; i < width; i++ ) {
-            ColorRgb corrected_rgb = rgb[rowRgbStart + i];
-            ToneMap::toneMappingGammaCorrection(corrected_rgb, toneMapOptions);
+            const ColorRgb corrected_rgb = ToneMap::toneMappingGammaCorrection(
+                rgb[rowRgbStart + i], toneMapOptions);
             const int pixelOffset = rowStart + 4 * i;
             c[pixelOffset] = ((unsigned char)(corrected_rgb.getR() * 255.0));
             c[pixelOffset + 1] = ((unsigned char)(corrected_rgb.getG() * 255.0));

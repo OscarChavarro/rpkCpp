@@ -5,7 +5,7 @@
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
@@ -212,7 +212,7 @@ ScreenBuffer::writeFile(const ImageOutputTarget *target) {
                     ColorRgb displayRgb = radiance[i * width + x];
                     if ( !isRgbImage() ) {
                         // Convert RGB radiance to display RGB
-                        ToneMap::radianceToRgb(radiance[i * width + x], &displayRgb, activeToneMapOptions);
+                        displayRgb = ToneMap::radianceToRgb(radiance[i * width + x], activeToneMapOptions);
                     }
                     displayRgb = gammaCorrect(displayRgb, gamma);
                     image.putPixel(
@@ -252,7 +252,7 @@ ScreenBuffer::sync() {
             factor * radiance[i].getG(),
             factor * radiance[i].getB());
         if ( !isRgbImage() ) {
-            ToneMap::radianceToRgb(tmpRad, &rgbColor[i], activeToneMapOptions);
+            rgbColor[i] = ToneMap::radianceToRgb(tmpRad, activeToneMapOptions);
         } else {
             tmpRad = ColorRgb(rgbColor[i].getR(), rgbColor[i].getG(), rgbColor[i].getB());
         }
@@ -273,7 +273,7 @@ ScreenBuffer::syncLine(int lineNumber) {
             factor * radiance[lineNumber * camera.xSize + i].getG(),
             factor * radiance[lineNumber * camera.xSize + i].getB());
         if ( !isRgbImage() ) {
-            ToneMap::radianceToRgb(tmpRad, &rgbColor[lineNumber * camera.xSize + i], activeToneMapOptions);
+            rgbColor[lineNumber * camera.xSize + i] = ToneMap::radianceToRgb(tmpRad, activeToneMapOptions);
         } else {
             tmpRad = rgbColor[lineNumber * camera.xSize + i];
         }

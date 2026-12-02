@@ -227,6 +227,24 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `PatchSet`s (no pool), `SparList::handlePath` keeps its output parameters, and
      `Camera::fitClippingPlanes` with `Batch::fitCameraClippingPlanes` are not
      offered (the near and far planes come from `RadianceImageExporter`, as before)
+25. The tone mapping operators are VITRAL's, as in the cpp port (695a55e1,
+    3faa725e): `ToneMap`, `ToneMappingContext`, `ToneMapAdaptationMethod` and the
+    Ward, TumblinRushmeier, RevisedTumblinRushmeier, Ferwerda and Lightness
+    operators come from VITRAL's turboc port (`common/color/toneMapping`) and
+    RenderPark's `tonemap/` package was removed
+   - The context fields follow VITRAL's names (`brightnessAdjust`,
+     `powBrightnessAdjust`), `ToneMap::radianceToRgb` and
+     `toneMappingGammaCorrection` return the colour, and the Lightness reference
+     luminance is `ToneMappingContext::referenceLuminance` (set by `SceneBuilder`),
+     no longer a field of `RadianceStatistics`
+   - Unlike the cpp port: VITRAL's turboc `ToneMappingContext` keeps its gamma
+     tables in the heap (96 KB exceed a DOS segment), with a copy constructor and
+     assignment
+   - `-adapt none` keeps the world adaptation luminance given with `-lwa`;
+     `scripts/23a..23d_tonemap_Ferwerda*.sh` (through `tonemapFerwerdaLevel.sh`,
+     the Macbeth chart of `etc/macbeth.mgf`) and
+     `scripts/24_tonemap_RevisedTumblinRushmeier.sh` join the corpus, without the
+     cpp port's `-gr-iteration-method parallel-jacobi -gr-threads` (item 15)
 
 ## Library layout
 
@@ -236,7 +254,7 @@ source trees into one program) stacks three targets:
 | Folder | Target | Contents |
 | --- | --- | --- |
 | `base/` | `libvitral-turboc.so` | Only the VITRAL files RenderPark takes, byte-identical to `turboc/base/src/main` of a VITRAL checkout (list in `scripts/vitralSubset.txt`) |
-| `rpkBase/` | `librpkBase-turboc.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, MGF reader, tone mapping, support classes |
+| `rpkBase/` | `librpkBase-turboc.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, MGF reader, support classes (the tone mapping operators are VITRAL's, item 25) |
 | `testsuite/ApplicationCases/RenderparkApplication/` | `rpk` | The program: command line, options and the rendering driver |
 
 `rpkBase` keeps the `vsdk/toolkit/...` include paths its files had inside `base/`.

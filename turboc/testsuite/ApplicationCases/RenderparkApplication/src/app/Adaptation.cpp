@@ -11,7 +11,7 @@ Estimate static adaptation for tone mapping
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "app/Adaptation.h"
 #include "app/LuminanceArea.h"
@@ -63,7 +63,7 @@ Adaptation::patchBrightnessEstimate(Patch *patch, const Cie &colorSpace, double 
 void
 Adaptation::patchComputeLogAreaLum(Patch *patch, const Cie &colorSpace, double epsilon) {
     const double brightness = Adaptation::patchBrightnessEstimate(patch, colorSpace, epsilon);
-    // Equation [TUMB1999b](7): log(Lwa) as mean(log(Lw)), here area-weighted over patches
+    // Area-weighted sum of log(L_w) over the patches, for E{log(L_w)} of [TUMB1993](11)
     logAreaLum += patch->area * Math::log(brightness);
 }
 
@@ -129,17 +129,28 @@ Adaptation::estimateSceneAdaptation(
         case TMA_NONE:
             break;
         case TMA_AVERAGE: {
-            // Gibson's static adaptation after [TUMB1999b]
+            // Static adaptation after [TUMB1993] J. Tumblin, H.E. Rushmeier. Tone
+            // Reproduction for Realistic Images, IEEE Computer Graphics and
+            // Applications, 13:6, 1993, pp. 42-48 (as the original RenderPark
+            // code says, "Gibson's static adaptation after Tumblin[1993]")
             logAreaLum = 0.0;
             for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
                 Adaptation::patchComputeLogAreaLum(scenePatches->get(i), toneMapOptions.getColorSpace(), epsilon);
             }
-            // Equation [TUMB1999b](7): convert mean log-luminance back to luminance domain
+            // Equation [TUMB1993](11): log10(L_wa) = E{log10(L_w)} + 0.84, the
+            // 8.4 dB "brightness constancy" contour of Stevens' data. This code,
+            // as the original RenderPark code, averages natural logarithms and
+            // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
+            // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
             toneMapOptions.realWorldAdaptionLuminance = Math::exp(((double)(logAreaLum)) / Statistics::instance().radiance.totalArea + 0.84);
             break;
         }
         case TMA_MEDIAN: {
-            // Static adaptation inspired by [TUMB1999b]
+            // Area-weighted median of the patch luminances: a RenderPark choice
+            // without a published source. [TUMB1999b] (J. Tumblin, J.K. Hodgins,
+            // B.K. Guenter. Two Methods for Display of High Contrast Images,
+            // ACM Transactions on Graphics, 18:1, 1999), section 5, uses the
+            // log average instead
             LuminanceArea *la = new LuminanceArea[Statistics::instance().reader.numberOfPatches];
 
             lumArea = la;

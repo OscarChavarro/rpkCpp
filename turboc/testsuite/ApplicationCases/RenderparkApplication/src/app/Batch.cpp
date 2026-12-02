@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "app/Batch.h"
 #include "app/options/OptionsGroupBatch.h"
 
@@ -153,7 +153,7 @@ Batch::addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapO
         const int numberOfVertices = leaf->vertices(points);
         leaf->vertexRadiances(radiances);
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            ToneMap::radianceToRgb(radiances[i], &colors[i], toneMapOptions);
+            colors[i] = ToneMap::radianceToRgb(radiances[i], toneMapOptions);
         }
         faceSet->addFace(numberOfVertices, points, colors);
     }

@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
@@ -636,7 +636,7 @@ SceneBuilder::sceneBuilderReadFile(
     Statistics::instance().reader.numberOfPatches = Statistics::instance().reader.numberOfElements;
     SceneBuilder::sceneBuilderComputeStats(scene);
     const Cie &colorSpace = toneMapOptions.getColorSpace();
-    Statistics::instance().radiance.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(
+    toneMapOptions.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(
             Statistics::instance().radiance.averageReflectivity.getR(),
             Statistics::instance().radiance.averageReflectivity.getG(),
             Statistics::instance().radiance.averageReflectivity.getB())) *

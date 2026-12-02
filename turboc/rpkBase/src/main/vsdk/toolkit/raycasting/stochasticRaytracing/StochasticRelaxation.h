@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingApproximation.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingMethod.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/WhatToShow.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 /**
 Used for stochastic relaxation and for random walk radiosity

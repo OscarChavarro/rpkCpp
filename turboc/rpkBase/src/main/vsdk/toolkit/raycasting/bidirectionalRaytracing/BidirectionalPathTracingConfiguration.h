@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Kernel2D.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracerConfig.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Spar.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 /**
 Bidirectional path tracing configuration structure.

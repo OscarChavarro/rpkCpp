@@ -16,7 +16,7 @@ Galerkin radiosity, with the following variants:
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/galerkin/processing/ClusterCreationStrategy.h"
@@ -164,12 +164,10 @@ GalerkinRadianceMethod::recomputePatchColor(Patch *patch, FaceColorTable *faceCo
     if ( galerkinState.useAmbientRadiance ) {
         radVis.scalarProduct(reflectivity, galerkinState.ambientRadiance);
         radVis.add(radVis, galerkinGetRadiance(patch));
-        ColorRgb patchColor;
-        ToneMap::radianceToRgb(ColorRgb(radVis), &patchColor, *galerkinState.toneMapOptions);
+        const ColorRgb patchColor = ToneMap::radianceToRgb(ColorRgb(radVis), *galerkinState.toneMapOptions);
         faceColors->set(patch->getFaceIndex(), patchColor);
     } else {
-        ColorRgb patchColor;
-        ToneMap::radianceToRgb(ColorRgb(galerkinGetRadiance(patch)), &patchColor, *galerkinState.toneMapOptions);
+        const ColorRgb patchColor = ToneMap::radianceToRgb(ColorRgb(galerkinGetRadiance(patch)), *galerkinState.toneMapOptions);
         faceColors->set(patch->getFaceIndex(), patchColor);
     }
     patch->computeVertexColors(faceColors);

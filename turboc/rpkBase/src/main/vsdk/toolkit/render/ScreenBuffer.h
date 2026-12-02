@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 /**
 Class for storing pixel radiance/fluxes

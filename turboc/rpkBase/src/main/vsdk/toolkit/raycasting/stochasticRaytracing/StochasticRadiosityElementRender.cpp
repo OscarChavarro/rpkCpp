@@ -9,7 +9,7 @@ Rendering elements
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/tonemap/ToneMap.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
@@ -20,9 +20,8 @@ StochasticRadiosityElement::stochasticRadiosityElementColor(const StochasticRadi
     switch ( StochasticRelaxation::activeState().show ) {
         case SHOW_TOTAL_RADIANCE:
         case SHOW_INDIRECT_RADIANCE:
-            ToneMap::radianceToRgb(
+            color = ToneMap::radianceToRgb(
                 StochasticRadiosityElement::stchsRadElemDispRadn(element),
-                &color,
                 *StochasticRelaxation::activeState().toneMapOptions);
             break;
         case SHOW_IMPORTANCE: {
@@ -106,9 +105,8 @@ StochasticRadiosityElement::vertexColor(RpkVertex *v) {
     switch ( StochasticRelaxation::activeState().show ) {
         case SHOW_TOTAL_RADIANCE:
         case SHOW_INDIRECT_RADIANCE:
-            ToneMap::radianceToRgb(
+            v->color = ToneMap::radianceToRgb(
                 vertexRadiance(v),
-                &v->color,
                 *StochasticRelaxation::activeState().toneMapOptions);
             break;
         case SHOW_IMPORTANCE: {

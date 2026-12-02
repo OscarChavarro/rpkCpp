@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "app/options/BatchOptions.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 
 class Batch {

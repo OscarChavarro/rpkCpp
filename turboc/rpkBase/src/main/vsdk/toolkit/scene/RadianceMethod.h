@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/scene/RadianceMethodAlgorithm.h"
 #include "vsdk/toolkit/scene/Scene.h"
-#include "vsdk/toolkit/tonemap/ToneMappingContext.h"
+#include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class RadianceMethod {
   public:
