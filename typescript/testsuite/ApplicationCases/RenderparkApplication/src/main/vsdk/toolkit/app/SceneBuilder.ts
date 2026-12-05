@@ -400,17 +400,17 @@ export class SceneBuilder {
   ): boolean {
     const file = new File(fileName);
     if (!file.exists()) {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.vformat("Requested %s file '%s' does not exist", [fileRole, fileName]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.format("Requested %s file '%s' does not exist", fileRole, fileName).toString());
       file.dispose();
       return false;
     }
     if (!file.isFile()) {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.vformat("Requested %s file '%s' is not a regular file", [fileRole, fileName]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.format("Requested %s file '%s' is not a regular file", fileRole, fileName).toString());
       file.dispose();
       return false;
     }
     if (!file.canRead()) {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.vformat("Requested %s file '%s' is not readable", [fileRole, fileName]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.format("Requested %s file '%s' is not readable", fileRole, fileName).toString());
       file.dispose();
       return false;
     }
@@ -420,12 +420,12 @@ export class SceneBuilder {
     try {
       const firstByte = input.read();
       if (firstByte < 0) {
-        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.vformat("Requested %s file '%s' is empty", [fileRole, fileName]));
+        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.format("Requested %s file '%s' is empty", fileRole, fileName).toString());
         return false;
       }
     }
     catch (_ignored) {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.vformat("Requested %s file '%s' is not readable", [fileRole, fileName]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.format("Requested %s file '%s' is not readable", fileRole, fileName).toString());
       return false;
     }
     finally {
@@ -537,7 +537,7 @@ export class SceneBuilder {
         }
         else {
           process.stderr.write("failed.\n");
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.vformat("Could not export ParseSnapshotContext binary to '%s'", [batchOptions.binaryOutputFilename]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "SceneBuilder::sceneBuilderReadFile", JavaString.format("Could not export ParseSnapshotContext binary to '%s'", batchOptions.binaryOutputFilename).toString());
         }
       }
     }
@@ -704,7 +704,7 @@ export class SceneBuilder {
     // All options should have disappeared from argv now
     if (argc !== null && argc.length > 0 && argc[0]! > 1) {
       if (argv[1] !== null && argv[1]!.startsWith("-")) {
-        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat("Unrecognized option '%s'", [argv[1]]));
+        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Unrecognized option '%s'", argv[1]).toString());
       }
       else if (!SceneBuilder.sceneBuilderReadFile(argv[1]!, mgfContext, scene, toneMapOptions, epsilon)) {
         process.exit(1);

@@ -20,7 +20,8 @@ SimpleMaterial::SimpleMaterial()
 }
 
 SimpleMaterial::SimpleMaterial(const SimpleMaterial& m)
-    : ambient(m.ambient),
+    : Entity(m),
+      ambient(m.ambient),
       diffuse(m.diffuse),
       specular(m.specular),
       emission(m.emission),

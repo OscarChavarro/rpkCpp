@@ -354,10 +354,11 @@ export class PlanarFace extends FundamentalEntity {
                     "Patch",
                     Logger.ERROR,
                     "",
-                    JavaString.vformat(
+                    JavaString.format(
                         "Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.",
-                        [D, x[0]],
-                    ),
+                        D,
+                        x[0],
+                    ).toString(),
                 );
                 return false;
             }

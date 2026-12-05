@@ -79,9 +79,9 @@ public:
     void setMinorRadius(double rMinor);
 
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
-    virtual double* getMinMax() const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const override;
+    virtual double* getMinMax() const override;
 
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 

@@ -236,7 +236,7 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     }
 
     direction = direction.multiply(1.0 / distance);
-    double reach = distance - distance * 1.0e-3;
+    double reach = distance - context.bigEpsilon();
     java::ArrayList<double> crossings =
         collectBoundaryCrossings(solid, eye, direction, reach, context);
     if (crossings.isEmpty()) {
@@ -249,9 +249,9 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     for (long int i = 0; i <= crossings.size(); ++i) {
         double upper = i < crossings.size() ? crossings.get(i) : reach;
         if (upper - previousBound > eps) {
-            Vector3Dd mid = eye.add(
-                direction.multiply((previousBound + upper) * 0.5));
-            int state = classifyOnSegment(solid, mid, context);
+            int state = classifyOnSegment(solid,
+                eye.add(direction.multiply(previousBound)),
+                eye.add(direction.multiply(upper)), context);
             bool interior = state == INTERIOR;
             if (interior && !previousInterior) {
                 qi++;
@@ -264,13 +264,31 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     return qi;
 }
 
+/**
+Classifies the interval (from, to) of the line of sight, by its midpoint, as
+strictly INTERIOR, strictly OUTSIDE, or ON_SURFACE (the line of sight runs
+along a face there).
+
+A midpoint far from every face is decided by the robust point-in-solid test.
+One within the tolerance of faces is not, since that test drops the faces that
+close to the point: a run that goes along the plane of a face and lies in it
+from end to end is ON_SURFACE (a coplanar run must not be counted as
+interior), and one that only gets near a single face, as a line of sight that
+meets the face of the point at a grazing angle does next to the point, is on
+the side of that face where the midpoint is.
+*/
 int PolyhedralBoundedSolidPredicates::classifyOnSegment(
     PolyhedralBoundedSolid* solid,
-    const Vector3Dd& point,
+    const Vector3Dd& from,
+    const Vector3Dd& to,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& context)
 {
     double bigEps = context.bigEpsilon();
     bool borrowedPlanes = solid->visibilityQueriesActive();
+    Vector3Dd point = from.add(to).multiply(0.5);
+    Vector3Dd direction = to.subtract(from).normalized();
+    int nearFaces = 0;
+    double nearDistance = 0.0;
 
     for (long int i = 0; i < solid->getPolygonsList().size(); ++i) {
         if (!solid->queryPointNearFace(point, static_cast<int>(i), bigEps)) {
@@ -283,15 +301,27 @@ int PolyhedralBoundedSolidPredicates::classifyOnSegment(
             continue;
         }
 
-        bool onSurface =
-            std::abs(plane->pointDistance(point)) < bigEps &&
+        double distance = plane->pointDistance(point);
+        bool near = std::abs(distance) < bigEps &&
             face->testPointInside(point, bigEps, plane) != Geometry::OUTSIDE;
+        bool alongTheFace = near &&
+            std::abs(direction.dotProduct(plane->getNormal())) <
+                context.coplanarDotTolerance() &&
+            std::abs(plane->pointDistance(from)) < bigEps &&
+            std::abs(plane->pointDistance(to)) < bigEps;
         if (!borrowedPlanes) delete plane;
 
-        if (onSurface) {
+        if (alongTheFace) {
             return ON_SURFACE;
+        }
+        if (near) {
+            nearFaces++;
+            nearDistance = distance;
         }
     }
 
+    if (nearFaces == 1 && nearDistance != 0.0) {
+        return nearDistance < 0.0 ? INTERIOR : OUTSIDE;
+    }
     return isPointInside(solid, point) ? INTERIOR : OUTSIDE;
 }

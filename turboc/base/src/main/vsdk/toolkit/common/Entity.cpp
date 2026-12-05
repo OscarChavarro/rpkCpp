@@ -105,12 +105,12 @@ Entity::controlNameOf(const String &specification)
     begin++;
     int end = specification.indexOf(';', begin);
     if ( end < 0 ) {
-        end = specification.size();
+        end = specification.length();
     }
-    while ( begin < end && isspace((unsigned char)specification[begin]) ) {
+    while ( begin < end && isspace((unsigned char)specification.charAt(begin)) ) {
         begin++;
     }
-    while ( end > begin && isspace((unsigned char)specification[end - 1]) ) {
+    while ( end > begin && isspace((unsigned char)specification.charAt(end - 1)) ) {
         end--;
     }
     return specification.substring(begin, end);
@@ -123,7 +123,7 @@ Entity::getControlAccessor(const String &name) const
         return NULL;
     }
     for ( long int i = 0; i < controlAccessors->size(); i++ ) {
-        if ( controlAccessors->get(i)->getName() == name ) {
+        if ( controlAccessors->get(i)->getName().equals(name) ) {
             return controlAccessors->get(i);
         }
     }

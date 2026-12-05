@@ -96,23 +96,6 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidLoop::firstHalfEdgeAtVer
 }
 
 /**
-Vitral SDK's current implementation of original `delhe` utility function
-presented at program [MANT1988].11.4. and section [MANT1988].11.2.2.
-Note that current implementation is quite diferent from the original from
-[MANT1988]. When the loop becomes empty, the boundary start is kept.
-@param he half edge to remove from this loop
-*/
-void _PolyhedralBoundedSolidLoop::delhe(_PolyhedralBoundedSolidHalfEdge* he)
-{
-    halfEdgesList.locateWindowAtElem(he);
-    halfEdgesList.removeElemAtWindow();
-
-    if ( halfEdgesList.size() > 0 ) {
-        boundaryStartHalfEdge = halfEdgesList.get(0);
-    }
-}
-
-/**
 Reverses the loop orientation, moving each parent edge reference (and its
 side) to the following half edge, so the edges keep their half edges.
 */
@@ -138,28 +121,28 @@ void _PolyhedralBoundedSolidLoop::revert()
         if ( he->parentEdge == 0 ) {
             return;
         }
-        edges[i] = he->parentEdge;
-        sides[i] = FALSE;
+        edges.get(i) = he->parentEdge;
+        sides.get(i) = FALSE;
         if ( he->parentEdge->rightHalf == he ) {
-            sides[i] = TRUE;
+            sides.get(i) = TRUE;
         }
     }
 
     for ( i = 1; i < n; i++ ) {
-        halfEdgesList.get(i)->parentEdge = edges[i-1];
-        if ( sides[i-1] ) {
-            edges[i-1]->rightHalf = halfEdgesList.get(i);
+        halfEdgesList.get(i)->parentEdge = edges.get(i-1);
+        if ( sides.get(i-1) ) {
+            edges.get(i-1)->rightHalf = halfEdgesList.get(i);
         }
         else {
-            edges[i-1]->leftHalf = halfEdgesList.get(i);
+            edges.get(i-1)->leftHalf = halfEdgesList.get(i);
         }
     }
-    halfEdgesList.get(0)->parentEdge = edges[i-1];
-    if ( sides[i-1] ) {
-        edges[i-1]->rightHalf = halfEdgesList.get(0);
+    halfEdgesList.get(0)->parentEdge = edges.get(i-1);
+    if ( sides.get(i-1) ) {
+        edges.get(i-1)->rightHalf = halfEdgesList.get(0);
     }
     else {
-        edges[i-1]->leftHalf = halfEdgesList.get(0);
+        edges.get(i-1)->leftHalf = halfEdgesList.get(0);
     }
 
     //-----------------------------------------------------------------

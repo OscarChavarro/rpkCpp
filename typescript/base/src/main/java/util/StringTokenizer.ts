@@ -7,7 +7,7 @@ export class StringTokenizer {
     private cursor: number;
 
     public constructor(text: JavaString | string, delimiters = " \t\n\r\f") {
-        this.text = typeof text === "string" ? text : text.toCString();
+        this.text = typeof text === "string" ? text : text.toString();
         this.delimiters = delimiters ?? " \t\n\r\f";
         this.cursor = 0;
     }

@@ -1,4 +1,5 @@
-import { IllegalArgumentException } from "./IllegalArgumentException.js";
+import { platformGetProperty } from "./_PlatformProperties.js";
+
 export class Boolean {
     public static readonly TRUE = true;
     public static readonly FALSE = false;
@@ -8,9 +9,12 @@ export class Boolean {
     public static valueOf(value: boolean | string): boolean {
         return typeof value === "boolean" ? value : Boolean.parseBoolean(value);
     }
+    /**
+    @param name name of a system property (see `System.setProperty`)
+    @return true if the property is set to "true"; false for an empty name, as in Java
+    */
     public static getBoolean(name: string): boolean {
-        if (name.length === 0) throw new IllegalArgumentException("Property name is empty");
-        return false;
+        return name.length > 0 && Boolean.parseBoolean(platformGetProperty(name) ?? "false");
     }
     public static compare(a: boolean, b: boolean): number {
         return a === b ? 0 : a ? 1 : -1;

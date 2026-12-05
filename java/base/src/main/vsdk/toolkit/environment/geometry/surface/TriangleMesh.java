@@ -32,7 +32,6 @@ import vsdk.toolkit.environment.geometry.element.RayCrossingSink;
 import vsdk.toolkit.environment.geometry.element.RayCrossingSupport;
 import vsdk.toolkit.environment.geometry.element.RayFirstHitStatus;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.geometry.element.Vertex;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -679,17 +678,25 @@ public class TriangleMesh extends Surface implements Cloneable {
         vertexPositions[3*i] = vertex.position.x();
         vertexPositions[3*i+1] = vertex.position.y();
         vertexPositions[3*i+2] = vertex.position.z();
-        vertexNormals[3*i] = vertex.normal.x();
-        vertexNormals[3*i+1] = vertex.normal.y();
-        vertexNormals[3*i+2] = vertex.normal.z();
-        vertexBinormals[3*i] = vertex.binormal.x();
-        vertexBinormals[3*i+1] = vertex.binormal.y();
-        vertexBinormals[3*i+2] = vertex.binormal.z();
-        vertexTangents[3*i] = vertex.tangent.x();
-        vertexTangents[3*i+1] = vertex.tangent.y();
-        vertexTangents[3*i+2] = vertex.tangent.z();
-        vertexUvs[2*i] = vertex.u;
-        vertexUvs[2*i+1] = vertex.v;
+        if ( vertexNormals != null ) {
+            vertexNormals[3*i] = vertex.normal.x();
+            vertexNormals[3*i+1] = vertex.normal.y();
+            vertexNormals[3*i+2] = vertex.normal.z();
+        }
+        if ( vertexBinormals != null ) {
+            vertexBinormals[3*i] = vertex.binormal.x();
+            vertexBinormals[3*i+1] = vertex.binormal.y();
+            vertexBinormals[3*i+2] = vertex.binormal.z();
+        }
+        if ( vertexTangents != null ) {
+            vertexTangents[3*i] = vertex.tangent.x();
+            vertexTangents[3*i+1] = vertex.tangent.y();
+            vertexTangents[3*i+2] = vertex.tangent.z();
+        }
+        if ( vertexUvs != null ) {
+            vertexUvs[2*i] = vertex.u;
+            vertexUvs[2*i+1] = vertex.v;
+        }
     }
 
     /**
@@ -1258,7 +1265,7 @@ public class TriangleMesh extends Surface implements Cloneable {
             outTriangleIndex[0] = bestTriangle;
         }
         if ( outHit != null ) {
-            fillTriangleHit(inRay, ray, bestTriangle, bestT[0], outHit);
+            fillTriangleHit(inRay, ray, bestTriangle, bestT[0], bestU[0], bestV[0], outHit);
         }
         return true;
     }
@@ -1267,8 +1274,11 @@ public class TriangleMesh extends Surface implements Cloneable {
     Surface data of a hit on a known triangle, at distance t along inRay.
     @param inRay ray of the query
     @param ray copy of inRay used by the triangle test
+    @param u barycentric coordinate of the hit for the second vertex
+    @param v barycentric coordinate of the hit for the third vertex
     */
-    private void fillTriangleHit(Ray inRay, Ray ray, int triangle, double t, RayHit outHit)
+    private void fillTriangleHit(Ray inRay, Ray ray, int triangle, double t, double u, double v,
+        RayHit outHit)
     {
         // Same point and geometric normal of
         // Triangle.doIntersectionWithTriangle, used before by this loop.
@@ -1301,100 +1311,69 @@ public class TriangleMesh extends Surface implements Cloneable {
         outHit.u = 0;
         outHit.v = 0;
 
-        interpolateTriangleData(triangle, outHit, inRay.getDirection());
+        interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
         fillMaterialAndTexture(triangle, outHit);
     }
 
-    private void interpolateTriangleData(int triangleIndex, RayHit outHit, Vector3Dd rayDirection)
+    private void interpolateTriangleData(int triangleIndex, double u, double v,
+        RayHit outHit, Vector3Dd rayDirection)
     {
-        if ( vertexNormals == null || vertexUvs == null ) {
-            if ( outHit.normal.dotProduct(rayDirection) >= 0 ) {
-                outHit.normal = outHit.normal.multiply(-1);
-            }
-            return;
+        if ( vertexNormals != null && vertexUvs != null ) {
+            int i0 = triangleIndexes[3*triangleIndex+0];
+            int i1 = triangleIndexes[3*triangleIndex+1];
+            int i2 = triangleIndexes[3*triangleIndex+2];
+            double w = 1.0 - u - v;
+
+            outHit.normal = new Vector3Dd(
+                w*vertexNormals[3*i0+0] + u*vertexNormals[3*i1+0] + v*vertexNormals[3*i2+0],
+                w*vertexNormals[3*i0+1] + u*vertexNormals[3*i1+1] + v*vertexNormals[3*i2+1],
+                w*vertexNormals[3*i0+2] + u*vertexNormals[3*i1+2] + v*vertexNormals[3*i2+2])
+                .normalized();
+            outHit.u = w*vertexUvs[2*i0+0] + u*vertexUvs[2*i1+0] + v*vertexUvs[2*i2+0];
+            outHit.v = w*vertexUvs[2*i0+1] + u*vertexUvs[2*i1+1] + v*vertexUvs[2*i2+1];
         }
-
-        Vector3Dd p0 = new Vector3Dd(
-            vertexPositions[3*triangleIndexes[3*triangleIndex+0]+0],
-            vertexPositions[3*triangleIndexes[3*triangleIndex+0]+1],
-            vertexPositions[3*triangleIndexes[3*triangleIndex+0]+2]);
-        Vector3Dd p1 = new Vector3Dd(
-            vertexPositions[3*triangleIndexes[3*triangleIndex+1]+0],
-            vertexPositions[3*triangleIndexes[3*triangleIndex+1]+1],
-            vertexPositions[3*triangleIndexes[3*triangleIndex+1]+2]);
-        Vector3Dd p2 = new Vector3Dd(
-            vertexPositions[3*triangleIndexes[3*triangleIndex+2]+0],
-            vertexPositions[3*triangleIndexes[3*triangleIndex+2]+1],
-            vertexPositions[3*triangleIndexes[3*triangleIndex+2]+2]);
-
-        double A = p0.x() - p2.x();
-        double B = p1.x() - p2.x();
-        double C = p2.x() - outHit.point.x();
-        double D = p0.y() - p2.y();
-        double E = p1.y() - p2.y();
-        double F = p2.y() - outHit.point.y();
-        double G = p0.z() - p2.z();
-        double H = p1.z() - p2.z();
-        double I = p2.z() - outHit.point.z();
-
-        double lambda0 = (B*(F+I)-C*(E+H))/(A*(E+H)-B*(D+G));
-        double lambda1 = (A*(F+I)-C*(D+G))/(B*(D+G)-A*(E+H));
-        double lambda2 = 1-lambda0-lambda1;
-
-        Vector3Dd n0 = new Vector3Dd(
-            vertexNormals[3*triangleIndexes[3*triangleIndex+0]+0],
-            vertexNormals[3*triangleIndexes[3*triangleIndex+0]+1],
-            vertexNormals[3*triangleIndexes[3*triangleIndex+0]+2]);
-        Vector3Dd n1 = new Vector3Dd(
-            vertexNormals[3*triangleIndexes[3*triangleIndex+1]+0],
-            vertexNormals[3*triangleIndexes[3*triangleIndex+1]+1],
-            vertexNormals[3*triangleIndexes[3*triangleIndex+1]+2]);
-        Vector3Dd n2 = new Vector3Dd(
-            vertexNormals[3*triangleIndexes[3*triangleIndex+2]+0],
-            vertexNormals[3*triangleIndexes[3*triangleIndex+2]+1],
-            vertexNormals[3*triangleIndexes[3*triangleIndex+2]+2]);
-        outHit.normal = n0.multiply(lambda0)
-            .add(n1.multiply(lambda1)
-            .add(n2.multiply(lambda2)))
-            .normalized();
-
-        double u0 = vertexUvs[2*triangleIndexes[3*triangleIndex+0]+0];
-        double v0 = vertexUvs[2*triangleIndexes[3*triangleIndex+0]+1];
-        double u1 = vertexUvs[2*triangleIndexes[3*triangleIndex+1]+0];
-        double v1 = vertexUvs[2*triangleIndexes[3*triangleIndex+1]+1];
-        double u2 = vertexUvs[2*triangleIndexes[3*triangleIndex+2]+0];
-        double v2 = vertexUvs[2*triangleIndexes[3*triangleIndex+2]+1];
-        outHit.u = u0*lambda0 + u1*lambda1 + u2*lambda2;
-        outHit.v = v0*lambda0 + v1*lambda1 + v2*lambda2;
 
         if ( outHit.normal.dotProduct(rayDirection) >= 0 ) {
             outHit.normal = outHit.normal.multiply(-1);
         }
     }
 
+    /**
+    Index of the material or texture of a triangle in a table of ranges: row
+    i is the pair {end, index}, for the triangles from the end of the row
+    i-1 (0 for the first row) up to end-1.
+    @return the index, or -1 if the triangle is after the last range
+    */
+    private static int findRangeIndex(int[][] ranges, int triangleIndex)
+    {
+        for ( int i = 0; i < ranges.length; i++ ) {
+            if ( triangleIndex < ranges[i][0] ) {
+                return ranges[i][1];
+            }
+        }
+        return -1;
+    }
+
     private void fillMaterialAndTexture(int triangleIndex, RayHit outHit)
     {
+        int index;
+
         if ( materials != null ) {
             outHit.material = materials[0];
-        }
-        if ( materialRanges != null ) {
-            for ( int i = 0; i < materialRanges.length-1 ; i++ ) {
-                if ( triangleIndex >= materialRanges[i][0] &&
-                     triangleIndex < materialRanges[i+1][0] ) {
-                    outHit.material = materials[materialRanges[i+1][1]];
-                    break;
+            if ( materialRanges != null ) {
+                index = findRangeIndex(materialRanges, triangleIndex);
+                if ( index >= 0 && index < materials.length ) {
+                    outHit.material = materials[index];
                 }
             }
         }
 
         outHit.texture = null;
-        if ( textureRanges != null ) {
-            for ( int i = 0; i < textureRanges.length-1 ; i++ ) {
-                if ( triangleIndex >= textureRanges[i][0] &&
-                     triangleIndex < textureRanges[i+1][0] ) {
-                    outHit.texture = textures[textureRanges[i+1][1]-1];
-                    break;
-                }
+        if ( textures != null && textureRanges != null ) {
+            // Texture indexes start at 1: 0 is for triangles without texture
+            index = findRangeIndex(textureRanges, triangleIndex) - 1;
+            if ( index >= 0 && index < textures.length ) {
+                outHit.texture = textures[index];
             }
         }
     }
@@ -1424,7 +1403,7 @@ public class TriangleMesh extends Surface implements Cloneable {
             double[] v = {0};
             if ( TriangleAccelerationStructure.testTriangle(ray, vertexPositions,
                      triangleIndexes, triangle, t, u, v) ) {
-                fillTriangleHit(queryRay, ray, triangle, t[0], outData);
+                fillTriangleHit(queryRay, ray, triangle, t[0], u[0], v[0], outData);
                 return;
             }
         }
@@ -1489,104 +1468,132 @@ public class TriangleMesh extends Surface implements Cloneable {
     2. Detect all vertices without incident triangles.
     3. Reacomodate mesh representation arrays to fit the new situation. This
        can imply that some triangle indices gets updated.
+    The attributes of the remaining vertices and triangles, and the material
+    and texture ranges, are kept.
     */
     public void compact()
     {
         accelerationStructure = null;
-        vertexNormals = null;
 
-        //- Count triangle incidences on vertices -------------------------
-        boolean count[];
         int i;
         int a, b, c;
-        int n;
+        int n = getNumVertices();
+        int nt = getNumTriangles();
 
-        n = vertexPositions.length/3;
-        count = new boolean[n];
-
-        for ( i = 0; i < n; i++ ) {
-            count[i] = false;
-        }
-
-        for ( i = 0; i < triangleIndexes.length; i++ ) {
-            a = triangleIndexes[i];
-            if ( a >= 0 && a < n ) {
-                count[a] = true;
-            }
-        }
-
-        //- Calculate new index map ---------------------------------------
+        //- Valid triangles, and vertices they use ------------------------
+        boolean used[] = new boolean[n];
+        // Number of valid triangles before each triangle
+        int triangleMap[] = new int[nt+1];
         int j = 0;
-        int map[];
 
-        map = new int[n];
-        for ( i = 0; i < n; i++ ) {
-            if ( count[i] ) {
-                map[i] = j;
+        for ( i = 0; i < nt; i++ ) {
+            a = triangleIndexes[3*i+0];
+            b = triangleIndexes[3*i+1];
+            c = triangleIndexes[3*i+2];
+            triangleMap[i] = j;
+            if ( a >= 0 && a < n && b >= 0 && b < n && c >= 0 && c < n ) {
+                used[a] = true;
+                used[b] = true;
+                used[c] = true;
                 j++;
             }
-            else {
-                map[i] = -1;
-            }
+        }
+        triangleMap[nt] = j;
+
+        //- Calculate new index map ---------------------------------------
+        int map[] = new int[n];
+
+        j = 0;
+        for ( i = 0; i < n; i++ ) {
+            map[i] = used[i] ? j++ : -1;
         }
 
         //- Calculate new vertex arrays -----------------------------------
-        double oldVertexPositions[] = vertexPositions;
-        double oldVertexNormals[] = vertexNormals;
+        vertexPositions = compactVertexArray(vertexPositions, 3, used, j);
+        vertexNormals = compactVertexArray(vertexNormals, 3, used, j);
+        vertexBinormals = compactVertexArray(vertexBinormals, 3, used, j);
+        vertexTangents = compactVertexArray(vertexTangents, 3, used, j);
+        vertexColors = compactVertexArray(vertexColors, 3, used, j);
+        vertexUvs = compactVertexArray(vertexUvs, 2, used, j);
+        if ( vertexSelections != null ) {
+            boolean oldVertexSelections[] = vertexSelections;
 
-        initVertexPositionsArray(j);
-        if ( oldVertexNormals != null ) {
-            initVertexNormalsArray();
-        }
-
-        j = 0;
-        for ( i = 0; i < n; i++ ) {
-            if ( count[i] ) {
-                vertexPositions[3*j+0] = oldVertexPositions[3*i+0];
-                vertexPositions[3*j+1] = oldVertexPositions[3*i+1];
-                vertexPositions[3*j+2] = oldVertexPositions[3*i+2];
-                if ( oldVertexNormals != null ) {
-                    vertexNormals[3*j+0] = oldVertexNormals[3*i+0];
-                    vertexNormals[3*j+1] = oldVertexNormals[3*i+1];
-                    vertexNormals[3*j+2] = oldVertexNormals[3*i+2];
+            vertexSelections = new boolean[j];
+            for ( i = 0; i < n && i < oldVertexSelections.length; i++ ) {
+                if ( used[i] ) {
+                    vertexSelections[map[i]] = oldVertexSelections[i];
                 }
-                j++;
             }
         }
+        incidentTrianglesPerVertexArray = null;
 
-        //- Calculate new triangle indices arrays -------------------------
-        j = 0;
-        int oldTriangleIndices[] = triangleIndexes;
+        //- Calculate new triangle arrays ---------------------------------
+        if ( triangleIndexes == null ) {
+            return;
+        }
 
-        for ( i = 0; i < oldTriangleIndices.length/3; i++ ) {
-            a = oldTriangleIndices[3*i+0];
-            b = oldTriangleIndices[3*i+1];
-            c = oldTriangleIndices[3*i+2];
-            if ( a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n ) {
+        int oldTriangleIndexes[] = triangleIndexes;
+        double oldTriangleNormals[] = triangleNormals;
+
+        initTriangleArrays(triangleMap[nt]);
+        for ( i = 0; i < nt; i++ ) {
+            j = triangleMap[i];
+            if ( triangleMap[i+1] == j ) {
                 // This triangle is not copied
+                continue;
             }
-            else {
+            for ( int k = 3*j, l = 3*i; k < 3*j+3; k++, l++ ) {
+                triangleIndexes[k] = map[oldTriangleIndexes[l]];
+                if ( oldTriangleNormals != null && l < oldTriangleNormals.length ) {
+                    triangleNormals[k] = oldTriangleNormals[l];
+                }
+            }
+        }
+        materialRanges = moveRanges(materialRanges, triangleMap);
+        textureRanges = moveRanges(textureRanges, triangleMap);
+    }
+
+    /**
+    @return the attributes of the used vertices (`n` of them), with `size`
+    numbers per vertex, or null if there are no attributes for all vertices
+    */
+    private double[] compactVertexArray(double[] values, int size, boolean[] used, int n)
+    {
+        if ( values == null || values.length != size*used.length ) {
+            return null;
+        }
+
+        double newValues[] = getArrayAllocator().allocateFloat64(size*n);
+        int j = 0;
+
+        for ( int i = 0; i < used.length; i++ ) {
+            for ( int k = 0; used[i] && k < size; k++ ) {
+                newValues[j] = values[size*i+k];
                 j++;
             }
         }
+        return newValues;
+    }
 
-        initTriangleArrays(j);
-        j = 0;
-        for ( i = 0; i < oldTriangleIndices.length/3; i++ ) {
-            a = oldTriangleIndices[3*i+0];
-            b = oldTriangleIndices[3*i+1];
-            c = oldTriangleIndices[3*i+2];
-            if ( a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n ) {
-                // This triangle is not copied
-            }
-            else {
-                triangleIndexes[3*j+0] = map[oldTriangleIndices[3*i+0]];
-                triangleIndexes[3*j+1] = map[oldTriangleIndices[3*i+1]];
-                triangleIndexes[3*j+2] = map[oldTriangleIndices[3*i+2]];
-                j++;
-            }
+    /**
+    @param triangleMap new position of each old triangle, and, at the end,
+    the new number of triangles
+    @return the same ranges after the triangles moved, or null for null
+    */
+    private static int[][] moveRanges(int[][] ranges, int[] triangleMap)
+    {
+        if ( ranges == null ) {
+            return null;
         }
 
+        int newRanges[][] = new int[ranges.length][];
+
+        for ( int i = 0; i < ranges.length; i++ ) {
+            newRanges[i] = ranges[i].clone();
+            newRanges[i][0] = triangleMap[
+                Math.max(0, Math.min(ranges[i][0], triangleMap.length - 1))];
+        }
+        return newRanges;
     }
 
     /**
@@ -1640,323 +1647,138 @@ public class TriangleMesh extends Surface implements Cloneable {
         calculateNormals();
     }
 
-    private void appendVertices(ArrayListOfDoubles ev)
+    /**
+    @param cutEdges pairs of old vertices, one for each new vertex
+    @param cutParameters position of each new vertex in its pair, from 0 at
+    the first vertex to 1 at the second one
+    @return the attributes with the interpolated ones of the new vertices at
+    the end, or null if there are no attributes for all the old vertices
+    */
+    private double[] appendCutVertices(double[] values, int size,
+        ArrayListOfInts cutEdges, ArrayListOfDoubles cutParameters)
     {
-        int i;
-        double newVertexPositions[] = getArrayAllocator().allocateFloat64(vertexPositions.length + ev.size());
+        int n = getNumVertices();
 
-        for ( i = 0; i < vertexPositions.length; i++ ) {
-            newVertexPositions[i] = vertexPositions[i];
-        }
-        for ( i = 0; i < ev.size(); i++ ) {
-            newVertexPositions[i+vertexPositions.length] = ev.get(i);
+        if ( values == null || values.length != size*n ) {
+            return null;
         }
 
-        vertexPositions = newVertexPositions;
-    }
+        double newValues[] = getArrayAllocator().allocateFloat64(
+            size*(n + cutParameters.size()));
 
-    private void appendTriangles(ArrayListOfInts et)
-    {
-        int i;
-        int newTriangleIndices[] = getArrayAllocator().allocateInt32(triangleIndexes.length + et.size());
-
-        for ( i = 0; i < triangleIndexes.length; i++ ) {
-            newTriangleIndices[i] = triangleIndexes[i];
-        }
-
-        for ( i = 0; i < et.size(); i++ ) {
-            newTriangleIndices[i+triangleIndexes.length] = et.get(i);
-        }
-
-        triangleIndexes = newTriangleIndices;
-    }
-
-    private void
-    simpleTriangleCut(InfinitePlane p,
-                      ArrayListOfDoubles extraVertices,
-                      ArrayListOfInts extraTriangles,
-                      int nv, int i,
-                      Vector3Dd p1, Vector3Dd p2, Vector3Dd p3)
-    {
-        Vector3Dd a, b, ma = null, mb = null;
-        RayHit gia = new RayHit();
-        RayHit gib = new RayHit();
-        a = (p2.subtract(p1));
-        b = (p3.subtract(p1));
-        a = a.normalized();
-        b = b.normalized();
-
-        Ray ra = new Ray(p1, a);
-        Ray rb = new Ray(p1, b);
-
-        Ray hitA = p.doIntersectionWithNegative(ra);
-        if ( hitA != null ) {
-            if ( p.doIntersectionFirstHit(hitA, gia) ) {
-                ma = gia.point;
+        System.arraycopy(values, 0, newValues, 0, values.length);
+        for ( int i = 0; i < cutParameters.size(); i++ ) {
+            double t = cutParameters.get(i);
+            for ( int k = 0; k < size; k++ ) {
+                double a = values[size*cutEdges.get(2*i) + k];
+                double b = values[size*cutEdges.get(2*i+1) + k];
+                newValues[size*(n+i) + k] = a + (b - a)*t;
             }
         }
-        Ray hitB = p.doIntersectionWithNegative(rb);
-        if ( hitB != null ) {
-            if ( p.doIntersectionFirstHit(hitB, gib) ) {
-                mb = gib.point;
-            }
-        }
-
-        extraTriangles.add(i);
-
-        extraTriangles.add(((extraVertices.size()/3 + nv)));
-
-        if ( ma == null || mb == null /*|| extraVertices == null*/ ) {
-            Logger.reportMessage(this, VSDK.WARNING, "simpleTriangleCut",
-            "extraVertices is null!");
-            return;
-	    }
-
-        extraVertices.add(ma.x());
-        extraVertices.add(ma.y());
-        extraVertices.add(ma.z());
-
-        extraTriangles.add(((extraVertices.size()/3 + nv)));
-
-        extraVertices.add(mb.x());
-        extraVertices.add(mb.y());
-        extraVertices.add(mb.z());
-
-        triangleIndexes[3*i+0] = -1;
-        triangleIndexes[3*i+1] = -1;
-        triangleIndexes[3*i+2] = -1;
-    }
-
-    private void
-    halfTriangleCut(InfinitePlane p,
-                    ArrayListOfDoubles extraVertices,
-                    ArrayListOfInts extraTriangles, 
-                    int nv, int i, int j,
-                    Vector3Dd p1, Vector3Dd p2, Vector3Dd p3)
-    {
-        Vector3Dd a, b, ma = null;
-        RayHit gia = new RayHit();
-        RayHit gib = new RayHit();
-        a = (p2.subtract(p3));
-        a = a.normalized();
-
-        Ray ra = new Ray(p2, a);
-
-        Ray hitA = p.doIntersectionWithNegative(ra);
-        if ( hitA != null ) {
-            if ( p.doIntersectionFirstHit(hitA, gia) ) {
-                ma = gia.point;
-            }
-        }
-
-        extraTriangles.add(i);
-
-        extraTriangles.add(((extraVertices.size()/3 + nv)));
-
-        if ( ma == null /*|| extraVertices == null*/ ) {
-            Logger.reportMessage(this, VSDK.WARNING, "simpleTriangleCut",
-            "extraVertices is null!");
-            return;
-    	}
-
-        extraVertices.add(ma.x());
-        extraVertices.add(ma.y());
-        extraVertices.add(ma.z());
-
-        extraTriangles.add(j);
-
-        triangleIndexes[3*i+0] = -1;
-        triangleIndexes[3*i+1] = -1;
-        triangleIndexes[3*i+2] = -1;
-    }
-
-    private void
-    doubleTriangleCut(InfinitePlane p,
-                      ArrayListOfDoubles extraVertices,
-                      ArrayListOfInts extraTriangles, 
-                      int nv, int i, int j,
-                      Vector3Dd p1, Vector3Dd p2, Vector3Dd p3)
-    {
-        Vector3Dd a, b, ma = null, mb = null;
-        RayHit gia = new RayHit();
-        RayHit gib = new RayHit();
-        a = (p1.subtract(p3));
-        b = (p2.subtract(p3));
-        a = a.normalized();
-        b = b.normalized();
-
-        Ray ra = new Ray(p3, a);
-        Ray rb = new Ray(p3, b);
-
-        Ray hitA = p.doIntersectionWithNegative(ra);
-        if ( hitA != null ) {
-            if ( p.doIntersectionFirstHit(hitA, gia) ) {
-                ma = gia.point;
-            }
-        }
-        Ray hitB = p.doIntersectionWithNegative(rb);
-        if ( hitB != null ) {
-            if ( p.doIntersectionFirstHit(hitB, gib) ) {
-                mb = gib.point;
-            }
-        }
-
-        //-----------------------------------------------------------------
-        extraTriangles.add(3*triangleIndexes[3*i+0]+0);
-
-        extraTriangles.add(((extraVertices.size()/3 + nv)));
-
-        if ( ma == null || mb == null /*|| extraVertices == null*/ ) {
-            Logger.reportMessage(this, VSDK.WARNING, "simpleTriangleCut",
-            "extraVertices is null!");
-            return;
-   	    }
-
-        extraVertices.add(ma.x());
-        extraVertices.add(ma.y());
-        extraVertices.add(ma.z());
-
-        extraTriangles.add(((extraVertices.size()/3 + nv)));
-
-        extraTriangles.add(i); // for next tri.
-        extraTriangles.add(((extraVertices.size()/3 + nv))); 
-        extraTriangles.add(j);
-
-        extraVertices.add(mb.x());
-        extraVertices.add(mb.y());
-        extraVertices.add(mb.z());
-
-        //-----------------------------------------------------------------
-        triangleIndexes[3*i+0] = -1;
-        triangleIndexes[3*i+1] = -1;
-        triangleIndexes[3*i+2] = -1;
+        return newValues;
     }
 
     /**
     Given current mesh and a plane p, this method modifies the current mesh,
     leaving on it only the triangles which lies on the INSIDE part of the
-    plane `p`. For triangles cutting the plane, new triangles are generated.
+    plane `p`. For triangles cutting the plane, new triangles are generated,
+    with the same orientation, colors, texture coordinates, material and
+    texture. Triangles on the plane are kept, except the ones with the
+    normal of the plane. The normals are calculated again, and the tangents
+    and binormals are removed.
     @param p
     */
     public void
     slice(InfinitePlane p)
     {
+        accelerationStructure = null;
+
         int i;
-        Vector3Dd p1, p2, p3;
-        p1 = new Vector3Dd();
-        p2 = new Vector3Dd();
-        p3 = new Vector3Dd();
-        int t1, t2, t3;
+        int k;
+        int nv = getNumVertices();
+        int nt = getNumTriangles();
+        Vector3Dd corners[] = new Vector3Dd[3];
+        int sides[] = new int[3];
+        int part[] = new int[4];
+        // Number of new triangles before each old triangle
+        int triangleMap[] = new int[nt+1];
+        ArrayListOfInts newTriangles = new ArrayListOfInts(10);
+        ArrayListOfInts cutEdges = new ArrayListOfInts(10);
+        ArrayListOfDoubles cutParameters = new ArrayListOfDoubles(10);
 
-        ArrayListOfInts extraTriangles = new ArrayListOfInts(10);
-        ArrayListOfDoubles extraVertices = new ArrayListOfDoubles(10);
+        //- Clip each triangle --------------------------------------------
+        for ( i = 0; i < nt; i++ ) {
+            int numInside = 0;
+            int numOutside = 0;
+            int numCorners = 0;
 
-        int nv = vertexPositions.length/3;
-
-        for ( i = 0; i < triangleIndexes.length/3; i++ ) {
-
-            p1 = new Vector3Dd(vertexPositions[3*triangleIndexes[3*i+0]+0], vertexPositions[3*triangleIndexes[3*i+0]+1], vertexPositions[3*triangleIndexes[3*i+0]+2]);
-
-            p2 = new Vector3Dd(vertexPositions[3*triangleIndexes[3*i+1]+0], vertexPositions[3*triangleIndexes[3*i+1]+1], vertexPositions[3*triangleIndexes[3*i+1]+2]);
-
-            p3 = new Vector3Dd(vertexPositions[3*triangleIndexes[3*i+2]+0], vertexPositions[3*triangleIndexes[3*i+2]+1], vertexPositions[3*triangleIndexes[3*i+2]+2]);
-
-            t1 = p.doContainmentTestHalfSpace(p1, VSDK.EPSILON);
-            t2 = p.doContainmentTestHalfSpace(p2, VSDK.EPSILON);
-            t3 = p.doContainmentTestHalfSpace(p3, VSDK.EPSILON);
-
-            if ( (t1 == OUTSIDE && t2 == OUTSIDE && t3 == OUTSIDE) ||
-                 (t1 == LIMIT && t2 == OUTSIDE && t3 == OUTSIDE) ||
-                 (t1 == OUTSIDE && t2 == LIMIT && t3 == OUTSIDE) ||
-                 (t1 == OUTSIDE && t2 == OUTSIDE && t3 == LIMIT) ||
-                 (t1 == LIMIT && t2 == LIMIT && t3 == OUTSIDE) ||
-                 (t1 == LIMIT && t2 == OUTSIDE && t3 == LIMIT) ||
-                 (t1 == OUTSIDE && t2 == LIMIT && t3 == LIMIT) 
-               ) {
-                triangleIndexes[3*i+0] = -1;
-                triangleIndexes[3*i+1] = -1;
-                triangleIndexes[3*i+2] = -1;
+            triangleMap[i] = newTriangles.size()/3;
+            if ( !getTrianglePoints(i, corners) ) {
+                continue;
             }
-            else if ( t1 == LIMIT && t2 == LIMIT && t3 == LIMIT ) {
-                Vector3Dd a, b, n;
-                a = p2.subtract(p1);
-                b = p3.subtract(p1);
-                n = a.crossProduct(b);
-                if ( n.dotProduct(p.getNormal()) > 0 ) {
-                    triangleIndexes[3*i+0] = -1;
-                    triangleIndexes[3*i+1] = -1;
-                    triangleIndexes[3*i+2] = -1;
+            for ( k = 0; k < 3; k++ ) {
+                sides[k] = p.doContainmentTestHalfSpace(corners[k], VSDK.EPSILON);
+                if ( sides[k] == INSIDE ) numInside++;
+                if ( sides[k] == OUTSIDE ) numOutside++;
+            }
+            if ( numInside == 0 && numOutside > 0 ) {
+                continue;
+            }
+            if ( numInside == 0 && corners[1].subtract(corners[0])
+                     .crossProduct(corners[2].subtract(corners[0]))
+                     .dotProduct(p.getNormal()) > 0 ) {
+                continue;
+            }
+
+            for ( k = 0; k < 3; k++ ) {
+                int next = (k+1) % 3;
+
+                if ( sides[k] != OUTSIDE ) {
+                    part[numCorners] = triangleIndexes[3*i+k];
+                    numCorners++;
+                }
+                if ( (sides[k] == INSIDE && sides[next] == OUTSIDE) ||
+                     (sides[k] == OUTSIDE && sides[next] == INSIDE) ) {
+                    // Always from the inside to the outside, so the two
+                    // triangles of an edge are cut at the same point
+                    int in = sides[k] == INSIDE ? k : next;
+                    int out = sides[k] == INSIDE ? next : k;
+                    double din = p.pointDistance(corners[in]);
+                    double dout = p.pointDistance(corners[out]);
+
+                    part[numCorners] = nv + cutParameters.size();
+                    numCorners++;
+                    cutEdges.add(triangleIndexes[3*i+in]);
+                    cutEdges.add(triangleIndexes[3*i+out]);
+                    cutParameters.add(din / (din - dout));
                 }
             }
-            else if (
-                 (t1 == LIMIT && t2 == INSIDE && t3 == INSIDE) ||
-                 (t1 == INSIDE && t2 == LIMIT && t3 == INSIDE) ||
-                 (t1 == INSIDE && t2 == INSIDE && t3 == LIMIT) ||
-                 (t1 == LIMIT && t2 == LIMIT && t3 == INSIDE) ||
-                 (t1 == LIMIT && t2 == INSIDE && t3 == LIMIT) ||
-                 (t1 == INSIDE && t2 == LIMIT && t3 == LIMIT) ||
-                 (t1 == INSIDE && t2 == INSIDE && t3 == INSIDE)
-                     )
-            {
-                // Untested?
-            }
-            else {
-                if ( t1 == INSIDE && t2 == OUTSIDE && t3 == OUTSIDE ) {
-                    simpleTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, p1, p2, p3);
-                }
-                else if ( t2 == INSIDE && t1 == OUTSIDE && t3 == OUTSIDE ) {
-                    simpleTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, p2, p1, p3);
-                }
-                else if ( t3 == INSIDE && t1 == OUTSIDE && t2 == OUTSIDE ) {
-                    simpleTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, p3, p1, p2);
-                }
-                else if ( t1 == INSIDE && t2 == INSIDE && t3 == OUTSIDE ) {
-                    doubleTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+1, p1, p2, p3);
-                }
-                else if ( t1 == INSIDE && t3 == INSIDE && t2 == OUTSIDE ) {
-                    doubleTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+2, p1, p3, p2);
-                }
-                else if ( t2 == INSIDE && t3 == INSIDE && t1 == OUTSIDE ) {
-                    doubleTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+1, 3*triangleIndexes[3*i+0]+2, p2, p3, p1);
-                }
-
-
-                else if ( t1 == INSIDE && t2 == LIMIT && t3 == OUTSIDE ) {
-                    halfTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+1, p2, p1, p3);
-                }
-                else if ( t2 == INSIDE && t1 == LIMIT && t3 == OUTSIDE ) {
-                    halfTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+0, p1, p2, p3);
-                }
-                else if ( t2 == INSIDE && t3 == LIMIT && t1 == OUTSIDE ) {
-                    halfTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+2, p3, p2, p1);
-                }
-                else if ( t3 == INSIDE && t2 == LIMIT && t1 == OUTSIDE ) {
-                    System.out.println("MyCase4");
-                    halfTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+1, p2, p3, p1);
-                }
-                else if ( t3 == INSIDE && t1 == LIMIT && t2 == OUTSIDE ) {
-                    halfTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+0, p1, p3, p2);
-                }
-                else if ( t1 == INSIDE && t3 == LIMIT && t2 == OUTSIDE ) {
-                    halfTriangleCut(p, extraVertices, extraTriangles, nv, 3*triangleIndexes[3*i+0]+0, 3*triangleIndexes[3*i+0]+2, p3, p1, p2);
-                }
-                else {
-                    System.out.println("Unhandled case: ");
-                    System.out.println("  - P1: " + t1);
-                    System.out.println("  - P2: " + t2);
-                    System.out.println("  - P3: " + t3);
-                }
+            for ( k = 2; k < numCorners; k++ ) {
+                newTriangles.add(part[0]);
+                newTriangles.add(part[k-1]);
+                newTriangles.add(part[k]);
             }
         }
+        triangleMap[nt] = newTriangles.size()/3;
 
-        //-----------------------------------------------------------------
-        appendVertices(extraVertices);
-        appendTriangles(extraTriangles);
+        //- Build the new arrays ------------------------------------------
+        double newPositions[] = appendCutVertices(vertexPositions, 3, cutEdges, cutParameters);
 
-        //-----------------------------------------------------------------
+        vertexColors = appendCutVertices(vertexColors, 3, cutEdges, cutParameters);
+        vertexUvs = appendCutVertices(vertexUvs, 2, cutEdges, cutParameters);
+        vertexPositions = newPositions;
+        vertexNormals = null;
+        vertexBinormals = null;
+        vertexTangents = null;
+        vertexSelections = null;
+        initTriangleArrays(triangleMap[nt]);
+        for ( i = 0; i < newTriangles.size(); i++ ) {
+            triangleIndexes[i] = newTriangles.get(i);
+        }
+        materialRanges = moveRanges(materialRanges, triangleMap);
+        textureRanges = moveRanges(textureRanges, triangleMap);
+
         compact();
-
-        //-----------------------------------------------------------------
         calculateNormals();
     }
 }

@@ -34,8 +34,8 @@ export abstract class Image extends MediaEntity {
         return byte((unsigned(p.r) + unsigned(p.g) + unsigned(p.b)) / 3);
     }
     public getColorRgbNearest(x: number, y: number): ColorRgb {
-        const i = Math.floor((x - Math.floor(x)) * (this.getXSize() - 1));
-        const j = Math.floor((y - Math.floor(y)) * (this.getYSize() - 1));
+        const i = Math.min(Math.floor((x - Math.floor(x)) * this.getXSize()), this.getXSize() - 1);
+        const j = Math.min(Math.floor((y - Math.floor(y)) * this.getYSize()), this.getYSize() - 1);
         const p = this.getPixelRgb(i, j);
         return new ColorRgb(unsigned(p.r) / 255, unsigned(p.g) / 255, unsigned(p.b) / 255);
     }
@@ -50,8 +50,8 @@ export abstract class Image extends MediaEntity {
             j0 = positiveMod(javaIntCast(Math.floor(V)), h),
             i1 = positiveMod(i0 + 1, w),
             j1 = positiveMod(j0 + 1, h),
-            du = U - i0,
-            dv = V - j0;
+            du = U - Math.floor(U),
+            dv = V - Math.floor(V);
         const c = (i: number, j: number) => {
             const p = this.getPixelRgb(i, j);
             return new ColorRgb(unsigned(p.r) / 255, unsigned(p.g) / 255, unsigned(p.b) / 255);

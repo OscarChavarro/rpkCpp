@@ -90,7 +90,10 @@ ScreenBuffer::copy(const ScreenBuffer *source, const Camera *defaultCamera) {
 
     // Now the resolution is ok.
 
-    memcpy(radiance, source->radiance, camera.xSize * camera.ySize * sizeof(ColorRgb));
+    // ColorRgb is not trivially copyable: copy-assignment, not memcpy
+    for ( int i = 0; i < camera.xSize * camera.ySize; i++ ) {
+        radiance[i] = source->radiance[i];
+    }
     synced = false;
 }
 

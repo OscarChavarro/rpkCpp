@@ -77,7 +77,9 @@ The image gates are not all passing: Java's full parallel corpus finished, but
 its Random Walk golden comparison exceeded the recorded bound; several exact
 Java comparisons also differ from port references, and references for 15 and
 17 are missing. The TypeScript golden bound for 15 is missing. Java emits an
-incubator-module build warning, and the Turbo host build emits C++98 warnings.
+incubator-module build warning from its native random number generator (see
+"Native random number generator" in [the Java notes](../java/README.md));
+the Turbo host build warnings were removed on 2026-12-05.
 These facts remain open even though Java is accepted provisionally for this
 cross-port comparison. Do not replace golden images or bounds without the
 owner's decision.

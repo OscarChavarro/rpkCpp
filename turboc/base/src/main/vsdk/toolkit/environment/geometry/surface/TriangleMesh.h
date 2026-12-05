@@ -59,18 +59,10 @@ private:
 
     double* calculateMinMaxPositions() const;
 
-    void appendVertices(const ArrayList<double>& ev);
-    void appendTriangles(const ArrayList<int>& et);
-
-    void simpleTriangleCut(InfinitePlane& p, ArrayList<double>& extraVertices,
-                           ArrayList<int>& extraTriangles, int nv, int i,
-                           const Vector3Dd& p1, const Vector3Dd& p2, const Vector3Dd& p3);
-    void halfTriangleCut(InfinitePlane& p, ArrayList<double>& extraVertices,
-                         ArrayList<int>& extraTriangles, int nv, int i, int j,
-                         const Vector3Dd& p1, const Vector3Dd& p2, const Vector3Dd& p3);
-    void doubleTriangleCut(InfinitePlane& p, ArrayList<double>& extraVertices,
-                           ArrayList<int>& extraTriangles, int nv, int i, int j,
-                           const Vector3Dd& p1, const Vector3Dd& p2, const Vector3Dd& p3);
+    void compactVertexArray(ArrayList<double>& values, int size, const ArrayList<BOOLEAN>& used, int n);
+    static void moveRanges(ArrayList< ArrayList<int> >& ranges, const ArrayList<int>& triangleMap);
+    void appendCutVertices(ArrayList<double>& values, int size, int n, const ArrayList<int>& cutEdges,
+                           const ArrayList<double>& cutParameters);
 
 public:
     static const Class CLASS;

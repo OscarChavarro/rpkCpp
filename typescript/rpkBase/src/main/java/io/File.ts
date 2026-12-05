@@ -23,11 +23,11 @@ export class File {
   }
 
   public getName(): JavaString {
-    return new JavaString(pathModule.basename(this.path.toCString()));
+    return new JavaString(pathModule.basename(this.path.toString()));
   }
 
   public exists(): boolean {
-    const rawPath = this.path.toCString();
+    const rawPath = this.path.toString();
     if (!rawPath) {
       return false;
     }
@@ -35,7 +35,7 @@ export class File {
   }
 
   public isDirectory(): boolean {
-    const rawPath = this.path.toCString();
+    const rawPath = this.path.toString();
     if (!rawPath || !fs.existsSync(rawPath)) {
       return false;
     }
@@ -49,7 +49,7 @@ export class File {
   }
 
   public isFile(): boolean {
-    const rawPath = this.path.toCString();
+    const rawPath = this.path.toString();
     if (!rawPath || !fs.existsSync(rawPath)) {
       return false;
     }
@@ -63,7 +63,7 @@ export class File {
   }
 
   public canRead(): boolean {
-    const rawPath = this.path.toCString();
+    const rawPath = this.path.toString();
     if (!rawPath) {
       return false;
     }
@@ -77,7 +77,7 @@ export class File {
   }
 
   public canWrite(): boolean {
-    const rawPath = this.path.toCString();
+    const rawPath = this.path.toString();
     if (!rawPath) {
       return false;
     }

@@ -1,6 +1,6 @@
 #include <stdlib.h>
 
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -32,7 +32,7 @@ PhotonMapRadianceMethod::appendStatsText(char *buffer, int *offset, const char *
     va_list arguments;
     va_start(arguments, format);
     const int available = PHOTON_MAP_STRING_LENGTH - *offset;
-    const int written = Formatter::vformat(&buffer[*offset], available, format, arguments);
+    const int written = vsnprintf(&buffer[*offset], available, format, arguments);
     va_end(arguments);
 
     if ( written <= 0 ) {

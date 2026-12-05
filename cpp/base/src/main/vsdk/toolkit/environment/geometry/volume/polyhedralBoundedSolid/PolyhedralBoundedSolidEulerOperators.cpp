@@ -703,7 +703,7 @@ lkemr: low level kill edge make ring (loop splitting operator), as
 described in sections [MANT1988].9.2.3 and [MANT1988].11.3.4, following
 sample program [MANT1988].11.8.
 */
-void PolyhedralBoundedSolidEulerOperators::lkemr(
+bool PolyhedralBoundedSolidEulerOperators::lkemr(
     PolyhedralBoundedSolid* solid,
     _PolyhedralBoundedSolidHalfEdge* he1,
     _PolyhedralBoundedSolidHalfEdge* he2)
@@ -717,7 +717,7 @@ void PolyhedralBoundedSolidEulerOperators::lkemr(
         report(Logger::WARNING, "lkemr",
             java::String("Given half-edges must be the two halves of one edge in one loop. ")
             + "Operation aborted.");
-        return;
+        return false;
     }
 
     //-----------------------------------------------------------------
@@ -789,13 +789,14 @@ void PolyhedralBoundedSolidEulerOperators::lkemr(
         solid->retireHalfEdge(he2);
     }
     solid->retireEdge(killedEdge);
+    return true;
 }
 
 /**
 lkfmrh: low level kill face make ring hole in same shell, from exercise
 [MANT1988].11.5 and section [MANT1988].11.5.1. `face2` must be simple.
 */
-void PolyhedralBoundedSolidEulerOperators::lkfmrh(
+bool PolyhedralBoundedSolidEulerOperators::lkfmrh(
     PolyhedralBoundedSolid* solid,
     _PolyhedralBoundedSolidFace* face1,
     _PolyhedralBoundedSolidFace* face2)
@@ -804,12 +805,12 @@ void PolyhedralBoundedSolidEulerOperators::lkfmrh(
          face1->parentSolid != solid || face2->parentSolid != solid ) {
         report(Logger::WARNING, "lkfmrh",
             "Faces must be two distinct faces of the given solid!");
-        return;
+        return false;
     }
     if ( face2->boundariesList.size() > 1 ) {
         report(Logger::WARNING, "lkfmrh",
             "Internal face to form new loop must have just one boundary!");
-        return;
+        return false;
     }
 
     _PolyhedralBoundedSolidLoop* newLoop;
@@ -833,6 +834,7 @@ void PolyhedralBoundedSolidEulerOperators::lkfmrh(
     // its garbage collector)
     solid->retireLoop(oldLoop);
     solid->retireFace(face2);
+    return true;
 }
 
 /**
@@ -989,6 +991,10 @@ void PolyhedralBoundedSolidEulerOperators::lmekr(
         he->parentLoop = he1->parentLoop;
         he1->parentLoop->halfEdgesList.insertBefore(he, heLast);
     }
+    if ( migratedHalfEdges.size() == 1 ) {
+        // C++ port: the solid keeps the unlinked node
+        solid->retireHalfEdge(he2);
+    }
     // heLast starts at v2 and is always in the merged loop; a lone ring
     // vertex had its edge-less half-edge dropped above (defect E-03).
     v2->emanatingHalfEdge = heLast;
@@ -1101,8 +1107,7 @@ bool PolyhedralBoundedSolidEulerOperators::smef(
             str(f1) + DOT);
         return false;
     }
-    lmef(solid, he1, he2, newFaceId);
-    return true;
+    return lmef(solid, he1, he2, newFaceId) != nullptr;
 }
 
 /**
@@ -1146,8 +1151,7 @@ bool PolyhedralBoundedSolidEulerOperators::mef(
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f2) + DOT);
         return false;
     }
-    lmef(solid, he1, he2, newFaceId);
-    return true;
+    return lmef(solid, he1, he2, newFaceId) != nullptr;
 }
 
 /**
@@ -1190,8 +1194,7 @@ bool PolyhedralBoundedSolidEulerOperators::kemr(
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f2) + DOT);
         return false;
     }
-    lkemr(solid, he1, he2);
-    return true;
+    return lkemr(solid, he1, he2);
 }
 
 /**
@@ -1213,6 +1216,5 @@ bool PolyhedralBoundedSolidEulerOperators::kfmrh(PolyhedralBoundedSolid* solid, 
         report(Logger::WARNING, "kfmrh", FACE_MESSAGE + str(f2) + NOT_FOUND_MESSAGE);
         return false;
     }
-    lkfmrh(solid, oldFace1, oldFace2);
-    return true;
+    return lkfmrh(solid, oldFace1, oldFace2);
 }

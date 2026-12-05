@@ -84,7 +84,7 @@ double PolyhedralBoundedSolidNumericPolicy::estimatePointsScale(
     BOOLEAN found = FALSE;
 
     for ( long i = 0; i < points.size(); i++ ) {
-        const Vector3Dd& p = points[i];
+        const Vector3Dd& p = points.get(i);
         found = TRUE;
         if ( p.x() < minX ) minX = p.x();
         if ( p.y() < minY ) minY = p.y();
@@ -156,15 +156,14 @@ PolyhedralBoundedSolidNumericPolicy::ToleranceContext::ToleranceContext()
 }
 
 PolyhedralBoundedSolidNumericPolicy::ToleranceContext::ToleranceContext(double modelScale, double epsilon, double bigEpsilon,
-    double unitVectorTolerance, double angleTolerance, double coplanarDotTolerance, double unitIntervalTolerance)
+    double unitVectorTolerance, double coplanarDotTolerance, double unitIntervalTolerance)
     : modelScale_(modelScale), epsilon_(epsilon), bigEpsilon_(bigEpsilon), unitVectorTolerance_(unitVectorTolerance),
-      angleTolerance_(angleTolerance), coplanarDotTolerance_(coplanarDotTolerance), unitIntervalTolerance_(unitIntervalTolerance) {}
+      coplanarDotTolerance_(coplanarDotTolerance), unitIntervalTolerance_(unitIntervalTolerance) {}
 
 double PolyhedralBoundedSolidNumericPolicy::ToleranceContext::modelScale() const { return modelScale_; }
 double PolyhedralBoundedSolidNumericPolicy::ToleranceContext::epsilon() const { return epsilon_; }
 double PolyhedralBoundedSolidNumericPolicy::ToleranceContext::bigEpsilon() const { return bigEpsilon_; }
 double PolyhedralBoundedSolidNumericPolicy::ToleranceContext::unitVectorTolerance() const { return unitVectorTolerance_; }
-double PolyhedralBoundedSolidNumericPolicy::ToleranceContext::angleTolerance() const { return angleTolerance_; }
 double PolyhedralBoundedSolidNumericPolicy::ToleranceContext::coplanarDotTolerance() const { return coplanarDotTolerance_; }
 double PolyhedralBoundedSolidNumericPolicy::ToleranceContext::unitIntervalTolerance() const { return unitIntervalTolerance_; }
 
@@ -181,11 +180,10 @@ PolyhedralBoundedSolidNumericPolicy::fromScale(double modelScale)
     double eps = BREP_EPSILON * safeScale;
     double bigEps = BREP_BIG_EPSILON * safeScale;
     double unitTol = BREP_BIG_EPSILON;
-    double angleTol = BREP_BIG_EPSILON;
     double coplanarDotTol = 10.0 * BREP_BIG_EPSILON;
     double unitIntervalTol = clamp(bigEps / safeScale,
         BREP_BIG_EPSILON, MAX_UNIT_INTERVAL_TOLERANCE);
-    return ToleranceContext(safeScale, eps, bigEps, unitTol, angleTol,
+    return ToleranceContext(safeScale, eps, bigEps, unitTol,
         coplanarDotTol, unitIntervalTol);
 }
 
@@ -233,22 +231,10 @@ int PolyhedralBoundedSolidNumericPolicy::compareToZero(double value,
     return compare(value, 0.0, context.epsilon());
 }
 
-int PolyhedralBoundedSolidNumericPolicy::compareToZeroBig(double value,
-    const ToleranceContext& context)
-{
-    return compare(value, 0.0, context.bigEpsilon());
-}
-
 BOOLEAN PolyhedralBoundedSolidNumericPolicy::isZero(double value,
     const ToleranceContext& context)
 {
     return Cpp98Support::abs(value) <= context.epsilon();
-}
-
-BOOLEAN PolyhedralBoundedSolidNumericPolicy::isZeroBig(double value,
-    const ToleranceContext& context)
-{
-    return Cpp98Support::abs(value) <= context.bigEpsilon();
 }
 
 BOOLEAN PolyhedralBoundedSolidNumericPolicy::pointsCoincident(const Vector3Dd& a,
@@ -273,6 +259,7 @@ int PolyhedralBoundedSolidNumericPolicy::testPointInside(
 BOOLEAN PolyhedralBoundedSolidNumericPolicy::vectorsColinear(const Vector3Dd& a,
     const Vector3Dd& b, const ToleranceContext& context)
 {
+    (void)context;
     // |a x b| = |a| |b| sin(angle): compare the sine, so that the test
     // does not depend on the length of the vectors (it used to accept
     // angles up to bigEpsilon / length, half a degree at 10^-3).
@@ -284,13 +271,6 @@ BOOLEAN PolyhedralBoundedSolidNumericPolicy::unitVectorsParallel(
     const Vector3Dd& a, const Vector3Dd& b, const ToleranceContext& context)
 {
     return a.crossProduct(b).length() <= context.unitVectorTolerance();
-}
-
-BOOLEAN PolyhedralBoundedSolidNumericPolicy::angleIntervalsOverlap(double upperA,
-    double lowerB, const ToleranceContext& context)
-{
-    double tolerance = context.angleTolerance();
-    return upperA + tolerance > lowerB - tolerance;
 }
 
 BOOLEAN PolyhedralBoundedSolidNumericPolicy::unitIntervalContainsStrictly(

@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -130,7 +130,7 @@ PhotonMap::printStats(PrintStream *stream) const {
 
 void
 PhotonMap::getStats(char *p, int n) const {
-    Formatter::format(
+    snprintf(
         p, n, "%i stored photons, %i total, %li paths\n", m_nrPhotons, m_totalPhotons, m_totalPaths);
 }
 

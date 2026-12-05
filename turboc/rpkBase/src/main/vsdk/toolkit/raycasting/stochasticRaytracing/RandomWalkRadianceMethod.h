@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
-#include "vsdk/toolkit/raycasting/stochasticRaytracing/Path.h"
+#include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingPath.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
@@ -40,8 +40,8 @@ class RandomWalkRadianceMethod: public RadianceMethod{ public:
     static double rndmWalkRadSclrRefl(const Patch *patch);
     static ColorRgbMutable *rndmWalkRadGetSelfEmitRadn(const StochasticRadiosityElement *elem);
     static void randomWalkRadiosityReduceSource(const ArrayList<Patch *> *scenePatches);
-    static double randomWalkRadiosityScoreWeight(const Path *path, int nodeIndex);
-    static void rndmWalkRadShootScr( const Path *path, long numberOfPaths, double (*birthProbability)(const Patch *patch));
+    static double randomWalkRadiosityScoreWeight(const StochasticRaytracingPath *path, int nodeIndex);
+    static void rndmWalkRadShootScr( const StochasticRaytracingPath *path, long numberOfPaths, double (*birthProbability)(const Patch *patch));
     static void rndmWalkRadShootUpd(const Patch *patch, double w);
     static void rndmWalkRadDShootItrtn(
         const SceneQuery *sceneQuery,
@@ -49,7 +49,7 @@ class RandomWalkRadianceMethod: public RadianceMethod{ public:
         const ArrayList<Patch *> *scenePatches,
         double epsilon);
     static ColorRgb rndmWalkRadDetGthrnCtrlRad(const ArrayList<Patch *> *scenePatches);
-    static void rndmWalkRadCllsnGthrnScr( const Path *path, long numberOfPaths, double (*birthProbability)(const Patch *patch));
+    static void rndmWalkRadCllsnGthrnScr( const StochasticRaytracingPath *path, long numberOfPaths, double (*birthProbability)(const Patch *patch));
     static void rndmWalkRadGthrnUpd(const Patch *patch, double w);
     static void rndmWalkRadDGthrnItrtn(
         const SceneQuery *sceneQuery,

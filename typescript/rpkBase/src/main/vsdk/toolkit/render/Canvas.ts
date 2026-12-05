@@ -11,7 +11,7 @@ export class Canvas {
   public static canvasPushMode(): void {
     Canvas.modeStackIndex++;
     if (Canvas.modeStackIndex >= Canvas.CANVAS_MODE_STACK_SIZE) {
-      Logger.reportMessage(null, Logger.FATAL_ERROR, "canvasPushMode", JavaString.vformat("Mode stack size (%d) exceeded.", [Canvas.CANVAS_MODE_STACK_SIZE]));
+      Logger.reportMessage(null, Logger.FATAL_ERROR, "canvasPushMode", JavaString.format("Mode stack size (%d) exceeded.", Canvas.CANVAS_MODE_STACK_SIZE).toString());
     }
   }
 

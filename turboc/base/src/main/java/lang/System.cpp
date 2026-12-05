@@ -1,5 +1,4 @@
 #include <stdlib.h>
-#include <string.h>
 #ifdef __TURBOC__
 #include <sys/timeb.h>
 #else
@@ -89,35 +88,41 @@ System::getProperty(const String& key) {
 
 String
 System::getProperty(const String& key, const String& defaultValue) {
-    ReentrantLockGuard guard(propertiesLock());
-    const String *found = properties().get(key);
-    if ( found == NULL ) {
-        return defaultValue;
+    String value(defaultValue);
+    propertiesLock().lock();
+    try {
+        const String *found = properties().get(key);
+        if ( found != NULL ) {
+            value = *found;
+        }
     }
-    return *found;
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( ... ) {
+        propertiesLock().unlock();
+        throw;
+    }
+#endif
+    propertiesLock().unlock();
+    return value;
 }
 
-void
+String
 System::setProperty(const String& key, const String& value) {
-    ReentrantLockGuard guard(propertiesLock());
-    properties().put(key, value);
-}
-
-void
-System::setPropertiesFromArguments(int argc, char* argv[]) {
-    for ( int i = 1; i < argc; i++ ) {
-        if ( argv[i] == NULL || strncmp(argv[i], "-D", 2) != 0 ) {
-            continue;
+    String previous;
+    propertiesLock().lock();
+    try {
+        const String *found = properties().get(key);
+        if ( found != NULL ) {
+            previous = *found;
         }
-        String definition(argv[i] + 2);
-        int equals = definition.indexOf('=');
-        if ( equals < 0 ) {
-            setProperty(definition, "true");
-        }
-        else {
-            setProperty(definition.substring(0, equals),
-                        definition.substring(equals + 1));
-        }
+        properties().put(key, value);
     }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( ... ) {
+        propertiesLock().unlock();
+        throw;
+    }
+#endif
+    propertiesLock().unlock();
+    return previous;
 }
-

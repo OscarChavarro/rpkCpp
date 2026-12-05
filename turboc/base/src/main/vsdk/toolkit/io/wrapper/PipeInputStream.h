@@ -1,13 +1,16 @@
 #ifndef __PIPE_INPUT_STREAM__
 #define __PIPE_INPUT_STREAM__
 
-#include <stdio.h>
-
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/InputStream.h"
+#include "java/lang/Process.h"
+
 class PipeInputStream : public InputStream {
   private:
-    FILE *pipeHandle;
+    Process *process;
+
+    PipeInputStream(const PipeInputStream &);
+    PipeInputStream &operator=(const PipeInputStream &);
 
   public:
     explicit PipeInputStream(const char *command);

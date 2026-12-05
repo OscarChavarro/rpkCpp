@@ -1,6 +1,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/GalerkinLinkListTable.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 GalerkinLinkListTable::GalerkinLinkListTable(ArrayAllocator *inAllocator):
     allocator(inAllocator),
@@ -48,9 +50,9 @@ GalerkinLinkListTable::prepare(int element) {
         allocator->allocateUint8(newChunk->segmentClass, CHUNK_SIZE);
         allocator->allocateInt32(newChunk->segment, CHUNK_SIZE);
         allocator->allocateInt32(newChunk->size, CHUNK_SIZE);
-        newChunk->segmentClassCells = newChunk->segmentClass.data();
-        newChunk->segmentCells = newChunk->segment.data();
-        newChunk->sizeCells = newChunk->size.data();
+        newChunk->segmentClassCells = ArrayListStorage<char>::data(newChunk->segmentClass);
+        newChunk->segmentCells = ArrayListStorage<int>::data(newChunk->segment);
+        newChunk->sizeCells = ArrayListStorage<int>::data(newChunk->size);
         chunks[chunkIndex] = newChunk;
     }
     Chunk *elementChunk = chunks[chunkIndex];
@@ -81,7 +83,7 @@ GalerkinLinkListTable::allocateSegment(int segmentClass) {
     if ( segmentChunks[segmentClass][chunkIndex] == NULL ) {
         SegmentChunk *newChunk = new SegmentChunk();
         allocator->allocateInt32(newChunk->rows, (long int)(perChunk) << segmentClass);
-        newChunk->rowCells = newChunk->rows.data();
+        newChunk->rowCells = ArrayListStorage<int>::data(newChunk->rows);
         segmentChunks[segmentClass][chunkIndex] = newChunk;
     }
     segmentCount[segmentClass]++;

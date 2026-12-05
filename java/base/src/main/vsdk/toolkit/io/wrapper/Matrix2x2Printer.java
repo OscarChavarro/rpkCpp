@@ -1,6 +1,7 @@
 package vsdk.toolkit.io.wrapper;
 
 import java.io.PrintStream;
+import java.util.Locale;
 
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 
@@ -12,7 +13,7 @@ public final class Matrix2x2Printer {
         if ( stream == null ) {
             return;
         }
-        stream.printf("\t%f %f    %f\n", matrix.get(0, 0), matrix.get(0, 1), matrix.getTranslation(0));
-        stream.printf("\t%f %f    %f\n", matrix.get(1, 0), matrix.get(1, 1), matrix.getTranslation(1));
+        stream.printf(Locale.ROOT, "\t%f %f    %f\n", matrix.get(0, 0), matrix.get(0, 1), matrix.getTranslation(0));
+        stream.printf(Locale.ROOT, "\t%f %f    %f\n", matrix.get(1, 0), matrix.get(1, 1), matrix.getTranslation(1));
     }
 }

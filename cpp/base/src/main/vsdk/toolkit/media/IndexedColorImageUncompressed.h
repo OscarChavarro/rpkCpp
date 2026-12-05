@@ -19,7 +19,6 @@ private:
     int xSize;
     int ySize;
     RGBColorPalette* colorTable;
-    mutable ColorRgb* staticColor;
 
     int pixelBaseIndex(int x, int y) const;
 

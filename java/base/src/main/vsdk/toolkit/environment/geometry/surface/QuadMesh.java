@@ -87,17 +87,25 @@ public class QuadMesh extends Surface {
         vertex.position = vertex.position.withX(vertexPositions[3*i]);
         vertex.position = vertex.position.withY(vertexPositions[3*i+1]);
         vertex.position = vertex.position.withZ(vertexPositions[3*i+2]);
-        vertex.normal = vertex.normal.withX(vertexNormals[3*i]);
-        vertex.normal = vertex.normal.withY(vertexNormals[3*i+1]);
-        vertex.normal = vertex.normal.withZ(vertexNormals[3*i+2]);
-        vertex.binormal = vertex.binormal.withX(vertexBinormals[3*i]);
-        vertex.binormal = vertex.binormal.withY(vertexBinormals[3*i+1]);
-        vertex.binormal = vertex.binormal.withZ(vertexBinormals[3*i+2]);
-        vertex.tangent = vertex.tangent.withX(vertexTangents[3*i]);
-        vertex.tangent = vertex.tangent.withY(vertexTangents[3*i+1]);
-        vertex.tangent = vertex.tangent.withZ(vertexTangents[3*i+2]);
-        vertex.u = vertexUvs[2*i];
-        vertex.v = vertexUvs[2*i+1];
+        if ( vertexNormals != null ) {
+            vertex.normal = vertex.normal.withX(vertexNormals[3*i]);
+            vertex.normal = vertex.normal.withY(vertexNormals[3*i+1]);
+            vertex.normal = vertex.normal.withZ(vertexNormals[3*i+2]);
+        }
+        if ( vertexBinormals != null ) {
+            vertex.binormal = vertex.binormal.withX(vertexBinormals[3*i]);
+            vertex.binormal = vertex.binormal.withY(vertexBinormals[3*i+1]);
+            vertex.binormal = vertex.binormal.withZ(vertexBinormals[3*i+2]);
+        }
+        if ( vertexTangents != null ) {
+            vertex.tangent = vertex.tangent.withX(vertexTangents[3*i]);
+            vertex.tangent = vertex.tangent.withY(vertexTangents[3*i+1]);
+            vertex.tangent = vertex.tangent.withZ(vertexTangents[3*i+2]);
+        }
+        if ( vertexUvs != null ) {
+            vertex.u = vertexUvs[2*i];
+            vertex.v = vertexUvs[2*i+1];
+        }
     }
 
     public void setName(String name) {
@@ -177,17 +185,25 @@ public class QuadMesh extends Surface {
         vertexPositions[3*i] = vertex.position.x();
         vertexPositions[3*i+1] = vertex.position.y();
         vertexPositions[3*i+2] = vertex.position.z();
-        vertexNormals[3*i] = vertex.normal.x();
-        vertexNormals[3*i+1] = vertex.normal.y();
-        vertexNormals[3*i+2] = vertex.normal.z();
-        vertexBinormals[3*i] = vertex.binormal.x();
-        vertexBinormals[3*i+1] = vertex.binormal.y();
-        vertexBinormals[3*i+2] = vertex.binormal.z();
-        vertexTangents[3*i] = vertex.tangent.x();
-        vertexTangents[3*i+1] = vertex.tangent.y();
-        vertexTangents[3*i+2] = vertex.tangent.z();
-        vertexUvs[2*i] = vertex.u;
-        vertexUvs[2*i+1] = vertex.v;
+        if ( vertexNormals != null ) {
+            vertexNormals[3*i] = vertex.normal.x();
+            vertexNormals[3*i+1] = vertex.normal.y();
+            vertexNormals[3*i+2] = vertex.normal.z();
+        }
+        if ( vertexBinormals != null ) {
+            vertexBinormals[3*i] = vertex.binormal.x();
+            vertexBinormals[3*i+1] = vertex.binormal.y();
+            vertexBinormals[3*i+2] = vertex.binormal.z();
+        }
+        if ( vertexTangents != null ) {
+            vertexTangents[3*i] = vertex.tangent.x();
+            vertexTangents[3*i+1] = vertex.tangent.y();
+            vertexTangents[3*i+2] = vertex.tangent.z();
+        }
+        if ( vertexUvs != null ) {
+            vertexUvs[2*i] = vertex.u;
+            vertexUvs[2*i+1] = vertex.v;
+        }
     }
 
     /**
@@ -256,8 +272,51 @@ public class QuadMesh extends Surface {
 
 //= Fundamental geometry operations methods =================================
 
+    /**
+    Calculates the vertex normals: the average of the normals of the quads
+    incident on each vertex. Quads with "incorrect" indexes are skipped.
+    */
     public void calculateNormals() {
-        // TODO!
+        int i;
+        int k;
+        int n = getNumVertices();
+
+        initVertexNormalsArray();
+        for ( i = 0; i < getNumQuads(); i++ ) {
+            Vector3Dd[] p = new Vector3Dd[4];
+            boolean valid = true;
+
+            for ( k = 0; k < 4; k++ ) {
+                int j = quadIndices[4*i+k];
+                if ( j < 0 || j >= n ) {
+                    valid = false;
+                    break;
+                }
+                p[k] = new Vector3Dd(vertexPositions[3*j],
+                    vertexPositions[3*j+1], vertexPositions[3*j+2]);
+            }
+            if ( !valid ) {
+                continue;
+            }
+
+            Vector3Dd n1 = p[1].subtract(p[0]).crossProduct(p[2].subtract(p[0])).normalized();
+            Vector3Dd n2 = p[2].subtract(p[0]).crossProduct(p[3].subtract(p[0])).normalized();
+            Vector3Dd normal = n1.add(n2).normalized();
+
+            for ( k = 0; k < 4; k++ ) {
+                int j = quadIndices[4*i+k];
+                vertexNormals[3*j] += normal.x();
+                vertexNormals[3*j+1] += normal.y();
+                vertexNormals[3*j+2] += normal.z();
+            }
+        }
+        for ( i = 0; i < n; i++ ) {
+            Vector3Dd normal = new Vector3Dd(vertexNormals[3*i],
+                vertexNormals[3*i+1], vertexNormals[3*i+2]).normalized();
+            vertexNormals[3*i] = normal.x();
+            vertexNormals[3*i+1] = normal.y();
+            vertexNormals[3*i+2] = normal.z();
+        }
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */

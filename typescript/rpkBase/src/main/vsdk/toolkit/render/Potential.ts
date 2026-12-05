@@ -77,7 +77,7 @@ export class Potential {
     }
 
     if (lostPixels > 0) {
-      Logger.reportMessage(null, Logger.WARNING, "", JavaString.vformat("%d lost pixels", [lostPixels]));
+      Logger.reportMessage(null, Logger.WARNING, "", JavaString.format("%d lost pixels", lostPixels).toString());
     }
 
     const statistics = Statistics.instance();

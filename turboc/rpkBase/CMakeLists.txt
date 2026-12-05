@@ -17,12 +17,14 @@ option(RAYTRACING_ENABLED "Enable raytracing modules" ON)
 option(MGF_ENABLED "Enable MGF reader modules" ON)
 option(FORCE_32BIT_UNIX_APPLE "Build 32-bit binaries on Linux/macOS (-m32)" ON)
 
+# VITRAL's C++98 layer uses long long where the compiler has it
+# (Cpp98Support, String, System): -pedantic would flag every use
 if(UNIX AND NOT APPLE)
-    add_compile_options(-Wall -Wextra -pedantic)
+    add_compile_options(-Wall -Wextra -pedantic -Wno-long-long)
 endif()
 
 if(APPLE)
-    add_compile_options(-Wall -pedantic)
+    add_compile_options(-Wall -pedantic -Wno-long-long)
 endif()
 
 add_compile_options(-O3)

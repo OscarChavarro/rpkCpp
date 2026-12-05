@@ -72,7 +72,7 @@ LightList::size() const {
 
 Patch *
 LightList::lightAt(long index) const {
-    return lights[index].light;
+    return lights.get(index).light;
 }
 
 /**
@@ -83,7 +83,7 @@ long
 LightList::nextSampledIndex(long from) const {
     const long count = lights.size();
     long index = from;
-    while ( index < count && lights[index].light->hasZeroVertices() && !includeVirtual ) {
+    while ( index < count && lights.get(index).light->hasZeroVertices() && !includeVirtual ) {
         index++;
     }
     return index;
@@ -103,7 +103,7 @@ LightList::sample(double *x1, double *pdf) {
         Logger::reportMessage("LightList", Logger::WARNING, "CLightList::sample", "No lights available");
         return NULL;
     }
-    const LightInfo *info = &lights[index];
+    const LightInfo *info = &lights.get(index);
 
     currentSum = info->emittedFlux;
 
@@ -112,7 +112,7 @@ LightList::sample(double *x1, double *pdf) {
         index = nextSampledIndex(index + 1);
 
         if ( index < count ) {
-            info = &lights[index];
+            info = &lights.get(index);
             currentSum += info->emittedFlux;
         } else {
             info = lastInfo;
@@ -284,7 +284,7 @@ LightList::computeLightImportance(const Vector3Dd *point, const Vector3Dd *norma
     totalImp = 0.0;
 
     for ( long index = nextSampledIndex(0); index < count; index = nextSampledIndex(index + 1) ) {
-        LightInfo &info = lights[index];
+        LightInfo &info = lights.get(index);
         const double imp = computeOneLightImportance(info.light, point, normal, info.emittedFlux);
         totalImp += imp;
         info.importance = imp;
@@ -308,7 +308,7 @@ LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, doub
         Logger::reportMessage("LightList", Logger::WARNING, "CLightList::sample", "No lights available");
         return NULL;
     }
-    const LightInfo *info = &lights[index];
+    const LightInfo *info = &lights.get(index);
 
     double currentSum = info->importance;
 
@@ -317,7 +317,7 @@ LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, doub
         index = nextSampledIndex(index + 1);
 
         if ( index < count ) {
-            info = &lights[index];
+            info = &lights.get(index);
             currentSum += info->importance;
         } else {
             info = lastInfo;
@@ -346,7 +346,7 @@ LightList::evalPdfImportant(
     // Search the light in the list :-(
     const long count = lights.size();
     long index = 0;
-    while ( index < count && lights[index].light != light ) {
+    while ( index < count && lights.get(index).light != light ) {
         index++;
     }
 
@@ -359,7 +359,7 @@ LightList::evalPdfImportant(
     if ( totalImp < epsilon ) {
         pdf = 0.0;
     } else {
-        pdf = lights[index].importance / totalImp;
+        pdf = lights.get(index).importance / totalImp;
     }
 
     return pdf;

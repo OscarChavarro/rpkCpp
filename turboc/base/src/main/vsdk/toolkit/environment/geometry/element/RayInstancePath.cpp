@@ -11,7 +11,7 @@ RayInstancePath& RayInstancePath::operator=(const RayInstancePath& other)
     if (this != &other) {
         surfaceIndex = other.surfaceIndex;
         instances.clear();
-        for (long i = 0; i < other.instances.size(); i++) instances.add(other.instances[i]);
+        for (long i = 0; i < other.instances.size(); i++) instances.add(other.instances.get(i));
     }
     return *this;
 }
@@ -28,7 +28,7 @@ long RayInstancePath::getInstanceCount() const { return instances.size(); }
 BOOLEAN RayInstancePath::getInstance(long index, RayInstanceStep& result) const
 {
     if (index < 0 || index >= instances.size()) return FALSE;
-    result = instances[index]; return TRUE;
+    result = instances.get(index); return TRUE;
 }
 void RayInstancePath::clearInstances() { instances.clear(); }
 void RayInstancePath::clear() { surfaceIndex = -1; instances.clear(); }

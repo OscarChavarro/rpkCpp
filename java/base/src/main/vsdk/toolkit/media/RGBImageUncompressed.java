@@ -470,6 +470,7 @@ public class RGBImageUncompressed extends Image implements Cloneable
         RGBPixel source;
         RGBAPixel target = new RGBAPixel();
 
+        target.a = (byte)-1;
         copy = new RGBAImageUncompressed();
         copy.init(xxSize, yySize);
         for ( x = 0; x < xxSize; x++ ) {

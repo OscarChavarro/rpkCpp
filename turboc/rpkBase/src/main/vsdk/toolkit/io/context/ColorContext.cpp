@@ -133,7 +133,7 @@ ColorContext::setSpectrum(double wlMinimum, double wlMaximum, const ArrayList<St
         va[i] = 0.0;
         n = 0;
         while ( boxPos < i + 0.5 && pos < ac ) {
-            const char *value = arguments[argumentStartIndex + pos].c_str();
+            const char *value = arguments.get(argumentStartIndex + pos).c_str();
             if ( !TokenValidationContext::isFloat(value) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }

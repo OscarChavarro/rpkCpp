@@ -25,6 +25,6 @@ public class GrayScalePalette extends RGBProceduralColorPalette {
         if ( gray < 0.0 ) gray = 0.0;
         if ( gray > 1.0 ) gray = 1.0;
 
-        return (int)(gray*(colors.size()-1));
+        return (int)(gray*(colors.size()-1) + 0.5);
     }
 }

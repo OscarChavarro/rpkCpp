@@ -48,23 +48,43 @@
 # thread support of parallel Jacobi (java/lang/Thread and Runnable): this port
 # has not taken those steps yet (its Patch keeps its own face data, its
 # materials are RenderPark's, its Galerkin refinement is serial). The cpp
-# port's java/util/concurrent/locks/Condition.h, java/util/function/_LambdaHolder.h
-# and GridSpatialIndex.txx (member templates) have no turboc counterpart.
+# port's java/util/function/_LambdaHolder.h and GridSpatialIndex.txx (member
+# templates) have no turboc counterpart.
+# Synced with VITRAL a66c2ce1a: the alignment of the java layer with the JDK
+# API, as in C++ (HashMapEntry.h/TreeMapEntry.h renamed _HashMapEntry.h/
+# _TreeMapEntry.h, _CFormatter, Appendable, Closeable, Flushable, the ByteArray
+# streams, FileDescriptor, FileChannel, java/nio/file/Path, Condition, Iterator,
+# Objects, ArrayListStorage and ReentrantLockGuard), and the PolyhedralBoundedSolid
+# boolean rewrite (_GeometricFaceOrientationStrategy.h left VITRAL). rpkBase's
+# stochasticRaytracing Path became StochasticRaytracingPath, as in C++, so it
+# does not collide with java/nio/file/Path.
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
 java/io/BufferedOutputStream.h
+java/io/ByteArrayInputStream.cpp
+java/io/ByteArrayInputStream.h
+java/io/ByteArrayOutputStream.cpp
+java/io/ByteArrayOutputStream.h
+java/io/Closeable.h
 java/io/File.cpp
 java/io/File.h
+java/io/FileDescriptor.h
 java/io/FileInputStream.cpp
 java/io/FileInputStream.h
 java/io/FileOutputStream.cpp
 java/io/FileOutputStream.h
+java/io/Flushable.h
+java/io/IOException.h
 java/io/InputStream.cpp
 java/io/InputStream.h
+java/io/OutputStream.cpp
 java/io/OutputStream.h
 java/io/PrintStream.cpp
 java/io/PrintStream.h
+java/io/_FileDescriptorImpl.h
+java/lang/Appendable.h
+java/lang/AutoCloseable.h
 java/lang/Boolean.h
 java/lang/Byte.h
 java/lang/Character.cpp
@@ -77,6 +97,7 @@ java/lang/Float.cpp
 java/lang/Float.h
 java/lang/IllegalArgumentException.h
 java/lang/IllegalStateException.h
+java/lang/IllegalThreadStateException.h
 java/lang/IndexOutOfBoundsException.h
 java/lang/Integer.h
 java/lang/IntegralConstants.cpp
@@ -87,6 +108,7 @@ java/lang/NumberFormatException.h
 java/lang/Object.cpp
 java/lang/Object.h
 java/lang/PosixThreads.h
+java/lang/Process.h
 java/lang/ProcessBuilder.cpp
 java/lang/ProcessBuilder.h
 java/lang/RuntimeException.h
@@ -98,6 +120,12 @@ java/lang/StringBuilder.h
 java/lang/System.cpp
 java/lang/System.h
 java/lang/Throwable.h
+java/lang/UnsupportedOperationException.h
+java/nio/channels/FileChannel.cpp
+java/nio/channels/FileChannel.h
+java/nio/channels/_FileChannelImpl.h
+java/nio/file/Path.cpp
+java/nio/file/Path.h
 java/util/ArrayDeque.h
 java/util/ArrayDeque.txx
 java/util/ArrayList.h
@@ -107,18 +135,25 @@ java/util/Collections.txx
 java/util/Comparator.h
 java/util/Formatter.cpp
 java/util/Formatter.h
+java/util/FormatterClosedException.h
 java/util/HashMap.h
 java/util/HashMap.txx
-java/util/HashMapEntry.h
+java/util/Iterator.h
+java/util/NoSuchElementException.h
+java/util/Objects.h
 java/util/Random.h
 java/util/StringTokenizer.cpp
 java/util/StringTokenizer.h
 java/util/TreeMap.h
 java/util/TreeMap.txx
-java/util/TreeMapEntry.h
 java/util/TreeSet.h
 java/util/TreeSet.txx
+java/util/_CFormatter.cpp
+java/util/_CFormatter.h
+java/util/_HashMapEntry.h
+java/util/_TreeMapEntry.h
 java/util/concurrent/atomic/AtomicLong.h
+java/util/concurrent/locks/Condition.h
 java/util/concurrent/locks/ReentrantLock.h
 vsdk/toolkit/common/Cpp98Support.cpp
 vsdk/toolkit/common/Cpp98Support.h
@@ -150,7 +185,9 @@ vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.cpp
 vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.h
 vsdk/toolkit/common/color/toneMapping/WardToneMap.cpp
 vsdk/toolkit/common/color/toneMapping/WardToneMap.h
+vsdk/toolkit/common/concurrent/ReentrantLockGuard.h
 vsdk/toolkit/common/dataStructures/ArrayLinkable.h
+vsdk/toolkit/common/dataStructures/ArrayListStorage.h
 vsdk/toolkit/common/dataStructures/BalancedKDTreeNode.h
 vsdk/toolkit/common/dataStructures/BinaryTreeNode.h
 vsdk/toolkit/common/dataStructures/CircularArrayList.h
@@ -321,7 +358,6 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBounde
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.cpp
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricCollapsedLaminaStrategy.h
-vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricFaceOrientationStrategy.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricPlanarityStrategy.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictFaceIntersectionsStrategy.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictLoopsStrategy.h

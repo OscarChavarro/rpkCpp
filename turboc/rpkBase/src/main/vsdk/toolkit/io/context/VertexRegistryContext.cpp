@@ -20,7 +20,7 @@ VertexRegistryContext::~VertexRegistryContext() {
 void
 VertexRegistryContext::deleteNamedVertices() {
     for ( long i = 0; i < ownedVertices.size(); i++ ) {
-        delete ownedVertices[i];
+        delete ownedVertices.get(i);
     }
     ownedVertices.clear();
     namedVertices.clear();

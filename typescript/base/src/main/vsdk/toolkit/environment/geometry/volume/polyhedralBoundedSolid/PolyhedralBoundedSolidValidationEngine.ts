@@ -104,7 +104,7 @@ export class PolyhedralBoundedSolidValidationEngine {
             msg.append(name).append(" has coincident vertices:\n").append(sub.toString());
             ok = false;
         }
-        sub.clear();
+        sub.setLength(0);
         if (!PolyhedralBoundedSolidGeometricValidator.validateUniqueFaceAndVertexIds(solid, sub)) {
             msg.append(name).append(" has ID violations:\n").append(sub.toString());
             ok = false;

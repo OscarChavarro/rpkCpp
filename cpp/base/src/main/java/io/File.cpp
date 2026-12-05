@@ -168,7 +168,8 @@ File::canRead() const {
     if ( !isValidPath(rawPath) ) {
         return false;
     }
-    return canOpenWithMode(rawPath, "rb");
+    // As Java, the permission of the file or the directory, which must exist
+    return access(rawPath, R_OK) == 0;
 }
 
 bool
@@ -177,8 +178,9 @@ File::canWrite() const {
     if ( !isValidPath(rawPath) ) {
         return false;
     }
-
-    return canOpenWithMode(rawPath, "ab");
+    // As Java, the permission of the file or the directory, which must
+    // exist. Opening it to append would create it, and fails on a directory
+    return access(rawPath, W_OK) == 0;
 }
 
 bool

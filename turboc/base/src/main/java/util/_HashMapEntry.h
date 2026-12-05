@@ -1,15 +1,17 @@
 #ifndef __HASH_MAP_ENTRY__
 #define __HASH_MAP_ENTRY__
 
-
+/**
+An entry of a `HashMap` bucket (internal to `HashMap`).
+*/
 template <class K, class V>
-class HashMapEntry {
+class _HashMapEntry {
   public:
     K key;
     V value;
-    HashMapEntry *next;
+    _HashMapEntry *next;
 
-    HashMapEntry(const K &inKey, const V &inValue, HashMapEntry *inNext):
+    _HashMapEntry(const K &inKey, const V &inValue, _HashMapEntry *inNext):
         key(inKey),
         value(inValue),
         next(inNext)

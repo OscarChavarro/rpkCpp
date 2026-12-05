@@ -1,5 +1,5 @@
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/common/dataStructures/CircularArrayList.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
@@ -71,13 +71,13 @@ MgfBoundaryFaceEmitter::emitFace(
         normalEntity.add("");
     }
     ArrayList<String> faceEntity;
-    faceEntity.reserve(numberOfVertices + 1);
+    faceEntity.ensureCapacity(numberOfVertices + 1);
     faceEntity.add(context->entityNames[FACE]);
 
     for ( int i = 0; i < numberOfVertices; i++ ) {
         // The vertices of a reversed face are taken backwards
         int k = reversed ? numberOfVertices - 1 - i : i;
-        Formatter::format(name, MgfTessellationMath::MGF_PV_SIZE, "_bv%d", i);
+        snprintf(name, MgfTessellationMath::MGF_PV_SIZE, "_bv%d", i);
         vertexEntity.set(1, name);
         int errorCode = MgfEntityControl::mgfHandle(VERTEX, vertexEntity, context);
         if ( errorCode != MGF_OK ) {

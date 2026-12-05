@@ -478,7 +478,7 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
           Mcrad.cachedRd.interpolateBiLinear(Mcrad.vrd[0]!, Mcrad.vrd[1]!, Mcrad.vrd[2]!, Mcrad.vrd[3]!, u, v);
           break;
         default:
-          VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "monteCarloRadiosityInterpolatedReflectanceAtPoint", JavaString.vformat("Invalid nr of vertices %d", [leaf.numberOfVertices]));
+          VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "monteCarloRadiosityInterpolatedReflectanceAtPoint", JavaString.format("Invalid nr of vertices %d", leaf.numberOfVertices).toString());
           break;
       }
     }

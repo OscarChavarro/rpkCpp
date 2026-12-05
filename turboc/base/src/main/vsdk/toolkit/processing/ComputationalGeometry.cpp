@@ -18,15 +18,7 @@ double ComputationalGeometry::lineToPointDistance(
     Vector3Dd v = p1.subtract(p0);
     Vector3Dd w = p.subtract(p0);
     double c1 = w.dotProduct(v);
-    if ( c1 <= 0.0 ) {
-        return p.subtract(p0).length();
-    }
-
     double c2 = v.dotProduct(v);
-    if ( c2 <= c1 ) {
-        return p.subtract(p1).length();
-    }
-
     double b = c1 / c2;
     Vector3Dd pb = p0.add(v.multiply(b));
     return p.subtract(pb).length();

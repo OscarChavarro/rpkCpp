@@ -99,7 +99,7 @@ TriangleAccelerationStructure::recordBuiltMesh(const ArrayList<double> &position
     double minX = 1e308, minY = 1e308, minZ = 1e308;
     double maxX = -1e308, maxY = -1e308, maxZ = -1e308;
     for (int i = 0; i < builtVertexCount; i++) {
-        const double x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+        const double x = positions.get(i * 3), y = positions.get(i * 3 + 1), z = positions.get(i * 3 + 2);
         minX = Math::min(minX, x); minY = Math::min(minY, y); minZ = Math::min(minZ, z);
         maxX = Math::max(maxX, x); maxY = Math::max(maxY, y); maxZ = Math::max(maxZ, z);
     }
@@ -150,9 +150,9 @@ TriangleAccelerationStructure::triangleBox(const ArrayList<double> &positions,
         hi[a] = -1e30;
     }
     for (int k = 0; k < 3; k++) {
-        const int vertex = indexes[triangle * 3 + k];
+        const int vertex = indexes.get(triangle * 3 + k);
         for (a = 0; a < 3; a++) {
-            const double c = positions[vertex * 3 + a];
+            const double c = positions.get(vertex * 3 + a);
             lo[a] = c < lo[a] ? c : lo[a];
             hi[a] = c > hi[a] ? c : hi[a];
         }
@@ -177,12 +177,12 @@ TriangleAccelerationStructure::testTriangle(const Ray &ray,
     const ArrayList<double> &positions, const ArrayList<int> &indexes,
     int triangle, double &t, double &u, double &v)
 {
-    const int i0 = indexes[triangle * 3];
-    const int i1 = indexes[triangle * 3 + 1];
-    const int i2 = indexes[triangle * 3 + 2];
-    const Vector3Dd v0(positions[i0 * 3], positions[i0 * 3 + 1], positions[i0 * 3 + 2]);
-    const Vector3Dd v1(positions[i1 * 3], positions[i1 * 3 + 1], positions[i1 * 3 + 2]);
-    const Vector3Dd v2(positions[i2 * 3], positions[i2 * 3 + 1], positions[i2 * 3 + 2]);
+    const int i0 = indexes.get(triangle * 3);
+    const int i1 = indexes.get(triangle * 3 + 1);
+    const int i2 = indexes.get(triangle * 3 + 2);
+    const Vector3Dd v0(positions.get(i0 * 3), positions.get(i0 * 3 + 1), positions.get(i0 * 3 + 2));
+    const Vector3Dd v1(positions.get(i1 * 3), positions.get(i1 * 3 + 1), positions.get(i1 * 3 + 2));
+    const Vector3Dd v2(positions.get(i2 * 3), positions.get(i2 * 3 + 1), positions.get(i2 * 3 + 2));
     return Triangle::intersectRay(ray, v0, v1, v2, t, u, v);
 }
 

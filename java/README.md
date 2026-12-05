@@ -51,6 +51,31 @@ sampling, or the legacy voxel grid. Each pixel has its own sample
 sequence, so parallel results are reproducible across worker counts. The
 historical serial render uses a different sequence.
 
+## Native random number generator (Panama)
+
+The stochastic methods (ray matting, stratified sampling, stochastic raytracing and Jacobi, Random
+Walk, bidirectional path tracing, photon maps) draw from `vsdk.toolkit.common.Random`, which mirrors
+the C library's `drand48`/`srand48`/`seed48` used by the C++ port, so the Java images can match the C++
+golden images. It has two implementations of the same 48-bit generator:
+
+- **Native** (default; the `-nativeRNG` option turns it off): calls glibc's own functions through
+  `librpkNativeRandom.so` (`pkgs/nativeRandomNumberGenerator`, built by CMake from the `rpkBase` Gradle
+  build) with the Foreign Function & Memory API of Project Panama. JDK 17 only has it as the incubator
+  module `jdk.incubator.foreign`, so `rpkBase` is compiled with `--add-modules jdk.incubator.foreign`
+  and javac always prints `warning: using incubating module(s)`; that warning has no `-Xlint` key, and
+  `-nowarn` would hide every other warning. The API is final from JDK 22 on, as `java.lang.foreign`.
+- **Pure Java** (fallback, also used when the library cannot be loaded): the same linear congruential
+  generator as glibc (multiplier `0x5DEECE66D`, addend `0xB`, 48-bit state starting at zero, as glibc's
+  unseeded state). `erand48` is always computed this way. The TypeScript port only has this
+  implementation (`Random48.ts`) and reaches the same parity.
+
+No other code in the JVM uses libc's global `drand48` state, so both implementations should give the
+same sequence, which would make the native library, its CMake step and the incubator module removable.
+This is kept as it is for now. **Pending, not yet done:** render the stochastic corpus scenes (10 to 17)
+with `-nativeRNG` off and compare them with the native runs and the golden images, and measure which
+implementation is faster (a native downcall per `drand48` against the inlined Java arithmetic under
+the `synchronized` methods).
+
 ## Running with JOGL
 
 To run the JOGL demo with JNI native libraries:

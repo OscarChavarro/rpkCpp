@@ -88,7 +88,7 @@ export class ClusterTraversalStrategy {
           return sourceRadiance;
         }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "clusterRadianceToSamplePoint", JavaString.vformat("Invalid clustering strategy %s\n", [galerkinState.clusteringStrategy]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "clusterRadianceToSamplePoint", JavaString.format("Invalid clustering strategy %s\n", galerkinState.clusteringStrategy).toString());
         return new ColorRgbMutable();
     }
   }
@@ -171,7 +171,7 @@ export class ClusterTraversalStrategy {
         }
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "receiverArea", JavaString.vformat("Invalid clustering strategy %s", [galerkinState.clusteringStrategy]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "receiverArea", JavaString.format("Invalid clustering strategy %s", galerkinState.clusteringStrategy).toString());
         return receiverElement.getArea();
     }
   }
@@ -238,7 +238,7 @@ export class ClusterTraversalStrategy {
         break;
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "gatherRadiance", JavaString.vformat("Invalid clustering strategy %s", [galerkinState.clusteringStrategy]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "gatherRadiance", JavaString.format("Invalid clustering strategy %s", galerkinState.clusteringStrategy).toString());
     }
   }
 

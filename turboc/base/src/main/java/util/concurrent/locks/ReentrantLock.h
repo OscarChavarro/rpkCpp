@@ -1,9 +1,50 @@
 #ifndef __REENTRANT_LOCK__
 #define __REENTRANT_LOCK__
 
+#include <stddef.h>
+
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/PosixThreads.h"
+#include "java/util/concurrent/locks/Condition.h"
 
+
+/**
+A condition of a `ReentrantLock` (internal to it), over its mutex.
+
+C++ port note: legacy compilers do not let a nested class use the private
+members of the lock, so it takes the mutex.
+*/
+class _LockCondition : public Condition {
+  private:
+    pthread_mutex_t *mutex;
+    pthread_cond_t condition;
+
+  public:
+    explicit _LockCondition(pthread_mutex_t *inMutex) : mutex(inMutex)
+    {
+        pthread_cond_init(&condition, NULL);
+    }
+
+    virtual ~_LockCondition()
+    {
+        pthread_cond_destroy(&condition);
+    }
+
+    virtual void await()
+    {
+        pthread_cond_wait(&condition, mutex);
+    }
+
+    virtual void signal()
+    {
+        pthread_cond_signal(&condition);
+    }
+
+    virtual void signalAll()
+    {
+        pthread_cond_broadcast(&condition);
+    }
+};
 
 /**
 Emulation of `java.util.concurrent.locks.ReentrantLock` over a recursive
@@ -40,30 +81,15 @@ class ReentrantLock {
     {
         pthread_mutex_unlock(&mutex);
     }
-};
 
-/**
-Holds a `ReentrantLock` during its lifetime, as the `synchronized` blocks
-of Java.
-*/
-class ReentrantLockGuard {
-  private:
-    ReentrantLock &lock;
-
-    ReentrantLockGuard(const ReentrantLockGuard &other);
-    ReentrantLockGuard &operator=(const ReentrantLockGuard &other);
-
-  public:
-    explicit ReentrantLockGuard(ReentrantLock &inLock) : lock(inLock)
+    /**
+    As Java `ReentrantLock.newCondition`: a new condition bound to this lock.
+    The caller owns it (deletes it before the lock is destroyed).
+    */
+    Condition *newCondition()
     {
-        lock.lock();
-    }
-
-    ~ReentrantLockGuard()
-    {
-        lock.unlock();
+        return new _LockCondition(&mutex);
     }
 };
-
 
 #endif

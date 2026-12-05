@@ -32,7 +32,7 @@ export class OptionsGroupGalerkin {
       GalerkinRadianceMethod.galerkinState.galerkinIterationMethod = GalerkinIterationMethod.PARALLEL_JACOBI;
     }
     else {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat("Invalid iteration method '%s'", [name]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Invalid iteration method '%s'", name).toString());
     }
   }
 
@@ -48,7 +48,7 @@ export class OptionsGroupGalerkin {
       GalerkinRadianceMethod.galerkinState.shaftCullMode = GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING;
     }
     else {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat("Invalid shaft culling mode '%s' (never, refinement or always)", [name]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Invalid shaft culling mode '%s' (never, refinement or always)", name).toString());
     }
   }
 
@@ -64,7 +64,7 @@ export class OptionsGroupGalerkin {
       GalerkinRadianceMethod.galerkinState.clusteringStrategy = GalerkinClusteringStrategy.Z_VISIBILITY;
     }
     else {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat("Invalid clustering strategy '%s' (isotropic, oriented or z-visibility)", [name]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Invalid clustering strategy '%s' (isotropic, oriented or z-visibility)", name).toString());
     }
   }
 

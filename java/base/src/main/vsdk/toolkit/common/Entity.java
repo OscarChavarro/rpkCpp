@@ -271,8 +271,7 @@ public class Entity implements ModelElement, Serializable
         else if ( n.equals("vsdk.toolkit.common.linealAlgebra.Vector4Dd") ) {
             return true;
         }
-        else if ( n.equals("vsdk.toolkit.common.linealAlgebra.ColorRgb") ||
-                  n.equals("vsdk.toolkit.common.color.ColorRgb") ) {
+        else if ( n.equals("vsdk.toolkit.common.color.ColorRgb") ) {
             return true;
         }
         else if ( n.equals("vsdk.toolkit.common.linealAlgebra.Matrix4x4d") ) {
@@ -282,15 +281,14 @@ public class Entity implements ModelElement, Serializable
     }
 
     /**
-    Just to do not the inheritance chain.
-    @return
+    Just to do not break the inheritance chain.
+    @return a shallow copy, for the subclasses that implement Cloneable
     @throws CloneNotSupportedException
     */
     @Override
     public Object clone() throws CloneNotSupportedException
     {
-        super.clone();
-        return null;
+        return super.clone();
     }
 
 }

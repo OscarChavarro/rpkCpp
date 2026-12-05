@@ -18,14 +18,13 @@ void
 HeapArrayAllocator::allocateFloat64(ArrayList<double> &outArray, long int length)
 {
     outArray.clear();
-    outArray.reserve(length);
-    if ( length > 0 && outArray.data() == NULL ) {
-        // new without exceptions (Turbo C++): no storage, an empty list
-        outArray = ArrayList<double>();
-        return;
-    }
+    outArray.ensureCapacity(length);
     for ( long int i = 0; i < length; i++ ) {
-        outArray.add(0.0);
+        if ( !outArray.add(0.0) ) {
+            // new without exceptions (Turbo C++): no storage, an empty list
+            outArray = ArrayList<double>();
+            return;
+        }
     }
 }
 
@@ -33,14 +32,13 @@ void
 HeapArrayAllocator::allocateFloat32(ArrayList<float> &outArray, long int length)
 {
     outArray.clear();
-    outArray.reserve(length);
-    if ( length > 0 && outArray.data() == NULL ) {
-        // new without exceptions (Turbo C++): no storage, an empty list
-        outArray = ArrayList<float>();
-        return;
-    }
+    outArray.ensureCapacity(length);
     for ( long int i = 0; i < length; i++ ) {
-        outArray.add(0.0f);
+        if ( !outArray.add(0.0f) ) {
+            // new without exceptions (Turbo C++): no storage, an empty list
+            outArray = ArrayList<float>();
+            return;
+        }
     }
 }
 
@@ -48,14 +46,13 @@ void
 HeapArrayAllocator::allocateInt32(ArrayList<int> &outArray, long int length)
 {
     outArray.clear();
-    outArray.reserve(length);
-    if ( length > 0 && outArray.data() == NULL ) {
-        // new without exceptions (Turbo C++): no storage, an empty list
-        outArray = ArrayList<int>();
-        return;
-    }
+    outArray.ensureCapacity(length);
     for ( long int i = 0; i < length; i++ ) {
-        outArray.add(0);
+        if ( !outArray.add(0) ) {
+            // new without exceptions (Turbo C++): no storage, an empty list
+            outArray = ArrayList<int>();
+            return;
+        }
     }
 }
 
@@ -63,14 +60,13 @@ void
 HeapArrayAllocator::allocateUint8(ArrayList<char> &outArray, long int length)
 {
     outArray.clear();
-    outArray.reserve(length);
-    if ( length > 0 && outArray.data() == NULL ) {
-        // new without exceptions (Turbo C++): no storage, an empty list
-        outArray = ArrayList<char>();
-        return;
-    }
+    outArray.ensureCapacity(length);
     for ( long int i = 0; i < length; i++ ) {
-        outArray.add(0);
+        if ( !outArray.add(0) ) {
+            // new without exceptions (Turbo C++): no storage, an empty list
+            outArray = ArrayList<char>();
+            return;
+        }
     }
 }
 
@@ -78,14 +74,13 @@ void
 HeapArrayAllocator::allocateUint32(ArrayList<unsigned int> &outArray, long int length)
 {
     outArray.clear();
-    outArray.reserve(length);
-    if ( length > 0 && outArray.data() == NULL ) {
-        // new without exceptions (Turbo C++): no storage, an empty list
-        outArray = ArrayList<unsigned int>();
-        return;
-    }
+    outArray.ensureCapacity(length);
     for ( long int i = 0; i < length; i++ ) {
-        outArray.add(0u);
+        if ( !outArray.add(0u) ) {
+            // new without exceptions (Turbo C++): no storage, an empty list
+            outArray = ArrayList<unsigned int>();
+            return;
+        }
     }
 }
 
@@ -93,13 +88,12 @@ void
 HeapArrayAllocator::allocateUint8Buffer(ArrayList<char> &outArray, long int length)
 {
     outArray.clear();
-    outArray.reserve(length);
-    if ( length > 0 && outArray.data() == NULL ) {
-        // new without exceptions (Turbo C++): no storage, an empty list
-        outArray = ArrayList<char>();
-        return;
-    }
+    outArray.ensureCapacity(length);
     for ( long int i = 0; i < length; i++ ) {
-        outArray.add(0);
+        if ( !outArray.add(0) ) {
+            // new without exceptions (Turbo C++): no storage, an empty list
+            outArray = ArrayList<char>();
+            return;
+        }
     }
 }

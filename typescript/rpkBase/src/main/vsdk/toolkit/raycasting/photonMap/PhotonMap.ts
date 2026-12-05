@@ -262,7 +262,7 @@ export class PhotonMap {
       return;
     }
     if (text.length > available) {
-      p.append(text, available);
+      p.append(text, 0, available);
     }
     else {
       p.append(text);

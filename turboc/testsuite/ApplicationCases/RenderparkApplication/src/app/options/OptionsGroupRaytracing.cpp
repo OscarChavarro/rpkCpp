@@ -1,13 +1,13 @@
 #include <string.h>
 
-#include "java/util/Formatter.h"
+#include <stdio.h>
 
 #include "app/options/OptionsGroupRaytracingMethod.h"
 #include "app/options/OptionsGroupRaytracing.h"
 
 void
 OptionsGroupRaytracing::makeMethodsHelpMessage(char *buffer) {
-    Formatter::format(buffer, 1000,
+    snprintf(buffer, 1000,
          "-raytracing-method <method>: set pixel-based radiance computation method\n"
          "\tmethods: none                 no pixel-based radiance computation\n"
          "\t         StochasticRaytracing Stochastic Raytracing & Final Gathers (default)\n"

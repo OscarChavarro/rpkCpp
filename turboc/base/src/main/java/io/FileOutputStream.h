@@ -5,16 +5,43 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/File.h"
+#include "java/io/FileDescriptor.h"
+#include "java/io/_FileDescriptorImpl.h"
 #include "java/io/OutputStream.h"
+#include "java/nio/channels/FileChannel.h"
+#include "java/nio/channels/_FileChannelImpl.h"
 
+/**
+C++ port of `java.io.FileOutputStream`.
+Deviation from Java: the constructor does not throw `FileNotFoundException`;
+`getFD().valid()` tells whether the file could be opened, and writes to a
+stream that is not open are ignored. Write, flush and close errors throw
+`IOException`, as in Java (the destructor closes without throwing).
+*/
 class FileOutputStream : public OutputStream {
   private:
     FILE *stream;
+    /// False for a wrapped stream (see `FileOutputStream(FILE*)`)
     BOOLEAN ownsStream;
+    _FileDescriptorImpl fd;
+    _FileChannelImpl channel;
+
+    BOOLEAN
+    closeStream();
 
   public:
+    static const Class CLASS;
+    virtual const Class *getClass() const;
+
     explicit FileOutputStream(const char *fileName);
-    // An already open stream (i.e. stdout), flushed but not closed by close()
+
+    /**
+    Writes to a stream that is already open (as Java's `FileOutputStream`
+    over the `FileDescriptor.out`/`err` of `System.out`/`err`), sharing its
+    buffer and position with the C stdio functions that use it. The stream
+    is not closed by this object.
+    @param openStream i.e. `stdout` or `stderr`
+    */
     explicit FileOutputStream(FILE *openStream);
     ~FileOutputStream();
 
@@ -32,7 +59,16 @@ class FileOutputStream : public OutputStream {
 
     void
     dispose();
-};
 
+    FileDescriptor &
+    getFD();
+
+    /**
+    The channel of this stream (owned by it), to know or change the position
+    and to know the size of the file.
+    */
+    FileChannel *
+    getChannel();
+};
 
 #endif

@@ -38,7 +38,7 @@ static BOOLEAN containsApproxDistance(
     double tolerance)
 {
     for ( long i = 0; i < values.size(); ++i) {
-        if (Cpp98Support::abs(values[i] - value) < tolerance) {
+        if (Cpp98Support::abs(values.get(i) - value) < tolerance) {
             return TRUE;
         }
     }
@@ -161,7 +161,7 @@ static ArrayList<double> collectBoundaryCrossings(
         }
     }
 
-    crossings.sort(NaturalOrderComparator<double>());
+    crossings.sort(_NaturalOrderComparator<double>());
     return crossings;
 }
 
@@ -179,7 +179,7 @@ BOOLEAN PolyhedralBoundedSolidPredicates::isPointInside(
     const ArrayList<Vector3Dd>& probes = probeDirections();
     for ( long i = 0; i < probes.size(); ++i) {
         int crossings = countBoundaryCrossingsToInfinity(
-            solid, point, probes[i], maxT, bigEps);
+            solid, point, probes.get(i), maxT, bigEps);
         if (crossings >= 0) {
             return (crossings & 1) == 1;
         }
@@ -235,7 +235,7 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     }
 
     direction = direction.multiply(1.0 / distance);
-    double reach = distance - distance * 1.0e-3;
+    double reach = distance - context.bigEpsilon();
     ArrayList<double> crossings =
         collectBoundaryCrossings(solid, eye, direction, reach, context);
     if (crossings.isEmpty()) {
@@ -246,11 +246,11 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     BOOLEAN previousInterior = FALSE;
     double previousBound = 0.0;
     for (long i = 0; i <= crossings.size(); ++i) {
-        double upper = i < crossings.size() ? crossings[i] : reach;
+        double upper = i < crossings.size() ? crossings.get(i) : reach;
         if (upper - previousBound > eps) {
-            Vector3Dd mid = eye.add(
-                direction.multiply((previousBound + upper) * 0.5));
-            int state = classifyOnSegment(solid, mid, context);
+            int state = classifyOnSegment(solid,
+                eye.add(direction.multiply(previousBound)),
+                eye.add(direction.multiply(upper)), context);
             BOOLEAN interior = state == INTERIOR;
             if (interior && !previousInterior) {
                 qi++;
@@ -263,13 +263,31 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     return qi;
 }
 
+/**
+Classifies the interval (from, to) of the line of sight, by its midpoint, as
+strictly INTERIOR, strictly OUTSIDE, or ON_SURFACE (the line of sight runs
+along a face there).
+
+A midpoint far from every face is decided by the robust point-in-solid test.
+One within the tolerance of faces is not, since that test drops the faces that
+close to the point: a run that goes along the plane of a face and lies in it
+from end to end is ON_SURFACE (a coplanar run must not be counted as
+interior), and one that only gets near a single face, as a line of sight that
+meets the face of the point at a grazing angle does next to the point, is on
+the side of that face where the midpoint is.
+*/
 int PolyhedralBoundedSolidPredicates::classifyOnSegment(
     PolyhedralBoundedSolid* solid,
-    const Vector3Dd& point,
+    const Vector3Dd& from,
+    const Vector3Dd& to,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& context)
 {
     double bigEps = context.bigEpsilon();
     BOOLEAN borrowedPlanes = solid->visibilityQueriesActive();
+    Vector3Dd point = from.add(to).multiply(0.5);
+    Vector3Dd direction = to.subtract(from).normalized();
+    int nearFaces = 0;
+    double nearDistance = 0.0;
 
     for (long int i = 0; i < solid->getPolygonsList().size(); ++i) {
         if (!solid->queryPointNearFace(point, ((int)(i)), bigEps)) {
@@ -282,16 +300,28 @@ int PolyhedralBoundedSolidPredicates::classifyOnSegment(
             continue;
         }
 
-        BOOLEAN onSurface =
-            Cpp98Support::abs(plane->pointDistance(point)) < bigEps &&
+        double distance = plane->pointDistance(point);
+        BOOLEAN nearFace = Cpp98Support::abs(distance) < bigEps &&
             face->testPointInside(point, bigEps, plane) != Geometry::OUTSIDE;
+        BOOLEAN alongTheFace = nearFace &&
+            Cpp98Support::abs(direction.dotProduct(plane->getNormal())) <
+                context.coplanarDotTolerance() &&
+            Cpp98Support::abs(plane->pointDistance(from)) < bigEps &&
+            Cpp98Support::abs(plane->pointDistance(to)) < bigEps;
         if (!borrowedPlanes) delete plane;
 
-        if (onSurface) {
+        if (alongTheFace) {
             return ON_SURFACE;
+        }
+        if (nearFace) {
+            nearFaces++;
+            nearDistance = distance;
         }
     }
 
+    if (nearFaces == 1 && nearDistance != 0.0) {
+        return nearDistance < 0.0 ? INTERIOR : OUTSIDE;
+    }
     return isPointInside(solid, point) ? INTERIOR : OUTSIDE;
 }
 

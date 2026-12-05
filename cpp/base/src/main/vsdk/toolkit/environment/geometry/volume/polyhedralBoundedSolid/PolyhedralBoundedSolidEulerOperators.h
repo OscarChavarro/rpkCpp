@@ -20,8 +20,8 @@ public:
     static void lkev(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
     static void lkef(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
     static _PolyhedralBoundedSolidFace* lmef(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2, int newFaceId);
-    static void lkemr(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
-    static void lkfmrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* face1, _PolyhedralBoundedSolidFace* face2);
+    static bool lkemr(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
+    static bool lkfmrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* face1, _PolyhedralBoundedSolidFace* face2);
     static _PolyhedralBoundedSolidFace* lmfkrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidLoop* l, int newFaceId);
     static void lkimrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* face1, _PolyhedralBoundedSolidFace* face2);
     static _PolyhedralBoundedSolidFace* lmikrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidLoop* l, int newFaceId);

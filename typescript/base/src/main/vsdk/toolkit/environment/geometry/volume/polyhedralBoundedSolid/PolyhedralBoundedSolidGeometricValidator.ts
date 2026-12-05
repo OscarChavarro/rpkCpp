@@ -397,14 +397,16 @@ export class PolyhedralBoundedSolidGeometricValidator {
         return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     }
 
-    private static pointOnSegment2D(
-        p: Vector2Dd,
-        a: Vector2Dd,
-        b: Vector2Dd,
-        orientationTolerance: number,
-        linearTolerance: number,
-    ): boolean {
-        if (Math.abs(PolyhedralBoundedSolidGeometricValidator.orientation2D(a, b, p)) > orientationTolerance) {
+    /**
+    True when `p` is within the tolerance of the segment. The distance to
+    the line is compared, so the answer does not depend on the length of the
+    segment.
+    */
+    private static pointOnSegment2D(p: Vector2Dd, a: Vector2Dd, b: Vector2Dd, linearTolerance: number): boolean {
+        if (
+            Math.abs(PolyhedralBoundedSolidGeometricValidator.orientation2D(a, b, p)) >
+            linearTolerance * PolyhedralBoundedSolidGeometricValidator.length2D(a, b)
+        ) {
             return false;
         }
         const minX = Math.min(a.x, b.x) - linearTolerance;
@@ -414,6 +416,13 @@ export class PolyhedralBoundedSolidGeometricValidator {
         return p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
     }
 
+    private static length2D(a: Vector2Dd, b: Vector2Dd): number {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
     private static segmentsIntersect2D(
         a1: Vector2Dd,
         a2: Vector2Dd,
@@ -421,63 +430,77 @@ export class PolyhedralBoundedSolidGeometricValidator {
         b2: Vector2Dd,
         numericContext: ToleranceContext,
     ): boolean {
-        const o1 = PolyhedralBoundedSolidGeometricValidator.orientation2D(a1, a2, b1);
-        const o2 = PolyhedralBoundedSolidGeometricValidator.orientation2D(a1, a2, b2);
-        const o3 = PolyhedralBoundedSolidGeometricValidator.orientation2D(b1, b2, a1);
-        const o4 = PolyhedralBoundedSolidGeometricValidator.orientation2D(b1, b2, a2);
-
-        let orientationTolerance = PolyhedralBoundedSolidNumericPolicy.orientationTolerance2D(
-            a1,
-            a2,
-            b1,
-            numericContext,
-        );
-        orientationTolerance = Math.max(
-            orientationTolerance,
-            PolyhedralBoundedSolidNumericPolicy.orientationTolerance2D(a1, a2, b2, numericContext),
-        );
-        orientationTolerance = Math.max(
-            orientationTolerance,
-            PolyhedralBoundedSolidNumericPolicy.orientationTolerance2D(b1, b2, a1, numericContext),
-        );
-        orientationTolerance = Math.max(
-            orientationTolerance,
-            PolyhedralBoundedSolidNumericPolicy.orientationTolerance2D(b1, b2, a2, numericContext),
-        );
         const linearTolerance = PolyhedralBoundedSolidNumericPolicy.linearTolerance2D(numericContext);
 
-        const proper =
-            ((o1 > orientationTolerance && o2 < -orientationTolerance) ||
-                (o1 < -orientationTolerance && o2 > orientationTolerance)) &&
-            ((o3 > orientationTolerance && o4 < -orientationTolerance) ||
-                (o3 < -orientationTolerance && o4 > orientationTolerance));
-        if (proper) {
+        if (
+            PolyhedralBoundedSolidGeometricValidator.pointsOnBothSides2D(b1, b2, a1, a2, linearTolerance) &&
+            PolyhedralBoundedSolidGeometricValidator.pointsOnBothSides2D(a1, a2, b1, b2, linearTolerance)
+        ) {
             return true;
         }
 
         return (
-            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(
-                b1,
-                a1,
-                a2,
-                orientationTolerance,
-                linearTolerance,
-            ) ||
-            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(
-                b2,
-                a1,
-                a2,
-                orientationTolerance,
-                linearTolerance,
-            ) ||
-            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(
-                a1,
-                b1,
-                b2,
-                orientationTolerance,
-                linearTolerance,
-            ) ||
-            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(a2, b1, b2, orientationTolerance, linearTolerance)
+            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(b1, a1, a2, linearTolerance) ||
+            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(b2, a1, a2, linearTolerance) ||
+            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(a1, b1, b2, linearTolerance) ||
+            PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(a2, b1, b2, linearTolerance)
+        );
+    }
+
+    /** True when the line from `a` to `b` separates `p` from `q` clearly. */
+    private static pointsOnBothSides2D(
+        p: Vector2Dd,
+        q: Vector2Dd,
+        a: Vector2Dd,
+        b: Vector2Dd,
+        linearTolerance: number,
+    ): boolean {
+        const tolerance = linearTolerance * PolyhedralBoundedSolidGeometricValidator.length2D(a, b);
+        const sideOfP = PolyhedralBoundedSolidGeometricValidator.orientation2D(a, b, p);
+        const sideOfQ = PolyhedralBoundedSolidGeometricValidator.orientation2D(a, b, q);
+
+        return (sideOfP > tolerance && sideOfQ < -tolerance) || (sideOfP < -tolerance && sideOfQ > tolerance);
+    }
+
+    /**
+    Two edges of one face that meet at a vertex of the solid. A boundary can
+    pass more than once through a vertex: two corners of a face that touch
+    there, with the surface of the solid going above one side and below the
+    other. The edges must have nothing else in common.
+    */
+    private static edgesMeetOnlyAtSharedVertex(
+        heA: _PolyhedralBoundedSolidHalfEdge,
+        heB: _PolyhedralBoundedSolidHalfEdge,
+        dominantCoordinate: number,
+        numericContext: ToleranceContext,
+    ): boolean {
+        const a1 = heA.startingVertex;
+        const a2 = heA.next()!.startingVertex;
+        const b1 = heB.startingVertex;
+        const b2 = heB.next()!.startingVertex;
+        let shared: _PolyhedralBoundedSolidVertex;
+
+        if (a1 === b1 || a1 === b2) {
+            shared = a1;
+        } else if (a2 === b1 || a2 === b2) {
+            shared = a2;
+        } else {
+            return false;
+        }
+        const p = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(shared.position, dominantCoordinate);
+        const a = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
+            (shared === a1 ? a2 : a1).position,
+            dominantCoordinate,
+        );
+        const b = PolyhedralBoundedSolidGeometricValidator.projectPointTo2D(
+            (shared === b1 ? b2 : b1).position,
+            dominantCoordinate,
+        );
+        const linearTolerance = PolyhedralBoundedSolidNumericPolicy.linearTolerance2D(numericContext);
+
+        return (
+            !PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(a, p, b, linearTolerance) &&
+            !PolyhedralBoundedSolidGeometricValidator.pointOnSegment2D(b, p, a, linearTolerance)
         );
     }
 
@@ -535,7 +558,15 @@ export class PolyhedralBoundedSolidGeometricValidator {
                     dominantCoordinate,
                 );
 
-                if (PolyhedralBoundedSolidGeometricValidator.segmentsIntersect2D(a1, a2, b1, b2, numericContext)) {
+                if (
+                    PolyhedralBoundedSolidGeometricValidator.segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
+                    !PolyhedralBoundedSolidGeometricValidator.edgesMeetOnlyAtSharedVertex(
+                        heA,
+                        heB,
+                        dominantCoordinate,
+                        numericContext,
+                    )
+                ) {
                     msg.append("  - Face [").append(String(face.id)).append("] has a self-intersecting loop.\n");
                     return true;
                 }
@@ -589,13 +620,30 @@ export class PolyhedralBoundedSolidGeometricValidator {
                     heBNext.startingVertex.position,
                     dominantCoordinate,
                 );
-                if (PolyhedralBoundedSolidGeometricValidator.segmentsIntersect2D(a1, a2, b1, b2, numericContext)) {
+                if (
+                    PolyhedralBoundedSolidGeometricValidator.segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
+                    !PolyhedralBoundedSolidGeometricValidator.edgesMeetOnlyAtSharedVertex(
+                        heA,
+                        heB,
+                        dominantCoordinate,
+                        numericContext,
+                    )
+                ) {
                     msg.append("  - Face [").append(String(face.id)).append("] has intersecting loops.\n");
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    /**
+    Tolerances to look for elements that touch or cross each other: a tenth
+    of the usual ones. The set operations can leave details as small as the
+    usual ones, which must not be taken for contacts.
+    */
+    private static contactContext(numericContext: ToleranceContext): ToleranceContext {
+        return PolyhedralBoundedSolidNumericPolicy.fromScale(0.1 * numericContext.modelScale());
     }
 
     /**
@@ -628,6 +676,7 @@ export class PolyhedralBoundedSolidGeometricValidator {
         }
         const numericContext = numericContextOrMsg as ToleranceContext;
         const msg = maybeMsg;
+        const contact = PolyhedralBoundedSolidGeometricValidator.contactContext(numericContext);
         let i: number;
         let j: number;
         let k: number;
@@ -642,7 +691,7 @@ export class PolyhedralBoundedSolidGeometricValidator {
 
             for (j = 0; j < face.boundariesList.size(); j++) {
                 const loop = face.boundariesList.get(j)!;
-                if (PolyhedralBoundedSolidGeometricValidator.loopHasSelfIntersection(face, loop, numericContext, msg)) {
+                if (PolyhedralBoundedSolidGeometricValidator.loopHasSelfIntersection(face, loop, contact, msg)) {
                     return false;
                 }
             }
@@ -653,7 +702,7 @@ export class PolyhedralBoundedSolidGeometricValidator {
                             face,
                             face.boundariesList.get(j)!,
                             face.boundariesList.get(k)!,
-                            numericContext,
+                            contact,
                             msg,
                         )
                     ) {
@@ -665,33 +714,47 @@ export class PolyhedralBoundedSolidGeometricValidator {
         return true;
     }
 
+    /**
+    True when all the vertices of one of the faces are within the tolerance
+    of the plane of the other. An angle would not do: two big faces can make
+    a small one and be far apart away from their common edge.
+    */
     private static facesAreCoplanar(
         faceA: _PolyhedralBoundedSolidFace,
-        _faceB: _PolyhedralBoundedSolidFace,
+        faceB: _PolyhedralBoundedSolidFace,
         planeA: InfinitePlane | null,
         planeB: InfinitePlane | null,
         numericContext: ToleranceContext,
     ): boolean {
-        if (planeA === null || planeB === null) {
-            return false;
-        }
+        return (
+            planeA !== null &&
+            planeB !== null &&
+            (PolyhedralBoundedSolidGeometricValidator.faceIsOnPlane(faceA, planeB, numericContext) ||
+                PolyhedralBoundedSolidGeometricValidator.faceIsOnPlane(faceB, planeA, numericContext))
+        );
+    }
 
-        let nA = planeA.getNormal().multiply(1.0);
-        let nB = planeB.getNormal().multiply(1.0);
-        nA = nA.normalized();
-        nB = nB.normalized();
-        if (Math.abs(Math.abs(nA.dotProduct(nB)) - 1.0) > numericContext.coplanarDotTolerance()) {
-            return false;
-        }
+    /** True when all the vertices of the face are within the tolerance. */
+    private static faceIsOnPlane(
+        face: _PolyhedralBoundedSolidFace,
+        plane: InfinitePlane,
+        numericContext: ToleranceContext,
+    ): boolean {
+        let i: number;
+        let j: number;
 
-        for (let i = 0; i < faceA.boundariesList.size(); i++) {
-            const loop = faceA.boundariesList.get(i)!;
-            if (loop.halfEdgesList.size() > 0) {
-                const p = loop.halfEdgesList.get(0)!.startingVertex.position;
-                return Math.abs(planeB.pointDistance(p)) <= numericContext.bigEpsilon();
+        for (i = 0; i < face.boundariesList.size(); i++) {
+            const loop = face.boundariesList.get(i)!;
+            for (j = 0; j < loop.halfEdgesList.size(); j++) {
+                if (
+                    Math.abs(plane.pointDistance(loop.halfEdgesList.get(j)!.startingVertex.position)) >
+                    numericContext.bigEpsilon()
+                ) {
+                    return false;
+                }
             }
         }
-        return false;
+        return true;
     }
 
     private static segmentSharesEndpoint(
@@ -956,34 +1019,28 @@ export class PolyhedralBoundedSolidGeometricValidator {
         }
         const numericContext = numericContextOrMsg as ToleranceContext;
         const msg = maybeMsg;
+        const contact = PolyhedralBoundedSolidGeometricValidator.contactContext(numericContext);
         let i: number;
         let j: number;
         const n = solid.getPolygonsList().size();
         const faces: _PolyhedralBoundedSolidFace[] = new Array<_PolyhedralBoundedSolidFace>(n);
         let geometry: PolyhedralBoundedSolidFaceGeometry[];
         const margin: number[] = new Array<number>(n).fill(0.0);
-        let coplanarSlack: number;
 
         // Stage G (Fable5.2Analysis.md): planes are computed once per pass
         // instead of once per face pair and per point, and face pairs whose
         // grown boxes are apart are skipped. Every improper intersection has
         // a witness point that lies in both grown boxes: a vertex of one face
         // inside the other, the point where an edge pierces a face, or a
-        // crossing of two coplanar edges. For the last one the faces may be
-        // tilted by up to acos(1 - coplanarDotTolerance), which coplanarSlack
-        // bounds over the whole solid.
+        // crossing of two coplanar edges.
         geometry = PolyhedralBoundedSolidFaceGeometry.of(solid);
-        coplanarSlack =
-            2.0 *
-            Math.sqrt(2.0 * numericContext.coplanarDotTolerance()) *
-            PolyhedralBoundedSolidGeometricValidator.solidDiagonal(solid);
         for (i = 0; i < n; i++) {
             faces[i] = solid.getPolygonsList().get(i)!;
-            margin[i] = geometry[i]!.containmentMargin(numericContext.bigEpsilon());
+            margin[i] = geometry[i]!.containmentMargin(contact.bigEpsilon());
         }
         for (i = 0; i < n; i++) {
             for (j = i + 1; j < n; j++) {
-                if (geometry[i]!.boxSeparatedFrom(geometry[j]!, margin[i]! + margin[j]! + coplanarSlack)) {
+                if (geometry[i]!.boxSeparatedFrom(geometry[j]!, margin[i]! + margin[j]!)) {
                     continue;
                 }
                 if (
@@ -992,7 +1049,7 @@ export class PolyhedralBoundedSolidGeometricValidator {
                         faces[j]!,
                         geometry[i]!,
                         geometry[j]!,
-                        numericContext,
+                        contact,
                         msg,
                     )
                 ) {
@@ -1001,15 +1058,6 @@ export class PolyhedralBoundedSolidGeometricValidator {
             }
         }
         return true;
-    }
-
-    private static solidDiagonal(solid: PolyhedralBoundedSolid): number {
-        const box = solid.getMinMax();
-        return Math.sqrt(
-            (box[3]! - box[0]!) * (box[3]! - box[0]!) +
-                (box[4]! - box[1]!) * (box[4]! - box[1]!) +
-                (box[5]! - box[2]!) * (box[5]! - box[2]!),
-        );
     }
 
     /**

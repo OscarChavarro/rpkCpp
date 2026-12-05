@@ -1,3 +1,4 @@
+#include <cstdio>
 /**
 Galerkin radiosity, with the following variants:
 - With or without hierarchical refinement
@@ -12,7 +13,7 @@ Galerkin radiosity, with the following variants:
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
@@ -44,7 +45,7 @@ GalerkinRadianceMethod::formatToString(const char *format, va_list arguments) {
     char localBuffer[256];
     va_list argumentsCopy;
     va_copy(argumentsCopy, arguments);
-    const int required = Formatter::vformat(localBuffer, ((int)(sizeof(localBuffer))), format, argumentsCopy);
+    const int required = vsnprintf(localBuffer, ((int)(sizeof(localBuffer))), format, argumentsCopy);
     va_end(argumentsCopy);
 
     if ( required < 0 ) {
@@ -56,7 +57,7 @@ GalerkinRadianceMethod::formatToString(const char *format, va_list arguments) {
 
     char *dynamicBuffer = new char[required + 1];
     va_copy(argumentsCopy, arguments);
-    Formatter::vformat(dynamicBuffer, required + 1, format, argumentsCopy);
+    vsnprintf(dynamicBuffer, required + 1, format, argumentsCopy);
     va_end(argumentsCopy);
 
     String result(dynamicBuffer);
@@ -83,7 +84,7 @@ GalerkinRadianceMethod::appendStatsText(char *buffer, int *offset, const char *f
     const int available = STRING_LENGTH - *offset - 1;
     const int copied = (written > available) ? available : written;
     if ( copied > 0 ) {
-        memcpy(&buffer[*offset], text.toCString(), ((size_t)(copied)));
+        memcpy(&buffer[*offset], text.c_str(), ((size_t)(copied)));
         *offset += copied;
         buffer[*offset] = '\0';
     }

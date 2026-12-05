@@ -69,297 +69,78 @@ public class Cone extends Solid {
         height = value;
     }
 
-    private Ray
-    doIntersectionCylinder(Ray inOutRay) {
-        return null;
-    }
-
-    private Ray
-    doIntersectionCylinder(Ray inOutRay, double inR, double inH,
-                      RayHit outInfo) 
+    /**
+    Distance along the ray to the lateral surface, the points with
+    x^2 + y^2 = radius(z)^2 and 0 <= z <= height, where the radius changes
+    linearly from `bottomRadius` to `topRadius`. It includes the cylinder
+    (constant radius), the cone (one radius is 0) and the truncated cone. A
+    ray which starts inside the solid gets the point where it goes out.
+    @return `NO_HIT` when there is no intersection
+    */
+    private double lateralSurfaceDistance(Ray ray)
     {
-        double A, B, C, discriminant, t0;
-        double ox = inOutRay.getOrigin().x();
-        double oy = inOutRay.getOrigin().y();
-        double oz = inOutRay.getOrigin().z();
-        double dx = inOutRay.getDirection().x();
-        double dy = inOutRay.getDirection().y();
-        double dz = inOutRay.getDirection().z();
+        double ox = ray.getOrigin().x();
+        double oy = ray.getOrigin().y();
+        double oz = ray.getOrigin().z();
+        double dx = ray.getDirection().x();
+        double dy = ray.getDirection().y();
+        double dz = ray.getDirection().z();
+        double slope = (topRadius - bottomRadius) / height;
+        double radiusAtOrigin = bottomRadius + slope*oz;
+        double radiusChange = slope*dz;
 
-        //- Calcula el termino A --------------------------------------------
-        A = VSDK.square(dx) + VSDK.square(dy);
-        if ( Math.abs(A) <= VSDK.EPSILON ) return null;
-
-        //- Calcula el termino B --------------------------------------------
-        B = 2 * ((dx * ox) + (dy * oy));
-
-        //- Calcula el termino C --------------------------------------------
-        C = VSDK.square(ox) + VSDK.square(oy) -
-            VSDK.square(inR);
-
-        //- Calcula el discriminant. Si el discriminant no es positivo el -
-        //- rayo no intersecta el cilindro. retorna t = 0                      
-        discriminant = VSDK.square(B) - 4*A*C;
-        if ( discriminant <= VSDK.EPSILON ) return null;
-
-        //- Resuelve la ecuacion cuadratica para las raices de la ecuacion. -
-        //- (-B +/- sqrt(B^2 - 4*A*C)) / 2A.                                -
-        discriminant = Math.sqrt(discriminant);
-        t0 = (-B-discriminant) / (2 * A);
-
-        //- Si t0 es > 0 listo. Si no debemos calcular la otra raiz t1. -----
-        if ( t0 > VSDK.EPSILON ) {
-            double pz = oz + dz*t0;
-            if ( pz > inH || pz < 0 ) {
-                return null;
-            }
-
-            if ( outInfo != null ) {
-                double px = ox + dx*t0;
-                double py = oy + dy*t0;
-                outInfo.point = new Vector3Dd(px, py, pz);
-                outInfo.normal = new Vector3Dd(px, py, 0).normalized();
-            }
-            return inOutRay.withT(t0);
+        // A*t^2 + 2*B*t + C = 0
+        double A = VSDK.square(dx) + VSDK.square(dy) - VSDK.square(radiusChange);
+        double B = dx*ox + dy*oy - radiusChange*radiusAtOrigin;
+        double C = VSDK.square(ox) + VSDK.square(oy) - VSDK.square(radiusAtOrigin);
+        double discriminant = VSDK.square(B) - A*C;
+        if ( !(discriminant >= 0) ) {
+            return NO_HIT;
         }
 
-        return null;
+        // This form has no cancellation, and the second root is still right
+        // when A is 0 (a ray parallel to a line of the surface)
+        double root = Math.sqrt(discriminant);
+        double q = B > 0 ? -B - root : root - B;
+        if ( q == 0 ) {
+            return NO_HIT;
+        }
+        double t0 = A != 0 ? q / A : NO_HIT;
+        double t1 = C / q;
+        double nearT = Math.min(t0, t1);
+        double farT = Math.max(t0, t1);
+        if ( isOnLateralSurface(oz, dz, nearT) ) {
+            return nearT;
+        }
+        return isOnLateralSurface(oz, dz, farT) ? farT : NO_HIT;
     }
 
-    private Ray
-    doIntersectionCone(Ray inOutRay, double inR, double inH,
-                      RayHit outInfo) 
+    private boolean isOnLateralSurface(double oz, double dz, double t)
     {
-        double A, B, C, discriminant, t0;
-        double ox = inOutRay.getOrigin().x();
-        double oy = inOutRay.getOrigin().y();
-        double oz = inOutRay.getOrigin().z();
-        double dx = inOutRay.getDirection().x();
-        double dy = inOutRay.getDirection().y();
-        double dz = inOutRay.getDirection().z();
-        if ( inH <= VSDK.EPSILON ) {
-            return null;
-        }
-        double shiftedOz = oz - inH;
-        double ratio = inR / inH;
-        double ratioSquared = VSDK.square(ratio);
-
-        //- Calcula el termino A --------------------------------------------
-        A = VSDK.square(dx) +
-            VSDK.square(dy) -
-            VSDK.square(dz * ratio);
-        if ( Math.abs(A) <= VSDK.EPSILON ) return null;
-
-        //- Calcula el termino B --------------------------------------------
-        B = 2 *
-            ((dx * ox) +
-             (dy * oy) -
-             (dz * shiftedOz * ratioSquared)
-             );
-
-        //- Calcula el termino C --------------------------------------------
-        C = VSDK.square(ox) +
-            VSDK.square(oy) -
-            VSDK.square(shiftedOz * ratio);
-
-        //- Calcula el discriminant. Si el discriminant no es positivo el -
-        //- rayo no intersecta la esfera. retorna t = 0                      
-        discriminant = VSDK.square(B) - 4*A*C;
-        if ( discriminant <= VSDK.EPSILON ) return null;
-
-        //- Resuelve la ecuacion cuadratica para las raices de la ecuacion. -
-        //- (-B +/- sqrt(B^2 - 4*A*C)) / 2A.                                -
-        discriminant = Math.sqrt(discriminant);
-        t0 = (-B-discriminant) / (2 * A);
-
-        //- Si t0 es > 0 listo. Si no debemos calcular la otra raiz t1. -----
-        if ( t0 > VSDK.EPSILON ) {
-            double shiftedPz = shiftedOz + dz*t0;
-            if ( shiftedPz > 0 || shiftedPz < -inH ) {
-                return null;
-            }
-
-            if ( outInfo != null ) {
-                double px = ox + dx*t0;
-                double py = oy + dy*t0;
-                outInfo.point = new Vector3Dd(px, py, shiftedPz + inH);
-                outInfo.normal =
-                    new Vector3Dd(px, py, -shiftedPz * ratioSquared).normalized();
-            }
-            return inOutRay.withT(t0);
-        }
-
-        return null;
-
-    }
-
-    private Ray
-    doIntersectionTap(Ray inOutRay, double inR, double inH,
-                      RayHit outInfo) {
-        double dx = inOutRay.getDirection().x();
-        double dy = inOutRay.getDirection().y();
-        double dz = inOutRay.getDirection().z();
-        double ox = inOutRay.getOrigin().x();
-        double oy = inOutRay.getOrigin().y();
-        double oz = inOutRay.getOrigin().z();
-
-        if ( Math.abs(dz) > VSDK.EPSILON ) {
-            double t = (inH - oz) / dz;
-            if ( t > VSDK.EPSILON ) {
-                double px = ox + dx*t;
-                double py = oy + dy*t;
-                if ( VSDK.square(px) + VSDK.square(py) < VSDK.square(inR) ) {
-                    if ( outInfo != null ) {
-                        outInfo.normal = new Vector3Dd(0, 0, 1);
-                        outInfo.point = new Vector3Dd(px, py, inH);
-                    }
-                    return inOutRay.withT(t);
-                }
-            }
-        }
-        return null;
-    }
-
-    private static boolean hasHit(double t)
-    {
-        return t != NO_HIT;
-    }
-
-    private double doIntersectionCylinderDistance(Ray inOutRay, double inR, double inH)
-    {
-        double dx = inOutRay.getDirection().x();
-        double dy = inOutRay.getDirection().y();
-        double dz = inOutRay.getDirection().z();
-        double ox = inOutRay.getOrigin().x();
-        double oy = inOutRay.getOrigin().y();
-        double oz = inOutRay.getOrigin().z();
-        double A = VSDK.square(dx) + VSDK.square(dy);
-        if ( Math.abs(A) <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-
-        double B = 2 * ((dx * ox) + (dy * oy));
-        double C = VSDK.square(ox) + VSDK.square(oy) - VSDK.square(inR);
-        double discriminant = VSDK.square(B) - 4*A*C;
-        if ( discriminant <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-
-        double t0 = (-B - Math.sqrt(discriminant)) / (2 * A);
-        if ( t0 <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-        double pz = oz + dz*t0;
-        if ( pz > inH || pz < 0 ) {
-            return NO_HIT;
-        }
-        return t0;
-    }
-
-    private double doIntersectionConeDistance(Ray inOutRay, double inR, double inH)
-    {
-        if ( inH <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-
-        double dx = inOutRay.getDirection().x();
-        double dy = inOutRay.getDirection().y();
-        double dz = inOutRay.getDirection().z();
-        double ox = inOutRay.getOrigin().x();
-        double oy = inOutRay.getOrigin().y();
-        double shiftedOz = inOutRay.getOrigin().z() - inH;
-        double ratio = inR / inH;
-        double ratioSquared = VSDK.square(ratio);
-        double A = VSDK.square(dx) + VSDK.square(dy) - VSDK.square(dz * ratio);
-        if ( Math.abs(A) <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-
-        double B = 2 * ((dx * ox) + (dy * oy) - (dz * shiftedOz * ratioSquared));
-        double C =
-            VSDK.square(ox) + VSDK.square(oy) - VSDK.square(shiftedOz * ratio);
-        double discriminant = VSDK.square(B) - 4*A*C;
-        if ( discriminant <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-
-        double t0 = (-B - Math.sqrt(discriminant)) / (2 * A);
-        if ( t0 <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-        double shiftedPz = shiftedOz + dz*t0;
-        if ( shiftedPz > 0 || shiftedPz < -inH ) {
-            return NO_HIT;
-        }
-        return t0;
-    }
-
-    private double doIntersectionTapDistance(Ray inOutRay, double inR, double inH)
-    {
-        double dz = inOutRay.getDirection().z();
-        if ( Math.abs(dz) <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-
-        double t = (inH - inOutRay.getOrigin().z()) / dz;
-        if ( t <= VSDK.EPSILON ) {
-            return NO_HIT;
-        }
-
-        double px = inOutRay.getOrigin().x() + inOutRay.getDirection().x()*t;
-        double py = inOutRay.getOrigin().y() + inOutRay.getDirection().y()*t;
-        if ( VSDK.square(px) + VSDK.square(py) >= VSDK.square(inR) ) {
-            return NO_HIT;
-        }
-        return t;
-    }
-
-    private boolean doIntersectionDistanceOnly(Ray inOutRay, RayHit outHit)
-    {
-        double winnerT = NO_HIT;
-
-        if ( topRadius < VSDK.EPSILON && bottomRadius > VSDK.EPSILON ) {
-            double bodyT = doIntersectionConeDistance(inOutRay, bottomRadius, height);
-            double tap1T = doIntersectionTapDistance(inOutRay, bottomRadius, 0);
-            if ( hasHit(tap1T) && (!hasHit(bodyT) || tap1T < bodyT) ) {
-                winnerT = tap1T;
-            }
-            else if ( hasHit(bodyT) ) {
-                winnerT = bodyT;
-            }
-        }
-        else if ( VSDK.equals(bottomRadius, topRadius) ) {
-            double bodyT = doIntersectionCylinderDistance(inOutRay, bottomRadius, height);
-            double tap1T = doIntersectionTapDistance(inOutRay, bottomRadius, 0);
-            double tap2T = doIntersectionTapDistance(inOutRay, bottomRadius, height);
-
-            if ( hasHit(bodyT) &&
-                 ((hasHit(tap1T) && bodyT < tap1T) || !hasHit(tap1T)) &&
-                 ((hasHit(tap2T) && bodyT < tap2T) || !hasHit(tap2T)) ) {
-                winnerT = bodyT;
-            }
-            else if ( hasHit(tap1T) &&
-                      ((hasHit(bodyT) && tap1T < bodyT) || !hasHit(bodyT)) &&
-                      ((hasHit(tap2T) && tap1T < tap2T) || !hasHit(tap2T)) ) {
-                winnerT = tap1T;
-            }
-            else if ( hasHit(tap2T) ) {
-                winnerT = tap2T;
-            }
-        }
-
-        if ( !hasHit(winnerT) ) {
+        if ( !(t > VSDK.EPSILON) || t == NO_HIT ) {
             return false;
         }
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() ) {
-                outHit.setRay(inOutRay.withT(winnerT));
-            }
-            else {
-                outHit.setHitDistance(winnerT);
-            }
+        double z = oz + dz*t;
+        return z >= 0 && z <= height;
+    }
+
+    /**
+    Distance along the ray to the disk of the given radius at height z.
+    @return `NO_HIT` when there is no intersection
+    */
+    private static double capDistance(Ray ray, double z, double radius)
+    {
+        double dz = ray.getDirection().z();
+        if ( dz == 0 || !(radius > 0) ) {
+            return NO_HIT;
         }
-        return true;
+        double t = (z - ray.getOrigin().z()) / dz;
+        if ( !(t > VSDK.EPSILON) ) {
+            return NO_HIT;
+        }
+        double x = ray.getOrigin().x() + ray.getDirection().x()*t;
+        double y = ray.getOrigin().y() + ray.getDirection().y()*t;
+        return VSDK.square(x) + VSDK.square(y) <= VSDK.square(radius) ? t : NO_HIT;
     }
 
     /**
@@ -377,84 +158,60 @@ public class Cone extends Solid {
         return null;
     }
 
+    /**
+    The normal always points out of the solid, also in the hits of the rays
+    which start inside it.
+    */
     @Override
     public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit)
     {
-        if ( outHit == null || !outHit.needsAnySurfaceData() ) {
-            return doIntersectionDistanceOnly(inOutRay, outHit);
-        }
-
-        RayHit infoTap1 = new RayHit();
-        RayHit infoTap2 = new RayHit();
-        RayHit infoBody = new RayHit();
-        Ray bodyHit;
-        Ray tap1Hit;
-        Ray tap2Hit;
-        Ray winner = null;
-        RayHit winnerInfo = null;
-
-        if ( topRadius < VSDK.EPSILON && bottomRadius > VSDK.EPSILON ) {
-            bodyHit = doIntersectionCone(inOutRay, bottomRadius, height, infoBody);
-            tap1Hit = doIntersectionTap(inOutRay, bottomRadius, 0, infoTap1);
-            if ( (tap1Hit != null && bodyHit == null) ||
-                 (tap1Hit != null && bodyHit != null && (tap1Hit.getT() < bodyHit.getT())) ) {
-                infoTap1.normal = infoTap1.normal.multiply(-1);
-                winner = inOutRay.withT(tap1Hit.getT());
-                winnerInfo = infoTap1;
-            }
-            else if ( bodyHit != null ) {
-                winner = inOutRay.withT(bodyHit.getT());
-                winnerInfo = infoBody;
-            }
-        }
-        else if ( VSDK.equals(bottomRadius, topRadius) ) {
-            int nearest = -1;
-            bodyHit = doIntersectionCylinder(inOutRay, bottomRadius, height, infoBody);
-            tap1Hit = doIntersectionTap(inOutRay, bottomRadius, 0, infoTap1);
-            tap2Hit = doIntersectionTap(inOutRay, bottomRadius, height, infoTap2);
-
-            if ( bodyHit != null &&
-                 ((tap1Hit != null && (bodyHit.getT() < tap1Hit.getT())) || tap1Hit == null) &&
-                 ((tap2Hit != null && (bodyHit.getT() < tap2Hit.getT())) || tap2Hit == null) ) {
-                nearest = 1;
-            }
-            else if ( tap1Hit != null &&
-                      (bodyHit != null && (tap1Hit.getT() < bodyHit.getT()) || bodyHit == null) &&
-                      (tap2Hit != null && (tap1Hit.getT() < tap2Hit.getT()) || tap2Hit == null) ) {
-                nearest = 3;
-            }
-            else if ( tap2Hit != null ) {
-                nearest = 2;
-            }
-
-            if ( nearest == 1 ) {
-                winner = inOutRay.withT(bodyHit.getT());
-                winnerInfo = infoBody;
-            }
-            else if ( nearest == 2 ) {
-                winner = inOutRay.withT(tap2Hit.getT());
-                winnerInfo = infoTap2;
-            }
-            else if ( nearest == 3 ) {
-                winner = inOutRay.withT(tap1Hit.getT());
-                winnerInfo = infoTap1;
-            }
-        }
-
-        if ( winner == null ) {
+        if ( !(height > 0) || !(bottomRadius >= 0) || !(topRadius >= 0) ) {
             return false;
         }
-        if ( outHit != null ) {
-            outHit.setRay(winner);
-            outHit.point = new Vector3Dd(winnerInfo.point);
-            outHit.normal = new Vector3Dd(winnerInfo.normal).normalized();
-            outHit.tangent = new Vector3Dd(winnerInfo.tangent);
-            outHit.u = winnerInfo.u;
-            outHit.v = winnerInfo.v;
-            outHit.material = winnerInfo.material;
-            outHit.texture = winnerInfo.texture;
-            outHit.normalMap = winnerInfo.normalMap;
+
+        double lateralT = lateralSurfaceDistance(inOutRay);
+        double bottomT = capDistance(inOutRay, 0, bottomRadius);
+        double topT = capDistance(inOutRay, height, topRadius);
+        double t = Math.min(lateralT, Math.min(bottomT, topT));
+
+        if ( t == NO_HIT ) {
+            return false;
         }
+        if ( outHit == null ) {
+            return true;
+        }
+        if ( !outHit.needsAnySurfaceData() && !outHit.shouldStoreRay() ) {
+            outHit.setHitDistance(t);
+            return true;
+        }
+        outHit.setRay(inOutRay.withT(t));
+        if ( !outHit.needsAnySurfaceData() ) {
+            return true;
+        }
+
+        double x = inOutRay.getOrigin().x() + inOutRay.getDirection().x()*t;
+        double y = inOutRay.getOrigin().y() + inOutRay.getDirection().y()*t;
+        double z = inOutRay.getOrigin().z() + inOutRay.getDirection().z()*t;
+        if ( t == bottomT ) {
+            outHit.point = new Vector3Dd(x, y, 0);
+            outHit.normal = new Vector3Dd(0, 0, -1);
+        }
+        else if ( t == topT ) {
+            outHit.point = new Vector3Dd(x, y, height);
+            outHit.normal = new Vector3Dd(0, 0, 1);
+        }
+        else {
+            double slope = (topRadius - bottomRadius) / height;
+            outHit.point = new Vector3Dd(x, y, z);
+            outHit.normal =
+                new Vector3Dd(x, y, -slope*(bottomRadius + slope*z)).normalized();
+        }
+        outHit.tangent = new Vector3Dd(0, 0, 0);
+        outHit.u = 0;
+        outHit.v = 0;
+        outHit.material = null;
+        outHit.texture = null;
+        outHit.normalMap = null;
         return true;
     }
 
@@ -569,7 +326,7 @@ public class Cone extends Solid {
     of vertices start at +X and go counterclockwise seen from +Z.
 
     With `withCaps` true it is the closed solid: the lateral surface plus
-    the base disk and, when the top radius is not zero, the top disk.
+    the disks of the radii which are not zero.
 
     With `withCaps` false it is a valid boundary representation of the
     lateral surface alone, an open curved surface without caps: a lamina
@@ -584,12 +341,13 @@ public class Cone extends Solid {
         3 to `circumferenceDivisions` + 1 are the outer side (normals away
         from the axis); faces 2 and `circumferenceDivisions` + 2 to
         2 * `circumferenceDivisions` are the inner side.
-      - When the top radius is zero (cone with apex) it is a circular lamina
+      - When one radius is zero (cone with apex) it is a circular lamina
         whose two faces are split into triangle fans, each one towards its
         own apex vertex (both at the same point), so the lamina has the
         topology of a sphere. Face 1 and faces 3 to
         `circumferenceDivisions` + 1 are the outer side; face 2 and the
         rest are the inner side.
+        When the zero radius is the bottom one the sides are exchanged.
     The open lamina has a single band of faces along the axis:
     `heightDivisions` is not used.
 
@@ -622,18 +380,6 @@ public class Cone extends Solid {
     }
 
     /**
-    Current implementation of the cylinder follows the idea suggested on
-    section [MANT1988].12.3.1 and program [MANT1988].12.4, where the
-    cylinder is built upon a circular lamina base and an extrusion 
-    (translational sweep) operation. The cone case is done manually,
-    */
-    private static void closeTopFaceToApex(PolyhedralBoundedSolid solid,
-        double apexZ)
-    {
-        closeFaceToApex(solid, 1, apexZ);
-    }
-
-    /**
     Splits face `faceId`, a single loop polygon, into a fan of triangles
     towards a new vertex at (0, 0, `apexZ`); the face keeps one of the
     triangles.
@@ -644,15 +390,26 @@ public class Cone extends Solid {
         Tube.splitFaceIntoFan(solid, faceId, new Vector3Dd(0.0, 0.0, apexZ));
     }
 
+    /**
+    Current implementation of the cylinder follows the idea suggested on
+    section [MANT1988].12.3.1 and program [MANT1988].12.4, where the
+    cylinder is built upon a circular lamina base and an extrusion
+    (translational sweep) operation. The cone case is done manually.
+    */
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid(int nsides,
         int heightDivisions)
     {
+        boolean apexIsBelow = bottomRadius <= VSDK.EPSILON;
+        boolean apexIsAbove = topRadius <= VSDK.EPSILON;
+        boolean hasApex = apexIsBelow != apexIsAbove;
+        // The only disk of a cone with its apex below is the one at the top
+        double diskRadius = hasApex && apexIsBelow ? topRadius : bottomRadius;
+        double diskZ = hasApex && apexIsBelow ? height : 0.0;
         PolyhedralBoundedSolid solid;
         Matrix4x4d T, S, M;
 
         solid = PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
-            0.0, 0.0, bottomRadius, 0.0, nsides
-        );
+            0.0, 0.0, diskRadius, diskZ, nsides);
 
         if ( topRadius > VSDK.EPSILON && bottomRadius > VSDK.EPSILON ) {
             double prevRadius = bottomRadius;
@@ -672,13 +429,15 @@ public class Cone extends Solid {
                 prevRadius = nextRadius;
             }
         }
-        else if ( topRadius <= VSDK.EPSILON && bottomRadius > VSDK.EPSILON ) {
-            // Cone case, with optional vertical subdivisions.
-            double prevRadius = bottomRadius;
-            double zStep = height / ((double)heightDivisions);
+        else if ( hasApex ) {
+            // Cone case, with optional vertical subdivisions. Face 1
+            // of the disk looks at +Z and face 2 at -Z.
+            int apexFace = apexIsBelow ? 2 : 1;
+            double prevRadius = diskRadius;
+            double zStep = (apexIsBelow ? -height : height) / ((double)heightDivisions);
             int i;
             for ( i = 1; i < heightDivisions; i++ ) {
-                double nextRadius = bottomRadius *
+                double nextRadius = diskRadius *
                     (1.0 - (((double)i) / ((double)heightDivisions)));
                 double f = nextRadius / prevRadius;
                 T = new Matrix4x4d();
@@ -687,10 +446,10 @@ public class Cone extends Solid {
                 S = S.scale(f, f, 1.0);
                 M = T.multiply(S);
                 PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
-                    solid, solid.findFace(1), M);
+                    solid, solid.findFace(apexFace), M);
                 prevRadius = nextRadius;
             }
-            closeTopFaceToApex(solid, height);
+            closeFaceToApex(solid, apexFace, apexIsBelow ? 0.0 : height);
         }
         return solid;
     }
@@ -704,13 +463,17 @@ public class Cone extends Solid {
         PolyhedralBoundedSolid solid;
         int k;
 
-        if ( topRadius <= VSDK.EPSILON ) {
-            //- Cone with apex: both faces of a disk as fans, center lifted ---
+        if ( topRadius <= VSDK.EPSILON || bottomRadius <= VSDK.EPSILON ) {
+            boolean apexIsBelow = bottomRadius <= VSDK.EPSILON;
+            double diskZ = apexIsBelow ? height : 0.0;
+            double apexZ = apexIsBelow ? 0.0 : height;
+            //- Cone with apex: both faces of a disk as fans, center moved ----
             // The fans of faces 1 and 2 end at the vertices n+1 and n+2
-            solid = Tube.createWasherLamina(0.0, bottomRadius, 0.0, nsides,
+            solid = Tube.createWasherLamina(0.0,
+                apexIsBelow ? topRadius : bottomRadius, diskZ, nsides,
                 true);
-            solid.findVertex(nsides + 1).position = new Vector3Dd(0.0, 0.0, height);
-            solid.findVertex(nsides + 2).position = new Vector3Dd(0.0, 0.0, height);
+            solid.findVertex(nsides + 1).position = new Vector3Dd(0.0, 0.0, apexZ);
+            solid.findVertex(nsides + 2).position = new Vector3Dd(0.0, 0.0, apexZ);
             PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
             return solid;
         }

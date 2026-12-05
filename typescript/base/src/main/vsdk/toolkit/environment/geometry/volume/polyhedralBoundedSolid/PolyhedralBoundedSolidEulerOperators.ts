@@ -667,12 +667,14 @@ export class PolyhedralBoundedSolidEulerOperators {
     @param solid target solid instance.
     @param he1 first half-edge of the bridge edge.
     @param he2 opposite half-edge of the bridge edge.
+    @return true if the operation succeeds; false when the arguments are
+    rejected, and then the solid is not modified.
     */
     public static lkemr(
         solid: PolyhedralBoundedSolid,
         he1: _PolyhedralBoundedSolidHalfEdge | null,
         he2: _PolyhedralBoundedSolidHalfEdge | null,
-    ): void {
+    ): boolean {
         PolyhedralBoundedSolidStatistics.recordLkemrCall();
         //-----------------------------------------------------------------
         if (
@@ -690,7 +692,7 @@ export class PolyhedralBoundedSolidEulerOperators {
                 "lkemr",
                 "Given half-edges must be the two halves of one edge in one loop. " + "Operation aborted.",
             );
-            return;
+            return false;
         }
 
         //-----------------------------------------------------------------
@@ -751,6 +753,7 @@ export class PolyhedralBoundedSolidEulerOperators {
 
         solid.getEdgesList().locateWindowAtElem(killedEdge!);
         solid.getEdgesList().removeElemAtWindow();
+        return true;
     }
 
     /**
@@ -765,12 +768,14 @@ export class PolyhedralBoundedSolidEulerOperators {
     @param solid target solid instance.
     @param face1 destination face that receives the ring.
     @param face2 source face whose loop becomes a ring.
+    @return true if the operation succeeds; false when the arguments are
+    rejected, and then the solid is not modified.
     */
     public static lkfmrh(
         solid: PolyhedralBoundedSolid,
         face1: _PolyhedralBoundedSolidFace | null,
         face2: _PolyhedralBoundedSolidFace | null,
-    ): void {
+    ): boolean {
         if (
             face1 === null ||
             face2 === null ||
@@ -779,7 +784,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             face2.parentSolid !== solid
         ) {
             Logger.reportMessage(solid, VSDK.WARNING, "lkfmrh", "Faces must be two distinct faces of the given solid!");
-            return;
+            return false;
         }
         if (face2.boundariesList.size() > 1) {
             Logger.reportMessage(
@@ -788,7 +793,7 @@ export class PolyhedralBoundedSolidEulerOperators {
                 "lkfmrh",
                 "Internal face to form new loop must have just one boundary!",
             );
-            return;
+            return false;
         }
 
         let he: _PolyhedralBoundedSolidHalfEdge;
@@ -806,6 +811,7 @@ export class PolyhedralBoundedSolidEulerOperators {
 
         solid.getPolygonsList().locateWindowAtElem(face2);
         solid.getPolygonsList().removeElemAtWindow();
+        return true;
     }
 
     /**
@@ -1331,8 +1337,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return false;
         }
-        PolyhedralBoundedSolidEulerOperators.lmef(solid, he1, he2, newFaceId);
-        return true;
+        return PolyhedralBoundedSolidEulerOperators.lmef(solid, he1, he2, newFaceId) !== null;
     }
 
     /**
@@ -1424,8 +1429,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return false;
         }
-        PolyhedralBoundedSolidEulerOperators.lmef(solid, he1, he2, newFaceId);
-        return true;
+        return PolyhedralBoundedSolidEulerOperators.lmef(solid, he1, he2, newFaceId) !== null;
     }
 
     /**
@@ -1510,8 +1514,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return false;
         }
-        PolyhedralBoundedSolidEulerOperators.lkemr(solid, he1, he2);
-        return true;
+        return PolyhedralBoundedSolidEulerOperators.lkemr(solid, he1, he2);
     }
 
     /**
@@ -1556,7 +1559,6 @@ export class PolyhedralBoundedSolidEulerOperators {
             );
             return false;
         }
-        PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, oldFace1, oldFace2);
-        return true;
+        return PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, oldFace1, oldFace2);
     }
 }

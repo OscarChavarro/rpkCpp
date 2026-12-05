@@ -173,16 +173,6 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         return null;
     }
 
-    /**
-    Compatibility hook for callers that used to refresh a cached containing
-    plane. Faces no longer store that plane; use getContainingPlane() to
-    compute it for the current topology.
-    @return true when a containing plane cannot be calculated.
-    */
-    public calculatePlane(): boolean {
-        return this.getContainingPlane() === null;
-    }
-
     public getContainingPlane(): InfinitePlane | null {
         const numericContext = PolyhedralBoundedSolidNumericPolicy.forFace(this);
         let plane = this.calculatePlaneByNewell(numericContext.bigEpsilon());
@@ -493,12 +483,12 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
             he = loop.boundaryStartHalfEdge;
             if (he === null) {
                 // Loop without starting halfedge
-                return new PointInsideResult(Geometry.OUTSIDE, null, null);
+                return new PointInsideResult(Geometry.OUTSIDE);
             }
             const heStart = he;
             do {
                 if (Vector3Dd.distance(p, he.startingVertex.position) < 2 * tolerance) {
-                    return new PointInsideResult(Geometry.LIMIT, null, he.startingVertex);
+                    return new PointInsideResult(Geometry.LIMIT);
                 }
 
                 projectedPoint = this.dropCoordinate(he.startingVertex.position, dominantCoordinate);
@@ -510,7 +500,7 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
                 he = he.next();
                 if (he === null) {
                     // Loop is not closed!
-                    return new PointInsideResult(Geometry.OUTSIDE, null, null);
+                    return new PointInsideResult(Geometry.OUTSIDE);
                 }
                 projectedPoint = this.dropCoordinate(he.startingVertex.position, dominantCoordinate);
                 polygon2Du.add(projectedPoint.x());
@@ -518,7 +508,7 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
                 polygon2Dvv.push(he.startingVertex);
 
                 if (Vector3Dd.distance(p, he.startingVertex.position) < 2 * tolerance) {
-                    return new PointInsideResult(Geometry.LIMIT, null, he.startingVertex);
+                    return new PointInsideResult(Geometry.LIMIT);
                 }
 
                 if (
@@ -529,7 +519,7 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
                         tolerance,
                     ) === Geometry.LIMIT
                 ) {
-                    return new PointInsideResult(Geometry.LIMIT, heOld, null);
+                    return new PointInsideResult(Geometry.LIMIT);
                 }
             } while (he !== heStart);
         }
@@ -594,10 +584,10 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
         }
 
         if (nc % 2 === 1) {
-            return new PointInsideResult(Geometry.INSIDE, null, null);
+            return new PointInsideResult(Geometry.INSIDE);
         }
 
-        return new PointInsideResult(Geometry.OUTSIDE, null, null);
+        return new PointInsideResult(Geometry.OUTSIDE);
     }
 
     public revert(): void {
@@ -620,29 +610,13 @@ export class _PolyhedralBoundedSolidFace extends FundamentalEntity implements Ar
 export namespace _PolyhedralBoundedSolidFace {
     export class PointInsideResult {
         private readonly statusValue: number;
-        private readonly intersectedHalfedgeValue: _PolyhedralBoundedSolidHalfEdge | null;
-        private readonly intersectedVertexValue: _PolyhedralBoundedSolidVertex | null;
 
-        public constructor(
-            status: number,
-            intersectedHalfedge: _PolyhedralBoundedSolidHalfEdge | null,
-            intersectedVertex: _PolyhedralBoundedSolidVertex | null,
-        ) {
+        public constructor(status: number) {
             this.statusValue = status;
-            this.intersectedHalfedgeValue = intersectedHalfedge;
-            this.intersectedVertexValue = intersectedVertex;
         }
 
         public status(): number {
             return this.statusValue;
-        }
-
-        public intersectedHalfedge(): _PolyhedralBoundedSolidHalfEdge | null {
-            return this.intersectedHalfedgeValue;
-        }
-
-        public intersectedVertex(): _PolyhedralBoundedSolidVertex | null {
-            return this.intersectedVertexValue;
         }
     }
 }

@@ -36,14 +36,14 @@ public:
     void addMesh(const TriangleMesh& mesh);
     TriangleMesh& getMeshAt(int index);
 
-    virtual double* getMinMax() const;
+    virtual double* getMinMax() const override;
     void calculateMinMaxPositions() const;
 
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
         RayQueryWorkspace* workspace) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
 
     /**
     `TriangleMesh::prepareAccelerationStructure` on every mesh and, unless
@@ -72,7 +72,7 @@ public:
     /** Top level hierarchy over the meshes, or null when not prepared */
     const BinnedSahHierarchy* getMeshHierarchy() const;
 
-    virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
+    virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
 
     java::String toString() const;
 

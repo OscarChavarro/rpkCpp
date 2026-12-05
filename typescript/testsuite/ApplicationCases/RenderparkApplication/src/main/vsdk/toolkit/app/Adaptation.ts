@@ -175,7 +175,7 @@ export class Adaptation {
         break;
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "sceneBuilderComputeStats", JavaString.vformat("unknown static adaptation method %s", [toneMapOptions.staticAdaptationMethod]));
+        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "sceneBuilderComputeStats", JavaString.format("unknown static adaptation method %s", toneMapOptions.staticAdaptationMethod).toString());
     }
   }
 

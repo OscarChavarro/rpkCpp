@@ -121,8 +121,8 @@ public class NormalMap extends MediaEntity
         int j0 = positiveMod((int)Math.floor(V), height);
         int i1 = positiveMod(i0 + 1, width);
         int j1 = positiveMod(j0 + 1, height);
-        double du = U - (double)i0;
-        double dv = V - (double)j0;
+        double du = U - Math.floor(U);
+        double dv = V - Math.floor(V);
 
         //-----------------------------------------------------------------
         Vector3Dd F00, F10, F01, F11, FU0, FU1, FVAL;
@@ -325,6 +325,16 @@ public class NormalMap extends MediaEntity
         }
         bumpMapScale = Vector3Dd.copyOf(scale);
         init(xxSize, yySize);
+
+        if ( xxSize < 3 || yySize < 3 ) {
+            // There are no inner pixels with derivatives: the map is flat
+            for ( int i = 0; i < xxSize; i++ ) {
+                for ( int j = 0; j < yySize; j++ ) {
+                    putNormal(i, j, new Vector3Dd(0, 0, 1));
+                }
+            }
+            return scale;
+        }
 
         //- 2. Calculate the partial derivatives inside the image ----------
         Vector3Dd normal;

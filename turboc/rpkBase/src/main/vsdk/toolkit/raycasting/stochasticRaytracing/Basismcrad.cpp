@@ -1,4 +1,4 @@
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
 #include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
@@ -114,7 +114,7 @@ Basismcrad::makeBasis(StochasticRadiosityElementType et, StochRaytrApprx at) {
 
     basis.size = basisState.approxDesc[at].basis_size;
 
-    Formatter::format(
+    snprintf(
         desc, 100, "%s orthonormal basis for %s", basisState.approxDesc[at].name, elem);
     basis.description = strdup(desc);
 

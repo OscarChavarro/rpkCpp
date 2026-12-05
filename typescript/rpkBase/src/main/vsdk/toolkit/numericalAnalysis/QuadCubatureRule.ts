@@ -468,7 +468,7 @@ export class QuadCubatureRule {
         quadRule[0] = QuadCubatureRule.crq7Pg;
         break;
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "setQuadCubatureRules", JavaString.vformat("Invalid degree %d", [degree]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "setQuadCubatureRules", JavaString.format("Invalid degree %d", degree).toString());
     }
   }
 

@@ -224,9 +224,9 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
         let minX = Double.MAX_VALUE,
             minY = Double.MAX_VALUE,
             minZ = Double.MAX_VALUE;
-        let maxX = Double.MIN_VALUE,
-            maxY = Double.MIN_VALUE,
-            maxZ = Double.MIN_VALUE;
+        let maxX = -Double.MAX_VALUE,
+            maxY = -Double.MAX_VALUE,
+            maxZ = -Double.MAX_VALUE;
 
         for (let i = 0; i < this.meshes.length; i++) {
             const minmaxMesh = this.meshes[i]!.getMinMax();

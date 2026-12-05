@@ -1,45 +1,94 @@
 #ifndef __FORMATTER__
 #define __FORMATTER__
 
-#include <stdarg.h>
-
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/io/OutputStream.h"
+#include "java/io/Closeable.h"
+#include "java/io/Flushable.h"
+#include "java/lang/Appendable.h"
 #include "java/lang/String.h"
-class Formatter {
+
+class IOException;
+class OutputStream;
+class PrintStream;
+
+/**
+C++ port of `java.util.Formatter`, with the formats of C `printf`. The
+destination given to the constructor is not owned. As in Java, all the
+operations but `close` and `ioException` throw `FormatterClosedException`
+after `close`, and a failure of the destination is not thrown: `ioException`
+gives it.
+*/
+class Formatter : public Closeable, public Flushable {
+  private:
+    /// Destination made by the formatter, or null
+    Appendable *ownDestination;
+    Appendable *destination;
+    IOException *lastException;
+
+    Formatter(const Formatter &);
+    Formatter &operator=(const Formatter &);
+
+    void
+    checkOpen() const;
+
+    void
+    recordException(const IOException &exception);
+
   public:
+    /**
+    Formats to a new `StringBuilder`.
+    */
     Formatter();
-    explicit Formatter(OutputStream *outputStream);
-    ~Formatter();
 
-    OutputStream *
-    out() const;
+    /**
+    @param destination null for a new `StringBuilder`
+    */
+    explicit Formatter(Appendable *destination);
 
-    void
-    flush();
+    explicit Formatter(PrintStream *stream);
 
-    void
-    close();
+    /**
+    The text is written to the stream by `flush` and `close`, or when there
+    is much of it.
+    */
+    explicit Formatter(OutputStream *stream);
+
+    /**
+    As in Java, it does not close nor flush the destination.
+    */
+    virtual ~Formatter();
 
     Formatter &
     format(const char *format, ...);
 
-    static int
-    format(char *buffer, int bufferSize, const char *format, ...);
+    /**
+    @return the destination of the text. It is valid while the formatter is
+    open or, when it was given to the constructor, while that one exists
+    */
+    Appendable *
+    out() const;
 
-    static int
-    vformat(char *buffer, int bufferSize, const char *format, va_list arguments);
+    /**
+    @return the text of the destination when it is a `StringBuilder`; an
+    empty string for the others, whose text in Java is the name of their class
+    */
+    String
+    toString() const;
 
-  private:
-    static String
-    appendText(const String &left, const String &right);
+    void
+    flush();
 
-    static String
-    formatToString(const char *formatText, va_list arguments);
+    /**
+    Closes also the destination, when it is `Closeable`.
+    */
+    void
+    close();
 
-    OutputStream *outputStream;
-    String content;
-    BOOLEAN closed;
+    /**
+    @return the last exception thrown by the destination, or null
+    */
+    const IOException *
+    ioException() const;
 };
 
 

@@ -13,6 +13,8 @@ import java.util.Objects;
 
 import vsdk.toolkit.common.FundamentalEntity;
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.VSDKFatalException;
+import vsdk.toolkit.common.logging.Logger;
 
 /**
 This class is a data structure that represents a 4x4 matrix.
@@ -23,6 +25,7 @@ public final class Matrix4x4d extends FundamentalEntity
     private static final long serialVersionUID = 20260419L;
 
     private static final int SIZE = 4;
+    private static final double SINGULARITY_TOLERANCE = 1e-15;
 
     private final double[][] m;
 
@@ -252,11 +255,42 @@ public final class Matrix4x4d extends FundamentalEntity
         return invert();
     }
 
+    /**
+    @return the inverse of this matrix
+    @throws VSDKFatalException if this matrix is singular
+    */
     public Matrix4x4d invert()
     {
-        double a = 1.0 / determinant();
+        double d = determinant();
+        if ( isSingular(d) ) {
+            Logger.reportMessage(this, Logger.ERROR, "invert", "Trying to invert a matrix with zero determinant");
+            throw new VSDKFatalException("Trying to invert a matrix with zero determinant");
+        }
+        double a = 1.0 / d;
         Matrix4x4d n = cofactors().transpose();
         return n.multiply(a);
+    }
+
+    /**
+    The determinant is compared with its Hadamard bounds (the product of the
+    lengths of the rows, and the one of the columns), so the scale of the
+    matrix does not matter.
+    */
+    private boolean isSingular(double determinant)
+    {
+        double rowBound = 1.0;
+        double columnBound = 1.0;
+        for ( int i = 0; i < SIZE; i++ ) {
+            double rowSum = 0.0;
+            double columnSum = 0.0;
+            for ( int j = 0; j < SIZE; j++ ) {
+                rowSum += m[i][j] * m[i][j];
+                columnSum += m[j][i] * m[j][i];
+            }
+            rowBound *= Math.sqrt(rowSum);
+            columnBound *= Math.sqrt(columnSum);
+        }
+        return !(Math.abs(determinant) > SINGULARITY_TOLERANCE * Math.min(rowBound, columnBound));
     }
 
     public Matrix4x4d cofactors()

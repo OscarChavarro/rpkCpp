@@ -57,6 +57,14 @@ class Math {
     // libc 5 versions): the next binary64 value is found from the bytes of
     // the number (little endian, as every target of the port)
     static double nextAfter(double start, double direction);
+    // C++ port note: C99 fma is missing in Turbo C++ 3.0 and in libc 5: the
+    // exact value of the expression is evaluated with integers, and rounded
+    // once
+    /**
+    As Java 9+ `Math.fma`: a * b + c with a single rounding, to the closest
+    binary64 number (the even one for halfway cases).
+    */
+    static double fma(double a, double b, double c);
     static int getExponent(double a);
     static int getExponent(float a);
     static double toRadians(double angdeg);

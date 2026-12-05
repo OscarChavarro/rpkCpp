@@ -185,7 +185,7 @@ export class PolyhedralBoundedSolidPredicates {
             return 0;
         }
         direction = direction.multiply(1.0 / distance);
-        const reach = distance - distance * 1.0e-3;
+        const reach = distance - context.bigEpsilon();
 
         const crossings = PolyhedralBoundedSolidPredicates.collectBoundaryCrossings(
             solid,
@@ -204,8 +204,12 @@ export class PolyhedralBoundedSolidPredicates {
         for (let i = 0; i <= crossings.length; i++) {
             const upper = i < crossings.length ? crossings[i]! : reach;
             if (upper - previousBound > eps) {
-                const mid = eye.add(direction.multiply((previousBound + upper) * 0.5));
-                const state = PolyhedralBoundedSolidPredicates.classifyOnSegment(solid, mid, context);
+                const state = PolyhedralBoundedSolidPredicates.classifyOnSegment(
+                    solid,
+                    eye.add(direction.multiply(previousBound)),
+                    eye.add(direction.multiply(upper)),
+                    context,
+                );
                 const interior = state === PolyhedralBoundedSolidPredicates.INTERIOR;
                 if (interior && !previousInterior) {
                     qi++;
@@ -218,17 +222,29 @@ export class PolyhedralBoundedSolidPredicates {
     }
 
     /**
-    Classifies a point known to lie on the line of sight as strictly INTERIOR,
-    strictly OUTSIDE, or ON_SURFACE (on a face — the line of sight grazes the
-    surface there). ON_SURFACE is decided first (a coplanar run must not be
-    counted as interior); otherwise the robust point-in-solid test decides.
+    Classifies the interval (from, to) of the line of sight, by its midpoint,
+    as strictly INTERIOR, strictly OUTSIDE, or ON_SURFACE (the line of sight
+    runs along a face there).
+
+    <p>A midpoint far from every face is decided by the robust point-in-solid
+    test. One within the tolerance of faces is not, since that test drops the
+    faces that close to the point: a run that goes along the plane of a face
+    and lies in it from end to end is ON_SURFACE (a coplanar run must not be
+    counted as interior), and one that only gets near a single face, as a line
+    of sight that meets the face of the point at a grazing angle does next to
+    the point, is on the side of that face where the midpoint is.
     */
     private static classifyOnSegment(
         solid: PolyhedralBoundedSolid,
-        point: Vector3Dd,
+        from: Vector3Dd,
+        to: Vector3Dd,
         context: ToleranceContext,
     ): number {
         const bigEps = context.bigEpsilon();
+        const point = from.add(to).multiply(0.5);
+        const direction = to.subtract(from).normalized();
+        let nearFaces = 0;
+        let nearDistance = 0.0;
         for (let i = 0; i < solid.getPolygonsList().size(); i++) {
             if (!solid.queryPointNearFace(point, i, bigEps)) {
                 continue;
@@ -238,12 +254,24 @@ export class PolyhedralBoundedSolidPredicates {
             if (plane === null) {
                 continue;
             }
+            const distance = plane.pointDistance(point);
+            if (Math.abs(distance) >= bigEps || face.testPointInside(point, bigEps, plane) === Geometry.OUTSIDE) {
+                continue;
+            }
             if (
-                Math.abs(plane.pointDistance(point)) < bigEps &&
-                face.testPointInside(point, bigEps, plane) !== Geometry.OUTSIDE
+                Math.abs(direction.dotProduct(plane.getNormal())) < context.coplanarDotTolerance() &&
+                Math.abs(plane.pointDistance(from)) < bigEps &&
+                Math.abs(plane.pointDistance(to)) < bigEps
             ) {
                 return PolyhedralBoundedSolidPredicates.ON_SURFACE;
             }
+            nearFaces++;
+            nearDistance = distance;
+        }
+        if (nearFaces === 1 && nearDistance !== 0.0) {
+            return nearDistance < 0.0
+                ? PolyhedralBoundedSolidPredicates.INTERIOR
+                : PolyhedralBoundedSolidPredicates.OUTSIDE;
         }
         return PolyhedralBoundedSolidPredicates.isPointInside(solid, point)
             ? PolyhedralBoundedSolidPredicates.INTERIOR

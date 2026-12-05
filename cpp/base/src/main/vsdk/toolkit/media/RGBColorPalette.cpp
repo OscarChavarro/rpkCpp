@@ -37,13 +37,12 @@ int RGBColorPalette::size() const {
 }
 
 void RGBColorPalette::buildGrayLevelsTable() {
-    double val = 0.0;
     for (long int i = 0; i < colors.size(); i++) {
         if (colors.get(i) != nullptr) {
             delete colors.get(i);
         }
+        double val = i == 0 ? 0.0 : ((double)i) / ((double)(colors.size() - 1));
         colors.get(i) = new ColorRgb(val, val, val);
-        val += 1.0 / ((double)(colors.size() - 1));
     }
 }
 
@@ -114,6 +113,9 @@ ColorRgb* RGBColorPalette::evalLinear(double t) const {
     if (t > 1.0) t = 1.0;
 
     int N = (int)colors.size() - 1;
+    if (N == 0) {
+        return getColorAt(0);
+    }
     int inf = (int)(t * ((double)N));
     int sup = inf + 1;
 

@@ -12,7 +12,6 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-const bool PersistenceElement::bigEndianArchitecture = false;
 
 int
 PersistenceElement::signedByte2unsignedInteger(unsigned char value) {
@@ -348,58 +347,37 @@ PersistenceElement::byteArray2doubleInvert(const unsigned char *arr, int start) 
 
 int
 PersistenceElement::byteArray2signedShortBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2signedShortDirect(arr, start);
-    }
     return byteArray2signedShortInvert(arr, start);
 }
 
 void
 PersistenceElement::signedShort2byteArrayBE(unsigned char *arr, int start, int num) {
-    if ( bigEndianArchitecture ) {
-        signedShort2byteArrayDirect(arr, start, num);
-    }
     signedShort2byteArrayInvert(arr, start, num);
 }
 
 void
 PersistenceElement::signedShort2byteArrayLE(unsigned char *arr, int start, int num) {
-    if ( bigEndianArchitecture ) {
-        signedShort2byteArrayInvert(arr, start, num);
-    }
     signedShort2byteArrayDirect(arr, start, num);
 }
 
 int
 PersistenceElement::byteArray2signedShortLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2signedShortInvert(arr, start);
-    }
     return byteArray2signedShortDirect(arr, start);
 }
 
 long
 PersistenceElement::byteArray2longBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2longDirect(arr, start);
-    }
     return byteArray2longInvert(arr, start);
 }
 
 long
 PersistenceElement::byteArray2longLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2longInvert(arr, start);
-    }
     return byteArray2longDirect(arr, start);
 }
 
 float
 PersistenceElement::byteArray2floatBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return static_cast<float>(byteArray2longDirect(arr, start));
-    }
-    return static_cast<float>(byteArray2longInvert(arr, start));
+    return byteArray2floatInvert(arr, start);
 }
 
 void
@@ -407,9 +385,6 @@ PersistenceElement::float2byteArrayBE(unsigned char *arr, int start, float num) 
     unsigned int bits = 0;
     std::memcpy(&bits, &num, sizeof(unsigned int));
     const long a = static_cast<long>(bits);
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayDirect(arr, start, a);
-    }
     signedInt2byteArrayInvert(arr, start, a);
 }
 
@@ -418,33 +393,21 @@ PersistenceElement::float2byteArrayLE(unsigned char *arr, int start, float num) 
     unsigned int bits = 0;
     std::memcpy(&bits, &num, sizeof(unsigned int));
     const long a = static_cast<long>(bits);
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayInvert(arr, start, a);
-    }
     signedInt2byteArrayDirect(arr, start, a);
 }
 
 float
 PersistenceElement::byteArray2floatLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2floatInvert(arr, start);
-    }
     return byteArray2floatDirect(arr, start);
 }
 
 double
 PersistenceElement::byteArray2doubleLE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2doubleInvert(arr, start);
-    }
     return byteArray2doubleDirect(arr, start);
 }
 
 double
 PersistenceElement::byteArray2doubleBE(const unsigned char *arr, int start) {
-    if ( bigEndianArchitecture ) {
-        return byteArray2doubleDirect(arr, start);
-    }
     return byteArray2doubleInvert(arr, start);
 }
 
@@ -546,11 +509,7 @@ float
 PersistenceElement::readFloatBE(java::InputStream &is) {
     unsigned char byteBuffer4byte[4] = {0};
     readBytes(is, byteBuffer4byte, 4);
-    const long i = byteArray2longBE(byteBuffer4byte, 0);
-    const unsigned int j = static_cast<unsigned int>(i);
-    float out = 0.0F;
-    std::memcpy(&out, &j, sizeof(float));
-    return out;
+    return byteArray2floatBE(byteBuffer4byte, 0);
 }
 
 void
@@ -570,9 +529,6 @@ PersistenceElement::writeFloatLE(java::OutputStream &os, float num) {
 void
 PersistenceElement::writeLongBE(java::OutputStream &os, long num) {
     unsigned char bytesForLong[4] = {0};
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayDirect(bytesForLong, 0, num);
-    }
     signedInt2byteArrayInvert(bytesForLong, 0, num);
     writeBytes(os, bytesForLong, 4);
 }
@@ -580,9 +536,6 @@ PersistenceElement::writeLongBE(java::OutputStream &os, long num) {
 void
 PersistenceElement::writeLongLE(java::OutputStream &os, long num) {
     unsigned char bytesForLong[4] = {0};
-    if ( bigEndianArchitecture ) {
-        signedInt2byteArrayInvert(bytesForLong, 0, num);
-    }
     signedInt2byteArrayDirect(bytesForLong, 0, num);
     writeBytes(os, bytesForLong, 4);
 }
@@ -635,134 +588,29 @@ PersistenceElement::readAsciiString(java::InputStream &is) {
     return msg;
 }
 
-bool
-PersistenceElement::buildUtf8Char(const unsigned char arr[2], unsigned char outBytes[2]) {
-    const int a = signedByte2unsignedInteger(arr[0]);
-    const int b = signedByte2unsignedInteger(arr[1]);
-
-    if ( ((a >> 5) == 0x06) && ((b >> 6) == 0x02) ) {
-        outBytes[0] = arr[0];
-        outBytes[1] = arr[1];
-        return true;
-    }
-
-    return false;
-}
-
 char *
 PersistenceElement::readUtf8String(java::InputStream &is) {
-    unsigned char character[1] = {0};
-    unsigned char pair[2] = {0, 0};
-    unsigned char utf8Char[2] = {0, 0};
-    java::ArrayList<unsigned char> bytes(64);
-
-    do {
-        readBytes(is, character, 1);
-
-        if ( character[0] != 0x00 && ((character[0] >> 7) == 0) ) {
-            if ( !bytes.add(character[0]) ) {
-                Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8String", "allocation failure");
-                return duplicateCString("");
-            }
-        } else if ( character[0] != 0x00 ) {
-            pair[0] = character[0];
-            readBytes(is, character, 1);
-            if ( character[0] == 0x00 ) {
-                break;
-            }
-            pair[1] = character[0];
-            if ( buildUtf8Char(pair, utf8Char) ) {
-                if ( !bytes.add(utf8Char[0]) || !bytes.add(utf8Char[1]) ) {
-                    Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8String", "allocation failure");
-                    return duplicateCString("");
-                }
-            } else {
-                java::System::err.print("* UNHANDLED UTF sequence while reading UTF-8 string\n");
-            }
-        }
-    } while ( character[0] != 0x00 );
-
-    const size_t length = static_cast<size_t>(bytes.size());
-    char *msg = static_cast<char *>(std::malloc(length + 1));
-    if ( msg == nullptr ) {
-        Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8String", "allocation failure");
-        return duplicateCString("");
-    }
-    for ( long int i = 0; i < bytes.size(); i++ ) {
-        msg[i] = static_cast<char>(bytes.get(i));
-    }
-    msg[length] = '\0';
-    return msg;
+    // The bytes of the string are its UTF-8 encoding
+    return readAsciiString(is);
 }
 
 char *
 PersistenceElement::readUtf8Line(java::InputStream &is) {
-    unsigned char character[1] = {0};
-    unsigned char pair[2] = {0, 0};
-    unsigned char utf8Char[2] = {0, 0};
-    java::ArrayList<unsigned char> bytes(64);
-
-    do {
-        readBytes(is, character, 1);
-        if ( character[0] == 0x00 ) {
-            break;
-        }
-
-        if ( character[0] != '\n' && character[0] != '\r' && ((character[0] >> 7) == 0) ) {
-            if ( !bytes.add(character[0]) ) {
-                Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8Line", "allocation failure");
-                return duplicateCString("");
-            }
-        } else if ( character[0] != '\n' && character[0] != '\r' ) {
-            pair[0] = character[0];
-            readBytes(is, character, 1);
-            if ( character[0] == 0x00 ) {
-                break;
-            }
-            pair[1] = character[0];
-            if ( buildUtf8Char(pair, utf8Char) ) {
-                if ( !bytes.add(utf8Char[0]) || !bytes.add(utf8Char[1]) ) {
-                    Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8Line", "allocation failure");
-                    return duplicateCString("");
-                }
-            }
-        }
-    } while ( character[0] != '\n' );
-
-    const size_t length = static_cast<size_t>(bytes.size());
-    char *msg = static_cast<char *>(std::malloc(length + 1));
-    if ( msg == nullptr ) {
-        Logger::reportMessage("PersistenceElement", Logger::ERROR, "readUtf8Line", "allocation failure");
-        return duplicateCString("");
-    }
-    for ( long int i = 0; i < bytes.size(); i++ ) {
-        msg[i] = static_cast<char>(bytes.get(i));
-    }
-    msg[length] = '\0';
-    return msg;
+    // The bytes of the line are its UTF-8 encoding
+    return readAsciiLine(is);
 }
 
 char *
 PersistenceElement::readAsciiLine(java::InputStream &is) {
-    unsigned char character[1] = {0};
     java::ArrayList<unsigned char> bytes(64);
 
-    while ( true ) {
-        readBytes(is, character, 1);
-        if ( character[0] == 0x00 ) {
-            break;
+    int character = is.read();
+    while ( character >= 0 && character != '\n' ) {
+        if ( character != '\r' && !bytes.add(static_cast<unsigned char>(character)) ) {
+            Logger::reportMessage("PersistenceElement", Logger::ERROR, "readAsciiLine", "allocation failure");
+            return duplicateCString("");
         }
-
-        if ( character[0] != '\n' && character[0] != '\r' ) {
-            if ( !bytes.add(character[0]) ) {
-                Logger::reportMessage("PersistenceElement", Logger::ERROR, "readAsciiLine", "allocation failure");
-                return duplicateCString("");
-            }
-        }
-
-        if ( character[0] == '\n' ) {
-            break;
-        }
+        character = is.read();
     }
 
     const size_t length = static_cast<size_t>(bytes.size());
@@ -875,23 +723,6 @@ PersistenceElement::duplicateCString(const char *text) {
     return copy;
 }
 
-char *
-PersistenceElement::joinCString2(const char *left, const char *right) {
-    const char *leftText = left == nullptr ? "" : left;
-    const char *rightText = right == nullptr ? "" : right;
-
-    const size_t leftLength = std::strlen(leftText);
-    const size_t rightLength = std::strlen(rightText);
-    char *joined = static_cast<char *>(std::malloc(leftLength + rightLength + 1));
-    if ( joined == nullptr ) {
-        return nullptr;
-    }
-
-    std::memcpy(joined, leftText, leftLength);
-    std::memcpy(joined + leftLength, rightText, rightLength);
-    joined[leftLength + rightLength] = '\0';
-    return joined;
-}
 
 char *
 PersistenceElement::joinCString3(const char *first, const char *second, const char *third) {
@@ -914,39 +745,8 @@ PersistenceElement::joinCString3(const char *first, const char *second, const ch
     return joined;
 }
 
-bool
-PersistenceElement::containsCString(const char *text, const char *fragment) {
-    if ( text == nullptr || fragment == nullptr ) {
-        return false;
-    }
-    return std::strstr(text, fragment) != nullptr;
-}
 
-bool
-PersistenceElement::startsWithCString(const char *text, const char *prefix) {
-    if ( text == nullptr || prefix == nullptr ) {
-        return false;
-    }
-    const size_t textLength = std::strlen(text);
-    const size_t prefixLength = std::strlen(prefix);
-    if ( prefixLength > textLength ) {
-        return false;
-    }
-    return std::strncmp(text, prefix, prefixLength) == 0;
-}
 
-bool
-PersistenceElement::endsWithCString(const char *text, const char *suffix) {
-    if ( text == nullptr || suffix == nullptr ) {
-        return false;
-    }
-    const size_t textLength = std::strlen(text);
-    const size_t suffixLength = std::strlen(suffix);
-    if ( suffixLength > textLength ) {
-        return false;
-    }
-    return std::strncmp(text + textLength - suffixLength, suffix, suffixLength) == 0;
-}
 
 bool
 PersistenceElement::containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname) {

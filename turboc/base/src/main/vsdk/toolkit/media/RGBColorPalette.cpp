@@ -10,9 +10,9 @@ RGBColorPalette::RGBColorPalette() {
 
 RGBColorPalette::~RGBColorPalette() {
     for (long int i = 0; i < colors.size(); i++) {
-        if (colors[i] != NULL) {
-            delete colors[i];
-            colors[i] = NULL;
+        if (colors.get(i) != NULL) {
+            delete colors.get(i);
+            colors.get(i) = NULL;
         }
     }
     colors.clear();
@@ -21,9 +21,9 @@ RGBColorPalette::~RGBColorPalette() {
 void RGBColorPalette::init(int size) {
     long i;
     for (i = 0; i < colors.size(); i++) {
-        if (colors[i] != NULL) {
-            delete colors[i];
-            colors[i] = NULL;
+        if (colors.get(i) != NULL) {
+            delete colors.get(i);
+            colors.get(i) = NULL;
         }
     }
     colors.clear();
@@ -39,13 +39,12 @@ int RGBColorPalette::size() const {
 }
 
 void RGBColorPalette::buildGrayLevelsTable() {
-    double val = 0.0;
     for (long int i = 0; i < colors.size(); i++) {
-        if (colors[i] != NULL) {
-            delete colors[i];
+        if (colors.get(i) != NULL) {
+            delete colors.get(i);
         }
-        colors[i] = new ColorRgb(val, val, val);
-        val += 1.0 / ((double)(colors.size() - 1));
+        double val = i == 0 ? 0.0 : ((double)i) / ((double)(colors.size() - 1));
+        colors.get(i) = new ColorRgb(val, val, val);
     }
 }
 
@@ -63,13 +62,13 @@ void RGBColorPalette::setColorAt(int i, ColorRgb* c) {
     if (i < 0 || i >= (int)colors.size()) {
         return;
     }
-    if (colors[i] != NULL) {
-        delete colors[i];
+    if (colors.get(i) != NULL) {
+        delete colors.get(i);
     }
     if (c != NULL) {
-        colors[i] = new ColorRgb(*c);
+        colors.get(i) = new ColorRgb(*c);
     } else {
-        colors[i] = NULL;
+        colors.get(i) = NULL;
     }
 }
 
@@ -77,10 +76,10 @@ void RGBColorPalette::setColorAt(int i, double r, double g, double b) {
     if (i < 0 || i >= (int)colors.size()) {
         return;
     }
-    if (colors[i] != NULL) {
-        delete colors[i];
+    if (colors.get(i) != NULL) {
+        delete colors.get(i);
     }
-    colors[i] = new ColorRgb(r, g, b);
+    colors.get(i) = new ColorRgb(r, g, b);
 }
 
 void RGBColorPalette::addColor(ColorRgb* c) {
@@ -116,6 +115,9 @@ ColorRgb* RGBColorPalette::evalLinear(double t) const {
     if (t > 1.0) t = 1.0;
 
     int N = (int)colors.size() - 1;
+    if (N == 0) {
+        return getColorAt(0);
+    }
     int inf = (int)(t * ((double)N));
     int sup = inf + 1;
 

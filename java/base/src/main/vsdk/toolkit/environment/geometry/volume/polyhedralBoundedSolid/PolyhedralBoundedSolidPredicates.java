@@ -194,7 +194,7 @@ public class PolyhedralBoundedSolidPredicates
             return 0;
         }
         direction = direction.multiply(1.0 / distance);
-        double reach = distance - distance * 1.0e-3;
+        double reach = distance - context.bigEpsilon();
 
         double[] crossings = collectBoundaryCrossings(solid, eye, direction,
             reach, context);
@@ -208,9 +208,9 @@ public class PolyhedralBoundedSolidPredicates
         for ( int i = 0; i <= crossings.length; i++ ) {
             double upper = i < crossings.length ? crossings[i] : reach;
             if ( upper - previousBound > eps ) {
-                Vector3Dd mid = eye.add(
-                    direction.multiply((previousBound + upper) * 0.5));
-                int state = classifyOnSegment(solid, mid, context);
+                int state = classifyOnSegment(solid,
+                    eye.add(direction.multiply(previousBound)),
+                    eye.add(direction.multiply(upper)), context);
                 boolean interior = state == INTERIOR;
                 if ( interior && !previousInterior ) {
                     qi++;
@@ -223,16 +223,27 @@ public class PolyhedralBoundedSolidPredicates
     }
 
     /**
-    Classifies a point known to lie on the line of sight as strictly INTERIOR,
-    strictly OUTSIDE, or ON_SURFACE (on a face — the line of sight grazes the
-    surface there). ON_SURFACE is decided first (a coplanar run must not be
-    counted as interior); otherwise the robust point-in-solid test decides.
+    Classifies the interval (from, to) of the line of sight, by its midpoint,
+    as strictly INTERIOR, strictly OUTSIDE, or ON_SURFACE (the line of sight
+    runs along a face there).
+
+    <p>A midpoint far from every face is decided by the robust point-in-solid
+    test. One within the tolerance of faces is not, since that test drops the
+    faces that close to the point: a run that goes along the plane of a face
+    and lies in it from end to end is ON_SURFACE (a coplanar run must not be
+    counted as interior), and one that only gets near a single face, as a line
+    of sight that meets the face of the point at a grazing angle does next to
+    the point, is on the side of that face where the midpoint is.
     */
     private static int classifyOnSegment(PolyhedralBoundedSolid solid,
-        Vector3Dd point,
+        Vector3Dd from, Vector3Dd to,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context)
     {
         double bigEps = context.bigEpsilon();
+        Vector3Dd point = from.add(to).multiply(0.5);
+        Vector3Dd direction = to.subtract(from).normalized();
+        int nearFaces = 0;
+        double nearDistance = 0.0;
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             if ( !solid.queryPointNearFace(point, i, bigEps) ) {
                 continue;
@@ -242,11 +253,23 @@ public class PolyhedralBoundedSolidPredicates
             if ( plane == null ) {
                 continue;
             }
-            if ( Math.abs(plane.pointDistance(point)) < bigEps &&
-                 face.testPointInside(point, bigEps, plane) !=
+            double distance = plane.pointDistance(point);
+            if ( Math.abs(distance) >= bigEps ||
+                 face.testPointInside(point, bigEps, plane) ==
                      Geometry.OUTSIDE ) {
+                continue;
+            }
+            if ( Math.abs(direction.dotProduct(plane.getNormal())) <
+                     context.coplanarDotTolerance() &&
+                 Math.abs(plane.pointDistance(from)) < bigEps &&
+                 Math.abs(plane.pointDistance(to)) < bigEps ) {
                 return ON_SURFACE;
             }
+            nearFaces++;
+            nearDistance = distance;
+        }
+        if ( nearFaces == 1 && nearDistance != 0.0 ) {
+            return nearDistance < 0.0 ? INTERIOR : OUTSIDE;
         }
         return isPointInside(solid, point) ? INTERIOR : OUTSIDE;
     }

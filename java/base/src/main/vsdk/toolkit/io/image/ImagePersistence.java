@@ -306,21 +306,18 @@ public class ImagePersistence extends PersistenceElement
 
     /**
     Given a text string, this method determines if is a Unix style single
-    line comment, that is, if line begins with a '#' character.
+    line comment, that is, if its first character after the leading spaces
+    and tabs is a '#'.
     */
     private static boolean
     isTextComment(String line)
     {
-        char arr[] = line.toCharArray();
-        int i;
-
-        for ( i = 0;
-              i < arr.length && (arr[i] != ' ' && arr[i] != '\t');
-              i++ ) {
-            // Skip comment
+        int i = 0;
+        while ( i < line.length() &&
+                (line.charAt(i) == ' ' || line.charAt(i) == '\t') ) {
+            i++;
         }
-
-        return i < arr.length && arr[i] == '#';
+        return i < line.length() && line.charAt(i) == '#';
     }
 
     public static RGBImageUncompressed importRGB(InputStream is) throws ImageNotRecognizedException, Exception
@@ -464,7 +461,9 @@ public class ImagePersistence extends PersistenceElement
                 }
 
                 //-------------------------------------------------------------
-                // Invert image
+                // The raw buffer holds the rows from the bottom one, and the
+                // file from the top one: the rows are swapped to put the
+                // first row of the file at y = 0
                 int x, y;
                 RGBPixel pa = new RGBPixel();
                 RGBPixel pb = new RGBPixel();
@@ -566,18 +565,37 @@ public class ImagePersistence extends PersistenceElement
     */
     public static boolean exportJPG(File fd, Image img)
     {
-        try {
-            FileOutputStream fos;
-            fos = new FileOutputStream(fd);
-
+        if ( jpgHelper() == null ) {
+            reportMissingHelper("JPG");
+            return false;
+        }
+        try ( FileOutputStream fos = new FileOutputStream(fd) ) {
             exportJPG(fos, img);
-
-            fos.close();
         }
         catch ( Exception e ) {
             return false;
         }
         return true;
+    }
+
+    /**
+    @return the first helper that writes JPG images, or null if there is none
+    */
+    private static ImagePersistenceHelper jpgHelper()
+    {
+        for ( ImagePersistenceHelper helper : helpers ) {
+            if ( helper.jpgExportSupported() ) {
+                return helper;
+            }
+        }
+        return null;
+    }
+
+    private static void reportMissingHelper(String format)
+    {
+        Logger.reportMessage(null, VSDK.WARNING,
+            "ImagePersistence",
+            "Helper class not available, not saving " + format + " image");
     }
 
     public static boolean exportGIF(File fd, Image img)
@@ -599,17 +617,12 @@ public class ImagePersistence extends PersistenceElement
 
     public static void exportJPG(OutputStream os, Image img) throws Exception
     {
-        int i;
-
-        for ( i = 0; i < helpers.size(); i++ ) {
-            if ( helpers.get(i).jpgExportSupported() ) {
-                helpers.get(i).exportJPG(os, img);
-                return;
-            }
+        ImagePersistenceHelper helper = jpgHelper();
+        if ( helper == null ) {
+            reportMissingHelper("JPG");
+            return;
         }
-        Logger.reportMessage(null, VSDK.WARNING,
-            "ImagePersistence",
-            "Helper class not available, not saving JPG image");
+        helper.exportJPG(os, img);
     }
 
     public static void exportPNG(OutputStream os, Image img)
@@ -829,30 +842,29 @@ public class ImagePersistence extends PersistenceElement
 
     /**
     This method writes the contents of the specified image to a file in
-    binary RGB uncompressed BMP format. Returns true if everything
+    binary RGB uncompressed BMP format, with its rows from the bottom one,
+    each padded to a multiple of 4 bytes. Returns true if everything
     works fine, false if something fails, like a permission access denied
     or if storage device runs out of space.
     @param fd
     @param img
-    @return
+    @return true if export was successful, false otherwise
     */
     public static boolean exportBMP(File fd, Image img)
     {
-        try {
-            BufferedOutputStream writer;
-            FileOutputStream fos;
-            fos = new FileOutputStream(fd);
-            writer = new BufferedOutputStream(fos);
-
-            int y, x;
+        if ( img == null ) {
+            return false;
+        }
+        try ( BufferedOutputStream writer =
+                  new BufferedOutputStream(new FileOutputStream(fd)) ) {
+            int rowBytes = img.getXSize() * 3;
+            int padding = (4 - rowBytes % 4) % 4;
+            int dataSize = (rowBytes + padding) * img.getYSize();
 
             //- Write BMP header ----------------------------------------------
-            byte magic[] = new byte[2];
-            magic[0] = 'B';
-            magic[1] = 'M';
-
+            byte magic[] = {'B', 'M'};
             writeBytes(writer, magic);
-            writeLongLE(writer, img.getXSize()*img.getYSize()*3 + 54);
+            writeLongLE(writer, dataSize + 54);
             writeLongLE(writer, 0);
             writeLongLE(writer, 54);
 
@@ -863,27 +875,25 @@ public class ImagePersistence extends PersistenceElement
             writeSignedShortLE(writer, 1);
             writeSignedShortLE(writer, 24);
             writeLongLE(writer, 0);
-            writeLongLE(writer, 16);
+            writeLongLE(writer, dataSize);
             writeLongLE(writer, 2835);
             writeLongLE(writer, 2835);
             writeLongLE(writer, 0);
             writeLongLE(writer, 0);
 
-            //- Manejo de imagenes nativas de 24 bits por pixel ---------------
-            RGBPixel pixel;
-
-            for ( y = img.getYSize() - 1; y >= 0; y-- ) {
-                for ( x = 0; x < img.getXSize() ; x++ ) {
-                    pixel = img.getPixelRgb(x, y);
+            //- Pixels, as blue, green and red bytes --------------------------
+            RGBPixel pixel = new RGBPixel();
+            for ( int y = img.getYSize() - 1; y >= 0; y-- ) {
+                for ( int x = 0; x < img.getXSize(); x++ ) {
+                    img.getPixelRgb(x, y, pixel);
                     writer.write(pixel.b);
                     writer.write(pixel.g);
                     writer.write(pixel.r);
                 }
+                for ( int i = 0; i < padding; i++ ) {
+                    writer.write(0);
+                }
             }
-
-            writer.flush();
-            writer.close();
-            fos.close();
         }
         catch (Exception e) {
             return false;
@@ -898,42 +908,26 @@ public class ImagePersistence extends PersistenceElement
     denied or if storage device runs out of space.
     @param fd
     @param img
-    @return
+    @return true if export was successful, false otherwise
     */
     public static boolean exportPNM(File fd, Image img)
     {
-        try {
-            BufferedOutputStream writer;
-            FileOutputStream fos;
-            fos = new FileOutputStream(fd);
-            writer = new BufferedOutputStream(fos);
+        if ( img == null ) {
+            return false;
+        }
+        try ( BufferedOutputStream writer =
+                  new BufferedOutputStream(new FileOutputStream(fd)) ) {
+            String header = "P5\n" +
+                "# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n" +
+                img.getXSize() + " " + img.getYSize() + "\n" +
+                "255\n";
+            writer.write(header.getBytes(StandardCharsets.US_ASCII));
 
-            String line1 = "P5\n";
-            String line2 = "# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n";
-            String line3 = img.getXSize() + " " + img.getYSize() + "\n";
-            String line4 = "255\n";
-            byte arr[];
-
-            arr = line1.getBytes();
-            writer.write(arr, 0, arr.length);
-            arr = line2.getBytes();
-            writer.write(arr, 0, arr.length);
-            arr = line3.getBytes();
-            writer.write(arr, 0, arr.length);
-            arr = line4.getBytes();
-            writer.write(arr, 0, arr.length);
-
-            int x;
-            int y;
-            for ( y = 0; y < img.getYSize(); y++ ) {
-                for ( x = 0; x < img.getXSize(); x++ ) {
+            for ( int y = 0; y < img.getYSize(); y++ ) {
+                for ( int x = 0; x < img.getXSize(); x++ ) {
                     writer.write(img.getPixel8bitGrayScale(x, y));
                 }
             }
-
-            writer.flush();
-            writer.close();
-            fos.close();
         }
         catch (Exception e) {
             return false;

@@ -194,7 +194,7 @@ public class RGBAImageUncompressed extends Image implements Cloneable
         data.put(index, p.r);
         data.put(index+1, p.g);
         data.put(index+2, p.b);
-        data.put(index+3, Byte.MAX_VALUE);
+        data.put(index+3, (byte)-1);
     }
 
     /**

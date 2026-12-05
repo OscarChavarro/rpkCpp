@@ -2,7 +2,7 @@
 #include "java/lang/StringBuilder.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "java/util/StringTokenizer.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
@@ -96,7 +96,7 @@ MgfParserLoader::mgfReadNextLine(const ParseRuntimeContext *context) {
             return len;
         }
 
-        lineBuilder.append(readBuffer, readLength);
+        lineBuilder.append(readBuffer, 0, readLength);
         len = lineBuilder.length();
         if ( len >= ReaderContext::MGF_MAXIMUM_INPUT_LINE_LENGTH - 1 ) {
             context->readerContext->inputLine = lineBuilder.toString();
@@ -197,15 +197,15 @@ MgfParserLoader::mgfPutCSpec(ParseRuntimeContext *context)
     if ( !mgfHandlerMatches(context->readerStackState.handleCallbacks[C_SPEC], HANDLE_COLOR) ) {
         // Entity "cspec minimumWaveLength maximumWaveLength sample..."
         ArrayList<String> newAv;
-        newAv.reserve(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3);
+        newAv.ensureCapacity(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES + 3);
         newAv.add(context->entityNames[C_SPEC]);
-        Formatter::format(buffer, 6, "%d", COLOR_MINIMUM_WAVE_LENGTH);
+        snprintf(buffer, 6, "%d", COLOR_MINIMUM_WAVE_LENGTH);
         newAv.add(buffer);
-        Formatter::format(buffer, 6, "%d", COLOR_MAXIMUM_WAVE_LENGTH);
+        snprintf(buffer, 6, "%d", COLOR_MAXIMUM_WAVE_LENGTH);
         newAv.add(buffer);
         const double sf = ((double)(ColorContext::NUMBER_OF_SPECTRAL_SAMPLES)) / ((double)(context->currentColor->spectralStraightSum));
         for ( int i = 0; i < ColorContext::NUMBER_OF_SPECTRAL_SAMPLES; i++ ) {
-            Formatter::format(buffer, 24, "%.4f", sf * context->currentColor->straightSamples[i]);
+            snprintf(buffer, 24, "%.4f", sf * context->currentColor->straightSamples[i]);
             newAv.add( buffer);
         }
         int status = MgfEntityControl::mgfHandle(C_SPEC, newAv, context);
@@ -224,9 +224,9 @@ MgfParserLoader::mgfPutCxy(ParseRuntimeContext *context) {
     char buffer[24];
     ArrayList<String> cCom; // Entity "cxy x y"
     cCom.add(context->entityNames[CXY]);
-    Formatter::format(buffer, 24, "%.4f", context->currentColor->cx);
+    snprintf(buffer, 24, "%.4f", context->currentColor->cx);
     cCom.add(buffer);
-    Formatter::format(buffer, 24, "%.4f", context->currentColor->cy);
+    snprintf(buffer, 24, "%.4f", context->currentColor->cy);
     cCom.add(buffer);
     return MgfEntityControl::mgfHandle(CXY, cCom, context);
 }
@@ -299,7 +299,7 @@ MgfParserLoader::handleIncludedFile(const ArrayList<String> &av, ParseRuntimeCon
         return MGF_ERRR_WRNG_NUM_O_ARGMN;
     }
 
-    int rv = MgfEntityControl::mgfOpen(&readerContext, av[1].c_str(), context);
+    int rv = MgfEntityControl::mgfOpen(&readerContext, av.get(1).c_str(), context);
     if ( rv != MGF_OK ) {
         return rv;
     }
@@ -307,7 +307,7 @@ MgfParserLoader::handleIncludedFile(const ArrayList<String> &av, ParseRuntimeCon
         transformArgument.add(context->entityNames[TRANSFORM]);
         transformClose.add(context->entityNames[TRANSFORM]);
         for ( int i = 1; i < ac - 1; i++ ) {
-            transformArgument.add(av[i + 1]);
+            transformArgument.add(av.get(i + 1));
         }
         rv = MgfEntityControl::mgfHandle(TRANSFORM, transformArgument, context);
         if ( rv != MGF_OK ) {

@@ -4,7 +4,11 @@ import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js"
 import { NullPointerException } from "../lang/NullPointerException.js";
 import { ConcurrentModificationException } from "./ConcurrentModificationException.js";
 import { NoSuchElementException } from "./NoSuchElementException.js";
+import { type Comparator } from "./Comparator.js";
 import { type Iterator } from "./Iterator.js";
+import { Objects } from "./Objects.js";
+import { TimSort } from "./TimSort.js";
+import { _NaturalOrderComparator } from "./_NaturalOrderComparator.js";
 
 /** Array-backed Java List with index checks and fail-fast iterators. */
 export class ArrayList<T> implements Iterable<T> {
@@ -92,13 +96,27 @@ export class ArrayList<T> implements Iterable<T> {
         }
     }
     public indexOf(value: T): number {
-        for (let i = 0; i < this.elements.length; i++) if (ArrayList.javaEquals(this.elements[i] as T, value)) return i;
+        for (let i = 0; i < this.elements.length; i++) if (Objects.equals(this.elements[i] as T, value)) return i;
         return -1;
     }
     public lastIndexOf(value: T): number {
-        for (let i = this.elements.length - 1; i >= 0; i--)
-            if (ArrayList.javaEquals(this.elements[i] as T, value)) return i;
+        for (let i = this.elements.length - 1; i >= 0; i--) if (Objects.equals(this.elements[i] as T, value)) return i;
         return -1;
+    }
+    /**
+    `ArrayList.ensureCapacity(int)`: the engine grows its arrays by itself,
+    so there is nothing to reserve.
+    */
+    public ensureCapacity(_minCapacity: number): void {}
+    /**
+    `List.sort(Comparator)`: a stable sort with Java's TimSort comparison
+    sequence, by the natural order of the elements when the comparator is
+    null.
+    */
+    public sort(c: Comparator<T> | null): void {
+        const comparator = c ?? new _NaturalOrderComparator<T>();
+        TimSort.sort(this.elements, 0, this.elements.length, (left: T, right: T) => comparator.compare(left, right));
+        this.modificationCount++;
     }
     public toArray(): T[] {
         return this.elements.slice();
@@ -150,20 +168,5 @@ export class ArrayList<T> implements Iterable<T> {
     private requirePositionIndex(index: number): void {
         if (!Number.isInteger(index) || index < 0 || index > this.elements.length)
             throw new IndexOutOfBoundsException(`Index: ${index}, Size: ${this.elements.length}`);
-    }
-    private static javaEquals(left: unknown, right: unknown): boolean {
-        if (
-            left === right ||
-            (typeof left === "number" && typeof right === "number" && Number.isNaN(left) && Number.isNaN(right))
-        )
-            return true;
-        if (
-            left !== null &&
-            typeof left === "object" &&
-            "equals" in left &&
-            typeof (left as { equals?: unknown }).equals === "function"
-        )
-            return (left as { equals(other: unknown): boolean }).equals(right);
-        return false;
     }
 }

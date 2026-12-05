@@ -23,7 +23,7 @@ SpatialGroupTree::SpatialGroupTree(const ArrayList<double> &inPrimitiveBoxes, co
 SpatialGroupTree::~SpatialGroupTree()
 {
     for ( long int i = 0; i < groupMembers.size(); i++ ) {
-        delete groupMembers[i];
+        delete groupMembers.get(i);
     }
 }
 
@@ -48,7 +48,7 @@ SpatialGroupTree::addGroup(const int parent, const double *box)
         return -1;
     }
     const int group = newGroup(parent, box);
-    groupMembers[parent]->add(-group - 1);
+    groupMembers.get(parent)->add(-group - 1);
     return group;
 }
 
@@ -57,13 +57,13 @@ SpatialGroupTree::addPrimitive(const int group, const int primitive)
 {
     if ( group < 0 || group >= getNumberOfGroups()
       || primitive < 0 || primitive >= numberOfPrimitives
-      || primitiveGrouped[primitive] != 0 ) {
+      || primitiveGrouped.get(primitive) != 0 ) {
         return FALSE;
     }
-    primitiveGrouped[primitive] = 1;
-    groupMembers[group]->add(primitive);
-    for ( int g = group; g >= 0; g = groupParent[g] ) {
-        groupPrimitiveCount[g]++;
+    primitiveGrouped.get(primitive) = 1;
+    groupMembers.get(group)->add(primitive);
+    for ( int g = group; g >= 0; g = groupParent.get(g) ) {
+        groupPrimitiveCount.get(g)++;
     }
     return TRUE;
 }
@@ -89,35 +89,35 @@ SpatialGroupTree::getPrimitiveBoxes() const
 BOOLEAN
 SpatialGroupTree::isBounded(const int group) const
 {
-    return groupBounded[group] != 0;
+    return groupBounded.get(group) != 0;
 }
 
 double
 SpatialGroupTree::getGroupBox(const int group, const int coordinate) const
 {
-    return groupBoxes[6 * group + coordinate];
+    return groupBoxes.get(6 * group + coordinate);
 }
 
 int
 SpatialGroupTree::getParent(const int group) const
 {
-    return groupParent[group];
+    return groupParent.get(group);
 }
 
 int
 SpatialGroupTree::getNumberOfMembers(const int group) const
 {
-    return (int)groupMembers[group]->size();
+    return (int)groupMembers.get(group)->size();
 }
 
 int
 SpatialGroupTree::getMember(const int group, const int i) const
 {
-    return (*groupMembers[group])[i];
+    return (*groupMembers.get(group)).get(i);
 }
 
 int
 SpatialGroupTree::getPrimitiveCount(const int group) const
 {
-    return groupPrimitiveCount[group];
+    return groupPrimitiveCount.get(group);
 }

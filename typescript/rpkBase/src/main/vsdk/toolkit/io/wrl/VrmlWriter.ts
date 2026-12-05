@@ -33,7 +33,7 @@ export class VrmlWriter {
     if (format === null) {
       return "";
     }
-    return JavaString.vformat(format, argumentsList);
+    return JavaString.format(format, ...argumentsList).toString();
   }
 
   private static writeFormatted(outputStream: OutputStream | null, format: string | null, ...argumentsList: unknown[]): void {

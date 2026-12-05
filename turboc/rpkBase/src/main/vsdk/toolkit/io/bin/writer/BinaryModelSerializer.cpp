@@ -180,12 +180,12 @@ BinaryModelSerializer::indexOfPointer(
         result = -1;
         return true;
     }
-    int index = 0;
-    if ( !indices.tryGet(ptr, &index) ) {
+    const int *index = indices.get(ptr);
+    if ( index == NULL ) {
         Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::indexOfPointer", LoggerFormat::format("Missing pointer index for %s", safeLabel(what)));
         return false;
     }
-    result = ((int)(index));
+    result = *index;
     return true;
 }
 
@@ -594,13 +594,19 @@ BinaryModelSerializer::write(const ParseSnapshotContext *model, const char *file
         Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::write", "Invalid model or fileName");
         return false;
     }
+    // As Java, canWrite is false for a file that does not exist yet: the
+    // stream tells whether the file could be created
     File file(fileName);
-    if ( !file.canWrite() || file.isDirectory() ) {
+    if ( file.isDirectory() ) {
         Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::write", LoggerFormat::format("Could not open output file '%s'", fileName));
         return false;
     }
 
     FileOutputStream output(fileName);
+    if ( !output.getFD().valid() ) {
+        Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::write", LoggerFormat::format("Could not open output file '%s'", fileName));
+        return false;
+    }
 
     BinaryModelSerializationGraph context;
     if ( !context.collectModel(model) ) {

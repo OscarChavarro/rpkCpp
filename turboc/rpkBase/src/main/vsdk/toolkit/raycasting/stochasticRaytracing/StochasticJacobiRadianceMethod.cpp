@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 /**
@@ -30,7 +30,7 @@ StochasticJacobiRadianceMethod::appendStochasticStatsText(char *buffer, int *off
     va_list arguments;
     va_start(arguments, format);
     const int available = STOCHASTIC_JACOBI_STRING_LENGTH - *offset;
-    const int written = Formatter::vformat(&buffer[*offset], available, format, arguments);
+    const int written = vsnprintf(&buffer[*offset], available, format, arguments);
     va_end(arguments);
 
     if ( written <= 0 ) {

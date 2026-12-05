@@ -39,13 +39,13 @@ static BOOLEAN runStrategies(
     long i;
 
     for ( i = 0; i < strategies.size(); i++ ) {
-        if ( !strategies[i]->validate(solid, numericContext, msg) ) {
+        if ( !strategies.get(i)->validate(solid, numericContext, msg) ) {
             ok = FALSE;
             break;
         }
     }
     for ( i = 0; i < strategies.size(); i++ ) {
-        delete strategies[i];
+        delete strategies.get(i);
     }
     return ok;
 }
@@ -235,12 +235,12 @@ BOOLEAN PolyhedralBoundedSolidValidationEngine::areGeometricallyIdentical(
         Vector3Dd pa = a->getVerticesList().get(i)->position;
         BOOLEAN found = FALSE;
         for ( long int j = 0; j < n; j++ ) {
-            if ( matched[j] ) continue;
+            if ( matched.get(j) ) continue;
             Vector3Dd pb = b->getVerticesList().get(j)->position;
             if ( fabs(pa.x() - pb.x()) <= tolerance
                  && fabs(pa.y() - pb.y()) <= tolerance
                  && fabs(pa.z() - pb.z()) <= tolerance ) {
-                matched[j] = TRUE;
+                matched.get(j) = TRUE;
                 found = TRUE;
                 break;
             }

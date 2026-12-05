@@ -430,9 +430,8 @@ export class Scene {
       }
     }
     if (conflicts[0] !== 0 || unreached !== 0 || this.numberOfFaces !== capacity) {
-      VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "buildFaceTable", JavaString.vformat(
-        "Face table: %d patches, %d indexed, %d reached twice, %d unreachable from the cluster hierarchy",
-        [capacity, this.numberOfFaces, conflicts[0]!, unreached]));
+      VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "buildFaceTable", JavaString.format(
+        "Face table: %d patches, %d indexed, %d reached twice, %d unreachable from the cluster hierarchy", capacity, this.numberOfFaces, conflicts[0]!, unreached).toString());
     }
     this.faceBounds = new FaceBoundsTable(this.faceTable, this.numberOfFaces);
     this.directPotentials = new DirectPotentialTable(this.numberOfFaces);

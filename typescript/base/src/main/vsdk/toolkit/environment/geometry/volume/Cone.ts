@@ -62,287 +62,83 @@ export class Cone extends Solid {
     }
 
     /**
-    Java overloads `doIntersectionCylinder(Ray)` (always null) and
-    `doIntersectionCylinder(Ray, double, double, RayHit)`.
+    Distance along the ray to the lateral surface, the points with
+    x^2 + y^2 = radius(z)^2 and 0 <= z <= height, where the radius changes
+    linearly from `bottomRadius` to `topRadius`. It includes the cylinder
+    (constant radius), the cone (one radius is 0) and the truncated cone. A
+    ray which starts inside the solid gets the point where it goes out.
+    @return `NO_HIT` when there is no intersection
     */
-    private doIntersectionCylinder(inOutRay: Ray, inR?: number, inH?: number, outInfo?: RayHit | null): Ray | null {
-        if (inR === undefined || inH === undefined || outInfo === undefined) {
-            return null;
-        }
-        let A: number;
-        let B: number;
-        let C: number;
-        let discriminant: number;
-        let t0: number;
-        const ox = inOutRay.getOrigin().x();
-        const oy = inOutRay.getOrigin().y();
-        const oz = inOutRay.getOrigin().z();
-        const dx = inOutRay.getDirection().x();
-        const dy = inOutRay.getDirection().y();
-        const dz = inOutRay.getDirection().z();
+    private lateralSurfaceDistance(ray: Ray): number {
+        const ox = ray.getOrigin().x();
+        const oy = ray.getOrigin().y();
+        const oz = ray.getOrigin().z();
+        const dx = ray.getDirection().x();
+        const dy = ray.getDirection().y();
+        const dz = ray.getDirection().z();
+        const slope = (this.topRadius - this.bottomRadius) / this.height;
+        const radiusAtOrigin = this.bottomRadius + slope * oz;
+        const radiusChange = slope * dz;
 
-        //- Calcula el termino A --------------------------------------------
-        A = VSDK.square(dx) + VSDK.square(dy);
-        if (Math.abs(A) <= VSDK.EPSILON) return null;
-
-        //- Calcula el termino B --------------------------------------------
-        B = 2 * (dx * ox + dy * oy);
-
-        //- Calcula el termino C --------------------------------------------
-        C = VSDK.square(ox) + VSDK.square(oy) - VSDK.square(inR);
-
-        //- Calcula el discriminant. Si el discriminant no es positivo el -
-        //- rayo no intersecta el cilindro. retorna t = 0
-        discriminant = VSDK.square(B) - 4 * A * C;
-        if (discriminant <= VSDK.EPSILON) return null;
-
-        //- Resuelve la ecuacion cuadratica para las raices de la ecuacion. -
-        //- (-B +/- sqrt(B^2 - 4*A*C)) / 2A.                                -
-        discriminant = Math.sqrt(discriminant);
-        t0 = (-B - discriminant) / (2 * A);
-
-        //- Si t0 es > 0 listo. Si no debemos calcular la otra raiz t1. -----
-        if (t0 > VSDK.EPSILON) {
-            const pz = oz + dz * t0;
-            if (pz > inH || pz < 0) {
-                return null;
-            }
-
-            if (outInfo !== null) {
-                const px = ox + dx * t0;
-                const py = oy + dy * t0;
-                outInfo.point = new Vector3Dd(px, py, pz);
-                outInfo.normal = new Vector3Dd(px, py, 0).normalized();
-            }
-            return inOutRay.withT(t0);
+        // A*t^2 + 2*B*t + C = 0
+        const A = VSDK.square(dx) + VSDK.square(dy) - VSDK.square(radiusChange);
+        const B = dx * ox + dy * oy - radiusChange * radiusAtOrigin;
+        const C = VSDK.square(ox) + VSDK.square(oy) - VSDK.square(radiusAtOrigin);
+        const discriminant = VSDK.square(B) - A * C;
+        if (!(discriminant >= 0)) {
+            return Cone.NO_HIT;
         }
 
-        return null;
+        // This form has no cancellation, and the second root is still right
+        // when A is 0 (a ray parallel to a line of the surface)
+        const root = Math.sqrt(discriminant);
+        const q = B > 0 ? -B - root : root - B;
+        if (q === 0) {
+            return Cone.NO_HIT;
+        }
+        const t0 = A !== 0 ? q / A : Cone.NO_HIT;
+        const t1 = C / q;
+        const nearT = Math.min(t0, t1);
+        const farT = Math.max(t0, t1);
+        if (this.isOnLateralSurface(oz, dz, nearT)) {
+            return nearT;
+        }
+        return this.isOnLateralSurface(oz, dz, farT) ? farT : Cone.NO_HIT;
     }
 
-    private doIntersectionCone(inOutRay: Ray, inR: number, inH: number, outInfo: RayHit | null): Ray | null {
-        let A: number;
-        let B: number;
-        let C: number;
-        let discriminant: number;
-        let t0: number;
-        const ox = inOutRay.getOrigin().x();
-        const oy = inOutRay.getOrigin().y();
-        const oz = inOutRay.getOrigin().z();
-        const dx = inOutRay.getDirection().x();
-        const dy = inOutRay.getDirection().y();
-        const dz = inOutRay.getDirection().z();
-        if (inH <= VSDK.EPSILON) {
-            return null;
-        }
-        const shiftedOz = oz - inH;
-        const ratio = inR / inH;
-        const ratioSquared = VSDK.square(ratio);
-
-        //- Calcula el termino A --------------------------------------------
-        A = VSDK.square(dx) + VSDK.square(dy) - VSDK.square(dz * ratio);
-        if (Math.abs(A) <= VSDK.EPSILON) return null;
-
-        //- Calcula el termino B --------------------------------------------
-        B = 2 * (dx * ox + dy * oy - dz * shiftedOz * ratioSquared);
-
-        //- Calcula el termino C --------------------------------------------
-        C = VSDK.square(ox) + VSDK.square(oy) - VSDK.square(shiftedOz * ratio);
-
-        //- Calcula el discriminant. Si el discriminant no es positivo el -
-        //- rayo no intersecta la esfera. retorna t = 0
-        discriminant = VSDK.square(B) - 4 * A * C;
-        if (discriminant <= VSDK.EPSILON) return null;
-
-        //- Resuelve la ecuacion cuadratica para las raices de la ecuacion. -
-        //- (-B +/- sqrt(B^2 - 4*A*C)) / 2A.                                -
-        discriminant = Math.sqrt(discriminant);
-        t0 = (-B - discriminant) / (2 * A);
-
-        //- Si t0 es > 0 listo. Si no debemos calcular la otra raiz t1. -----
-        if (t0 > VSDK.EPSILON) {
-            const shiftedPz = shiftedOz + dz * t0;
-            if (shiftedPz > 0 || shiftedPz < -inH) {
-                return null;
-            }
-
-            if (outInfo !== null) {
-                const px = ox + dx * t0;
-                const py = oy + dy * t0;
-                outInfo.point = new Vector3Dd(px, py, shiftedPz + inH);
-                outInfo.normal = new Vector3Dd(px, py, -shiftedPz * ratioSquared).normalized();
-            }
-            return inOutRay.withT(t0);
-        }
-
-        return null;
-    }
-
-    private doIntersectionTap(inOutRay: Ray, inR: number, inH: number, outInfo: RayHit | null): Ray | null {
-        const dx = inOutRay.getDirection().x();
-        const dy = inOutRay.getDirection().y();
-        const dz = inOutRay.getDirection().z();
-        const ox = inOutRay.getOrigin().x();
-        const oy = inOutRay.getOrigin().y();
-        const oz = inOutRay.getOrigin().z();
-
-        if (Math.abs(dz) > VSDK.EPSILON) {
-            const t = (inH - oz) / dz;
-            if (t > VSDK.EPSILON) {
-                const px = ox + dx * t;
-                const py = oy + dy * t;
-                if (VSDK.square(px) + VSDK.square(py) < VSDK.square(inR)) {
-                    if (outInfo !== null) {
-                        outInfo.normal = new Vector3Dd(0, 0, 1);
-                        outInfo.point = new Vector3Dd(px, py, inH);
-                    }
-                    return inOutRay.withT(t);
-                }
-            }
-        }
-        return null;
-    }
-
-    private static hasHit(t: number): boolean {
-        return t !== Cone.NO_HIT;
-    }
-
-    private doIntersectionCylinderDistance(inOutRay: Ray, inR: number, inH: number): number {
-        const dx = inOutRay.getDirection().x();
-        const dy = inOutRay.getDirection().y();
-        const dz = inOutRay.getDirection().z();
-        const ox = inOutRay.getOrigin().x();
-        const oy = inOutRay.getOrigin().y();
-        const oz = inOutRay.getOrigin().z();
-        const A = VSDK.square(dx) + VSDK.square(dy);
-        if (Math.abs(A) <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-
-        const B = 2 * (dx * ox + dy * oy);
-        const C = VSDK.square(ox) + VSDK.square(oy) - VSDK.square(inR);
-        const discriminant = VSDK.square(B) - 4 * A * C;
-        if (discriminant <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-
-        const t0 = (-B - Math.sqrt(discriminant)) / (2 * A);
-        if (t0 <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-        const pz = oz + dz * t0;
-        if (pz > inH || pz < 0) {
-            return Cone.NO_HIT;
-        }
-        return t0;
-    }
-
-    private doIntersectionConeDistance(inOutRay: Ray, inR: number, inH: number): number {
-        if (inH <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-
-        const dx = inOutRay.getDirection().x();
-        const dy = inOutRay.getDirection().y();
-        const dz = inOutRay.getDirection().z();
-        const ox = inOutRay.getOrigin().x();
-        const oy = inOutRay.getOrigin().y();
-        const shiftedOz = inOutRay.getOrigin().z() - inH;
-        const ratio = inR / inH;
-        const ratioSquared = VSDK.square(ratio);
-        const A = VSDK.square(dx) + VSDK.square(dy) - VSDK.square(dz * ratio);
-        if (Math.abs(A) <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-
-        const B = 2 * (dx * ox + dy * oy - dz * shiftedOz * ratioSquared);
-        const C = VSDK.square(ox) + VSDK.square(oy) - VSDK.square(shiftedOz * ratio);
-        const discriminant = VSDK.square(B) - 4 * A * C;
-        if (discriminant <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-
-        const t0 = (-B - Math.sqrt(discriminant)) / (2 * A);
-        if (t0 <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-        const shiftedPz = shiftedOz + dz * t0;
-        if (shiftedPz > 0 || shiftedPz < -inH) {
-            return Cone.NO_HIT;
-        }
-        return t0;
-    }
-
-    private doIntersectionTapDistance(inOutRay: Ray, inR: number, inH: number): number {
-        const dz = inOutRay.getDirection().z();
-        if (Math.abs(dz) <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-
-        const t = (inH - inOutRay.getOrigin().z()) / dz;
-        if (t <= VSDK.EPSILON) {
-            return Cone.NO_HIT;
-        }
-
-        const px = inOutRay.getOrigin().x() + inOutRay.getDirection().x() * t;
-        const py = inOutRay.getOrigin().y() + inOutRay.getDirection().y() * t;
-        if (VSDK.square(px) + VSDK.square(py) >= VSDK.square(inR)) {
-            return Cone.NO_HIT;
-        }
-        return t;
-    }
-
-    private doIntersectionDistanceOnly(inOutRay: Ray, outHit: RayHit | null): boolean {
-        let winnerT = Cone.NO_HIT;
-
-        if (this.topRadius < VSDK.EPSILON && this.bottomRadius > VSDK.EPSILON) {
-            const bodyT = this.doIntersectionConeDistance(inOutRay, this.bottomRadius, this.height);
-            const tap1T = this.doIntersectionTapDistance(inOutRay, this.bottomRadius, 0);
-            if (Cone.hasHit(tap1T) && (!Cone.hasHit(bodyT) || tap1T < bodyT)) {
-                winnerT = tap1T;
-            } else if (Cone.hasHit(bodyT)) {
-                winnerT = bodyT;
-            }
-        } else if (VSDK.equals(this.bottomRadius, this.topRadius)) {
-            const bodyT = this.doIntersectionCylinderDistance(inOutRay, this.bottomRadius, this.height);
-            const tap1T = this.doIntersectionTapDistance(inOutRay, this.bottomRadius, 0);
-            const tap2T = this.doIntersectionTapDistance(inOutRay, this.bottomRadius, this.height);
-
-            if (
-                Cone.hasHit(bodyT) &&
-                ((Cone.hasHit(tap1T) && bodyT < tap1T) || !Cone.hasHit(tap1T)) &&
-                ((Cone.hasHit(tap2T) && bodyT < tap2T) || !Cone.hasHit(tap2T))
-            ) {
-                winnerT = bodyT;
-            } else if (
-                Cone.hasHit(tap1T) &&
-                ((Cone.hasHit(bodyT) && tap1T < bodyT) || !Cone.hasHit(bodyT)) &&
-                ((Cone.hasHit(tap2T) && tap1T < tap2T) || !Cone.hasHit(tap2T))
-            ) {
-                winnerT = tap1T;
-            } else if (Cone.hasHit(tap2T)) {
-                winnerT = tap2T;
-            }
-        }
-
-        if (!Cone.hasHit(winnerT)) {
+    private isOnLateralSurface(oz: number, dz: number, t: number): boolean {
+        if (!(t > VSDK.EPSILON) || t === Cone.NO_HIT) {
             return false;
         }
-        if (outHit !== null) {
-            if (outHit.shouldStoreRay()) {
-                outHit.setRay(inOutRay.withT(winnerT));
-            } else {
-                outHit.setHitDistance(winnerT);
-            }
+        const z = oz + dz * t;
+        return z >= 0 && z <= this.height;
+    }
+
+    /**
+    Distance along the ray to the disk of the given radius at height z.
+    @return `NO_HIT` when there is no intersection
+    */
+    private static capDistance(ray: Ray, z: number, radius: number): number {
+        const dz = ray.getDirection().z();
+        if (dz === 0 || !(radius > 0)) {
+            return Cone.NO_HIT;
         }
-        return true;
+        const t = (z - ray.getOrigin().z()) / dz;
+        if (!(t > VSDK.EPSILON)) {
+            return Cone.NO_HIT;
+        }
+        const x = ray.getOrigin().x() + ray.getDirection().x() * t;
+        const y = ray.getOrigin().y() + ray.getDirection().y() * t;
+        return VSDK.square(x) + VSDK.square(y) <= VSDK.square(radius) ? t : Cone.NO_HIT;
     }
 
     /**
     Check the general interface contract in superclass method
     Geometry.doIntersectionFirstHit.
 
-    Java overload `doIntersectionFirstHit(Ray inOutRay)`.
+    Java overload `doIntersectionFirstHit(Ray inOutRay)`. The normal always
+    points out of the solid, also in the hits of the rays which start inside
+    it.
     @param inOutRay
     @return true if given ray intersects current Cone
     */
@@ -358,81 +154,50 @@ export class Cone extends Solid {
             return null;
         }
 
-        if (outHit === null || !outHit.needsAnySurfaceData()) {
-            return this.doIntersectionDistanceOnly(inOutRay, outHit);
-        }
-
-        const infoTap1 = new RayHit();
-        const infoTap2 = new RayHit();
-        const infoBody = new RayHit();
-        let bodyHit: Ray | null;
-        let tap1Hit: Ray | null;
-        let tap2Hit: Ray | null;
-        let winner: Ray | null = null;
-        let winnerInfo: RayHit | null = null;
-
-        if (this.topRadius < VSDK.EPSILON && this.bottomRadius > VSDK.EPSILON) {
-            bodyHit = this.doIntersectionCone(inOutRay, this.bottomRadius, this.height, infoBody);
-            tap1Hit = this.doIntersectionTap(inOutRay, this.bottomRadius, 0, infoTap1);
-            if (
-                (tap1Hit !== null && bodyHit === null) ||
-                (tap1Hit !== null && bodyHit !== null && tap1Hit.getT() < bodyHit.getT())
-            ) {
-                infoTap1.normal = infoTap1.normal.multiply(-1);
-                winner = inOutRay.withT(tap1Hit.getT());
-                winnerInfo = infoTap1;
-            } else if (bodyHit !== null) {
-                winner = inOutRay.withT(bodyHit.getT());
-                winnerInfo = infoBody;
-            }
-        } else if (VSDK.equals(this.bottomRadius, this.topRadius)) {
-            let nearest = -1;
-            bodyHit = this.doIntersectionCylinder(inOutRay, this.bottomRadius, this.height, infoBody);
-            tap1Hit = this.doIntersectionTap(inOutRay, this.bottomRadius, 0, infoTap1);
-            tap2Hit = this.doIntersectionTap(inOutRay, this.bottomRadius, this.height, infoTap2);
-
-            if (
-                bodyHit !== null &&
-                ((tap1Hit !== null && bodyHit.getT() < tap1Hit.getT()) || tap1Hit === null) &&
-                ((tap2Hit !== null && bodyHit.getT() < tap2Hit.getT()) || tap2Hit === null)
-            ) {
-                nearest = 1;
-            } else if (
-                tap1Hit !== null &&
-                ((bodyHit !== null && tap1Hit.getT() < bodyHit.getT()) || bodyHit === null) &&
-                ((tap2Hit !== null && tap1Hit.getT() < tap2Hit.getT()) || tap2Hit === null)
-            ) {
-                nearest = 3;
-            } else if (tap2Hit !== null) {
-                nearest = 2;
-            }
-
-            if (nearest === 1) {
-                winner = inOutRay.withT(bodyHit!.getT());
-                winnerInfo = infoBody;
-            } else if (nearest === 2) {
-                winner = inOutRay.withT(tap2Hit!.getT());
-                winnerInfo = infoTap2;
-            } else if (nearest === 3) {
-                winner = inOutRay.withT(tap1Hit!.getT());
-                winnerInfo = infoTap1;
-            }
-        }
-
-        if (winner === null) {
+        if (!(this.height > 0) || !(this.bottomRadius >= 0) || !(this.topRadius >= 0)) {
             return false;
         }
-        if (outHit !== null) {
-            outHit.setRay(winner);
-            outHit.point = new Vector3Dd(winnerInfo!.point);
-            outHit.normal = new Vector3Dd(winnerInfo!.normal).normalized();
-            outHit.tangent = new Vector3Dd(winnerInfo!.tangent);
-            outHit.u = winnerInfo!.u;
-            outHit.v = winnerInfo!.v;
-            outHit.material = winnerInfo!.material;
-            outHit.texture = winnerInfo!.texture;
-            outHit.normalMap = winnerInfo!.normalMap;
+
+        const lateralT = this.lateralSurfaceDistance(inOutRay);
+        const bottomT = Cone.capDistance(inOutRay, 0, this.bottomRadius);
+        const topT = Cone.capDistance(inOutRay, this.height, this.topRadius);
+        const t = Math.min(lateralT, bottomT, topT);
+
+        if (t === Cone.NO_HIT) {
+            return false;
         }
+        if (outHit === null) {
+            return true;
+        }
+        if (!outHit.needsAnySurfaceData() && !outHit.shouldStoreRay()) {
+            outHit.setHitDistance(t);
+            return true;
+        }
+        outHit.setRay(inOutRay.withT(t));
+        if (!outHit.needsAnySurfaceData()) {
+            return true;
+        }
+
+        const x = inOutRay.getOrigin().x() + inOutRay.getDirection().x() * t;
+        const y = inOutRay.getOrigin().y() + inOutRay.getDirection().y() * t;
+        const z = inOutRay.getOrigin().z() + inOutRay.getDirection().z() * t;
+        if (t === bottomT) {
+            outHit.point = new Vector3Dd(x, y, 0);
+            outHit.normal = new Vector3Dd(0, 0, -1);
+        } else if (t === topT) {
+            outHit.point = new Vector3Dd(x, y, this.height);
+            outHit.normal = new Vector3Dd(0, 0, 1);
+        } else {
+            const slope = (this.topRadius - this.bottomRadius) / this.height;
+            outHit.point = new Vector3Dd(x, y, z);
+            outHit.normal = new Vector3Dd(x, y, -slope * (this.bottomRadius + slope * z)).normalized();
+        }
+        outHit.tangent = new Vector3Dd(0, 0, 0);
+        outHit.u = 0;
+        outHit.v = 0;
+        outHit.material = null;
+        outHit.texture = null;
+        outHit.normalMap = null;
         return true;
     }
 
@@ -528,8 +293,7 @@ export class Cone extends Solid {
     of vertices start at +X and go counterclockwise seen from +Z.
 
     With `withCaps` true (default) it is the closed solid: the lateral
-    surface plus the base disk and, when the top radius is not zero, the top
-    disk.
+    surface plus     the disks of the radii which are not zero.
 
     With `withCaps` false it is a valid boundary representation of the
     lateral surface alone, an open curved surface without caps: a lamina
@@ -544,12 +308,13 @@ export class Cone extends Solid {
         3 to `circumferenceDivisions` + 1 are the outer side (normals away
         from the axis); faces 2 and `circumferenceDivisions` + 2 to
         2 * `circumferenceDivisions` are the inner side.
-      - When the top radius is zero (cone with apex) it is a circular lamina
+      - When one radius is zero (cone with apex) it is a circular lamina
         whose two faces are split into triangle fans, each one towards its
         own apex vertex (both at the same point), so the lamina has the
         topology of a sphere. Face 1 and faces 3 to
         `circumferenceDivisions` + 1 are the outer side; face 2 and the
         rest are the inner side.
+        When the zero radius is the bottom one the sides are exchanged.
     The open lamina has a single band of faces along the axis:
     `heightDivisions` is not used.
 
@@ -594,16 +359,6 @@ export class Cone extends Solid {
     }
 
     /**
-    Current implementation of the cylinder follows the idea suggested on
-    section [MANT1988].12.3.1 and program [MANT1988].12.4, where the
-    cylinder is built upon a circular lamina base and an extrusion
-    (translational sweep) operation. The cone case is done manually,
-    */
-    private static closeTopFaceToApex(solid: PolyhedralBoundedSolid, apexZ: number): void {
-        Cone.closeFaceToApex(solid, 1, apexZ);
-    }
-
-    /**
     Splits face `faceId`, a single loop polygon, into a fan of triangles
     towards a new vertex at (0, 0, `apexZ`); the face keeps one of the
     triangles.
@@ -612,7 +367,19 @@ export class Cone extends Solid {
         Tube.splitFaceIntoFan(solid, faceId, new Vector3Dd(0.0, 0.0, apexZ));
     }
 
+    /**
+    Current implementation of the cylinder follows the idea suggested on
+    section [MANT1988].12.3.1 and program [MANT1988].12.4, where the
+    cylinder is built upon a circular lamina base and an extrusion
+    (translational sweep) operation. The cone case is done manually.
+    */
     private buildPolyhedralBoundedSolid(nsides: number, heightDivisions: number): PolyhedralBoundedSolid {
+        const apexIsBelow = this.bottomRadius <= VSDK.EPSILON;
+        const apexIsAbove = this.topRadius <= VSDK.EPSILON;
+        const hasApex = apexIsBelow !== apexIsAbove;
+        // The only disk of a cone with its apex below is the one at the top
+        const diskRadius = hasApex && apexIsBelow ? this.topRadius : this.bottomRadius;
+        const diskZ = hasApex && apexIsBelow ? this.height : 0.0;
         let T: Matrix4x4d;
         let S: Matrix4x4d;
         let M: Matrix4x4d;
@@ -620,8 +387,8 @@ export class Cone extends Solid {
         const solid = PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
             0.0,
             0.0,
-            this.bottomRadius,
-            0.0,
+            diskRadius,
+            diskZ,
             nsides,
         );
 
@@ -644,13 +411,15 @@ export class Cone extends Solid {
                 );
                 prevRadius = nextRadius;
             }
-        } else if (this.topRadius <= VSDK.EPSILON && this.bottomRadius > VSDK.EPSILON) {
-            // Cone case, with optional vertical subdivisions.
-            let prevRadius = this.bottomRadius;
-            const zStep = this.height / heightDivisions;
+        } else if (hasApex) {
+            // Cone case, with optional vertical subdivisions. Face 1
+            // of the disk looks at +Z and face 2 at -Z.
+            const apexFace = apexIsBelow ? 2 : 1;
+            let prevRadius = diskRadius;
+            const zStep = (apexIsBelow ? -this.height : this.height) / heightDivisions;
             let i: number;
             for (i = 1; i < heightDivisions; i++) {
-                const nextRadius = this.bottomRadius * (1.0 - i / heightDivisions);
+                const nextRadius = diskRadius * (1.0 - i / heightDivisions);
                 const f = nextRadius / prevRadius;
                 T = new Matrix4x4d();
                 T = T.translation(0.0, 0.0, zStep);
@@ -659,12 +428,12 @@ export class Cone extends Solid {
                 M = T.multiply(S);
                 PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
                     solid,
-                    solid.findFace(1),
+                    solid.findFace(apexFace),
                     M,
                 );
                 prevRadius = nextRadius;
             }
-            Cone.closeTopFaceToApex(solid, this.height);
+            Cone.closeFaceToApex(solid, apexFace, apexIsBelow ? 0.0 : this.height);
         }
         return solid;
     }
@@ -677,12 +446,15 @@ export class Cone extends Solid {
         let solid: PolyhedralBoundedSolid;
         let k: number;
 
-        if (this.topRadius <= VSDK.EPSILON) {
-            //- Cone with apex: both faces of a disk as fans, center lifted ---
+        if (this.topRadius <= VSDK.EPSILON || this.bottomRadius <= VSDK.EPSILON) {
+            const apexIsBelow = this.bottomRadius <= VSDK.EPSILON;
+            const diskZ = apexIsBelow ? this.height : 0.0;
+            const apexZ = apexIsBelow ? 0.0 : this.height;
+            //- Cone with apex: both faces of a disk as fans, center moved ----
             // The fans of faces 1 and 2 end at the vertices n+1 and n+2
-            solid = Tube.createWasherLamina(0.0, this.bottomRadius, 0.0, nsides, true);
-            solid.findVertex(nsides + 1)!.position = new Vector3Dd(0.0, 0.0, this.height);
-            solid.findVertex(nsides + 2)!.position = new Vector3Dd(0.0, 0.0, this.height);
+            solid = Tube.createWasherLamina(0.0, apexIsBelow ? this.topRadius : this.bottomRadius, diskZ, nsides, true);
+            solid.findVertex(nsides + 1)!.position = new Vector3Dd(0.0, 0.0, apexZ);
+            solid.findVertex(nsides + 2)!.position = new Vector3Dd(0.0, 0.0, apexZ);
             PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
             return solid;
         }

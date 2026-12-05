@@ -41,7 +41,8 @@ private:
 
     static int classifyOnSegment(
         PolyhedralBoundedSolid* solid,
-        const Vector3Dd& point,
+        const Vector3Dd& from,
+        const Vector3Dd& to,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& context);
 };
 

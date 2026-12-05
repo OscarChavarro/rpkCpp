@@ -84,17 +84,10 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
 
     public static final class PointInsideResult {
         private final int status;
-        private final _PolyhedralBoundedSolidHalfEdge intersectedHalfedge;
-        private final _PolyhedralBoundedSolidVertex intersectedVertex;
 
-        private PointInsideResult(
-            int status,
-            _PolyhedralBoundedSolidHalfEdge intersectedHalfedge,
-            _PolyhedralBoundedSolidVertex intersectedVertex)
+        private PointInsideResult(int status)
         {
             this.status = status;
-            this.intersectedHalfedge = intersectedHalfedge;
-            this.intersectedVertex = intersectedVertex;
         }
 
         public int status()
@@ -102,15 +95,6 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             return status;
         }
 
-        public _PolyhedralBoundedSolidHalfEdge intersectedHalfedge()
-        {
-            return intersectedHalfedge;
-        }
-
-        public _PolyhedralBoundedSolidVertex intersectedVertex()
-        {
-            return intersectedVertex;
-        }
     }
 
     public _PolyhedralBoundedSolidFace(PolyhedralBoundedSolid parent, int id)
@@ -225,18 +209,6 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             }
         }
         return null;
-    }
-
-    /**
-    Compatibility hook for callers that used to refresh a cached containing
-    plane. Faces no longer store that plane; use getContainingPlane() to
-    compute it for the current topology.
-    @return true when a containing plane cannot be calculated.
-    */
-    public boolean
-    calculatePlane()
-    {
-        return getContainingPlane() == null;
     }
 
     public InfinitePlane getContainingPlane()
@@ -584,14 +556,13 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             he = loop.boundaryStartHalfEdge;            
             if ( he == null ) {
                 // Loop without starting halfedge
-                return new PointInsideResult(Geometry.OUTSIDE, null, null);
+                return new PointInsideResult(Geometry.OUTSIDE);
             }
             heStart = he;
             do {
                 if ( Vector3Dd.distance(p, he.startingVertex.position) 
                      < 2*tolerance ) {
-                    return new PointInsideResult(Geometry.LIMIT, null,
-                        he.startingVertex);
+                    return new PointInsideResult(Geometry.LIMIT);
                 }
 
                 projectedPoint = dropCoordinate(he.startingVertex.position,
@@ -604,7 +575,7 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
                 he = he.next();
                 if ( he == null ) {
                     // Loop is not closed!
-                    return new PointInsideResult(Geometry.OUTSIDE, null, null);
+                    return new PointInsideResult(Geometry.OUTSIDE);
                 }
                 projectedPoint = dropCoordinate(he.startingVertex.position,
                     dominantCoordinate);
@@ -614,15 +585,14 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
 
                 if ( Vector3Dd.distance(p, he.startingVertex.position) 
                      < 2*tolerance ) {
-                    return new PointInsideResult(Geometry.LIMIT, null,
-                        he.startingVertex);
+                    return new PointInsideResult(Geometry.LIMIT);
                 }
 
                 if ( ComputationalGeometry.lineSegmentContainmentTest(
                          heOld.startingVertex.position,
                          he.startingVertex.position, p, tolerance
                      ) == Geometry.LIMIT ) {
-                    return new PointInsideResult(Geometry.LIMIT, heOld, null);
+                    return new PointInsideResult(Geometry.LIMIT);
                 }
             } while( he != heStart );
         }
@@ -695,10 +665,10 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         }
 
         if ( (nc % 2) == 1 ) {
-            return new PointInsideResult(Geometry.INSIDE, null, null);
+            return new PointInsideResult(Geometry.INSIDE);
         }
 
-        return new PointInsideResult(Geometry.OUTSIDE, null, null);
+        return new PointInsideResult(Geometry.OUTSIDE);
     }
 
     public void revert()

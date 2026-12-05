@@ -40,7 +40,7 @@ TreeSet<T>::lowerBound(const T &element) const
     long high = elements.size();
     while ( low < high ) {
         long middle = low + (high - low) / 2;
-        if ( naturalOrderLess(elements[middle], element) ) {
+        if ( _naturalOrderLess(elements.get(middle), element) ) {
             low = middle + 1;
         }
         else {
@@ -76,7 +76,7 @@ BOOLEAN
 TreeSet<T>::contains(const T &element) const
 {
     long index = lowerBound(element);
-    return index < elements.size() && !naturalOrderLess(element, elements[index]);
+    return index < elements.size() && !_naturalOrderLess(element, elements.get(index));
 }
 
 template <class T>
@@ -84,7 +84,7 @@ BOOLEAN
 TreeSet<T>::add(const T &element)
 {
     long index = lowerBound(element);
-    if ( index < elements.size() && !naturalOrderLess(element, elements[index]) ) {
+    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
         return FALSE;
     }
     if ( index == elements.size() ) {
@@ -101,7 +101,7 @@ BOOLEAN
 TreeSet<T>::remove(const T &element)
 {
     long index = lowerBound(element);
-    if ( index < elements.size() && !naturalOrderLess(element, elements[index]) ) {
+    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
         elements.remove(index);
         return TRUE;
     }
@@ -116,8 +116,8 @@ TreeSet<T>::equals(const TreeSet<T> &other) const
         return FALSE;
     }
     for ( long i = 0; i < elements.size(); i++ ) {
-        if ( naturalOrderLess(elements[i], other.elements[i]) ||
-             naturalOrderLess(other.elements[i], elements[i]) ) {
+        if ( _naturalOrderLess(elements.get(i), other.elements.get(i)) ||
+             _naturalOrderLess(other.elements.get(i), elements.get(i)) ) {
             return FALSE;
         }
     }
@@ -125,10 +125,31 @@ TreeSet<T>::equals(const TreeSet<T> &other) const
 }
 
 template <class T>
-const T &
-TreeSet<T>::get(long index) const
+Iterator<T>
+TreeSet<T>::iterator() const
 {
-    return elements[index];
+    // The elements in order: the traversal of the sorted list
+    return elements.iterator();
+}
+
+template <class T>
+const T &
+TreeSet<T>::first() const
+{
+    if ( elements.isEmpty() ) {
+        throw NoSuchElementException();
+    }
+    return elements.get(0);
+}
+
+template <class T>
+const T &
+TreeSet<T>::last() const
+{
+    if ( elements.isEmpty() ) {
+        throw NoSuchElementException();
+    }
+    return elements.get(elements.size() - 1);
 }
 
 #endif

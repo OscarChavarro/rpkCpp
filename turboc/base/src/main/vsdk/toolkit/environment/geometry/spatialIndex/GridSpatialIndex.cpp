@@ -71,7 +71,7 @@ freeze(ArrayAllocator *allocator, const ArrayList<int> &values, ArrayList<int> &
 {
     allocator->allocateInt32(outArray, values.size());
     for ( long int i = 0; i < values.size(); i++ ) {
-        outArray[i] = values[i];
+        outArray.get(i) = values.get(i);
     }
 }
 
@@ -80,7 +80,7 @@ freeze(ArrayAllocator *allocator, const ArrayList<double> &values, ArrayList<dou
 {
     allocator->allocateFloat64(outArray, values.size());
     for ( long int i = 0; i < values.size(); i++ ) {
-        outArray[i] = values[i];
+        outArray.get(i) = values.get(i);
     }
 }
 
@@ -89,7 +89,7 @@ freeze(ArrayAllocator *allocator, const ArrayList<char> &values, ArrayList<char>
 {
     allocator->allocateUint8(outArray, values.size());
     for ( long int i = 0; i < values.size(); i++ ) {
-        outArray[i] = values[i];
+        outArray.get(i) = values.get(i);
     }
 }
 
@@ -222,11 +222,11 @@ GridSpatialIndex::buildGrid(_GridSpatialIndexBuild &build, const SpatialGroupTre
     int c;
 
     for ( k = 0; k < 6; k++ ) {
-        build.gridBoxes.add(build.groupBoxes[6L * group + k]);
+        build.gridBoxes.add(build.groupBoxes.get(6L * group + k));
     }
     build.gridResolution.add(resolution);
     for ( k = 0; k < 3; k++ ) {
-        build.gridCellSizes.add((build.gridBoxes[6L * grid + 3 + k] - build.gridBoxes[6L * grid + k]) / resolution);
+        build.gridCellSizes.add((build.gridBoxes.get(6L * grid + 3 + k) - build.gridBoxes.get(6L * grid + k)) / resolution);
     }
     build.gridFirstCell.add(0);
 
@@ -248,19 +248,19 @@ GridSpatialIndex::buildGrid(_GridSpatialIndexBuild &build, const SpatialGroupTre
             } else {
                 double box[6];
                 for ( k = 0; k < 6; k++ ) {
-                    box[k] = tree.getPrimitiveBoxes()[6L * member + k];
+                    box[k] = tree.getPrimitiveBoxes().get(6L * member + k);
                 }
                 insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), box);
             }
         }
     }
 
-    build.gridFirstCell[grid] = (int)build.cellStart.size();
+    build.gridFirstCell.get(grid) = (int)build.cellStart.size();
     for ( c = 0; c < numberOfCells; c++ ) {
         build.cellStart.add((int)build.cellItems.size());
         if ( cells[c] != NULL ) {
             for ( long int i = 0; i < cells[c]->size(); i++ ) {
-                build.cellItems.add((*cells[c])[i]);
+                build.cellItems.add((*cells[c]).get(i));
             }
             delete cells[c];
         }
@@ -277,7 +277,7 @@ GridSpatialIndex::fitsInCell(const _GridSpatialIndexBuild &build, const SpatialG
         return FALSE;
     }
     for ( int k = 0; k < 3; k++ ) {
-        if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > build.gridCellSizes[3L * grid + k] ) {
+        if ( tree.getGroupBox(group, 3 + k) - tree.getGroupBox(group, k) > build.gridCellSizes.get(3L * grid + k) ) {
             return FALSE;
         }
     }
@@ -297,7 +297,7 @@ GridSpatialIndex::insert(_GridSpatialIndexBuild &build, const SpatialGroupTree &
         if ( tree.getPrimitiveCount(group) >= MINIMUM_ITEMS_FOR_SUB_GRID ) {
             const int subGrid = buildGrid(build, tree, group);
             for ( k = 0; k < 6; k++ ) {
-                box[k] = build.gridBoxes[6L * subGrid + k];
+                box[k] = build.gridBoxes.get(6L * subGrid + k);
             }
             insertItem(build, grid, cells, newItem(build, GRID_ITEM, subGrid), box);
         } else {
@@ -315,7 +315,7 @@ GridSpatialIndex::insert(_GridSpatialIndexBuild &build, const SpatialGroupTree &
             insert(build, tree, grid, cells, SpatialGroupTree::memberGroup(member));
         } else {
             for ( k = 0; k < 6; k++ ) {
-                box[k] = tree.getPrimitiveBoxes()[6L * member + k];
+                box[k] = tree.getPrimitiveBoxes().get(6L * member + k);
             }
             insertItem(build, grid, cells, newItem(build, PRIMITIVE_ITEM, member), box);
         }
@@ -328,12 +328,12 @@ GridSpatialIndex::insertItem(const _GridSpatialIndexBuild &build, const int grid
 {
     double padded[6];
     enlargedBox(box, padded);
-    const int resolution = build.gridResolution[grid];
+    const int resolution = build.gridResolution.get(grid);
     int lo[3];
     int hi[3];
     for ( int k = 0; k < 3; k++ ) {
-        lo[k] = cellCoordinate(padded[k], build.gridBoxes[6L * grid + k], build.gridCellSizes[3L * grid + k], resolution);
-        hi[k] = cellCoordinate(padded[3 + k], build.gridBoxes[6L * grid + k], build.gridCellSizes[3L * grid + k], resolution);
+        lo[k] = cellCoordinate(padded[k], build.gridBoxes.get(6L * grid + k), build.gridCellSizes.get(3L * grid + k), resolution);
+        hi[k] = cellCoordinate(padded[3 + k], build.gridBoxes.get(6L * grid + k), build.gridCellSizes.get(3L * grid + k), resolution);
     }
     for ( int a = lo[0]; a <= hi[0]; a++ ) {
         for ( int b = lo[1]; b <= hi[1]; b++ ) {
@@ -375,7 +375,7 @@ GridSpatialIndex::getNumberOfItems() const
 int
 GridSpatialIndex::getResolution(const int grid) const
 {
-    return gridResolution[grid];
+    return gridResolution.get(grid);
 }
 
 /**
@@ -442,8 +442,8 @@ GridSpatialIndex::testGroup(
     SpatialQueryResult &result,
     long int &tests) const
 {
-    if ( groupBounded[group] != 0 ) {
-        const double *box = &groupBoxes[6L * group];
+    if ( groupBounded.get(group) != 0 ) {
+        const double *box = &groupBoxes.get(6L * group);
         double p[3];
         for ( int k = 0; k < 3; k++ ) {
             p[k] = component(ray.getOrigin(), k) + minimumT * component(ray.getDirection(), k);
@@ -455,8 +455,8 @@ GridSpatialIndex::testGroup(
     }
 
     BOOLEAN accepted = FALSE;
-    for ( int i = groupFirstMember[group]; i < groupFirstMember[group + 1]; i++ ) {
-        const int member = groupMembers[i];
+    for ( int i = groupFirstMember.get(group); i < groupFirstMember.get(group + 1); i++ ) {
+        const int member = groupMembers.get(i);
         BOOLEAN hit;
         if ( SpatialGroupTree::isGroupMember(member) ) {
             hit = testGroup(SpatialGroupTree::memberGroup(member), ray, minimumT, inOutBestT, anyHit, test, result, tests);
@@ -491,8 +491,8 @@ GridSpatialIndex::testItem(
     SpatialQueryResult &result,
     long int &tests) const
 {
-    const int reference = itemReference[item];
-    if ( itemKind[item] == PRIMITIVE_ITEM ) {
+    const int reference = itemReference.get(item);
+    if ( itemKind.get(item) == PRIMITIVE_ITEM ) {
         double t;
         tests++;
         if ( test.test(reference, minimumT, inOutBestT, &t) ) {
@@ -502,7 +502,7 @@ GridSpatialIndex::testItem(
         }
         return FALSE;
     }
-    if ( itemKind[item] == GROUP_ITEM ) {
+    if ( itemKind.get(item) == GROUP_ITEM ) {
         return testGroup(reference, ray, minimumT, inOutBestT, anyHit, test, result, tests);
     }
     long int visits = 0;
@@ -529,9 +529,9 @@ GridSpatialIndex::traverseGrid(
     long int &tests,
     long int &visits) const
 {
-    const double *box = &gridBoxes[6L * grid];
-    const int resolution = gridResolution[grid];
-    const double *cellSize = &gridCellSizes[3L * grid];
+    const double *box = &gridBoxes.get(6L * grid);
+    const int resolution = gridResolution.get(grid);
+    const double *cellSize = &gridCellSizes.get(3L * grid);
     const BOOLEAN mailbox = workspace.getNumberOfPrimitives() >= getNumberOfItems();
     int k;
 
@@ -579,14 +579,14 @@ GridSpatialIndex::traverseGrid(
         }
     }
 
-    const int firstCell = gridFirstCell[grid];
+    const int firstCell = gridFirstCell.get(grid);
     BOOLEAN accepted = FALSE;
     BOOLEAN inGrid;
     do {
         visits++;
         const int cell = firstCell + (g[0] * resolution + g[1]) * resolution + g[2];
-        for ( int i = cellStart[cell]; i < cellStart[cell + 1]; i++ ) {
-            const int item = cellItems[i];
+        for ( int i = cellStart.get(cell); i < cellStart.get(cell + 1); i++ ) {
+            const int item = cellItems.get(i);
             if ( !mailbox || workspace.firstVisit(item) ) {
                 if ( testItem(item, ray, minimumT, inOutBestT, anyHit, test, workspace, result, tests) ) {
                     accepted = TRUE;

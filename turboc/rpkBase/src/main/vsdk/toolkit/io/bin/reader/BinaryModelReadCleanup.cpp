@@ -79,14 +79,14 @@ BinaryModelReadCleanup::cleanupPartialModel(
 void
 BinaryModelReadCleanup::releaseVertexRecordIndexLists(ArrayList<BinaryModelVertexRecordData> &vertexRecords) {
     for ( long int i = 0; i < vertexRecords.size(); i++ ) {
-        BinaryModelReadPrimitives::releaseIndexListRecord(&vertexRecords[i].patchIndices);
+        BinaryModelReadPrimitives::releaseIndexListRecord(&vertexRecords.get(i).patchIndices);
     }
 }
 
 void
 BinaryModelReadCleanup::releaseGeometryRecordIndexLists(ArrayList<BinaryModelGeometryRecordData> &geometryRecords) {
     for ( long int i = 0; i < geometryRecords.size(); i++ ) {
-        BinaryModelGeometryRecordData &record = geometryRecords[i];
+        BinaryModelGeometryRecordData &record = geometryRecords.get(i);
         if ( record.objectName != NULL ) {
             delete[] record.objectName;
             record.objectName = NULL;

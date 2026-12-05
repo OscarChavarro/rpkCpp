@@ -121,7 +121,7 @@ void PolyhedralBoundedSolidFaceGeometry::dispose(
     long int i;
 
     for ( i = 0; i < geometry.size(); i++ ) {
-        delete geometry[i];
+        delete geometry.get(i);
     }
     geometry.clear();
 }

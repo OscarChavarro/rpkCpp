@@ -78,7 +78,7 @@ export class Raytrace {
     Raytrace.rayTraceSetMethod(newRaytracer, scene.lightSourcePatchList, lightList);
 
     if (newRaytracer === null && (rayTracerName === null || rayTracerName.substring(0, 4).toLowerCase() !== "none")) {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat("Invalid raytracing method name '%s'", [rayTracerName]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Invalid raytracing method name '%s'", rayTracerName).toString());
     }
 
     return newRaytracer;
@@ -134,7 +134,7 @@ export class Raytrace {
       VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "", "No ray tracing method active");
     }
     else if (!rayTracer.saveImage(img)) {
-      VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "", JavaString.vformat("No previous %s image available", [rayTracer.getName()]));
+      VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "", JavaString.format("No previous %s image available", rayTracer.getName()).toString());
     }
 
     System.out.printf(

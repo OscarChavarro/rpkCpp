@@ -90,8 +90,8 @@ export class NormalMap extends MediaEntity {
             j0 = positiveMod(javaIntCast(Math.floor(V)), h),
             i1 = positiveMod(i0 + 1, w),
             j1 = positiveMod(j0 + 1, h),
-            du = U - i0,
-            dv = V - j0,
+            du = U - Math.floor(U),
+            dv = V - Math.floor(V),
             a = this.getNormal(i0, j0)!,
             b = this.getNormal(i1, j0)!,
             c = this.getNormal(i0, j1)!,
@@ -156,6 +156,11 @@ export class NormalMap extends MediaEntity {
         }
         this.bumpMapScale = Vector3Dd.copyOf(scale);
         this.init(w, h);
+        if (w < 3 || h < 3) {
+            // There are no inner pixels with derivatives: the map is flat
+            for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) this.putNormal(i, j, new Vector3Dd(0, 0, 1));
+            return scale;
+        }
         for (let u = 1; u < w - 1; u++)
             for (let v = 1; v < h - 1; v++) {
                 const n = new Vector3Dd(2, 0, (input.getPixel(u + 1, v) - input.getPixel(u - 1, v)) / 255).crossProduct(

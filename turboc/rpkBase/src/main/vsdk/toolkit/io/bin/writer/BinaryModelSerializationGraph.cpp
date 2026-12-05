@@ -21,8 +21,7 @@ BinaryModelSerializationGraph::ensureVector(const Vector3Dd *value) {
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( vectorIndices.tryGet(value, &existingIndex) ) {
+    if ( vectorIndices.containsKey(value) ) {
         return true;
     }
     const int index = ((int)(vectors.size()));
@@ -43,8 +42,7 @@ BinaryModelSerializationGraph::ensureMaterial(const RpkMaterial *value) {
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( materialIndices.tryGet(value, &existingIndex) ) {
+    if ( materialIndices.containsKey(value) ) {
         return true;
     }
     const int index = ((int)(materials.size()));
@@ -65,8 +63,7 @@ BinaryModelSerializationGraph::ensureVertex(const RpkVertex *value) {
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( vertexIndices.tryGet(value, &existingIndex) ) {
+    if ( vertexIndices.containsKey(value) ) {
         return true;
     }
 
@@ -115,8 +112,7 @@ BinaryModelSerializationGraph::ensurePatch(const Patch *value) {
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( patchIndices.tryGet(value, &existingIndex) ) {
+    if ( patchIndices.containsKey(value) ) {
         return true;
     }
 
@@ -151,8 +147,7 @@ BinaryModelSerializationGraph::ensureGeometry(const RpkGeometry *value) {
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( geometryIndices.tryGet(value, &existingIndex) ) {
+    if ( geometryIndices.containsKey(value) ) {
         return true;
     }
 
@@ -212,8 +207,7 @@ BinaryModelSerializationGraph::ensureColorContext(const ColorContext *value) {
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( colorContextIndices.tryGet(value, &existingIndex) ) {
+    if ( colorContextIndices.containsKey(value) ) {
         return true;
     }
     const int index = ((int)(colorContexts.size()));
@@ -234,8 +228,7 @@ BinaryModelSerializationGraph::ensureReaderContext(const ReaderContext *value) {
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( readerContextIndices.tryGet(value, &existingIndex) ) {
+    if ( readerContextIndices.containsKey(value) ) {
         return true;
     }
     const int index = ((int)(readerContexts.size()));
@@ -257,8 +250,7 @@ BinaryModelSerializationGraph::ensureTransformArray(const TransformSequenceConte
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( transformArrayIndices.tryGet(value, &existingIndex) ) {
+    if ( transformArrayIndices.containsKey(value) ) {
         return true;
     }
     const int index = ((int)(transformArrays.size()));
@@ -279,8 +271,7 @@ BinaryModelSerializationGraph::ensureTransformContext(const TransformStackContex
     if ( value == NULL ) {
         return true;
     }
-    int existingIndex = -1;
-    if ( transformContextIndices.tryGet(value, &existingIndex) ) {
+    if ( transformContextIndices.containsKey(value) ) {
         return true;
     }
     const int index = ((int)(transformContexts.size()));

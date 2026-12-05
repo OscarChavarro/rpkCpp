@@ -24,28 +24,35 @@ public:
     long long get() const
     {
         // Locking changes the lock (no `mutable` in Turbo C++ 3.0)
-        ReentrantLockGuard guard(*(ReentrantLock *)&lock);
-        return value;
+        ((ReentrantLock *)&lock)->lock();
+        long long result = value;
+        ((ReentrantLock *)&lock)->unlock();
+        return result;
     }
 
     void set(long long newValue)
     {
-        ReentrantLockGuard guard(lock);
+        lock.lock();
         value = newValue;
+        lock.unlock();
     }
 
     long long addAndGet(long long delta)
     {
-        ReentrantLockGuard guard(lock);
+        lock.lock();
         value += delta;
-        return value;
+        long long result = value;
+        lock.unlock();
+        return result;
     }
 
     long long incrementAndGet()
     {
-        ReentrantLockGuard guard(lock);
+        lock.lock();
         value++;
-        return value;
+        long long result = value;
+        lock.unlock();
+        return result;
     }
 };
 

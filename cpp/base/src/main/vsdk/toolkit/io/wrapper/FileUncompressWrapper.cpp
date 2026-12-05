@@ -1,71 +1,96 @@
-#include <cstdio>
 #include <cstring>
 
+#include "java/io/File.h"
 #include "java/io/FileInputStream.h"
 #include "java/io/FileOutputStream.h"
+#include "java/lang/StringBuilder.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/io/wrapper/PipeInputStream.h"
 #include "vsdk/toolkit/io/wrapper/PipeOutputStream.h"
 #include "vsdk/toolkit/io/wrapper/StreamOpenMode.h"
-const char *
-FileUncompressWrapper::modeToLogAction(StreamOpenMode mode) {
-    return mode == StreamOpenMode::READ ? "reading" : "writing";
+
+namespace {
+
+// Extension, program that reads and program that writes
+const char *const COMPRESSORS[][3] = {
+    {".gz", "gunzip", "gzip"},
+    {".Z", "uncompress", "compress"},
+    {".bz", "bunzip", "bzip"},
+    {".bz2", "bunzip2", "bzip2"}
+};
+const int NUMBER_OF_COMPRESSORS = 4;
+
+void
+setPipeFlag(int *isPipe, bool pipe) {
+    if ( isPipe != nullptr ) {
+        *isPipe = pipe ? 1 : 0;
+    }
+}
+
+void
+reportOpenFailure(const char *fileName, const char *action) {
+    Logger::reportMessage("FileUncompressWrapper", Logger::ERROR, "",
+        java::String::format("Can't open file '%s' for %s", fileName, action));
 }
 
 bool
-FileUncompressWrapper::isInvalidFileName(const char *fileName) {
-    if ( fileName == nullptr || fileName[0] == '\0' || fileName[strlen(fileName) - 1] == '/' ) {
+isInvalidFileName(const char *fileName) {
+    return fileName == nullptr || fileName[0] == '\0' ||
+        fileName[std::strlen(fileName) - 1] == '/';
+}
+
+bool
+endsWith(const char *text, const char *suffix) {
+    const size_t textLength = std::strlen(text);
+    const size_t suffixLength = std::strlen(suffix);
+    return suffixLength <= textLength &&
+        std::strcmp(text + textLength - suffixLength, suffix) == 0;
+}
+
+// The text as one word of a POSIX shell, between single quotes
+void
+appendShellQuoted(java::StringBuilder &command, const char *text) {
+    command.append('\'');
+    for ( const char *c = text; *c != '\0'; c++ ) {
+        if ( *c == '\'' ) {
+            command.append("'\\''");
+        } else {
+            command.append(*c);
+        }
+    }
+    command.append('\'');
+}
+
+// The shell command that reads or writes the file, if it is not opened
+// directly
+bool
+pipeCommand(const char *fileName, StreamOpenMode openMode, java::String &command) {
+    if ( fileName[0] == '|' ) {
+        command = java::String(fileName + 1);
         return true;
+    }
+    for ( int i = 0; i < NUMBER_OF_COMPRESSORS; i++ ) {
+        if ( endsWith(fileName, COMPRESSORS[i][0]) ) {
+            java::StringBuilder text;
+            if ( openMode == StreamOpenMode::READ ) {
+                text.append(COMPRESSORS[i][1]);
+                text.append(" < ");
+            } else {
+                text.append(COMPRESSORS[i][2]);
+                text.append(" > ");
+            }
+            appendShellQuoted(text, fileName);
+            command = text.toString();
+            return true;
+        }
     }
     return false;
 }
 
-bool
-FileUncompressWrapper::buildPipeCommand(const char *fileName, StreamOpenMode openMode, char *command, int commandLength) {
-    if ( fileName == nullptr || command == nullptr || commandLength <= 0 ) {
-        return false;
-    }
-
-    if ( fileName[0] == '|' ) {
-        std::snprintf(command, commandLength, "%s", &fileName[1]);
-        return true;
-    }
-
-    const char *ext = strrchr(fileName, '.');
-    if ( ext && std::strcmp(ext, ".gz") == 0 ) {
-        if ( openMode == StreamOpenMode::READ ) {
-            std::snprintf(command, commandLength, "gunzip < %s", fileName);
-        } else {
-            std::snprintf(command, commandLength, "gzip > %s", fileName);
-        }
-    } else if ( ext && std::strcmp(ext, ".Z") == 0 ) {
-        if ( openMode == StreamOpenMode::READ ) {
-            std::snprintf(command, commandLength, "uncompress < %s", fileName);
-        } else {
-            std::snprintf(command, commandLength, "compress > %s", fileName);
-        }
-    } else if ( ext && std::strcmp(ext, ".bz") == 0 ) {
-        if ( openMode == StreamOpenMode::READ ) {
-            std::snprintf(command, commandLength, "bunzip < %s", fileName);
-        } else {
-            std::snprintf(command, commandLength, "bzip > %s", fileName);
-        }
-    } else if ( ext && std::strcmp(ext, ".bz2") == 0 ) {
-        if ( openMode == StreamOpenMode::READ ) {
-            std::snprintf(command, commandLength, "bunzip2 < %s", fileName);
-        } else {
-            std::snprintf(command, commandLength, "bzip2 > %s", fileName);
-        }
-    } else {
-        return false;
-    }
-    return true;
-}
-
 java::InputStream *
-FileUncompressWrapper::openPipeInputStream(const char *command) {
-    PipeInputStream *pipeStream = new PipeInputStream(command);
+openPipeInputStream(const java::String &command) {
+    PipeInputStream *pipeStream = new PipeInputStream(command.c_str());
     if ( !pipeStream->isOpen() ) {
         delete pipeStream;
         return nullptr;
@@ -74,8 +99,8 @@ FileUncompressWrapper::openPipeInputStream(const char *command) {
 }
 
 java::OutputStream *
-FileUncompressWrapper::openPipeOutputStream(const char *command) {
-    PipeOutputStream *pipeStream = new PipeOutputStream(command);
+openPipeOutputStream(const java::String &command) {
+    PipeOutputStream *pipeStream = new PipeOutputStream(command.c_str());
     if ( !pipeStream->isOpen() ) {
         delete pipeStream;
         return nullptr;
@@ -83,79 +108,61 @@ FileUncompressWrapper::openPipeOutputStream(const char *command) {
     return pipeStream;
 }
 
+} // namespace
+
 java::InputStream *
 FileUncompressWrapper::openInputStreamCompressWrapper(const char *fileName, int *isPipe) {
-    if ( isPipe != nullptr ) {
-        *isPipe = 0;
-    }
+    setPipeFlag(isPipe, false);
     if ( isInvalidFileName(fileName) ) {
         return nullptr;
     }
 
-    const int commandLength = static_cast<int>(strlen(fileName)) + 20;
-    char *command = new char[commandLength];
-    const bool pipeFlag = buildPipeCommand(fileName, StreamOpenMode::READ, command, commandLength);
-
+    java::String command;
+    const bool pipe = pipeCommand(fileName, StreamOpenMode::READ, command);
     java::InputStream *stream = nullptr;
-    if ( pipeFlag ) {
+    if ( pipe ) {
         stream = openPipeInputStream(command);
     } else {
         java::File file(fileName);
-        if ( file.exists() && file.canRead() && file.isFile() ) {
+        if ( file.isFile() && file.canRead() ) {
             stream = new java::FileInputStream(fileName);
         }
     }
-    delete[] command;
 
     if ( stream == nullptr ) {
-        Logger::reportMessage("FileUncompressWrapper", Logger::ERROR, "", java::String::format("Can't open file '%s' for %s", fileName, modeToLogAction(StreamOpenMode::READ)));
-        if ( isPipe != nullptr ) {
-            *isPipe = 0;
-        }
+        reportOpenFailure(fileName, "reading");
         return nullptr;
     }
-
-    if ( isPipe != nullptr ) {
-        *isPipe = pipeFlag ? 1 : 0;
-    }
+    setPipeFlag(isPipe, pipe);
     return stream;
 }
 
 java::OutputStream *
 FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileName, int *isPipe) {
-    if ( isPipe != nullptr ) {
-        *isPipe = 0;
-    }
+    setPipeFlag(isPipe, false);
     if ( isInvalidFileName(fileName) ) {
         return nullptr;
     }
 
-    const int commandLength = static_cast<int>(strlen(fileName)) + 20;
-    char *command = new char[commandLength];
-    const bool pipeFlag = buildPipeCommand(fileName, StreamOpenMode::WRITE, command, commandLength);
-
+    java::String command;
+    const bool pipe = pipeCommand(fileName, StreamOpenMode::WRITE, command);
     java::OutputStream *stream = nullptr;
-    if ( pipeFlag ) {
+    if ( pipe ) {
         stream = openPipeOutputStream(command);
-    } else {
-        java::File file(fileName);
-        if ( file.canWrite() && !file.isDirectory() ) {
-            stream = new java::FileOutputStream(fileName);
+    } else if ( !java::File(fileName).isDirectory() ) {
+        java::FileOutputStream *file = new java::FileOutputStream(fileName);
+        if ( file->getFD().valid() ) {
+            stream = file;
+        } else {
+            delete file;
         }
     }
-    delete[] command;
 
     if ( stream == nullptr ) {
-        Logger::reportMessage("FileUncompressWrapper", Logger::ERROR, "", java::String::format("Can't open file '%s' for %s", fileName, modeToLogAction(StreamOpenMode::WRITE)));
-        if ( isPipe != nullptr ) {
-            *isPipe = 0;
-        }
+        reportOpenFailure(fileName, "writing");
         return nullptr;
     }
-
-    if ( isPipe != nullptr ) {
-        *isPipe = pipeFlag ? 1 : 0;
-    }
+    setPipeFlag(isPipe, pipe);
     return stream;
 }
 

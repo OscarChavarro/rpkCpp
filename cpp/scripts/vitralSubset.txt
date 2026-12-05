@@ -44,6 +44,8 @@
 # Its part 2 (PrintStream, StringBuilder and Formatter over Appendable, and File
 # over Path) added Closeable, AutoCloseable, Flushable, Appendable,
 # FormatterClosedException and java/nio/file/Path.
+# Synced with VITRAL a66c2ce1a (persistence tests, PolyhedralBoundedSolid
+# boolean rewrite): _GeometricFaceOrientationStrategy.h left VITRAL.
 java/io/_FileDescriptorImpl.h
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
@@ -345,7 +347,6 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBounde
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.cpp
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricCollapsedLaminaStrategy.h
-vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricFaceOrientationStrategy.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricPlanarityStrategy.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictFaceIntersectionsStrategy.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictLoopsStrategy.h

@@ -29,10 +29,6 @@ public:
     }
 
 public:
-    static const int LEFT_SIDE = 1;
-    static const int RIGHT_SIDE = 2;
-    static const int NO_SIDE = 3;
-
     _PolyhedralBoundedSolidLoop* parentLoop;
     _PolyhedralBoundedSolidEdge* parentEdge;
     _PolyhedralBoundedSolidVertex* startingVertex;

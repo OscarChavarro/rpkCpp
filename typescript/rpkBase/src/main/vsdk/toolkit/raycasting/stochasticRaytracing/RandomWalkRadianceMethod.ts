@@ -61,7 +61,7 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
 
     let text: string;
     try {
-      text = JavaString.vformat(format, args);
+      text = JavaString.format(format, ...args).toString();
     }
     catch (_e) {
       text = format;
@@ -73,7 +73,7 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
     }
 
     if (text.length >= available) {
-      buffer.append(text, available - 1);
+      buffer.append(text, 0, available - 1);
       offset[0] = RandomWalkRadianceMethod.STRING_LENGTH - 1;
     }
     else {
@@ -262,7 +262,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
         }
         break;
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "randomWalkRadiosityScoreWeight", JavaString.vformat("Unknown random walk estimator kind %d", [StochasticRelaxation.activeState().randomWalkEstimatorKind as number]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "randomWalkRadiosityScoreWeight", JavaString.format("Unknown random walk estimator kind %d", StochasticRelaxation.activeState().randomWalkEstimatorKind as number).toString());
         break;
     }
     return w;
@@ -641,7 +641,7 @@ Determines control radiosity value for collision gathering estimator
         RandomWalkRadianceMethod.randomWalkRadiosityDoGatheringIteration(scene.getSceneQuery() as SceneQuery, scene.getSceneQueryWorkspace() as SceneQueryWorkspace, scenePatches, epsilon);
         break;
       default:
-        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "randomWalkRadiosityDoStep", JavaString.vformat("Unknown random walk estimator type %d", [StochasticRelaxation.activeState().randomWalkEstimatorType as number]));
+        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "randomWalkRadiosityDoStep", JavaString.format("Unknown random walk estimator type %d", StochasticRelaxation.activeState().randomWalkEstimatorType as number).toString());
         break;
     }
 

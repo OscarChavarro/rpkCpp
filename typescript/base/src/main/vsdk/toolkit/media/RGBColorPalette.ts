@@ -54,13 +54,11 @@ export class RGBColorPalette extends MediaEntity {
     in the table are near white.
     */
     public buildGrayLevelsTable(): void {
-        let val = 0;
         let i: number;
 
         for (i = 0; i < this.colors.length; i++) {
-            const c: ColorRgb = new ColorRgb(val, val, val);
-            this.colors[i] = c;
-            val += 1.0 / (this.colors.length - 1);
+            const val: number = i === 0 ? 0.0 : i / (this.colors.length - 1);
+            this.colors[i] = new ColorRgb(val, val, val);
         }
     }
 
@@ -113,6 +111,10 @@ export class RGBColorPalette extends MediaEntity {
         if (t > 1.0) t = 1.0;
 
         const N: number = this.colors.length - 1;
+
+        if (N === 0) {
+            return this.colors[0]!;
+        }
 
         let inf: number = javaIntCast(t * N);
         let sup: number = (inf + 1) | 0;

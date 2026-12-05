@@ -24,8 +24,9 @@ public class ComputationalGeometry extends ProcessingElement
     private static final int COHEN_SUTHERLAND_2D_TOP = 8;   // 1000
 
     /**
-    Given a line from p0 to p1 and a point p, this method gives the minimum
-    distance between line and point.
+    Given the infinite line that passes between points p0 and p1 and a point p,
+    this method gives the minimum distance between line and point (NaN if p0 and
+    p1 are the same point).
     
     Following implementation from http://geomalgorithms.com/a02-_lines.html
     @param p0
@@ -56,15 +57,8 @@ public class ComputationalGeometry extends ProcessingElement
         double c2;
 
         c1 = w.dotProduct(v);
-        if ( c1 <= 0.0 ) {
-            return Vector3Dd.distance(p, p0);
-        }
-        
         c2 = v.dotProduct(v);
-        if ( c2 <= c1 ) {
-            return Vector3Dd.distance(p, p1);
-        }
-        
+
         double b;
         b = c1 / c2;
         Vector3Dd pb;
@@ -180,7 +174,9 @@ public class ComputationalGeometry extends ProcessingElement
         Vector2Dd clipMax = new Vector2Dd(maxX, maxY);
         
         if ( maxX - minX < VSDK.EPSILON ||
-             maxY - minY < VSDK.EPSILON ) {
+             maxY - minY < VSDK.EPSILON ||
+             maxX - minX < 2*tolerance ||
+             maxY - minY < 2*tolerance ) {
             //System.out.println("Error: to small area");
             return new ClippedLine2DResult(false, p0, p1);
         }
@@ -205,7 +201,7 @@ public class ComputationalGeometry extends ProcessingElement
             } 
             else {
                 // Line should be trimmed
-                double e = 2*tolerance; //2*VSDK.EPSILON;
+                double e = tolerance;
                 outCodeOut = (outCode0 != 0) ? outCode0 : outCode1;
                 if ( (outCodeOut & COHEN_SUTHERLAND_2D_TOP) == 
                      COHEN_SUTHERLAND_2D_TOP) {

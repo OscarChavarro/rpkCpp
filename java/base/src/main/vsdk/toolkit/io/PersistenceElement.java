@@ -1,5 +1,6 @@
 package vsdk.toolkit.io;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -20,24 +21,16 @@ style classes. This serves three purposes:
   - To provide a place to locate operations common to all persistence classes 
     and persistence private utility/supporting classes.  In particular, this 
     class contains basic low level persistence operations for converting bit 
-    streams from and to basic numeric data types. Note that this code is NOT 
-    portable, as it needs explicit programmer configuration for little-endian 
-    or big-endian hardware platform (programmer should take care about how
-    to configure attribute bigEndianArchitecture).
+    streams from and to basic numeric data types. The conversions compose
+    the values from their bytes with shifts, so they give the same result
+    on little-endian and big-endian hardware.
   - To provide means of accessing some operating system's native library
     files and other basic file system management.
 
-Note that there are several methods used to handle byte arrays and change 
-between little endian and bit endian orders. When the copies are done on
-the same order (from little endian to little endian or from big endian to
-big endian) the "Direct" versions are used. When copies are done on the
-reverse order (from little endian to big endian or from big endian to
-little endian) the "Invert" versions are used.
+The private "Direct" methods convert the bytes in little-endian order and
+the "Invert" ones in big-endian order.
 */
 public abstract class PersistenceElement {
-
-    private static final boolean bigEndianArchitecture = false;
-
     // Those are not thread safe / re-entrant... each different thread should
     // use its own arrays
     private static final byte byteBuffer1byte[] = new byte[1];
@@ -423,23 +416,14 @@ public abstract class PersistenceElement {
     @return integer representation for given bit stream on big endian order
     */
     public static int byteArray2signedShortBE(byte arr[], int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2signedShortDirect(arr, start);
-        }
         return byteArray2signedShortInvert(arr, start);
     }
 
     public static void signedShort2byteArrayBE(byte[] arr, int start, int num) {
-        if ( bigEndianArchitecture ) {
-            signedShort2byteArrayDirect(arr, start, num);
-        }
         signedShort2byteArrayInvert(arr, start, num);
     }
 
     public static void signedShort2byteArrayLE(byte[] arr, int start, int num) {
-        if ( bigEndianArchitecture ) {
-            signedShort2byteArrayInvert(arr, start, num);
-        }
         signedShort2byteArrayDirect(arr, start, num);
     }
 
@@ -451,9 +435,6 @@ public abstract class PersistenceElement {
     @return integer representation for given bit stream on little endian order
     */
     public static int byteArray2signedShortLE(byte[] arr, int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2signedShortInvert(arr, start);
-        }
         return byteArray2signedShortDirect(arr, start);
     }
 
@@ -466,9 +447,6 @@ public abstract class PersistenceElement {
     @return long integer representation for given bit stream on big endian order
     */
     public static long byteArray2longBE(byte[] arr, int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2longDirect(arr, start);
-        }
         return byteArray2longInvert(arr, start);
     }
 
@@ -481,9 +459,6 @@ public abstract class PersistenceElement {
     endian order
     */
     public static long byteArray2longLE(byte[] arr, int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2longInvert(arr, start);
-        }
         return byteArray2longDirect(arr, start);
     }
 
@@ -496,25 +471,16 @@ public abstract class PersistenceElement {
     on big endian order
     */
     public static float byteArray2floatBE(byte[] arr, int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2longDirect(arr, start);
-        }
-        return byteArray2longInvert(arr, start);
+        return byteArray2floatInvert(arr, start);
     }
 
     public static void float2byteArrayBE(byte[] arr, int start, float num) {
         long a = Float.floatToIntBits(num);
-        if ( bigEndianArchitecture ) {
-            signedInt2byteArrayDirect(arr, start, a);
-        }
         signedInt2byteArrayInvert(arr, start, a);
     }
 
     public static void float2byteArrayLE(byte[] arr, int start, float num) {
         long a = Float.floatToIntBits(num);
-        if ( bigEndianArchitecture ) {
-            signedInt2byteArrayInvert(arr, start, a);
-        }
         signedInt2byteArrayDirect(arr, start, a);
     }
 
@@ -527,9 +493,6 @@ public abstract class PersistenceElement {
     little endian order
     */
     public static float byteArray2floatLE(byte[] arr, int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2floatInvert(arr, start);
-        }
         return byteArray2floatDirect(arr, start);
     }
 
@@ -542,9 +505,6 @@ public abstract class PersistenceElement {
     little endian order
     */
     public static double byteArray2doubleLE(byte[] arr, int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2doubleInvert(arr, start);
-        }
         return byteArray2doubleDirect(arr, start);
     }
     
@@ -555,9 +515,6 @@ public abstract class PersistenceElement {
     bit endian order
     */
     public static double byteArray2doubleBE(byte arr[], int start) {
-        if ( bigEndianArchitecture ) {
-            return byteArray2doubleDirect(arr, start);
-        }
         return byteArray2doubleInvert(arr, start);
     }
 
@@ -650,9 +607,7 @@ public abstract class PersistenceElement {
     public static float readFloatBE(InputStream is) throws Exception
     {
         readBytes(is, byteBuffer4byte);
-        long i = byteArray2longBE(byteBuffer4byte, 0);
-        int j = (int)i;
-        return Float.intBitsToFloat(j);
+        return byteArray2floatBE(byteBuffer4byte, 0);
     }
 
     public static void writeFloatBE(OutputStream os, float num)
@@ -672,9 +627,6 @@ public abstract class PersistenceElement {
     public static void writeLongBE(OutputStream os, long num)
         throws Exception
     {
-        if ( bigEndianArchitecture ) {
-            signedInt2byteArrayDirect(bytesForLong, 0, num);
-        }
         signedInt2byteArrayInvert(bytesForLong, 0, num);
         writeBytes(os, bytesForLong);
     }
@@ -682,9 +634,6 @@ public abstract class PersistenceElement {
     public static void writeLongLE(OutputStream os, long num)
         throws Exception
     {
-        if ( bigEndianArchitecture ) {
-            signedInt2byteArrayInvert(bytesForLong, 0, num);
-        }
         signedInt2byteArrayDirect(bytesForLong, 0, num);
         writeBytes(os, bytesForLong);
     }
@@ -728,140 +677,96 @@ public abstract class PersistenceElement {
         
     }
 
+    /**
+    Reads a string ended by a null character, each byte as the character of
+    its ISO-8859-1 code.
+    @throws java.io.EOFException if the stream ends before the null character
+    */
     public static String readAsciiString(InputStream is) throws Exception
     {
-        byte character[] = new byte[1];
-        char letter;
-        StringBuilder msg = new StringBuilder("");
-
-        do {
-            readBytes(is, character);
-            letter = (char)character[0];
-            if ( character[0] != 0x00 ) {
-                msg.append(letter);
-            }
-        } while ( character[0] != 0x00 );
-
-        return msg.toString();
+        StringBuilder text = new StringBuilder();
+        int character = readTextByte(is);
+        while ( character != 0x00 ) {
+            text.append((char)character);
+            character = readTextByte(is);
+        }
+        return text.toString();
     }
 
+    /**
+    Reads a UTF-8 string ended by a null character.
+    @throws java.io.EOFException if the stream ends before the null character
+    */
     public static String readUtf8String(InputStream is) throws Exception
     {
-        byte character[] = new byte[1];
-        char letter;
-        String msg = "";
-        byte a[] = new byte[2];
-
-        do {
-            readBytes(is, character);
-            letter = (char)character[0];
-            if ( character[0] != 0x00 && ((letter >> 7) == 0) ) {
-                msg = msg + letter;
-            }
-            else if ( character[0] != 0x00 ) {
-                a[0] = character[0];
-                if ( is.available() >= 1 ) {
-                    readBytes(is, character);
-                    a[1] = character[0];
-                    String cc;
-                    cc = buildUtf8Char(a);
-                    if ( cc != null ) {
-                        msg += cc;
-                    }
-                    else {
-                        System.out.println("* UNHANDLED UTF! ********************************************************** ->" + msg);
-                    }
-                }
-            }
-        } while ( character[0] != 0x00 );
-
-        return msg;
-    }
-
-    public static String buildUtf8Char(byte arr[])
-    {
-        byte[] outBytes = new byte[2];
-        if ( !buildUtf8Char(arr, outBytes) ) {
-            return null;
+        ByteArrayOutputStream text = new ByteArrayOutputStream();
+        int character = readTextByte(is);
+        while ( character != 0x00 ) {
+            text.write(character);
+            character = readTextByte(is);
         }
-        return new String(outBytes, StandardCharsets.UTF_8);
+        return text.toString(StandardCharsets.UTF_8);
     }
 
-    private static boolean buildUtf8Char(byte[] arr, byte[] outBytes)
+    /**
+    @param arr the two bytes of a character of the UTF-8 encoding
+    @return the character, or null if they are not the encoding of a
+    character of two bytes
+    */
+    public static String buildUtf8Char(byte arr[])
     {
         int a = signedByte2unsignedInteger(arr[0]);
         int b = signedByte2unsignedInteger(arr[1]);
-
-        if ( ((a >> 5) == 0x06) &&
-             ((b >> 6) == 0x02) ) {
-            outBytes[0] = arr[0];
-            outBytes[1] = arr[1];
-            return true;
+        if ( (a >> 5) != 0x06 || (b >> 6) != 0x02 ) {
+            return null;
         }
-
-        return false;
+        return new String(arr, 0, 2, StandardCharsets.UTF_8);
     }
 
+    /**
+    Reads a line of UTF-8 text, as `readAsciiLine` does.
+    @throws java.io.EOFException if the stream is at its end
+    */
     public static String readUtf8Line(InputStream is) throws Exception
     {
-        byte character[] = new byte[1];
-        char letter;
-        StringBuilder msg = new StringBuilder("");
-        byte a[] = new byte[2];
-
-        do {
-            if ( is.available() < 1 ) return "";
-            readBytes(is, character);
-            letter = (char)character[0];
-            if ( character[0] != '\n' && character[0] != '\r' &&
-                 ((letter >> 7) == 0) ) {
-                msg.append(letter);
-            }
-            else if ( character[0] != '\n' && character[0] != '\r' ) {
-                a[0] = character[0];
-                if ( is.available() >= 1 ) {
-                    readBytes(is, character);
-                    a[1] = character[0];
-                    String cc = buildUtf8Char(a);
-                    if ( cc != null ) {
-                        msg.append(cc);
-                    }
-                }
-            }
-        } while ( character[0] != '\n' );
-
-        return msg.toString();
+        return new String(readLineBytes(is), StandardCharsets.UTF_8);
     }
 
+    /**
+    Reads a line: the bytes up to the next '\n', without the '\r's, each byte
+    as the character of its ISO-8859-1 code. The last line of the stream may
+    lack its '\n'.
+    @throws java.io.EOFException if the stream is at its end
+    */
     public static String readAsciiLine(InputStream is) throws Exception
     {
-        byte character[] = new byte[1];
-        char letter;
-        StringBuilder stringBuffer = new StringBuilder("");
-
-        do {
-            // Warning: this line makes this goes to slow!
-            //if ( is.available() < 1 ) return "";
-            readBytes(is, character);
-            letter = (char)character[0];
-            if ( character[0] != '\n' && character[0] != '\r' ) {
-                stringBuffer.append(letter);
-            }
-        } while ( character[0] != '\n' );
-
-        return stringBuffer.toString();
+        return new String(readLineBytes(is), StandardCharsets.ISO_8859_1);
     }
 
-    private static boolean isInSet(byte key, byte set[])
+    private static int readTextByte(InputStream is) throws Exception
     {
-        int i;
-
-        for ( i = 0; i < set.length; i++ ) {
-            if ( key == set[i] ) {
-                return true;
-            }
+        int character = is.read();
+        if ( character < 0 ) {
+            throw new java.io.EOFException(
+                "The stream ends before the end of the string");
         }
-        return false;
+        return character;
+    }
+
+    private static byte[] readLineBytes(InputStream is) throws Exception
+    {
+        int character = is.read();
+        if ( character < 0 ) {
+            throw new java.io.EOFException("There is no line to read");
+        }
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        while ( character >= 0 && character != '\n' ) {
+            if ( character != '\r' ) {
+                line.write(character);
+            }
+            character = is.read();
+        }
+        return line.toByteArray();
     }
 
     private static boolean isInSet(byte key, byte[] set, int setLength)
@@ -874,6 +779,11 @@ public abstract class PersistenceElement {
         return false;
     }
 
+    /**
+    Reads the bytes up to the next separator, each one as the character of
+    its ISO-8859-1 code. The separator is read and dropped.
+    @throws java.io.EOFException if the stream ends before a separator
+    */
     public static String readAsciiToken(InputStream is, byte separators[]) throws Exception
     {
         byte character[] = new byte[1];
@@ -881,14 +791,19 @@ public abstract class PersistenceElement {
 
         do {
             readBytes(is, character);
-            if ( !isInSet(character[0], separators) ) {
-                msg.append((char)character[0]);
+            if ( !isInSet(character[0], separators, separators.length) ) {
+                msg.append((char)(character[0] & 0xff));
             }
-        } while ( !isInSet(character[0], separators) );
+        } while ( !isInSet(character[0], separators, separators.length) );
 
         return msg.toString();
     }
 
+    /**
+    Reads the bytes up to the next of the first `separatorsLength`
+    separators, as `readAsciiToken(is, separators)`, but it stops too at a
+    null character or at the end of the stream.
+    */
     public static String readAsciiToken(InputStream is, byte[] separators, int separatorsLength)
     {
         byte[] character = new byte[1];
@@ -900,7 +815,7 @@ public abstract class PersistenceElement {
                 break;
             }
             if ( !isInSet(character[0], separators, separatorsLength) ) {
-                bytes.append((char)character[0]);
+                bytes.append((char)(character[0] & 0xff));
             }
         } while ( !isInSet(character[0], separators, separatorsLength) );
 
@@ -964,43 +879,12 @@ public abstract class PersistenceElement {
         return new String(source);
     }
 
-    private static String joinCString2(String left, String right)
-    {
-        String leftText = left == null ? "" : left;
-        String rightText = right == null ? "" : right;
-        return leftText + rightText;
-    }
-
     private static String joinCString3(String first, String second, String third)
     {
         String firstText = first == null ? "" : first;
         String secondText = second == null ? "" : second;
         String thirdText = third == null ? "" : third;
         return firstText + secondText + thirdText;
-    }
-
-    private static boolean containsCString(String text, String fragment)
-    {
-        if ( text == null || fragment == null ) {
-            return false;
-        }
-        return text.contains(fragment);
-    }
-
-    private static boolean startsWithCString(String text, String prefix)
-    {
-        if ( text == null || prefix == null ) {
-            return false;
-        }
-        return text.startsWith(prefix);
-    }
-
-    private static boolean endsWithCString(String text, String suffix)
-    {
-        if ( text == null || suffix == null ) {
-            return false;
-        }
-        return text.endsWith(suffix);
     }
 
     private static boolean containsExistingLibrary(String pathList, char pathSeparator, String nativeLibname)

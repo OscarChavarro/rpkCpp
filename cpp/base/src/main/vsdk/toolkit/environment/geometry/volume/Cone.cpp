@@ -17,6 +17,9 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
+// Larger than any valid distance
+static const double NO_HIT = 1e308;
+
 Cone::Cone(double bottomRadius, double topRadius, double height) :
     bottomRadius(bottomRadius), topRadius(topRadius), height(height) {
     addControlSpecification("double;bottomRadius;(0, INFINITE)",
@@ -28,7 +31,6 @@ Cone::Cone(double bottomRadius, double topRadius, double height) :
 }
 
 double Cone::sq(double v){ return v*v; }
-bool Cone::approxEq(double a, double b){ return std::abs(a-b) <= VSDK::EPSILON; }
 
 double Cone::getBottomRadius() const { return bottomRadius; }
 double Cone::getTopRadius() const { return topRadius; }
@@ -37,72 +39,47 @@ void Cone::setBottomRadius(double value) { bottomRadius = value; }
 void Cone::setTopRadius(double value) { topRadius = value; }
 void Cone::setHeight(double value) { height = value; }
 
-Ray* Cone::doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const {
-    double ox=inOutRay.getOrigin().x(), oy=inOutRay.getOrigin().y(), oz=inOutRay.getOrigin().z();
-    double dx=inOutRay.getDirection().x(), dy=inOutRay.getDirection().y(), dz=inOutRay.getDirection().z();
-    double A = sq(dx)+sq(dy); if (std::abs(A) <= VSDK::EPSILON) return nullptr;
-    double B = 2*((dx*ox)+(dy*oy));
-    double C = sq(ox)+sq(oy)-sq(inR);
-    double disc = sq(B)-4*A*C; if (disc <= VSDK::EPSILON) return nullptr;
-    double t0 = (-B-std::sqrt(disc))/(2*A);
-    if (t0 > VSDK::EPSILON) {
-        double pz = oz + dz*t0;
-        if (pz > inH || pz < 0) return nullptr;
-        if (outInfo != nullptr) {
-            double px=ox+dx*t0, py=oy+dy*t0;
-            outInfo->point = Vector3Dd(px,py,pz);
-            outInfo->normal = Vector3Dd(px,py,0).normalized();
-        }
-        Ray hRay = inOutRay.withT(t0);
-        return new Ray(hRay);
-    }
-    return nullptr;
+double Cone::lateralSurfaceDistance(const Ray& ray) const {
+    double ox = ray.getOrigin().x(), oy = ray.getOrigin().y(), oz = ray.getOrigin().z();
+    double dx = ray.getDirection().x(), dy = ray.getDirection().y(), dz = ray.getDirection().z();
+    double slope = (topRadius - bottomRadius) / height;
+    double radiusAtOrigin = bottomRadius + slope*oz;
+    double radiusChange = slope*dz;
+
+    // A*t^2 + 2*B*t + C = 0
+    double A = sq(dx) + sq(dy) - sq(radiusChange);
+    double B = dx*ox + dy*oy - radiusChange*radiusAtOrigin;
+    double C = sq(ox) + sq(oy) - sq(radiusAtOrigin);
+    double discriminant = sq(B) - A*C;
+    if (!(discriminant >= 0)) return NO_HIT;
+
+    // This form has no cancellation, and the second root is still right
+    // when A is 0 (a ray parallel to a line of the surface)
+    double root = std::sqrt(discriminant);
+    double q = B > 0 ? -B - root : root - B;
+    if (q == 0) return NO_HIT;
+    double t0 = A != 0 ? q / A : NO_HIT;
+    double t1 = C / q;
+    double nearT = t0 < t1 ? t0 : t1;
+    double farT = t0 < t1 ? t1 : t0;
+    if (isOnLateralSurface(oz, dz, nearT)) return nearT;
+    return isOnLateralSurface(oz, dz, farT) ? farT : NO_HIT;
 }
 
-Ray* Cone::doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const {
-    double ox=inOutRay.getOrigin().x(), oy=inOutRay.getOrigin().y(), oz=inOutRay.getOrigin().z();
-    double dx=inOutRay.getDirection().x(), dy=inOutRay.getDirection().y(), dz=inOutRay.getDirection().z();
-    if (inH <= VSDK::EPSILON) return nullptr;
-    double shiftedOz = oz - inH;
-    double ratio = inR / inH;
-    double ratioSquared = sq(ratio);
-    double A = sq(dx)+sq(dy)-sq(dz*ratio); if (std::abs(A)<=VSDK::EPSILON) return nullptr;
-    double B = 2*((dx*ox)+(dy*oy)-(dz*shiftedOz*ratioSquared));
-    double C = sq(ox)+sq(oy)-sq(shiftedOz*ratio);
-    double disc = sq(B)-4*A*C; if (disc <= VSDK::EPSILON) return nullptr;
-    double t0 = (-B-std::sqrt(disc))/(2*A);
-    if (t0 > VSDK::EPSILON) {
-        double shiftedPz = shiftedOz + dz*t0;
-        if (shiftedPz > 0 || shiftedPz < -inH) return nullptr;
-        if (outInfo != nullptr) {
-            double px=ox+dx*t0, py=oy+dy*t0;
-            outInfo->point = Vector3Dd(px, py, shiftedPz + inH);
-            outInfo->normal = Vector3Dd(px, py, -shiftedPz * ratioSquared).normalized();
-        }
-        Ray hRay = inOutRay.withT(t0);
-        return new Ray(hRay);
-    }
-    return nullptr;
+bool Cone::isOnLateralSurface(double oz, double dz, double t) const {
+    if (!(t > VSDK::EPSILON) || t >= NO_HIT) return false;
+    double z = oz + dz*t;
+    return z >= 0 && z <= height;
 }
 
-Ray* Cone::doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const {
-    double dx=inOutRay.getDirection().x(), dy=inOutRay.getDirection().y(), dz=inOutRay.getDirection().z();
-    double ox=inOutRay.getOrigin().x(), oy=inOutRay.getOrigin().y(), oz=inOutRay.getOrigin().z();
-    if (std::abs(dz) > VSDK::EPSILON) {
-        double t=(inH-oz)/dz;
-        if (t > VSDK::EPSILON) {
-            double px=ox+dx*t, py=oy+dy*t;
-            if (sq(px)+sq(py) < sq(inR)) {
-                if (outInfo != nullptr) {
-                    outInfo->normal = Vector3Dd(0,0,1);
-                    outInfo->point = Vector3Dd(px,py,inH);
-                }
-                Ray hRay = inOutRay.withT(t);
-                return new Ray(hRay);
-            }
-        }
-    }
-    return nullptr;
+double Cone::capDistance(const Ray& ray, double z, double radius) {
+    double dz = ray.getDirection().z();
+    if (dz == 0 || !(radius > 0)) return NO_HIT;
+    double t = (z - ray.getOrigin().z()) / dz;
+    if (!(t > VSDK::EPSILON)) return NO_HIT;
+    double x = ray.getOrigin().x() + ray.getDirection().x()*t;
+    double y = ray.getOrigin().y() + ray.getDirection().y()*t;
+    return sq(x) + sq(y) <= sq(radius) ? t : NO_HIT;
 }
 
 Ray* Cone::doIntersectionFirstHit(const Ray& inOutRay) const {
@@ -114,64 +91,46 @@ Ray* Cone::doIntersectionFirstHit(const Ray& inOutRay) const {
 }
 
 bool Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
-    RayHit infoTap1, infoTap2, infoBody;
-    Ray* bodyHit = nullptr;
-    Ray* tap1Hit = nullptr;
-    Ray* tap2Hit = nullptr;
-    Ray* winner = nullptr;
-    RayHit* winnerInfo = nullptr;
+    if (!(height > 0) || !(bottomRadius >= 0) || !(topRadius >= 0)) return false;
 
-    if (topRadius < VSDK::EPSILON && bottomRadius > VSDK::EPSILON) {
-        bodyHit = doIntersectionCone(inOutRay, bottomRadius, height, &infoBody);
-        tap1Hit = doIntersectionTap(inOutRay, bottomRadius, 0, &infoTap1);
-        if ((tap1Hit != nullptr && bodyHit == nullptr) ||
-            (tap1Hit != nullptr && bodyHit != nullptr && tap1Hit->getT() < bodyHit->getT())) {
-            infoTap1.normal = infoTap1.normal.multiply(-1);
-            winner = new Ray(inOutRay.withT(tap1Hit->getT()));
-            winnerInfo = &infoTap1;
-        }
-        else if (bodyHit != nullptr) {
-            winner = new Ray(inOutRay.withT(bodyHit->getT()));
-            winnerInfo = &infoBody;
-        }
+    double lateralT = lateralSurfaceDistance(inOutRay);
+    double bottomT = capDistance(inOutRay, 0, bottomRadius);
+    double topT = capDistance(inOutRay, height, topRadius);
+    double t = lateralT;
+    if (bottomT < t) t = bottomT;
+    if (topT < t) t = topT;
+
+    if (t >= NO_HIT) return false;
+    if (outHit == nullptr) return true;
+    if (!outHit->needsAnySurfaceData() && !outHit->shouldStoreRay()) {
+        outHit->setHitDistance(t);
+        return true;
     }
-    else if (approxEq(bottomRadius, topRadius)) {
-        int nearest = -1;
-        bodyHit = doIntersectionCylinder(inOutRay, bottomRadius, height, &infoBody);
-        tap1Hit = doIntersectionTap(inOutRay, bottomRadius, 0, &infoTap1);
-        tap2Hit = doIntersectionTap(inOutRay, bottomRadius, height, &infoTap2);
+    outHit->setRay(inOutRay.withT(t));
+    if (!outHit->needsAnySurfaceData()) return true;
 
-        if (bodyHit != nullptr &&
-            ((tap1Hit != nullptr && bodyHit->getT() < tap1Hit->getT()) || tap1Hit == nullptr) &&
-            ((tap2Hit != nullptr && bodyHit->getT() < tap2Hit->getT()) || tap2Hit == nullptr)) nearest = 1;
-        else if (tap1Hit != nullptr &&
-            ((bodyHit != nullptr && tap1Hit->getT() < bodyHit->getT()) || bodyHit == nullptr) &&
-            ((tap2Hit != nullptr && tap1Hit->getT() < tap2Hit->getT()) || tap2Hit == nullptr)) nearest = 3;
-        else if (tap2Hit != nullptr) nearest = 2;
-
-        if (nearest == 1) { winner = new Ray(inOutRay.withT(bodyHit->getT())); winnerInfo = &infoBody; }
-        else if (nearest == 2) { winner = new Ray(inOutRay.withT(tap2Hit->getT())); winnerInfo = &infoTap2; }
-        else if (nearest == 3) { winner = new Ray(inOutRay.withT(tap1Hit->getT())); winnerInfo = &infoTap1; }
+    double x = inOutRay.getOrigin().x() + inOutRay.getDirection().x()*t;
+    double y = inOutRay.getOrigin().y() + inOutRay.getDirection().y()*t;
+    double z = inOutRay.getOrigin().z() + inOutRay.getDirection().z()*t;
+    if (t == bottomT) {
+        outHit->point = Vector3Dd(x, y, 0);
+        outHit->normal = Vector3Dd(0, 0, -1);
     }
-
-    if (bodyHit) delete bodyHit;
-    if (tap1Hit) delete tap1Hit;
-    if (tap2Hit) delete tap2Hit;
-
-    if (winner == nullptr) return false;
-
-    if (outHit != nullptr) {
-        outHit->setRay(*winner);
-        outHit->point = Vector3Dd(winnerInfo->point);
-        outHit->normal = Vector3Dd(winnerInfo->normal).normalized();
-        outHit->tangent = Vector3Dd(winnerInfo->tangent);
-        outHit->u = winnerInfo->u;
-        outHit->v = winnerInfo->v;
-        outHit->material = winnerInfo->material;
-        outHit->texture = winnerInfo->texture;
-        outHit->normalMap = winnerInfo->normalMap;
+    else if (t == topT) {
+        outHit->point = Vector3Dd(x, y, height);
+        outHit->normal = Vector3Dd(0, 0, 1);
     }
-    delete winner;
+    else {
+        double slope = (topRadius - bottomRadius) / height;
+        outHit->point = Vector3Dd(x, y, z);
+        outHit->normal = Vector3Dd(x, y, -slope*(bottomRadius + slope*z)).normalized();
+    }
+    outHit->tangent = Vector3Dd(0, 0, 0);
+    outHit->u = 0;
+    outHit->v = 0;
+    outHit->material = nullptr;
+    outHit->texture = nullptr;
+    outHit->normalMap = nullptr;
     return true;
 }
 
@@ -260,33 +219,34 @@ PolyhedralBoundedSolid* Cone::exportToPolyhedralBoundedSolid(
         normalizedHeightDivisions);
 }
 
-/**
-Current implementation of the cylinder follows the idea suggested on
-section [MANT1988].12.3.1 and program [MANT1988].12.4, where the
-cylinder is built upon a circular lamina base and an extrusion
-(translational sweep) operation. The cone case is done manually,
-*/
-void Cone::closeTopFaceToApex(PolyhedralBoundedSolid* solid, double apexZ)
-{
-    closeFaceToApex(solid, 1, apexZ);
-}
-
 void Cone::closeFaceToApex(PolyhedralBoundedSolid* solid, int faceId,
     double apexZ)
 {
     Tube::splitFaceIntoFan(solid, faceId, Vector3Dd(0.0, 0.0, apexZ));
 }
 
+/**
+Current implementation of the cylinder follows the idea suggested on
+section [MANT1988].12.3.1 and program [MANT1988].12.4, where the
+cylinder is built upon a circular lamina base and an extrusion
+(translational sweep) operation. The cone case is done manually.
+*/
 PolyhedralBoundedSolid* Cone::buildPolyhedralBoundedSolid(int nsides,
     int heightDivisions)
 {
+    bool apexIsBelow = bottomRadius <= VSDK::EPSILON;
+    bool apexIsAbove = topRadius <= VSDK::EPSILON;
+    bool hasApex = apexIsBelow != apexIsAbove;
+    // The only disk of a cone with its apex below is the one at the top
+    double diskRadius = hasApex && apexIsBelow ? topRadius : bottomRadius;
+    double diskZ = hasApex && apexIsBelow ? height : 0.0;
     PolyhedralBoundedSolid* solid;
     Matrix4x4d T;
     Matrix4x4d S;
     Matrix4x4d M;
 
     solid = PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
-        0.0, 0.0, bottomRadius, 0.0, nsides);
+        0.0, 0.0, diskRadius, diskZ, nsides);
 
     if ( topRadius > VSDK::EPSILON && bottomRadius > VSDK::EPSILON ) {
         double prevRadius = bottomRadius;
@@ -306,13 +266,15 @@ PolyhedralBoundedSolid* Cone::buildPolyhedralBoundedSolid(int nsides,
             prevRadius = nextRadius;
         }
     }
-    else if ( topRadius <= VSDK::EPSILON && bottomRadius > VSDK::EPSILON ) {
-        // Cone case, with optional vertical subdivisions.
-        double prevRadius = bottomRadius;
-        double zStep = height / ((double)heightDivisions);
+    else if ( hasApex ) {
+        // Cone case, with optional vertical subdivisions. Face 1
+        // of the disk looks at +Z and face 2 at -Z.
+        int apexFace = apexIsBelow ? 2 : 1;
+        double prevRadius = diskRadius;
+        double zStep = (apexIsBelow ? -height : height) / ((double)heightDivisions);
         int i;
         for ( i = 1; i < heightDivisions; i++ ) {
-            double nextRadius = bottomRadius *
+            double nextRadius = diskRadius *
                 (1.0 - (((double)i) / ((double)heightDivisions)));
             double f = nextRadius / prevRadius;
             T = Matrix4x4d();
@@ -321,10 +283,10 @@ PolyhedralBoundedSolid* Cone::buildPolyhedralBoundedSolid(int nsides,
             S = S.scale(f, f, 1.0);
             M = T.multiply(S);
             PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
-                solid, solid->findFace(1), M);
+                solid, solid->findFace(apexFace), M);
             prevRadius = nextRadius;
         }
-        closeTopFaceToApex(solid, height);
+        closeFaceToApex(solid, apexFace, apexIsBelow ? 0.0 : height);
     }
     return solid;
 }
@@ -334,13 +296,17 @@ PolyhedralBoundedSolid* Cone::buildOpenLamina(int nsides)
     PolyhedralBoundedSolid* solid;
     int k;
 
-    if ( topRadius <= VSDK::EPSILON ) {
-        //- Cone with apex: both faces of a disk as fans, center lifted ---
+    if ( topRadius <= VSDK::EPSILON || bottomRadius <= VSDK::EPSILON ) {
+        bool apexIsBelow = bottomRadius <= VSDK::EPSILON;
+        double diskZ = apexIsBelow ? height : 0.0;
+        double apexZ = apexIsBelow ? 0.0 : height;
+        //- Cone with apex: both faces of a disk as fans, center moved ----
         // The fans of faces 1 and 2 end at the vertices n+1 and n+2
-        solid = Tube::createWasherLamina(0.0, bottomRadius, 0.0, nsides,
+        solid = Tube::createWasherLamina(0.0,
+            apexIsBelow ? topRadius : bottomRadius, diskZ, nsides,
             true);
-        solid->findVertex(nsides + 1)->position = Vector3Dd(0.0, 0.0, height);
-        solid->findVertex(nsides + 2)->position = Vector3Dd(0.0, 0.0, height);
+        solid->findVertex(nsides + 1)->position = Vector3Dd(0.0, 0.0, apexZ);
+        solid->findVertex(nsides + 2)->position = Vector3Dd(0.0, 0.0, apexZ);
         PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
         return solid;
     }

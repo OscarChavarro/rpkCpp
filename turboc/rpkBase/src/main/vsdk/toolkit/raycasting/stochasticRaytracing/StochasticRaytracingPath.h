@@ -1,22 +1,22 @@
-#ifndef __PATH__
-#define __PATH__
+#ifndef __STOCHASTIC_RAYTRACING_PATH__
+#define __STOCHASTIC_RAYTRACING_PATH__
 
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingPathNode.h"
 
 /**
 A full path, basically an array of 'numberOfNodes' path nodes
 */
-class Path {
+class StochasticRaytracingPath {
   public:
     int numberOfNodes;
     int nodesAllocated;
     StochasticRaytracingPathNode *nodes;
 
-    Path();
+    StochasticRaytracingPath();
 };
 
 inline
-Path::Path(): numberOfNodes(), nodesAllocated(), nodes() {
+StochasticRaytracingPath::StochasticRaytracingPath(): numberOfNodes(), nodesAllocated(), nodes() {
 }
 
 #endif

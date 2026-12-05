@@ -1,48 +1,54 @@
 import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { OutputStream } from "./OutputStream.js";
 
+/**
+TypeScript port of `java.io.ByteArrayOutputStream`: the written bytes are kept
+in a buffer that grows as needed.
+*/
 export class ByteArrayOutputStream extends OutputStream {
-    private bytes: Uint8Array;
-    private length = 0;
+    // The protected fields of Java's class: the buffer and the number of
+    // bytes written in it.
+    protected buf: Uint8Array;
+    protected count = 0;
 
     public constructor(initialSize = 32) {
         super();
         if (!Number.isInteger(initialSize) || initialSize < 0)
             throw new IllegalArgumentException("Negative initial size: " + initialSize);
-        this.bytes = new Uint8Array(initialSize);
+        this.buf = new Uint8Array(initialSize);
     }
 
     public override write(value: number): void {
-        this.ensureCapacity(this.length + 1);
-        this.bytes[this.length++] = value & 0xff;
+        this.ensureCapacity(this.count + 1);
+        this.buf[this.count++] = value & 0xff;
     }
     public override writeBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): void {
         OutputStream.requireRange(buffer, offset, length);
-        this.ensureCapacity(this.length + length);
-        this.bytes.set(buffer.subarray(offset, offset + length), this.length);
-        this.length += length;
+        this.ensureCapacity(this.count + length);
+        this.buf.set(buffer.subarray(offset, offset + length), this.count);
+        this.count += length;
     }
     public size(): number {
-        return this.length;
+        return this.count;
     }
     public reset(): void {
-        this.length = 0;
+        this.count = 0;
     }
     public toByteArray(): Uint8Array {
-        return this.bytes.slice(0, this.length);
+        return this.buf.slice(0, this.count);
     }
     public override toString(encoding = "utf-8"): string {
-        return new TextDecoder(encoding).decode(this.bytes.subarray(0, this.length));
+        return new TextDecoder(encoding).decode(this.buf.subarray(0, this.count));
     }
     public writeTo(output: OutputStream): void {
-        output.writeBytes(this.bytes, 0, this.length);
+        output.writeBytes(this.buf, 0, this.count);
     }
 
     private ensureCapacity(required: number): void {
-        if (required <= this.bytes.length) return;
-        const capacity = globalThis.Math.max(required, globalThis.Math.max(1, this.bytes.length * 2));
+        if (required <= this.buf.length) return;
+        const capacity = globalThis.Math.max(required, globalThis.Math.max(1, this.buf.length * 2));
         const replacement = new Uint8Array(capacity);
-        replacement.set(this.bytes.subarray(0, this.length));
-        this.bytes = replacement;
+        replacement.set(this.buf.subarray(0, this.count));
+        this.buf = replacement;
     }
 }

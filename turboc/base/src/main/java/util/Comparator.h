@@ -1,8 +1,13 @@
 #ifndef __COMPARATOR__
 #define __COMPARATOR__
 
+/**
+Natural order of two values (internal to the collections): the C++
+`operator<` of the primitive types, while the classes with `compareTo` (the
+`java.lang.Comparable` emulations) declare an exact overload that calls it.
+*/
 template <class A, class B>
-inline int naturalOrderValueLess(const A& a, const B& b)
+inline int _naturalOrderValueLess(const A& a, const B& b)
 {
     return a < b;
 }
@@ -12,27 +17,30 @@ inline int naturalOrderValueLess(const A& a, const B& b)
  * Ordered containers need a total order that also distinguishes selectors,
  * matching the pointer identity used by cpp's std::set/std::map. */
 template <class T>
-inline int naturalOrderValueLess(T* a, T* b)
+inline int _naturalOrderValueLess(T* a, T* b)
 {
     return (unsigned long)a < (unsigned long)b;
 }
 #endif
 
+/**
+@return true when `a` goes before `b` in the natural order of their type
+*/
 template <class A, class B>
 #ifdef __TURBOC__
 /* Materialize values before overloaded dispatch: TCC cannot deduce a
  * pointer through const T&, nor partially order two by-value templates. */
-inline int naturalOrderLess(A a, B b)
+inline int _naturalOrderLess(A a, B b)
 #else
-inline int naturalOrderLess(const A& a, const B& b)
+inline int _naturalOrderLess(const A& a, const B& b)
 #endif
 {
-    return naturalOrderValueLess(a, b);
+    return _naturalOrderValueLess(a, b);
 }
 
 /**
 Emulation of `java.util.Comparator`: a total order over the elements of a
-collection, used by `Collections::sort`.
+collection, used by `ArrayList::sort`.
 */
 template <class T>
 class Comparator {
@@ -47,18 +55,18 @@ class Comparator {
 };
 
 /**
-Emulation of `java.util.Comparator.naturalOrder()`: the order of the
-`operator<` of the elements.
+Emulation of `java.util.Comparator.naturalOrder()` (internal to the
+collections): `compareTo`, or `operator<` for the primitive types.
 */
 template <class T>
-class NaturalOrderComparator : public Comparator<T> {
+class _NaturalOrderComparator : public Comparator<T> {
   public:
     virtual int compare(const T &a, const T &b) const
     {
-        if ( naturalOrderLess(a, b) ) {
+        if ( _naturalOrderLess(a, b) ) {
             return -1;
         }
-        if ( naturalOrderLess(b, a) ) {
+        if ( _naturalOrderLess(b, a) ) {
             return 1;
         }
         return 0;

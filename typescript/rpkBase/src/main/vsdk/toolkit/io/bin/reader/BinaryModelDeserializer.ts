@@ -220,20 +220,20 @@ export class BinaryModelDeserializer {
             const dataBytes = BinaryModelReadPrimitives.readInt64LE(input);
 
             if (width < 0 || height < 0 || channels < 0 || dataBytes < 0) {
-              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Invalid texture dimensions in binary material"]));
+              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Invalid texture dimensions in binary material").toString());
               throw new ReadFailureException();
             }
 
             const expectedBytes = width * height * channels;
             if (expectedBytes !== dataBytes) {
-              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Texture byte count mismatch in binary material"]));
+              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Texture byte count mismatch in binary material").toString());
               throw new ReadFailureException();
             }
 
             let textureData: Uint8Array | null = null;
             if (dataBytes > 0) {
               if (dataBytes > 2147483647) {
-                VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Texture data too large for current platform"]));
+                VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Texture data too large for current platform").toString());
                 throw new ReadFailureException();
               }
               textureData = new Uint8Array(dataBytes);
@@ -384,7 +384,7 @@ export class BinaryModelDeserializer {
         record.tmp = BinaryModelReadPrimitives.readInt32LE(input);
         record.hasRadianceData = BinaryModelReadPrimitives.readBool(input);
         if (record.hasRadianceData) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Vertex radianceData is not supported in binary reader"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Vertex radianceData is not supported in binary reader").toString());
           throw new ReadFailureException();
         }
         BinaryModelDeserializer.require(BinaryModelReadPrimitives.readIndexList(input, "vertex.patches", record.patchIndices));
@@ -427,7 +427,7 @@ export class BinaryModelDeserializer {
         record.twinIndex = BinaryModelReadPrimitives.readInt32LE(input);
         record.numberOfVertices = BinaryModelReadPrimitives.readInt32LE(input);
         if (record.numberOfVertices !== 3 && record.numberOfVertices !== 4) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Invalid patch vertex count while loading binary model"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Invalid patch vertex count while loading binary model").toString());
           throw new ReadFailureException();
         }
 
@@ -464,7 +464,7 @@ export class BinaryModelDeserializer {
         record.dominantIndex = BinaryModelReadPrimitives.readInt32LE(input);
         record.omit = BinaryModelReadPrimitives.readBool(input);
         if (record.omit) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Patch omit flag is not supported in binary reader"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Patch omit flag is not supported in binary reader").toString());
           throw new ReadFailureException();
         }
         record.flags = BinaryModelReadPrimitives.readByte(input);
@@ -472,7 +472,7 @@ export class BinaryModelDeserializer {
         record.materialIndex = BinaryModelReadPrimitives.readInt32LE(input);
         record.hasRadianceData = BinaryModelReadPrimitives.readBool(input);
         if (record.hasRadianceData) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Patch radianceData is not supported in binary reader"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Patch radianceData is not supported in binary reader").toString());
           throw new ReadFailureException();
         }
 
@@ -497,7 +497,7 @@ export class BinaryModelDeserializer {
         // The dominant axis and the Jacobian are derived from the vertices by the
         // patch's face; the file's values must agree with them bit for bit
         if (record.dominantIndex !== patch.getDominantAxisIndex()) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Patch dominant axis disagrees with its vertices"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Patch dominant axis disagrees with its vertices").toString());
           throw new ReadFailureException();
         }
         // The flags byte (direct visibility) is read and discarded: it is per-face
@@ -514,7 +514,7 @@ export class BinaryModelDeserializer {
             ? face.hasJacobian() && face.getJacobianA() === record.jacobianA && face.getJacobianB() === record.jacobianB && face.getJacobianC() === record.jacobianC
             : !face.hasJacobian();
           if (!jacobianAgrees) {
-            VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Patch Jacobian disagrees with its vertices"]));
+            VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Patch Jacobian disagrees with its vertices").toString());
             throw new ReadFailureException();
           }
         }
@@ -564,7 +564,7 @@ export class BinaryModelDeserializer {
         record.shaftCullGeometry = BinaryModelReadPrimitives.readBool(input);
         record.omit = BinaryModelReadPrimitives.readBool(input);
         if (record.omit) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Geometry omit flag is not supported in binary reader"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Geometry omit flag is not supported in binary reader").toString());
           throw new ReadFailureException();
         }
         record.isDuplicate = BinaryModelReadPrimitives.readBool(input);
@@ -572,7 +572,7 @@ export class BinaryModelDeserializer {
         record.hasRayIntersectionBox = BinaryModelReadPrimitives.readBool(input);
         record.hasRadianceData = BinaryModelReadPrimitives.readBool(input);
         if (record.hasRadianceData) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Geometry radianceData is not supported in binary reader"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Geometry radianceData is not supported in binary reader").toString());
           throw new ReadFailureException();
         }
 
@@ -601,7 +601,7 @@ export class BinaryModelDeserializer {
           BinaryModelDeserializer.require(BinaryModelReadPrimitives.readIndexList(input, "patchSet.patchList", record.patchSetPatches));
         }
         else {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Unsupported geometry type in binary model"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Unsupported geometry type in binary model").toString());
           throw new ReadFailureException();
         }
       }
@@ -647,7 +647,7 @@ export class BinaryModelDeserializer {
         }
 
         if (geometry === null) {
-          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Could not instantiate geometry while loading binary model"]));
+          VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Could not instantiate geometry while loading binary model").toString());
           throw new ReadFailureException();
         }
 
@@ -774,7 +774,7 @@ export class BinaryModelDeserializer {
         ok = false;
       }
       else {
-        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.vformat("%s", ["Unexpected failure while reading binary model"]));
+        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "BinaryModelDeserializer::read", JavaString.format("%s", "Unexpected failure while reading binary model").toString());
         ok = false;
       }
     }

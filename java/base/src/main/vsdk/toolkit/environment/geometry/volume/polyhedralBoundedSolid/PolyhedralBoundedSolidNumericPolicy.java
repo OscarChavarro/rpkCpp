@@ -46,12 +46,11 @@ public class PolyhedralBoundedSolidNumericPolicy
         private final double epsilon;
         private final double bigEpsilon;
         private final double unitVectorTolerance;
-        private final double angleTolerance;
         private final double coplanarDotTolerance;
         private final double unitIntervalTolerance;
 
         private ToleranceContext(double modelScale, double epsilon, double bigEpsilon,
-                                 double unitVectorTolerance, double angleTolerance,
+                                 double unitVectorTolerance,
                                  double coplanarDotTolerance,
                                  double unitIntervalTolerance)
         {
@@ -59,7 +58,6 @@ public class PolyhedralBoundedSolidNumericPolicy
             this.epsilon = epsilon;
             this.bigEpsilon = bigEpsilon;
             this.unitVectorTolerance = unitVectorTolerance;
-            this.angleTolerance = angleTolerance;
             this.coplanarDotTolerance = coplanarDotTolerance;
             this.unitIntervalTolerance = unitIntervalTolerance;
         }
@@ -84,11 +82,6 @@ public class PolyhedralBoundedSolidNumericPolicy
             return unitVectorTolerance;
         }
 
-        public double angleTolerance()
-        {
-            return angleTolerance;
-        }
-
         public double coplanarDotTolerance()
         {
             return coplanarDotTolerance;
@@ -111,11 +104,10 @@ public class PolyhedralBoundedSolidNumericPolicy
         double eps = BREP_EPSILON * safeScale;
         double bigEps = BREP_BIG_EPSILON * safeScale;
         double unitTol = BREP_BIG_EPSILON;
-        double angleTol = BREP_BIG_EPSILON;
         double coplanarDotTol = 10.0 * BREP_BIG_EPSILON;
         double unitIntervalTol = clamp(bigEps / safeScale,
             BREP_BIG_EPSILON, MAX_UNIT_INTERVAL_TOLERANCE);
-        return new ToleranceContext(safeScale, eps, bigEps, unitTol, angleTol,
+        return new ToleranceContext(safeScale, eps, bigEps, unitTol,
             coplanarDotTol, unitIntervalTol);
     }
 
@@ -271,19 +263,9 @@ public class PolyhedralBoundedSolidNumericPolicy
         return compare(value, 0.0, context.epsilon());
     }
 
-    public static int compareToZeroBig(double value, ToleranceContext context)
-    {
-        return compare(value, 0.0, context.bigEpsilon());
-    }
-
     public static boolean isZero(double value, ToleranceContext context)
     {
         return Math.abs(value) <= context.epsilon();
-    }
-
-    public static boolean isZeroBig(double value, ToleranceContext context)
-    {
-        return Math.abs(value) <= context.bigEpsilon();
     }
 
     public static boolean pointsCoincident(Vector3Dd a, Vector3Dd b,
@@ -318,13 +300,6 @@ public class PolyhedralBoundedSolidNumericPolicy
                                               ToleranceContext context)
     {
         return a.crossProduct(b).length() <= context.unitVectorTolerance();
-    }
-
-    public static boolean angleIntervalsOverlap(double upperA, double lowerB,
-                                                ToleranceContext context)
-    {
-        double tolerance = context.angleTolerance();
-        return upperA + tolerance > lowerB - tolerance;
     }
 
     public static boolean unitIntervalContainsStrictly(double t,

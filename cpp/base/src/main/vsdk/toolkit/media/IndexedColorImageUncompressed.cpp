@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 IndexedColorImageUncompressed::IndexedColorImageUncompressed(RGBColorPalette* colorTable_) :
-    data(), xSize(0), ySize(0), staticColor(nullptr) {
+    data(), xSize(0), ySize(0) {
     if (colorTable_ != nullptr) {
         colorTable = colorTable_;
     } else {
@@ -19,10 +19,6 @@ IndexedColorImageUncompressed::~IndexedColorImageUncompressed() {
     if (colorTable != nullptr) {
         delete colorTable;
         colorTable = nullptr;
-    }
-    if (staticColor != nullptr) {
-        delete staticColor;
-        staticColor = nullptr;
     }
 }
 
@@ -105,35 +101,22 @@ char IndexedColorImageUncompressed::getPixel(int x, int y) const {
 
 RGBPixel* IndexedColorImageUncompressed::getPixelRgb(int x, int y) const {
     RGBPixel* p = new RGBPixel();
-    int index = pixelBaseIndex(x, y);
-
-    double val = ((double)(unsigned char)data.get(index)) / 255.0;
-
-    if (staticColor != nullptr) {
-        delete staticColor;
-    }
-    staticColor = colorTable->evalLinear(val);
-
-    p->r = (char)((int)(staticColor->r() * 255.0));
-    p->g = (char)((int)(staticColor->g() * 255.0));
-    p->b = (char)((int)(staticColor->b() * 255.0));
-
+    getPixelRgb(x, y, p);
     return p;
 }
 
 void IndexedColorImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
-    int index = pixelBaseIndex(x, y);
-
-    double val = ((double)(unsigned char)data.get(index)) / 255.0;
-
-    if (staticColor != nullptr) {
-        delete staticColor;
+    // Indexes beyond the palette take its last color
+    int index = (int)(unsigned char)data.get(pixelBaseIndex(x, y));
+    if (index > colorTable->size() - 1) {
+        index = colorTable->size() - 1;
     }
-    staticColor = colorTable->evalLinear(val);
+    ColorRgb* color = colorTable->getColorAt(index);
 
-    p->r = (char)((int)(staticColor->r() * 255.0));
-    p->g = (char)((int)(staticColor->g() * 255.0));
-    p->b = (char)((int)(staticColor->b() * 255.0));
+    p->r = (char)((int)(color->r() * 255.0 + 0.5));
+    p->g = (char)((int)(color->g() * 255.0 + 0.5));
+    p->b = (char)((int)(color->b() * 255.0 + 0.5));
+    delete color;
 }
 
 int IndexedColorImageUncompressed::getXSize() const {

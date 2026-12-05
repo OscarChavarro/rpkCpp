@@ -568,13 +568,19 @@ BinaryModelSerializer::write(const ParseSnapshotContext *model, const char *file
         Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::write", "Invalid model or fileName");
         return false;
     }
+    // As Java, canWrite is false for a file that does not exist yet: the
+    // stream tells whether the file could be created
     java::File file(fileName);
-    if ( !file.canWrite() || file.isDirectory() ) {
+    if ( file.isDirectory() ) {
         Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::write", java::String::format("Could not open output file '%s'", fileName));
         return false;
     }
 
     java::FileOutputStream output(fileName);
+    if ( !output.getFD().valid() ) {
+        Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::write", java::String::format("Could not open output file '%s'", fileName));
+        return false;
+    }
 
     BinaryModelSerializationGraph context;
     if ( !context.collectModel(model) ) {

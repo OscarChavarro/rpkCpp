@@ -29,7 +29,13 @@ export class Random {
     @param bound upper bound (exclusive), positive
     @return a value in [0, bound)
     */
-    public nextInt(bound: number): number {
+    public nextInt(bound: number): number;
+    /** `Random.nextInt()`: any `int`, negative ones included. */
+    public nextInt(): number;
+    public nextInt(bound?: number): number {
+        if (bound === undefined) {
+            return this.next(32) | 0;
+        }
         if (bound <= 0) {
             throw new RangeError("bound must be positive");
         }

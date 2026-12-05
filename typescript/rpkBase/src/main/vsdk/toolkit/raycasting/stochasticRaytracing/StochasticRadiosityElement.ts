@@ -519,7 +519,7 @@ found.
               v = (neighbour.getRegularSubElements()![2] as StochasticRadiosityElement).vertices[0]!;
               break;
             default:
-              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "EdgeMidpointVertex", JavaString.vformat("Invalid vertex index %d", [index]));
+              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "EdgeMidpointVertex", JavaString.format("Invalid vertex index %d", index).toString());
               break;
           }
           break;
@@ -538,7 +538,7 @@ found.
               v = (neighbour.getRegularSubElements()![2] as StochasticRadiosityElement).vertices[0]!;
               break;
             default:
-              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "EdgeMidpointVertex", JavaString.vformat("Invalid vertex index %d", [index]));
+              VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "EdgeMidpointVertex", JavaString.format("Invalid vertex index %d", index).toString());
               break;
           }
           break;
@@ -942,7 +942,7 @@ done so before. Returns the list of created sub-elements
         break;
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "stochasticRadiosityElementColor", JavaString.vformat("Do not know what to display (StochasticRelaxation::activeState().show = %d)", [StochasticRelaxation.activeState().show]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "stochasticRadiosityElementColor", JavaString.format("Do not know what to display (StochasticRelaxation::activeState().show = %d)", StochasticRelaxation.activeState().show).toString());
         break;
     }
 
@@ -1021,7 +1021,7 @@ Same as above but for importance
         break;
       }
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "vertexColor", JavaString.vformat("Do not know what to display (StochasticRelaxation::activeState().show = %d)", [StochasticRelaxation.activeState().show]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "vertexColor", JavaString.format("Do not know what to display (StochasticRelaxation::activeState().show = %d)", StochasticRelaxation.activeState().show).toString());
         break;
     }
 

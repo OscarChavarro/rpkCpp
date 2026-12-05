@@ -296,7 +296,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
     MaterialContext *&currentMaterialContext = materials.currentMaterialContext;
     const MaterialContext *templateMaterial;
 
-    switch ( MgfEntityControl::mgfEntity(av[0], context) ) {
+    switch ( MgfEntityControl::mgfEntity(av.get(0), context) ) {
 
         case MGF_MATERIAL:
             // Get / set material context
@@ -310,11 +310,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
                 context->currentMaterialName = "";
                 return MGF_OK;
             }
-            if ( !TokenValidationContext::isName(av[1]) ) {
+            if ( !TokenValidationContext::isName(av.get(1)) ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
-            currentMaterialContext = materials.find(av[1]); // Lookup context
-            context->currentMaterialName = currentMaterialContext != NULL ? av[1] : String();
+            currentMaterialContext = materials.find(av.get(1)); // Lookup context
+            context->currentMaterialName = currentMaterialContext != NULL ? av.get(1) : String();
             if ( ac == 2 ) {
                 // Re-establish previous context
                 if ( currentMaterialContext == NULL) {
@@ -322,12 +322,12 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
                 }
                 return MGF_OK;
             }
-            if ( av[2][0] != '=' || av[2][1] ) {
+            if ( av.get(2).charAt(0) != '=' || av.get(2).charAt(1) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
             if ( currentMaterialContext == NULL ) {
                 // Create new material
-                context->currentMaterialName = av[1];
+                context->currentMaterialName = av.get(1);
                 currentMaterialContext = materials.create(context->currentMaterialName);
                 currentMaterialContext->clock = 0;
             }
@@ -338,7 +338,7 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
                 currentMaterialContext->clock = i + 1;
                 return MGF_OK;
             }
-            templateMaterial = materials.find(av[3]); // Lookup template
+            templateMaterial = materials.find(av.get(3)); // Lookup template
             if ( templateMaterial == NULL ) {
                 return MGF_ERROR_UNDEFINED_REFERENCE;
             }
@@ -351,11 +351,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
             if ( ac != 3 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->nr = strtod(av[1].c_str(), NULL);
-            currentMaterialContext->ni = strtod(av[2].c_str(), NULL);
+            currentMaterialContext->nr = strtod(av.get(1).c_str(), NULL);
+            currentMaterialContext->ni = strtod(av.get(2).c_str(), NULL);
             if ( currentMaterialContext->nr <= VSDK::EPSILON ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -367,10 +367,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
             if ( ac != 2 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rd = strtod(av[1].c_str(), NULL);
+            currentMaterialContext->rd = strtod(av.get(1).c_str(), NULL);
             if ( currentMaterialContext->rd < 0. || currentMaterialContext->rd > 1.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -383,10 +383,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
             if ( ac != 2 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ed = strtod(av[1].c_str(), NULL);
+            currentMaterialContext->ed = strtod(av.get(1).c_str(), NULL);
             if ( currentMaterialContext->ed < 0.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -399,10 +399,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
             if ( ac != 2 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->td = strtod(av[1].c_str(), NULL);
+            currentMaterialContext->td = strtod(av.get(1).c_str(), NULL);
             if ( currentMaterialContext->td < 0.0 || currentMaterialContext->td > 1.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
             }
@@ -415,11 +415,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
             if ( ac != 3 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->rs = strtod(av[1].c_str(), NULL);
-            currentMaterialContext->rs_a = strtod(av[2].c_str(), NULL);
+            currentMaterialContext->rs = strtod(av.get(1).c_str(), NULL);
+            currentMaterialContext->rs_a = strtod(av.get(2).c_str(), NULL);
             if ( currentMaterialContext->rs < 0.0 || currentMaterialContext->rs > 1.0 ||
                  currentMaterialContext->rs_a < 0.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
@@ -433,11 +433,11 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
             if ( ac != 3 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            if ( !TokenValidationContext::isFloat(av[1]) || !TokenValidationContext::isFloat(av[2]) ) {
+            if ( !TokenValidationContext::isFloat(av.get(1)) || !TokenValidationContext::isFloat(av.get(2)) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            currentMaterialContext->ts = strtod(av[1].c_str(), NULL);
-            currentMaterialContext->ts_a = strtod(av[2].c_str(), NULL);
+            currentMaterialContext->ts = strtod(av.get(1).c_str(), NULL);
+            currentMaterialContext->ts_a = strtod(av.get(2).c_str(), NULL);
             if ( currentMaterialContext->ts < 0.0 || currentMaterialContext->ts > 1.0 ||
                  currentMaterialContext->ts_a < 0.0 ) {
                 return MGF_ERRR_ILLGL_ARGMN_VAL;
@@ -451,10 +451,10 @@ MgfMaterialEntitySupport::handleMaterialEntity(const ArrayList<String> &av, Pars
             if ( ac != 2 ) {
                 return MGF_ERRR_WRNG_NUM_O_ARGMN;
             }
-            if ( !TokenValidationContext::isInt(av[1]) ) {
+            if ( !TokenValidationContext::isInt(av.get(1)) ) {
                 return MGF_ERROR_ARGUMENT_TYPE;
             }
-            i = ((int)(strtol(av[1].c_str(), NULL, 10)));
+            i = ((int)(strtol(av.get(1).c_str(), NULL, 10)));
             if ( i == 1 ) {
                 currentMaterialContext->sided = true;
             } else if ( i == 2 ) {

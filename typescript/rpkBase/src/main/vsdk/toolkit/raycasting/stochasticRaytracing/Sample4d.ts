@@ -117,7 +117,7 @@ current sequence is 'random', the index is not used
         xi[3] = zeta[3]! * Niederreiter31.RECIP;
         break;
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Sample4d::sample4D", JavaString.vformat("QMC Sequence %s not yet implemented", [Sample4d.sequenceName(Sample4d.seq)]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Sample4d::sample4D", JavaString.format("QMC Sequence %s not yet implemented", Sample4d.sequenceName(Sample4d.seq)).toString());
         break;
     }
 

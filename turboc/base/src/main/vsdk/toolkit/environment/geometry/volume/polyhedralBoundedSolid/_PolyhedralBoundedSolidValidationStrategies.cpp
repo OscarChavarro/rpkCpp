@@ -1,7 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricCollapsedLaminaStrategy.h"
-#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricFaceOrientationStrategy.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricPlanarityStrategy.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictFaceIntersectionsStrategy.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictLoopsStrategy.h"
@@ -43,18 +42,6 @@ BOOLEAN _GeometricPlanarityStrategy::validate(PolyhedralBoundedSolid* solid,
 {
     return PolyhedralBoundedSolidGeometricValidator
         ::validateAllFacesPlanarityAndPlanes(solid, numericContext, msg);
-}
-
-/**
-Delegates to the neighbour-based heuristic in
-`PolyhedralBoundedSolidGeometricValidator::validateConsistentFaceOrientations`.
-*/
-BOOLEAN _GeometricFaceOrientationStrategy::validate(PolyhedralBoundedSolid* solid,
-    const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    String* msg)
-{
-    return PolyhedralBoundedSolidGeometricValidator
-        ::validateConsistentFaceOrientations(solid, numericContext, msg);
 }
 
 /**

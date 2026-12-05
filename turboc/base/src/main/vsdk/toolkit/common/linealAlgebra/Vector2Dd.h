@@ -63,7 +63,7 @@ public:
     String* toString() const;
 };
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const Vector2Dd &a, const Vector2Dd &b)
 {

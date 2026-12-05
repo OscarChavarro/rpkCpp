@@ -143,11 +143,6 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidFace::findHalfEdge(
     return 0;
 }
 
-BOOLEAN _PolyhedralBoundedSolidFace::calculatePlane()
-{
-    return !hasContainingPlane();
-}
-
 Vector3Dd _PolyhedralBoundedSolidFace::containingPlaneNormal()
 {
     InfinitePlane* plane = getContainingPlane();
@@ -218,7 +213,7 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
     int dominantCoordinate;
 
     if (plane == 0) {
-        return PointInsideResult(Geometry::OUTSIDE, 0, 0);
+        return PointInsideResult(Geometry::OUTSIDE);
     }
     Vector3Dd n = plane->getNormal();
 
@@ -240,15 +235,14 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
         _PolyhedralBoundedSolidHalfEdge* he =
             loop != 0 ? loop->boundaryStartHalfEdge : 0;
         if (he == 0) {
-            return PointInsideResult(Geometry::OUTSIDE, 0, 0);
+            return PointInsideResult(Geometry::OUTSIDE);
         }
         _PolyhedralBoundedSolidHalfEdge* heStart = he;
 
         do {
             if (p.subtract(he->startingVertex->position).length() <
                 2 * tolerance) {
-                return PointInsideResult(
-                    Geometry::LIMIT, 0, he->startingVertex);
+                return PointInsideResult(Geometry::LIMIT);
             }
 
             projectedPoint = dropCoordinate(
@@ -260,7 +254,7 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
             _PolyhedralBoundedSolidHalfEdge* heOld = he;
             he = he->next();
             if (he == 0) {
-                return PointInsideResult(Geometry::OUTSIDE, 0, 0);
+                return PointInsideResult(Geometry::OUTSIDE);
             }
 
             projectedPoint = dropCoordinate(
@@ -271,8 +265,7 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
 
             if (p.subtract(he->startingVertex->position).length() <
                 2 * tolerance) {
-                return PointInsideResult(
-                    Geometry::LIMIT, 0, he->startingVertex);
+                return PointInsideResult(Geometry::LIMIT);
             }
 
             if (ComputationalGeometry::lineSegmentContainmentTest(
@@ -280,7 +273,7 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
                     he->startingVertex->position,
                     p,
                     tolerance) == Geometry::LIMIT) {
-                return PointInsideResult(Geometry::LIMIT, heOld, 0);
+                return PointInsideResult(Geometry::LIMIT);
             }
         } while (he != heStart);
     }
@@ -317,9 +310,9 @@ _PolyhedralBoundedSolidFace::testPointInsideDetailed(
     }
 
     if ((nc % 2) == 1) {
-        return PointInsideResult(Geometry::INSIDE, 0, 0);
+        return PointInsideResult(Geometry::INSIDE);
     }
-    return PointInsideResult(Geometry::OUTSIDE, 0, 0);
+    return PointInsideResult(Geometry::OUTSIDE);
 }
 
 InfinitePlane* _PolyhedralBoundedSolidFace::calculatePlaneByCorner(

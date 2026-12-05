@@ -14,5 +14,5 @@ int GrayScalePalette::selectNearestIndexToRgb(const ColorRgb& c) const {
     if (gray < 0.0) gray = 0.0;
     if (gray > 1.0) gray = 1.0;
 
-    return (int)(gray * ((double)(colors.size() - 1)));
+    return (int)(gray * ((double)(colors.size() - 1)) + 0.5);
 }

@@ -71,16 +71,16 @@ public:
           rank(Collections<unsigned char>::nCopies(size, 0))
     {
         for ( int i = 0; i < size; i++ ) {
-            parent[i] = i;
+            parent.get(i) = i;
         }
     }
 
     int find(int value)
     {
-        if ( parent[value] != value ) {
-            parent[value] = find(parent[value]);
+        if ( parent.get(value) != value ) {
+            parent.get(value) = find(parent.get(value));
         }
-        return parent[value];
+        return parent.get(value);
     }
 
     void unite(int first, int second)
@@ -90,15 +90,15 @@ public:
         if ( firstRoot == secondRoot ) {
             return;
         }
-        if ( rank[firstRoot] < rank[secondRoot] ) {
-            parent[firstRoot] = secondRoot;
+        if ( rank.get(firstRoot) < rank.get(secondRoot) ) {
+            parent.get(firstRoot) = secondRoot;
         }
-        else if ( rank[firstRoot] > rank[secondRoot] ) {
-            parent[secondRoot] = firstRoot;
+        else if ( rank.get(firstRoot) > rank.get(secondRoot) ) {
+            parent.get(secondRoot) = firstRoot;
         }
         else {
-            parent[secondRoot] = firstRoot;
-            rank[firstRoot]++;
+            parent.get(secondRoot) = firstRoot;
+            rank.get(firstRoot)++;
         }
     }
 };
@@ -184,22 +184,24 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
         reachedFaces++;
     }
     int componentFaceTotal = 0;
+    ArrayList<ArrayList<_PolyhedralBoundedSolidFace*> > faceLists =
+        componentFaces.values();
     long c;
-    for ( c = 0; c < componentFaces.size(); c++ ) {
-        componentFaceTotal += (int)componentFaces.getValue(c).size();
+    for ( c = 0; c < faceLists.size(); c++ ) {
+        componentFaceTotal += (int)faceLists.get(c).size();
     }
     everyFaceReachedExactlyOnce =
         (int)faceIndexes.size() == faceCount &&
         reachedFaces == faceCount && componentFaceTotal == faceCount;
 
     int totalAdjustedFaceTerm = 0;
-    for ( c = 0; c < componentFaces.size(); c++ ) {
+    for ( c = 0; c < faceLists.size(); c++ ) {
         const ArrayList<_PolyhedralBoundedSolidFace*>& faces =
-            componentFaces.getValue(c);
+            faceLists.get(c);
         TreeSet<_PolyhedralBoundedSolidFace*> faceSet;
         long f;
         for ( f = 0; f < faces.size(); f++ ) {
-            faceSet.add(faces[f]);
+            faceSet.add(faces.get(f));
         }
         TreeSet<_PolyhedralBoundedSolidEdge*> shellEdges;
         TreeSet<_PolyhedralBoundedSolidVertex*> shellVertices;
@@ -207,8 +209,8 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
         BOOLEAN closed = TRUE;
 
         for ( f = 0; f < faces.size(); f++ ) {
-            adjustedFaceTerm += 2 - (int)faces[f]->boundariesList.size();
-            collectFaceVertices(faces[f], shellVertices);
+            adjustedFaceTerm += 2 - (int)faces.get(f)->boundariesList.size();
+            collectFaceVertices(faces.get(f), shellVertices);
         }
         totalAdjustedFaceTerm += adjustedFaceTerm;
 
@@ -269,7 +271,7 @@ BOOLEAN PolyhedralBoundedSolidTopologySummary::hasUniversalContradiction() const
         return TRUE;
     }
     for ( long i = 0; i < shells.size(); i++ ) {
-        if ( !shells[i].isClosedOrientableEulerCompatible() ) {
+        if ( !shells.get(i).isClosedOrientableEulerCompatible() ) {
             return TRUE;
         }
     }
@@ -283,7 +285,7 @@ String PolyhedralBoundedSolidTopologySummary::toString() const
         if ( i > 0 ) {
             perShell += ", ";
         }
-        perShell += shells[i].toString().c_str();
+        perShell += shells.get(i).toString().c_str();
     }
     perShell += "]";
     String msg = "TopologySummary{faces=" + Cpp98Support::toString(faceCount) +

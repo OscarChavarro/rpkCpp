@@ -26,7 +26,6 @@ public:
         double epsilon_;
         double bigEpsilon_;
         double unitVectorTolerance_;
-        double angleTolerance_;
         double coplanarDotTolerance_;
         double unitIntervalTolerance_;
     public:
@@ -36,14 +35,13 @@ public:
         */
         ToleranceContext();
         ToleranceContext(double modelScale, double epsilon, double bigEpsilon,
-            double unitVectorTolerance, double angleTolerance,
-            double coplanarDotTolerance, double unitIntervalTolerance);
+            double unitVectorTolerance, double coplanarDotTolerance,
+            double unitIntervalTolerance);
 
         double modelScale() const;
         double epsilon() const;
         double bigEpsilon() const;
         double unitVectorTolerance() const;
-        double angleTolerance() const;
         double coplanarDotTolerance() const;
         double unitIntervalTolerance() const;
     };
@@ -59,9 +57,7 @@ public:
     static int compare(double a, double b, double tolerance);
     static int compare(double a, double b, const ToleranceContext& context);
     static int compareToZero(double value, const ToleranceContext& context);
-    static int compareToZeroBig(double value, const ToleranceContext& context);
     static BOOLEAN isZero(double value, const ToleranceContext& context);
-    static BOOLEAN isZeroBig(double value, const ToleranceContext& context);
     static BOOLEAN pointsCoincident(const Vector3Dd& a, const Vector3Dd& b, const ToleranceContext& context);
     static BOOLEAN pointsSeparated(const Vector3Dd& a, const Vector3Dd& b, const ToleranceContext& context);
     static int testPointInside(_PolyhedralBoundedSolidFace* face,
@@ -71,8 +67,6 @@ public:
                                 const ToleranceContext& context);
     static BOOLEAN unitVectorsParallel(const Vector3Dd& a, const Vector3Dd& b,
                                     const ToleranceContext& context);
-    static BOOLEAN angleIntervalsOverlap(double upperA, double lowerB,
-                                      const ToleranceContext& context);
     static BOOLEAN unitIntervalContainsStrictly(double t,
                                              const ToleranceContext& context);
     static double orientationTolerance2D(const Vector2Dd& a, const Vector2Dd& b,

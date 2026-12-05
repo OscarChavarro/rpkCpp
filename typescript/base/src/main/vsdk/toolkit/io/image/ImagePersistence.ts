@@ -185,20 +185,30 @@ export class ImagePersistence extends PersistenceElement {
     }
 
     public static exportJPG(os: OutputStream, img: Image): void {
-        const helpers = ImagePersistence.getHelpers();
-        let i: number;
+        const helper = ImagePersistence.jpgHelper();
+        if (helper === null) {
+            ImagePersistence.reportMissingHelper("JPG");
+            return;
+        }
+        helper.exportJPG(os, img);
+    }
 
-        for (i = 0; i < helpers.length; i++) {
-            if (helpers[i]!.jpgExportSupported()) {
-                helpers[i]!.exportJPG(os, img);
-                return;
+    /** @return the first helper that writes JPG images, or null if there is none */
+    protected static jpgHelper(): ImagePersistenceHelper | null {
+        for (const helper of ImagePersistence.getHelpers()) {
+            if (helper.jpgExportSupported()) {
+                return helper;
             }
         }
+        return null;
+    }
+
+    protected static reportMissingHelper(format: string): void {
         Logger.reportMessage(
             null,
             VSDK.WARNING,
             "ImagePersistence",
-            "Helper class not available, not saving JPG image",
+            "Helper class not available, not saving " + format + " image",
         );
     }
 

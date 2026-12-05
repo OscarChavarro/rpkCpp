@@ -230,7 +230,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
         done = ShootingStrategy.doShootingStep(scene, GalerkinRadianceMethod.galerkinState, renderOptions, epsilon);
         break;
       default:
-        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "doGalerkinOneStep", JavaString.vformat("Invalid iteration method %s\n", [GalerkinRadianceMethod.galerkinState.galerkinIterationMethod, ]));
+        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "doGalerkinOneStep", JavaString.format("Invalid iteration method %s\n", GalerkinRadianceMethod.galerkinState.galerkinIterationMethod).toString());
         done = true;
         break;
     }

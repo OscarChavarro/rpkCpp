@@ -63,7 +63,7 @@ export class PhotonMapRadianceMethod extends RadianceMethod {
 
     let text: string;
     try {
-      text = JavaString.vformat(format, args);
+      text = JavaString.format(format, ...args).toString();
     }
     catch (_e) {
       text = format;
@@ -75,7 +75,7 @@ export class PhotonMapRadianceMethod extends RadianceMethod {
     }
 
     if (text.length >= available) {
-      buffer.append(text, available - 1);
+      buffer.append(text, 0, available - 1);
       offset[0] = PhotonMapRadianceMethod.STRING_LENGTH - 1;
     }
     else {
