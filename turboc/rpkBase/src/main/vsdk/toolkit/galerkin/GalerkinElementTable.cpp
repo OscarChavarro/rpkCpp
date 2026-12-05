@@ -7,6 +7,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/GalerkinElementTable.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 GalerkinElementTable::GalerkinElementTable(int inCoefficientsPerElement, ArrayAllocator *inAllocator):
     coefficientsPerElement(inCoefficientsPerElement),
@@ -42,7 +44,7 @@ already did, so the cast cells hold the same value as the constructed ones.
 ColorRgbMutable *
 GalerkinElementTable::allocateColors(ArrayList<double> &column, long int count) {
     allocator->allocateFloat64(column, count * 3);
-    double *cells = column.data();
+    double *cells = ArrayListStorage<double>::data(column);
 #ifndef __TURBOC__
     for ( long int i = 0; i < count; i++ ) {
         new (cells + 3 * i) ColorRgbMutable();
@@ -75,21 +77,21 @@ GalerkinElementTable::newChunk() {
     allocator->allocateInt32(result->numberOfPatches, CHUNK_SIZE);
     allocator->allocateInt32(result->parent, CHUNK_SIZE);
     allocator->allocateInt32(result->firstRegularChild, CHUNK_SIZE);
-    result->areaCells = result->area.data();
-    result->minimumAreaCells = result->minimumArea.data();
-    result->blockerSizeCells = result->blockerSize.data();
-    result->potentialCells = result->potential.data();
-    result->receivedPotentialCells = result->receivedPotential.data();
-    result->unShotPotentialCells = result->unShotPotential.data();
-    result->directPotentialCells = result->directPotential.data();
-    result->flagsCells = result->flags.data();
-    result->basisSizeCells = result->basisSize.data();
-    result->basisUsedCells = result->basisUsed.data();
-    result->childNumberCells = result->childNumber.data();
-    result->hasUnShotRadianceCells = result->hasUnShotRadiance.data();
-    result->numberOfPatchesCells = result->numberOfPatches.data();
-    result->parentCells = result->parent.data();
-    result->firstRegularChildCells = result->firstRegularChild.data();
+    result->areaCells = ArrayListStorage<double>::data(result->area);
+    result->minimumAreaCells = ArrayListStorage<double>::data(result->minimumArea);
+    result->blockerSizeCells = ArrayListStorage<double>::data(result->blockerSize);
+    result->potentialCells = ArrayListStorage<double>::data(result->potential);
+    result->receivedPotentialCells = ArrayListStorage<double>::data(result->receivedPotential);
+    result->unShotPotentialCells = ArrayListStorage<double>::data(result->unShotPotential);
+    result->directPotentialCells = ArrayListStorage<double>::data(result->directPotential);
+    result->flagsCells = ArrayListStorage<char>::data(result->flags);
+    result->basisSizeCells = ArrayListStorage<char>::data(result->basisSize);
+    result->basisUsedCells = ArrayListStorage<char>::data(result->basisUsed);
+    result->childNumberCells = ArrayListStorage<char>::data(result->childNumber);
+    result->hasUnShotRadianceCells = ArrayListStorage<char>::data(result->hasUnShotRadiance);
+    result->numberOfPatchesCells = ArrayListStorage<int>::data(result->numberOfPatches);
+    result->parentCells = ArrayListStorage<int>::data(result->parent);
+    result->firstRegularChildCells = ArrayListStorage<int>::data(result->firstRegularChild);
     result->handleCells = new GalerkinElement *[CHUNK_SIZE];
     for ( int i = 0; i < CHUNK_SIZE; i++ ) {
         result->handleCells[i] = NULL;

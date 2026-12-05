@@ -58,18 +58,10 @@ private:
 
     double* calculateMinMaxPositions() const;
 
-    void appendVertices(const java::ArrayList<double>& ev);
-    void appendTriangles(const java::ArrayList<int>& et);
-
-    void simpleTriangleCut(InfinitePlane& p, java::ArrayList<double>& extraVertices,
-                           java::ArrayList<int>& extraTriangles, int nv, int i,
-                           const Vector3Dd& p1, const Vector3Dd& p2, const Vector3Dd& p3);
-    void halfTriangleCut(InfinitePlane& p, java::ArrayList<double>& extraVertices,
-                         java::ArrayList<int>& extraTriangles, int nv, int i, int j,
-                         const Vector3Dd& p1, const Vector3Dd& p2, const Vector3Dd& p3);
-    void doubleTriangleCut(InfinitePlane& p, java::ArrayList<double>& extraVertices,
-                           java::ArrayList<int>& extraTriangles, int nv, int i, int j,
-                           const Vector3Dd& p1, const Vector3Dd& p2, const Vector3Dd& p3);
+    void compactVertexArray(java::ArrayList<double>& values, int size, const java::ArrayList<bool>& used, int n);
+    static void moveRanges(java::ArrayList< java::ArrayList<int> >& ranges, const java::ArrayList<int>& triangleMap);
+    void appendCutVertices(java::ArrayList<double>& values, int size, int n, const java::ArrayList<int>& cutEdges,
+                           const java::ArrayList<double>& cutParameters);
 
 public:
     TriangleMesh();

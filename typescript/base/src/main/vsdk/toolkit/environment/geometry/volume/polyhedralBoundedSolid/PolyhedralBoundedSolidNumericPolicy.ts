@@ -13,7 +13,6 @@ export class ToleranceContext {
     private readonly epsilonValue: number;
     private readonly bigEpsilonValue: number;
     private readonly unitVectorToleranceValue: number;
-    private readonly angleToleranceValue: number;
     private readonly coplanarDotToleranceValue: number;
     private readonly unitIntervalToleranceValue: number;
 
@@ -22,7 +21,6 @@ export class ToleranceContext {
         epsilon: number,
         bigEpsilon: number,
         unitVectorTolerance: number,
-        angleTolerance: number,
         coplanarDotTolerance: number,
         unitIntervalTolerance: number,
     ) {
@@ -30,7 +28,6 @@ export class ToleranceContext {
         this.epsilonValue = epsilon;
         this.bigEpsilonValue = bigEpsilon;
         this.unitVectorToleranceValue = unitVectorTolerance;
-        this.angleToleranceValue = angleTolerance;
         this.coplanarDotToleranceValue = coplanarDotTolerance;
         this.unitIntervalToleranceValue = unitIntervalTolerance;
     }
@@ -49,10 +46,6 @@ export class ToleranceContext {
 
     public unitVectorTolerance(): number {
         return this.unitVectorToleranceValue;
-    }
-
-    public angleTolerance(): number {
-        return this.angleToleranceValue;
     }
 
     public coplanarDotTolerance(): number {
@@ -100,14 +93,13 @@ export class PolyhedralBoundedSolidNumericPolicy {
         const eps = PolyhedralBoundedSolidNumericPolicy.BREP_EPSILON * safeScale;
         const bigEps = PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON * safeScale;
         const unitTol = PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON;
-        const angleTol = PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON;
         const coplanarDotTol = 10.0 * PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON;
         const unitIntervalTol = PolyhedralBoundedSolidNumericPolicy.clamp(
             bigEps / safeScale,
             PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON,
             PolyhedralBoundedSolidNumericPolicy.MAX_UNIT_INTERVAL_TOLERANCE,
         );
-        return new ToleranceContext(safeScale, eps, bigEps, unitTol, angleTol, coplanarDotTol, unitIntervalTol);
+        return new ToleranceContext(safeScale, eps, bigEps, unitTol, coplanarDotTol, unitIntervalTol);
     }
 
     public static forSolid(solid: PolyhedralBoundedSolid | null): ToleranceContext {
@@ -275,16 +267,8 @@ export class PolyhedralBoundedSolidNumericPolicy {
         return PolyhedralBoundedSolidNumericPolicy.compare(value, 0.0, context.epsilon());
     }
 
-    public static compareToZeroBig(value: number, context: ToleranceContext): number {
-        return PolyhedralBoundedSolidNumericPolicy.compare(value, 0.0, context.bigEpsilon());
-    }
-
     public static isZero(value: number, context: ToleranceContext): boolean {
         return Math.abs(value) <= context.epsilon();
-    }
-
-    public static isZeroBig(value: number, context: ToleranceContext): boolean {
-        return Math.abs(value) <= context.bigEpsilon();
     }
 
     public static pointsCoincident(a: Vector3Dd, b: Vector3Dd, context: ToleranceContext): boolean {
@@ -314,11 +298,6 @@ export class PolyhedralBoundedSolidNumericPolicy {
 
     public static unitVectorsParallel(a: Vector3Dd, b: Vector3Dd, context: ToleranceContext): boolean {
         return a.crossProduct(b).length() <= context.unitVectorTolerance();
-    }
-
-    public static angleIntervalsOverlap(upperA: number, lowerB: number, context: ToleranceContext): boolean {
-        const tolerance = context.angleTolerance();
-        return upperA + tolerance > lowerB - tolerance;
     }
 
     public static unitIntervalContainsStrictly(t: number, context: ToleranceContext): boolean {

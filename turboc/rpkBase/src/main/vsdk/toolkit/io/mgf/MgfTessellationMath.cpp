@@ -1,10 +1,10 @@
 #include "java/lang/Math.h"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/io/mgf/MgfTessellationMath.h"
 
 void
 MgfTessellationMath::formatFloat(char *target, int targetLength, double value) {
-    Formatter::format(target, targetLength, "%.12g", value);
+    snprintf(target, targetLength, "%.12g", value);
 }
 
 /**

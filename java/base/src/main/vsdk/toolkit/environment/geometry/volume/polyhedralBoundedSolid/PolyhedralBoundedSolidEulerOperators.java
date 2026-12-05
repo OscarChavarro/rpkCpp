@@ -649,8 +649,10 @@ public final class PolyhedralBoundedSolidEulerOperators
     @param solid target solid instance.
     @param he1 first half-edge of the bridge edge.
     @param he2 opposite half-edge of the bridge edge.
+    @return true if the operation succeeds; false when the arguments are
+    rejected, and then the solid is not modified.
     */
-    public static void lkemr(PolyhedralBoundedSolid solid, 
+    public static boolean lkemr(PolyhedralBoundedSolid solid, 
         _PolyhedralBoundedSolidHalfEdge he1,
         _PolyhedralBoundedSolidHalfEdge he2)
     {
@@ -663,7 +665,7 @@ public final class PolyhedralBoundedSolidEulerOperators
             Logger.reportMessage(solid, VSDK.WARNING, "lkemr",
             "Given half-edges must be the two halves of one edge in one loop. "
             + "Operation aborted.");
-            return;
+            return false;
         }
 
         //-----------------------------------------------------------------
@@ -725,6 +727,7 @@ public final class PolyhedralBoundedSolidEulerOperators
 
         solid.getEdgesList().locateWindowAtElem(killedEdge);
         solid.getEdgesList().removeElemAtWindow();
+        return true;
     }
 
     /**
@@ -739,8 +742,10 @@ public final class PolyhedralBoundedSolidEulerOperators
     @param solid target solid instance.
     @param face1 destination face that receives the ring.
     @param face2 source face whose loop becomes a ring.
+    @return true if the operation succeeds; false when the arguments are
+    rejected, and then the solid is not modified.
     */
-    public static void lkfmrh(PolyhedralBoundedSolid solid, 
+    public static boolean lkfmrh(PolyhedralBoundedSolid solid, 
         _PolyhedralBoundedSolidFace face1,
         _PolyhedralBoundedSolidFace face2)
     {
@@ -748,12 +753,12 @@ public final class PolyhedralBoundedSolidEulerOperators
              face1.parentSolid != solid || face2.parentSolid != solid ) {
             Logger.reportMessage(solid, VSDK.WARNING, "lkfmrh",
                 "Faces must be two distinct faces of the given solid!");
-            return;
+            return false;
         }
         if ( face2.boundariesList.size() > 1 ) {
             Logger.reportMessage(solid, VSDK.WARNING, "lkfmrh",
                 "Internal face to form new loop must have just one boundary!");
-            return;
+            return false;
         }
 
         _PolyhedralBoundedSolidLoop newLoop;
@@ -773,6 +778,7 @@ public final class PolyhedralBoundedSolidEulerOperators
 
         solid.getPolygonsList().locateWindowAtElem(face2);
         solid.getPolygonsList().removeElemAtWindow();
+        return true;
     }
 
     /**
@@ -1214,8 +1220,7 @@ public final class PolyhedralBoundedSolidEulerOperators
                 DOT);
             return false;
         }
-        lmef(solid, he1, he2, newFaceId);
-        return true;
+        return lmef(solid, he1, he2, newFaceId) != null;
     }
 
     /**
@@ -1275,8 +1280,7 @@ public final class PolyhedralBoundedSolidEulerOperators
                 f2 + DOT);
             return false;
         }
-        lmef(solid, he1, he2, newFaceId);
-        return true;
+        return lmef(solid, he1, he2, newFaceId) != null;
     }
 
     /**
@@ -1330,8 +1334,7 @@ public final class PolyhedralBoundedSolidEulerOperators
                 f2 + DOT);
             return false;
         }
-        lkemr(solid, he1, he2);
-        return true;
+        return lkemr(solid, he1, he2);
     }
 
     /**
@@ -1368,7 +1371,6 @@ public final class PolyhedralBoundedSolidEulerOperators
             FACE_MESSAGE + f2 + NOT_FOUND_MESSAGE);
             return false;
         }
-        lkfmrh(solid, oldFace1, oldFace2);
-        return true;
+        return lkfmrh(solid, oldFace1, oldFace2);
     }
 }

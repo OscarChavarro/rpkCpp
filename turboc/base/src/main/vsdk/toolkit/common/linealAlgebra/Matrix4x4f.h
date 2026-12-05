@@ -84,7 +84,7 @@ public:
     int hashCode() const;
 };
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const Matrix4x4f &a, const Matrix4x4f &b)
 {

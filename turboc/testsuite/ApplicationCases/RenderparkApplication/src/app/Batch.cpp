@@ -3,7 +3,7 @@
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
@@ -264,7 +264,7 @@ Batch::batchExecuteRadianceSimulation(
             if ( saveImage && *batchOptions.radianceImageFileNameFormat ) {
                 int n = ((int)(strlen(batchOptions.radianceImageFileNameFormat))) + 1;
                 char *fileName = new char[n];
-                Formatter::format(
+                snprintf(
                     fileName,
                     n,
                     batchOptions.radianceImageFileNameFormat,
@@ -283,7 +283,7 @@ Batch::batchExecuteRadianceSimulation(
             if ( saveModel && *batchOptions.radianceModelFileNameFormat ) {
                 int n = ((int)(strlen(batchOptions.radianceModelFileNameFormat))) + 1;
                 char *fileName = new char[n];
-                Formatter::format(
+                snprintf(
                     fileName,
                     n,
                     batchOptions.radianceModelFileNameFormat,

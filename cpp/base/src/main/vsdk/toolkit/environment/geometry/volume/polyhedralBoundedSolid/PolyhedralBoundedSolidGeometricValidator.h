@@ -92,9 +92,6 @@ public:
     (slivers of a tessellation) are not judged by this rule.
     */
     static bool validateNoCollapsedLaminae(PolyhedralBoundedSolid* solid, const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext, java::String* msg);
-
-private:
-    static double solidDiagonal(PolyhedralBoundedSolid* solid);
 };
 
 #endif

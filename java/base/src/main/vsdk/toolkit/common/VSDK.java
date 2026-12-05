@@ -1,7 +1,9 @@
 package vsdk.toolkit.common;
 
 import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.FieldPosition;
+import java.util.Locale;
 import vsdk.toolkit.common.logging.Logger;
 
 /**
@@ -129,7 +131,7 @@ public class VSDK
     */
     public static String formatDouble(double a)
     {
-        DecimalFormat f = new DecimalFormat("0.00");
+        DecimalFormat f = new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
         return f.format(a, new StringBuffer(""), new FieldPosition(0)).toString();
     }
@@ -153,7 +155,7 @@ public class VSDK
         for ( i = 0; i < digits; i++ ) {
             ff = ff + "0";
         }
-        DecimalFormat f = new DecimalFormat(ff);
+        DecimalFormat f = new DecimalFormat(ff, DecimalFormatSymbols.getInstance(Locale.ROOT));
 
         return f.format(a, new StringBuffer(""), new FieldPosition(0)).toString();
     }

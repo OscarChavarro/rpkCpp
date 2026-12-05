@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -977,12 +977,12 @@ BidirectionalPathRaytracer::doBptAndSubsequentImages(
     const char *lastOcc = strrchr(bidirectionalPathState.baseFilename, '.');
 
     if ( lastOcc == NULL ) {
-        Formatter::format(
+        snprintf(
             format1,
             STRINGS_SIZE,
             "%s%%i.tif",
             bidirectionalPathState.baseFilename);
-        Formatter::format(
+        snprintf(
             format2,
             STRINGS_SIZE,
             "%s%%i.ppm.gz",
@@ -1026,11 +1026,11 @@ BidirectionalPathRaytracer::doBptAndSubsequentImages(
 
         // Save images
         if ( format1[0] != '\0' ) {
-            Formatter::format(filename, STRINGS_SIZE, format1, totalSamples);
+            snprintf(filename, STRINGS_SIZE, format1, totalSamples);
             config->screen->writeFile(filename);
         }
         if ( format2[0] != '\0' ) {
-            Formatter::format(filename, STRINGS_SIZE, format2, totalSamples);
+            snprintf(filename, STRINGS_SIZE, format2, totalSamples);
             config->screen->writeFile(filename);
         }
 
@@ -1187,16 +1187,16 @@ BidirectionalPathRaytracer::doBptDensityEstimation(
         // Render screen & write
 
         config->dest->render();
-        Formatter::format(fileName, STRINGS_SIZE, "deScreen%i.ppm.gz", newTotalSPP);
+        snprintf(fileName, STRINGS_SIZE, "deScreen%i.ppm.gz", newTotalSPP);
 
         if ( config->dest2 ) {
             config->dest2->render();
-            Formatter::format(fileName, STRINGS_SIZE, "de2Screen%i.ppm.gz", newTotalSPP);
+            snprintf(fileName, STRINGS_SIZE, "de2Screen%i.ppm.gz", newTotalSPP);
 
             // Merge two images (just add!) into screen
             config->screen->merge(config->dest, config->dest2, camera);
             config->screen->render();
-            Formatter::format(fileName, STRINGS_SIZE, "deMRGScreen%i.ppm.gz", newTotalSPP);
+            snprintf(fileName, STRINGS_SIZE, "deMRGScreen%i.ppm.gz", newTotalSPP);
         } else {
             config->screen->copy(config->dest, camera);
         }

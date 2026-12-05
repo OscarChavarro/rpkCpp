@@ -1,9 +1,9 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/FileInputStream.h"
 #include "java/io/FileOutputStream.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/io/wrapper/PipeInputStream.h"
@@ -29,34 +29,34 @@ FileUncompressWrapper::buildPipeCommand(const char *fileName, StreamOpenMode ope
     }
 
     if ( fileName[0] == '|' ) {
-        Formatter::format(command, commandLength, "%s", &fileName[1]);
+        snprintf(command, commandLength, "%s", &fileName[1]);
         return TRUE;
     }
 
     const char *ext = strrchr(fileName, '.');
     if ( ext && strcmp(ext, ".gz") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            Formatter::format(command, commandLength, "gunzip < %s", fileName);
+            snprintf(command, commandLength, "gunzip < %s", fileName);
         } else {
-            Formatter::format(command, commandLength, "gzip > %s", fileName);
+            snprintf(command, commandLength, "gzip > %s", fileName);
         }
     } else if ( ext && strcmp(ext, ".Z") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            Formatter::format(command, commandLength, "uncompress < %s", fileName);
+            snprintf(command, commandLength, "uncompress < %s", fileName);
         } else {
-            Formatter::format(command, commandLength, "compress > %s", fileName);
+            snprintf(command, commandLength, "compress > %s", fileName);
         }
     } else if ( ext && strcmp(ext, ".bz") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            Formatter::format(command, commandLength, "bunzip < %s", fileName);
+            snprintf(command, commandLength, "bunzip < %s", fileName);
         } else {
-            Formatter::format(command, commandLength, "bzip > %s", fileName);
+            snprintf(command, commandLength, "bzip > %s", fileName);
         }
     } else if ( ext && strcmp(ext, ".bz2") == 0 ) {
         if ( openMode == StreamOpenMode::READ ) {
-            Formatter::format(command, commandLength, "bunzip2 < %s", fileName);
+            snprintf(command, commandLength, "bunzip2 < %s", fileName);
         } else {
-            Formatter::format(command, commandLength, "bzip2 > %s", fileName);
+            snprintf(command, commandLength, "bzip2 > %s", fileName);
         }
     } else {
         return FALSE;
@@ -110,10 +110,10 @@ FileUncompressWrapper::openInputStreamCompressWrapper(const char *fileName, int 
 
     if ( stream == NULL ) {
         // C++ port note: String::format of the cpp port, through
-        // Formatter (the same formatting)
+        // snprintf (the same formatting)
         const int messageLength = ((int)(strlen(fileName))) + 40;
         char *message = new char[messageLength];
-        Formatter::format(message, messageLength, "Can't open file '%s' for %s", fileName, modeToLogAction(StreamOpenMode::READ));
+        snprintf(message, messageLength, "Can't open file '%s' for %s", fileName, modeToLogAction(StreamOpenMode::READ));
         Logger::reportMessage("FileUncompressWrapper", Logger::ERROR, "", String(message));
         delete[] message;
         if ( isPipe != NULL ) {
@@ -154,10 +154,10 @@ FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileName, int
 
     if ( stream == NULL ) {
         // C++ port note: String::format of the cpp port, through
-        // Formatter (the same formatting)
+        // snprintf (the same formatting)
         const int messageLength = ((int)(strlen(fileName))) + 40;
         char *message = new char[messageLength];
-        Formatter::format(message, messageLength, "Can't open file '%s' for %s", fileName, modeToLogAction(StreamOpenMode::WRITE));
+        snprintf(message, messageLength, "Can't open file '%s' for %s", fileName, modeToLogAction(StreamOpenMode::WRITE));
         Logger::reportMessage("FileUncompressWrapper", Logger::ERROR, "", String(message));
         delete[] message;
         if ( isPipe != NULL ) {

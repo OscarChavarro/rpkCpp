@@ -146,8 +146,8 @@ public abstract class Image extends MediaEntity
         double u = x - Math.floor(x);
         double v = y - Math.floor(y);
 
-        int i = (int)Math.floor(u * ((double)(getXSize()-1)));
-        int j = (int)Math.floor(v * ((double)(getYSize()-1)));
+        int i = Math.min((int)Math.floor(u * ((double)getXSize())), getXSize()-1);
+        int j = Math.min((int)Math.floor(v * ((double)getYSize())), getYSize()-1);
 
         RGBPixel p = getPixelRgb(i, j);
         return new ColorRgb(
@@ -180,8 +180,8 @@ public abstract class Image extends MediaEntity
         int j0 = positiveMod((int)Math.floor(V), height);
         int i1 = positiveMod(i0 + 1, width);
         int j1 = positiveMod(j0 + 1, height);
-        double du = U - (double)i0;
-        double dv = V - (double)j0;
+        double du = U - Math.floor(U);
+        double dv = V - Math.floor(V);
         RGBPixel p;
 
         //-----------------------------------------------------------------
@@ -275,15 +275,14 @@ public abstract class Image extends MediaEntity
     }
 
     /**
-    Just to do not the inheritance chain.
+    Just to do not break the inheritance chain.
     @return
     @throws CloneNotSupportedException 
     */
     @Override
     public Object clone() throws CloneNotSupportedException
     {
-        super.clone();
-        return null;
+        return super.clone();
     }
 
 }

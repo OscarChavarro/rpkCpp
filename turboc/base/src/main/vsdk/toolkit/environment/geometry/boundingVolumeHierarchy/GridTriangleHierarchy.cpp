@@ -95,8 +95,8 @@ GridTriangleHierarchy::buildIndex()
     int i;
     for ( i = 0; i < triangleCount; i++ ) {
         for ( int a = 0; a < 3; a++ ) {
-            const double lo = triangleBoxes[6L * i + a];
-            const double hi = triangleBoxes[6L * i + 3 + a];
+            const double lo = triangleBoxes.get(6L * i + a);
+            const double hi = triangleBoxes.get(6L * i + 3 + a);
             rootBox[a] = lo < rootBox[a] ? lo : rootBox[a];
             rootBox[a + 3] = hi > rootBox[a + 3] ? hi : rootBox[a + 3];
         }

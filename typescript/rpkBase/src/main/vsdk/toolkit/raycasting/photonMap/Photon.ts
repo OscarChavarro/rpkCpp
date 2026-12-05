@@ -51,7 +51,7 @@ export class Photon {
       r[0] = globalThis.Math.pow(globalThis.Math.cos(theta[0]!), n + 1.0);
     }
     else {
-      VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "Photon::findRS", JavaString.vformat("Component %d not implemented yet", [flag]));
+      VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "Photon::findRS", JavaString.format("Component %d not implemented yet", flag).toString());
     }
   }
 }

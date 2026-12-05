@@ -24,10 +24,6 @@ from methods in the `PolyhedralBoundedSolid` class, and that they should
 not be used from outer classes.
 */
 export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implements ArrayLinkable {
-    public static readonly LEFT_SIDE = 1;
-    public static readonly RIGHT_SIDE = 2;
-    public static readonly NO_SIDE = 3;
-
     /// Defined as presented in [MANT1988].10.2.1
     public parentLoop: _PolyhedralBoundedSolidLoop;
 
@@ -92,18 +88,6 @@ export class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity implement
     */
     public next(): _PolyhedralBoundedSolidHalfEdge | null {
         return this.parentLoop.halfEdgesList.nextOf(this);
-    }
-
-    private determineSideness(): number {
-        if (this.parentEdge === null) {
-            return _PolyhedralBoundedSolidHalfEdge.NO_SIDE;
-        }
-        if (this === this.parentEdge.leftHalf) {
-            return _PolyhedralBoundedSolidHalfEdge.LEFT_SIDE;
-        } else if (this === this.parentEdge.rightHalf) {
-            return _PolyhedralBoundedSolidHalfEdge.RIGHT_SIDE;
-        }
-        return _PolyhedralBoundedSolidHalfEdge.NO_SIDE;
     }
 
     /**

@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 IndexedColorImageUncompressed::IndexedColorImageUncompressed(RGBColorPalette* colorTable_) :
-    data(), xSize(0), ySize(0), staticColor(NULL) {
+    data(), xSize(0), ySize(0) {
     if (colorTable_ != NULL) {
         colorTable = colorTable_;
     } else {
@@ -21,10 +21,6 @@ IndexedColorImageUncompressed::~IndexedColorImageUncompressed() {
     if (colorTable != NULL) {
         delete colorTable;
         colorTable = NULL;
-    }
-    if (staticColor != NULL) {
-        delete staticColor;
-        staticColor = NULL;
     }
 }
 
@@ -38,7 +34,7 @@ void IndexedColorImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAll
     ArrayList<char> moved;
     getArrayAllocator()->allocateUint8(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
-        moved[i] = data[i];
+        moved.get(i) = data.get(i);
     }
     data = moved;
 }
@@ -52,7 +48,7 @@ BOOLEAN IndexedColorImageUncompressed::init(int width, int height) {
             return FALSE;
         }
         for (int i = 0; i < width * height; i++) {
-            data[i] = 0;
+            data.get(i) = 0;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -93,7 +89,7 @@ int IndexedColorImageUncompressed::pixelBaseIndex(int x, int y) const {
 void IndexedColorImageUncompressed::putPixel(int x, int y, char colorIndex) {
     int index = pixelBaseIndex(x, y);
     if (index >= 0 && index < xSize * ySize) {
-        data[index] = colorIndex;
+        data.get(index) = colorIndex;
     }
 }
 
@@ -114,46 +110,29 @@ void IndexedColorImageUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
 char IndexedColorImageUncompressed::getPixel(int x, int y) const {
     int index = pixelBaseIndex(x, y);
     if (index >= 0 && index < xSize * ySize) {
-        return data[index];
+        return data.get(index);
     }
     return 0;
 }
 
 RGBPixel* IndexedColorImageUncompressed::getPixelRgb(int x, int y) const {
     RGBPixel* p = new RGBPixel();
-    // The color is changed by this const method (no `mutable` in Turbo C++)
-    IndexedColorImageUncompressed *self = (IndexedColorImageUncompressed *)this;
-    int index = pixelBaseIndex(x, y);
-
-    double val = ((double)(unsigned char)data[index]) / 255.0;
-
-    if (self->staticColor != NULL) {
-        delete self->staticColor;
-    }
-    self->staticColor = colorTable->evalLinear(val);
-
-    p->r = (char)((int)(self->staticColor->r() * 255.0));
-    p->g = (char)((int)(self->staticColor->g() * 255.0));
-    p->b = (char)((int)(self->staticColor->b() * 255.0));
-
+    getPixelRgb(x, y, p);
     return p;
 }
 
 void IndexedColorImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
-    // The color is changed by this const method (no `mutable` in Turbo C++)
-    IndexedColorImageUncompressed *self = (IndexedColorImageUncompressed *)this;
-    int index = pixelBaseIndex(x, y);
-
-    double val = ((double)(unsigned char)data[index]) / 255.0;
-
-    if (self->staticColor != NULL) {
-        delete self->staticColor;
+    // Indexes beyond the palette take its last color
+    int index = (int)(unsigned char)data.get(pixelBaseIndex(x, y));
+    if (index > colorTable->size() - 1) {
+        index = colorTable->size() - 1;
     }
-    self->staticColor = colorTable->evalLinear(val);
+    ColorRgb* color = colorTable->getColorAt(index);
 
-    p->r = (char)((int)(self->staticColor->r() * 255.0));
-    p->g = (char)((int)(self->staticColor->g() * 255.0));
-    p->b = (char)((int)(self->staticColor->b() * 255.0));
+    p->r = (char)((int)(color->r() * 255.0 + 0.5));
+    p->g = (char)((int)(color->g() * 255.0 + 0.5));
+    p->b = (char)((int)(color->b() * 255.0 + 0.5));
+    delete color;
 }
 
 int IndexedColorImageUncompressed::getXSize() const {
@@ -178,7 +157,7 @@ char* IndexedColorImageUncompressed::getRawImage() const {
     }
     char* copy = new char[xSize * ySize];
     for (int i = 0; i < xSize * ySize; i++) {
-        copy[i] = data[i];
+        copy[i] = data.get(i);
     }
     return copy;
 }
@@ -192,7 +171,7 @@ void IndexedColorImageUncompressed::setRawImage(int width, int height, char* ima
         int size = width * height;
         getArrayAllocator()->allocateUint8(data, size);
         for (int i = 0; i < size; i++) {
-            data[i] = imageData[i];
+            data.get(i) = imageData[i];
         }
     } else {
         data = ArrayList<char>();

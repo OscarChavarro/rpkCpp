@@ -45,18 +45,18 @@ class GridTriangleHierarchy : public TriangleAccelerationStructure {
     GridTriangleHierarchy &operator=(const GridTriangleHierarchy &other) = delete;
     ~GridTriangleHierarchy();
 
-    TriangleMeshAccelerationMethod getMethod() const;
+    TriangleMeshAccelerationMethod getMethod() const override;
     void build(const java::ArrayList<double> &positions,
-        const java::ArrayList<int> &indexes);
+        const java::ArrayList<int> &indexes) override;
     using TriangleAccelerationStructure::firstHit;
     bool firstHit(const Ray &ray, const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes,
         double &outT, double &outU, double &outV, int &outTriangle,
-        RayQueryWorkspace *workspace) const;
-    TriangleAccelerationStructure *copy() const;
+        RayQueryWorkspace *workspace) const override;
+    TriangleAccelerationStructure *copy() const override;
     /** Number of grids (one for a mesh) */
-    long int getNodeCount() const;
-    int getDepth() const;
+    long int getNodeCount() const override;
+    int getDepth() const override;
 
     /** Cells along each axis of the grid; 0 when empty */
     int getResolution() const;

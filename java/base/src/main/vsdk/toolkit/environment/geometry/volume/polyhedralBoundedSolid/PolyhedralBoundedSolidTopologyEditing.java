@@ -321,123 +321,6 @@ public final class PolyhedralBoundedSolidTopologyEditing
         }
     }
 
-    private static boolean planesCoincidentIgnoringOrientation(
-        InfinitePlane a,
-        InfinitePlane b,
-        double tolerance)
-    {
-        double a1;
-        double b1;
-        double c1;
-        double d1;
-        double a2;
-        double b2;
-        double c2;
-        double d2;
-        double l1;
-        double l2;
-
-        if ( a == null || b == null ) {
-            return false;
-        }
-
-        a1 = a.getA();
-        b1 = a.getB();
-        c1 = a.getC();
-        d1 = a.getD();
-        a2 = b.getA();
-        b2 = b.getB();
-        c2 = b.getC();
-        d2 = b.getD();
-
-        l1 = Math.sqrt(a1*a1 + b1*b1 + c1*c1);
-        l2 = Math.sqrt(a2*a2 + b2*b2 + c2*c2);
-        if ( l1 <= tolerance || l2 <= tolerance ) {
-            return false;
-        }
-
-        a1 /= l1;
-        b1 /= l1;
-        c1 /= l1;
-        d1 /= l1;
-        a2 /= l2;
-        b2 /= l2;
-        c2 /= l2;
-        d2 /= l2;
-
-        boolean sameOrientation =
-            Math.abs(a2 - a1) <= tolerance &&
-            Math.abs(b2 - b1) <= tolerance &&
-            Math.abs(c2 - c1) <= tolerance &&
-            Math.abs(d2 - d1) <= tolerance;
-
-        boolean oppositeOrientation =
-            Math.abs(a2 + a1) <= tolerance &&
-            Math.abs(b2 + b1) <= tolerance &&
-            Math.abs(c2 + c1) <= tolerance &&
-            Math.abs(d2 + d1) <= tolerance;
-
-        return sameOrientation || oppositeOrientation;
-    }
-
-    private static boolean loopsCoincidentFrom(
-        _PolyhedralBoundedSolidHalfEdge startA,
-        _PolyhedralBoundedSolidHalfEdge startB,
-        boolean reverse,
-        PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext)
-    {
-        _PolyhedralBoundedSolidHalfEdge heA;
-        _PolyhedralBoundedSolidHalfEdge heB;
-
-        heA = startA;
-        heB = startB;
-        do {
-            if ( !PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                heA.startingVertex.position, heB.startingVertex.position,
-                numericContext) ) {
-                return false;
-            }
-            heA = heA.next();
-            heB = reverse ? heB.previous() : heB.next();
-        } while ( heA != startA );
-
-        return true;
-    }
-
-    private static boolean loopsCoincident(
-        _PolyhedralBoundedSolidLoop a,
-        _PolyhedralBoundedSolidLoop b,
-        PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext)
-    {
-        int i;
-        _PolyhedralBoundedSolidHalfEdge startA;
-        _PolyhedralBoundedSolidHalfEdge scanB;
-
-        if ( a == null || b == null ||
-             a.boundaryStartHalfEdge == null || b.boundaryStartHalfEdge == null ) {
-            return false;
-        }
-        if ( a.halfEdgesList.size() != b.halfEdgesList.size() ) {
-            return false;
-        }
-
-        startA = a.boundaryStartHalfEdge;
-        scanB = b.boundaryStartHalfEdge;
-        for ( i = 0; i < b.halfEdgesList.size(); i++ ) {
-            if ( PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                startA.startingVertex.position, scanB.startingVertex.position,
-                numericContext) ) {
-                if ( loopsCoincidentFrom(startA, scanB, false, numericContext) ||
-                     loopsCoincidentFrom(startA, scanB, true, numericContext) ) {
-                    return true;
-                }
-            }
-            scanB = scanB.next();
-        }
-
-        return false;
-    }
-
     /**
     Detects the duplicated coplanar-ring configuration that can appear after
     boolean result integration. The reorganization is meant to expose the
@@ -476,7 +359,7 @@ public final class PolyhedralBoundedSolidTopologyEditing
         if ( multiLoopPlane == null || simplePlane == null ) {
             return false;
         }
-        if ( !planesCoincidentIgnoringOrientation(multiLoopPlane, simplePlane,
+        if ( !_PolyhedralBoundedSolidBooleanTopologyPredicates.planesCoincidentIgnoringOrientation(multiLoopPlane, simplePlane,
                 numericContext.epsilon()) ) {
             return false;
         }
@@ -486,7 +369,7 @@ public final class PolyhedralBoundedSolidTopologyEditing
         for ( i = 0; i < multiLoopFace.boundariesList.size(); i++ ) {
             _PolyhedralBoundedSolidLoop candidate;
             candidate = multiLoopFace.boundariesList.get(i);
-            if ( loopsCoincident(candidate, simpleLoop, numericContext) ) {
+            if ( _PolyhedralBoundedSolidBooleanTopologyPredicates.loopsCoincident(candidate, simpleLoop, numericContext) ) {
                 coincidentLoops.add(candidate);
             }
         }
@@ -554,7 +437,7 @@ public final class PolyhedralBoundedSolidTopologyEditing
         simpleLoop = simpleFace.boundariesList.get(0);
         coincidentCount = 0;
         for ( i = 0; i < multiLoopFace.boundariesList.size(); i++ ) {
-            if ( loopsCoincident(multiLoopFace.boundariesList.get(i), simpleLoop,
+            if ( _PolyhedralBoundedSolidBooleanTopologyPredicates.loopsCoincident(multiLoopFace.boundariesList.get(i), simpleLoop,
                     numericContext) ) {
                 coincidentCount++;
             }
@@ -731,7 +614,7 @@ public final class PolyhedralBoundedSolidTopologyEditing
                     if ( firstMirrorPlane == null || secondMirrorPlane == null ) {
                         continue;
                     }
-                    if ( !planesCoincidentIgnoringOrientation(
+                    if ( !_PolyhedralBoundedSolidBooleanTopologyPredicates.planesCoincidentIgnoringOrientation(
                             firstMirrorPlane,
                             secondMirrorPlane,
                             numericContext.epsilon()) ) {
@@ -1124,13 +1007,26 @@ public final class PolyhedralBoundedSolidTopologyEditing
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
             _PolyhedralBoundedSolidHalfEdge outerloophe;
 
-            outerloophe = face.boundariesList.get(0).boundaryStartHalfEdge;
+            // Any loop with edges will do: merging faces can leave the
+            // single vertex first in the list
+            for ( j = 0; j < face.boundariesList.size() - 1 &&
+                  face.boundariesList.get(j).halfEdgesList.size() == 1;
+                  j++ );
+            outerloophe = face.boundariesList.get(j).boundaryStartHalfEdge;
 
-            for ( j = 1; j < face.boundariesList.size(); j++ ) {
+            // Backwards, because each ring found is removed from the list
+            for ( j = face.boundariesList.size() - 1; j >= 0; j-- ) {
                 _PolyhedralBoundedSolidLoop loop;
 
                 loop = face.boundariesList.get(j);
+                if ( loop == outerloophe.parentLoop ) {
+                    continue;
+                }
                 he = loop.boundaryStartHalfEdge;
+                if ( he == null ) {
+                    throw new VSDKFatalException(
+                "maximizeFaces: Inconsistent model! Ring without half-edges. Check.");
+                }
                 if ( he.parentEdge == null ||
                      loop.halfEdgesList.size() == 1 ) {
                     // Kill ring

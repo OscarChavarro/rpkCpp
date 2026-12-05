@@ -93,7 +93,7 @@ public:
     }
 };
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const Matrix4x4d &a, const Matrix4x4d &b)
 {

@@ -52,7 +52,7 @@ public:
     inline Vector3Dd normalized() const
     {
         double t = x_ * x_ + y_ * y_ + z_ * z_;
-        if (Cpp98Support::abs(t) < VSDK::EPSILON) {
+        if (t <= VSDK::EPSILON * VSDK::EPSILON) {
             return *this;
         }
         if (t != 0.0 && t != 1.0) {
@@ -164,7 +164,7 @@ private:
     static inline double absolute(double a) { return a < 0.0 ? -a : a; }
 };
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const Vector3Dd &a, const Vector3Dd &b)
 {

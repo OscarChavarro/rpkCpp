@@ -36,7 +36,6 @@ public:
     void unlistHalfEdge(_PolyhedralBoundedSolidHalfEdge* he);
     _PolyhedralBoundedSolidHalfEdge* halfEdgeVertices(int a, int b);
     _PolyhedralBoundedSolidHalfEdge* firstHalfEdgeAtVertex(int a);
-    void delhe(_PolyhedralBoundedSolidHalfEdge* he);
     void revert();
 
     /**

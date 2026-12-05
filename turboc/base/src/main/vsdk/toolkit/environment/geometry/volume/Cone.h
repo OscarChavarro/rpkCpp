@@ -21,13 +21,23 @@ private:
     };
 
     static double sq(double v);
-    static BOOLEAN approxEq(double a, double b);
 
-    Ray* doIntersectionCylinder(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
-    Ray* doIntersectionCone(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
-    Ray* doIntersectionTap(const Ray& inOutRay, double inR, double inH, RayHit* outInfo) const;
+    /**
+    Distance along the ray to the lateral surface, the points with
+    x^2 + y^2 = radius(z)^2 and 0 <= z <= height, where the radius changes
+    linearly from `bottomRadius` to `topRadius`. It includes the cylinder
+    (constant radius), the cone (one radius is 0) and the truncated cone. A
+    ray which starts inside the solid gets the point where it goes out.
+    @return 1e308 when there is no intersection
+    */
+    double lateralSurfaceDistance(const Ray& ray) const;
+    BOOLEAN isOnLateralSurface(double oz, double dz, double t) const;
 
-    static void closeTopFaceToApex(PolyhedralBoundedSolid* solid, double apexZ);
+    /**
+    Distance along the ray to the disk of the given radius at height z.
+    @return 1e308 when there is no intersection
+    */
+    static double capDistance(const Ray& ray, double z, double radius);
 
     /**
     Splits face `faceId`, a single loop polygon, into a fan of triangles
@@ -80,8 +90,7 @@ public:
     of vertices start at +X and go counterclockwise seen from +Z.
 
     With `withCaps` true (default) it is the closed solid: the lateral
-    surface plus the base disk and, when the top radius is not zero, the top
-    disk.
+    surface plus the disks of the radii which are not zero.
 
     With `withCaps` false it is a valid boundary representation of the
     lateral surface alone, an open curved surface without caps: a lamina
@@ -96,12 +105,13 @@ public:
         3 to `circumferenceDivisions` + 1 are the outer side (normals away
         from the axis); faces 2 and `circumferenceDivisions` + 2 to
         2 * `circumferenceDivisions` are the inner side.
-      - When the top radius is zero (cone with apex) it is a circular lamina
+      - When one radius is zero (cone with apex) it is a circular lamina
         whose two faces are split into triangle fans, each one towards its
         own apex vertex (both at the same point), so the lamina has the
         topology of a sphere. Face 1 and faces 3 to
         `circumferenceDivisions` + 1 are the outer side; face 2 and the
         rest are the inner side.
+        When the zero radius is the bottom one the sides are exchanged.
     The open lamina has a single band of faces along the axis:
     `heightDivisions` is not used.
 

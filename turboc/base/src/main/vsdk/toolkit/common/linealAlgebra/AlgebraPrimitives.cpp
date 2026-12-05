@@ -23,18 +23,8 @@ BOOLEAN Vector3Dd::epsilonEquals(const Vector3Dd& other, double epsilon) const
 
 double Vector3Dd::obtainSphericalThetaAngle() const
 {
-    double val;
-    if ( Cpp98Support::abs(x_) > VSDK::EPSILON ) {
-        val = (x_ > 0.0) ? atan(y_ / x_) : M_PI + atan(y_ / x_);
-    }
-    else if ( y_ > 0.0 ) {
-        val = M_PI / 2.0;
-    }
-    else {
-        val = M_PI + M_PI / 2.0;
-    }
-    while ( val < 0.0 ) val += 2.0 * M_PI;
-    while ( val > 2.0 * M_PI ) val -= 2.0 * M_PI;
+    double val = atan2(y_, x_);
+    if ( val < 0 ) val += 2*M_PI;
     return val;
 }
 
@@ -160,7 +150,7 @@ String* Quaterniond::toString() const
 {
     String* d = direction_.toString();
     char buf[256];
-    snprintf(buf, sizeof(buf), "%s / %s", d->toCString(), VSDK::formatDouble(magnitude_).c_str());
+    snprintf(buf, sizeof(buf), "%s / %s", d->c_str(), VSDK::formatDouble(magnitude_).c_str());
     String* out = new String(buf);
     delete d;
     return out;

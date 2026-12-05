@@ -2,49 +2,11 @@
 #define __ARRAY_LIST__
 
 #include <stddef.h>
-#include <string.h>
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Object.h"
 #include "java/util/Comparator.h"
-
-/**
-Equality of the elements of ArrayList (indexOf, contains, remove(T) and
-equals). Turbo C++ 3.0 compiles every member of the class templates it uses,
-also for element types without operator==, so there the generic version
-compares the bytes (as == does for numbers and pointers; its arguments go
-by value, as it does not deduce `const T &` from pointers), and the classes
-with operator== declare an exact overload (taken before the template) that
-calls it. VSDK_CHECK_ELEMENT_EQUALITY leaves the generic version undefined,
-so linking with a modern compiler names the element types compared with it.
-*/
-#if defined(__TURBOC__)
-template <class T> BOOLEAN
-vsdkEquals(T a, T b)
-{
-    return memcmp(&a, &b, sizeof(T)) == 0;
-}
-#elif defined(VSDK_CHECK_ELEMENT_EQUALITY)
-template <class T> BOOLEAN
-vsdkEquals(const T &a, const T &b);
-#else
-template <class T> BOOLEAN
-vsdkEquals(const T &a, const T &b)
-{
-    return a == b;
-}
-#endif
-
-inline BOOLEAN
-vsdkEquals(const double &a, const double &b)
-{
-    return a == b;
-}
-
-inline BOOLEAN
-vsdkEquals(const float &a, const float &b)
-{
-    return a == b;
-}
+#include "java/util/Iterator.h"
+#include "java/util/Objects.h"
 
 template<class T>
 class ArrayList : public Object {
@@ -59,6 +21,12 @@ private:
 
     void init();
     void copyFrom(const ArrayList& other);
+    void addRemaining(Iterator<T> elements);
+    void removeAt(long int pos);
+
+    // The functions of `iterator()`
+    static long iteratorSize(const void *list);
+    static const T &iteratorElement(const void *list, long index);
     void assignFrom(const ArrayList& other);
 
 public:
@@ -82,6 +50,22 @@ public:
         maxSize = increaseChunk;
         init();
     }
+
+    /**
+    As Java `ArrayList(Collection)`: the elements of a collection (the next
+    ones of its `iterator()`) in its iteration order.
+
+    C++ port note: legacy compilers have no member templates, so it takes
+    the iterator and not the collection, i.e. `keys(set.iterator())`.
+    */
+    explicit ArrayList(const Iterator<T>& elements)
+    {
+        currentSize = 0;
+        increaseChunk = 100;
+        maxSize = 0;
+        init();
+        addRemaining(elements);
+    }
     ArrayList(const ArrayList& other) : Data(NULL)
     {
         copyFrom(other);
@@ -102,37 +86,55 @@ public:
 
     long int size() const;
     BOOLEAN isEmpty() const;
-    T get(long int i) const;
+
+    /**
+    As Java `List.get`: the element itself (a reference), so that it can be
+    changed in place, as an object of a Java list.
+    */
+    T &get(long int i);
+    const T &get(long int i) const;
 
     BOOLEAN add(T elem);
-    T &operator[](long int i);
-    const T &operator[](long int i) const;
-    T *data();
-    const T *data() const;
-    void reserve(long int n);
+
+    /**
+    As Java `ArrayList.ensureCapacity`: room for `minCapacity` elements
+    without reallocating.
+    */
+    void ensureCapacity(long int minCapacity);
     void add(long int pos, T elem);
     void remove(long int pos);
-#ifdef __TURBOC__
-    // Turbo C++ 3.0 represents long long as long.  A remove(T) overload
-    // would then collide with remove(long) when T is long long.
-    void remove2(T data);
-#else
-    void remove(T data);
-#endif
+
+    /**
+    As Java `List.remove(Object)`: removes the first element equal
+    (`Objects.equals`) to `data`.
+    @return true if an element was removed
+    Not available for the lists of `long` (and of `long long` in Turbo C++
+    3.0, where it is the same type), as the call is ambiguous with
+    `remove(long)` (Java tells them apart by boxing).
+    */
+    BOOLEAN remove(const T &data);
     void set(long int pos, T elem);
     void clear();
 
     /**
-    @return the index of the first element equal (vsdkEquals) to `elem`,
-    or -1
+    As Java `ArrayList.iterator`: the elements from index 0 on.
+    */
+    Iterator<T> iterator() const;
+
+    /**
+    @return the index of the first element equal (`Objects.equals`) to
+    `elem`, or -1
     */
     long int indexOf(const T &elem) const;
     BOOLEAN contains(const T &elem) const;
-    void addAll(const ArrayList &other);
+    /**
+    @return true if this list changed
+    */
+    BOOLEAN addAll(const ArrayList &other);
 
     /**
-    @return true if both lists have equal (vsdkEquals) elements in the
-    same order (Java `List.equals`)
+    @return true if both lists have equal (`Objects.equals`) elements in
+    the same order (Java `List.equals`)
     */
     BOOLEAN equals(const ArrayList &other) const;
 

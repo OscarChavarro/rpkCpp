@@ -123,7 +123,7 @@ export class OptionsGroupToneMapping {
       OptionsGroupToneMapping.toneMapOptions.staticAdaptationMethod = ToneMapAdaptationMethod.TMA_MEDIAN;
     }
     else {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat("Invalid adaptation estimate method '%s'", [value]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Invalid adaptation estimate method '%s'", value).toString());
     }
   }
 

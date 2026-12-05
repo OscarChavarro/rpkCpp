@@ -62,7 +62,7 @@ double* Polygon2D::getMinMax() const
     double maxX = -1e308, maxY = -1e308;
 
     for (long int i = 0; i < loops.size(); i++) {
-        for (long int j = 0; j + 1 < loops.get(i)->vertices.size(); j++) {
+        for (long int j = 0; j < loops.get(i)->vertices.size(); j++) {
             const Vertex2D& v = loops.get(i)->vertices.get(j);
             if (v.x > maxX) maxX = v.x;
             if (v.x < minX) minX = v.x;

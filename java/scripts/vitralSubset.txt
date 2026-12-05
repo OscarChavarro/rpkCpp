@@ -52,6 +52,8 @@
 # RenderPark's tone mapping operators and their context moved into VITRAL's
 # common/color/toneMapping package (base/src/test/vsdk/toolkit/common/color/
 # toneMapping/ToneMappingTest.java).
+# Synced with VITRAL a66c2ce1a (persistence tests, PolyhedralBoundedSolid
+# boolean rewrite), which added _PolyhedralBoundedSolidBooleanTopologyPredicates.
 vsdk/toolkit/common/Entity.java
 vsdk/toolkit/common/EntityEvent.java
 vsdk/toolkit/common/EntityListener.java
@@ -197,6 +199,7 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricCollap
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricPlanarityStrategy.java
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictFaceIntersectionsStrategy.java
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictLoopsStrategy.java
+vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidBooleanTopologyPredicates.java
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidTopologicalValidator.java
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidValidationStrategy.java
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_TopologicalIntegrityStrategy.java

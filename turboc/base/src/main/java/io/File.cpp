@@ -14,6 +14,7 @@
 #else
 #include <unistd.h>
 #endif
+#include "java/nio/file/Path.h"
 #include "java/util/ArrayList.txx"
 
 #ifdef __TURBOC__
@@ -188,11 +189,6 @@ File::isDirectoryByReadProbe(const char *rawPath) {
     return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
 }
 
-File::File():
-    path()
-{
-}
-
 File::File(const char *path):
     path(path)
 {
@@ -206,8 +202,8 @@ File::File(const String &path):
 String
 File::toPlatformName(const String &standardName) {
 #ifdef VITRAL_WITH_83_NAMES
-    char *converted = new83Buffer(standardName.toCString());
-    convertTo83(standardName.toCString(), converted);
+    char *converted = new83Buffer(standardName.c_str());
+    convertTo83(standardName.c_str(), converted);
     String platformName(converted);
     delete[] converted;
     return platformName;
@@ -268,7 +264,7 @@ File::getName() const {
 BOOLEAN
 File::exists() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.toCString();
+    const char *rawPath = platformPath.c_str();
     if ( !isValidPath(rawPath) ) {
         return FALSE;
     }
@@ -286,7 +282,7 @@ File::exists() const {
 BOOLEAN
 File::isDirectory() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.toCString();
+    const char *rawPath = platformPath.c_str();
     if ( !isValidPath(rawPath) ) {
         return FALSE;
     }
@@ -305,7 +301,7 @@ File::isFile() const {
 BOOLEAN
 File::canRead() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.toCString();
+    const char *rawPath = platformPath.c_str();
     if ( !isValidPath(rawPath) ) {
         return FALSE;
     }
@@ -315,7 +311,7 @@ File::canRead() const {
 BOOLEAN
 File::canWrite() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.toCString();
+    const char *rawPath = platformPath.c_str();
     if ( !isValidPath(rawPath) ) {
         return FALSE;
     }
@@ -326,7 +322,7 @@ File::canWrite() const {
 BOOLEAN
 File::mkdirs() const {
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.toCString();
+    const char *rawPath = platformPath.c_str();
     if ( !isValidPath(rawPath) ) {
         return FALSE;
     }
@@ -354,17 +350,29 @@ File::mkdirs() const {
     return created || isDirectoryByReadProbe(rawPath);
 }
 
+BOOLEAN
+File::renameTo(const File &dest) const {
+    const String from = toPlatformName(toPath().toString());
+    const String to = toPlatformName(dest.toPath().toString());
+    return rename(from.c_str(), to.c_str()) == 0;
+}
+
+Path
+File::toPath() const {
+    return Path::of(path);
+}
+
 ArrayList<String>
 File::list() const {
     ArrayList<String> names;
     const String platformPath = toPlatformName(path);
-    const char *rawPath = platformPath.toCString();
+    const char *rawPath = platformPath.c_str();
     if ( !isValidPath(rawPath) ) {
         return names;
     }
 #ifdef VITRAL_WITH_83_NAMES
-    char *converted = new83Buffer(path.toCString());
-    const int folderNode = convertTo83(path.toCString(), converted);
+    char *converted = new83Buffer(path.c_str());
+    const int folderNode = convertTo83(path.c_str(), converted);
     delete[] converted;
 #endif
     // Turbo C++ declares opendir(char *)
@@ -406,9 +414,9 @@ File::listFiles() const {
     const String base = path;
     const BOOLEAN needsSlash = base.length() > 0 && base.charAt(base.length() - 1) != '/';
     for ( long int i = 0; i < names.size(); i++ ) {
-        size_t total = strlen(base.c_str()) + strlen(names[i].c_str()) + 2;
+        size_t total = strlen(base.c_str()) + strlen(names.get(i).c_str()) + 2;
         char *full = new char[total];
-        snprintf(full, total, "%s%s%s", base.c_str(), needsSlash ? "/" : "", names[i].c_str());
+        snprintf(full, total, "%s%s%s", base.c_str(), needsSlash ? "/" : "", names.get(i).c_str());
         files.add(new File(full));
         delete[] full;
     }

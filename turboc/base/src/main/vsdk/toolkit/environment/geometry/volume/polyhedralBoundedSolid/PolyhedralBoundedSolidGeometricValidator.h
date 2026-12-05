@@ -93,9 +93,6 @@ public:
     @return true when ids are consistent
     */
     static BOOLEAN validateUniqueFaceAndVertexIds(PolyhedralBoundedSolid* solid, String* msg);
-
-private:
-    static double solidDiagonal(PolyhedralBoundedSolid* solid);
 };
 
 #endif

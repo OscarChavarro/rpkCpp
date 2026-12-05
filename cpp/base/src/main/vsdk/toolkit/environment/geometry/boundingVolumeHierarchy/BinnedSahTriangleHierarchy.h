@@ -29,17 +29,17 @@ class BinnedSahTriangleHierarchy : public TriangleAccelerationStructure {
   public:
     BinnedSahTriangleHierarchy();
 
-    TriangleMeshAccelerationMethod getMethod() const;
+    TriangleMeshAccelerationMethod getMethod() const override;
     void build(const java::ArrayList<double> &positions,
-        const java::ArrayList<int> &indexes);
+        const java::ArrayList<int> &indexes) override;
     using TriangleAccelerationStructure::firstHit;
     bool firstHit(const Ray &ray, const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes,
         double &outT, double &outU, double &outV, int &outTriangle,
-        RayQueryWorkspace *workspace) const;
-    TriangleAccelerationStructure *copy() const;
-    long int getNodeCount() const;
-    int getDepth() const;
+        RayQueryWorkspace *workspace) const override;
+    TriangleAccelerationStructure *copy() const override;
+    long int getNodeCount() const override;
+    int getDepth() const override;
 
     const BinnedSahHierarchy &getHierarchy() const;
     virtual int getSizeInBytes() const override;

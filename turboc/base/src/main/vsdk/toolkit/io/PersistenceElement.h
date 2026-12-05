@@ -5,6 +5,23 @@
 #include "java/io/File.h"
 #include "java/io/InputStream.h"
 #include "java/io/OutputStream.h"
+
+/**
+Result of the checked operations of `PersistenceElement` (the methods that
+return an `int` status instead of logging the problem). They never throw.
+*/
+enum PersistenceStatus {
+    PERSISTENCE_OK = 0,
+    // the stream ended before the requested bytes
+    PERSISTENCE_END_OF_STREAM,
+    // the stream could not be opened or reported a read or write failure
+    PERSISTENCE_IO_ERROR,
+    // null buffer or value pointer, negative length, count or position
+    PERSISTENCE_INVALID_ARGUMENT,
+    // the stream can not position (or does not know its position or length)
+    PERSISTENCE_NOT_SEEKABLE
+};
+
 /**
 A `PersistenceElement` in VitralSDK is a software element with
 algorithms and data structures (i.e. a class) with the specific functionality
@@ -99,6 +116,71 @@ class PersistenceElement {
     static void writeAsciiLine(OutputStream &writer, const char *cad);
     static void writeUtf8Line(OutputStream &writer, const char *cad);
     static BOOLEAN verifyLibrary(const char *libname);
+
+    // Checked operations: they return a `PersistenceStatus` and give the value
+    // through the last parameter (untouched unless the result is
+    // PERSISTENCE_OK). Unlike `readBytes`, a short read is reported, not
+    // logged nor filled with zeros silently.
+    // C++ port note: the unsigned 16 bit and the 32 bit values are `long`
+    // here (`int` in the cpp port), since `int` has 16 bits on Turbo C++.
+
+    static int readBytesChecked(InputStream &is, unsigned char *bytesBuffer, int length,
+                                int *bytesRead = NULL);
+    static int writeBytesChecked(OutputStream &os, const unsigned char *bytesBuffer, int length);
+
+    static int readInt8(InputStream &is, int *value);
+    static int readUnsignedInt8(InputStream &is, int *value);
+    static int readInt16LE(InputStream &is, int *value);
+    static int readInt16BE(InputStream &is, int *value);
+    static int readUnsignedInt16LE(InputStream &is, long *value);
+    static int readUnsignedInt16BE(InputStream &is, long *value);
+    static int readInt32LE(InputStream &is, long *value);
+    static int readInt32BE(InputStream &is, long *value);
+    static int readUnsignedInt32LE(InputStream &is, unsigned long *value);
+    static int readUnsignedInt32BE(InputStream &is, unsigned long *value);
+
+    // A text line without its end ('\n'); '\r' and NUL bytes are dropped, as
+    // in `readAsciiLine`. PERSISTENCE_END_OF_STREAM when the stream ends
+    // before the first byte, so an empty last line is told apart from the end.
+    static int readAsciiLineChecked(InputStream &is, String *line);
+
+    // Flush and close an output stream, giving a failure (`IOException`)
+    // as PERSISTENCE_IO_ERROR.
+    static int flushChecked(OutputStream &os);
+    static int closeChecked(OutputStream &os);
+
+    // Positioning, on the streams that support it: `FileInputStream` and
+    // `FileOutputStream` (through their `FileChannel`), `ByteArrayInputStream`
+    // and `ByteArrayOutputStream` (`tellOutput` only). Other streams give
+    // PERSISTENCE_NOT_SEEKABLE. `skipBytes` stops at the end of the data:
+    // skipping past it gives PERSISTENCE_END_OF_STREAM.
+
+    static int seek(InputStream &is, long position);
+    static int tell(InputStream &is, long *position);
+    static int skipBytes(InputStream &is, long count);
+    static int length(InputStream &is, long *length);
+    static int seekOutput(OutputStream &os, long position);
+    static int tellOutput(OutputStream &os, long *position);
+
+    // Byte arrays: the cases missing above, independent of the byte order of
+    // the machine.
+
+    static int byteArray2signedByte(const unsigned char *arr, int start);
+    static int byteArray2unsignedByte(const unsigned char *arr, int start);
+    static long byteArray2unsignedShortLE(const unsigned char *arr, int start);
+    static long byteArray2unsignedShortBE(const unsigned char *arr, int start);
+    static long byteArray2signedIntLE(const unsigned char *arr, int start);
+    static long byteArray2signedIntBE(const unsigned char *arr, int start);
+    static unsigned long byteArray2unsignedIntLE(const unsigned char *arr, int start);
+    static unsigned long byteArray2unsignedIntBE(const unsigned char *arr, int start);
+    static void signedInt2byteArrayLE(unsigned char *arr, int start, long num);
+    static void signedInt2byteArrayBE(unsigned char *arr, int start, long num);
+
+    static void writeUnsignedShortLE(OutputStream &os, long num);
+    static void writeUnsignedShortBE(OutputStream &os, long num);
+    static void writeInt32BE(OutputStream &os, long num);
+    static void writeUnsignedInt32LE(OutputStream &os, unsigned long num);
+    static void writeUnsignedInt32BE(OutputStream &os, unsigned long num);
     static BOOLEAN checkDirectory(const char *dirName);
 
   protected:
@@ -106,16 +188,6 @@ class PersistenceElement {
 
   private:
     static const BOOLEAN bigEndianArchitecture;
-
-    // Those are not thread safe / re-entrant... each different thread should
-    // use its own arrays
-    static unsigned char byteBuffer1byte[1];
-    static unsigned char byteBuffer2byte[2];
-    static unsigned char byteBuffer4byte[4];
-    static unsigned char byteBuffer8byte[8];
-
-    // Long int should use an 8-sized array, not a 4-sized. Check.
-    static unsigned char bytesForLong[4];
 
     static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
 
@@ -146,6 +218,5 @@ class PersistenceElement {
     static BOOLEAN endsWithCString(const char *text, const char *suffix);
     static BOOLEAN containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname);
 };
-
 
 #endif

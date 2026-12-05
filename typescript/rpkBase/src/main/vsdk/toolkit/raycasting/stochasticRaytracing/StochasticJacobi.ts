@@ -387,7 +387,7 @@ Transfer radiance from src to rcv.
           }
           break;
         default:
-          VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Propagate", JavaString.vformat("Invalid clustering mode %d\n", [(ElementHierarchyState.activeState().clustering as number)]));
+          VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Propagate", JavaString.format("Invalid clustering mode %d\n", (ElementHierarchyState.activeState().clustering as number)).toString());
           break;
       }
     }

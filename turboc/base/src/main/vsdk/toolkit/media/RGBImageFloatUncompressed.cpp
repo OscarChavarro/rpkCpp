@@ -23,7 +23,7 @@ void RGBImageFloatUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocat
     ArrayList<double> moved;
     getArrayAllocator()->allocateFloat64(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
-        moved[i] = data[i];
+        moved.get(i) = data.get(i);
     }
     data = moved;
 }
@@ -35,7 +35,7 @@ BOOLEAN RGBImageFloatUncompressed::init(int width, int height) {
     long n = (long)width * (long)height * (long)COMPONENTS_PER_PIXEL;
     long i;
     for (i = 0; i < n; i++) {
-        data[i] = 0.0;
+        data.get(i) = 0.0;
     }
     return TRUE;
 }
@@ -95,9 +95,9 @@ char RGBImageFloatUncompressed::componentToByte(double value) {
 
 void RGBImageFloatUncompressed::putPixel(int x, int y, double r, double g, double b) {
     long index = pixelBaseIndex(x, y);
-    data[index] = r;
-    data[index + 1] = g;
-    data[index + 2] = b;
+    data.get(index) = r;
+    data.get(index + 1) = g;
+    data.get(index + 2) = b;
 }
 
 void RGBImageFloatUncompressed::putPixel(int x, int y, const ColorRgb& color) {
@@ -106,7 +106,7 @@ void RGBImageFloatUncompressed::putPixel(int x, int y, const ColorRgb& color) {
 
 ColorRgb RGBImageFloatUncompressed::getPixel(int x, int y) const {
     long index = pixelBaseIndex(x, y);
-    return ColorRgb(data[index], data[index + 1], data[index + 2]);
+    return ColorRgb(data.get(index), data.get(index + 1), data.get(index + 2));
 }
 
 void RGBImageFloatUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
@@ -126,9 +126,9 @@ RGBPixel* RGBImageFloatUncompressed::getPixelRgb(int x, int y) const {
 
 void RGBImageFloatUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
     long index = pixelBaseIndex(x, y);
-    p->r = componentToByte(data[index]);
-    p->g = componentToByte(data[index + 1]);
-    p->b = componentToByte(data[index + 2]);
+    p->r = componentToByte(data.get(index));
+    p->g = componentToByte(data.get(index + 1));
+    p->b = componentToByte(data.get(index + 2));
 }
 
 int RGBImageFloatUncompressed::getXSize() const {

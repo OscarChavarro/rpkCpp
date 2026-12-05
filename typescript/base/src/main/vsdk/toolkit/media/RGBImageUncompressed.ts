@@ -154,6 +154,7 @@ export class RGBImageUncompressed extends Image implements Cloneable {
         const copy = new RGBAImageUncompressed();
         copy.init(this.xSize, this.ySize);
         const target = new RGBAPixel();
+        target.a = -1;
         for (let x = 0; x < this.xSize; x++)
             for (let y = 0; y < this.ySize; y++) {
                 const source = this.getPixel(x, y);

@@ -21,6 +21,7 @@ public final class Matrix4x4f extends FundamentalEntity
     private static final long serialVersionUID = 20260514L;
 
     private static final int SIZE = 4;
+    private static final double SINGULARITY_TOLERANCE = 5e-7;
 
     private final float[][] m;
 
@@ -133,13 +134,38 @@ public final class Matrix4x4f extends FundamentalEntity
 
     public Matrix4x4f inverse() { return invert(); }
 
+    /**
+    @return the inverse of this matrix
+    @throws VSDKFatalException if this matrix is singular
+    */
     public Matrix4x4f invert() {
         final float d = determinant();
-        if ( Math.abs(d) < (float) VSDK.EPSILON ) {
+        if ( isSingular(d) ) {
             Logger.reportMessage(this, Logger.ERROR, "invert", "Trying to invert a matrix with zero determinant");
             throw new VSDKFatalException("Trying to invert a matrix with zero determinant");
         }
         return cofactors().transpose().multiply(1.0f / d);
+    }
+
+    /**
+    The determinant is compared with its Hadamard bounds (the product of the
+    lengths of the rows, and the one of the columns), so the scale of the
+    matrix does not matter.
+    */
+    private boolean isSingular(float determinant) {
+        double rowBound = 1.0;
+        double columnBound = 1.0;
+        for ( int i = 0; i < SIZE; i++ ) {
+            double rowSum = 0.0;
+            double columnSum = 0.0;
+            for ( int j = 0; j < SIZE; j++ ) {
+                rowSum += (double) m[i][j] * m[i][j];
+                columnSum += (double) m[j][i] * m[j][i];
+            }
+            rowBound *= Math.sqrt(rowSum);
+            columnBound *= Math.sqrt(columnSum);
+        }
+        return !(Math.abs(determinant) > SINGULARITY_TOLERANCE * Math.min(rowBound, columnBound));
     }
 
     private static float minor3x3(float[][] sub) {

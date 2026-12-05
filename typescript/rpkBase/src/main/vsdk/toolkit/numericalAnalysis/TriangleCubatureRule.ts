@@ -332,7 +332,7 @@ export class TriangleCubatureRule {
         triRule[0] = TriangleCubatureRule.crt9;
         break;
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "setTriangleCubatureRules", JavaString.vformat("Invalid degree %d", [degree]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "setTriangleCubatureRules", JavaString.format("Invalid degree %d", degree).toString());
     }
   }
 

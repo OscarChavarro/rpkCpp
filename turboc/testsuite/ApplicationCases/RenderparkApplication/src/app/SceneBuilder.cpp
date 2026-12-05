@@ -3,7 +3,7 @@
 #include "java/io/FileInputStream.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/statistics/Statistics.h"
@@ -492,7 +492,7 @@ SceneBuilder::sceneBuilderReadFile(
     unsigned long n = strlen(inputName) + 1;
 
     char *currentDirectory = new char[n];
-    Formatter::format(currentDirectory, ((int)(n)), "%s", inputName);
+    snprintf(currentDirectory, ((int)(n)), "%s", inputName);
     char *slash = strrchr(currentDirectory, '/');
     if ( slash != NULL ) {
         *slash = '\0';

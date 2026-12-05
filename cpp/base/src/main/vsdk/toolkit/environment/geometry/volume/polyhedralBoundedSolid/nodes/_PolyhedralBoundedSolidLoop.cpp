@@ -100,23 +100,6 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidLoop::firstHalfEdgeAtVer
 }
 
 /**
-Vitral SDK's current implementation of original `delhe` utility function
-presented at program [MANT1988].11.4. and section [MANT1988].11.2.2.
-Note that current implementation is quite diferent from the original from
-[MANT1988]. When the loop becomes empty, the boundary start is kept.
-@param he half edge to remove from this loop
-*/
-void _PolyhedralBoundedSolidLoop::delhe(_PolyhedralBoundedSolidHalfEdge* he)
-{
-    halfEdgesList.locateWindowAtElem(he);
-    halfEdgesList.removeElemAtWindow();
-
-    if ( halfEdgesList.size() > 0 ) {
-        boundaryStartHalfEdge = halfEdgesList.get(0);
-    }
-}
-
-/**
 Reverses the loop orientation, moving each parent edge reference (and its
 side) to the following half edge, so the edges keep their half edges.
 */

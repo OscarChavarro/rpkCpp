@@ -6,6 +6,8 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 
+class Path;
+
 class File {
   private:
 String path;
@@ -20,7 +22,6 @@ static BOOLEAN
 isDirectoryByReadProbe(const char *rawPath);
 
   public:
-File();
 explicit File(const char *path);
 explicit File(const String &path);
 ~File();
@@ -66,6 +67,17 @@ canWrite() const;
 
 BOOLEAN
 mkdirs() const;
+
+/**
+Renames this file; an existing file `dest` is replaced, as Java does in
+Unix (DOS does not replace it: the operation fails).
+@return true if the file was renamed
+*/
+BOOLEAN
+renameTo(const File &dest) const;
+
+Path
+toPath() const;
 
 /**
 Names of the entries of this directory (no "." / ".."), in unspecified

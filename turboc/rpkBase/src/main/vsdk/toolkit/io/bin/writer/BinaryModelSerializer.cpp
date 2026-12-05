@@ -180,12 +180,12 @@ BinaryModelSerializer::indexOfPointer(
         result = -1;
         return true;
     }
-    int index = 0;
-    if ( !indices.tryGet(ptr, &index) ) {
+    const int *index = indices.get(ptr);
+    if ( index == NULL ) {
         Logger::reportMessage("BinaryModelSerializer", Logger::ERROR, "BinaryModelSerializer::indexOfPointer", LoggerFormat::format("Missing pointer index for %s", safeLabel(what)));
         return false;
     }
-    result = ((int)(index));
+    result = *index;
     return true;
 }
 

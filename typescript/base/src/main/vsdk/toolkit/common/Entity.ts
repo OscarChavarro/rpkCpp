@@ -219,7 +219,6 @@ export class Entity implements ModelElement {
             case "vsdk.toolkit.common.linealAlgebra.Vector2Dd":
             case "vsdk.toolkit.common.linealAlgebra.Vector3Dd":
             case "vsdk.toolkit.common.linealAlgebra.Vector4Dd":
-            case "vsdk.toolkit.common.linealAlgebra.ColorRgb":
             case "vsdk.toolkit.common.color.ColorRgb":
             case "vsdk.toolkit.common.linealAlgebra.Matrix4x4d":
                 return true;
@@ -250,18 +249,18 @@ export class Entity implements ModelElement {
     }
 
     /**
-    Just to do not the inheritance chain.
+    Just to do not break the inheritance chain.
     Java's `super.clone()` is `Object.clone()`: it throws a
     `CloneNotSupportedException` naming the class when the class does not
-    implement `Cloneable` (see `java/lang/Cloneable`), and its copy is
-    discarded otherwise.
-    @return null
+    implement `Cloneable` (see `java/lang/Cloneable`), and it makes a shallow
+    copy otherwise.
+    @return a shallow copy, for the subclasses that implement `Cloneable`
     @throws CloneNotSupportedException
     */
     public clone(): unknown {
         if (!isCloneable(this)) {
             throw new CloneNotSupportedException(entityJavaClassName(this));
         }
-        return null;
+        return Object.assign(Object.create(Object.getPrototypeOf(this) as object) as object, this);
     }
 }

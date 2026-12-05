@@ -38,7 +38,7 @@ static BOOLEAN containsApproxDistance(
     double tolerance)
 {
     for ( long i = 0; i < values.size(); ++i) {
-        if (Cpp98Support::abs(values[i] - value) < tolerance) {
+        if (Cpp98Support::abs(values.get(i) - value) < tolerance) {
             return TRUE;
         }
     }
@@ -161,7 +161,7 @@ static ArrayList<double> collectBoundaryCrossings(
         }
     }
 
-    crossings.sort(NaturalOrderComparator<double>());
+    crossings.sort(_NaturalOrderComparator<double>());
     return crossings;
 }
 
@@ -179,7 +179,7 @@ BOOLEAN PolyhedralBoundedSolidPredicates::isPointInside(
     const ArrayList<Vector3Dd>& probes = probeDirections();
     for ( long i = 0; i < probes.size(); ++i) {
         int crossings = countBoundaryCrossingsToInfinity(
-            solid, point, probes[i], maxT, bigEps);
+            solid, point, probes.get(i), maxT, bigEps);
         if (crossings >= 0) {
             return (crossings & 1) == 1;
         }
@@ -246,7 +246,7 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     BOOLEAN previousInterior = FALSE;
     double previousBound = 0.0;
     for (long i = 0; i <= crossings.size(); ++i) {
-        double upper = i < crossings.size() ? crossings[i] : reach;
+        double upper = i < crossings.size() ? crossings.get(i) : reach;
         if (upper - previousBound > eps) {
             Vector3Dd mid = eye.add(
                 direction.multiply((previousBound + upper) * 0.5));

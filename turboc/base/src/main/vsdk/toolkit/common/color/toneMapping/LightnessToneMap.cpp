@@ -1,6 +1,7 @@
+#include <stdio.h>
+
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h"
 
@@ -44,10 +45,10 @@ luminance mapping for this operator either
 */
 ColorRgb
 LightnessToneMap::scaleForComputations(const ColorRgb &radiance) const {
-    // C++ port note: String::format of the cpp port, through Formatter (the
+    // C++ port note: String::format of the cpp port, through snprintf (the
     // same formatting)
     char message[256];
-    Formatter::format(message, ((int)(sizeof(message))), "%s %d not yet implemented", __FILE__, __LINE__);
+    snprintf(message, sizeof(message), "%s %d not yet implemented", __FILE__, __LINE__);
     Logger::reportMessage("LightnessToneMap", Logger::WARNING, "ScaleForComputations", String(message));
     return radiance;
 }

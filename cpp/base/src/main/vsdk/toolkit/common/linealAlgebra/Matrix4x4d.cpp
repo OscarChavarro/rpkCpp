@@ -143,10 +143,34 @@ Matrix4x4d Matrix4x4d::axisRotation(double angle, double x, double y, double z) 
 
 Matrix4x4d Matrix4x4d::inverse() const { return invert(); }
 
+/**
+The determinant is compared with its Hadamard bounds (the product of the
+lengths of the rows, and the one of the columns), so the scale of the matrix
+does not matter.
+*/
+static bool isSingular(const double m[4][4], double determinant)
+{
+    const double SINGULARITY_TOLERANCE = 1e-15;
+    double rowBound = 1.0;
+    double columnBound = 1.0;
+    for ( int i = 0; i < 4; ++i ) {
+        double rowSum = 0.0;
+        double columnSum = 0.0;
+        for ( int j = 0; j < 4; ++j ) {
+            rowSum += m[i][j] * m[i][j];
+            columnSum += m[j][i] * m[j][i];
+        }
+        rowBound *= std::sqrt(rowSum);
+        columnBound *= std::sqrt(columnSum);
+    }
+    double bound = rowBound < columnBound ? rowBound : columnBound;
+    return !(std::abs(determinant) > SINGULARITY_TOLERANCE * bound);
+}
+
 Matrix4x4d Matrix4x4d::invert() const
 {
     double d = determinant();
-    if ( std::abs(d) < VSDK::EPSILON ) {
+    if ( isSingular(m_, d) ) {
         Logger::reportMessage("Matrix4x4d", Logger::ERROR, "invert", "Trying to invert a matrix with zero determinant");
         throw VSDKFatalException("Trying to invert a matrix with zero determinant");
     }

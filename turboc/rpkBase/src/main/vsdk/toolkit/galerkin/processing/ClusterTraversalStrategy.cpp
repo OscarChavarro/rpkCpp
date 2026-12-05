@@ -21,6 +21,7 @@ Clustering Algorithm for Global Illumination", SIGGRAPH '95 p145
 #include "vsdk/toolkit/galerkin/processing/visitors/OrientedGathererVisitor.h"
 #include "vsdk/toolkit/galerkin/processing/visitors/PowerAccumulatorVisitor.h"
 #include "vsdk/toolkit/galerkin/processing/visitors/ProjectedAreaAccumulatorVisitor.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 /**
 Executes func for every surface element in the cluster
@@ -270,7 +271,7 @@ ClusterTraversalStrategy::gatherRadiance(Interaction *link, ColorRgbMutable *src
             if ( ClusterTraversalStrategy::receiverSamples(link, scratch, galerkinState, &pixelArea, epsilon) ) {
                 const ArrayList<ElementSamples> &visible = scratch->getVisibleElements();
                 ClusterTraversalStrategy::gatherRadianceFromSamples(
-                    link, srcRad, pixelArea, visible.data(), visible.size());
+                    link, srcRad, pixelArea, ArrayListStorage<ElementSamples>::data(visible), visible.size());
             } else {
                 OrientedGathererVisitor leafVisitor(link, srcRad);
                 ClusterTraversalStrategy::traverseAllLeafElements(

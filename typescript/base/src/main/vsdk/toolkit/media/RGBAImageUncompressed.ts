@@ -85,7 +85,7 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
         checkBufferIndex(i + 2, d.length);
         d[i + 2] = p.b;
         checkBufferIndex(i + 3, d.length);
-        d[i + 3] = 127;
+        d[i + 3] = -1;
     }
     public getPixel(x: number, y: number): RGBAPixel {
         const i = this.at(x, y),

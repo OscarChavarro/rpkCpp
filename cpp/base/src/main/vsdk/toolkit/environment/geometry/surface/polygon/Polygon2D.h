@@ -38,6 +38,7 @@ public:
 
     virtual double* getMinMax() const;
 
+    using Geometry::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& inOut_ray) const;
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
     virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const;

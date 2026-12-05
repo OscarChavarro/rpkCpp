@@ -23,10 +23,10 @@ void Logger::processFatalError(const String& method, const String& message, cons
     // Turbo C++ 3.0 does not take String temporaries in conditional
     // expressions
     String m("VSDK fatal error");
-    if ( !method.empty() ) {
+    if ( !method.isEmpty() ) {
         m += " at " + method;
     }
-    if ( !message.empty() ) {
+    if ( !message.isEmpty() ) {
         m += ": " + message;
     }
     if ( cause != NULL ) {

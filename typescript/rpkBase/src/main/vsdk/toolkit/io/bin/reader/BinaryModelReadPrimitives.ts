@@ -62,7 +62,7 @@ export class BinaryModelReadPrimitives {
   }
 
   public static reportReadError(routine: string, message: string): boolean {
-    Logger.reportMessage(null, Logger.ERROR, routine, JavaString.vformat("%s", [message]));
+    Logger.reportMessage(null, Logger.ERROR, routine, JavaString.format("%s", message).toString());
     return false;
   }
 
@@ -74,7 +74,7 @@ export class BinaryModelReadPrimitives {
       );
     }
     if (count < 0) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::initializeArrayList", JavaString.vformat("Negative count while reading binary model (%s)", [what]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::initializeArrayList", JavaString.format("Negative count while reading binary model (%s)", what).toString());
       return false;
     }
 
@@ -123,7 +123,7 @@ export class BinaryModelReadPrimitives {
       for (let i = offset; i < length; i++) {
         buffer[i] = 0;
       }
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::readBytes", JavaString.vformat("could not read requested length (%d/%d)", [offset, length]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::readBytes", JavaString.format("could not read requested length (%d/%d)", offset, length).toString());
     }
   }
 
@@ -234,7 +234,7 @@ export class BinaryModelReadPrimitives {
 
     count[0] = BinaryModelReadPrimitives.readInt32LE(input);
     if (count[0] < 0) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::readNonNegativeCount", JavaString.vformat("Negative count while reading binary model (%s)", [what]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::readNonNegativeCount", JavaString.format("Negative count while reading binary model (%s)", what).toString());
       return false;
     }
 
@@ -387,7 +387,7 @@ export class BinaryModelReadPrimitives {
       return true;
     }
     if (count < -1) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::readIndexList", JavaString.vformat("Negative index list count while reading binary model (%s)", [what]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::readIndexList", JavaString.format("Negative index list count while reading binary model (%s)", what).toString());
       return false;
     }
 
@@ -419,7 +419,7 @@ export class BinaryModelReadPrimitives {
     }
 
     if (values === null || index < 0 || index >= values.length) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::pointerFromIndex", JavaString.vformat("Out of range index while reading binary model (%s)", [what]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelReadPrimitives::pointerFromIndex", JavaString.format("Out of range index while reading binary model (%s)", what).toString());
       return false;
     }
 

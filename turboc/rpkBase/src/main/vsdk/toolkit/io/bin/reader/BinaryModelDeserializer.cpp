@@ -315,7 +315,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
 
         if ( !BinaryModelReadPrimitives::expectTag(input, "VRTX") ) goto fail;
         for ( int i = 0; i < vertexCount; i++ ) {
-            BinaryModelVertexRecordData &record = vertexRecords[((long int)(i))];
+            BinaryModelVertexRecordData &record = vertexRecords.get(((long int)(i)));
             record.id = BinaryModelReadPrimitives::readInt32LE(input);
             record.pointIndex = BinaryModelReadPrimitives::readInt32LE(input);
             record.normalIndex = BinaryModelReadPrimitives::readInt32LE(input);
@@ -347,7 +347,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
 
         for ( int i = 0; i < vertexCount; i++ ) {
             RpkVertex *vertex = vertices.get(((long int)(i)));
-            const BinaryModelVertexRecordData &record = vertexRecords[((long int)(i))];
+            const BinaryModelVertexRecordData &record = vertexRecords.get(((long int)(i)));
             RpkVertex *back = NULL;
             if ( !BinaryModelReadPrimitives::pointerFromIndex(vertices, record.backIndex, "vertex.back", &back) ) goto fail;
             vertex->back = back;
@@ -355,7 +355,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
 
         if ( !BinaryModelReadPrimitives::expectTag(input, "PTCH") ) goto fail;
         for ( int i = 0; i < patchCount; i++ ) {
-            BinaryModelPatchRecordData &record = patchRecords[((long int)(i))];
+            BinaryModelPatchRecordData &record = patchRecords.get(((long int)(i)));
             record.id = BinaryModelReadPrimitives::readInt32LE(input);
             record.twinIndex = BinaryModelReadPrimitives::readInt32LE(input);
             record.numberOfVertices = BinaryModelReadPrimitives::readInt32LE(input);
@@ -452,7 +452,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
 
         for ( int i = 0; i < patchCount; i++ ) {
             Patch *patch = patches.get(((long int)(i)));
-            const BinaryModelPatchRecordData &record = patchRecords[((long int)(i))];
+            const BinaryModelPatchRecordData &record = patchRecords.get(((long int)(i)));
             Patch *twin = NULL;
             if ( !BinaryModelReadPrimitives::pointerFromIndex(patches, record.twinIndex, "patch.twin", &twin) ) goto fail;
             patch->twin = twin;
@@ -463,7 +463,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
             delete vertex->patches;
             ArrayList<Patch *> *patchList = NULL;
             if ( !BinaryModelReadPrimitives::arrayListFromIndices(
-                     vertexRecords[((long int)(i))].patchIndices,
+                     vertexRecords.get(((long int)(i))).patchIndices,
                      patches,
                      "vertex.patches",
                      &patchList) ) goto fail;
@@ -472,7 +472,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
 
         if ( !BinaryModelReadPrimitives::expectTag(input, "GEOM") ) goto fail;
         for ( int i = 0; i < geometryCount; i++ ) {
-            BinaryModelGeometryRecordData &record = geometryRecords[((long int)(i))];
+            BinaryModelGeometryRecordData &record = geometryRecords.get(((long int)(i)));
             record.classId = BinaryModelReadPrimitives::readInt32LE(input);
             record.id = BinaryModelReadPrimitives::readInt32LE(input);
             record.itemCount = BinaryModelReadPrimitives::readInt32LE(input);
@@ -519,7 +519,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
         }
 
         for ( int i = 0; i < geometryCount; i++ ) {
-            const BinaryModelGeometryRecordData &record = geometryRecords[((long int)(i))];
+            const BinaryModelGeometryRecordData &record = geometryRecords.get(((long int)(i)));
             RpkGeometry *geometry = NULL;
 
             if ( record.classId == ((int)(SURFACE_MESH)) ) {
@@ -578,7 +578,7 @@ BinaryModelDeserializer::read(const char *fileName, double epsilon) {
         }
 
         for ( int i = 0; i < geometryCount; i++ ) {
-            const BinaryModelGeometryRecordData &record = geometryRecords[((long int)(i))];
+            const BinaryModelGeometryRecordData &record = geometryRecords.get(((long int)(i)));
             if ( record.classId == ((int)(COMPOUND)) ) {
                 Compound *compound = ((Compound *)(geometries.get(((long int)(i)))));
                 delete compound->children;

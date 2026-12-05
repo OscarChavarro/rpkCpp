@@ -22,7 +22,7 @@ ColorRegistryContext::~ColorRegistryContext() {
 void
 ColorRegistryContext::deleteNamedColors() {
     for ( long i = 0; i < ownedColors.size(); i++ ) {
-        delete ownedColors[i];
+        delete ownedColors.get(i);
     }
     ownedColors.clear();
     namedColors.clear();

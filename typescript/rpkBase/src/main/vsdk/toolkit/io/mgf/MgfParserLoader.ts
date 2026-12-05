@@ -139,7 +139,7 @@ export class MgfParserLoader {
   */
   private static mgfSetNrQuartCircDivs(divs: number): void {
     if (divs <= 0) {
-      Logger.reportMessage(null, Logger.ERROR, "", JavaString.vformat("Number of quarter circle divisions (%d) should be positive", [divs]));
+      Logger.reportMessage(null, Logger.ERROR, "", JavaString.format("Number of quarter circle divisions (%d) should be positive", divs).toString());
     }
   }
 
@@ -375,7 +375,7 @@ export class MgfParserLoader {
     const handlerIndex = handlerType as number;
     const handler = context.readerStackState.handlerByType[handlerIndex];
     if (handler === null) {
-      Logger.reportMessage(null, Logger.FATAL_ERROR, "mgfHandlerFromType", JavaString.vformat("Missing MGF handler for type %d", [handlerIndex]));
+      Logger.reportMessage(null, Logger.FATAL_ERROR, "mgfHandlerFromType", JavaString.format("Missing MGF handler for type %d", handlerIndex).toString());
     }
     return handler as EntityDispatchContext;
   }

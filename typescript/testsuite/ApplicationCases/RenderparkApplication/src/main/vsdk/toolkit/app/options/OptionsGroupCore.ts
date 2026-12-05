@@ -221,8 +221,8 @@ export class OptionsGroupCore {
       OptionsGroupCore.sceneAccelerationMethod = method[0]!;
     }
     else {
-      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.vformat(
-        "Invalid scene acceleration '%s' (voxel, wald2007 or bruteforce)", [name]));
+      VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format(
+        "Invalid scene acceleration '%s' (voxel, wald2007 or bruteforce)", name).toString());
     }
   }
 

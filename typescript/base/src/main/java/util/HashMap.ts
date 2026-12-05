@@ -1,4 +1,5 @@
 import { IllegalStateException } from "../lang/IllegalStateException.js";
+import { Objects } from "./Objects.js";
 
 export interface MapEntry<K, V> {
     readonly key: K;
@@ -43,7 +44,7 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
         return this.findSlot(key) !== undefined;
     }
     public containsValue(value: V): boolean {
-        return this.entriesArray.some((entry) => HashMap.javaEquals(entry.value, value));
+        return this.entriesArray.some((entry) => Objects.equals(entry.value, value));
     }
     public get(key: K): V | undefined {
         return this.findSlot(key)?.value;
@@ -51,12 +52,6 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
     public getOrDefault(key: K, defaultValue: V): V {
         const slot = this.findSlot(key);
         return slot === undefined ? defaultValue : slot.value;
-    }
-    public tryGet(key: K, valueOut?: { value: V }): boolean {
-        const slot = this.findSlot(key);
-        if (slot === undefined) return false;
-        if (valueOut !== undefined) valueOut.value = slot.value;
-        return true;
     }
 
     /** Java Map.put: returns the prior value, or undefined for Java null/absent. */
@@ -126,9 +121,9 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
     private findSlot(key: K): HashMapSlot<K, V> | undefined {
         const hash = HashMap.javaHashCode(key);
         if (hash === undefined) {
-            return this.entriesArray.find((entry) => entry.hash === undefined && HashMap.javaEquals(entry.key, key));
+            return this.entriesArray.find((entry) => entry.hash === undefined && Objects.equals(entry.key, key));
         }
-        return this.buckets.get(hash)?.find((entry) => HashMap.javaEquals(entry.key, key));
+        return this.buckets.get(hash)?.find((entry) => Objects.equals(entry.key, key));
     }
     private static javaHashCode(key: unknown): number | undefined {
         if (
@@ -139,20 +134,5 @@ export class HashMap<K, V> implements Iterable<MapEntry<K, V>> {
         )
             return (key as { hashCode(): number }).hashCode();
         return undefined;
-    }
-    private static javaEquals(left: unknown, right: unknown): boolean {
-        if (
-            left === right ||
-            (typeof left === "number" && typeof right === "number" && Number.isNaN(left) && Number.isNaN(right))
-        )
-            return true;
-        if (
-            left !== null &&
-            typeof left === "object" &&
-            "equals" in left &&
-            typeof (left as { equals?: unknown }).equals === "function"
-        )
-            return (left as { equals(other: unknown): boolean }).equals(right);
-        return false;
     }
 }

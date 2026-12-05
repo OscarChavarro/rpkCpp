@@ -97,7 +97,7 @@ HashMap<K, V>::get(const K &key) {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( current->key == key ) {
+        if ( Objects<K>::equals(current->key, key) ) {
             return &current->value;
         }
         current = current->next;
@@ -116,7 +116,7 @@ HashMap<K, V>::get(const K &key) const {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( current->key == key ) {
+        if ( Objects<K>::equals(current->key, key) ) {
             return &current->value;
         }
         current = current->next;
@@ -135,7 +135,7 @@ HashMap<K, V>::tryGet(const K &key, V *valueOut) const {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( current->key == key ) {
+        if ( Objects<K>::equals(current->key, key) ) {
             if ( valueOut != NULL ) {
                 *valueOut = current->value;
             }
@@ -203,7 +203,7 @@ HashMap<K, V>::put(const K &key, const V &value) {
     const long index = bucketIndexFor(key);
     Entry *current = buckets[index];
     while ( current != NULL ) {
-        if ( current->key == key ) {
+        if ( Objects<K>::equals(current->key, key) ) {
             current->value = value;
             return TRUE;
         }
@@ -235,7 +235,7 @@ HashMap<K, V>::remove(const K &key) {
     Entry *current = buckets[index];
     Entry *previous = NULL;
     while ( current != NULL ) {
-        if ( current->key == key ) {
+        if ( Objects<K>::equals(current->key, key) ) {
             if ( previous == NULL ) {
                 buckets[index] = current->next;
             } else {

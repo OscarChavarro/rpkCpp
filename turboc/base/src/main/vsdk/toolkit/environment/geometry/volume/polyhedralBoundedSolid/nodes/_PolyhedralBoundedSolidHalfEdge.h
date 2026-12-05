@@ -12,12 +12,6 @@ class _PolyhedralBoundedSolidVertex;
 
 class _PolyhedralBoundedSolidHalfEdge : public ArrayLinkable {
 public:
-    enum {
-        LEFT_SIDE = 1,
-        RIGHT_SIDE = 2,
-        NO_SIDE = 3
-    };
-
     _PolyhedralBoundedSolidLoop* parentLoop;
     _PolyhedralBoundedSolidEdge* parentEdge;
     _PolyhedralBoundedSolidVertex* startingVertex;

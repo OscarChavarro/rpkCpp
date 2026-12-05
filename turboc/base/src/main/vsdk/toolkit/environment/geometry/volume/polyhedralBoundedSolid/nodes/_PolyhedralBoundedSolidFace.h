@@ -21,29 +21,14 @@ public:
     class PointInsideResult {
     private:
         int status_;
-        _PolyhedralBoundedSolidHalfEdge* intersectedHalfedge_;
-        _PolyhedralBoundedSolidVertex* intersectedVertex_;
 
     public:
-        PointInsideResult(
-            int status,
-            _PolyhedralBoundedSolidHalfEdge* intersectedHalfedge,
-            _PolyhedralBoundedSolidVertex* intersectedVertex)
-            : status_(status),
-              intersectedHalfedge_(intersectedHalfedge),
-              intersectedVertex_(intersectedVertex)
+        explicit PointInsideResult(int status)
+            : status_(status)
         {
         }
 
         int status() const { return status_; }
-        _PolyhedralBoundedSolidHalfEdge* intersectedHalfedge() const
-        {
-            return intersectedHalfedge_;
-        }
-        _PolyhedralBoundedSolidVertex* intersectedVertex() const
-        {
-            return intersectedVertex_;
-        }
     };
 
     int id;
@@ -55,7 +40,6 @@ public:
 
     _PolyhedralBoundedSolidHalfEdge* findHalfEdge(int vn1, int vn2);
     _PolyhedralBoundedSolidHalfEdge* findHalfEdge(int vn1);
-    BOOLEAN calculatePlane();
     InfinitePlane* getContainingPlane();
     // C++ port: Java's getContainingPlane().getNormal() and
     // getContainingPlane() == null, without leaking the plane the call returns

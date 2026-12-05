@@ -1,15 +1,29 @@
-#include <stdio.h>
-
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/IOException.h"
 #include "java/lang/ProcessBuilder.h"
 #include "vsdk/toolkit/io/wrapper/PipeInputStream.h"
+
+/**
+Starts the command with its standard input inherited, as `popen(command,
+"r")` does. DOS has no pipes: there the stream is never open.
+*/
 PipeInputStream::PipeInputStream(const char *command):
-    pipeHandle(NULL)
+    process(NULL)
 {
+#ifndef __TURBOC__
     if ( command != NULL && command[0] != '\0' ) {
-        ProcessBuilder processBuilder(command);
-        pipeHandle = processBuilder.startRead();
+        try {
+            ProcessBuilder processBuilder(command);
+            processBuilder.redirectInput(ProcessBuilder::Redirect::INHERIT);
+            process = processBuilder.start();
+        }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        catch ( const IOException & ) {
+            process = NULL;
+        }
+#endif
     }
+#endif
 }
 
 PipeInputStream::~PipeInputStream() {
@@ -18,45 +32,33 @@ PipeInputStream::~PipeInputStream() {
 
 BOOLEAN
 PipeInputStream::isOpen() const {
-    return pipeHandle != NULL;
+    return process != NULL;
 }
 
 int
 PipeInputStream::read() {
-    FILE *handle = pipeHandle;
-    if ( handle == NULL ) {
+    if ( process == NULL ) {
         return -1;
     }
-    return fgetc(handle);
+    return process->getInputStream()->read();
 }
 
 int
 PipeInputStream::read(unsigned char *buffer, int offset, int length) {
-    FILE *handle = pipeHandle;
-    if ( handle == NULL ) {
+    if ( process == NULL ) {
         return -1;
     }
-    if ( buffer == NULL || offset < 0 || length < 0 ) {
-        return -1;
-    }
-    if ( length == 0 ) {
-        return 0;
-    }
-    const int readCount = ((int)(fread(&buffer[offset], 1, ((size_t)(length)), handle)));
-    if ( readCount == 0 && feof(handle) ) {
-        return -1;
-    }
-    return readCount;
+    return process->getInputStream()->read(buffer, offset, length);
 }
 
 void
 PipeInputStream::close() {
-    FILE *handle = pipeHandle;
-    if ( handle == NULL ) {
+    if ( process == NULL ) {
         return;
     }
-    ProcessBuilder::close(handle);
-    pipeHandle = NULL;
+    process->waitFor();
+    delete process;
+    process = NULL;
 }
 
 void

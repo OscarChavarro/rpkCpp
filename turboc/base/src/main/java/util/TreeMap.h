@@ -6,19 +6,21 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Object.h"
 #include "java/util/ArrayList.h"
-#include "java/util/TreeMapEntry.h"
+#include "java/util/TreeSet.h"
+#include "java/util/_TreeMapEntry.h"
 
 /**
-Emulation of `java.util.TreeMap`: the entries are kept
-sorted by key, using the key `operator<`, so the iteration order (by index,
-from `0` to `size() - 1`). Each entry
-is allocated on its own, so the value pointers returned by `get` stay valid
-while their key is not removed.
+Emulation of `java.util.TreeMap`: the entries are kept sorted by key, using
+the natural order of the keys (`compareTo`, or `operator<` for the
+primitive types); `keySet()` and `values()` give them in that order. Each
+entry is allocated on its own, so the value pointers and references
+returned by `get` and `putIfAbsent` stay valid while their key is not
+removed.
 */
 template <class K, class V>
 class TreeMap : public Object {
   private:
-    ArrayList<TreeMapEntry<K, V> *> entries;
+    ArrayList<_TreeMapEntry<K, V> *> entries;
 
     long lowerBound(const K &key) const;
     long indexOf(const K &key) const;
@@ -80,10 +82,17 @@ class TreeMap : public Object {
     */
     BOOLEAN remove(const K &key);
 
-    // Iteration in key order, 0 <= index < size()
-    const K &getKey(long index) const;
-    V &getValue(long index);
-    const V &getValue(long index) const;
+    /**
+    As Java `TreeMap.keySet`: the keys in ascending order. Deviation: a copy
+    of the keys (Java gives a view of the map).
+    */
+    TreeSet<K> keySet() const;
+
+    /**
+    As Java `TreeMap.values`: the values in the order of their keys.
+    Deviation: a copy of the values (Java gives a view of the map).
+    */
+    ArrayList<V> values() const;
 };
 
 #include "java/util/TreeMap.txx"

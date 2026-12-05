@@ -47,6 +47,15 @@
 # which replace RenderPark's own bounding box, as in C++.
 # RenderPark's tone mapping operators and their context moved into VITRAL's
 # common/color/toneMapping package, as in C++.
+# Synced with VITRAL a66c2ce1a: the alignment of the java layer with the JDK
+# API removed ProcessBuilder and HashMapEntry and added Appendable,
+# AutoCloseable, Closeable, Flushable, ByteArrayInputStream, FileDescriptor,
+# FileChannel, StringIndexOutOfBoundsException, FormatterClosedException and
+# the internal _CFormatter, _NaturalOrderComparator and _PlatformProperties
+# (String.vformat became String.format, toCString became toString); the
+# PolyhedralBoundedSolid boolean rewrite added
+# _PolyhedralBoundedSolidBooleanTopologyPredicates, and persistence added
+# PersistenceStatus.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -54,14 +63,20 @@ java/concurrent/SharedLock.ts
 java/concurrent/SharedMemorySupport.ts
 java/concurrent/WorkerProtocol.ts
 java/io/BufferedInputStream.ts
+java/io/ByteArrayInputStream.ts
 java/io/ByteArrayOutputStream.ts
+java/io/Closeable.ts
 java/io/EOFException.ts
+java/io/FileDescriptor.ts
+java/io/Flushable.ts
 java/io/IOException.ts
 java/io/InputStream.ts
 java/io/OutputStream.ts
 java/io/PrintStream.ts
+java/lang/Appendable.ts
 java/lang/ArithmeticException.ts
 java/lang/ArrayIndexOutOfBoundsException.ts
+java/lang/AutoCloseable.ts
 java/lang/Boolean.ts
 java/lang/Byte.ts
 java/lang/Character.ts
@@ -81,27 +96,31 @@ java/lang/NegativeArraySizeException.ts
 java/lang/NullPointerException.ts
 java/lang/NumberFormatException.ts
 java/lang/Object.ts
-java/lang/ProcessBuilder.ts
 java/lang/RuntimeException.ts
 java/lang/Short.ts
 java/lang/String.ts
 java/lang/StringBuilder.ts
+java/lang/StringIndexOutOfBoundsException.ts
 java/lang/Throwable.ts
 java/lang/UnsupportedOperationException.ts
 java/lang/_FloatingDecimal.ts
+java/lang/_PlatformProperties.ts
+java/nio/channels/FileChannel.ts
 java/util/ArrayList.ts
 java/util/Collections.ts
 java/util/Comparator.ts
 java/util/ConcurrentModificationException.ts
 java/util/Formatter.ts
+java/util/FormatterClosedException.ts
 java/util/HashMap.ts
-java/util/HashMapEntry.ts
 java/util/Iterator.ts
 java/util/NoSuchElementException.ts
 java/util/Objects.ts
 java/util/Random.ts
 java/util/StringTokenizer.ts
 java/util/TimSort.ts
+java/util/_CFormatter.ts
+java/util/_NaturalOrderComparator.ts
 java/util/concurrent/atomic/AtomicLong.ts
 vsdk/toolkit/common/Entity.ts
 vsdk/toolkit/common/EntityEvent.ts
@@ -256,6 +275,7 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricCollap
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricPlanarityStrategy.ts
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictFaceIntersectionsStrategy.ts
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_GeometricStrictLoopsStrategy.ts
+vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidBooleanTopologyPredicates.ts
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidTopologicalValidator.ts
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_PolyhedralBoundedSolidValidationStrategy.ts
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/_TopologicalIntegrityStrategy.ts
@@ -271,6 +291,7 @@ vsdk/toolkit/environment/scene/AffineToleranceMap.ts
 vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.ts
 vsdk/toolkit/environment/scene/SceneSolid.ts
 vsdk/toolkit/io/PersistenceElement.ts
+vsdk/toolkit/io/PersistenceStatus.ts
 vsdk/toolkit/io/image/ImageNotRecognizedException.ts
 vsdk/toolkit/io/image/ImagePersistence.ts
 vsdk/toolkit/io/image/ImagePersistenceHelper.ts

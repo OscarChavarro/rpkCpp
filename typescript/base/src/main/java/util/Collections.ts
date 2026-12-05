@@ -1,9 +1,9 @@
 import { UnsupportedOperationException } from "../lang/UnsupportedOperationException.js";
-import { Double } from "../lang/Double.js";
 import { ArrayList } from "./ArrayList.js";
 import type { Comparator } from "./Comparator.js";
 import { type Iterator } from "./Iterator.js";
 import { TimSort } from "./TimSort.js";
+import { _NaturalOrderComparator } from "./_NaturalOrderComparator.js";
 
 /**
 Subset of `java.util.Collections` needed by ported algorithms whose output
@@ -20,10 +20,8 @@ export class Collections {
     their `compareTo` method.
     */
     public static sort<T>(list: T[] | ArrayList<T>, c?: Comparator<T> | null): void {
-        const compare =
-            c === undefined || c === null
-                ? (left: T, right: T): number => Collections.naturalCompare(left, right)
-                : (left: T, right: T): number => c.compare(left, right);
+        const comparator = c ?? new _NaturalOrderComparator<T>();
+        const compare = (left: T, right: T): number => comparator.compare(left, right);
         if (list instanceof ArrayList) {
             const elements = list.toArray();
             TimSort.sort(elements, 0, elements.length, compare);
@@ -35,17 +33,25 @@ export class Collections {
         TimSort.sort(list, 0, list.length, compare);
     }
 
+    /**
+    `Collections.swap(List, int, int)`: exchanges the elements at positions
+    `i` and `j` of the list.
+    */
+    public static swap<T>(list: T[] | ArrayList<T>, i: number, j: number): void {
+        if (list instanceof ArrayList) {
+            list.set(i, list.set(j, list.get(i)));
+            return;
+        }
+        const tmp = list[i]!;
+        list[i] = list[j]!;
+        list[j] = tmp;
+    }
+
     /** `Collections.reverse(List)`. */
     public static reverse<T>(list: T[] | ArrayList<T>): void {
         const size = list instanceof ArrayList ? list.size() : list.length;
         for (let i = 0, mid = size >> 1, j = size - 1; i < mid; i++, j--) {
-            if (list instanceof ArrayList) {
-                list.set(i, list.set(j, list.get(i)));
-            } else {
-                const tmp = list[i]!;
-                list[i] = list[j]!;
-                list[j] = tmp;
-            }
+            Collections.swap(list, i, j);
         }
     }
 
@@ -55,23 +61,6 @@ export class Collections {
     */
     public static unmodifiableList<T>(list: ArrayList<T>): ArrayList<T> {
         return new UnmodifiableArrayList<T>(list);
-    }
-
-    private static naturalCompare<T>(left: T, right: T): number {
-        if (typeof left === "number" && typeof right === "number") {
-            return Double.compare(left, right);
-        }
-        if (typeof left === "string" && typeof right === "string") {
-            const n = Math.min(left.length, right.length);
-            for (let i = 0; i < n; i++) {
-                const d = left.charCodeAt(i) - right.charCodeAt(i);
-                if (d !== 0) {
-                    return d;
-                }
-            }
-            return left.length - right.length;
-        }
-        return (left as unknown as { compareTo(other: T): number }).compareTo(right);
     }
 }
 
@@ -130,6 +119,9 @@ class UnmodifiableArrayList<T> extends ArrayList<T> {
         throw new UnsupportedOperationException();
     }
     public override removeElement(_value: T): boolean {
+        throw new UnsupportedOperationException();
+    }
+    public override sort(_c: Comparator<T> | null): void {
         throw new UnsupportedOperationException();
     }
     public override clear(): void {

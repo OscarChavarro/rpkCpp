@@ -169,12 +169,12 @@ export class BinaryModelSerializer {
 
   private static checkedLongToInt32(value: number, what: string, result: number[] | null): boolean {
     if (result === null || result.length === 0) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::checkedLongToInt32", JavaString.vformat("Null output pointer for %s", [BinaryModelSerializer.safeLabel(what)]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::checkedLongToInt32", JavaString.format("Null output pointer for %s", BinaryModelSerializer.safeLabel(what)).toString());
       return false;
     }
 
     if (!Number.isFinite(value) || value > 2147483647 || value < -2147483648) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::checkedLongToInt32", JavaString.vformat("Overflow converting to int32 for %s", [BinaryModelSerializer.safeLabel(what)]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::checkedLongToInt32", JavaString.format("Overflow converting to int32 for %s", BinaryModelSerializer.safeLabel(what)).toString());
       return false;
     }
 
@@ -241,7 +241,7 @@ export class BinaryModelSerializer {
     result: number[] | null
   ): boolean {
     if (result === null || result.length === 0) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::indexOfPointer", JavaString.vformat("Missing pointer index for %s", [BinaryModelSerializer.safeLabel(what)]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::indexOfPointer", JavaString.format("Missing pointer index for %s", BinaryModelSerializer.safeLabel(what)).toString());
       return false;
     }
 
@@ -252,7 +252,7 @@ export class BinaryModelSerializer {
 
     const index = indices.get(ptr);
     if (index === undefined) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::indexOfPointer", JavaString.vformat("Missing pointer index for %s", [BinaryModelSerializer.safeLabel(what)]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::indexOfPointer", JavaString.format("Missing pointer index for %s", BinaryModelSerializer.safeLabel(what)).toString());
       return false;
     }
 
@@ -686,12 +686,12 @@ export class BinaryModelSerializer {
 
     try {
       if (fs.existsSync(fileName) && fs.statSync(fileName).isDirectory()) {
-        Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::write", JavaString.vformat("Could not open output file '%s'", [fileName]));
+        Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::write", JavaString.format("Could not open output file '%s'", fileName).toString());
         return false;
       }
     }
     catch (_error) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::write", JavaString.vformat("Could not open output file '%s'", [fileName]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::write", JavaString.format("Could not open output file '%s'", fileName).toString());
       return false;
     }
 
@@ -822,7 +822,7 @@ export class BinaryModelSerializer {
       return true;
     }
     catch (_error) {
-      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::write", JavaString.vformat("%s", ["Unexpected failure while writing binary model"]));
+      Logger.reportMessage(null, Logger.ERROR, "BinaryModelSerializer::write", JavaString.format("%s", "Unexpected failure while writing binary model").toString());
       return false;
     }
     finally {

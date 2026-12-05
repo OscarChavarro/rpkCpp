@@ -2,6 +2,7 @@
 #define __ARRAY_LIST_STORAGE__
 
 #include "java/util/ArrayList.h"
+#include "java/util/ArrayList.txx"
 
 /**
 Contiguous access to the elements of a `java::ArrayList`, for the native

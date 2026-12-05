@@ -236,25 +236,15 @@ public final class Vector3Dd extends FundamentalEntity
     to tip coordinate <x, y, z>, in spherical coordinates <r, theta, phi>.
     Note that theta goes from 0 to 2*PI, and correspond to an axis of
     rotation <0, 0, 1>.
+    For a vector on that axis, theta is 0.
     POST: 0 <= theta <= 2*PI
     @return an angle with theta angle spherical coordinate for the point at
     the tip of current vector, when vector tail is anchored at the origin
     */
     public double obtainSphericalThetaAngle()
     {
-        double val;
-        if ( Math.abs(x) > VSDK.EPSILON ) {
-            if ( x > 0 ) val = Math.atan(y/x);
-            else val = Math.PI + Math.atan(y/x);
-        }
-        else if ( y > 0 ) {
-            val = Math.PI/2;
-        }
-        else {
-            val = Math.PI + Math.PI/2;
-        }
-        while ( val < 0 ) val += 2*Math.PI;
-        while ( val > 2*Math.PI ) val -= 2*Math.PI;
+        double val = Math.atan2(y, x);
+        if ( val < 0 ) val += 2*Math.PI;
         return val;
     }
 

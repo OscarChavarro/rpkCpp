@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
@@ -46,7 +47,7 @@ void RGBImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
     ArrayList<char> moved;
     getArrayAllocator()->allocateUint8Buffer(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
-        moved[i] = data[i];
+        moved.get(i) = data.get(i);
     }
     data = moved;
 }
@@ -65,7 +66,7 @@ BOOLEAN RGBImageUncompressed::init(int width, int height) {
             return FALSE;
         }
         for (int i = 0; i < width * height * BYTES_PER_PIXEL; i++) {
-            data[i] = 0;
+            data.get(i) = 0;
         }
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -121,9 +122,9 @@ void RGBImageUncompressed::putPixel(int x, int y, char r, char g, char b) {
     if (dosImage != NULL) dosImage->putPixel(x, y, r, g, b);
 #else
     int index = pixelBaseIndex(x, y);
-    data[index] = r;
-    data[index + 1] = g;
-    data[index + 2] = b;
+    data.get(index) = r;
+    data.get(index + 1) = g;
+    data.get(index + 2) = b;
 #endif
 }
 
@@ -132,9 +133,9 @@ void RGBImageUncompressed::putPixel(int x, int y, const RGBPixel* p) {
     if (dosImage != NULL) dosImage->putPixelRgb(x, y, (RGBPixel*)p);
 #else
     int index = pixelBaseIndex(x, y);
-    data[index] = p->r;
-    data[index + 1] = p->g;
-    data[index + 2] = p->b;
+    data.get(index) = p->r;
+    data.get(index + 1) = p->g;
+    data.get(index + 2) = p->b;
 #endif
 }
 
@@ -143,9 +144,9 @@ void RGBImageUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
     if (dosImage != NULL) dosImage->putPixelRgb(x, y, p);
 #else
     int index = pixelBaseIndex(x, y);
-    data[index] = p->r;
-    data[index + 1] = p->g;
-    data[index + 2] = p->b;
+    data.get(index) = p->r;
+    data.get(index + 1) = p->g;
+    data.get(index + 2) = p->b;
 #endif
 }
 
@@ -155,9 +156,9 @@ RGBPixel* RGBImageUncompressed::getPixel(int x, int y) const {
 #else
     RGBPixel* p = new RGBPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
     return p;
 #endif
 }
@@ -168,9 +169,9 @@ RGBPixel* RGBImageUncompressed::getPixelRgb(int x, int y) const {
 #else
     RGBPixel* p = new RGBPixel();
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
     return p;
 #endif
 }
@@ -180,9 +181,9 @@ void RGBImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
     if (dosImage != NULL) dosImage->getPixelRgb(x, y, p);
 #else
     int index = pixelBaseIndex(x, y);
-    p->r = data[index];
-    p->g = data[index + 1];
-    p->b = data[index + 2];
+    p->r = data.get(index);
+    p->g = data.get(index + 1);
+    p->b = data.get(index + 2);
 #endif
 }
 
@@ -200,13 +201,13 @@ char* RGBImageUncompressed::getRawImage() const {
     }
     char* copy = new char[xSize * ySize * BYTES_PER_PIXEL];
     for (int i = 0; i < xSize * ySize * BYTES_PER_PIXEL; i++) {
-        copy[i] = data[i];
+        copy[i] = data.get(i);
     }
     return copy;
 }
 
 char* RGBImageUncompressed::getRawImageDirectBuffer() {
-    return data.size() > 0 ? data.data() : NULL;
+    return data.size() > 0 ? ArrayListStorage<char>::data(data) : NULL;
 }
 
 void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
@@ -219,7 +220,7 @@ void RGBImageUncompressed::setRawImage(int width, int height, char* imageData) {
         int size = width * height * BYTES_PER_PIXEL;
         getArrayAllocator()->allocateUint8Buffer(data, size);
         for (int i = 0; i < size; i++) {
-            data[i] = imageData[i];
+            data.get(i) = imageData[i];
         }
     } else {
         data = ArrayList<char>();

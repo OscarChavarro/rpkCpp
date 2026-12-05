@@ -18,6 +18,7 @@ last (a0 * b0 + a1 * b1 + a2 * b2 + a3 * b3), so the results do not depend on
 an accumulator starting at zero
 */
 export class Matrix4x4f extends FundamentalEntity {
+    private static readonly SINGULARITY_TOLERANCE = 5e-7;
     private readonly m: number[][];
     public constructor();
     public constructor(o: Matrix4x4f | number[][]);
@@ -141,13 +142,33 @@ export class Matrix4x4f extends FundamentalEntity {
     }
     public invert(): Matrix4x4f {
         const d = this.determinant();
-        if (Math.abs(d) < f(VSDK.EPSILON)) {
+        if (this.isSingular(d)) {
             Logger.reportMessage(this, Logger.ERROR, "invert", "Trying to invert a matrix with zero determinant");
             throw new VSDKFatalException("Trying to invert a matrix with zero determinant");
         }
         return this.cofactors()
             .transpose()
             .multiply(f(1 / d));
+    }
+    /**
+    The determinant is compared with its Hadamard bounds (the product of the
+    lengths of the rows, and the one of the columns), so the scale of the
+    matrix does not matter.
+    */
+    private isSingular(determinant: number): boolean {
+        let rowBound = 1;
+        let columnBound = 1;
+        for (let i = 0; i < 4; i++) {
+            let rowSum = 0;
+            let columnSum = 0;
+            for (let j = 0; j < 4; j++) {
+                rowSum += this.m[i]![j]! * this.m[i]![j]!;
+                columnSum += this.m[j]![i]! * this.m[j]![i]!;
+            }
+            rowBound *= Math.sqrt(rowSum);
+            columnBound *= Math.sqrt(columnSum);
+        }
+        return !(Math.abs(determinant) > Matrix4x4f.SINGULARITY_TOLERANCE * Math.min(rowBound, columnBound));
     }
     private static minor3x3(sub: number[][]): number {
         const s0 = sub[0]!;

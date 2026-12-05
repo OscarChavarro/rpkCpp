@@ -1,3 +1,4 @@
+#include <cstdio>
 /**
 Saves a model as a VRML 2.0 file
 */
@@ -6,7 +7,7 @@ Saves a model as a VRML 2.0 file
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "java/util/Formatter.h"
+#include <stdio.h>
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
@@ -33,7 +34,7 @@ VrmlWriter::writeFormatted(OutputStream *outputStream, const char *format, ...) 
     char localBuffer[256];
     va_list argumentsCopy;
     va_copy(argumentsCopy, arguments);
-    const int required = Formatter::vformat(localBuffer, ((int)(sizeof(localBuffer))), format, argumentsCopy);
+    const int required = vsnprintf(localBuffer, ((int)(sizeof(localBuffer))), format, argumentsCopy);
     va_end(argumentsCopy);
 
     String text;
@@ -43,7 +44,7 @@ VrmlWriter::writeFormatted(OutputStream *outputStream, const char *format, ...) 
         } else {
             char *dynamicBuffer = new char[required + 1];
             va_copy(argumentsCopy, arguments);
-            Formatter::vformat(dynamicBuffer, required + 1, format, argumentsCopy);
+            vsnprintf(dynamicBuffer, required + 1, format, argumentsCopy);
             va_end(argumentsCopy);
             text = String(dynamicBuffer);
             delete[] dynamicBuffer;
@@ -57,7 +58,7 @@ VrmlWriter::writeFormatted(OutputStream *outputStream, const char *format, ...) 
 
     PersistenceElement::writeBytes(
         *outputStream,
-        ((const unsigned char *)(text.toCString())),
+        ((const unsigned char *)(text.c_str())),
         text.length());
 }
 
@@ -199,9 +200,9 @@ VrmlWriter::writeViewPoints(
     while ( (localCamera = nextSavedCamera(localCamera)) != NULL ) {
         count++;
         char viewPointNameBuffer[32];
-        Formatter::format(viewPointNameBuffer, ((int)(sizeof(viewPointNameBuffer))), "ViewPoint %d", count);
+        snprintf(viewPointNameBuffer, ((int)(sizeof(viewPointNameBuffer))), "ViewPoint %d", count);
         const String viewPointName(viewPointNameBuffer);
-        writeViewPoint(outputStream, modelTransform, localCamera, viewPointName.toCString(), epsilon);
+        writeViewPoint(outputStream, modelTransform, localCamera, viewPointName.c_str(), epsilon);
     }
 }
 

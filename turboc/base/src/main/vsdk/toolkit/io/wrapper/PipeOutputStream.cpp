@@ -1,15 +1,29 @@
-#include <stdio.h>
-
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/IOException.h"
 #include "java/lang/ProcessBuilder.h"
 #include "vsdk/toolkit/io/wrapper/PipeOutputStream.h"
+
+/**
+Starts the command with its standard output inherited, as `popen(command,
+"w")` does. DOS has no pipes: there the stream is never open.
+*/
 PipeOutputStream::PipeOutputStream(const char *command):
-    pipeHandle(NULL)
+    process(NULL)
 {
+#ifndef __TURBOC__
     if ( command != NULL && command[0] != '\0' ) {
-        ProcessBuilder processBuilder(command);
-        pipeHandle = processBuilder.startWrite();
+        try {
+            ProcessBuilder processBuilder(command);
+            processBuilder.redirectOutput(ProcessBuilder::Redirect::INHERIT);
+            process = processBuilder.start();
+        }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        catch ( const IOException & ) {
+            process = NULL;
+        }
+#endif
     }
+#endif
 }
 
 PipeOutputStream::~PipeOutputStream() {
@@ -18,47 +32,38 @@ PipeOutputStream::~PipeOutputStream() {
 
 BOOLEAN
 PipeOutputStream::isOpen() const {
-    return pipeHandle != NULL;
+    return process != NULL;
 }
 
 void
 PipeOutputStream::write(int value) {
-    FILE *handle = pipeHandle;
-    if ( handle == NULL ) {
-        return;
+    if ( process != NULL ) {
+        process->getOutputStream()->write(value);
     }
-    fputc(((unsigned char)(value & 0xFF)), handle);
 }
 
 void
 PipeOutputStream::write(const unsigned char *buffer, int offset, int length) {
-    FILE *handle = pipeHandle;
-    if ( handle == NULL || buffer == NULL || offset < 0 || length < 0 ) {
-        return;
+    if ( process != NULL ) {
+        process->getOutputStream()->write(buffer, offset, length);
     }
-    if ( length == 0 ) {
-        return;
-    }
-    fwrite(buffer + offset, 1, ((size_t)(length)), handle);
 }
 
 void
 PipeOutputStream::flush() {
-    FILE *handle = pipeHandle;
-    if ( handle == NULL ) {
-        return;
+    if ( process != NULL ) {
+        process->getOutputStream()->flush();
     }
-    fflush(handle);
 }
 
 void
 PipeOutputStream::close() {
-    FILE *handle = pipeHandle;
-    if ( handle == NULL ) {
+    if ( process == NULL ) {
         return;
     }
-    ProcessBuilder::close(handle);
-    pipeHandle = NULL;
+    process->waitFor();
+    delete process;
+    process = NULL;
 }
 
 void

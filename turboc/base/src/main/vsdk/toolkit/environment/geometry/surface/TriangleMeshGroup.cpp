@@ -46,7 +46,7 @@ int TriangleMeshGroup::getSizeInBytes() const
     int size = meshHierarchy.getSizeInBytes() + LONG_SIZE_IN_BYTES +
         6 * DOUBLE_SIZE_IN_BYTES + 4 * POINTER_SIZE_IN_BYTES;
     for ( long int i = 0; i < meshes.size(); i++ ) {
-        size += POINTER_SIZE_IN_BYTES + meshes[i].getSizeInBytes();
+        size += POINTER_SIZE_IN_BYTES + meshes.get(i).getSizeInBytes();
     }
     return size;
 }
@@ -60,9 +60,9 @@ void TriangleMeshGroup::prepareAccelerationStructures(TriangleMeshAccelerationMe
 {
     BOOLEAN changed = FALSE;
     for (long int i = 0; i < meshes.size(); i++) {
-        const TriangleAccelerationStructure* before = meshes[i].getAccelerationStructure();
-        meshes[i].prepareAccelerationStructure(method);
-        if (meshes[i].getAccelerationStructure() != before) changed = TRUE;
+        const TriangleAccelerationStructure* before = meshes.get(i).getAccelerationStructure();
+        meshes.get(i).prepareAccelerationStructure(method);
+        if (meshes.get(i).getAccelerationStructure() != before) changed = TRUE;
     }
     if (method == TriangleMeshAccelerationMethod::BRUTE_FORCE) {
         if (preparedMeshCount != -1) preparedMeshCount = -1;
@@ -82,7 +82,7 @@ void TriangleMeshGroup::buildMeshHierarchy()
     ArrayList<double> boxes(6 * (meshes.size() > 0 ? meshes.size() : 1));
     for (long int i = 0; i < meshes.size(); i++) {
         double mm[6];
-        meshes[i].getPreparedMinMax(mm);
+        meshes.get(i).getPreparedMinMax(mm);
         TriangleAccelerationStructure::padBox(mm, mm + 3);
         for (int k = 0; k < 6; k++) boxes.add(mm[k]);
     }
@@ -108,7 +108,7 @@ BOOLEAN TriangleMeshGroup::getPreparedMinMax(double* outMinMax) const
     double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
     for (long int i = 0; i < meshes.size(); i++) {
         double mm[6];
-        if (!meshes[i].getPreparedMinMax(mm)) return FALSE;
+        if (!meshes.get(i).getPreparedMinMax(mm)) return FALSE;
         if (i == 0) {
             minX = mm[0]; minY = mm[1]; minZ = mm[2];
             maxX = mm[3]; maxY = mm[4]; maxZ = mm[5];
@@ -139,7 +139,7 @@ void TriangleMeshGroup::addMesh(const TriangleMesh& mesh)
 
 TriangleMesh& TriangleMeshGroup::getMeshAt(int index)
 {
-    return meshes[index];
+    return meshes.get(index);
 }
 
 /*
@@ -155,7 +155,7 @@ double* TriangleMeshGroup::computeMinMaxPositions() const
     double maxX = -1e308, maxY = -1e308, maxZ = -1e308;
 
     for (long int i = 0; i < meshes.size(); i++) {
-        double* mm = meshes[i].getMinMax();
+        double* mm = meshes.get(i).getMinMax();
         double x = mm[0], y = mm[1], z = mm[2];
         double X = mm[3], Y = mm[4], Z = mm[5];
 
@@ -259,7 +259,7 @@ class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
     {
         RayHit meshHit;
         int triangle = -1;
-        if (!meshes[mesh].doIntersectionFirstHit(ray, &meshHit, &triangle, workspace) || meshHit.getRay() == 0)
+        if (!meshes.get(mesh).doIntersectionFirstHit(ray, &meshHit, &triangle, workspace) || meshHit.getRay() == 0)
             return;
         const double t = meshHit.getRay()->getT();
         if (t < inOutBestT || (t == inOutBestT && hasBestHit && mesh < bestMesh)) {
@@ -337,7 +337,7 @@ void TriangleMeshGroup::doExtraInformation(const Ray& inRay, double inT, RayHit*
     if (mesh >= 0 && mesh < meshes.size()) {
         RayHit meshHit;
         meshHit.setTriangleIndex(outData->getTriangleIndex());
-        meshes[mesh].doExtraInformation(inRay, inT, &meshHit);
+        meshes.get(mesh).doExtraInformation(inRay, inT, &meshHit);
         if (meshHit.getRay() != 0 && meshHit.getTriangleIndex() >= 0) {
             outData->clone(meshHit);
             outData->setMeshIndex(mesh);
@@ -359,7 +359,7 @@ over the line.
 int TriangleMeshGroup::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
 {
     for (long int i = 0; i < meshes.size(); i++) {
-        int status = meshes[i].doContainmentTest(p, distanceTolerance);
+        int status = meshes.get(i).doContainmentTest(p, distanceTolerance);
         if (status != OUTSIDE) {
             return status;
         }

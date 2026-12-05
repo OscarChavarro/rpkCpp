@@ -3,6 +3,8 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Object.h"
+#include "java/util/Iterator.h"
+
 template <class E>
 class ArrayDeque : public Object {
 private:
@@ -15,6 +17,10 @@ private:
     void doubleCapacity();
     long mask() const;
     void allocate(long numElements);
+
+    // The functions of `iterator()`
+    static long iteratorSize(const void *deque);
+    static const E &iteratorElement(const void *deque, long index);
 
 public:
     ArrayDeque();
@@ -49,8 +55,11 @@ public:
     // Utility
     void dispose();
 
-    // Iterator-like access (minimal)
-    E get(long index) const;
+    /**
+    As Java `ArrayDeque.iterator`: from the first (head) to the last
+    element.
+    */
+    Iterator<E> iterator() const;
 };
 
 #include "java/util/ArrayDeque.txx"

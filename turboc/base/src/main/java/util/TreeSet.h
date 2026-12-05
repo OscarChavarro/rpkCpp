@@ -6,11 +6,13 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Object.h"
 #include "java/util/ArrayList.h"
+#include "java/util/Iterator.h"
+#include "java/util/NoSuchElementException.h"
 
 /**
-Emulation of `java.util.TreeSet`: the elements are
-kept sorted with their `operator<`, so the iteration order (by index, from
-`0` to `size() - 1`).
+Emulation of `java.util.TreeSet`: the elements are kept sorted with their
+natural order (`compareTo`, or `operator<` for the primitive types), and
+`iterator()` gives them in that order.
 */
 template <class T>
 class TreeSet : public Object {
@@ -46,8 +48,20 @@ class TreeSet : public Object {
     */
     BOOLEAN equals(const TreeSet &other) const;
 
-    // Iteration in order, 0 <= index < size()
-    const T &get(long index) const;
+    /**
+    As Java `TreeSet.iterator`: the elements in ascending order.
+    */
+    Iterator<T> iterator() const;
+
+    /**
+    @throws NoSuchElementException when the set is empty
+    */
+    const T &first() const;
+
+    /**
+    @throws NoSuchElementException when the set is empty
+    */
+    const T &last() const;
 };
 
 #include "java/util/TreeSet.txx"

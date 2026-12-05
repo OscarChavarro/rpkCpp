@@ -918,12 +918,12 @@ void PolyhedralBoundedSolidTopologyEditing::maximizeFaces(PolyhedralBoundedSolid
         }
         for ( i = 0; i < solid->getPolygonsList().size() && !restart; i++ ) {
             _PolyhedralBoundedSolidFace* faceA = solid->getPolygonsList().get(i);
-            if ( !hasPlane[i] ) {
+            if ( !hasPlane.get(i) ) {
                 continue;
             }
             for ( j = i + 1; j < solid->getPolygonsList().size(); j++ ) {
                 _PolyhedralBoundedSolidFace* faceB = solid->getPolygonsList().get(j);
-                if ( !hasPlane[j] ) {
+                if ( !hasPlane.get(j) ) {
                     continue;
                 }
 
@@ -999,13 +999,28 @@ void PolyhedralBoundedSolidTopologyEditing::maximizeFaces(PolyhedralBoundedSolid
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
         _PolyhedralBoundedSolidHalfEdge* outerloophe;
 
-        outerloophe = face->boundariesList.get(0)->boundaryStartHalfEdge;
+        // Any loop with edges will do: merging faces can leave the
+        // single vertex first in the list
+        j = 0;
+        while ( j < face->boundariesList.size() - 1 &&
+                face->boundariesList.get(j)->halfEdgesList.size() == 1 ) {
+            j++;
+        }
+        outerloophe = face->boundariesList.get(j)->boundaryStartHalfEdge;
 
-        for ( j = 1; j < face->boundariesList.size(); j++ ) {
+        // Backwards, because each ring found is removed from the list
+        for ( j = face->boundariesList.size() - 1; j >= 0; j-- ) {
             _PolyhedralBoundedSolidLoop* loop;
 
             loop = face->boundariesList.get(j);
+            if ( loop == outerloophe->parentLoop ) {
+                continue;
+            }
             he = loop->boundaryStartHalfEdge;
+            if ( he == 0 ) {
+                throw VSDKFatalException(
+                    "maximizeFaces: Inconsistent model! Ring without half-edges. Check.");
+            }
             if ( he->parentEdge == 0 ||
                  loop->halfEdgesList.size() == 1 ) {
                 // Kill ring

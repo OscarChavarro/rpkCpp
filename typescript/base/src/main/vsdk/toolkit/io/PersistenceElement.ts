@@ -1,11 +1,60 @@
 import { InputStream } from "../../../java/io/InputStream.js";
 import { OutputStream } from "../../../java/io/OutputStream.js";
+import { ByteArrayInputStream } from "../../../java/io/ByteArrayInputStream.js";
+import { ByteArrayOutputStream } from "../../../java/io/ByteArrayOutputStream.js";
+import type { FileDescriptor } from "../../../java/io/FileDescriptor.js";
+import { IOException } from "../../../java/io/IOException.js";
+import type { FileChannel } from "../../../java/nio/channels/FileChannel.js";
 import { Float } from "../../../java/lang/Float.js";
 import { Double } from "../../../java/lang/Double.js";
 import { VSDK } from "../common/VSDK.js";
 import { Logger } from "../common/logging/Logger.js";
 import { EOFException } from "../../../java/io/EOFException.js";
 import { IllegalArgumentException } from "../../../java/lang/IllegalArgumentException.js";
+import { PersistenceStatus } from "./PersistenceStatus.js";
+
+/**
+The streams over a file (`FileInputStream` and `FileOutputStream`), which live
+in `@vitral/fs`: they are told apart by their `getFD` and `getChannel`.
+*/
+interface FileStream {
+    getFD(): FileDescriptor;
+    getChannel(): FileChannel;
+}
+
+function fileStreamOf(stream: InputStream | OutputStream): FileStream | null {
+    const candidate = stream as Partial<FileStream>;
+    return typeof candidate.getFD === "function" && typeof candidate.getChannel === "function"
+        ? (candidate as FileStream)
+        : null;
+}
+
+/** The channel of a file stream, or null for other streams. */
+function channelOf(stream: InputStream | OutputStream): FileChannel | null {
+    return fileStreamOf(stream)?.getChannel() ?? null;
+}
+
+/** False for a file stream whose file is not open. */
+function isOpen(stream: InputStream | OutputStream): boolean {
+    return fileStreamOf(stream)?.getFD().valid() ?? true;
+}
+
+/**
+Runs an operation over a stream.
+@return PERSISTENCE_IO_ERROR when it throws `IOException`, PERSISTENCE_OK
+otherwise
+*/
+function attempt(operation: () => void): PersistenceStatus {
+    try {
+        operation();
+    } catch (error) {
+        if (!(error instanceof IOException)) {
+            throw error;
+        }
+        return PersistenceStatus.PERSISTENCE_IO_ERROR;
+    }
+    return PersistenceStatus.PERSISTENCE_OK;
+}
 
 /**
 A `PersistenceElement` in VitralSDK is a software element with
@@ -131,6 +180,7 @@ export abstract class PersistenceElement {
             try {
                 numRead = is.readBytes(bytesBuffer, offset, length - offset);
             } catch {
+                Logger.reportMessage(null, Logger.ERROR, "PersistenceElement::readBytes", "read error");
                 numRead = -1;
             }
             if (numRead <= 0) {
@@ -155,8 +205,8 @@ export abstract class PersistenceElement {
     /**
     Given a previously initialized array of bytes, this method writes it
     to the given output stream. `writeBytes(os, bytesBuffer, length)` writes
-    the first `length` bytes, reports invalid arguments through `Logger` and
-    ignores write failures, as the Java original does.
+    the first `length` bytes, and reports invalid arguments and write
+    failures through `Logger` (use `writeBytesChecked` to know about them).
     */
     public static writeBytes(os: OutputStream, bytesBuffer: Uint8Array): void;
     public static writeBytes(os: OutputStream, bytesBuffer: Uint8Array | null, length: number): void;
@@ -176,7 +226,7 @@ export abstract class PersistenceElement {
         try {
             os.writeBytes(bytesBuffer, 0, length);
         } catch {
-            // Java: catch (Exception ignored)
+            Logger.reportMessage(null, Logger.ERROR, "PersistenceElement::writeBytes", "write error");
         }
     }
 
@@ -832,5 +882,459 @@ export abstract class PersistenceElement {
         const end = new Uint8Array(1);
         end[0] = 0x0a;
         PersistenceElement.writeBytes(writer, end, 1);
+    }
+
+    // Checked operations: they return a `PersistenceStatus` and give the value
+    // through the last parameter, a one-element array (untouched unless the
+    // result is PERSISTENCE_OK). Unlike `readBytes`, a short read is reported,
+    // not thrown, logged nor filled with zeros silently.
+
+    public static readBytesChecked(
+        is: InputStream,
+        bytesBuffer: Uint8Array | null,
+        length: number,
+        bytesRead: number[] | null = null,
+    ): PersistenceStatus {
+        if (bytesRead !== null) {
+            bytesRead[0] = 0;
+        }
+        if (bytesBuffer === null || length < 0 || length > bytesBuffer.length) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        if (!isOpen(is)) {
+            return PersistenceStatus.PERSISTENCE_IO_ERROR;
+        }
+        let offset = 0;
+        let status = attempt(() => {
+            while (offset < length) {
+                const n = is.readBytes(bytesBuffer, offset, length - offset);
+                if (n <= 0) {
+                    break;
+                }
+                offset += n;
+            }
+        });
+        if (status === PersistenceStatus.PERSISTENCE_OK && offset < length) {
+            status = PersistenceStatus.PERSISTENCE_END_OF_STREAM;
+        }
+        if (bytesRead !== null) {
+            bytesRead[0] = offset;
+        }
+        return status;
+    }
+
+    /**
+    A text line without its end ('\n'); '\r' and NUL bytes are dropped.
+    PERSISTENCE_END_OF_STREAM when the stream ends before the first byte, so
+    an empty last line is told apart from the end.
+    */
+    public static readAsciiLineChecked(is: InputStream, line: string[] | null): PersistenceStatus {
+        if (line === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        let text = "";
+        const character = new Uint8Array(1);
+        let anyByte = false;
+        while (true) {
+            const status = PersistenceElement.readBytesChecked(is, character, 1);
+            if (status !== PersistenceStatus.PERSISTENCE_OK) {
+                if (status === PersistenceStatus.PERSISTENCE_END_OF_STREAM && anyByte) {
+                    break;
+                }
+                return status;
+            }
+            anyByte = true;
+            if (character[0] === 0x0a) {
+                break;
+            }
+            if (character[0] !== 0x0d && character[0] !== 0x00) {
+                text += PersistenceElement.byteToJavaChar(character[0] as number);
+            }
+        }
+        line[0] = text;
+        return PersistenceStatus.PERSISTENCE_OK;
+    }
+
+    public static writeBytesChecked(
+        os: OutputStream,
+        bytesBuffer: Uint8Array | null,
+        length: number,
+    ): PersistenceStatus {
+        if (bytesBuffer === null || length < 0 || length > bytesBuffer.length) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        if (!isOpen(os)) {
+            return PersistenceStatus.PERSISTENCE_IO_ERROR;
+        }
+        return attempt(() => os.writeBytes(bytesBuffer, 0, length));
+    }
+
+    // Flush and close an output stream, giving a failure (`IOException`)
+    // as PERSISTENCE_IO_ERROR.
+
+    public static flushChecked(os: OutputStream): PersistenceStatus {
+        if (!isOpen(os)) {
+            return PersistenceStatus.PERSISTENCE_IO_ERROR;
+        }
+        return attempt(() => os.flush());
+    }
+
+    public static closeChecked(os: OutputStream): PersistenceStatus {
+        if (!isOpen(os)) {
+            return PersistenceStatus.PERSISTENCE_IO_ERROR;
+        }
+        return attempt(() => os.close());
+    }
+
+    public static readInt8(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(1);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 1);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2signedByte(arr, 0);
+        }
+        return status;
+    }
+
+    public static readUnsignedInt8(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(1);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 1);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2unsignedByte(arr, 0);
+        }
+        return status;
+    }
+
+    public static readInt16LE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(2);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 2);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = (PersistenceElement.byteArray2unsignedShortLE(arr, 0) << 16) >> 16;
+        }
+        return status;
+    }
+
+    public static readInt16BE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(2);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 2);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = (PersistenceElement.byteArray2unsignedShortBE(arr, 0) << 16) >> 16;
+        }
+        return status;
+    }
+
+    public static readUnsignedInt16LE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(2);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 2);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2unsignedShortLE(arr, 0);
+        }
+        return status;
+    }
+
+    public static readUnsignedInt16BE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(2);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 2);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2unsignedShortBE(arr, 0);
+        }
+        return status;
+    }
+
+    public static readInt32LE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(4);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 4);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2signedIntLE(arr, 0);
+        }
+        return status;
+    }
+
+    public static readInt32BE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(4);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 4);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2signedIntBE(arr, 0);
+        }
+        return status;
+    }
+
+    public static readUnsignedInt32LE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(4);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 4);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2unsignedIntLE(arr, 0);
+        }
+        return status;
+    }
+
+    public static readUnsignedInt32BE(is: InputStream, value: number[] | null): PersistenceStatus {
+        const arr = new Uint8Array(4);
+        if (value === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const status = PersistenceElement.readBytesChecked(is, arr, 4);
+        if (status === PersistenceStatus.PERSISTENCE_OK) {
+            value[0] = PersistenceElement.byteArray2unsignedIntBE(arr, 0);
+        }
+        return status;
+    }
+
+    // Positioning, on the streams that support it: `FileInputStream` and
+    // `FileOutputStream` (through their `FileChannel`), `ByteArrayInputStream`
+    // and `ByteArrayOutputStream` (`tellOutput` only). Other streams give
+    // PERSISTENCE_NOT_SEEKABLE. `skipBytes` stops at the end of the data:
+    // skipping past it gives PERSISTENCE_END_OF_STREAM.
+    //
+    // The protected fields `pos` and `count` that `java.io` gives to the
+    // subclasses of `ByteArrayInputStream` are read with index access.
+
+    public static seek(is: InputStream, position: number): PersistenceStatus {
+        if (position < 0) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const channel = channelOf(is);
+        if (channel !== null) {
+            if (!channel.isOpen()) {
+                return PersistenceStatus.PERSISTENCE_IO_ERROR;
+            }
+            return attempt(() => void channel.position(position));
+        }
+        if (is instanceof ByteArrayInputStream) {
+            if (position > is["count"]) {
+                return PersistenceStatus.PERSISTENCE_IO_ERROR;
+            }
+            is["pos"] = position;
+            return PersistenceStatus.PERSISTENCE_OK;
+        }
+        return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
+    }
+
+    public static tell(is: InputStream, position: number[] | null): PersistenceStatus {
+        if (position === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const channel = channelOf(is);
+        if (channel !== null) {
+            if (!channel.isOpen()) {
+                return PersistenceStatus.PERSISTENCE_IO_ERROR;
+            }
+            return attempt(() => void (position[0] = channel.position()));
+        }
+        if (is instanceof ByteArrayInputStream) {
+            position[0] = is["pos"];
+            return PersistenceStatus.PERSISTENCE_OK;
+        }
+        return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
+    }
+
+    public static skipBytes(is: InputStream, count: number): PersistenceStatus {
+        if (count < 0) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const here = [0];
+        const total = [0];
+        if (
+            PersistenceElement.tell(is, here) === PersistenceStatus.PERSISTENCE_OK &&
+            PersistenceElement.streamLength(is, total) === PersistenceStatus.PERSISTENCE_OK
+        ) {
+            // A seekable stream: stop at the end of the data
+            const wanted = here[0]! + count;
+            const target = wanted > total[0]! ? total[0]! : wanted;
+            const status = PersistenceElement.seek(is, target);
+            if (status !== PersistenceStatus.PERSISTENCE_OK) {
+                return status;
+            }
+            return target < wanted ? PersistenceStatus.PERSISTENCE_END_OF_STREAM : PersistenceStatus.PERSISTENCE_OK;
+        }
+        if (!isOpen(is)) {
+            return PersistenceStatus.PERSISTENCE_IO_ERROR;
+        }
+        let skipped = 0;
+        const status = attempt(() => {
+            while (skipped < count) {
+                const n = is.skip(count - skipped);
+                if (n <= 0) {
+                    break;
+                }
+                skipped += n;
+            }
+        });
+        if (status !== PersistenceStatus.PERSISTENCE_OK) {
+            return status;
+        }
+        return skipped < count ? PersistenceStatus.PERSISTENCE_END_OF_STREAM : PersistenceStatus.PERSISTENCE_OK;
+    }
+
+    /**
+    The C++ `length`, renamed: the own `length` property that every
+    JavaScript class has (its number of constructor parameters) hides an
+    inherited static method of that name in the subclasses.
+    */
+    public static streamLength(is: InputStream, length: number[] | null): PersistenceStatus {
+        if (length === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const channel = channelOf(is);
+        if (channel !== null) {
+            if (!channel.isOpen()) {
+                return PersistenceStatus.PERSISTENCE_IO_ERROR;
+            }
+            return attempt(() => void (length[0] = channel.size()));
+        }
+        if (is instanceof ByteArrayInputStream) {
+            length[0] = is["count"];
+            return PersistenceStatus.PERSISTENCE_OK;
+        }
+        return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
+    }
+
+    public static seekOutput(os: OutputStream, position: number): PersistenceStatus {
+        if (position < 0) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const channel = channelOf(os);
+        if (channel === null) {
+            return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
+        }
+        if (!channel.isOpen()) {
+            return PersistenceStatus.PERSISTENCE_IO_ERROR;
+        }
+        return attempt(() => void channel.position(position));
+    }
+
+    public static tellOutput(os: OutputStream, position: number[] | null): PersistenceStatus {
+        if (position === null) {
+            return PersistenceStatus.PERSISTENCE_INVALID_ARGUMENT;
+        }
+        const channel = channelOf(os);
+        if (channel !== null) {
+            if (!channel.isOpen()) {
+                return PersistenceStatus.PERSISTENCE_IO_ERROR;
+            }
+            return attempt(() => void (position[0] = channel.position()));
+        }
+        if (os instanceof ByteArrayOutputStream) {
+            position[0] = os.size();
+            return PersistenceStatus.PERSISTENCE_OK;
+        }
+        return PersistenceStatus.PERSISTENCE_NOT_SEEKABLE;
+    }
+
+    // Byte arrays: the cases missing above, independent of the byte order of
+    // the machine.
+
+    public static byteArray2signedByte(arr: Uint8Array, start: number): number {
+        return ((arr[start] as number) << 24) >> 24;
+    }
+
+    public static byteArray2unsignedByte(arr: Uint8Array, start: number): number {
+        return arr[start] as number;
+    }
+
+    public static byteArray2unsignedShortLE(arr: Uint8Array, start: number): number {
+        return (arr[start] as number) | ((arr[start + 1] as number) << 8);
+    }
+
+    public static byteArray2unsignedShortBE(arr: Uint8Array, start: number): number {
+        return ((arr[start] as number) << 8) | (arr[start + 1] as number);
+    }
+
+    public static byteArray2signedIntLE(arr: Uint8Array, start: number): number {
+        return (
+            (arr[start] as number) |
+            ((arr[start + 1] as number) << 8) |
+            ((arr[start + 2] as number) << 16) |
+            ((arr[start + 3] as number) << 24)
+        );
+    }
+
+    public static byteArray2signedIntBE(arr: Uint8Array, start: number): number {
+        return (
+            ((arr[start] as number) << 24) |
+            ((arr[start + 1] as number) << 16) |
+            ((arr[start + 2] as number) << 8) |
+            (arr[start + 3] as number)
+        );
+    }
+
+    public static byteArray2unsignedIntLE(arr: Uint8Array, start: number): number {
+        return PersistenceElement.byteArray2signedIntLE(arr, start) >>> 0;
+    }
+
+    public static byteArray2unsignedIntBE(arr: Uint8Array, start: number): number {
+        return PersistenceElement.byteArray2signedIntBE(arr, start) >>> 0;
+    }
+
+    public static signedInt2byteArrayLE(arr: Uint8Array, start: number, num: number): void {
+        arr[start] = num & 0xff;
+        arr[start + 1] = (num >> 8) & 0xff;
+        arr[start + 2] = (num >> 16) & 0xff;
+        arr[start + 3] = (num >> 24) & 0xff;
+    }
+
+    public static signedInt2byteArrayBE(arr: Uint8Array, start: number, num: number): void {
+        arr[start] = (num >> 24) & 0xff;
+        arr[start + 1] = (num >> 16) & 0xff;
+        arr[start + 2] = (num >> 8) & 0xff;
+        arr[start + 3] = num & 0xff;
+    }
+
+    public static writeUnsignedShortLE(os: OutputStream, num: number): void {
+        const arr = new Uint8Array(2);
+        arr[0] = num & 0xff;
+        arr[1] = (num >> 8) & 0xff;
+        PersistenceElement.writeBytes(os, arr, 2);
+    }
+
+    public static writeUnsignedShortBE(os: OutputStream, num: number): void {
+        const arr = new Uint8Array(2);
+        arr[0] = (num >> 8) & 0xff;
+        arr[1] = num & 0xff;
+        PersistenceElement.writeBytes(os, arr, 2);
+    }
+
+    public static writeInt32BE(os: OutputStream, num: number): void {
+        const arr = new Uint8Array(4);
+        PersistenceElement.signedInt2byteArrayBE(arr, 0, num);
+        PersistenceElement.writeBytes(os, arr, 4);
+    }
+
+    public static writeUnsignedInt32LE(os: OutputStream, num: number): void {
+        const arr = new Uint8Array(4);
+        PersistenceElement.signedInt2byteArrayLE(arr, 0, num);
+        PersistenceElement.writeBytes(os, arr, 4);
+    }
+
+    public static writeUnsignedInt32BE(os: OutputStream, num: number): void {
+        const arr = new Uint8Array(4);
+        PersistenceElement.signedInt2byteArrayBE(arr, 0, num);
+        PersistenceElement.writeBytes(os, arr, 4);
     }
 }

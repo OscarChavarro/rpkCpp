@@ -2,6 +2,8 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/galerkin/Interaction.h"
 #include "vsdk/toolkit/galerkin/GalerkinLinkTable.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 
 GalerkinLinkTable::GalerkinLinkTable(
     int inCoefficientsPerLink,
@@ -52,14 +54,14 @@ GalerkinLinkTable::allocate() {
             allocator->allocateUint8(newChunk->receiverBasisSize, CHUNK_SIZE);
             allocator->allocateUint8(newChunk->sourceBasisSize, CHUNK_SIZE);
             allocator->allocateUint8(newChunk->receiverCubatureSize, CHUNK_SIZE);
-            newChunk->receiverCells = newChunk->receiver.data();
-            newChunk->sourceCells = newChunk->source.data();
-            newChunk->coefficientCells = newChunk->coefficients.data();
-            newChunk->deltaKCells = newChunk->deltaK.data();
-            newChunk->visibilityCells = newChunk->visibility.data();
-            newChunk->receiverBasisSizeCells = newChunk->receiverBasisSize.data();
-            newChunk->sourceBasisSizeCells = newChunk->sourceBasisSize.data();
-            newChunk->receiverCubatureSizeCells = newChunk->receiverCubatureSize.data();
+            newChunk->receiverCells = ArrayListStorage<int>::data(newChunk->receiver);
+            newChunk->sourceCells = ArrayListStorage<int>::data(newChunk->source);
+            newChunk->coefficientCells = ArrayListStorage<double>::data(newChunk->coefficients);
+            newChunk->deltaKCells = ArrayListStorage<double>::data(newChunk->deltaK);
+            newChunk->visibilityCells = ArrayListStorage<char>::data(newChunk->visibility);
+            newChunk->receiverBasisSizeCells = ArrayListStorage<char>::data(newChunk->receiverBasisSize);
+            newChunk->sourceBasisSizeCells = ArrayListStorage<char>::data(newChunk->sourceBasisSize);
+            newChunk->receiverCubatureSizeCells = ArrayListStorage<char>::data(newChunk->receiverCubatureSize);
             newChunk->links = new Interaction[CHUNK_SIZE];
             const int firstRow = chunkIndex << CHUNK_BITS;
             for ( int i = 0; i < CHUNK_SIZE; i++ ) {

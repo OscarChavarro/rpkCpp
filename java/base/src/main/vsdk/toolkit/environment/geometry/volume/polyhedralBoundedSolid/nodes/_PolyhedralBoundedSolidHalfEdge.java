@@ -5,7 +5,6 @@
 package vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes;
 import java.io.Serial;
 
-import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.FundamentalEntity;
 import vsdk.toolkit.common.dataStructures.ArrayLinkable;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -27,10 +26,6 @@ not be used from outer classes.
 public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
     implements ArrayLinkable {
     @Serial private static final long serialVersionUID = 20061118L;
-
-    public static final int LEFT_SIDE = 1;
-    public static final int RIGHT_SIDE = 2;
-    public static final int NO_SIDE = 3;
 
     /// Defined as presented in [MANT1988].10.2.1
     public _PolyhedralBoundedSolidLoop parentLoop;
@@ -102,21 +97,6 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
     public _PolyhedralBoundedSolidHalfEdge next()
     {
         return parentLoop.halfEdgesList.nextOf(this);
-    }
-
-    private int
-    determineSideness()
-    {
-        if ( parentEdge == null ) {
-            return NO_SIDE;
-        }
-        if ( this == parentEdge.leftHalf ) {
-            return LEFT_SIDE;
-        }
-        else if ( this == parentEdge.rightHalf ) {
-            return RIGHT_SIDE;
-        }
-        return NO_SIDE;
     }
 
     /**

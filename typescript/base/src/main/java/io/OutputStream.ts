@@ -1,6 +1,12 @@
 import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
+import { CLOSEABLE, type Closeable } from "./Closeable.js";
+import { FLUSHABLE, type Flushable } from "./Flushable.js";
 /** Java-compatible synchronous byte output stream. */
-export abstract class OutputStream {
+export abstract class OutputStream implements Closeable, Flushable {
+    // Java `implements Closeable, Flushable`, as run-time markers
+    public static readonly [CLOSEABLE] = true;
+    public static readonly [FLUSHABLE] = true;
+
     public abstract write(value: number): void;
 
     public writeBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): void {

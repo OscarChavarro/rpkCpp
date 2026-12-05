@@ -440,21 +440,21 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
     */
     public setFromPointNormal(p: Vector3Dd, n: Vector3Dd): void {
         this.setNormal(n);
-        this.setD(-(n.x() * p.x() + n.y() * p.y() + n.z() * p.z()));
+        this.setD(-(this.a * p.x() + this.b * p.y() + this.c * p.z()));
     }
     public pointDistance(p: Vector3Dd) {
         return this.a * p.x() + this.b * p.y() + this.c * p.z() + this.d;
     }
     public projectPoint(p: Vector3Dd): Vector3Dd {
-        const distance = this.pointDistance(p);
         let n = new Vector3Dd(this.a, this.b, this.c);
+        const distance = this.pointDistance(p) / n.length();
         n = n.normalized();
         n = n.multiply(distance);
         return p.subtract(n);
     }
     public mirrorPoint(p: Vector3Dd): Vector3Dd {
-        const distance = this.pointDistance(p);
         let n = new Vector3Dd(this.a, this.b, this.c);
+        const distance = this.pointDistance(p) / n.length();
         n = n.normalized();
         n = n.multiply(2 * distance);
         return p.subtract(n);

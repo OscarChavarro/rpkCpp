@@ -14,7 +14,6 @@ public class IndexedColorImageUncompressed extends Image
     private int ySize;
     private RGBColorPalette colorTable;
 
-    private ColorRgb staticColor;
 
     /**
     Check the general signature contract in superclass method
@@ -146,29 +145,21 @@ public class IndexedColorImageUncompressed extends Image
     @Override
     public RGBPixel getPixelRgb(int x, int y)
     {
-        int index = xSize*y + x;
-        double val;
-        val = (double)(VSDK.signedByte2unsignedInteger(data[index])) / 255.0;
-
-        staticColor = colorTable.evalLinear(val);
         RGBPixel p = new RGBPixel();
-        p.r = VSDK.unsigned8BitInteger2signedByte((int)(staticColor.r()*255.0));
-        p.g = VSDK.unsigned8BitInteger2signedByte((int)(staticColor.g()*255.0));
-        p.b = VSDK.unsigned8BitInteger2signedByte((int)(staticColor.b()*255.0));
+        getPixelRgb(x, y, p);
         return p;
     }
 
     @Override
     public void getPixelRgb(int x, int y, RGBPixel p)
     {
-        int index = xSize*y + x;
-        double val;
-        val = (double)(VSDK.signedByte2unsignedInteger(data[index])) / 255.0;
+        // Indexes beyond the palette take its last color
+        int index = Math.min(getPixel(x, y), colorTable.size()-1);
+        ColorRgb color = colorTable.getColorAt(index);
 
-        staticColor = colorTable.evalLinear(val);
-        p.r = VSDK.unsigned8BitInteger2signedByte((int)(staticColor.r()*255.0));
-        p.g = VSDK.unsigned8BitInteger2signedByte((int)(staticColor.g()*255.0));
-        p.b = VSDK.unsigned8BitInteger2signedByte((int)(staticColor.b()*255.0));
+        p.r = VSDK.unsigned8BitInteger2signedByte((int)(color.r()*255.0 + 0.5));
+        p.g = VSDK.unsigned8BitInteger2signedByte((int)(color.g()*255.0 + 0.5));
+        p.b = VSDK.unsigned8BitInteger2signedByte((int)(color.b()*255.0 + 0.5));
     }
 
     public RGBColorPalette getColorTable()

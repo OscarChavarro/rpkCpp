@@ -94,10 +94,10 @@ MgfObjectNameSupport::handleObject2Entity(const ArrayList<String> &av, ParseRunt
     if ( ac != 2 ) {
         return MGF_ERRR_WRNG_NUM_O_ARGMN;
     }
-    if ( !TokenValidationContext::isName(av[1]) ) {
+    if ( !TokenValidationContext::isName(av.get(1)) ) {
         return MGF_ERRR_ILLGL_ARGMN_VAL;
     }
-    return context->objectHierarchyState.pushName(av[1]);
+    return context->objectHierarchyState.pushName(av.get(1));
 }
 
 void

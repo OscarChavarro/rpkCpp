@@ -25,8 +25,8 @@ ArrayDeque<E>::ArrayDeque(const ArrayDeque& other) {
         long i = head;
         long mask = capacity - 1;
         while (i != tail) {
-            elements[i & mask] = other.elements[i & mask];
-            i++;
+            elements[i] = other.elements[i];
+            i = (i + 1) & mask;
         }
     }
 }
@@ -43,8 +43,8 @@ ArrayDeque<E>& ArrayDeque<E>::operator=(const ArrayDeque& other) {
             long i = head;
             long mask = capacity - 1;
             while (i != tail) {
-                elements[i & mask] = other.elements[i & mask];
-                i++;
+                elements[i] = other.elements[i];
+                i = (i + 1) & mask;
             }
         }
     }
@@ -123,14 +123,11 @@ void ArrayDeque<E>::doubleCapacity() {
 template <class E>
 void ArrayDeque<E>::addFirst(const E& e) {
     long m = mask();
-    long i = (head - 1) & m;
-    if (i == (tail & m)) {
+    head = (head - 1) & m;
+    elements[head] = e;
+    if (head == (tail & m)) {
         doubleCapacity();
-        m = mask();
-        i = (head - 1) & m;
     }
-    head = i;
-    elements[i] = e;
 }
 
 template <class E>

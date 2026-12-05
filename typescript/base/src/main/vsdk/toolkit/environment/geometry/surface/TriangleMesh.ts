@@ -22,7 +22,6 @@ import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Geometry } from "../Geometry.js";
 import type { InfinitePlane } from "./InfinitePlane.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Logger } from "../../../common/logging/Logger.js";
 import { ArrayListOfDoubles } from "../../../common/dataStructures/ArrayListOfDoubles.js";
 import { ArrayListOfInts } from "../../../common/dataStructures/ArrayListOfInts.js";
 import { Double } from "../../../../../java/lang/Double.js";
@@ -742,17 +741,25 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         JavaArray.set(this.vertexPositions, 3 * i, vertex.position.x());
         JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.position.y());
         JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.position.z());
-        JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
-        JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
-        JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
-        JavaArray.set(this.vertexBinormals, 3 * i, vertex.binormal.x());
-        JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.binormal.y());
-        JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.binormal.z());
-        JavaArray.set(this.vertexTangents, 3 * i, vertex.tangent.x());
-        JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.tangent.y());
-        JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.tangent.z());
-        JavaArray.set(this.vertexUvs, 2 * i, vertex.u);
-        JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.v);
+        if (this.vertexNormals !== null) {
+            JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
+            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
+            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
+        }
+        if (this.vertexBinormals !== null) {
+            JavaArray.set(this.vertexBinormals, 3 * i, vertex.binormal.x());
+            JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.binormal.y());
+            JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.binormal.z());
+        }
+        if (this.vertexTangents !== null) {
+            JavaArray.set(this.vertexTangents, 3 * i, vertex.tangent.x());
+            JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.tangent.y());
+            JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.tangent.z());
+        }
+        if (this.vertexUvs !== null) {
+            JavaArray.set(this.vertexUvs, 2 * i, vertex.u);
+            JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.v);
+        }
     }
 
     /**
@@ -1354,7 +1361,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
             outTriangleIndex[0] = bestTriangle;
         }
         if (outHit !== null) {
-            this.fillTriangleHit(inRay, ray, bestTriangle, bestT[0]!, outHit);
+            this.fillTriangleHit(inRay, ray, bestTriangle, bestT[0]!, bestU[0]!, bestV[0]!, outHit);
         }
         return true;
     }
@@ -1363,8 +1370,18 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     Surface data of a hit on a known triangle, at distance t along inRay.
     @param inRay ray of the query
     @param ray copy of inRay used by the triangle test
+    @param u barycentric coordinate of the hit for the second vertex
+    @param v barycentric coordinate of the hit for the third vertex
     */
-    private fillTriangleHit(inRay: Ray, ray: Ray, triangle: number, t: number, outHit: RayHit): void {
+    private fillTriangleHit(
+        inRay: Ray,
+        ray: Ray,
+        triangle: number,
+        t: number,
+        u: number,
+        v: number,
+        outHit: RayHit,
+    ): void {
         // Same point and geometric normal of
         // Triangle.doIntersectionWithTriangle, used before by this loop.
         const p = this.vertexPositions!;
@@ -1398,90 +1415,74 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         outHit.u = 0;
         outHit.v = 0;
 
-        this.interpolateTriangleData(triangle, outHit, inRay.getDirection());
+        this.interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
         this.fillMaterialAndTexture(triangle, outHit);
     }
 
-    private interpolateTriangleData(triangleIndex: number, outHit: RayHit, rayDirection: Vector3Dd): void {
-        if (this.vertexNormals === null || this.vertexUvs === null) {
-            if (outHit.normal.dotProduct(rayDirection) >= 0) {
-                outHit.normal = outHit.normal.multiply(-1);
-            }
-            return;
+    private interpolateTriangleData(
+        triangleIndex: number,
+        u: number,
+        v: number,
+        outHit: RayHit,
+        rayDirection: Vector3Dd,
+    ): void {
+        if (this.vertexNormals !== null && this.vertexUvs !== null) {
+            const ti = this.triangleIndexes!;
+            const vn = this.vertexNormals;
+            const uv = this.vertexUvs;
+            const i0 = ti[3 * triangleIndex + 0]!;
+            const i1 = ti[3 * triangleIndex + 1]!;
+            const i2 = ti[3 * triangleIndex + 2]!;
+            const w = 1.0 - u - v;
+
+            outHit.normal = new Vector3Dd(
+                w * vn[3 * i0 + 0]! + u * vn[3 * i1 + 0]! + v * vn[3 * i2 + 0]!,
+                w * vn[3 * i0 + 1]! + u * vn[3 * i1 + 1]! + v * vn[3 * i2 + 1]!,
+                w * vn[3 * i0 + 2]! + u * vn[3 * i1 + 2]! + v * vn[3 * i2 + 2]!,
+            ).normalized();
+            outHit.u = w * uv[2 * i0 + 0]! + u * uv[2 * i1 + 0]! + v * uv[2 * i2 + 0]!;
+            outHit.v = w * uv[2 * i0 + 1]! + u * uv[2 * i1 + 1]! + v * uv[2 * i2 + 1]!;
         }
-
-        const vp = this.vertexPositions!;
-        const ti = this.triangleIndexes!;
-        const vn = this.vertexNormals;
-        const uv = this.vertexUvs;
-        const i0 = ti[3 * triangleIndex + 0]!;
-        const i1 = ti[3 * triangleIndex + 1]!;
-        const i2 = ti[3 * triangleIndex + 2]!;
-
-        const p0 = new Vector3Dd(vp[3 * i0 + 0]!, vp[3 * i0 + 1]!, vp[3 * i0 + 2]!);
-        const p1 = new Vector3Dd(vp[3 * i1 + 0]!, vp[3 * i1 + 1]!, vp[3 * i1 + 2]!);
-        const p2 = new Vector3Dd(vp[3 * i2 + 0]!, vp[3 * i2 + 1]!, vp[3 * i2 + 2]!);
-
-        const A = p0.x() - p2.x();
-        const B = p1.x() - p2.x();
-        const C = p2.x() - outHit.point.x();
-        const D = p0.y() - p2.y();
-        const E = p1.y() - p2.y();
-        const F = p2.y() - outHit.point.y();
-        const G = p0.z() - p2.z();
-        const H = p1.z() - p2.z();
-        const I = p2.z() - outHit.point.z();
-
-        const lambda0 = (B * (F + I) - C * (E + H)) / (A * (E + H) - B * (D + G));
-        const lambda1 = (A * (F + I) - C * (D + G)) / (B * (D + G) - A * (E + H));
-        const lambda2 = 1 - lambda0 - lambda1;
-
-        const n0 = new Vector3Dd(vn[3 * i0 + 0]!, vn[3 * i0 + 1]!, vn[3 * i0 + 2]!);
-        const n1 = new Vector3Dd(vn[3 * i1 + 0]!, vn[3 * i1 + 1]!, vn[3 * i1 + 2]!);
-        const n2 = new Vector3Dd(vn[3 * i2 + 0]!, vn[3 * i2 + 1]!, vn[3 * i2 + 2]!);
-        outHit.normal = n0
-            .multiply(lambda0)
-            .add(n1.multiply(lambda1).add(n2.multiply(lambda2)))
-            .normalized();
-
-        const u0 = uv[2 * i0 + 0]!;
-        const v0 = uv[2 * i0 + 1]!;
-        const u1 = uv[2 * i1 + 0]!;
-        const v1 = uv[2 * i1 + 1]!;
-        const u2 = uv[2 * i2 + 0]!;
-        const v2 = uv[2 * i2 + 1]!;
-        outHit.u = u0 * lambda0 + u1 * lambda1 + u2 * lambda2;
-        outHit.v = v0 * lambda0 + v1 * lambda1 + v2 * lambda2;
 
         if (outHit.normal.dotProduct(rayDirection) >= 0) {
             outHit.normal = outHit.normal.multiply(-1);
         }
     }
 
+    /**
+    Index of the material or texture of a triangle in a table of ranges: row
+    i is the pair {end, index}, for the triangles from the end of the row
+    i-1 (0 for the first row) up to end-1.
+    @return the index, or -1 if the triangle is after the last range
+    */
+    private static findRangeIndex(ranges: ArrayLike<ArrayLike<number>>, triangleIndex: number): number {
+        for (let i = 0; i < ranges.length; i++) {
+            if (triangleIndex < ranges[i]![0]!) {
+                return ranges[i]![1]!;
+            }
+        }
+        return -1;
+    }
+
     private fillMaterialAndTexture(triangleIndex: number, outHit: RayHit): void {
+        let index: number;
+
         if (this.materials !== null) {
             outHit.material = JavaArray.get(this.materials, 0);
-        }
-        if (this.materialRanges !== null) {
-            for (let i = 0; i < this.materialRanges.length - 1; i++) {
-                const range = TriangleMesh.nonNull(this.materialRanges[i] ?? null);
-                const next = TriangleMesh.nonNull(this.materialRanges[i + 1] ?? null);
-                if (triangleIndex >= JavaArray.get(range, 0) && triangleIndex < JavaArray.get(next, 0)) {
-                    outHit.material = JavaArray.get(this.materials, JavaArray.get(next, 1));
-                    break;
+            if (this.materialRanges !== null) {
+                index = TriangleMesh.findRangeIndex(this.materialRanges, triangleIndex);
+                if (index >= 0 && index < this.materials.length) {
+                    outHit.material = this.materials[index]!;
                 }
             }
         }
 
         outHit.texture = null;
-        if (this.textureRanges !== null) {
-            for (let i = 0; i < this.textureRanges.length - 1; i++) {
-                const range = TriangleMesh.nonNull(this.textureRanges[i] ?? null);
-                const next = TriangleMesh.nonNull(this.textureRanges[i + 1] ?? null);
-                if (triangleIndex >= JavaArray.get(range, 0) && triangleIndex < JavaArray.get(next, 0)) {
-                    outHit.texture = JavaArray.get(this.textures, JavaArray.get(next, 1) - 1);
-                    break;
-                }
+        if (this.textures !== null && this.textureRanges !== null) {
+            // Texture indexes start at 1: 0 is for triangles without texture
+            index = TriangleMesh.findRangeIndex(this.textureRanges, triangleIndex) - 1;
+            if (index >= 0 && index < this.textures.length) {
+                outHit.texture = this.textures[index]!;
             }
         }
     }
@@ -1517,7 +1518,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
                     v,
                 )
             ) {
-                this.fillTriangleHit(queryRay, ray, triangle, t[0]!, outData);
+                this.fillTriangleHit(queryRay, ray, triangle, t[0]!, u[0]!, v[0]!, outData);
                 return;
             }
         }
@@ -1575,98 +1576,130 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     2. Detect all vertices without incident triangles.
     3. Reacomodate mesh representation arrays to fit the new situation. This
        can imply that some triangle indices gets updated.
+    The attributes of the remaining vertices and triangles, and the material
+    and texture ranges, are kept.
     */
     public compact(): void {
         this.accelerationStructure = null;
-        this.vertexNormals = null;
 
-        //- Count triangle incidences on vertices -------------------------
         let i: number;
-        let a: number;
-        let b: number;
-        let c: number;
+        let j: number;
+        const n = this.getNumVertices();
+        const nt = this.getNumTriangles();
 
-        const n = Math.trunc(TriangleMesh.nonNull(this.vertexPositions).length / 3);
-        const count: boolean[] = new Array<boolean>(n);
+        //- Valid triangles, and vertices they use ------------------------
+        const used: boolean[] = new Array<boolean>(n).fill(false);
+        // Number of valid triangles before each triangle
+        const triangleMap: number[] = new Array<number>(nt + 1).fill(0);
 
-        for (i = 0; i < n; i++) {
-            count[i] = false;
-        }
-
-        const triangleIndexes = TriangleMesh.nonNull(this.triangleIndexes);
-        for (i = 0; i < triangleIndexes.length; i++) {
-            a = triangleIndexes[i]!;
-            if (a >= 0 && a < n) {
-                count[a] = true;
+        j = 0;
+        for (i = 0; i < nt; i++) {
+            const a = this.triangleIndexes![3 * i + 0]!;
+            const b = this.triangleIndexes![3 * i + 1]!;
+            const c = this.triangleIndexes![3 * i + 2]!;
+            triangleMap[i] = j;
+            if (a >= 0 && a < n && b >= 0 && b < n && c >= 0 && c < n) {
+                used[a] = true;
+                used[b] = true;
+                used[c] = true;
+                j++;
             }
         }
+        triangleMap[nt] = j;
 
         //- Calculate new index map ---------------------------------------
-        let j = 0;
-        const map = new Int32Array(n);
+        const map: number[] = new Array<number>(n).fill(-1);
+
+        j = 0;
         for (i = 0; i < n; i++) {
-            if (count[i]) {
-                map[i] = j;
-                j++;
-            } else {
-                map[i] = -1;
-            }
+            map[i] = used[i]! ? j++ : -1;
         }
 
         //- Calculate new vertex arrays -----------------------------------
-        const oldVertexPositions = this.vertexPositions!;
-        const oldVertexNormals = this.vertexNormals as Float64Array | null;
+        this.vertexPositions = this.compactVertexArray(this.vertexPositions, 3, used, j);
+        this.vertexNormals = this.compactVertexArray(this.vertexNormals, 3, used, j);
+        this.vertexBinormals = this.compactVertexArray(this.vertexBinormals, 3, used, j);
+        this.vertexTangents = this.compactVertexArray(this.vertexTangents, 3, used, j);
+        this.vertexColors = this.compactVertexArray(this.vertexColors, 3, used, j);
+        this.vertexUvs = this.compactVertexArray(this.vertexUvs, 2, used, j);
+        if (this.vertexSelections !== null) {
+            const oldVertexSelections = this.vertexSelections;
 
-        this.initVertexPositionsArray(j);
-        if (oldVertexNormals !== null) {
-            this.initVertexNormalsArray();
-        }
-
-        j = 0;
-        for (i = 0; i < n; i++) {
-            if (count[i]) {
-                this.vertexPositions![3 * j + 0] = oldVertexPositions[3 * i + 0]!;
-                this.vertexPositions![3 * j + 1] = oldVertexPositions[3 * i + 1]!;
-                this.vertexPositions![3 * j + 2] = oldVertexPositions[3 * i + 2]!;
-                if (oldVertexNormals !== null) {
-                    this.vertexNormals![3 * j + 0] = oldVertexNormals[3 * i + 0]!;
-                    this.vertexNormals![3 * j + 1] = oldVertexNormals[3 * i + 1]!;
-                    this.vertexNormals![3 * j + 2] = oldVertexNormals[3 * i + 2]!;
+            this.vertexSelections = new Array<boolean>(j).fill(false);
+            for (i = 0; i < n && i < oldVertexSelections.length; i++) {
+                if (used[i]!) {
+                    this.vertexSelections[map[i]!] = oldVertexSelections[i]!;
                 }
-                j++;
             }
         }
+        this.incidentTrianglesPerVertexArray = null;
 
-        //- Calculate new triangle indices arrays -------------------------
-        j = 0;
-        const oldTriangleIndices = triangleIndexes;
+        //- Calculate new triangle arrays ---------------------------------
+        if (this.triangleIndexes === null) {
+            return;
+        }
 
-        for (i = 0; i < Math.trunc(oldTriangleIndices.length / 3); i++) {
-            a = oldTriangleIndices[3 * i + 0]!;
-            b = oldTriangleIndices[3 * i + 1]!;
-            c = oldTriangleIndices[3 * i + 2]!;
-            if (a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n) {
+        const oldTriangleIndexes = this.triangleIndexes;
+        const oldTriangleNormals = this.triangleNormals;
+
+        this.initTriangleArrays(triangleMap[nt]);
+        for (i = 0; i < nt; i++) {
+            j = triangleMap[i]!;
+            if (triangleMap[i + 1] === j) {
                 // This triangle is not copied
-            } else {
-                j++;
+                continue;
             }
+            for (let k = 3 * j, l = 3 * i; k < 3 * j + 3; k++, l++) {
+                this.triangleIndexes[k] = map[oldTriangleIndexes[l]!]!;
+                if (oldTriangleNormals !== null && l < oldTriangleNormals.length) {
+                    this.triangleNormals![k] = oldTriangleNormals[l]!;
+                }
+            }
+        }
+        this.materialRanges = TriangleMesh.moveRanges(this.materialRanges, triangleMap);
+        this.textureRanges = TriangleMesh.moveRanges(this.textureRanges, triangleMap);
+    }
+
+    /**
+    @return the attributes of the used vertices (`n` of them), with `size`
+    numbers per vertex, or null if there are no attributes for all vertices
+    */
+    private compactVertexArray(
+        values: Float64Array | null,
+        size: number,
+        used: boolean[],
+        n: number,
+    ): Float64Array | null {
+        if (values === null || values.length !== size * used.length) {
+            return null;
         }
 
-        this.initTriangleArrays(j);
-        j = 0;
-        for (i = 0; i < Math.trunc(oldTriangleIndices.length / 3); i++) {
-            a = oldTriangleIndices[3 * i + 0]!;
-            b = oldTriangleIndices[3 * i + 1]!;
-            c = oldTriangleIndices[3 * i + 2]!;
-            if (a < 0 || a >= n || b < 0 || b >= n || c < 0 || c >= n) {
-                // This triangle is not copied
-            } else {
-                this.triangleIndexes![3 * j + 0] = map[a]!;
-                this.triangleIndexes![3 * j + 1] = map[b]!;
-                this.triangleIndexes![3 * j + 2] = map[c]!;
+        const newValues = this.getArrayAllocator().allocateFloat64(size * n);
+        let j = 0;
+
+        for (let i = 0; i < used.length; i++) {
+            for (let k = 0; used[i]! && k < size; k++) {
+                newValues[j] = values[size * i + k]!;
                 j++;
             }
         }
+        return newValues;
+    }
+
+    /**
+    @param triangleMap new position of each old triangle, and, at the end,
+    the new number of triangles
+    @return the same ranges after the triangles moved, or null for null
+    */
+    private static moveRanges(ranges: number[][] | null, triangleMap: number[]): number[][] | null {
+        if (ranges === null) {
+            return null;
+        }
+        return ranges.map((range) => {
+            const newRange = range.slice();
+            newRange[0] = triangleMap[Math.max(0, Math.min(range[0]!, triangleMap.length - 1))]!;
+            return newRange;
+        });
     }
 
     /**
@@ -1724,322 +1757,139 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         this.calculateNormals();
     }
 
-    private appendVertices(ev: ArrayListOfDoubles): void {
-        let i: number;
-        const vertexPositions = TriangleMesh.nonNull(this.vertexPositions);
-        const newVertexPositions = this.getArrayAllocator().allocateFloat64(vertexPositions.length + ev.size());
+    /**
+    @param cutEdges pairs of old vertices, one for each new vertex
+    @param cutParameters position of each new vertex in its pair, from 0 at
+    the first vertex to 1 at the second one
+    @return the attributes with the interpolated ones of the new vertices at
+    the end, or null if there are no attributes for all the old vertices
+    */
+    private appendCutVertices(
+        values: Float64Array | null,
+        size: number,
+        cutEdges: ArrayListOfInts,
+        cutParameters: ArrayListOfDoubles,
+    ): Float64Array | null {
+        const n = this.getNumVertices();
 
-        for (i = 0; i < vertexPositions.length; i++) {
-            newVertexPositions[i] = vertexPositions[i]!;
-        }
-        for (i = 0; i < ev.size(); i++) {
-            newVertexPositions[i + vertexPositions.length] = ev.get(i);
-        }
-
-        this.vertexPositions = newVertexPositions;
-    }
-
-    private appendTriangles(et: ArrayListOfInts): void {
-        let i: number;
-        const triangleIndexes = TriangleMesh.nonNull(this.triangleIndexes);
-        const newTriangleIndices = this.getArrayAllocator().allocateInt32(triangleIndexes.length + et.size());
-
-        for (i = 0; i < triangleIndexes.length; i++) {
-            newTriangleIndices[i] = triangleIndexes[i]!;
+        if (values === null || values.length !== size * n) {
+            return null;
         }
 
-        for (i = 0; i < et.size(); i++) {
-            newTriangleIndices[i + triangleIndexes.length] = et.get(i);
-        }
+        const newValues = this.getArrayAllocator().allocateFloat64(size * (n + cutParameters.size()));
 
-        this.triangleIndexes = newTriangleIndices;
-    }
-
-    private simpleTriangleCut(
-        p: InfinitePlane,
-        extraVertices: ArrayListOfDoubles,
-        extraTriangles: ArrayListOfInts,
-        nv: number,
-        i: number,
-        p1: Vector3Dd,
-        p2: Vector3Dd,
-        p3: Vector3Dd,
-    ): void {
-        let a: Vector3Dd;
-        let b: Vector3Dd;
-        let ma: Vector3Dd | null = null;
-        let mb: Vector3Dd | null = null;
-        const gia = new RayHit();
-        const gib = new RayHit();
-        a = p2.subtract(p1);
-        b = p3.subtract(p1);
-        a = a.normalized();
-        b = b.normalized();
-
-        const ra = new Ray(p1, a);
-        const rb = new Ray(p1, b);
-
-        const hitA = p.doIntersectionWithNegative(ra);
-        if (hitA !== null) {
-            if (p.doIntersectionFirstHit(hitA, gia)) {
-                ma = gia.point;
+        newValues.set(values);
+        for (let i = 0; i < cutParameters.size(); i++) {
+            const t = cutParameters.get(i);
+            for (let k = 0; k < size; k++) {
+                const a = values[size * cutEdges.get(2 * i) + k]!;
+                const b = values[size * cutEdges.get(2 * i + 1) + k]!;
+                newValues[size * (n + i) + k] = a + (b - a) * t;
             }
         }
-        const hitB = p.doIntersectionWithNegative(rb);
-        if (hitB !== null) {
-            if (p.doIntersectionFirstHit(hitB, gib)) {
-                mb = gib.point;
-            }
-        }
-
-        extraTriangles.add(i);
-
-        extraTriangles.add(Math.trunc(extraVertices.size() / 3) + nv);
-
-        if (ma === null || mb === null) {
-            Logger.reportMessage(this, VSDK.WARNING, "simpleTriangleCut", "extraVertices is null!");
-            return;
-        }
-
-        extraVertices.add(ma.x());
-        extraVertices.add(ma.y());
-        extraVertices.add(ma.z());
-
-        extraTriangles.add(Math.trunc(extraVertices.size() / 3) + nv);
-
-        extraVertices.add(mb.x());
-        extraVertices.add(mb.y());
-        extraVertices.add(mb.z());
-
-        JavaArray.set(this.triangleIndexes, 3 * i + 0, -1);
-        JavaArray.set(this.triangleIndexes, 3 * i + 1, -1);
-        JavaArray.set(this.triangleIndexes, 3 * i + 2, -1);
-    }
-
-    private halfTriangleCut(
-        p: InfinitePlane,
-        extraVertices: ArrayListOfDoubles,
-        extraTriangles: ArrayListOfInts,
-        nv: number,
-        i: number,
-        j: number,
-        _p1: Vector3Dd,
-        p2: Vector3Dd,
-        p3: Vector3Dd,
-    ): void {
-        let a: Vector3Dd;
-        let ma: Vector3Dd | null = null;
-        const gia = new RayHit();
-        new RayHit(); // Java's unused `gib`
-        a = p2.subtract(p3);
-        a = a.normalized();
-
-        const ra = new Ray(p2, a);
-
-        const hitA = p.doIntersectionWithNegative(ra);
-        if (hitA !== null) {
-            if (p.doIntersectionFirstHit(hitA, gia)) {
-                ma = gia.point;
-            }
-        }
-
-        extraTriangles.add(i);
-
-        extraTriangles.add(Math.trunc(extraVertices.size() / 3) + nv);
-
-        if (ma === null) {
-            Logger.reportMessage(this, VSDK.WARNING, "simpleTriangleCut", "extraVertices is null!");
-            return;
-        }
-
-        extraVertices.add(ma.x());
-        extraVertices.add(ma.y());
-        extraVertices.add(ma.z());
-
-        extraTriangles.add(j);
-
-        JavaArray.set(this.triangleIndexes, 3 * i + 0, -1);
-        JavaArray.set(this.triangleIndexes, 3 * i + 1, -1);
-        JavaArray.set(this.triangleIndexes, 3 * i + 2, -1);
-    }
-
-    private doubleTriangleCut(
-        p: InfinitePlane,
-        extraVertices: ArrayListOfDoubles,
-        extraTriangles: ArrayListOfInts,
-        nv: number,
-        i: number,
-        j: number,
-        p1: Vector3Dd,
-        p2: Vector3Dd,
-        p3: Vector3Dd,
-    ): void {
-        let a: Vector3Dd;
-        let b: Vector3Dd;
-        let ma: Vector3Dd | null = null;
-        let mb: Vector3Dd | null = null;
-        const gia = new RayHit();
-        const gib = new RayHit();
-        a = p1.subtract(p3);
-        b = p2.subtract(p3);
-        a = a.normalized();
-        b = b.normalized();
-
-        const ra = new Ray(p3, a);
-        const rb = new Ray(p3, b);
-
-        const hitA = p.doIntersectionWithNegative(ra);
-        if (hitA !== null) {
-            if (p.doIntersectionFirstHit(hitA, gia)) {
-                ma = gia.point;
-            }
-        }
-        const hitB = p.doIntersectionWithNegative(rb);
-        if (hitB !== null) {
-            if (p.doIntersectionFirstHit(hitB, gib)) {
-                mb = gib.point;
-            }
-        }
-
-        //-----------------------------------------------------------------
-        extraTriangles.add(3 * JavaArray.get(this.triangleIndexes, 3 * i + 0) + 0);
-
-        extraTriangles.add(Math.trunc(extraVertices.size() / 3) + nv);
-
-        if (ma === null || mb === null) {
-            Logger.reportMessage(this, VSDK.WARNING, "simpleTriangleCut", "extraVertices is null!");
-            return;
-        }
-
-        extraVertices.add(ma.x());
-        extraVertices.add(ma.y());
-        extraVertices.add(ma.z());
-
-        extraTriangles.add(Math.trunc(extraVertices.size() / 3) + nv);
-
-        extraTriangles.add(i); // for next tri.
-        extraTriangles.add(Math.trunc(extraVertices.size() / 3) + nv);
-        extraTriangles.add(j);
-
-        extraVertices.add(mb.x());
-        extraVertices.add(mb.y());
-        extraVertices.add(mb.z());
-
-        //-----------------------------------------------------------------
-        JavaArray.set(this.triangleIndexes, 3 * i + 0, -1);
-        JavaArray.set(this.triangleIndexes, 3 * i + 1, -1);
-        JavaArray.set(this.triangleIndexes, 3 * i + 2, -1);
+        return newValues;
     }
 
     /**
     Given current mesh and a plane p, this method modifies the current mesh,
     leaving on it only the triangles which lies on the INSIDE part of the
-    plane `p`. For triangles cutting the plane, new triangles are generated.
+    plane `p`. For triangles cutting the plane, new triangles are generated,
+    with the same orientation, colors, texture coordinates, material and
+    texture. Triangles on the plane are kept, except the ones with the
+    normal of the plane. The normals are calculated again, and the tangents
+    and binormals are removed.
     */
     public slice(p: InfinitePlane): void {
+        this.accelerationStructure = null;
+
         let i: number;
-        let p1: Vector3Dd;
-        let p2: Vector3Dd;
-        let p3: Vector3Dd;
-        let t1: number;
-        let t2: number;
-        let t3: number;
+        let k: number;
         const OUTSIDE = TriangleMesh.OUTSIDE;
-        const LIMIT = TriangleMesh.LIMIT;
         const INSIDE = TriangleMesh.INSIDE;
+        const nv = this.getNumVertices();
+        const nt = this.getNumTriangles();
+        const p0: Vector3Dd[] = [];
+        const p1: Vector3Dd[] = [];
+        const p2: Vector3Dd[] = [];
+        // Number of new triangles before each old triangle
+        const triangleMap: number[] = new Array<number>(nt + 1).fill(0);
+        const newTriangles = new ArrayListOfInts(10);
+        const cutEdges = new ArrayListOfInts(10);
+        const cutParameters = new ArrayListOfDoubles(10);
 
-        const extraTriangles = new ArrayListOfInts(10);
-        const extraVertices = new ArrayListOfDoubles(10);
+        //- Clip each triangle --------------------------------------------
+        for (i = 0; i < nt; i++) {
+            triangleMap[i] = newTriangles.size() / 3;
+            if (!this.getTrianglePoints(i, p0, p1, p2)) {
+                continue;
+            }
+            const indexes = this.triangleIndexes!;
+            const corners = [p0[0]!, p1[0]!, p2[0]!];
+            const sides = corners.map((corner) => p.doContainmentTestHalfSpace(corner, VSDK.EPSILON));
+            const part: number[] = [];
 
-        const nv = Math.trunc(TriangleMesh.nonNull(this.vertexPositions).length / 3);
-
-        for (i = 0; i < Math.trunc(TriangleMesh.nonNull(this.triangleIndexes).length / 3); i++) {
-            p1 = this.trianglePosition(i, 0);
-
-            p2 = this.trianglePosition(i, 1);
-
-            p3 = this.trianglePosition(i, 2);
-
-            t1 = p.doContainmentTestHalfSpace(p1, VSDK.EPSILON);
-            t2 = p.doContainmentTestHalfSpace(p2, VSDK.EPSILON);
-            t3 = p.doContainmentTestHalfSpace(p3, VSDK.EPSILON);
-
-            const ti = this.triangleIndexes!;
+            if (!sides.includes(INSIDE) && sides.includes(OUTSIDE)) {
+                continue;
+            }
             if (
-                (t1 === OUTSIDE && t2 === OUTSIDE && t3 === OUTSIDE) ||
-                (t1 === LIMIT && t2 === OUTSIDE && t3 === OUTSIDE) ||
-                (t1 === OUTSIDE && t2 === LIMIT && t3 === OUTSIDE) ||
-                (t1 === OUTSIDE && t2 === OUTSIDE && t3 === LIMIT) ||
-                (t1 === LIMIT && t2 === LIMIT && t3 === OUTSIDE) ||
-                (t1 === LIMIT && t2 === OUTSIDE && t3 === LIMIT) ||
-                (t1 === OUTSIDE && t2 === LIMIT && t3 === LIMIT)
+                !sides.includes(INSIDE) &&
+                corners[1]!
+                    .subtract(corners[0]!)
+                    .crossProduct(corners[2]!.subtract(corners[0]!))
+                    .dotProduct(p.getNormal()) > 0
             ) {
-                ti[3 * i + 0] = -1;
-                ti[3 * i + 1] = -1;
-                ti[3 * i + 2] = -1;
-            } else if (t1 === LIMIT && t2 === LIMIT && t3 === LIMIT) {
-                const a = p2.subtract(p1);
-                const b = p3.subtract(p1);
-                const n = a.crossProduct(b);
-                if (n.dotProduct(p.getNormal()) > 0) {
-                    ti[3 * i + 0] = -1;
-                    ti[3 * i + 1] = -1;
-                    ti[3 * i + 2] = -1;
+                continue;
+            }
+
+            for (k = 0; k < 3; k++) {
+                const next = (k + 1) % 3;
+
+                if (sides[k] !== OUTSIDE) {
+                    part.push(indexes[3 * i + k]!);
                 }
-            } else if (
-                (t1 === LIMIT && t2 === INSIDE && t3 === INSIDE) ||
-                (t1 === INSIDE && t2 === LIMIT && t3 === INSIDE) ||
-                (t1 === INSIDE && t2 === INSIDE && t3 === LIMIT) ||
-                (t1 === LIMIT && t2 === LIMIT && t3 === INSIDE) ||
-                (t1 === LIMIT && t2 === INSIDE && t3 === LIMIT) ||
-                (t1 === INSIDE && t2 === LIMIT && t3 === LIMIT) ||
-                (t1 === INSIDE && t2 === INSIDE && t3 === INSIDE)
-            ) {
-                // Untested?
-            } else {
-                const k = 3 * ti[3 * i + 0]!;
-                if (t1 === INSIDE && t2 === OUTSIDE && t3 === OUTSIDE) {
-                    this.simpleTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, p1, p2, p3);
-                } else if (t2 === INSIDE && t1 === OUTSIDE && t3 === OUTSIDE) {
-                    this.simpleTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, p2, p1, p3);
-                } else if (t3 === INSIDE && t1 === OUTSIDE && t2 === OUTSIDE) {
-                    this.simpleTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, p3, p1, p2);
-                } else if (t1 === INSIDE && t2 === INSIDE && t3 === OUTSIDE) {
-                    this.doubleTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 1, p1, p2, p3);
-                } else if (t1 === INSIDE && t3 === INSIDE && t2 === OUTSIDE) {
-                    this.doubleTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 2, p1, p3, p2);
-                } else if (t2 === INSIDE && t3 === INSIDE && t1 === OUTSIDE) {
-                    this.doubleTriangleCut(p, extraVertices, extraTriangles, nv, k + 1, k + 2, p2, p3, p1);
-                } else if (t1 === INSIDE && t2 === LIMIT && t3 === OUTSIDE) {
-                    this.halfTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 1, p2, p1, p3);
-                } else if (t2 === INSIDE && t1 === LIMIT && t3 === OUTSIDE) {
-                    this.halfTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 0, p1, p2, p3);
-                } else if (t2 === INSIDE && t3 === LIMIT && t1 === OUTSIDE) {
-                    this.halfTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 2, p3, p2, p1);
-                } else if (t3 === INSIDE && t2 === LIMIT && t1 === OUTSIDE) {
-                    console.log("MyCase4");
-                    this.halfTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 1, p2, p3, p1);
-                } else if (t3 === INSIDE && t1 === LIMIT && t2 === OUTSIDE) {
-                    this.halfTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 0, p1, p3, p2);
-                } else if (t1 === INSIDE && t3 === LIMIT && t2 === OUTSIDE) {
-                    this.halfTriangleCut(p, extraVertices, extraTriangles, nv, k + 0, k + 2, p3, p1, p2);
-                } else {
-                    console.log("Unhandled case: ");
-                    console.log("  - P1: " + t1);
-                    console.log("  - P2: " + t2);
-                    console.log("  - P3: " + t3);
+                if (
+                    (sides[k] === INSIDE && sides[next] === OUTSIDE) ||
+                    (sides[k] === OUTSIDE && sides[next] === INSIDE)
+                ) {
+                    // Always from the inside to the outside, so the two
+                    // triangles of an edge are cut at the same point
+                    const inner = sides[k] === INSIDE ? k : next;
+                    const outer = sides[k] === INSIDE ? next : k;
+                    const innerDistance = p.pointDistance(corners[inner]!);
+                    const outerDistance = p.pointDistance(corners[outer]!);
+
+                    part.push(nv + cutParameters.size());
+                    cutEdges.add(indexes[3 * i + inner]!);
+                    cutEdges.add(indexes[3 * i + outer]!);
+                    cutParameters.add(innerDistance / (innerDistance - outerDistance));
                 }
             }
+            for (k = 2; k < part.length; k++) {
+                newTriangles.add(part[0]!);
+                newTriangles.add(part[k - 1]!);
+                newTriangles.add(part[k]!);
+            }
         }
+        triangleMap[nt] = newTriangles.size() / 3;
 
-        //-----------------------------------------------------------------
-        this.appendVertices(extraVertices);
-        this.appendTriangles(extraTriangles);
+        //- Build the new arrays ------------------------------------------
+        const newPositions = this.appendCutVertices(this.vertexPositions, 3, cutEdges, cutParameters);
 
-        //-----------------------------------------------------------------
+        this.vertexColors = this.appendCutVertices(this.vertexColors, 3, cutEdges, cutParameters);
+        this.vertexUvs = this.appendCutVertices(this.vertexUvs, 2, cutEdges, cutParameters);
+        this.vertexPositions = newPositions;
+        this.vertexNormals = null;
+        this.vertexBinormals = null;
+        this.vertexTangents = null;
+        this.vertexSelections = null;
+        this.initTriangleArrays(triangleMap[nt]);
+        for (i = 0; i < newTriangles.size(); i++) {
+            this.triangleIndexes![i] = newTriangles.get(i);
+        }
+        this.materialRanges = TriangleMesh.moveRanges(this.materialRanges, triangleMap);
+        this.textureRanges = TriangleMesh.moveRanges(this.textureRanges, triangleMap);
+
         this.compact();
-
-        //-----------------------------------------------------------------
         this.calculateNormals();
     }
 

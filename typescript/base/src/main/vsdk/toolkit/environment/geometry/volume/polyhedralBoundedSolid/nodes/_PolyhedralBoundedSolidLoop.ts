@@ -120,22 +120,6 @@ export class _PolyhedralBoundedSolidLoop extends FundamentalEntity implements Ar
         return null;
     }
 
-    /**
-    Vitral SDK's current implementation of original `delhe` utility function
-    presented at program [MANT1988].11.4. and section [MANT1988].11.2.2.
-    Note that current implementation is quite diferent from the original from
-    [MANT1988]. This could lead to subtle problems! This method's functionality
-    should be better understood!
-    */
-    public delhe(he: _PolyhedralBoundedSolidHalfEdge): void {
-        this.halfEdgesList.locateWindowAtElem(he);
-        this.halfEdgesList.removeElemAtWindow();
-
-        if (this.halfEdgesList.size() > 0) {
-            this.boundaryStartHalfEdge = this.halfEdgesList.get(0);
-        }
-    }
-
     public revert(): void {
         if (this.halfEdgesList.size() <= 0) {
             return;

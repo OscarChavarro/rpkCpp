@@ -1,10 +1,8 @@
-#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
-#include "java/util/Formatter.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 
 void
@@ -64,38 +62,18 @@ String::operator=(const char *other) {
 }
 
 const char *
-String::toCString() const {
-    return value == NULL ? "" : value;
-}
-
-const char *
 String::c_str() const {
-    return toCString();
-}
-
-const char *
-String::data() const {
-    return toCString();
+    return value == NULL ? "" : value;
 }
 
 int
 String::length() const {
-    return ((int)(strlen(toCString())));
-}
-
-int
-String::size() const {
-    return length();
+    return ((int)(strlen(c_str())));
 }
 
 BOOLEAN
 String::isEmpty() const {
-    return toCString()[0] == '\0';
-}
-
-BOOLEAN
-String::empty() const {
-    return isEmpty();
+    return c_str()[0] == '\0';
 }
 
 char
@@ -103,57 +81,23 @@ String::charAt(int index) const {
     if ( index < 0 || index >= length() ) {
         return '\0';
     }
-    return toCString()[index];
-}
-
-char
-String::operator[](int index) const {
-    return charAt(index);
-}
-
-char &
-String::operator[](int index) {
-    static char nullChar = '\0';
-    if ( index < 0 || index >= length() ) {
-        return nullChar;
-    }
-    return value[index];
-}
-
-char *
-String::begin() {
-    return value == NULL ? NULL : value;
-}
-
-char *
-String::end() {
-    return value == NULL ? NULL : (value + length());
-}
-
-const char *
-String::begin() const {
-    return toCString();
-}
-
-const char *
-String::end() const {
-    return toCString() + length();
+    return c_str()[index];
 }
 
 BOOLEAN
 String::equals(const String &other) const {
-    return strcmp(toCString(), other.toCString()) == 0;
+    return strcmp(c_str(), other.c_str()) == 0;
 }
 
 BOOLEAN
 String::equals(const char *other) const {
-    return strcmp(toCString(), other == NULL ? "" : other) == 0;
+    return strcmp(c_str(), other == NULL ? "" : other) == 0;
 }
 
 String
 String::substring(int beginIndex) const {
     if ( beginIndex <= 0 ) {
-        return String(toCString());
+        return String(c_str());
     }
     const int sourceLength = length();
     if ( beginIndex >= sourceLength ) {
@@ -164,7 +108,7 @@ String::substring(int beginIndex) const {
 
 String
 String::substring(int beginIndex, int endIndex) const {
-    const char *source = toCString();
+    const char *source = c_str();
     const int sourceLength = length();
     if ( beginIndex < 0 ) {
         beginIndex = 0;
@@ -186,25 +130,12 @@ String::substring(int beginIndex, int endIndex) const {
     return result;
 }
 
-String
-String::substr(int beginIndex) const {
-    return substring(beginIndex);
-}
-
-String
-String::substr(int beginIndex, int count) const {
-    if ( count <= 0 ) {
-        return String();
-    }
-    return substring(beginIndex, beginIndex + count);
-}
-
 int
 String::indexOf(char token, int fromIndex) const {
     if ( fromIndex < 0 ) {
         fromIndex = 0;
     }
-    const char *source = toCString();
+    const char *source = c_str();
     const int sourceLength = length();
     if ( fromIndex >= sourceLength ) {
         return -1;
@@ -217,66 +148,31 @@ String::indexOf(char token, int fromIndex) const {
     return -1;
 }
 
-int
-String::find(char token, int fromIndex) const {
-    return indexOf(token, fromIndex);
-}
-
-int
-String::find_last_of(const char *tokens) const {
-    if ( tokens == NULL || tokens[0] == '\0' ) {
-        return -1;
-    }
-    const char *source = toCString();
-    for ( int i = length() - 1; i >= 0; --i ) {
-        for ( int j = 0; tokens[j] != '\0'; ++j ) {
-            if ( source[i] == tokens[j] ) {
-                return i;
-            }
-        }
-    }
-    return -1;
-}
-
-String &
-String::erase(int index, int count) {
-    const int sourceLength = length();
-    if ( index < 0 || index >= sourceLength || count <= 0 ) {
-        return *this;
-    }
-    if ( index + count > sourceLength ) {
-        count = sourceLength - index;
-    }
-    char *buffer = new char[((size_t)(sourceLength - count)) + 1];
-    int out = 0;
-    for ( int i = 0; i < sourceLength; ++i ) {
-        if ( i < index || i >= index + count ) {
-            buffer[out++] = toCString()[i];
-        }
-    }
-    buffer[out] = '\0';
-    assignText(buffer);
-    delete[] buffer;
-    return *this;
-}
-
 BOOLEAN
 String::startsWith(const char *prefix) const {
     if ( prefix == NULL ) {
         return FALSE;
     }
     const size_t prefixLength = strlen(prefix);
-    const size_t sourceLength = strlen(toCString());
+    const size_t sourceLength = strlen(c_str());
     if ( prefixLength > sourceLength ) {
         return FALSE;
     }
-    return strncmp(toCString(), prefix, prefixLength) == 0;
+    return strncmp(c_str(), prefix, prefixLength) == 0;
 }
 
 int
-String::rfind(char token) const {
-    const char *source = toCString();
-    for ( int i = length() - 1; i >= 0; i-- ) {
+String::lastIndexOf(char token) const {
+    return lastIndexOf(token, length() - 1);
+}
+
+int
+String::lastIndexOf(char token, int fromIndex) const {
+    const char *source = c_str();
+    if ( fromIndex >= length() ) {
+        fromIndex = length() - 1;
+    }
+    for ( int i = fromIndex; i >= 0; i-- ) {
         if ( source[i] == token ) {
             return i;
         }
@@ -285,18 +181,23 @@ String::rfind(char token) const {
 }
 
 int
-String::rfind(const char *token) const {
-    if ( token == NULL || token[0] == '\0' ) {
-        return length();
+String::lastIndexOf(const String &text) const {
+    return lastIndexOf(text, length());
+}
+
+int
+String::lastIndexOf(const String &text, int fromIndex) const {
+    const int textLength = text.length();
+    const int start = length() - textLength;
+    if ( fromIndex > start ) {
+        fromIndex = start;
     }
-    const int tokenLength = ((int)(strlen(token)));
-    const int sourceLength = length();
-    if ( tokenLength > sourceLength ) {
+    if ( fromIndex < 0 ) {
         return -1;
     }
-    const char *source = toCString();
-    for ( int i = sourceLength - tokenLength; i >= 0; i-- ) {
-        if ( strncmp(source + i, token, ((size_t)(tokenLength))) == 0 ) {
+    const char *source = c_str();
+    for ( int i = fromIndex; i >= 0; i-- ) {
+        if ( strncmp(source + i, text.c_str(), ((size_t)(textLength))) == 0 ) {
             return i;
         }
     }
@@ -304,41 +205,27 @@ String::rfind(const char *token) const {
 }
 
 int
-String::rfind(const char *token, int fromIndex) const {
-    if ( token == NULL || token[0] == '\0' ) {
-        return length();
+String::compareTo(const String &other) const {
+    const unsigned char *a = ((const unsigned char *)(c_str()));
+    const unsigned char *b = ((const unsigned char *)(other.c_str()));
+    int i = 0;
+    while ( a[i] != '\0' && a[i] == b[i] ) {
+        i++;
     }
-    const int tokenLength = ((int)(strlen(token)));
-    const int sourceLength = length();
-    if ( tokenLength > sourceLength ) {
-        return -1;
+    if ( a[i] != '\0' && b[i] != '\0' ) {
+        return ((int)(a[i])) - ((int)(b[i]));
     }
-    int start = sourceLength - tokenLength;
-    if ( fromIndex >= 0 && fromIndex < start ) {
-        start = fromIndex;
-    }
-    const char *source = toCString();
-    for ( int i = start; i >= 0; i-- ) {
-        if ( strncmp(source + i, token, ((size_t)(tokenLength))) == 0 ) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int
-String::rfind(const String &token) const {
-    return rfind(token.toCString());
+    return length() - other.length();
 }
 
 String
 String::concat(const String &other) const {
-    return concat(other.toCString());
+    return concat(other.c_str());
 }
 
 String
 String::concat(const char *other) const {
-    const char *left = toCString();
+    const char *left = c_str();
     const char *right = other == NULL ? "null" : other;
 
     const size_t leftLength = strlen(left);
@@ -373,46 +260,6 @@ String &
 String::operator+=(const char *other) {
     *this = concat(other);
     return *this;
-}
-
-BOOLEAN
-String::operator==(const String &other) const {
-    return equals(other);
-}
-
-BOOLEAN
-String::operator==(const char *other) const {
-    return equals(other);
-}
-
-BOOLEAN
-String::operator!=(const String &other) const {
-    return !equals(other);
-}
-
-BOOLEAN
-String::operator!=(const char *other) const {
-    return !equals(other);
-}
-
-BOOLEAN
-String::operator<(const String &other) const {
-    return strcmp(toCString(), other.toCString()) < 0;
-}
-
-BOOLEAN
-String::operator<=(const String &other) const {
-    return strcmp(toCString(), other.toCString()) <= 0;
-}
-
-BOOLEAN
-String::operator>(const String &other) const {
-    return strcmp(toCString(), other.toCString()) > 0;
-}
-
-BOOLEAN
-String::operator>=(const String &other) const {
-    return strcmp(toCString(), other.toCString()) >= 0;
 }
 
 #ifdef VSDK_HAS_LONG_LONG
@@ -473,42 +320,9 @@ String::valueOf(float value) {
     return String(buffer);
 }
 
-String
-String::formatCStringToJavaString(const char *format, va_list arguments) {
-    if ( format == NULL ) {
-        return String();
-    }
-
-    char localBuffer[256];
-    va_list argumentsCopy;
-    va_copy(argumentsCopy, arguments);
-    const int required = Formatter::vformat(
-        localBuffer,
-        ((int)(sizeof(localBuffer))),
-        format,
-        argumentsCopy);
-    va_end(argumentsCopy);
-
-    if ( required < 0 ) {
-        return String();
-    }
-    if ( required < ((int)(sizeof(localBuffer))) ) {
-        return String(localBuffer);
-    }
-
-    char *dynamicBuffer = new char[required + 1];
-    va_copy(argumentsCopy, arguments);
-    Formatter::vformat(dynamicBuffer, required + 1, format, argumentsCopy);
-    va_end(argumentsCopy);
-
-    String result(dynamicBuffer);
-    delete[] dynamicBuffer;
-    return result;
-}
-
 int
 String::indexOf(const String &text, int fromIndex) const {
-    const char *source = toCString();
+    const char *source = c_str();
     const int sourceLength = length();
     if ( fromIndex < 0 ) {
         fromIndex = 0;
@@ -516,7 +330,7 @@ String::indexOf(const String &text, int fromIndex) const {
     if ( fromIndex > sourceLength ) {
         return -1;
     }
-    const char *found = strstr(source + fromIndex, text.toCString());
+    const char *found = strstr(source + fromIndex, text.c_str());
     return found == NULL ? -1 : ((int)(found - source));
 }
 
@@ -530,8 +344,8 @@ String::endsWith(const String &suffix) const {
     const int sourceLength = length();
     const int suffixLength = suffix.length();
     return suffixLength <= sourceLength &&
-        strcmp(toCString() + sourceLength - suffixLength,
-                    suffix.toCString()) == 0;
+        strcmp(c_str() + sourceLength - suffixLength,
+                    suffix.c_str()) == 0;
 }
 
 String
@@ -583,7 +397,7 @@ String::equalsIgnoreCase(const String &other) const {
 
 String
 String::trim() const {
-    const char *source = toCString();
+    const char *source = c_str();
     int begin = 0;
     int end = length();
     while ( begin < end &&
@@ -601,6 +415,3 @@ String
 operator+(const char *left, const String &right) {
     return String(left).concat(right);
 }
-
-// Integral constants bound to references (i.e. by `?:`) need a
-// definition out of the class in C++98

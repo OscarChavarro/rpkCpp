@@ -99,7 +99,7 @@ public class Polygon2D extends Surface
         double maxY = -Double.MAX_VALUE;
 
         for ( i = 0; i < loops.size(); i++ ) {
-            for ( j = 0; j < loops.get(i).vertices.size() - 1; j++ ) {
+            for ( j = 0; j < loops.get(i).vertices.size(); j++ ) {
                 v = loops.get(i).vertices.get(j);
                 if ( v.x > maxX ) {
                     maxX = v.x;
@@ -175,6 +175,8 @@ public class Polygon2D extends Surface
             p2DContour = polygon.loops.get(i);
             // Indicates that the contour is in the binary tree.
             p2DContour.fleetingFlag = false;
+            // The contour could be a hole in a previous classification.
+            p2DContour.setExteriorContour(null);
         }
         // Head node contains no data.
         polygon.setHeadNode(new BinaryTreeNode<_Polygon2DContour>(null));
@@ -182,6 +184,10 @@ public class Polygon2D extends Surface
         // Fill tempList and create the binary tree.
         for(i=0; i<polygon.loops.size(); ++i) {
             p2DContour = polygon.loops.get(i);
+            if ( p2DContour.fleetingFlag ) {
+                // Already in the tree, with one of the contours it contains.
+                continue;
+            }
             tempList.clear();
             tempList.add(p2DContour);
             for(j=i+1; j<polygon.loops.size(); ++j) {

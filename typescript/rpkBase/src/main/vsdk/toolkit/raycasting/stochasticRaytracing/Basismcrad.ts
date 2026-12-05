@@ -41,7 +41,7 @@ export class Basismcrad {
         elem = "quadrilaterals";
         break;
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Basismcrad::makeBasis", JavaString.vformat("Invalid element type %d", [et]));
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Basismcrad::makeBasis", JavaString.format("Invalid element type %d", et).toString());
         return basis;
     }
 

@@ -14,7 +14,7 @@ Polygon2D::Polygon2D() : currentLoop(NULL), headNode(NULL) { nextLoop(); }
 
 Polygon2D::~Polygon2D()
 {
-    for (long int i = 0; i < loops.size(); i++) delete loops[i];
+    for (long int i = 0; i < loops.size(); i++) delete loops.get(i);
 }
 
 void Polygon2D::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }
@@ -30,18 +30,18 @@ void Polygon2D::nextLoop()
 void Polygon2D::eraseLastLoop()
 {
     if (loops.size() <= 1) return;
-    _Polygon2DContour* last = loops[loops.size() - 1];
+    _Polygon2DContour* last = loops.get(loops.size() - 1);
     for (long int i = 0; i < loops.size(); ) {
-        if (loops[i]->getExteriorContour() == last) {
-            delete loops[i];
+        if (loops.get(i)->getExteriorContour() == last) {
+            delete loops.get(i);
             loops.remove(i);
         }
         else i++;
     }
     if (loops.size() > 1) {
-        delete loops[loops.size() - 1];
+        delete loops.get(loops.size() - 1);
         loops.remove(loops.size() - 1);
-        currentLoop = loops[loops.size() - 1];
+        currentLoop = loops.get(loops.size() - 1);
     }
     classifyContourHoles();
 }
@@ -49,10 +49,10 @@ void Polygon2D::eraseLastLoop()
 void Polygon2D::invert()
 {
     for (long int i = 0; i < loops.size(); i++) {
-        ArrayList<Vertex2D>& verts = loops[i]->vertices;
+        ArrayList<Vertex2D>& verts = loops.get(i)->vertices;
         long int _n = verts.size();
         for (long int _i = 0; _i < _n / 2; _i++) {
-            Vertex2D _tmp = verts[_i]; verts[_i] = verts[_n - 1 - _i]; verts[_n - 1 - _i] = _tmp;
+            Vertex2D _tmp = verts.get(_i); verts.get(_i) = verts.get(_n - 1 - _i); verts.get(_n - 1 - _i) = _tmp;
         }
     }
 }
@@ -64,8 +64,8 @@ double* Polygon2D::getMinMax() const
     double maxX = -1e308, maxY = -1e308;
 
     for (long int i = 0; i < loops.size(); i++) {
-        for (long int j = 0; j + 1 < loops[i]->vertices.size(); j++) {
-            const Vertex2D& v = loops[i]->vertices[j];
+        for (long int j = 0; j < loops.get(i)->vertices.size(); j++) {
+            const Vertex2D& v = loops.get(i)->vertices.get(j);
             if (v.x > maxX) maxX = v.x;
             if (v.x < minX) minX = v.x;
             if (v.y > maxY) maxY = v.y;
@@ -86,8 +86,8 @@ static BOOLEAN pointInLoop(const _Polygon2DContour* loop, double x, double y)
     if (n < 3) return FALSE;
     long int i, j;
     for (i = 0, j = n - 1; i < n; j = i++) {
-        BOOLEAN inter = ((v[i].y > y) != (v[j].y > y)) &&
-                     (x < (v[j].x - v[i].x) * (y - v[i].y) / ((v[j].y - v[i].y) + 1e-30) + v[i].x);
+        BOOLEAN inter = ((v.get(i).y > y) != (v.get(j).y > y)) &&
+                     (x < (v.get(j).x - v.get(i).x) * (y - v.get(i).y) / ((v.get(j).y - v.get(i).y) + 1e-30) + v.get(i).x);
         if (inter) inside = !inside;
     }
     return inside;
@@ -111,8 +111,8 @@ BOOLEAN Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) cons
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(t));
     BOOLEAN inside = FALSE;
     for (long int i = 0; i < loops.size(); i++) {
-        if (pointInLoop(loops[i], p.x(), p.y())) {
-            if (loops[i]->getExteriorContour() == NULL) inside = TRUE;
+        if (pointInLoop(loops.get(i), p.x(), p.y())) {
+            if (loops.get(i)->getExteriorContour() == NULL) inside = TRUE;
             else inside = FALSE;
         }
     }
@@ -184,14 +184,14 @@ BOOLEAN Polygon2D::isContourInsideContour(const ArrayList<Vertex2D>& contour, co
 
 void Polygon2D::classifyContourHoles()
 { long int i;
-    for (i = 0; i < loops.size(); ++i) loops[i]->setExteriorContour(0);
+    for (i = 0; i < loops.size(); ++i) loops.get(i)->setExteriorContour(0);
     BinaryTreeNode<_Polygon2DContour*>* root = new BinaryTreeNode<_Polygon2DContour*>(0);
     setHeadNode(root);
     for (i = 0; i < loops.size(); ++i) {
-        _Polygon2DContour* a = loops[i];
+        _Polygon2DContour* a = loops.get(i);
         for (long int j = 0; j < loops.size(); ++j) {
             if (i == j) continue;
-            _Polygon2DContour* b = loops[j];
+            _Polygon2DContour* b = loops.get(j);
             if (isContourInsideContour(a->vertices, b->vertices)) {
                 a->setExteriorContour(b);
                 break;

@@ -1,0 +1,65 @@
+#ifndef __BYTE_ARRAY_OUTPUT_STREAM__
+#define __BYTE_ARRAY_OUTPUT_STREAM__
+
+#include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/OutputStream.h"
+
+/**
+C++ port of `java.io.ByteArrayOutputStream`: the written bytes are kept in a
+buffer that grows as needed.
+
+Deviations from Java: `toByteArray` gives the internal buffer instead of a
+copy; it is valid until the next write, `reset` or the destruction of the
+stream. When the buffer can not grow, a write throws `RuntimeException`
+(Java throws `OutOfMemoryError`).
+*/
+class ByteArrayOutputStream : public OutputStream {
+  protected:
+    // The protected fields of Java's class: the buffer and the number of
+    // bytes written in it.
+    unsigned char *buf;
+    int count;
+
+  private:
+    int capacity;
+
+    BOOLEAN
+    ensureCapacity(int minimumCapacity);
+
+  public:
+    static const Class CLASS;
+    virtual const Class *getClass() const;
+
+    ByteArrayOutputStream();
+    explicit ByteArrayOutputStream(int initialSize);
+    ~ByteArrayOutputStream();
+
+    void
+    write(int value);
+
+    void
+    write(const unsigned char *buffer, int offset, int length);
+
+    void
+    flush();
+
+    /**
+    As in Java, closing has no effect: the bytes stay available.
+    */
+    void
+    close();
+
+    void
+    dispose();
+
+    int
+    size() const;
+
+    const unsigned char *
+    toByteArray() const;
+
+    void
+    reset();
+};
+
+#endif

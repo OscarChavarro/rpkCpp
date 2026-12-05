@@ -42,8 +42,10 @@ ColorRgb* Image::getColorRgbNearest(double x, double y) const {
     double u = x - floor(x);
     double v = y - floor(y);
 
-    int i = (int)floor(u * ((double)(getXSize() - 1)));
-    int j = (int)floor(v * ((double)(getYSize() - 1)));
+    int i = (int)floor(u * ((double)getXSize()));
+    int j = (int)floor(v * ((double)getYSize()));
+    if (i > getXSize() - 1) i = getXSize() - 1;
+    if (j > getYSize() - 1) j = getYSize() - 1;
 
     RGBPixel* p = getPixelRgb(i, j);
     int ur = (int)(unsigned char)p->r;
@@ -70,8 +72,8 @@ ColorRgb* Image::getColorRgbBiLinear(double x, double y) const {
     int j0 = positiveMod((int)floor(V), height);
     int i1 = positiveMod(i0 + 1, width);
     int j1 = positiveMod(j0 + 1, height);
-    double du = U - (double)i0;
-    double dv = V - (double)j0;
+    double du = U - floor(U);
+    double dv = V - floor(V);
 
     RGBPixel* p = getPixelRgb(i0, j0);
     int ur = (int)(unsigned char)p->r;

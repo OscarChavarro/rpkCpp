@@ -1,5 +1,7 @@
 import { FundamentalEntity } from "../FundamentalEntity.js";
 import { VSDK } from "../VSDK.js";
+import { VSDKFatalException } from "../VSDKFatalException.js";
+import { Logger } from "../logging/Logger.js";
 import { Vector3Dd } from "./Vector3Dd.js";
 import { Vector4Dd } from "./Vector4Dd.js";
 import { Quaterniond } from "./Quaterniond.js";
@@ -8,6 +10,7 @@ import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentE
 import { IndexOutOfBoundsException } from "../../../../java/lang/IndexOutOfBoundsException.js";
 import { NullPointerException } from "../../../../java/lang/NullPointerException.js";
 export class Matrix4x4d extends FundamentalEntity {
+    private static readonly SINGULARITY_TOLERANCE = 1e-15;
     private readonly m: number[][];
     public constructor();
     public constructor(o: Matrix4x4d | number[][]);
@@ -215,9 +218,39 @@ export class Matrix4x4d extends FundamentalEntity {
         }
         return result;
     }
+    /**
+    @return the inverse of this matrix
+    @throws VSDKFatalException if this matrix is singular
+    */
     public invert(): Matrix4x4d {
-        const factor = 1 / this.determinant();
-        return this.cofactors().transpose().multiply(factor);
+        const d = this.determinant();
+        if (this.isSingular(d)) {
+            Logger.reportMessage(this, Logger.ERROR, "invert", "Trying to invert a matrix with zero determinant");
+            throw new VSDKFatalException("Trying to invert a matrix with zero determinant");
+        }
+        return this.cofactors()
+            .transpose()
+            .multiply(1 / d);
+    }
+    /**
+    The determinant is compared with its Hadamard bounds (the product of the
+    lengths of the rows, and the one of the columns), so the scale of the
+    matrix does not matter.
+    */
+    private isSingular(determinant: number): boolean {
+        let rowBound = 1;
+        let columnBound = 1;
+        for (let i = 0; i < 4; i++) {
+            let rowSum = 0;
+            let columnSum = 0;
+            for (let j = 0; j < 4; j++) {
+                rowSum += this.m[i]![j]! * this.m[i]![j]!;
+                columnSum += this.m[j]![i]! * this.m[j]![i]!;
+            }
+            rowBound *= Math.sqrt(rowSum);
+            columnBound *= Math.sqrt(columnSum);
+        }
+        return !(Math.abs(determinant) > Matrix4x4d.SINGULARITY_TOLERANCE * Math.min(rowBound, columnBound));
     }
     public inverse(): Matrix4x4d {
         return this.invert();

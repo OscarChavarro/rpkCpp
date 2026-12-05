@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 #ifdef RAYTRACING_ENABLED
 

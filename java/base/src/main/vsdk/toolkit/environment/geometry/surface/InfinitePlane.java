@@ -433,12 +433,13 @@ public class InfinitePlane extends HalfSpace {
     public void setFromPointNormal(Vector3Dd p, Vector3Dd n)
     {
         setNormal(n);
-        setD(-(n.x()*p.x() + n.y()*p.y() + n.z()*p.z()));
+        setD(-(a*p.x() + b*p.y() + c*p.z()));
     }
 
     /**
     Given point `p`, current method returns the minimum (signed) distance
-    between such a point and this plane.
+    between such a point and this plane, multiplied by the length of the
+    normal (a, b, c) of the plane: it is the value of the plane equation.
     @param p
     @return a number indicating minimum signed distances to current plane
     */
@@ -457,8 +458,8 @@ public class InfinitePlane extends HalfSpace {
     */
     public Vector3Dd projectPoint(Vector3Dd p)
     {
-        double distance = pointDistance(p);
         Vector3Dd n = new Vector3Dd(a, b, c);
+        double distance = pointDistance(p) / n.length();
         n = n.normalized();
         n = n.multiply(distance);
         return p.subtract(n);
@@ -474,8 +475,8 @@ public class InfinitePlane extends HalfSpace {
     */
     public Vector3Dd mirrorPoint(Vector3Dd p)
     {
-        double distance = pointDistance(p);
         Vector3Dd n = new Vector3Dd(a, b, c);
+        double distance = pointDistance(p) / n.length();
         n = n.normalized();
         n = n.multiply(2*distance);
         return p.subtract(n);

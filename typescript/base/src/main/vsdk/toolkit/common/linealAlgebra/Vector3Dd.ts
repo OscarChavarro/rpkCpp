@@ -135,12 +135,8 @@ export class Vector3Dd extends FundamentalEntity {
         return new Float32Array([this.xv, this.yv, this.zv, 1]);
     }
     public obtainSphericalThetaAngle(): number {
-        let v: number;
-        if (Math.abs(this.xv) > VSDK.EPSILON)
-            v = this.xv > 0 ? Math.atan(this.yv / this.xv) : Math.PI + Math.atan(this.yv / this.xv);
-        else v = this.yv > 0 ? Math.PI / 2 : (3 * Math.PI) / 2;
-        while (v < 0) v += 2 * Math.PI;
-        while (v > 2 * Math.PI) v -= 2 * Math.PI;
+        let v = Math.atan2(this.yv, this.xv);
+        if (v < 0) v += 2 * Math.PI;
         return v;
     }
     public obtainSphericalPhiAngle(): number {

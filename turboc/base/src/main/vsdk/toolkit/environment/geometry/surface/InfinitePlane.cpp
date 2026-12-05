@@ -245,23 +245,23 @@ void InfinitePlane::setD(double d_) { d = d_; }
 void InfinitePlane::setFromPointNormal(const Vector3Dd& p, const Vector3Dd& n)
 {
     setNormal(n);
-    d = -(n.x()*p.x() + n.y()*p.y() + n.z()*p.z());
+    d = -(a*p.x() + b*p.y() + c*p.z());
 }
 
 double InfinitePlane::pointDistance(const Vector3Dd& p) const { return a*p.x()+b*p.y()+c*p.z()+d; }
 
 Vector3Dd InfinitePlane::projectPoint(const Vector3Dd& p) const
 {
-    double distance = pointDistance(p);
     Vector3Dd n(a, b, c);
+    double distance = pointDistance(p) / n.length();
     n = n.normalized().multiply(distance);
     return p.subtract(n);
 }
 
 Vector3Dd InfinitePlane::mirrorPoint(const Vector3Dd& p) const
 {
-    double distance = pointDistance(p);
     Vector3Dd n(a, b, c);
+    double distance = pointDistance(p) / n.length();
     n = n.normalized().multiply(2*distance);
     return p.subtract(n);
 }
@@ -322,9 +322,9 @@ QuadMesh* InfinitePlane::exportToQuadMesh(const Vector3Dd& nearPoint,
             Vector3Dd p = corner.add(u.multiply(i * cell))
                 .add(v.multiply(j * cell));
             index = ((long)i)*vertices + j;
-            positions[3*index] = p.x();
-            positions[3*index+1] = p.y();
-            positions[3*index+2] = p.z();
+            positions.get(3*index) = p.x();
+            positions.get(3*index+1) = p.y();
+            positions.get(3*index+2) = p.z();
         }
     }
     mesh->initQuadArrays(tiles*tiles);

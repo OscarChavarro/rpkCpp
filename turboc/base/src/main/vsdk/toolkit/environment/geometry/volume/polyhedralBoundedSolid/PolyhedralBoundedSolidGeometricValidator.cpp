@@ -73,11 +73,24 @@ static double orientation2D(const Vector2Dd& a, const Vector2Dd& b, const Vector
     return (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
 }
 
+static double length2D(const Vector2Dd& a, const Vector2Dd& b)
+{
+    double dx = b.x - a.x;
+    double dy = b.y - a.y;
+
+    return Math::sqrt(dx * dx + dy * dy);
+}
+
+/**
+True when `p` is within the tolerance of the segment. The distance to
+the line is compared, so the answer does not depend on the length of the
+segment.
+*/
 static BOOLEAN pointOnSegment2D(const Vector2Dd& p, const Vector2Dd& a, const Vector2Dd& b,
-                      double orientationTolerance,
                       double linearTolerance)
 {
-    if ( fabs(orientation2D(a, b, p)) > orientationTolerance ) {
+    if ( fabs(orientation2D(a, b, p)) >
+         linearTolerance * length2D(a, b) ) {
         return FALSE;
     }
     double minX = Math::min(a.x, b.x) - linearTolerance;
@@ -87,41 +100,84 @@ static BOOLEAN pointOnSegment2D(const Vector2Dd& p, const Vector2Dd& a, const Ve
     return p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
 }
 
+/** True when the line from `a` to `b` separates `p` from `q` clearly. */
+static BOOLEAN pointsOnBothSides2D(const Vector2Dd& p, const Vector2Dd& q,
+                         const Vector2Dd& a, const Vector2Dd& b,
+                         double linearTolerance)
+{
+    double tolerance = linearTolerance * length2D(a, b);
+    double sideOfP = orientation2D(a, b, p);
+    double sideOfQ = orientation2D(a, b, q);
+
+    return (sideOfP > tolerance && sideOfQ < -tolerance) ||
+           (sideOfP < -tolerance && sideOfQ > tolerance);
+}
+
 static BOOLEAN segmentsIntersect2D(const Vector2Dd& a1, const Vector2Dd& a2,
                          const Vector2Dd& b1, const Vector2Dd& b2,
                          const ToleranceContext& numericContext)
 {
-    double o1 = orientation2D(a1, a2, b1);
-    double o2 = orientation2D(a1, a2, b2);
-    double o3 = orientation2D(b1, b2, a1);
-    double o4 = orientation2D(b1, b2, a2);
-
-    double orientationTolerance = PolyhedralBoundedSolidNumericPolicy
-        ::orientationTolerance2D(a1, a2, b1, numericContext);
-    orientationTolerance = Math::max(orientationTolerance,
-        PolyhedralBoundedSolidNumericPolicy
-            ::orientationTolerance2D(a1, a2, b2, numericContext));
-    orientationTolerance = Math::max(orientationTolerance,
-        PolyhedralBoundedSolidNumericPolicy
-            ::orientationTolerance2D(b1, b2, a1, numericContext));
-    orientationTolerance = Math::max(orientationTolerance,
-        PolyhedralBoundedSolidNumericPolicy
-            ::orientationTolerance2D(b1, b2, a2, numericContext));
     double linearTolerance =
         PolyhedralBoundedSolidNumericPolicy::linearTolerance2D(numericContext);
 
-    BOOLEAN proper = ((o1 > orientationTolerance && o2 < -orientationTolerance) ||
-                   (o1 < -orientationTolerance && o2 > orientationTolerance)) &&
-                  ((o3 > orientationTolerance && o4 < -orientationTolerance) ||
-                   (o3 < -orientationTolerance && o4 > orientationTolerance));
-    if ( proper ) {
+    if ( pointsOnBothSides2D(b1, b2, a1, a2, linearTolerance) &&
+         pointsOnBothSides2D(a1, a2, b1, b2, linearTolerance) ) {
         return TRUE;
     }
 
-    return pointOnSegment2D(b1, a1, a2, orientationTolerance, linearTolerance) ||
-           pointOnSegment2D(b2, a1, a2, orientationTolerance, linearTolerance) ||
-           pointOnSegment2D(a1, b1, b2, orientationTolerance, linearTolerance) ||
-           pointOnSegment2D(a2, b1, b2, orientationTolerance, linearTolerance);
+    return pointOnSegment2D(b1, a1, a2, linearTolerance) ||
+           pointOnSegment2D(b2, a1, a2, linearTolerance) ||
+           pointOnSegment2D(a1, b1, b2, linearTolerance) ||
+           pointOnSegment2D(a2, b1, b2, linearTolerance);
+}
+
+/**
+Two edges of one face that meet at a vertex of the solid. A boundary can
+pass more than once through a vertex: two corners of a face that touch
+there, with the surface of the solid going above one side and below the
+other. The edges must have nothing else in common.
+*/
+static BOOLEAN edgesMeetOnlyAtSharedVertex(_PolyhedralBoundedSolidHalfEdge* heA,
+                                 _PolyhedralBoundedSolidHalfEdge* heB,
+                                 int dominantCoordinate,
+                                 const ToleranceContext& numericContext)
+{
+    _PolyhedralBoundedSolidVertex* a1 = heA->startingVertex;
+    _PolyhedralBoundedSolidVertex* a2 = heA->next()->startingVertex;
+    _PolyhedralBoundedSolidVertex* b1 = heB->startingVertex;
+    _PolyhedralBoundedSolidVertex* b2 = heB->next()->startingVertex;
+    _PolyhedralBoundedSolidVertex* shared;
+
+    if ( a1 == b1 || a1 == b2 ) {
+        shared = a1;
+    }
+    else if ( a2 == b1 || a2 == b2 ) {
+        shared = a2;
+    }
+    else {
+        return FALSE;
+    }
+    Vector2Dd p = projectPointTo2D(shared->position, dominantCoordinate);
+    Vector2Dd a = projectPointTo2D(
+        (shared == a1 ? a2 : a1)->position, dominantCoordinate);
+    Vector2Dd b = projectPointTo2D(
+        (shared == b1 ? b2 : b1)->position, dominantCoordinate);
+    double linearTolerance =
+        PolyhedralBoundedSolidNumericPolicy::linearTolerance2D(numericContext);
+
+    return !pointOnSegment2D(a, p, b, linearTolerance) &&
+           !pointOnSegment2D(b, p, a, linearTolerance);
+}
+
+/**
+Tolerances to look for elements that touch or cross each other: a tenth
+of the usual ones. The set operations can leave details as small as the
+usual ones, which must not be taken for contacts.
+*/
+static ToleranceContext contactContext(const ToleranceContext& numericContext)
+{
+    return PolyhedralBoundedSolidNumericPolicy::fromScale(
+        0.1 * numericContext.modelScale());
 }
 
 static BOOLEAN loopHasSelfIntersection(_PolyhedralBoundedSolidFace* face,
@@ -164,7 +220,9 @@ static BOOLEAN loopHasSelfIntersection(_PolyhedralBoundedSolidFace* face,
             Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
             Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
 
-            if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) ) {
+            if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
+                 !edgesMeetOnlyAtSharedVertex(heA, heB,
+                     dominantCoordinate, numericContext) ) {
                 append(msg, "  - Face [" + str(face->id) +
                     "] has a self-intersecting loop.\n");
                 return TRUE;
@@ -204,7 +262,9 @@ static BOOLEAN loopsIntersect(_PolyhedralBoundedSolidFace* face,
             }
             Vector2Dd b1 = projectPointTo2D(heB->startingVertex->position, dominantCoordinate);
             Vector2Dd b2 = projectPointTo2D(heBNext->startingVertex->position, dominantCoordinate);
-            if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) ) {
+            if ( segmentsIntersect2D(a1, a2, b1, b2, numericContext) &&
+                 !edgesMeetOnlyAtSharedVertex(heA, heB,
+                     dominantCoordinate, numericContext) ) {
                 append(msg, "  - Face [" + str(face->id) +
                     "] has intersecting loops.\n");
                 return TRUE;
@@ -280,34 +340,39 @@ static BOOLEAN faceAgreesWithNeighbours(_PolyhedralBoundedSolidFace* face, Strin
     return TRUE;
 }
 
+/** True when all the vertices of the face are within the tolerance. */
+static BOOLEAN faceIsOnPlane(_PolyhedralBoundedSolidFace* face, InfinitePlane* plane,
+                   const ToleranceContext& numericContext)
+{
+    int i;
+    int j;
+
+    for ( i = 0; i < face->boundariesList.size(); i++ ) {
+        _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(i);
+        for ( j = 0; j < loop->halfEdgesList.size(); j++ ) {
+            if ( fabs(plane->pointDistance(
+                     loop->halfEdgesList.get(j)->startingVertex->position)) >
+                 numericContext.bigEpsilon() ) {
+                return FALSE;
+            }
+        }
+    }
+    return TRUE;
+}
+
+/**
+True when all the vertices of one of the faces are within the tolerance
+of the plane of the other. An angle would not do: two big faces can make
+a small one and be far apart away from their common edge.
+*/
 static BOOLEAN facesAreCoplanar(_PolyhedralBoundedSolidFace* faceA,
                       _PolyhedralBoundedSolidFace* faceB,
                       InfinitePlane* planeA, InfinitePlane* planeB,
                       const ToleranceContext& numericContext)
 {
-    (void)faceB;
-    if ( planeA == 0 || planeB == 0 ) {
-        return FALSE;
-    }
-
-    Vector3Dd nA = planeA->getNormal().multiply(1.0);
-    Vector3Dd nB = planeB->getNormal().multiply(1.0);
-    nA = nA.normalized();
-    nB = nB.normalized();
-    if ( fabs(fabs(nA.dotProduct(nB)) - 1.0) >
-         numericContext.coplanarDotTolerance() ) {
-        return FALSE;
-    }
-
-    for ( long int i = 0; i < faceA->boundariesList.size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = faceA->boundariesList.get(i);
-        if ( loop->halfEdgesList.size() > 0 ) {
-            Vector3Dd p = loop->halfEdgesList.get(0)->startingVertex->position;
-            return fabs(planeB->pointDistance(p)) <=
-                numericContext.bigEpsilon();
-        }
-    }
-    return FALSE;
+    return planeA != 0 && planeB != 0 &&
+        (faceIsOnPlane(faceA, planeB, numericContext) ||
+         faceIsOnPlane(faceB, planeA, numericContext));
 }
 
 static BOOLEAN segmentSharesEndpoint(_PolyhedralBoundedSolidHalfEdge* a,
@@ -717,6 +782,7 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateLoopsStrict(
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
     String* msg)
 {
+    ToleranceContext contact = contactContext(numericContext);
     long int i;
     long int j;
     long int k;
@@ -732,7 +798,7 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateLoopsStrict(
 
         for ( j = 0; j < face->boundariesList.size(); j++ ) {
             _PolyhedralBoundedSolidLoop* loop = face->boundariesList.get(j);
-            if ( loopHasSelfIntersection(face, loop, numericContext, msg) ) {
+            if ( loopHasSelfIntersection(face, loop, contact, msg) ) {
                 return FALSE;
             }
         }
@@ -740,7 +806,7 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateLoopsStrict(
             for ( k = j+1; k < face->boundariesList.size(); k++ ) {
                 if ( loopsIntersect(face, face->boundariesList.get(j),
                                     face->boundariesList.get(k),
-                                    numericContext, msg) ) {
+                                    contact, msg) ) {
                     return FALSE;
                 }
             }
@@ -766,39 +832,35 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStric
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
     String* msg)
 {
-    long int i;
-    long int j;
-    long int n = solid->getPolygonsList().size();
+    ToleranceContext contact = contactContext(numericContext);
+    int i;
+    int j;
+    int n = solid->getPolygonsList().size();
+    BOOLEAN ok = TRUE;
     ArrayList<_PolyhedralBoundedSolidFace*> faces;
     ArrayList<PolyhedralBoundedSolidFaceGeometry*> geometry;
     ArrayList<double> margin;
-    double coplanarSlack;
-    BOOLEAN ok = TRUE;
 
     // Stage G (Fable5.2Analysis.md): planes are computed once per pass
     // instead of once per face pair and per point, and face pairs whose
     // grown boxes are apart are skipped. Every improper intersection has
     // a witness point that lies in both grown boxes: a vertex of one face
     // inside the other, the point where an edge pierces a face, or a
-    // crossing of two coplanar edges. For the last one the faces may be
-    // tilted by up to acos(1 - coplanarDotTolerance), which coplanarSlack
-    // bounds over the whole solid.
+    // crossing of two coplanar edges.
     PolyhedralBoundedSolidFaceGeometry::of(solid, geometry);
-    coplanarSlack = 2.0 * sqrt(2.0 *
-        numericContext.coplanarDotTolerance()) * solidDiagonal(solid);
     for ( i = 0; i < n; i++ ) {
         faces.add(solid->getPolygonsList().get(i));
-        margin.add(geometry[i]->containmentMargin(
-            numericContext.bigEpsilon()));
+        margin.add(geometry.get(i)->containmentMargin(
+            contact.bigEpsilon()));
     }
     for ( i = 0; i < n && ok; i++ ) {
         for ( j = i+1; j < n; j++ ) {
-            if ( geometry[i]->boxSeparatedFrom(geometry[j],
-                     margin[i] + margin[j] + coplanarSlack) ) {
+            if ( geometry.get(i)->boxSeparatedFrom(geometry.get(j),
+                     margin.get(i) + margin.get(j)) ) {
                 continue;
             }
-            if ( facesHaveImproperIntersection(faces[i], faces[j],
-                     geometry[i], geometry[j], numericContext, msg) ) {
+            if ( facesHaveImproperIntersection(faces.get(i), faces.get(j),
+                     geometry.get(i), geometry.get(j), contact, msg) ) {
                 ok = FALSE;
                 break;
             }
@@ -806,17 +868,6 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStric
     }
     PolyhedralBoundedSolidFaceGeometry::dispose(geometry);
     return ok;
-}
-
-double PolyhedralBoundedSolidGeometricValidator::solidDiagonal(
-    PolyhedralBoundedSolid* solid)
-{
-    double* box = solid->getMinMax();
-    double diagonal = sqrt((box[3] - box[0]) * (box[3] - box[0]) +
-        (box[4] - box[1]) * (box[4] - box[1]) +
-        (box[5] - box[2]) * (box[5] - box[2]));
-    delete[] box;
-    return diagonal;
 }
 
 /**

@@ -22,18 +22,8 @@ bool Vector3Dd::epsilonEquals(const Vector3Dd& other, double epsilon) const
 
 double Vector3Dd::obtainSphericalThetaAngle() const
 {
-    double val;
-    if ( std::abs(x_) > VSDK::EPSILON ) {
-        val = (x_ > 0.0) ? std::atan(y_ / x_) : M_PI + std::atan(y_ / x_);
-    }
-    else if ( y_ > 0.0 ) {
-        val = M_PI / 2.0;
-    }
-    else {
-        val = M_PI + M_PI / 2.0;
-    }
-    while ( val < 0.0 ) val += 2.0 * M_PI;
-    while ( val > 2.0 * M_PI ) val -= 2.0 * M_PI;
+    double val = std::atan2(y_, x_);
+    if ( val < 0 ) val += 2*M_PI;
     return val;
 }
 

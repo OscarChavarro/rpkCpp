@@ -107,7 +107,7 @@ export class Patch {
         break;
       }
       default:
-        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "PatchNormalAtUV", JavaString.vformat("Invalid number of vertices %d", [this.numberOfVertices]));
+        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "PatchNormalAtUV", JavaString.format("Invalid number of vertices %d", this.numberOfVertices).toString());
         break;
     }
 
@@ -179,7 +179,7 @@ export class Patch {
     ];
     this.face = new PlanarFace(inNumberOfVertices, positions);
     if (!this.face.isValid()) {
-      VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "patchNormal", JavaString.vformat("degenerate patch (id %d)", [this.id]));
+      VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "patchNormal", JavaString.format("degenerate patch (id %d)", this.id).toString());
       Statistics.instance().reader.numberOfElements--;
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "Patch::Patch", "Error computing patch normal");
       process.exit(3);
@@ -187,7 +187,7 @@ export class Patch {
     this.normal = this.face.getNormal();
     this.patchMidPoint = this.face.getMidPoint();
     if (this.face.getArea() < epsilon * epsilon) {
-      process.stderr.write(JavaString.vformat("Warning: very small patch id %d area = %g\n", [this.id, this.face.getArea()]));
+      process.stderr.write(JavaString.format("Warning: very small patch id %d area = %g\n", this.id, this.face.getArea()).toString());
     }
 
     // Tell the vertices that there's a new Patch using them
@@ -320,7 +320,7 @@ export class Patch {
         break;
       }
       default:
-        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "textureCoordAtUv", JavaString.vformat("Invalid nr of vertices %d", [this.numberOfVertices]));
+        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "textureCoordAtUv", JavaString.format("Invalid nr of vertices %d", this.numberOfVertices).toString());
         break;
     }
     return texCoord;

@@ -26,8 +26,8 @@ ArrayDeque<E>::ArrayDeque(const ArrayDeque<E>& other) {
         long i = head;
         long mask = capacity - 1;
         while (i != tail) {
-            elements[i & mask] = other.elements[i & mask];
-            i++;
+            elements[i] = other.elements[i];
+            i = (i + 1) & mask;
         }
     }
 }
@@ -44,8 +44,8 @@ ArrayDeque<E>& ArrayDeque<E>::operator=(const ArrayDeque<E>& other) {
             long i = head;
             long mask = capacity - 1;
             while (i != tail) {
-                elements[i & mask] = other.elements[i & mask];
-                i++;
+                elements[i] = other.elements[i];
+                i = (i + 1) & mask;
             }
         }
     }
@@ -206,11 +206,17 @@ E ArrayDeque<E>::pollLast() {
 }
 
 template <class E>
-E ArrayDeque<E>::get(long index) const {
-    if (index < 0 || index >= size()) {
-        return vsdkDefaultValue((E *)NULL);
-    }
-    long m = mask();
-    return elements[(head + index) & m];
+long ArrayDeque<E>::iteratorSize(const void *deque) {
+    return ((const ArrayDeque<E> *)deque)->size();
 }
 
+template <class E>
+const E &ArrayDeque<E>::iteratorElement(const void *deque, long index) {
+    const ArrayDeque<E> *self = (const ArrayDeque<E> *)deque;
+    return self->elements[(self->head + index) & self->mask()];
+}
+
+template <class E>
+Iterator<E> ArrayDeque<E>::iterator() const {
+    return _CollectionIterator<E>(this, iteratorSize, iteratorElement);
+}

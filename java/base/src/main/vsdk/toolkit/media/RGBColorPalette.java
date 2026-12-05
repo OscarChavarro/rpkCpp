@@ -58,15 +58,11 @@ public class RGBColorPalette extends MediaEntity {
     */
     public void buildGrayLevelsTable()
     {
-        int pos = 0;
-        double val = 0;
         int i;
 
         for ( i = 0; i < colors.size(); i++ ) {
-            ColorRgb c = new ColorRgb(val, val, val);
-            colors.set(i, c);
-            val += 1.0/((double)(colors.size()-1));
-            pos++;        
+            double val = i == 0 ? 0.0 : ((double)i)/((double)(colors.size()-1));
+            colors.set(i, new ColorRgb(val, val, val));
         }
     }
 
@@ -134,6 +130,10 @@ public class RGBColorPalette extends MediaEntity {
         if ( t > 1.0 ) t = 1.0;
 
         int N = colors.size()-1;
+
+        if ( N == 0 ) {
+            return colors.get(0);
+        }
 
         int inf = (int)(t*((double)N));
         int sup = inf+1;

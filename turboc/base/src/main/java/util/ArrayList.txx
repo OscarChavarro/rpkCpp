@@ -117,34 +117,21 @@ ArrayList<T>::isEmpty() const {
 }
 
 template <class T> T &
-ArrayList<T>::operator[](long int i) {
+ArrayList<T>::get(long int i) {
     return Data[i];
 }
 
 template <class T> const T &
-ArrayList<T>::operator[](long int i) const {
-    return Data[i];
-}
-
-template <class T> T
 ArrayList<T>::get(long int i) const {
     return Data[i];
 }
 
-template <class T> T*
-ArrayList<T>::data() {
-    return Data;
-}
-
-template <class T> const T*
-ArrayList<T>::data() const {
-    return Data;
-}
-
 template <class T> void
-ArrayList<T>::reserve(long int n) {
+ArrayList<T>::ensureCapacity(long int n) {
     if (n <= maxSize) return;
     T* newData = new T[n];
+    // new without exceptions (Turbo C++): the list is left unchanged
+    if (newData == NULL) return;
     for (long int i = 0; i < currentSize; i++) {
         newData[i] = Data[i];
     }
@@ -185,6 +172,13 @@ list is left unchanged
 template <class T> void
 ArrayList<T>::remove(long int pos)
 {
+    removeAt(pos);
+}
+
+// Not ambiguous with remove(const T &) when T is long
+template <class T> void
+ArrayList<T>::removeAt(long int pos)
+{
     if ( pos < 0 || pos >= currentSize ) {
         String msg = String("ArrayList.remove: index ") + String::valueOf(pos) +
             " in a list with " + String::valueOf(currentSize) + " elements";
@@ -196,25 +190,16 @@ ArrayList<T>::remove(long int pos)
     currentSize--;
 }
 
-template <class T> void
-#ifdef __TURBOC__
-ArrayList<T>::remove2(T data)
-#else
-ArrayList<T>::remove(T data)
-#endif
+template <class T> BOOLEAN
+ArrayList<T>::remove(const T &data)
 {
-    BOOLEAN shouldRemove = FALSE;
-    long int i;
-    for ( i = 0; i < size(); i++ ) {
-        if ( vsdkEquals(Data[i], data) ) {
-            shouldRemove = TRUE;
-            break;
+    for ( long int i = 0; i < currentSize; i++ ) {
+        if ( Objects<T>::equals(Data[i], data) ) {
+            removeAt(i);
+            return TRUE;
         }
     }
-
-    if ( shouldRemove ) {
-        remove(i);
-    }
+    return FALSE;
 }
 
 template <class T> void
@@ -230,7 +215,7 @@ ArrayList<T>::clear() {
 template <class T> long int
 ArrayList<T>::indexOf(const T &elem) const {
     for ( long int i = 0; i < currentSize; i++ ) {
-        if ( vsdkEquals(Data[i], elem) ) {
+        if ( Objects<T>::equals(Data[i], elem) ) {
             return i;
         }
     }
@@ -295,25 +280,46 @@ ArrayList<T>::equals(const ArrayList<T> &other) const {
         return FALSE;
     }
     for ( long int i = 0; i < currentSize; i++ ) {
-        if ( !vsdkEquals(Data[i], other.Data[i]) ) {
+        if ( !Objects<T>::equals(Data[i], other.Data[i]) ) {
             return FALSE;
         }
     }
     return TRUE;
 }
 
-template <class T> void
+template <class T> BOOLEAN
 ArrayList<T>::addAll(const ArrayList<T> &other) {
     if ( this == &other ) {
         ArrayList<T> copy(other);
-        addAll(copy);
-        return;
+        return addAll(copy);
     }
-    reserve(currentSize + other.currentSize);
+    ensureCapacity(currentSize + other.currentSize);
     for ( long int i = 0; i < other.currentSize; i++ ) {
         add(other.Data[i]);
     }
+    return other.currentSize > 0;
 }
 
+template <class T> void
+ArrayList<T>::addRemaining(Iterator<T> elements) {
+    while ( elements.hasNext() ) {
+        add(elements.next());
+    }
+}
+
+template <class T> long
+ArrayList<T>::iteratorSize(const void *list) {
+    return ((const ArrayList<T> *)list)->currentSize;
+}
+
+template <class T> const T &
+ArrayList<T>::iteratorElement(const void *list, long index) {
+    return ((const ArrayList<T> *)list)->Data[index];
+}
+
+template <class T> Iterator<T>
+ArrayList<T>::iterator() const {
+    return _CollectionIterator<T>(this, iteratorSize, iteratorElement);
+}
 
 #endif

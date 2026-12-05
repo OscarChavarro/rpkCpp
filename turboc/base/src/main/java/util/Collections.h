@@ -4,8 +4,7 @@
 #include "java/util/ArrayList.h"
 
 /**
-Mirrors the role of JDK's java.util.Collections: static utility operations
-on a container that don't belong on the container class itself.
+Emulation of `java.util.Collections`: static operations on lists.
 
 C++ port note: legacy compilers (gcc 2.7, Turbo C++ 3.0) have no member
 templates, so the class itself is a template on the element type, i.e.
@@ -16,19 +15,19 @@ template <class T>
 class Collections {
   public:
     /**
-    The JDK's swap(List<?>, int, int) exchanges two elements of one list;
-    since this codebase has no List, this swap instead exchanges the full
-    contents of two ArrayLists.
+    Emulation of `Collections.swap(List, int, int)`: exchanges the elements
+    at positions `i` and `j` of the list.
     */
-    static void swap(ArrayList<T> &a, ArrayList<T> &b);
+    static void swap(ArrayList<T> &list, long i, long j);
 
     /**
-    Reverses the order of the elements of the list.
+    Emulation of `Collections.reverse(List)`.
     */
     static void reverse(ArrayList<T> &list);
 
     /**
-    @return a list with `n` copies of `value`
+    Emulation of `Collections.nCopies(int, T)`, as a list that can be
+    modified.
     */
     static ArrayList<T> nCopies(long int n, const T &value);
 };

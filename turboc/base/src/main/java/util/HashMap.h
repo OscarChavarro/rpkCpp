@@ -7,7 +7,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Object.h"
 #include "java/lang/String.h"
-#include "java/util/HashMapEntry.h"
+#include "java/util/Objects.h"
+#include "java/util/_HashMapEntry.h"
 
 /**
 FNV-1a hash of a sequence of bytes, used by `HashMap` to place its keys.
@@ -62,7 +63,7 @@ hashMapKey(const String &value) {
 template <class K, class V>
 class HashMap: public Object {
   private:
-    typedef HashMapEntry<K, V> Entry;
+    typedef _HashMapEntry<K, V> Entry;
 
     Entry **buckets;
     long bucketCount;
@@ -73,6 +74,12 @@ class HashMap: public Object {
     void rehash(long newBucketCount);
     long bucketIndexFor(const K &key) const;
     void copyFrom(const HashMap &other);
+
+    /**
+    @return true if the key is present, giving its value through `valueOut`
+    when it is not NULL
+    */
+    BOOLEAN tryGet(const K &key, V *valueOut) const;
 
   public:
     // C++ port note: the constructors, the assignment and the destructor
@@ -128,7 +135,6 @@ class HashMap: public Object {
     BOOLEAN containsKey(const K &key) const;
     V *get(const K &key);
     const V *get(const K &key) const;
-    BOOLEAN tryGet(const K &key, V *valueOut) const;
     V getOrDefault(const K &key, const V &defaultValue) const;
     BOOLEAN put(const K &key, const V &value);
     BOOLEAN remove(const K &key);

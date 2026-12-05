@@ -100,7 +100,7 @@ private:
     static float absolute(float a) { return a < 0.0f ? -a : a; }
 };
 
-/** Equality of the elements of ArrayList (see vsdkEquals in ArrayList.h) */
+/** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
 inline BOOLEAN
 vsdkEquals(const Vector3Df &a, const Vector3Df &b)
 {

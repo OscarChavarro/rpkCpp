@@ -21,15 +21,14 @@ public abstract class MediaEntity extends Entity {
     @Serial private static final long serialVersionUID = 20150218L;
     
     /**
-    Just to do not the inheritance chain.
+    Just to do not break the inheritance chain.
     @return
     @throws CloneNotSupportedException 
     */
     @Override
     public Object clone() throws CloneNotSupportedException
     {
-        super.clone();
-        return null;
+        return super.clone();
     }
 
 }

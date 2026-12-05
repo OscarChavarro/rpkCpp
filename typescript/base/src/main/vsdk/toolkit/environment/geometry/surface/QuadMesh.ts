@@ -75,17 +75,25 @@ export class QuadMesh extends Surface<Ray, RayHit> {
         vertex.position = vertex.position.withX(JavaArray.get(this.vertexPositions, 3 * i));
         vertex.position = vertex.position.withY(JavaArray.get(this.vertexPositions, 3 * i + 1));
         vertex.position = vertex.position.withZ(JavaArray.get(this.vertexPositions, 3 * i + 2));
-        vertex.normal = vertex.normal.withX(JavaArray.get(this.vertexNormals, 3 * i));
-        vertex.normal = vertex.normal.withY(JavaArray.get(this.vertexNormals, 3 * i + 1));
-        vertex.normal = vertex.normal.withZ(JavaArray.get(this.vertexNormals, 3 * i + 2));
-        vertex.binormal = vertex.binormal.withX(JavaArray.get(this.vertexBinormals, 3 * i));
-        vertex.binormal = vertex.binormal.withY(JavaArray.get(this.vertexBinormals, 3 * i + 1));
-        vertex.binormal = vertex.binormal.withZ(JavaArray.get(this.vertexBinormals, 3 * i + 2));
-        vertex.tangent = vertex.tangent.withX(JavaArray.get(this.vertexTangents, 3 * i));
-        vertex.tangent = vertex.tangent.withY(JavaArray.get(this.vertexTangents, 3 * i + 1));
-        vertex.tangent = vertex.tangent.withZ(JavaArray.get(this.vertexTangents, 3 * i + 2));
-        vertex.u = JavaArray.get(this.vertexUvs, 2 * i);
-        vertex.v = JavaArray.get(this.vertexUvs, 2 * i + 1);
+        if (this.vertexNormals !== null) {
+            vertex.normal = vertex.normal.withX(JavaArray.get(this.vertexNormals, 3 * i));
+            vertex.normal = vertex.normal.withY(JavaArray.get(this.vertexNormals, 3 * i + 1));
+            vertex.normal = vertex.normal.withZ(JavaArray.get(this.vertexNormals, 3 * i + 2));
+        }
+        if (this.vertexBinormals !== null) {
+            vertex.binormal = vertex.binormal.withX(JavaArray.get(this.vertexBinormals, 3 * i));
+            vertex.binormal = vertex.binormal.withY(JavaArray.get(this.vertexBinormals, 3 * i + 1));
+            vertex.binormal = vertex.binormal.withZ(JavaArray.get(this.vertexBinormals, 3 * i + 2));
+        }
+        if (this.vertexTangents !== null) {
+            vertex.tangent = vertex.tangent.withX(JavaArray.get(this.vertexTangents, 3 * i));
+            vertex.tangent = vertex.tangent.withY(JavaArray.get(this.vertexTangents, 3 * i + 1));
+            vertex.tangent = vertex.tangent.withZ(JavaArray.get(this.vertexTangents, 3 * i + 2));
+        }
+        if (this.vertexUvs !== null) {
+            vertex.u = JavaArray.get(this.vertexUvs, 2 * i);
+            vertex.v = JavaArray.get(this.vertexUvs, 2 * i + 1);
+        }
     }
 
     public setName(name: string): void {
@@ -142,17 +150,25 @@ export class QuadMesh extends Surface<Ray, RayHit> {
         JavaArray.set(this.vertexPositions, 3 * i, vertex.position.x());
         JavaArray.set(this.vertexPositions, 3 * i + 1, vertex.position.y());
         JavaArray.set(this.vertexPositions, 3 * i + 2, vertex.position.z());
-        JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
-        JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
-        JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
-        JavaArray.set(this.vertexBinormals, 3 * i, vertex.binormal.x());
-        JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.binormal.y());
-        JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.binormal.z());
-        JavaArray.set(this.vertexTangents, 3 * i, vertex.tangent.x());
-        JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.tangent.y());
-        JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.tangent.z());
-        JavaArray.set(this.vertexUvs, 2 * i, vertex.u);
-        JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.v);
+        if (this.vertexNormals !== null) {
+            JavaArray.set(this.vertexNormals, 3 * i, vertex.normal.x());
+            JavaArray.set(this.vertexNormals, 3 * i + 1, vertex.normal.y());
+            JavaArray.set(this.vertexNormals, 3 * i + 2, vertex.normal.z());
+        }
+        if (this.vertexBinormals !== null) {
+            JavaArray.set(this.vertexBinormals, 3 * i, vertex.binormal.x());
+            JavaArray.set(this.vertexBinormals, 3 * i + 1, vertex.binormal.y());
+            JavaArray.set(this.vertexBinormals, 3 * i + 2, vertex.binormal.z());
+        }
+        if (this.vertexTangents !== null) {
+            JavaArray.set(this.vertexTangents, 3 * i, vertex.tangent.x());
+            JavaArray.set(this.vertexTangents, 3 * i + 1, vertex.tangent.y());
+            JavaArray.set(this.vertexTangents, 3 * i + 2, vertex.tangent.z());
+        }
+        if (this.vertexUvs !== null) {
+            JavaArray.set(this.vertexUvs, 2 * i, vertex.u);
+            JavaArray.set(this.vertexUvs, 2 * i + 1, vertex.v);
+        }
     }
 
     /**
@@ -207,8 +223,39 @@ export class QuadMesh extends Surface<Ray, RayHit> {
 
     //= Fundamental geometry operations methods =================================
 
+    /**
+    Calculates the vertex normals: the average of the normals of the quads
+    incident on each vertex. Quads with "incorrect" indexes are skipped.
+    */
     public calculateNormals(): void {
-        // TODO!
+        const n = this.getNumVertices();
+
+        this.initVertexNormalsArray();
+        const positions = this.vertexPositions!;
+        const normals = this.vertexNormals!;
+        for (let i = 0; i < this.getNumQuads(); i++) {
+            const quad = Array.from(this.quadIndices!.subarray(4 * i, 4 * i + 4));
+            if (quad.some((j) => j < 0 || j >= n)) {
+                continue;
+            }
+
+            const p = quad.map((j) => new Vector3Dd(positions[3 * j]!, positions[3 * j + 1]!, positions[3 * j + 2]!));
+            const n1 = p[1]!.subtract(p[0]!).crossProduct(p[2]!.subtract(p[0]!)).normalized();
+            const n2 = p[2]!.subtract(p[0]!).crossProduct(p[3]!.subtract(p[0]!)).normalized();
+            const normal = n1.add(n2).normalized();
+
+            for (const j of quad) {
+                normals[3 * j]! += normal.x();
+                normals[3 * j + 1]! += normal.y();
+                normals[3 * j + 2]! += normal.z();
+            }
+        }
+        for (let i = 0; i < n; i++) {
+            const normal = new Vector3Dd(normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!).normalized();
+            normals[3 * i] = normal.x();
+            normals[3 * i + 1] = normal.y();
+            normals[3 * i + 2] = normal.z();
+        }
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */

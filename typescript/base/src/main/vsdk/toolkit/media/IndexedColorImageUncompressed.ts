@@ -12,7 +12,6 @@ export class IndexedColorImageUncompressed extends Image {
     private xSize = 0;
     private ySize = 0;
     private colorTable: RGBColorPalette;
-    private staticColor: ColorRgb | null = null;
     public constructor(colorTable: RGBColorPalette | null = null) {
         super();
         this.colorTable = colorTable ?? new RGBColorPalette();
@@ -105,14 +104,15 @@ export class IndexedColorImageUncompressed extends Image {
     public override getPixelRgb(x: number, y: number, p?: RGBPixel): RGBPixel | void {
         const index = this.xSize * y + x;
         checkArrayIndex(index, this.data!.length);
-        let val: number;
-        val = VSDK.signedByte2unsignedInteger(this.data![index]!) / 255.0;
+        // Indexes beyond the palette take its last color
+        const color: ColorRgb = this.colorTable.getColorAt(
+            Math.min(VSDK.signedByte2unsignedInteger(this.data![index]!), this.colorTable.size() - 1),
+        )!;
 
-        this.staticColor = this.colorTable.evalLinear(val);
         const target: RGBPixel = p ?? new RGBPixel();
-        target.r = VSDK.unsigned8BitInteger2signedByte(javaIntCast(this.staticColor.r() * 255.0));
-        target.g = VSDK.unsigned8BitInteger2signedByte(javaIntCast(this.staticColor.g() * 255.0));
-        target.b = VSDK.unsigned8BitInteger2signedByte(javaIntCast(this.staticColor.b() * 255.0));
+        target.r = VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.r() * 255.0 + 0.5));
+        target.g = VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.g() * 255.0 + 0.5));
+        target.b = VSDK.unsigned8BitInteger2signedByte(javaIntCast(color.b() * 255.0 + 0.5));
         if (p) {
             return;
         }

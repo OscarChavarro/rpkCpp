@@ -54,7 +54,7 @@ export class MgfVertexFaceEntitySupport {
       case EntityTypeContext.PRISM:
         return MgfVitralPrimitiveTessellator.handlePrism(argv, context);
       default:
-        Logger.reportMessage(null, Logger.FATAL_ERROR, "mgf.c: doDiscreteConic", JavaString.vformat("Unsupported geometry entity number %d", [en]));
+        Logger.reportMessage(null, Logger.FATAL_ERROR, "mgf.c: doDiscreteConic", JavaString.format("Unsupported geometry entity number %d", en).toString());
         return ParseErrorContext.MGF_ERROR_UNKNOWN_ENTITY;
     }
   }
