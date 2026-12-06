@@ -557,49 +557,30 @@ export class Sphere extends Solid {
     }
 
     /**
-    Java overloads `exportToPolyhedralBoundedSolid()` and
-    `exportToPolyhedralBoundedSolid(int meridians, int parallels)`, with the
-    C++ `withQuadrilaterals` parameter (default false).
+    Java overloads `exportToPolyhedralBoundedSolid()` (16 meridians and 8
+    parallels) and `exportToPolyhedralBoundedSolid(int meridians, int
+    parallels)`.
 
     Boundary representation of the sphere, centered at the origin with its
     poles on the Z axis: `parallels` bands of equal latitude step between the
-    poles, each one cut into `meridians` sectors starting at +X. The bands
-    touching the poles are triangle fans; the faces of the other bands are
-    the planar quadrilaterals between two parallels and two meridians (two
-    points of each parallel, at the same longitudes).
+    poles, each one cut into `meridians` sectors starting at +X. The faces
+    touching the poles are triangles (a fan around each pole); the faces of
+    the other bands are the planar quadrilaterals between two parallels and
+    two meridians (two points of each parallel, at the same longitudes).
     @param meridians number of sectors around the Z axis (at least 3)
     @param parallels number of bands from pole to pole (at least 2)
-    @param withQuadrilaterals false (default) splits each quadrilateral by a
-    diagonal into two triangles, so every face is a triangle; true keeps the
-    quadrilaterals as faces
     @return a new boundary representation
     */
     public override exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid;
-    public override exportToPolyhedralBoundedSolid(
-        meridians: number,
-        parallels: number,
-        withQuadrilaterals?: boolean,
-    ): PolyhedralBoundedSolid;
-    public override exportToPolyhedralBoundedSolid(
-        meridians?: number,
-        parallels?: number,
-        withQuadrilaterals = false,
-    ): PolyhedralBoundedSolid {
+    public override exportToPolyhedralBoundedSolid(meridians: number, parallels: number): PolyhedralBoundedSolid;
+    public override exportToPolyhedralBoundedSolid(meridians?: number, parallels?: number): PolyhedralBoundedSolid {
         if (meridians === undefined || parallels === undefined) {
-            return this.buildPolyhedralBoundedSolid(Sphere.DEFAULT_MERIDIANS, Sphere.DEFAULT_PARALLELS, false);
+            return this.buildPolyhedralBoundedSolid(Sphere.DEFAULT_MERIDIANS, Sphere.DEFAULT_PARALLELS);
         }
-        const normalizedMeridians = Math.max(Sphere.MIN_MERIDIANS, meridians);
-        const normalizedParallels = Math.max(Sphere.MIN_PARALLELS, parallels);
-
-        if (
-            !withQuadrilaterals &&
-            normalizedMeridians === Sphere.DEFAULT_MERIDIANS &&
-            normalizedParallels === Sphere.DEFAULT_PARALLELS
-        ) {
-            return this.exportToPolyhedralBoundedSolid();
-        }
-
-        return this.buildPolyhedralBoundedSolid(normalizedMeridians, normalizedParallels, withQuadrilaterals);
+        return this.buildPolyhedralBoundedSolid(
+            Math.max(Sphere.MIN_MERIDIANS, meridians),
+            Math.max(Sphere.MIN_PARALLELS, parallels),
+        );
     }
 
     /**
@@ -610,22 +591,14 @@ export class Sphere extends Solid {
     on "low level" operators, and doesn't rely on the previous availability of
     generalized rotational sweep operations.
 
-    <p><b>Planarity guarantee for the default tessellation</b> (meridians=16,
-    parallels=8): each latitude band produces quadrilaterals whose four
-    vertices lie on the surface of the sphere at a constant latitude
-    {@code phi} and two adjacent longitudes {@code lambda} and
-    {@code lambda + 2*PI/meridians}.  All four vertices share the same
-    {@code z = r*sin(phi)} coordinate, so the quad is planar in the
-    horizontal plane at height {@code z}.  This was verified analytically
-    in stage-1 analysis (2026-05-12) and holds for any (meridians, parallels)
-    combination because the vertex positions are computed with
-    {@code cos}/{@code sin} only in the latitude direction.</p>
+    <p>The faces touching the poles are triangles; every other face is the
+    quadrilateral with two vertices on each of two consecutive parallels, at
+    the same two consecutive longitudes. It is planar: its vertices are
+    symmetric with respect to the vertical plane at the mean longitude, so
+    the two horizontal edges are parallel (an isosceles trapezoid), for any
+    number of meridians and parallels.</p>
     */
-    private buildPolyhedralBoundedSolid(
-        nmeridians: number,
-        nparalels: number,
-        withQuadrilaterals: boolean,
-    ): PolyhedralBoundedSolid {
+    private buildPolyhedralBoundedSolid(nmeridians: number, nparalels: number): PolyhedralBoundedSolid {
         let theta: number;
         let phi: number;
         const dtheta = (2 * Math.PI) / nmeridians;
@@ -680,11 +653,9 @@ export class Sphere extends Solid {
         base2 = i + 2;
         base1 = 2;
 
-        //- Build triangulated side strips for sphere body ----------------
-        // Each spherical quad is split into two triangles immediately after
-        // creation via smef, adding a diagonal from TL corner to BR corner.
-        // Face IDs are tracked with a running counter to avoid conflicts with
-        // the doubled face count.
+        //- Build quadrilateral side strips for sphere body --------------
+        // Each band between two parallels is a ring of planar quadrilaterals;
+        // face IDs are tracked with a running counter.
         let p: number;
         let nextFaceId = nmeridians + 2;
         for (p = 0; p < nparalels - 2; p++) {
@@ -706,17 +677,6 @@ export class Sphere extends Solid {
                         i + base1 /* end of half edge 2: BR */,
                         quadFaceId,
                     );
-                    if (!withQuadrilaterals) {
-                        const diagFaceId = nextFaceId++;
-                        // Split quad {TR,TL,BL,BR} into two triangles via TL→BR diagonal
-                        PolyhedralBoundedSolidEulerOperators.smef(
-                            solid,
-                            quadFaceId,
-                            i - 1 + base2 /* TL vertex */,
-                            i + base1 /* BR vertex */,
-                            diagFaceId,
-                        );
-                    }
                 }
             }
             {
@@ -732,17 +692,6 @@ export class Sphere extends Solid {
                     base2 + 1 /* end of half edge 2 */,
                     quadFaceId,
                 );
-                if (!withQuadrilaterals) {
-                    const diagFaceId = nextFaceId++;
-                    // Split wrap-around quad via TL-last → BL-0 diagonal
-                    PolyhedralBoundedSolidEulerOperators.smef(
-                        solid,
-                        quadFaceId,
-                        i - 1 + base2 /* TL-last vertex */,
-                        base1 /* BL-0 vertex (first old-parallel vertex) */,
-                        diagFaceId,
-                    );
-                }
             }
             base1 = base2;
             base2 += nmeridians;

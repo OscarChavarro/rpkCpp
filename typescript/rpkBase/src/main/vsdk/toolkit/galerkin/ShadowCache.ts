@@ -3,7 +3,7 @@ import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
 import { Patch } from "../environment/geometry/elements/Patch";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
-import { RayHit } from "../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
 
 export class ShadowCache {
   private static readonly MAX_CACHE = 5;
@@ -15,7 +15,7 @@ export class ShadowCache {
     this.patchCache = new Array<Patch | null>(ShadowCache.MAX_CACHE).fill(null);
   }
 
-  public cacheHit(ray: Ray, distance: number[], hitStore: RayHit, exclusions: RayExclusionSet, epsilon: number): RayHit | null {
+  public cacheHit(ray: Ray, distance: number[], hitStore: RpkRayHit, exclusions: RayExclusionSet, epsilon: number): RpkRayHit | null {
     for (let i = 0; i < this.numberOfCachedPatches; i++) {
       if (this.patchCache[i] === null) {
         continue;

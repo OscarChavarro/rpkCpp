@@ -15,7 +15,7 @@ import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.app.options.BatchOptions;
 import vsdk.toolkit.app.options.OptionsGroupBatch;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
 import vsdk.toolkit.raycasting.common.RayTracer;

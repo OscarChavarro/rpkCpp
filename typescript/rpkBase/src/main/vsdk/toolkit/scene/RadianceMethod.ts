@@ -1,6 +1,6 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../material/RendererConfiguration";
+import { RendererConfiguration } from "../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Element } from "../environment/geometry/elements/Element";
 import { Patch } from "../environment/geometry/elements/Patch";

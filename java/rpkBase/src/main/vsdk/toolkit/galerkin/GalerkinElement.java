@@ -11,8 +11,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.BsdfComponent;
-import vsdk.toolkit.material.XxdfComponentFlag;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.numericalAnalysis.QuadCubatureRule;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.numericalAnalysis.TriangleCubatureRule;
@@ -140,10 +139,10 @@ public class GalerkinElement extends Element {
         setBlockerSize(2.0 * (double)Math.sqrt(getArea() / Math.PI));
         setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
-        setRd(PatchVisitor.averageNormalAlbedo(patch, BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+        setRd(PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
         if ( patch.getMaterial() != null && patch.getMaterial().getEdf() != null ) {
             setFlags(getFlags() | (ElementFlags.IS_LIGHT_SOURCE_MASK));
-            setEd(PatchVisitor.averageEmittance(patch, XxdfComponentFlag.DIFFUSE_COMPONENT));
+            setEd(PatchVisitor.averageEmittance(patch, ScatteringComponent.DIFFUSE));
             setEd(getEd().scaleInverse(Math.PI));
         }
 

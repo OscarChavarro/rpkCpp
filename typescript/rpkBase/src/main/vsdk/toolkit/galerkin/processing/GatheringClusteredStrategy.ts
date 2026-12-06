@@ -1,4 +1,4 @@
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";

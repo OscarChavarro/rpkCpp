@@ -2,6 +2,7 @@ package vsdk.toolkit.skin;
 
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.ExcludableGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
@@ -11,7 +12,6 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 
 /**
@@ -25,7 +25,11 @@ Currently, there are three types of geometries:
 Each of these primitives has certain specific data. The geometry class
 contains data that is independent of geometry type.
 */
-public class RpkGeometry {
+public class RpkGeometry extends ExcludableGeometry {
+    // Geometries alive, counted as the C++ port of RenderPark always did:
+    // incremented when a geometry is built and again when it is cloned,
+    // decremented when it is destroyed. A clone takes it as its id
+    private static int numberOfGeometries = 0;
     public static int nextGeometryId = 0;
 
     // Interval [firstFaceIndex, lastFaceIndex] of Patch.getFaceIndex()
@@ -66,7 +70,7 @@ public class RpkGeometry {
     public RpkGeometry(int inClassName) {
         firstFaceIndex = 0;
         lastFaceIndex = -1;
-        Statistics.instance().reader.numberOfGeometries++;
+        numberOfGeometries++;
         id = nextGeometryId;
         nextGeometryId++;
         className = inClassName;
@@ -99,7 +103,7 @@ public class RpkGeometry {
             return;
         }
         geometry.destroy();
-        Statistics.instance().reader.numberOfGeometries--;
+        numberOfGeometries--;
     }
 
     /**
@@ -174,7 +178,7 @@ public class RpkGeometry {
         }
 
         PatchSet newPatchSet = new PatchSet(RpkGeometry.patchListReference(this), epsilon);
-        newPatchSet.id = Statistics.instance().reader.numberOfGeometries;
+        newPatchSet.id = numberOfGeometries;
         newPatchSet.boundingBox = boundingBox;
         newPatchSet.radianceData = radianceData;
         newPatchSet.itemCount = itemCount;
@@ -184,7 +188,7 @@ public class RpkGeometry {
         newPatchSet.isDuplicate = true;
         newPatchSet.setFaceIndexRange(firstFaceIndex, lastFaceIndex);
 
-        Statistics.instance().reader.numberOfGeometries++;
+        numberOfGeometries++;
 
         return newPatchSet;
     }

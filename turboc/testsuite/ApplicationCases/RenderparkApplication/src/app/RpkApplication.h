@@ -5,7 +5,7 @@
 #ifndef __RPK_APPLICATION__
 #define __RPK_APPLICATION__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"

@@ -1,22 +1,37 @@
-#include <string.h>
-
+#include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
 
 RpkMaterial::RpkMaterial(
     const char *inName,
-    PhongEmitDistFunc *inEdf,
-    PhongBidirScattDistFunc *inBsdf,
-    const bool inSided)
+    const PhongLobe *emission,
+    const bool hasBsdf,
+    const PhongLobe *reflection,
+    const PhongLobe *transmission,
+    Texture *inTexture,
+    const double refractionIndexReal,
+    const double refractionIndexImaginary,
+    const bool inSided):
+    texture(inTexture),
+    surfaceMaterial(NULL),
+    edf(NULL),
+    bsdf(NULL)
 {
-    name = new char[strlen(inName) + 1];
-    strcpy(name, inName);
-    sided = inSided;
-    edf = inEdf;
-    bsdf = inBsdf;
+    surfaceMaterial = new PhongMaterial(
+        inName, reflection, transmission, emission, texture, inSided, refractionIndexReal, refractionIndexImaginary);
+    if ( emission != NULL ) {
+        if ( !emission->getNonDiffuse().isBlack() ) {
+            Logger::reportMessage("PhongEmittanceDistributionFunction", Logger::WARNING, "phongEdfCreate", "Non-diffuse light sources not yet implemented");
+        }
+        edf = new PhongEmitDistFunc(surfaceMaterial);
+    }
+    if ( hasBsdf ) {
+        bsdf = new PhongBidirScattDistFunc(surfaceMaterial);
+    }
 }
 
 RpkMaterial::~RpkMaterial() {
-    delete[] name;
     delete bsdf;
     delete edf;
+    delete surfaceMaterial;
+    delete texture;
 }

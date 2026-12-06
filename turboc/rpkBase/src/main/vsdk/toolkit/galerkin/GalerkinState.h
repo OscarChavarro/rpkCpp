@@ -22,6 +22,9 @@
 #include "vsdk/toolkit/galerkin/processing/FormFactorWorkspace.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/scene/RadianceElementTable.h"
+#include "vsdk/toolkit/scene/DirectPotentialTable.h"
+#include "vsdk/toolkit/scene/SceneRadiometry.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 
 class ScratchVisibilityWorkspace;
 
@@ -57,6 +60,9 @@ class GalerkinState {
     GalerkinElementTable *elements;
     GalerkinLinkListTable *linkLists;
     GalerkinLinkTable *links;
+    const SceneRadiometry *sceneRadiometry; // Not owned
+    const DirectPotentialTable *directPotentials; // Not owned
+    RenderRayStatistics shadowStatistics;
 
   public:
     int iterationNumber;
@@ -128,6 +134,20 @@ class GalerkinState {
     void setRadianceElements(const RadianceElementTable *inRadianceElements);
 
     /**
+    The scene's radiometric summary and direct potentials, bound when the
+    method is initialized (null before): the refinement takes its thresholds
+    and its potential error references from them
+    */
+    const SceneRadiometry *getSceneRadiometry() const;
+    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry);
+    const DirectPotentialTable *getDirectPotentials() const;
+    void setDirectPotentials(const DirectPotentialTable *inDirectPotentials);
+
+    /** Shadow rays of the solve, with the ones the shadow cache answered */
+    RenderRayStatistics *getShadowStatistics();
+    const RenderRayStatistics *getShadowStatistics() const;
+
+    /**
     Creates the element table of the solve, with the radiance coefficients
     per element of the largest basis of the basis type, if it does not exist
     yet; called before an element is created. A table of another basis is
@@ -186,6 +206,36 @@ GalerkinState::getRadianceElements() const {
 inline void
 GalerkinState::setRadianceElements(const RadianceElementTable *inRadianceElements) {
     radianceElements = inRadianceElements;
+}
+
+inline const SceneRadiometry *
+GalerkinState::getSceneRadiometry() const {
+    return sceneRadiometry;
+}
+
+inline void
+GalerkinState::setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) {
+    sceneRadiometry = inSceneRadiometry;
+}
+
+inline const DirectPotentialTable *
+GalerkinState::getDirectPotentials() const {
+    return directPotentials;
+}
+
+inline void
+GalerkinState::setDirectPotentials(const DirectPotentialTable *inDirectPotentials) {
+    directPotentials = inDirectPotentials;
+}
+
+inline RenderRayStatistics *
+GalerkinState::getShadowStatistics() {
+    return &shadowStatistics;
+}
+
+inline const RenderRayStatistics *
+GalerkinState::getShadowStatistics() const {
+    return &shadowStatistics;
 }
 
 /**

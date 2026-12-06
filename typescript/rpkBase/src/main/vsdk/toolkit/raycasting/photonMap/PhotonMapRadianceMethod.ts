@@ -6,10 +6,8 @@ import { System } from "../../../../java/lang/System";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { Background } from "../../scene/Background";
@@ -21,7 +19,7 @@ import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Element } from "../../environment/geometry/elements/Element";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { BiPath } from "../bidirectionalRaytracing/BiPath";
 import { LightDirSampler } from "../bidirectionalRaytracing/LightDirSampler";
@@ -33,7 +31,6 @@ import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { BsdfSampler } from "../raytracing/BsdfSampler";
 import { EyeSampler } from "../raytracing/EyeSampler";
 import { SampleConnectionFlags } from "../raytracing/SampleConnectionFlags";
-import { Sampler } from "../raytracing/Sampler";
 import { SamplerConfig } from "../raytracing/SamplerConfig";
 import { SurfaceSampler } from "../raytracing/SurfaceSampler";
 import { ImportanceMap } from "./ImportanceMap";
@@ -47,6 +44,8 @@ import { PhotonMapSampler } from "./PhotonMapSampler";
 import { PhotonMapState } from "./PhotonMapState";
 import { RadiosityReturnOption } from "./RadiosityReturnOption";
 import { ScreenSampler } from "./ScreenSampler";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 // To adjust photonMapGetRadiance returns
 export class PhotonMapRadianceMethod extends RadianceMethod {
@@ -144,6 +143,7 @@ Initializes the computations for the current scene (if any)
 
     this.photonMapState.lastClock = Number(process.hrtime.bigint());
     this.photonMapState.cpuSecs = 0.0;
+    this.photonMapState.sceneArea = scene.getRadiometry().getTotalArea();
     this.photonMapState.gIterationNumber = 0;
     this.photonMapState.cIterationNumber = 0;
     this.photonMapState.i_iteration_nr = 0;
@@ -185,7 +185,7 @@ Initializes the computations for the current scene (if any)
     cfg.minDepth = this.photonMapState.minimumLightPathDepth;
     cfg.maxDepth = this.photonMapState.maximumLightPathDepth;
 
-    Statistics.instance().rayTracer.rayCount = 0;
+    this.photonMapState.rayStatistics.clear();
 
     this.photonMapConfig.map = new PhotonMap(
       this.photonMapState,
@@ -270,8 +270,8 @@ Adapted from bi-directional path, this is a bit overkill for here
       config.lightConfig,
       SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE,
       epsilon,
-      Sampler.BSDF_ALL_COMPONENTS,
-      Sampler.BSDF_ALL_COMPONENTS,
+      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
       bp.m_dirEL
     );
 
@@ -376,10 +376,10 @@ Store a photon. Some acceptance tests are performed first
       if (!PhotonMap.zeroAlbedo(
         bsdf,
         node.m_hit,
-        BsdfComponent.BRDF_DIFFUSE_COMPONENT
-          | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-          | BsdfComponent.BRDF_GLOSSY_COMPONENT
-          | BsdfComponent.BTDF_GLOSSY_COMPONENT, epsilon
+        ScatteringComponent.REFLECTION_DIFFUSE
+          | ScatteringComponent.TRANSMISSION_DIFFUSE
+          | ScatteringComponent.REFLECTION_GLOSSY
+          | ScatteringComponent.TRANSMISSION_GLOSSY, epsilon
       )) {
         const photon = new Photon(node.m_hit.getPoint(), power, node.m_inDirF);
 
@@ -564,7 +564,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
       );
 
       process.stderr.write(
-        `Total potential paths : ${this.photonMapState.totalIPaths}, Total rays ${Statistics.instance().rayTracer.rayCount}\n`
+        `Total potential paths : ${this.photonMapState.totalIPaths}, Total rays ${this.photonMapState.rayStatistics.getRays()}\n`
       );
     }
 
@@ -584,7 +584,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         this.photonMapConfig,
         this.photonMapState.gPathsPerIteration,
         epsilon,
-        Sampler.BSDF_ALL_COMPONENTS,
+        BsdfComponentInfo.BSDF_ALL_COMPONENTS,
         radianceMethod
       );
 
@@ -608,7 +608,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         this.photonMapConfig,
         this.photonMapState.cPathsPerIteration,
         epsilon,
-        BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT,
+        ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR,
         radianceMethod
       );
 
@@ -633,7 +633,12 @@ method is not updated in this file
 
     this.photonMapState.lastClock = Number(process.hrtime.bigint());
 
-    this.photonMapBRRealIteration(scene.camera, scene.getSceneQuery()!, scene.getSceneQueryWorkspace()!, scene.background, this, epsilon);
+    // The rays of the iteration are counted in the method's statistics
+    const workspace = scene.getSceneQueryWorkspace()!;
+    const previousStatistics = workspace.getRayStatistics();
+    workspace.setRayStatistics(this.photonMapState.rayStatistics);
+    this.photonMapBRRealIteration(scene.camera, scene.getSceneQuery()!, workspace, scene.background, this, epsilon);
+    workspace.setRayStatistics(previousStatistics);
     this.photonMapRadiosityUpdateCpuSecs();
 
     this.photonMapState.runStopNumber++;
@@ -709,7 +714,7 @@ Returns the radiance emitted in the node related direction
   ): ColorRgbMutable {
     void renderOptions;
 
-    const hit = new RayHit();
+    const hit = new RpkRayHit();
     const bsdf = patch.material !== null ? patch.material.getBsdf() : null;
     let radiance = new ColorRgbMutable();
     let density: number;
@@ -724,10 +729,10 @@ Returns the radiance emitted in the node related direction
     if (PhotonMap.zeroAlbedo(
       bsdf,
       hit,
-      BsdfComponent.BRDF_DIFFUSE_COMPONENT
-        | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-        | BsdfComponent.BRDF_GLOSSY_COMPONENT
-        | BsdfComponent.BTDF_GLOSSY_COMPONENT, epsilon
+      ScatteringComponent.REFLECTION_DIFFUSE
+        | ScatteringComponent.TRANSMISSION_DIFFUSE
+        | ScatteringComponent.REFLECTION_GLOSSY
+        | ScatteringComponent.TRANSMISSION_GLOSSY, epsilon
     )) {
       radiance.clear();
       return radiance;
@@ -803,7 +808,7 @@ Returns the radiance emitted in the node related direction
     const statsOffset = [0];
 
     PhotonMapRadianceMethod.appendStatsText(stats, statsOffset, "Photon map Statistics:\n\n");
-    PhotonMapRadianceMethod.appendStatsText(stats, statsOffset, "Ray count %d\n", Statistics.instance().rayTracer.rayCount);
+    PhotonMapRadianceMethod.appendStatsText(stats, statsOffset, "Ray count %d\n", this.photonMapState.rayStatistics.getRays());
     PhotonMapRadianceMethod.appendStatsText(stats, statsOffset, "Time %g\n", this.photonMapState.cpuSecs);
 
     if (this.photonMapConfig.map !== null) {

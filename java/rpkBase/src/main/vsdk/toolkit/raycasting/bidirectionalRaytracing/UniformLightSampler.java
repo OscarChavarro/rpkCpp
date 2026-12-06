@@ -2,7 +2,8 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.XxdfComponentFlag;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.NextEventSampler;
@@ -68,7 +69,7 @@ public class UniformLightSampler extends NextEventSampler {
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags)
+        int flags)
     {
         double pdfLight;
         double pdfPoint;
@@ -120,7 +121,12 @@ public class UniformLightSampler extends NextEventSampler {
             Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
 
             if ( light.getMaterial().getEdf() != null ) {
-                dir = light.getMaterial().getEdf().phongEdfSample(thisNode.m_hit.shadingContext(epsilon), flags & 0xFF, x1, x2, null, pdf);
+                boolean[] shadingPointOk = {false};
+                SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                if ( !shadingPointOk[0] ) {
+                    return false;
+                }
+                dir = light.getMaterial().getEdf().phongEdfSample(thisShadingPoint, flags, x1, x2, null, pdf);
             }
 
             point = thisNode.m_hit.getPoint().subtract(dir); // Fake hit at distance 1!
@@ -162,7 +168,7 @@ public class UniformLightSampler extends NextEventSampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] pdf,
         double[] pdfRR)
     {
@@ -191,7 +197,7 @@ public class UniformLightSampler extends NextEventSampler {
                 newNode.m_hit.getPatch().getMaterial().getEdf().phongEdfEval(
                     null,
                     newNode.m_inDirF,
-                    XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT,
+                    ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
                     outPdfDir);
                 pdfDir = outPdfDir[0];
             }

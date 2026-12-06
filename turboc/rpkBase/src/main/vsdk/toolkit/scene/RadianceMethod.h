@@ -2,7 +2,7 @@
 #define __RADIANCE_METHOD__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"

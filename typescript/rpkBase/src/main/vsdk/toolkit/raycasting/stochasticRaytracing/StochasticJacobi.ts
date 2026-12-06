@@ -13,7 +13,7 @@ import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
@@ -22,7 +22,7 @@ import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Element } from "../../environment/geometry/elements/Element";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { Basismcrad } from "./Basismcrad";
 import { Ccr } from "./Ccr";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
@@ -575,7 +575,7 @@ Ray is a ray connecting the positions with given (u,v) parameters
   /**
 Determines uniform (u,v) parameters of hit point on hit patch
 */
-  private static stochasticJacobiUniformHitCoordinates(hit: RayHit, uHit: number[], vHit: number[], epsilon: number): void {
+  private static stochasticJacobiUniformHitCoordinates(hit: RpkRayHit, uHit: number[], vHit: number[], epsilon: number): void {
     if ((hit.getFlags() & RayHitFlag.UV) !== 0) {
       uHit[0] = hit.getUv().x;
       vHit[0] = hit.getUv().y;
@@ -629,7 +629,7 @@ hit patch (and back for bidirectional transfers)
       StochasticJacobi.stochasticJacobiNextSample(src, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, zeta), epsilon
     );
 
-    const hitStore = new RayHit();
+    const hitStore = new RpkRayHit();
     const hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, src.patch as Patch, ray, hitStore, epsilon);
 
     if (hit !== null) {

@@ -4,7 +4,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.BsdfComponent;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 
 // Non-compact photon representation
 public class Photon {
@@ -48,7 +48,7 @@ public class Photon {
     // Importance sampling utility functions
 
     // Find the r,s values in a [0,1[^2 square corresponding to the photon
-    public void findRS(double[] r, double[] s, CoordinateSystem coord, byte flag, double n, double epsilon) {
+    public void findRS(double[] r, double[] s, CoordinateSystem coord, int flag, double n, double epsilon) {
         // Determine angles
         double[] phi = new double[1];
         double[] theta = new double[1];
@@ -57,11 +57,11 @@ public class Photon {
         coord.rectangularToSphericalCoord(m_dir, phi, theta, epsilon);
 
         // Compute r, s
-        if ( flag == (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT ) {
+        if ( flag == ScatteringComponent.REFLECTION_DIFFUSE ) {
             s[0] = phi[0] / (2.0 * Math.PI);
             double tmp = Math.cos(theta[0]);
             r[0] = -tmp * tmp + 1.0;
-        } else if ( flag == (byte)BsdfComponent.BRDF_GLOSSY_COMPONENT ) {
+        } else if ( flag == ScatteringComponent.REFLECTION_GLOSSY ) {
             s[0] = phi[0] / (2.0 * Math.PI);
             r[0] = Math.pow(Math.cos(theta[0]), (double)n + 1.0);
         } else {

@@ -9,13 +9,14 @@ import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
+import vsdk.toolkit.material.BsdfComponentInfo;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.raycasting.common.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
-import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.PhongEmittanceDistributionFunction;
-import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.raycasting.common.BsdfComp;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
@@ -183,6 +184,10 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
             sc.leSpar = leSpar;
             sc.ldSpar = ldSpar;
+            sc.radianceMethod = radianceMethod;
+            sc.camera = scene.camera;
+            sc.rendererConfiguration = renderOptions;
+            sc.epsilon = epsilon;
 
             leSpar.init(sc, radianceMethod);
             ldSpar.init(sc, radianceMethod);
@@ -423,14 +428,20 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 if ( endingEdf == null ) {
                     eyeEndNode.m_bsdfEval = new ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    eyeEndNode.m_bsdfEval = new ColorRgb(endingEdf.phongEdfEval(
-                        eyeEndNode.m_hit.shadingContext(epsilon),
-                        eyeEndNode.m_inDirF,
-                        XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT,
-                        null));
+                    boolean[] shadingPointOk = {false};
+                    SurfaceShadingPoint endShadingPoint = eyeEndNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                    if ( !shadingPointOk[0] ) {
+                        eyeEndNode.m_bsdfEval = new ColorRgb(0.0, 0.0, 0.0);
+                    } else {
+                        eyeEndNode.m_bsdfEval = new ColorRgb(endingEdf.phongEdfEval(
+                            endShadingPoint,
+                            eyeEndNode.m_inDirF,
+                            ScatteringComponent.ALL,
+                            null));
+                    }
                 }
                 eyeEndNode.m_bsdfComp.Fill(eyeEndNode.m_bsdfEval,
-                    (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+                    ScatteringComponent.REFLECTION_DIFFUSE);
 
                 if ( config.lightConfig.maxDepth > 0 ) {
                     eyeEndNode.m_pdfFromNext = config.lightConfig.pointSampler.evalPDF(camera, null, eyeEndNode, epsilon);
@@ -467,7 +478,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                     null);
                 eyeEndNode.m_bsdfComp.Fill(
                     eyeEndNode.m_bsdfEval,
-                    (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+                    ScatteringComponent.REFLECTION_DIFFUSE);
 
                 eyeEndNode.m_pdfFromNext = 0.0;
                 eyeEndNode.m_rrPdfFromNext = 0.0;
@@ -581,7 +592,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
                 config.eyeConfig, config.lightConfig,
                 SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE | SampleConnectionFlags.FILL_OTHER_PDF,
                 epsilon,
-                Sampler.BSDF_ALL_COMPONENTS, Sampler.BSDF_ALL_COMPONENTS, dirEL);
+                BsdfComponentInfo.BSDF_ALL_COMPONENTS, BsdfComponentInfo.BSDF_ALL_COMPONENTS, dirEL);
         path.m_dirEL = dirEL[0];
 
         path.m_dirLE = path.m_dirEL.multiply(-1.0);

@@ -14,6 +14,9 @@ class FaceColorTable;
 class RpkVertex {
   private:
     static unsigned int currentComparisonFlags;
+    // Vertices alive; a new vertex takes it as its id. Ids are dense while no
+    // vertex is destroyed, which holds while a model is being read
+    static int numberOfVertices;
 
   public:
     int id;

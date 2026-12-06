@@ -1,6 +1,6 @@
 import type { Ray as RpkRay } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
-import type { RayHit } from "../environment/geometry/elements/RayHit";
+import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
 import { PrimitiveRayTest } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest";
 import type { Scene } from "./Scene";
 
@@ -20,7 +20,7 @@ export class SceneFaceRayTest implements PrimitiveRayTest {
   private readonly ray: RpkRay;
   private readonly hitFlags: number;
   private readonly exclusions: RayExclusionSet;
-  private readonly hitStore: RayHit | null;
+  private readonly hitStore: RpkRayHit | null;
   private readonly distance: number[];
 
   public constructor(
@@ -28,7 +28,7 @@ export class SceneFaceRayTest implements PrimitiveRayTest {
     inRay: RpkRay,
     inHitFlags: number,
     inExclusions: RayExclusionSet,
-    inHitStore: RayHit | null
+    inHitStore: RpkRayHit | null
   ) {
     this.scene = inScene;
     this.ray = inRay;

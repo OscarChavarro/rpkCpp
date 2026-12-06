@@ -2,10 +2,16 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
 #include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
 
 GalerkinState::GalerkinState():
+    radianceElements(),
+    elements(),
+    linkLists(),
+    links(),
+    sceneRadiometry(),
+    directPotentials(),
+    shadowStatistics(),
     constantRadiance(),
     ambientRadiance(),
     receiverTriangleCubatureRule(),
@@ -16,13 +22,9 @@ GalerkinState::GalerkinState():
     lastClock(),
     cpuSeconds(),
     toneMapOptions(),
-    formFactorWorkspace(),
-    radianceElements(),
-    elements(),
-    linkLists(),
-    links()
+    formFactorWorkspace()
 {
-    formFactorWorkspace = new FormFactorWorkspace(&Statistics::instance().shadow);
+    formFactorWorkspace = new FormFactorWorkspace(&shadowStatistics);
     hierarchical = DEFAULT_GAL_HIERARCHICAL;
     galerkinIterationMethod = DEFAULT_GAL_ITERATION_METHOD;
     relMinElemArea = DEFAULT_GAL_REL_MIN_ELEM_AREA;

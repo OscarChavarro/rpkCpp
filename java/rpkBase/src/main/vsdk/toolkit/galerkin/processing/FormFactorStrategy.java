@@ -14,8 +14,7 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.statistics.ShadowStatistics;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.galerkin.GalerkinBasis;
 import vsdk.toolkit.galerkin.GalerkinClusteringStrategy;
 import vsdk.toolkit.galerkin.GalerkinElement;
@@ -59,13 +58,13 @@ public class FormFactorStrategy {
         FormFactorWorkspace workspace,
         double epsilon)
     {
-        ShadowStatistics shadowStatistics = workspace.getShadowStatistics();
-        shadowStatistics.numberOfShadowRays++;
+        RenderRayStatistics shadowStatistics = workspace.getShadowStatistics();
+        shadowStatistics.recordShadowRay();
         double[] dist = workspace.getShadowTestDistance();
         dist[0] = minimumDistance;
         RpkRayHit hit = shadowCache.cacheHit(ray, dist, hitStore, exclusions, workspace.getPatchWorkspace(), epsilon);
         if ( hit != null ) {
-            shadowStatistics.numberOfShadowCacheHits++;
+            shadowStatistics.recordShadowCacheHit();
             return hit;
         }
 
@@ -239,7 +238,7 @@ relevant for surface elements
         }
         else {
             double minimumFeatureSize = 2.0
-                * (double)Math.sqrt(Statistics.instance().radiance.totalArea * galerkinState.relMinElemArea / Math.PI);
+                * (double)Math.sqrt(galerkinState.getSceneRadiometry().getTotalArea() * galerkinState.relMinElemArea / Math.PI);
             visibilityFactor = FormFactorClusteredStrategy.geomListMultiResolutionVisibility(
                 shadowGeometryList,
                 shadowCache,

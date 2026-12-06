@@ -8,12 +8,11 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.RpkMaterial;
-import vsdk.toolkit.material.PhongEmittanceDistributionFunction;
-import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Niederreiter;
 import vsdk.toolkit.scene.Background;
@@ -200,9 +199,9 @@ public final class StochasticRadiosityElement extends Element {
         Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
         Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
 
-        elem.setEd(PatchVisitor.averageEmittance(patch, XxdfComponentFlag.DIFFUSE_COMPONENT));
+        elem.setEd(PatchVisitor.averageEmittance(patch, ScatteringComponent.DIFFUSE));
         elem.setEd(elem.getEd().scaleInverse((double)Math.PI));
-        elem.setRd(PatchVisitor.averageNormalAlbedo(patch, BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+        elem.setRd(PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
 
         return elem;
     }
@@ -607,8 +606,7 @@ Only for surface elements
             return false;
         }
         RpkMaterial mat = elem.patch.getMaterial();
-        return mat.getBsdf() != null
-            && (mat.getBsdf().splitBsdfIsTextured() || PhongEmittanceDistributionFunction.edfIsTextured());
+        return mat.getBsdf() != null && mat.getBsdf().splitBsdfIsTextured();
     }
 
     /**
@@ -657,12 +655,20 @@ Computes average reflectance and emittance of a surface sub-element
             hit.setUv((double)xi[0] * Niederreiter.RECIP, (double)xi[1] * Niederreiter.RECIP);
             hit.setPoint(patch.uniformPoint(hit.getUv().x, hit.getUv().y));
             if ( patch.getMaterial().getBsdf() != null ) {
-                sample = new ColorRgb(patch.getMaterial().getBsdf().splitBsdfScatteredPower(hit.shadingContext(epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT));
-                albedo = albedo.add(sample);
+                boolean[] shadingPointOk = {false};
+                SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+                if ( shadingPointOk[0] ) {
+                    sample = new ColorRgb(patch.getMaterial().getBsdf().splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE));
+                    albedo = albedo.add(sample);
+                }
             }
             if ( patch.getMaterial().getEdf() != null ) {
-                sample = new ColorRgb(patch.getMaterial().getEdf().phongEmittance(hit.shadingContext(epsilon), XxdfComponentFlag.DIFFUSE_COMPONENT));
-                emittance = emittance.add(sample);
+                boolean[] shadingPointOk = {false};
+                SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+                if ( shadingPointOk[0] ) {
+                    sample = new ColorRgb(patch.getMaterial().getEdf().phongEmittance(shadingPoint, ScatteringComponent.DIFFUSE));
+                    emittance = emittance.add(sample);
+                }
             }
         }
         elem.setRd(albedo.scaleInverse(numberOfSamples));

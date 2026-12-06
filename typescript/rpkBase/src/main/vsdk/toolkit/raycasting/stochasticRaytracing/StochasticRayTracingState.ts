@@ -2,6 +2,7 @@
 Options and runtime state for stochastic raytracing.
 */
 
+import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { RayTracingLightMode } from "./RayTracingLightMode";
 import { RayTracingRadMode } from "./RayTracingRadMode";
@@ -11,6 +12,9 @@ export class StochasticRayTracingState {
   public samplesPerPixel: number;
   public progressiveTracing: number;
   public randomWalkFinalThreads = 0;
+
+  // Rays traced by the parallel final image of the last execution
+  public readonly rayStatistics = new RenderRayStatistics();
 
   public doFrameCoherent: number;
   public doCorrelatedSampling: number;

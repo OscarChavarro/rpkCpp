@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 LightListIterator::LightListIterator(const LightList &list):
     lightList(&list),
@@ -47,11 +48,11 @@ LightList::LightList(const ArrayList<Patch *> *list, bool includeVirtualPatches)
                 if ( light->material->getEdf() == NULL ) {
                     e = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    e = light->material->getEdf()->phongEmittance(NULL, DIFFUSE_COMPONENT);
+                    e = light->material->getEdf()->phongEmittance(NULL, ScatteringComponent::DIFFUSE);
                 }
                 info.emittedFlux = ColorRgbMutable(e).average();
             } else {
-                lightColor = PatchVisitor::averageEmittance(light, DIFFUSE_COMPONENT);
+                lightColor = PatchVisitor::averageEmittance(light, ScatteringComponent::DIFFUSE);
                 info.emittedFlux = ColorRgbMutable(lightColor).average() * light->area;
             }
 
@@ -132,7 +133,7 @@ LightList::evalPdfVirtual(const Patch *light, const Vector3Dd */*point*/) const 
     double probabilityDensityFunction;
 
     // Prob for choosing this light
-    char all = DIFFUSE_COMPONENT | GLOSSY_COMPONENT | SPECULAR_COMPONENT;
+    int all = ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR;
 
     ColorRgb e;
     if ( light->material->getEdf() == NULL) {
@@ -151,7 +152,7 @@ LightList::evalPdfReal(const Patch *light, const Vector3Dd */*point*/) const {
     ColorRgb color;
     double pdf;
 
-    color = PatchVisitor::averageEmittance(light, DIFFUSE_COMPONENT);
+    color = PatchVisitor::averageEmittance(light, ScatteringComponent::DIFFUSE);
 
     // Prob for choosing this light
     pdf = ColorRgbMutable(color).average() * light->area / totalFlux;
@@ -183,7 +184,7 @@ LightList::cmptOneLightImpVrtl(
     const Vector3Dd *,
     double) {
     // ComputeOneLightImportance for virtual patches
-    char all = DIFFUSE_COMPONENT | GLOSSY_COMPONENT | SPECULAR_COMPONENT;
+    int all = ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR;
 
     ColorRgb e;
 

@@ -5,13 +5,12 @@ import java.util.Arrays;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.material.BsdfComponent;
-import vsdk.toolkit.material.XxdfComponentFlag;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMapAdaptationMethod;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
+import vsdk.toolkit.scene.SceneRadiometry;
 
 /**
 Estimate static adaptation luminance in the current scene
@@ -28,6 +27,7 @@ public final class Adaptation {
     private static double lumMin = Double.MAX_VALUE; // Note Numeric::HUGE_FLOAT_VALUE; will cause an issue here
     private static double lumMax = 0.0;
     private static PatchRadianceEstimateFn patchRadianceEstimate = null;
+    private static SceneRadiometry sceneRadiometry = null; // Of the scene being estimated
 
     private Adaptation() {
     }
@@ -36,21 +36,21 @@ public final class Adaptation {
 A-priori estimate of a patch's radiance
 */
     private static ColorRgb initRadianceEstimate(Patch patch) {
-        int allXxdfComponents = XxdfComponentFlag.DIFFUSE_COMPONENT
-            | XxdfComponentFlag.GLOSSY_COMPONENT
-            | XxdfComponentFlag.SPECULAR_COMPONENT;
-        int allBsdfComponents = BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BRDF_SPECULAR_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+        int allXxdfComponents = ScatteringComponent.DIFFUSE
+            | ScatteringComponent.GLOSSY
+            | ScatteringComponent.SPECULAR;
+        int allBsdfComponents = ScatteringComponent.REFLECTION_DIFFUSE
+            | ScatteringComponent.REFLECTION_GLOSSY
+            | ScatteringComponent.REFLECTION_SPECULAR
+            | ScatteringComponent.TRANSMISSION_DIFFUSE
+            | ScatteringComponent.TRANSMISSION_GLOSSY
+            | ScatteringComponent.TRANSMISSION_SPECULAR;
 
         ColorRgb E = PatchVisitor.averageEmittance(patch, allXxdfComponents);
         ColorRgb R = PatchVisitor.averageNormalAlbedo(patch, allBsdfComponents);
         ColorRgb radiance = new ColorRgb();
 
-        radiance = R.multiply(Statistics.instance().radiance.estimatedAverageRadiance);
+        radiance = R.multiply(sceneRadiometry.getEstimatedAverageRadiance());
         radiance = radiance.addScaled((1.0 / (double)Math.PI), E);
         return radiance;
     }
@@ -87,14 +87,14 @@ A-priori estimate of a patch's radiance
     /**
 Computes the static adaptation luminance value choosing the median value
 of area-weighted luminance values. Needs a correct
-Statistics::instance().radiance.totalArea.
+total area of the scene, totalArea.
 */
-    private static double meanAreaWeightedLuminance(LuminanceArea[] pairs, int numPairs) {
+    private static double meanAreaWeightedLuminance(LuminanceArea[] pairs, int numPairs, double totalArea) {
         if ( numPairs <= 0 ) {
             return 0.0;
         }
 
-        double areaMax = Statistics.instance().radiance.totalArea / 2.0;
+        double areaMax = totalArea / 2.0;
         double areaCnt = 0.0;
         int pairIndex = 0;
 
@@ -120,10 +120,13 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
     private static void estimateSceneAdaptation(
         PatchRadianceEstimateFn patchRadiance,
         ArrayList<Patch> scenePatches,
+        SceneRadiometry radiometry,
         ToneMappingContext toneMapOptions,
         double epsilon)
     {
         patchRadianceEstimate = patchRadiance;
+        sceneRadiometry = radiometry;
+        final int numberOfPatches = scenePatches != null ? scenePatches.size() : 0;
 
         switch ( toneMapOptions.staticAdaptationMethod ) {
             case TMA_NONE:
@@ -143,7 +146,7 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
                 // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
                 // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
                 toneMapOptions.realWorldAdaptionLuminance =
-                    (double)Math.exp((double)logAreaLum / Statistics.instance().radiance.totalArea + 0.84);
+                    (double)Math.exp((double)logAreaLum / radiometry.getTotalArea() + 0.84);
                 break;
             }
             case TMA_MEDIAN: {
@@ -152,22 +155,18 @@ emitted by a patch. The result is filled in toneMapOptions.realWorldAdaptionLumi
                 // B.K. Guenter. Two Methods for Display of High Contrast Images,
                 // ACM Transactions on Graphics, 18:1, 1999), section 5, uses the
                 // log average instead
-                int pairCount = Statistics.instance().reader.numberOfPatches;
-                if ( pairCount <= 0 ) {
-                    pairCount = scenePatches == null ? 0 : scenePatches.size();
-                }
-                LuminanceArea[] la = new LuminanceArea[pairCount];
-                for ( int i = 0; i < pairCount; i++ ) {
+                LuminanceArea[] la = new LuminanceArea[numberOfPatches];
+                for ( int i = 0; i < numberOfPatches; i++ ) {
                     la[i] = new LuminanceArea();
                 }
 
                 lumArea = la;
                 lumAreaIndex = 0;
                 numEntries = 0;
-                for ( int i = 0; scenePatches != null && i < scenePatches.size() && lumAreaIndex < pairCount; i++ ) {
+                for ( int i = 0; scenePatches != null && i < scenePatches.size(); i++ ) {
                     Adaptation.patchFillLumArea(scenePatches.get(i), toneMapOptions.getColorSpace(), epsilon);
                 }
-                toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, numEntries);
+                toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea());
                 break;
             }
             default:
@@ -181,9 +180,10 @@ Used when loading a new scene
 */
     public static void initSceneAdaptation(
         ArrayList<Patch> scenePatches,
+        SceneRadiometry radiometry,
         ToneMappingContext toneMapOptions,
         double epsilon)
     {
-        Adaptation.estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, toneMapOptions, epsilon);
+        Adaptation.estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, radiometry, toneMapOptions, epsilon);
     }
 }

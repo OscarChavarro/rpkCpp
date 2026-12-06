@@ -5,7 +5,7 @@ Path node sampler using bsdf sampling
 #ifndef __BSDF_SAMPLER__
 #define __BSDF_SAMPLER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -29,7 +29,7 @@ class BsdfSampler : public SurfaceSampler {
         double x2,
         double epsilon,
         bool doRR,
-        char flags);
+        int flags);
 
     // Use this for N.E.E. : connecting a light node with an eye node
     double
@@ -38,7 +38,7 @@ class BsdfSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags,
+        int flags,
         double *pdf = NULL,
         double *pdfRR = NULL);
 
@@ -51,7 +51,7 @@ class BsdfSampler : public SurfaceSampler {
         SimpleRaytracingPathNode *prevNode,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
-        char flags,
+        int flags,
         double *pdf,
         double *pdfRR,
         double epsilon);

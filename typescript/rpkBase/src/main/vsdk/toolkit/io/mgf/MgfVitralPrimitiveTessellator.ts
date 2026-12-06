@@ -85,7 +85,7 @@ export class MgfVitralPrimitiveTessellator {
 
     const n = MgfVitralPrimitiveTessellator.circleDivisions(context);
     const sphere = new Sphere(Math.abs(radius));
-    const solid = sphere.exportToPolyhedralBoundedSolid(n, Math.trunc(n / 2), true);
+    const solid = sphere.exportToPolyhedralBoundedSolid(n, Math.trunc(n / 2));
     const emitter = new MgfBoundaryFaceEmitter(center.p, u!, v!, w, radius < 0.0);
     return emitter.emitSolid(solid, MgfSurfaceNormalModel.sphere(), context, VSDK.EPSILON);
   }

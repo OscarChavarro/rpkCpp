@@ -11,14 +11,14 @@ import java.util.concurrent.Future;
 import vsdk.toolkit.common.Random;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.statistics.RayTracerStatistics;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
-import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.PhongEmittanceDistributionFunction;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
@@ -71,7 +71,7 @@ public final class StochasticRaytracer extends RayTracer {
     }
 
     // Workers own their samplers, lights and traversal scratch and write disjoint rows.
-    private static final class FinalTraceWorker implements Callable<Long> {
+    private static final class FinalTraceWorker implements Callable<RenderRayStatistics> {
         private final Scene scene;
         private final ColorRgb[] pixels;
         private final int firstRow;
@@ -91,9 +91,11 @@ public final class StochasticRaytracer extends RayTracer {
         }
 
         @Override
-        public Long call() throws InterruptedException {
+        public RenderRayStatistics call() throws InterruptedException {
             SceneQuery query = scene.getSceneQuery();
-            SceneQueryWorkspace workspace = new SceneQueryWorkspace(query, true);
+            SceneQueryWorkspace workspace = new SceneQueryWorkspace(query);
+            RenderRayStatistics rayStatistics = new RenderRayStatistics();
+            workspace.setRayStatistics(rayStatistics);
             StochasticRaytracingConfiguration config = callback.config;
             int width = scene.camera.xSize;
             try {
@@ -107,7 +109,7 @@ public final class StochasticRaytracer extends RayTracer {
                         pixels[pixel] = calcPixel(scene.camera, query, workspace, scene.background, x, y, callback);
                     }
                 }
-                return workspace.getRayCount();
+                return rayStatistics;
             } finally {
                 config.release();
             }
@@ -119,9 +121,8 @@ public final class StochasticRaytracer extends RayTracer {
         int width = scene.camera.xSize;
         int height = scene.camera.ySize;
         int workers = Math.min(rayTracingState.getRandomWalkFinalThreads(), height);
-        long start = System.nanoTime();
-        RayTracerStatistics stats = Statistics.instance().rayTracer;
-        stats.resetCounters();
+        RenderRayStatistics stats = rayTracingState.rayStatistics;
+        stats.clear();
         System.err.printf("Tracing Random Walk final image with %d workers%n", workers);
 
         ColorRgb[] pixels = new ColorRgb[Math.multiplyExact(width, height)];
@@ -131,10 +132,9 @@ public final class StochasticRaytracer extends RayTracer {
                 renderOptions, rayTracingState, pixels, i, workers));
         }
         ExecutorService executor = Executors.newFixedThreadPool(workers);
-        long rayCount = 0;
         try {
-            for ( Future<Long> task : executor.invokeAll(tasks) ) {
-                rayCount += task.get();
+            for ( Future<RenderRayStatistics> task : executor.invokeAll(tasks) ) {
+                stats.add(task.get());
             }
         } catch ( InterruptedException e ) {
             Thread.currentThread().interrupt();
@@ -150,9 +150,6 @@ public final class StochasticRaytracer extends RayTracer {
                 config.screen.add(x, y, pixels[y * width + x]);
             }
         }
-        stats.rayCount = rayCount;
-        stats.pixelCount = pixels.length;
-        stats.totalTime = (System.nanoTime() - start) / 1_000_000_000.0;
     }
 
     /**
@@ -259,7 +256,7 @@ pointed to by 'fp'
         StochasticRaytracingConfiguration config,
         StorageReadout readout,
         RadianceMethod radianceMethod,
-        vsdk.toolkit.material.RendererConfiguration renderOptions,
+        vsdk.toolkit.render.RendererConfiguration renderOptions,
         double epsilon)
     {
         int siCurrent; // What scatter block are we handling
@@ -305,7 +302,13 @@ pointed to by 'fp'
                 ColorRgb albedo = new ColorRgb();
                 albedo = new ColorRgb(0.0, 0.0, 0.0);
                 if ( thisNode.m_useBsdf != null ) {
-                    albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(epsilon), si.flags));
+                    boolean[] shadingPointOk = {false};
+                    SurfaceShadingPoint shadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                    if ( shadingPointOk[0] ) {
+                        albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(shadingPoint, si.flags));
+                    } else {
+                        albedo = new ColorRgb(0.0, 0.0, 0.0);
+                    }
                 }
                 if ( albedo.average() < epsilon ) {
                     // Skip, no contribution anyway
@@ -421,13 +424,13 @@ pointed to by 'fp'
         }
 
         NextEventSampler nes = config.samplerConfig.neSampler;
-        int bsdfAll = BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BRDF_SPECULAR_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_SPECULAR_COMPONENT;
-        int bsdfSpec = BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+        int bsdfAll = ScatteringComponent.REFLECTION_DIFFUSE
+            | ScatteringComponent.REFLECTION_GLOSSY
+            | ScatteringComponent.REFLECTION_SPECULAR
+            | ScatteringComponent.TRANSMISSION_DIFFUSE
+            | ScatteringComponent.TRANSMISSION_GLOSSY
+            | ScatteringComponent.TRANSMISSION_SPECULAR;
+        int bsdfSpec = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
         // Check if N.E.E. can give a contribution. I.e. not inside
         // a medium or just about to leave to vacuum
@@ -468,7 +471,7 @@ pointed to by 'fp'
                         x2[0],
                         epsilon,
                         true,
-                        (byte)bsdfAll)
+                        bsdfAll)
                         && ( RayTools.pathNodesVisible(sceneQuery, sceneSceneQueryWorkspace, prevNode, lightNode, epsilon) ) ) {
                         // Now connect for all applicable scatter-info's
                         int siCurrent;
@@ -505,7 +508,7 @@ pointed to by 'fp'
                                     SampleConnectionFlags.CONNECT_EL,
                                     epsilon,
                                     si.flags,
-                                    (byte)bsdfAll,
+                                    bsdfAll,
                                     dirEL);
 
                                 // Contribution of this sample (with Multiple Imp. S.)
@@ -570,13 +573,13 @@ pointed to by 'fp'
         StorageReadout readout,
         int usedScatterSamples,
         RadianceMethod radianceMethod,
-        vsdk.toolkit.material.RendererConfiguration renderOptions,
+        vsdk.toolkit.render.RendererConfiguration renderOptions,
         double epsilon)
     {
         ColorRgb result = new ColorRgb();
         ColorRgb radiance = new ColorRgb();
         int edfFlags = 0x01 | 0x02 | 0x04;
-        int bsdfSpec = BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+        int bsdfSpec = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
         // Handle background
         if ( thisNode.m_rayType == PathRayType.ENVIRONMENT ) {
@@ -657,8 +660,14 @@ pointed to by 'fp'
                         diffEmit = new ColorRgb();
                         diffEmit = new ColorRgb(0.0, 0.0, 0.0);
                     } else {
-                        diffEmit = new ColorRgb(thisEdf.phongEdfEval(
-                            thisNode.m_hit.shadingContext(epsilon), thisNode.m_inDirF, BsdfComponent.BRDF_DIFFUSE_COMPONENT, null));
+                        boolean[] shadingPointOk = {false};
+                        SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                        if ( !shadingPointOk[0] ) {
+                            diffEmit = new ColorRgb(0.0, 0.0, 0.0);
+                        } else {
+                            diffEmit = new ColorRgb(thisEdf.phongEdfEval(
+                                thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
+                        }
                     }
 
                     radiance = radiance.subtract(diffEmit);
@@ -740,7 +749,13 @@ pointed to by 'fp'
                     col = new ColorRgb();
                     col = new ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    col = new ColorRgb(thisEdf.phongEdfEval(thisNode.m_hit.shadingContext(epsilon), thisNode.m_inDirF, edfFlags, null));
+                    boolean[] shadingPointOk = {false};
+                    SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                    if ( !shadingPointOk[0] ) {
+                        col = new ColorRgb(0.0, 0.0, 0.0);
+                    } else {
+                        col = new ColorRgb(thisEdf.phongEdfEval(thisShadingPoint, thisNode.m_inDirF, edfFlags, null));
+                    }
                 }
 
                 result = result.addScaled((double)weight, col);
@@ -761,7 +776,7 @@ pointed to by 'fp'
     {
         StochasticRaytracingConfiguration config = callbackData.config;
         RadianceMethod radianceMethod = callbackData.radianceMethod;
-        vsdk.toolkit.material.RendererConfiguration renderOptions = callbackData.renderOptions;
+        vsdk.toolkit.render.RendererConfiguration renderOptions = callbackData.renderOptions;
         SimpleRaytracingPathNode eyeNode = new SimpleRaytracingPathNode();
         SimpleRaytracingPathNode pixelNode = new SimpleRaytracingPathNode();
         double[] x1 = new double[1];

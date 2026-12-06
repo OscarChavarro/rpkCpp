@@ -3,11 +3,11 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { XxdfComponentFlag } from "../../material/XxdfComponentFlag";
 import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { LightInfo } from "./LightInfo";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class LightList {
   // Lights in insertion order (the order in which they are sampled)
@@ -43,12 +43,12 @@ export class LightList {
             e.clear();
           }
           else {
-            e = light.material.getEdf()!.phongEmittance(null, XxdfComponentFlag.DIFFUSE_COMPONENT);
+            e = light.material.getEdf()!.phongEmittance(null, ScatteringComponent.DIFFUSE);
           }
           info.emittedFlux = e.average();
         }
         else {
-          const lightColor = PatchVisitor.averageEmittance(light, XxdfComponentFlag.DIFFUSE_COMPONENT);
+          const lightColor = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
           info.emittedFlux = lightColor.average() * light.getArea();
         }
 
@@ -120,7 +120,7 @@ export class LightList {
     void point;
     let probabilityDensityFunction: number;
 
-    const all = XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT;
+    const all = ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR;
 
     let e: ColorRgbMutable;
 
@@ -138,7 +138,7 @@ export class LightList {
 
   private evalPdfReal(light: Patch, point: Vector3Dd): number {
     void point;
-    const color = PatchVisitor.averageEmittance(light, XxdfComponentFlag.DIFFUSE_COMPONENT);
+    const color = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
 
     return color.average() * light.getArea() / this.totalFlux;
   }
@@ -162,7 +162,7 @@ export class LightList {
     void point;
     void normal;
     void emittedFlux;
-    const all = XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT;
+    const all = ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR;
 
     let e: ColorRgbMutable;
 

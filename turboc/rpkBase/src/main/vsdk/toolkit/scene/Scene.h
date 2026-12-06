@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/FaceColorTable.h"
 #include "vsdk/toolkit/scene/RadianceElementTable.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
+#include "vsdk/toolkit/scene/SceneRadiometry.h"
 
 class Scene {
   private:
@@ -43,6 +44,7 @@ class Scene {
     SceneAccelerationMethod accelerationMethod; // Index of sceneQuery; WALD2007 unless an option says otherwise
     SceneQuery *sceneQuery; // Owned; built by buildSceneQuery
     SceneQueryWorkspace *sceneQueryWorkspace; // Owned; query scratch of the single-threaded callers
+    SceneRadiometry radiometry; // Radiometric summary of patchList; set while the scene is being built
     static void collectFaces(RpkGeometry *geometry, Patch **table, int capacity, int *count, int *conflicts);
 
   public:
@@ -95,6 +97,10 @@ class Scene {
     FaceColorTable *getFaceColors() const;
     // Filled by Radiance::setRadianceMethod, read by the radiance methods
     RadianceElementTable *getRadianceElements() const;
+
+    /** The radiometric summary of the patches; all zero until the scene builder sets it */
+    const SceneRadiometry &getRadiometry() const;
+    void setRadiometry(const SceneRadiometry &inRadiometry);
 };
 
 inline RadianceElementTable *
@@ -145,6 +151,16 @@ Scene::getNumberOfFaces() const {
 inline Patch *
 Scene::getFace(const int faceIndex) const {
     return faceTable[faceIndex];
+}
+
+inline const SceneRadiometry &
+Scene::getRadiometry() const {
+    return radiometry;
+}
+
+inline void
+Scene::setRadiometry(const SceneRadiometry &inRadiometry) {
+    radiometry = inRadiometry;
 }
 
 #endif

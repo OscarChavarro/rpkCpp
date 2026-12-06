@@ -11,7 +11,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.XxdfComponentFlag;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
@@ -55,11 +55,11 @@ public class LightList {
                     if ( light.getMaterial().getEdf() == null ) {
                         e = new ColorRgb();
                     } else {
-                        e = new ColorRgb(light.getMaterial().getEdf().phongEmittance(null, XxdfComponentFlag.DIFFUSE_COMPONENT));
+                        e = new ColorRgb(light.getMaterial().getEdf().phongEmittance(null, ScatteringComponent.DIFFUSE));
                     }
                     info.emittedFlux = (double)e.average();
                 } else {
-                    lightColor = PatchVisitor.averageEmittance(light, XxdfComponentFlag.DIFFUSE_COMPONENT);
+                    lightColor = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
                     info.emittedFlux = (double)(lightColor.average() * light.getArea());
                 }
 
@@ -138,7 +138,7 @@ public class LightList {
         double probabilityDensityFunction;
 
         // Prob for choosing this light
-        int all = XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT;
+        int all = ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR;
 
         ColorRgb e;
         if ( light.getMaterial().getEdf() == null ) {
@@ -156,7 +156,7 @@ public class LightList {
         ColorRgb color;
         double pdf;
 
-        color = PatchVisitor.averageEmittance(light, XxdfComponentFlag.DIFFUSE_COMPONENT);
+        color = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
 
         // Prob for choosing this light
         pdf = color.average() * light.getArea() / totalFlux;
@@ -188,7 +188,7 @@ public class LightList {
         double emittedFlux)
     {
         // ComputeOneLightImportance for virtual patches
-        int all = XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT;
+        int all = ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR;
 
         ColorRgb e;
 

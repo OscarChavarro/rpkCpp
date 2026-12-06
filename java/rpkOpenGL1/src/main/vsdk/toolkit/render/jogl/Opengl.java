@@ -8,7 +8,7 @@ import com.jogamp.opengl.glu.GLU;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;

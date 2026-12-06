@@ -1,6 +1,7 @@
 #ifndef __RGBA_IMAGE_COMPRESSED__
 #define __RGBA_IMAGE_COMPRESSED__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/media/Image.h"
 class RGBPixel;
 
@@ -66,8 +67,24 @@ public:
 
     virtual int getYSize() const override;
 
+    /**
+    Decodes the DXT1, DXT3 or DXT5 data (i.e. for renderers without S3TC
+    texture support).
+    @return r, g, b, a bytes of each pixel, row by row from the first row of
+    the data (as uploaded to a texture), or an empty list (Java's null) if
+    there is no data or the format is not one of them
+    */
+    java::ArrayList<unsigned char> decompressToRgba() const;
+
 private:
     static int calculateTopLevelDataSize(int width, int height, int compressionFormat);
+    static int readUShort(const unsigned char* data, int offset);
+    static int readInt(const unsigned char* data, int offset);
+    static unsigned long long readAlphaBits(const unsigned char* data,
+                                            int offset);
+    static void decodeRgb565(int packed, int r[4], int g[4], int b[4],
+                             int index);
+    static void buildAlphaTable(int a0, int a1, int outTable[8]);
     void reportUnsupportedPixelAccess(const char* method) const;
 };
 

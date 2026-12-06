@@ -11,8 +11,9 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -33,7 +34,7 @@ public final class Nondiff {
 
     static void makeLightSourceTable(ArrayList<Patch> scenePatches, ArrayList<Patch> lightPatches) {
         totalFlux = 0.0;
-        numberOfLights = Statistics.instance().reader.numberOfLightSources;
+        numberOfLights = lightPatches != null ? lightPatches.size() : 0;
         lights = new LightSourceTable[numberOfLights];
         for ( int i = 0; i < numberOfLights; i++ ) {
             lights[i] = new LightSourceTable();
@@ -86,8 +87,13 @@ public final class Nondiff {
             dirSelectionPdf[0] = 0.0;
             ray = ray.withDirection(new Vector3Dd(0.0, 0.0, 0.0));
             if ( patch.getMaterial().getEdf() != null ) {
+                boolean[] shadingPointOk = {false};
+                SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+                if ( !shadingPointOk[0] ) {
+                    continue;
+                }
                 ray = ray.withDirection(patch.getMaterial().getEdf().phongEdfSample(
-                    hit.shadingContext(epsilon), 0x01 | 0x02 | 0x04, zeta[2], zeta[3], emittedRad, dirSelectionPdf));
+                    shadingPoint, ScatteringComponent.ALL, zeta[2], zeta[3], emittedRad, dirSelectionPdf));
             }
         } while ( dirSelectionPdf[0] == 0.0 );
 

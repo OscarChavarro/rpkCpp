@@ -4,10 +4,9 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { Statistics } from "../../common/statistics/Statistics";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { BoxFilter } from "../common/BoxFilter";
 import { NormalFilter } from "../common/NormalFilter";
@@ -133,7 +132,6 @@ export class RayMatter extends RayTracer {
       return;
     }
 
-    const t = process.hrtime.bigint();
     // Fixed erand48 state, as the C++ port: reproducible runs
     const rayMatterRngState = [0x1234, 0x5678, 0x9abc];
 
@@ -180,9 +178,6 @@ export class RayMatter extends RayTracer {
       this.screenBuffer.renderScanline(y);
     }
 
-    Statistics.instance().rayTracer.totalTime = Number(process.hrtime.bigint() - t) / 1_000_000_000.0;
-    Statistics.instance().rayTracer.rayCount = 0;
-    Statistics.instance().rayTracer.pixelCount = 0;
   }
 
   public display(): void {

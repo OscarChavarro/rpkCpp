@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingMethod.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/WhatToShow.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
+#include "vsdk/toolkit/scene/SceneRadiometry.h"
 
 /**
 Used for stochastic relaxation and for random walk radiosity
@@ -16,6 +17,7 @@ Used for stochastic relaxation and for random walk radiosity
 class StochasticRelaxation {
   private:
     static StochasticRelaxation *&activeStatePtr();
+    const SceneRadiometry *sceneRadiometry; // Not owned
 
   public:
     StochasticRaytracingMethod method; // Stochastic relaxation or random walks
@@ -66,6 +68,20 @@ class StochasticRelaxation {
     StochasticRelaxation();
     static void setActiveState(StochasticRelaxation &state);
     static StochasticRelaxation &activeState();
+
+    /** The radiometric summary of the scene being solved, bound when the method initializes */
+    const SceneRadiometry &getSceneRadiometry() const;
+    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry);
 };
+
+inline const SceneRadiometry &
+StochasticRelaxation::getSceneRadiometry() const {
+    return *sceneRadiometry;
+}
+
+inline void
+StochasticRelaxation::setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) {
+    sceneRadiometry = inSceneRadiometry;
+}
 
 #endif

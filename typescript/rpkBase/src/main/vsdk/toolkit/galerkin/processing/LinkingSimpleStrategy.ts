@@ -11,7 +11,7 @@ import { ConvexPolygon } from "../../scene/ConvexPolygon";
 import { Scene } from "../../scene/Scene";
 import type { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { FormFactorStrategy } from "./FormFactorStrategy";
 
@@ -20,7 +20,7 @@ export class LinkingSimpleStrategy {
     scene: Scene,
     galerkinState: GalerkinState,
     role: GalerkinRole,
-    candidateList: Array<Geometry[] | null>,
+    candidateList: Array<RpkGeometry[] | null>,
     topElement: GalerkinElement,
     topLevelBoundingBox: AxisAlignedBoundingBox,
     patch: Patch,
@@ -76,7 +76,7 @@ export class LinkingSimpleStrategy {
 
       shaft.setShaftOmit(topElement.getPatch());
       shaft.setShaftOmit(patch);
-      const arr: Geometry[] = [];
+      const arr: RpkGeometry[] = [];
       shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy, epsilon);
       candidateList[0] = arr;
 
@@ -132,10 +132,10 @@ export class LinkingSimpleStrategy {
     scene: Scene,
     galerkinState: GalerkinState,
     role: GalerkinRole,
-    candidateList: Array<Geometry[] | null>,
+    candidateList: Array<RpkGeometry[] | null>,
     topElement: GalerkinElement,
     topLevelBoundingBox: AxisAlignedBoundingBox,
-    geometry: Geometry,
+    geometry: RpkGeometry,
     epsilon: number,
   ): void {
     if (scene === null || galerkinState === null || candidateList === null || candidateList.length === 0
@@ -154,13 +154,13 @@ export class LinkingSimpleStrategy {
       const boundingBox = geometry.getBoundingBox();
       shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
       shaft.setShaftOmit(topElement.getPatch());
-      const arr: Geometry[] = [];
+      const arr: RpkGeometry[] = [];
       shaft.doCulling(oldCandidateList ?? null, arr, galerkinState.shaftCullStrategy, epsilon);
       candidateList[0] = arr;
     }
 
     if (geometry.isCompound()) {
-      const geometryList = Geometry.primitiveListCopy(geometry);
+      const geometryList = RpkGeometry.primitiveListCopy(geometry);
       for (let i = 0; geometryList !== null && i < geometryList.length; i++) {
         LinkingSimpleStrategy.geometryLink(
           scene,
@@ -174,7 +174,7 @@ export class LinkingSimpleStrategy {
       }
     }
     else {
-      const patchList = Geometry.patchListReference(geometry);
+      const patchList = RpkGeometry.patchListReference(geometry);
       for (let i = 0; patchList !== null && i < patchList.length; i++) {
         LinkingSimpleStrategy.createInitialLink(
           scene,
@@ -215,7 +215,7 @@ export class LinkingSimpleStrategy {
 
     const topLevelBoundingBox = scene.getFaceBounds()!.get(topElement.getPatch()!.getFaceIndex());
 
-    const candidateList: Array<Geometry[] | null> = [scene.clusteredGeometryList];
+    const candidateList: Array<RpkGeometry[] | null> = [scene.clusteredGeometryList];
 
     for (let i = 0; scene.geometryList !== null && i < scene.geometryList.length; i++) {
       LinkingSimpleStrategy.geometryLink(

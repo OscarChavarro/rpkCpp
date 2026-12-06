@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"

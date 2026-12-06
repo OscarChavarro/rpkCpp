@@ -69,21 +69,23 @@ public:
 
     /**
     Parses a value of the type of the accessor, without writing it.
+    C++ port note: an invalid text is reported with the result instead of
+    a java::NumberFormatException, as Turbo C++ 3.0 has no exceptions.
     @param text value as typed by the user, without surrounding blanks
-    @return the value, as a double to check it against the valid interval
-    @throws java::NumberFormatException if the text is not a valid value of
-    the type
+    @param outValue the value, as a double to check it against the valid
+    interval
+    @return false if the text is not a valid value of the type
     */
-    virtual double parseValue(const String &text) const = 0;
+    virtual BOOLEAN parseValue(const String &text, double *outValue) const = 0;
 
     /**
     Parses a value and writes it to the attribute through the setter.
     @param entity entity to change; must be of the class that registered
     the accessor
     @param text value as typed by the user, without surrounding blanks
-    @return false if the entity is not of the class of the accessor
-    @throws java::NumberFormatException if the text is not a valid value of
-    the type
+    @return false if the entity is not of the class of the accessor, or if
+    the text is not a valid value of the type (C++ port note: instead of a
+    java::NumberFormatException)
     */
     virtual BOOLEAN writeValue(Entity &entity,
                             const String &text) const = 0;
@@ -116,13 +118,13 @@ public:
 #endif
     static const char *getType(const long *) { return "long"; }
 
-    static void parse(const String &text, double *outValue);
-    static void parse(const String &text, float *outValue);
-    static void parse(const String &text, int *outValue);
+    static BOOLEAN parse(const String &text, double *outValue);
+    static BOOLEAN parse(const String &text, float *outValue);
+    static BOOLEAN parse(const String &text, int *outValue);
 #ifdef VSDK_HAS_LONG_LONG
-    static void parse(const String &text, long long *outValue);
+    static BOOLEAN parse(const String &text, long long *outValue);
 #endif
-    static void parse(const String &text, long *outValue);
+    static BOOLEAN parse(const String &text, long *outValue);
 
     static String toString(double value);
     static String toString(float value);
@@ -194,11 +196,14 @@ public:
         return TRUE;
     }
 
-    virtual double parseValue(const String &text) const
+    virtual BOOLEAN parseValue(const String &text, double *outValue) const
     {
         V value;
-        EntityControlValue::parse(text, &value);
-        return ((double)(value));
+        if ( !EntityControlValue::parse(text, &value) ) {
+            return FALSE;
+        }
+        *outValue = ((double)(value));
+        return TRUE;
     }
 
     virtual BOOLEAN writeValue(Entity &entity,
@@ -209,7 +214,9 @@ public:
         }
         T *target = (T *)&entity;
         V value;
-        EntityControlValue::parse(text, &value);
+        if ( !EntityControlValue::parse(text, &value) ) {
+            return FALSE;
+        }
         (target->*setter)(value);
         return TRUE;
     }

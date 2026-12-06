@@ -1,19 +1,19 @@
 import { Random48 } from "../../common/Random48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
-import { Sampler } from "../raytracing/Sampler";
 import { SamplerConfig } from "../raytracing/SamplerConfig";
 import { Importon } from "./Importon";
 import { ImportanceMap } from "./ImportanceMap";
 import { PhotonMap } from "./PhotonMap";
 import { PhotonMapConfig } from "./PhotonMapConfig";
 import { PhotonMapState } from "./PhotonMapState";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 /**
 Importon tracing
@@ -28,20 +28,20 @@ Store a importon/poton. Some acceptance tests are performed first
       return !PhotonMap.zeroAlbedo(
         bsdf,
         node.m_hit,
-        BsdfComponent.BRDF_DIFFUSE_COMPONENT
-          | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-          | BsdfComponent.BRDF_GLOSSY_COMPONENT
-          | BsdfComponent.BTDF_GLOSSY_COMPONENT, epsilon
+        ScatteringComponent.REFLECTION_DIFFUSE
+          | ScatteringComponent.TRANSMISSION_DIFFUSE
+          | ScatteringComponent.REFLECTION_GLOSSY
+          | ScatteringComponent.TRANSMISSION_GLOSSY, epsilon
       );
     }
     return false;
   }
 
   private static bounceDiffuseOrGlossy(node: SimpleRaytracingPathNode): boolean {
-    const mask = BsdfComponent.BRDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BRDF_GLOSSY_COMPONENT
-      | BsdfComponent.BTDF_GLOSSY_COMPONENT;
+    const mask = ScatteringComponent.REFLECTION_DIFFUSE
+      | ScatteringComponent.TRANSMISSION_DIFFUSE
+      | ScatteringComponent.REFLECTION_GLOSSY
+      | ScatteringComponent.TRANSMISSION_GLOSSY;
     return (node.m_usedComponents & mask) !== 0;
   }
 
@@ -75,7 +75,7 @@ Store a importon/poton. Some acceptance tests are performed first
     // function arguments right to left: first draw is x2, second is x1.
     const eyeX2 = Random48.drand48();
     const eyeX1 = Random48.drand48();
-    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, Sampler.BSDF_ALL_COMPONENTS, epsilon);
+    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, BsdfComponentInfo.BSDF_ALL_COMPONENTS, epsilon);
     if (path === null) {
       return false;
     }
@@ -95,7 +95,7 @@ Store a importon/poton. Some acceptance tests are performed first
     let x1 = Random48.drand48();
     let x2 = Random48.drand48();
 
-    const specFlags = BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+    const specFlags = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     while (
       scfg.traceNode(
@@ -106,7 +106,7 @@ Store a importon/poton. Some acceptance tests are performed first
         node,
         x1,
         x2,
-        indirectImportance ? specFlags : Sampler.BSDF_ALL_COMPONENTS, epsilon
+        indirectImportance ? specFlags : BsdfComponentInfo.BSDF_ALL_COMPONENTS, epsilon
       ) !== null
     ) {
       const prev = node.previous() as SimpleRaytracingPathNode;

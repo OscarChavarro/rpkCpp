@@ -6,11 +6,12 @@ import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { BsdfComp } from "../common/BsdfComp";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "./Sampler";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export abstract class SurfaceSampler extends Sampler {
   protected m_computeFromNextPdf: boolean;
@@ -47,7 +48,7 @@ export abstract class SurfaceSampler extends Sampler {
 
   public DoBsdfEval(
     bsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    hit: RayHit,
+    hit: RpkRayHit,
     inBsdf: PhongBidirectionalScatteringDistributionFunction | null,
     outBsdf: PhongBidirectionalScatteringDistributionFunction | null,
     incoming: Vector3Dd,
@@ -56,28 +57,32 @@ export abstract class SurfaceSampler extends Sampler {
     bsdfComp: BsdfComp | null,
     epsilon: number
   ): ColorRgbMutable {
-    if (this.m_computeBsdfComponents) {
-      if (bsdf === null) {
-        const black = new ColorRgbMutable();
-        black.clear();
-        return black;
-      }
-
-      const localBsdfComp = bsdfComp !== null ? bsdfComp : new BsdfComp();
-      return bsdf.bsdfEvalComponents(hit.shadingContext(null, epsilon), inBsdf, outBsdf, incoming, outgoing, flags, localBsdfComp.asArray());
-    }
+    const ok = [false];
+    const context = hit.shadingPoint(ok, epsilon);
 
     if (bsdfComp !== null) {
       bsdfComp.Clear();
     }
-    let radiance = new ColorRgbMutable();
     if (bsdf === null) {
-      radiance.clear();
+      return new ColorRgbMutable(0.0, 0.0, 0.0);
     }
-    else {
-      radiance = bsdf.evaluate(hit.shadingContext(null, epsilon), inBsdf, outBsdf, incoming, outgoing, flags);
+
+    if (this.m_computeBsdfComponents) {
+      const componentArray = new Array<ColorRgbMutable>(BsdfComponentInfo.BSDF_COMPONENTS);
+      for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+        componentArray[i] = new ColorRgbMutable(0.0, 0.0, 0.0);
+      }
+      const radiance = bsdf.bsdfEvalComponents(
+        context, inBsdf, outBsdf, incoming, outgoing, flags, componentArray);
+      if (bsdfComp !== null) {
+        for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+          bsdfComp.asArray()[i] = componentArray[i]!;
+        }
+      }
+      return radiance;
     }
-    return radiance;
+
+    return bsdf.evaluate(context, inBsdf, outBsdf, incoming, outgoing, flags);
   }
 
   public abstract override sample(

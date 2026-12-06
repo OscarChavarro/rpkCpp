@@ -1,12 +1,13 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightDirSampler.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 /**
 sample : newNode gets filled, others may change
@@ -24,7 +25,7 @@ LightDirSampler::sample(
     double x2,
     double epsilon,
     bool /*doRR*/,
-    char /*flags*/)
+    int /*flags*/)
 {
     double pdfDir = 0.0;
 
@@ -36,8 +37,15 @@ LightDirSampler::sample(
     // Sample a light direction
     Vector3Dd dir(0.0, 0.0, 0.0);
     if ( thisNode->m_hit.getMaterial()->getEdf() != NULL ) {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
-        dir = thisNode->m_hit.getMaterial()->getEdf()->phongEdfSample(&context, DIFFUSE_COMPONENT, x1, x2, &thisNode->m_bsdfEval, &pdfDir);
+        bool shadingPointOk = false;
+        SurfaceShadingPoint lightShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( !shadingPointOk ) {
+            return false;
+        }
+        ColorRgb emittedRadiance(0.0, 0.0, 0.0);
+        dir = thisNode->m_hit.getMaterial()->getEdf()->phongEdfSample(
+            &lightShadingPoint, ScatteringComponent::DIFFUSE, x1, x2, &emittedRadiance, &pdfDir);
+        thisNode->m_bsdfEval = emittedRadiance;
     }
 
     if ( pdfDir < epsilon ) {
@@ -56,11 +64,11 @@ LightDirSampler::sample(
 
     // Diffuse lights only, put this correctly in 'bsdfEval'
     thisNode->m_bsdfComp.Clear();
-    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, BRDF_DIFFUSE_COMPONENT);
+    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
 
     // Component propagation
-    thisNode->m_usedComponents = XxdfComponentFlagInfo::NO_COMPONENTS; // the light...
-    newNode->m_accUsedComponents = ((char)(
+    thisNode->m_usedComponents = ScatteringComponent::NONE; // the light...
+    newNode->m_accUsedComponents = ((int)(
         thisNode->m_accUsedComponents | thisNode->m_usedComponents));
 
     newNode->accmlRssnRlttFctrs = thisNode->accmlRssnRlttFctrs;
@@ -74,7 +82,7 @@ LightDirSampler::evalPDF(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
-    char /*flags*/,
+    int /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/)
 {
@@ -99,8 +107,13 @@ LightDirSampler::evalPDF(
     if ( thisNode->m_hit.getMaterial()->getEdf() == NULL ) {
         pdfDir = 0.0;
     } else {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
-        thisNode->m_hit.getMaterial()->getEdf()->phongEdfEval(&context, &outDir, DIFFUSE_COMPONENT, &pdfDir);
+        bool shadingPointOk = false;
+        SurfaceShadingPoint lightShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( !shadingPointOk ) {
+            return 0.0;
+        }
+        thisNode->m_hit.getMaterial()->getEdf()->phongEdfEval(&lightShadingPoint, &outDir, ScatteringComponent::DIFFUSE, &pdfDir);
+
     }
 
     if ( pdfDir < 0.0 ) {

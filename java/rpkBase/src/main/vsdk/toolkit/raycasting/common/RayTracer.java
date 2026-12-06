@@ -3,7 +3,7 @@ package vsdk.toolkit.raycasting.common;
 import java.io.OutputStream;
 import java.util.ArrayList;
 
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;

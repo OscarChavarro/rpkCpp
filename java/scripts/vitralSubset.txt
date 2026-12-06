@@ -105,6 +105,7 @@ vsdk/toolkit/common/numerics/FloatingInterval.java
 vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.java
 vsdk/toolkit/common/statistics/RaytraceCounters.java
 vsdk/toolkit/common/statistics/RaytraceStatistics.java
+vsdk/toolkit/common/statistics/RenderRayStatistics.java
 vsdk/toolkit/environment/geometry/Geometry.java
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.java

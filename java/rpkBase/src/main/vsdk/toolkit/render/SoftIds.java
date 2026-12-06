@@ -11,7 +11,6 @@ formats, etc.
 */
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.Camera;

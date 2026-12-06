@@ -6,8 +6,9 @@
 #define __PATCH__
 
 #include "vsdk/toolkit/common/linealAlgebra/Jacobian.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"

@@ -48,8 +48,40 @@ static BOOLEAN parseDecimalLongLong(const char* text, long long* outValue)
     return TRUE;
 }
 
+BOOLEAN Double::parseDouble(const String& text, double* outValue)
+{
+    const char* start = text.c_str();
+    while ( isSpace(*start) ) {
+        start++;
+    }
+    if ( *start == '\0' ) {
+        return FALSE;
+    }
+    char* end = NULL;
+    double value = strtod(start, &end);
+    if ( end == start ) {
+        return FALSE;
+    }
+    // Java accepts an optional float/double suffix
+    if ( *end == 'd' || *end == 'D' || *end == 'f' || *end == 'F' ) {
+        end++;
+    }
+    while ( isSpace(*end) ) {
+        end++;
+    }
+    if ( *end != '\0' ) {
+        return FALSE;
+    }
+    *outValue = value;
+    return TRUE;
+}
+
 double Double::parseDouble(const String& text)
 {
+    double value = 0.0;
+    if ( parseDouble(text, &value) ) {
+        return value;
+    }
     const char* start = text.c_str();
     while ( isSpace(*start) ) {
         start++;
@@ -61,24 +93,8 @@ double Double::parseDouble(const String& text)
         }
         throw NumberFormatException(message);
     }
-    char* end = NULL;
-    double value = strtod(start, &end);
-    if ( end == start ) {
-        throw NumberFormatException(
-            String("For input string: \"") + text + "\"");
-    }
-    // Java accepts an optional float/double suffix
-    if ( *end == 'd' || *end == 'D' || *end == 'f' || *end == 'F' ) {
-        end++;
-    }
-    while ( isSpace(*end) ) {
-        end++;
-    }
-    if ( *end != '\0' ) {
-        throw NumberFormatException(
-            String("For input string: \"") + text + "\"");
-    }
-    return value;
+    throw NumberFormatException(
+        String("For input string: \"") + text + "\"");
 }
 
 String Double::toString(double value)
@@ -159,55 +175,63 @@ String Double::toString(double value)
     return out;
 }
 
-int Integer::parseInt(const String& text)
+/**
+@return true if the text is an optional sign followed by one or more
+decimal digits
+*/
+static BOOLEAN isDecimalInteger(const char* text)
 {
-    const char* start = text.c_str();
-    if ( *start == '\0' ) {
-        throw NumberFormatException(
-            String("For input string: \"") + text + "\"");
+    if ( *text == '+' || *text == '-' ) {
+        text++;
     }
-    const char* p = start;
-    if ( *p == '+' || *p == '-' ) {
-        p++;
+    if ( *text == '\0' ) {
+        return FALSE;
     }
-    if ( *p == '\0' ) {
-        throw NumberFormatException(
-            String("For input string: \"") + text + "\"");
-    }
-    for ( const char* q = p; *q != '\0'; q++ ) {
-        if ( *q < '0' || *q > '9' ) {
-            throw NumberFormatException(
-                String("For input string: \"") + text + "\"");
+    for ( ; *text != '\0'; text++ ) {
+        if ( *text < '0' || *text > '9' ) {
+            return FALSE;
         }
     }
+    return TRUE;
+}
+
+BOOLEAN Integer::parseInt(const String& text, int* outValue)
+{
     long long value = 0;
-    if ( !parseDecimalLongLong(start, &value) ||
+    if ( !isDecimalInteger(text.c_str()) ||
+         !parseDecimalLongLong(text.c_str(), &value) ||
          value < MIN_VALUE || value > MAX_VALUE ) {
+        return FALSE;
+    }
+    *outValue = (int)value;
+    return TRUE;
+}
+
+int Integer::parseInt(const String& text)
+{
+    int value = 0;
+    if ( !parseInt(text, &value) ) {
         throw NumberFormatException(
             String("For input string: \"") + text + "\"");
     }
-    return (int)value;
+    return value;
+}
+
+BOOLEAN Long::parseLong(const String& text, long long* outValue)
+{
+    long long value = 0;
+    if ( !isDecimalInteger(text.c_str()) ||
+         !parseDecimalLongLong(text.c_str(), &value) ) {
+        return FALSE;
+    }
+    *outValue = value;
+    return TRUE;
 }
 
 long long Long::parseLong(const String& text)
 {
-    const char* start = text.c_str();
-    const char* p = start;
-    if ( *p == '+' || *p == '-' ) {
-        p++;
-    }
-    if ( *p == '\0' ) {
-        throw NumberFormatException(
-            String("For input string: \"") + text + "\"");
-    }
-    for ( const char* q = p; *q != '\0'; q++ ) {
-        if ( *q < '0' || *q > '9' ) {
-            throw NumberFormatException(
-                String("For input string: \"") + text + "\"");
-        }
-    }
     long long value = 0;
-    if ( !parseDecimalLongLong(start, &value) ) {
+    if ( !parseLong(text, &value) ) {
         throw NumberFormatException(
             String("For input string: \"") + text + "\"");
     }

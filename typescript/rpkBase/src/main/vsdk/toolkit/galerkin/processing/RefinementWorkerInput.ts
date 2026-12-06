@@ -4,7 +4,7 @@ import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryMana
 import { SharedRegion } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedRegion";
 import type { Scene } from "../../scene/Scene";
 import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
-import type { Geometry } from "../../skin/Geometry";
+import type { RpkGeometry } from "../../skin/RpkGeometry";
 import { GalerkinElement } from "../GalerkinElement";
 import type { GalerkinElementTable } from "../GalerkinElementTable";
 import type { GalerkinLinkListTable } from "../GalerkinLinkListTable";
@@ -57,7 +57,7 @@ export class RefinementWorkerInput {
   /** Main thread, first parallel Jacobi iteration: the input of the workers */
   public static capture(scene: Scene, galerkinState: GalerkinState, epsilon: number): RefinementWorkerInputData {
     const allocator = new SharedArrayAllocator(new SharedRegion());
-    const nodeNumbers = new Map<Geometry, number>();
+    const nodeNumbers = new Map<RpkGeometry, number>();
     const sceneData = SharedSceneInput.capture(scene, allocator, nodeNumbers, epsilon);
 
     const radianceElements = galerkinState.getRadianceElements();
@@ -145,13 +145,15 @@ export class RefinementWorkerInput {
     links: GalerkinLinkTable,
     lists: GalerkinLinkListTable,
   ): RefinementWorkerSetup {
-    const nodes: Geometry[] = [];
+    const nodes: RpkGeometry[] = [];
     const scene = SharedSceneInput.restore(data.scene, nodes);
 
     const galerkinState = new GalerkinState();
     galerkinState.restoreOptions(data.options);
     galerkinState.setAttachedTables(elements, links, lists);
     galerkinState.setRadianceElements(scene.getRadianceElements());
+    galerkinState.setSceneRadiometry(scene.getRadiometry());
+    galerkinState.setDirectPotentials(scene.getDirectPotentials());
     GalerkinElement.initializeBasis();
 
     // The handles of the elements of the initialization

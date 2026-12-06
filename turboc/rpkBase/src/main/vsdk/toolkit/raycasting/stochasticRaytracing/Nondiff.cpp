@@ -6,18 +6,18 @@ Non diffuse first shot
 
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/LightSourceTable.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Nondiff.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 LightSourceTable *Nondiff::lights = NULL;
 int Nondiff::numberOfLights = 0;
@@ -27,12 +27,12 @@ double Nondiff::totalFlux = 0.0;
 void
 Nondiff::makeLightSourceTable(const ArrayList<Patch *> *scenePatches, const ArrayList<Patch *> *lightPatches) {
     totalFlux = 0.0;
-    numberOfLights = Statistics::instance().reader.numberOfLightSources;
+    numberOfLights = lightPatches != NULL ? ((int)(lightPatches->size())) : 0;
     lights = new LightSourceTable[numberOfLights];
 
     for ( int i = 0; lightPatches != NULL && i < lightPatches->size(); i++ ) {
         Patch *light = lightPatches->get(i);
-        ColorRgb emittedRadiance = PatchVisitor::averageEmittance(light, XxdfComponentFlagInfo::ALL_COMPONENTS);
+        ColorRgb emittedRadiance = PatchVisitor::averageEmittance(light, ScatteringComponent::ALL);
         double flux = M_PI * light->area * (Math::abs(emittedRadiance.getR()) + Math::abs(emittedRadiance.getG()) + Math::abs(emittedRadiance.getB()));
         totalFlux += flux;
         lights[i] = LightSourceTable(light, flux);
@@ -81,9 +81,16 @@ Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selec
         *dirSelectionPdf = 0.0;
         ray.setDirection(Vector3Dd(0.0, 0.0, 0.0));
         if ( patch->material->getEdf() != NULL ) {
-            ShadingContext context = hit.shadingContext(NULL, epsilon);
+            bool shadingPointOk = false;
+            SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( !shadingPointOk ) {
+                continue;
+            }
+            ColorRgb emittedRadiance(0.0, 0.0, 0.0);
             ray.setDirection(patch->material->getEdf()->phongEdfSample(
-                &context, XxdfComponentFlagInfo::ALL_COMPONENTS, zeta[2], zeta[3], emitted_rad, dirSelectionPdf));
+                &shadingPoint, ScatteringComponent::ALL, zeta[2], zeta[3], &emittedRadiance, dirSelectionPdf));
+            *emitted_rad = emittedRadiance;
+
         }
     } while ( *dirSelectionPdf == 0.0 );
 

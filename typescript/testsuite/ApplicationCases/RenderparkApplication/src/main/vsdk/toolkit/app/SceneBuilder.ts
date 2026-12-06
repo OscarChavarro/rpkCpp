@@ -5,14 +5,11 @@ import { System } from "rpk-base/dist/java/lang/System";
 import { OptionsGroupCore } from "./options/OptionsGroupCore";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Statistics } from "rpk-base/dist/vsdk/toolkit/common/statistics/Statistics";
 import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
-import { BsdfComponent } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponent";
-import { Material } from "rpk-base/dist/vsdk/toolkit/material/Material";
-import { XxdfComponentFlag } from "rpk-base/dist/vsdk/toolkit/material/XxdfComponentFlag";
-import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor";
+import { RpkMaterial } from "rpk-base/dist/vsdk/toolkit/material/RpkMaterial";
+import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurfaceVisitor";
 import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/numericalAnalysis/PatchVisitor";
 import { RenderHookList } from "rpk-base/dist/vsdk/toolkit/render/RenderHookList";
 import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
@@ -20,8 +17,9 @@ import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/PatchCl
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { SceneQuery } from "rpk-base/dist/vsdk/toolkit/scene/SceneQuery";
+import { SceneRadiometry } from "rpk-base/dist/vsdk/toolkit/scene/SceneRadiometry";
 import { Compound } from "rpk-base/dist/vsdk/toolkit/skin/Compound";
-import { Geometry } from "rpk-base/dist/vsdk/toolkit/skin/Geometry";
+import { RpkGeometry } from "rpk-base/dist/vsdk/toolkit/skin/RpkGeometry";
 import { GeometryClassId } from "rpk-base/dist/vsdk/toolkit/skin/GeometryClassId";
 import { MeshSurface } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurface";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
@@ -29,80 +27,84 @@ import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMa
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Adaptation } from "./Adaptation";
 import { Radiance } from "./Radiance";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponentInfo";
 
 export class SceneBuilder {
-  private static readonly ALL_XXDF_COMPONENTS =
-    XxdfComponentFlag.DIFFUSE_COMPONENT
-    | XxdfComponentFlag.GLOSSY_COMPONENT
-    | XxdfComponentFlag.SPECULAR_COMPONENT;
 
-  private static readonly ALL_BSDF_COMPONENTS =
-    BsdfComponent.BRDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BRDF_GLOSSY_COMPONENT
-    | BsdfComponent.BRDF_SPECULAR_COMPONENT
-    | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BTDF_GLOSSY_COMPONENT
-    | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
   private constructor() {
   }
 
-  private static sceneBuilderPatchAccumulateStats(patch: Patch): void {
-    const E = PatchVisitor.averageEmittance(patch, SceneBuilder.ALL_XXDF_COMPONENTS);
-    const R = PatchVisitor.averageNormalAlbedo(patch, SceneBuilder.ALL_BSDF_COMPONENTS);
-    const power = new ColorRgbMutable();
+  private static sceneBuilderPatchAccumulateStats(
+    patch: Patch,
+    powerSum: number[],
+    reflectivitySum: number[],
+    totalArea: number[],
+    maxSelfEmittedRadiance: ColorRgbMutable,
+    maxSelfEmittedPower: ColorRgbMutable
+  ): void {
+    const E = PatchVisitor.averageEmittance(patch, ScatteringComponent.ALL);
+    const R = PatchVisitor.averageNormalAlbedo(patch, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
+    const area = patch.getArea();
+    const power = new ColorRgbMutable(area * E.r, area * E.g, area * E.b);
 
-    Statistics.instance().radiance.totalArea += patch.getArea();
-    power.scaledCopy(patch.getArea(), E);
-    Statistics.instance().radiance.totalEmittedPower.add(Statistics.instance().radiance.totalEmittedPower, power);
-    Statistics.instance().radiance.averageReflectivity.addScaled(Statistics.instance().radiance.averageReflectivity, patch.getArea(), R);
+    totalArea[0]! += patch.getArea();
+    powerSum[0]! += power.r;
+    powerSum[1]! += power.g;
+    powerSum[2]! += power.b;
+    reflectivitySum[0]! += area * R.r;
+    reflectivitySum[1]! += area * R.g;
+    reflectivitySum[2]! += area * R.b;
     E.scale(1.0 / globalThis.Math.PI);
-    Statistics.instance().radiance.maxSelfEmittedRadiance.maximum(E, Statistics.instance().radiance.maxSelfEmittedRadiance);
-    Statistics.instance().radiance.maxSelfEmittedPower.maximum(power, Statistics.instance().radiance.maxSelfEmittedPower);
+    maxSelfEmittedRadiance.maximum(E, maxSelfEmittedRadiance);
+    maxSelfEmittedPower.maximum(power, maxSelfEmittedPower);
   }
 
   private static sceneBuilderComputeStats(scene: Scene): void {
-    let zero = new Vector3Dd();
-    const one = new ColorRgbMutable();
-    const averageAbsorption = new ColorRgbMutable();
+    const zero = new Vector3Dd(0, 0, 0);
+    const powerSum = [0.0, 0.0, 0.0];
+    const reflectivitySum = [0.0, 0.0, 0.0];
 
-    one.setMonochrome(1.0);
-    zero = new Vector3Dd(0, 0, 0);
-
-    // Initialize
-    Statistics.instance().radiance.totalEmittedPower.clear();
-    Statistics.instance().radiance.averageReflectivity.clear();
-    Statistics.instance().radiance.maxSelfEmittedRadiance.clear();
-    Statistics.instance().radiance.maxSelfEmittedPower.clear();
-    Statistics.instance().radiance.totalArea = 0.0;
+    const totalArea = [0.0];
+    const maxSelfEmittedRadiance = new ColorRgbMutable(0.0, 0.0, 0.0);
+    const maxSelfEmittedPower = new ColorRgbMutable(0.0, 0.0, 0.0);
 
     // Accumulate
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
-      SceneBuilder.sceneBuilderPatchAccumulateStats(scene.patchList[i]!);
+      SceneBuilder.sceneBuilderPatchAccumulateStats(
+        scene.patchList[i]!,
+        powerSum,
+        reflectivitySum,
+        totalArea,
+        maxSelfEmittedRadiance,
+        maxSelfEmittedPower
+      );
     }
 
     // Averages
-    Statistics.instance().radiance.averageReflectivity.scaleInverse(
-      Statistics.instance().radiance.totalArea,
-      Statistics.instance().radiance.averageReflectivity
-    );
-    averageAbsorption.subtract(one, Statistics.instance().radiance.averageReflectivity);
-    Statistics.instance().radiance.estimatedAverageRadiance.scaleInverse(
-      globalThis.Math.PI * Statistics.instance().radiance.totalArea,
-      Statistics.instance().radiance.totalEmittedPower
-    );
+    const totalEmittedPower = new ColorRgbMutable(powerSum[0]!, powerSum[1]!, powerSum[2]!);
+    const reflectivity = new ColorRgbMutable();
+    reflectivity.scaleInverse(totalArea[0]!, new ColorRgbMutable(reflectivitySum[0]!, reflectivitySum[1]!, reflectivitySum[2]!));
+    const averageAbsorption = new ColorRgbMutable(1.0 - reflectivity.r, 1.0 - reflectivity.g, 1.0 - reflectivity.b);
+    const estimatedAverageRadiance = new ColorRgbMutable();
+    estimatedAverageRadiance.scaleInverse(globalThis.Math.PI * totalArea[0]!, totalEmittedPower);
 
     // Include background radiation
     const BP = Background.backgroundPower(scene.background, zero);
     BP.scale(1.0 / (4.0 * globalThis.Math.PI));
-    Statistics.instance().radiance.totalEmittedPower.add(Statistics.instance().radiance.totalEmittedPower, BP);
-    Statistics.instance().radiance.estimatedAverageRadiance.add(Statistics.instance().radiance.estimatedAverageRadiance, BP);
-    Statistics.instance().radiance.estimatedAverageRadiance.divide(Statistics.instance().radiance.estimatedAverageRadiance, averageAbsorption);
+    totalEmittedPower.add(totalEmittedPower, BP);
+    estimatedAverageRadiance.add(estimatedAverageRadiance, BP);
+    estimatedAverageRadiance.divide(estimatedAverageRadiance, averageAbsorption);
 
-    Statistics.instance().potential.totalDirectPotential = 0.0;
-    Statistics.instance().potential.maxDirectPotential = 0.0;
-    Statistics.instance().potential.averageDirectPotential = 0.0;
-    Statistics.instance().potential.maxDirectImportance = 0.0;
+    scene.setRadiometry(new SceneRadiometry(
+      totalArea[0]!,
+      maxSelfEmittedRadiance,
+      maxSelfEmittedPower,
+      totalEmittedPower,
+      estimatedAverageRadiance,
+      reflectivity
+    ));
   }
 
   /**
@@ -111,7 +113,6 @@ export class SceneBuilder {
   private static sceneBuilderAddBackgroundToLightSourceList(scene: Scene): void {
     if (scene.background !== null && scene.background.bkgPatch !== null && scene.lightSourcePatchList !== null) {
       scene.lightSourcePatchList.push(scene.background.bkgPatch);
-      Statistics.instance().reader.numberOfLightSources++;
     }
   }
 
@@ -126,7 +127,6 @@ export class SceneBuilder {
       && patch.material.getEdf() !== null
     ) {
       lights.push(patch);
-      Statistics.instance().reader.numberOfLightSources++;
     }
   }
 
@@ -135,7 +135,6 @@ export class SceneBuilder {
   */
   private static sceneBuilderFillLightSourcePatchList(scene: Scene): void {
     const lights: Patch[] = [];
-    Statistics.instance().reader.numberOfLightSources = 0;
 
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
       SceneBuilder.sceneBuilderAddPatchToLightSourceListIfLightSource(lights, scene.patchList[i]!);
@@ -153,7 +152,7 @@ export class SceneBuilder {
   This hierarchy is often much more efficient for tracing rays and clustering radiosity algorithms
   than the given hierarchy of bounding boxes. A pointer to the toplevel "cluster" is returned
   */
-  private static sceneBuilderCreateClusterHierarchy(patches: Patch[], epsilon: number): Geometry {
+  private static sceneBuilderCreateClusterHierarchy(patches: Patch[], epsilon: number): RpkGeometry {
     // Create a toplevel cluster containing (references to) all the patches in the scene
     const rootCluster = new PatchClusterOctreeNode(patches);
 
@@ -170,7 +169,7 @@ export class SceneBuilder {
   Builds a linear list of patches making up all the geometries in the list, whether
   they are primitive or not
   */
-  private static sceneBuilderPatchList(geometryList: Geometry[] | null, patchList: Patch[]): void {
+  private static sceneBuilderPatchList(geometryList: RpkGeometry[] | null, patchList: Patch[]): void {
     for (let i = 0; geometryList !== null && i < geometryList.length; i++) {
       const geometry = geometryList[i]!;
       if (geometry.isCompound()) {
@@ -180,7 +179,7 @@ export class SceneBuilder {
       }
       else {
         // Trivial case
-        const patchesFromNonCompounds = Geometry.patchListReference(geometry!);
+        const patchesFromNonCompounds = RpkGeometry.patchListReference(geometry!);
 
         for (let j = 0; patchesFromNonCompounds !== null && j < patchesFromNonCompounds.length; j++) {
           const patch = patchesFromNonCompounds[j]!;
@@ -192,7 +191,7 @@ export class SceneBuilder {
     }
   }
 
-  private static sceneBuilderFillFacesBackPointers(geometryList: Geometry[] | null): void {
+  private static sceneBuilderFillFacesBackPointers(geometryList: RpkGeometry[] | null): void {
     if (geometryList === null) {
       return;
     }
@@ -354,21 +353,21 @@ export class SceneBuilder {
     // Estimate average radiance, for radiance to display RGB conversion
     process.stderr.write("Computing some scene statistics ... ");
 
-    Statistics.instance().reader.numberOfPatches = Statistics.instance().reader.numberOfElements;
     SceneBuilder.sceneBuilderComputeStats(scene);
+    const radiometry = scene.getRadiometry();
     const colorSpace = toneMapOptions.getColorSpace();
     toneMapOptions.referenceLuminance =
       5.42
       * (
         (1.0 - colorSpace.spectrumGray(
-          Statistics.instance().radiance.averageReflectivity.r,
-          Statistics.instance().radiance.averageReflectivity.g,
-          Statistics.instance().radiance.averageReflectivity.b
+          radiometry.getAverageReflectivity().r,
+          radiometry.getAverageReflectivity().g,
+          radiometry.getAverageReflectivity().b
         ))
         * colorSpace.spectrumLuminance(
-          Statistics.instance().radiance.estimatedAverageRadiance.r,
-          Statistics.instance().radiance.estimatedAverageRadiance.g,
-          Statistics.instance().radiance.estimatedAverageRadiance.b
+          radiometry.getEstimatedAverageRadiance().r,
+          radiometry.getEstimatedAverageRadiance().g,
+          radiometry.getEstimatedAverageRadiance().b
         )
       );
 
@@ -379,7 +378,7 @@ export class SceneBuilder {
     // Initialize tone mapping
     process.stderr.write("Initializing tone mapping ... ");
 
-    Adaptation.initSceneAdaptation(scene.patchList, toneMapOptions, epsilon);
+    Adaptation.initSceneAdaptation(scene.patchList, radiometry, toneMapOptions, epsilon);
 
     t = process.hrtime.bigint();
     System.err.printf("%g secs.\n", Number(t - last) / 1_000_000_000.0);
@@ -394,13 +393,13 @@ export class SceneBuilder {
       + "         radiance.maxSelfEmittedPower ..............: %f W\n"
       + "         toneMapOptions.realWorldAdaptionLuminance .........: %f cd / m2\n"
       + "         totalArea ........................: %f m2\n",
-      colorSpace.spectrumGray(Statistics.instance().radiance.totalEmittedPower.r, Statistics.instance().radiance.totalEmittedPower.g, Statistics.instance().radiance.totalEmittedPower.b),
-      colorSpace.spectrumGray(Statistics.instance().radiance.estimatedAverageRadiance.r, Statistics.instance().radiance.estimatedAverageRadiance.g, Statistics.instance().radiance.estimatedAverageRadiance.b),
-      colorSpace.spectrumGray(Statistics.instance().radiance.averageReflectivity.r, Statistics.instance().radiance.averageReflectivity.g, Statistics.instance().radiance.averageReflectivity.b),
-      colorSpace.spectrumGray(Statistics.instance().radiance.maxSelfEmittedRadiance.r, Statistics.instance().radiance.maxSelfEmittedRadiance.g, Statistics.instance().radiance.maxSelfEmittedRadiance.b),
-      colorSpace.spectrumGray(Statistics.instance().radiance.maxSelfEmittedPower.r, Statistics.instance().radiance.maxSelfEmittedPower.g, Statistics.instance().radiance.maxSelfEmittedPower.b),
+      colorSpace.spectrumGray(radiometry.getTotalEmittedPower().r, radiometry.getTotalEmittedPower().g, radiometry.getTotalEmittedPower().b),
+      colorSpace.spectrumGray(radiometry.getEstimatedAverageRadiance().r, radiometry.getEstimatedAverageRadiance().g, radiometry.getEstimatedAverageRadiance().b),
+      colorSpace.spectrumGray(radiometry.getAverageReflectivity().r, radiometry.getAverageReflectivity().g, radiometry.getAverageReflectivity().b),
+      colorSpace.spectrumGray(radiometry.getMaxSelfEmittedRadiance().r, radiometry.getMaxSelfEmittedRadiance().g, radiometry.getMaxSelfEmittedRadiance().b),
+      colorSpace.spectrumGray(radiometry.getMaxSelfEmittedPower().r, radiometry.getMaxSelfEmittedPower().g, radiometry.getMaxSelfEmittedPower().b),
       toneMapOptions.realWorldAdaptionLuminance,
-      Statistics.instance().radiance.totalArea
+      radiometry.getTotalArea()
     );
 
     // Initialize radiance for the freshly loaded scene

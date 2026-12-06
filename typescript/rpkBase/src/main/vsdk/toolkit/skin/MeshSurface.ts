@@ -1,44 +1,41 @@
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../common/statistics/Statistics";
-import { Material } from "../material/Material";
-import { Geometry } from "./Geometry";
+import { RpkMaterial } from "../material/RpkMaterial";
+import { RpkGeometry } from "./RpkGeometry";
 import { GeometryClassId } from "./GeometryClassId";
-import { MaterialColorFlags } from "../material/MaterialColorFlags";
+import { MaterialColorFlags } from "./MaterialColorFlags";
 import type { Patch } from "../environment/geometry/elements/Patch";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
-import type { RayHit } from "../environment/geometry/elements/RayHit";
-import { Vertex } from "../environment/geometry/elements/Vertex";
+import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
+import { RpkVertex } from "../environment/geometry/elements/RpkVertex";
 
-export class MeshSurface extends Geometry {
+export class MeshSurface extends RpkGeometry {
   private static nextSurfaceId = 0;
   public static colorFlags = MaterialColorFlags.NO_COLORS;
 
   public meshId: number;
   public objectName: string | null;
-  public vertices: Vertex[] | null;
+  public vertices: RpkVertex[] | null;
   public positions: Vector3Dd[] | null;
   public normals: Vector3Dd[] | null;
   public faces: Patch[] | null;
-  public material: Material;
+  public material: RpkMaterial;
 
   public constructor(
     inObjectName: string,
-    inMaterial: Material,
+    inMaterial: RpkMaterial,
     inPoints: Vector3Dd[] | null,
     inNormals: Vector3Dd[] | null,
     texCoords: Vector3Dd[] | null,
-    inVertices: Vertex[] | null,
+    inVertices: RpkVertex[] | null,
     inFaces: Patch[] | null,
     inFlags: number,
     epsilon: number
   ) {
     super();
 
-    Statistics.instance().reader.numberOfSurfaces++;
-
-    this.id = Geometry.nextGeometryId;
-    Geometry.nextGeometryId++;
+    this.id = RpkGeometry.nextGeometryId;
+    RpkGeometry.nextGeometryId++;
     this.objectName = inObjectName;
     this.meshId = MeshSurface.nextSurfaceId++;
     this.className = GeometryClassId.SURFACE_MESH;
@@ -66,7 +63,7 @@ export class MeshSurface extends Geometry {
 
     MeshSurface.colorFlags = MaterialColorFlags.NO_COLORS;
 
-    this.boundingBox = Geometry.patchListBounds(this.faces, this.boundingBox);
+    this.boundingBox = RpkGeometry.patchListBounds(this.faces, this.boundingBox);
 
     // Enlarge bounding box a tiny bit for more conservative bounding box culling
     this.boundingBox = this.boundingBox.expandedByRelativeMargin(1e-4, epsilon);
@@ -110,7 +107,7 @@ export class MeshSurface extends Geometry {
     super.destroy();
   }
 
-  private static normalizeVertexColor(vertex: Vertex): void {
+  private static normalizeVertexColor(vertex: RpkVertex): void {
     let numberOfPatches = 0;
     if (vertex.patches !== null) {
       numberOfPatches = vertex.patches.length;
@@ -128,10 +125,10 @@ export class MeshSurface extends Geometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RayHit | null,
+    hitStore: RpkRayHit | null,
     exclusions: RayExclusionSet,
     _epsilon: number
-  ): RayHit | null {
-    return Geometry.patchListIntersect(this.faces, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+  ): RpkRayHit | null {
+    return RpkGeometry.patchListIntersect(this.faces, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
   }
 }

@@ -1,24 +1,21 @@
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { Statistics } from "../common/statistics/Statistics";
-import { Geometry } from "./Geometry";
+import { RpkGeometry } from "./RpkGeometry";
 import { GeometryClassId } from "./GeometryClassId";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
-import type { RayHit } from "../environment/geometry/elements/RayHit";
+import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
 
-export class Compound extends Geometry {
-  public children: Geometry[] | null;
+export class Compound extends RpkGeometry {
+  public children: RpkGeometry[] | null;
 
-  public constructor(geometryList: Geometry[] | null, epsilon: number) {
+  public constructor(geometryList: RpkGeometry[] | null, epsilon: number) {
     super(GeometryClassId.COMPOUND);
-    Statistics.instance().reader.numberOfCompounds++;
     this.children = geometryList;
-    this.boundingBox = Geometry.listBounds(this.children, this.boundingBox);
+    this.boundingBox = RpkGeometry.listBounds(this.children, this.boundingBox);
     this.boundingBox = this.boundingBox.expandedByRelativeMargin(1e-4, epsilon);
     this.bounded = true;
   }
 
   public override destroy(): void {
-    Statistics.instance().reader.numberOfCompounds--;
     if (this.children !== null) {
       this.children = null;
     }
@@ -30,15 +27,15 @@ export class Compound extends Geometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RayHit | null,
+    hitStore: RpkRayHit | null,
     exclusions: RayExclusionSet,
     epsilon: number
-  ): RayHit | null {
+  ): RpkRayHit | null {
     if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
       return null;
     }
 
-    return Geometry.listDiscretizationIntersect(
+    return RpkGeometry.listDiscretizationIntersect(
       this.children,
       ray,
       minimumDistance,

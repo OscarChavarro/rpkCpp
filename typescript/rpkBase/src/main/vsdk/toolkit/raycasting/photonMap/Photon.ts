@@ -4,7 +4,7 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BsdfComponent } from "../../material/BsdfComponent";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 // Non-compact photon representation
 export class Photon {
@@ -41,12 +41,12 @@ export class Photon {
     const theta = [0.0];
     coord.rectangularToSphericalCoord(this.m_dir, phi, theta, epsilon);
 
-    if (flag === BsdfComponent.BRDF_DIFFUSE_COMPONENT) {
+    if (flag === ScatteringComponent.REFLECTION_DIFFUSE) {
       s[0] = phi[0]! / (2.0 * globalThis.Math.PI);
       const tmp = globalThis.Math.cos(theta[0]!);
       r[0] = -tmp * tmp + 1.0;
     }
-    else if (flag === BsdfComponent.BRDF_GLOSSY_COMPONENT) {
+    else if (flag === ScatteringComponent.REFLECTION_GLOSSY) {
       s[0] = phi[0]! / (2.0 * globalThis.Math.PI);
       r[0] = globalThis.Math.pow(globalThis.Math.cos(theta[0]!), n + 1.0);
     }

@@ -8,8 +8,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -117,6 +116,7 @@ public final class RandomWalkRadianceMethod extends RadianceMethod {
     @Override
     public void initialize(Scene scene, ToneMappingContext toneMapOptions) {
         StochasticRelaxation.setActiveState(stochasticRelaxationState);
+        stochasticRelaxationState.setSceneRadiometry(scene.getRadiometry());
         ElementHierarchyState.setActiveState(elementHierarchyState);
         StochasticRadiosityBasisState.setActiveState(stochasticRadiosityBasisState);
         ElementHierarchyState.activeState().setRadianceElements(scene.getRadianceElements());
@@ -133,7 +133,7 @@ public final class RandomWalkRadianceMethod extends RadianceMethod {
         System.err.printf(", total flux = ");
         System.err.printf("%g %g %g", StochasticRelaxation.activeState().totalFlux.getR(), StochasticRelaxation.activeState().totalFlux.getG(), StochasticRelaxation.activeState().totalFlux.getB());
         if ( StochasticRelaxation.activeState().importanceDriven != 0 ) {
-            System.err.printf("\ntotal importance rays = %d, total importance = %g, total area = %g", StochasticRelaxation.activeState().importanceTracedRays, StochasticRelaxation.activeState().totalYmp, Statistics.instance().radiance.totalArea);
+            System.err.printf("\ntotal importance rays = %d, total importance = %g, total area = %g", StochasticRelaxation.activeState().importanceTracedRays, StochasticRelaxation.activeState().totalYmp, StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea());
         }
         System.err.printf("\n");
     }
@@ -185,7 +185,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
         }
     }
 
-    private static double randomWalkRadiosityScoreWeight(Path path, int nodeIndex) {
+    private static double randomWalkRadiosityScoreWeight(StochasticRaytracingPath path, int nodeIndex) {
         double w = 0.0;
         int t = path.numberOfNodes - ((StochasticRelaxation.activeState().randomWalkNumLast > 0)
             ? StochasticRelaxation.activeState().randomWalkNumLast : 1);
@@ -233,7 +233,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
     }
 
     private static void randomWalkRadiosityShootingScore(
-        Path path,
+        StochasticRaytracingPath path,
         long numberOfPaths,
         Tracepath.PatchProbabilityCallback birthProbability)
     {
@@ -319,10 +319,10 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
             numberOfWalks *= (long)Math.pow(
                 StochasticRadiosityBasisState.activeState()
                     .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size,
-                1.0 / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent()));
+                1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent()));
         }
 
-        System.err.printf( "Shooting iteration %d (%d paths, approximately %d rays)\n", StochasticRelaxation.activeState().currentIteration, numberOfWalks, (long)Math.floor((double)numberOfWalks / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent())));
+        System.err.printf( "Shooting iteration %d (%d paths, approximately %d rays)\n", StochasticRelaxation.activeState().currentIteration, numberOfWalks, (long)Math.floor((double)numberOfWalks / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())));
 
         Tracepath.tracePaths( sceneQuery, sceneWorldSceneQueryWorkspace, numberOfWalks, RandomWalkRadianceMethod::randomWalkRadiosityScalarSourcePower, RandomWalkRadianceMethod::randomWalkRadiosityScalarReflectance, RandomWalkRadianceMethod::randomWalkRadiosityShootingScore, RandomWalkRadianceMethod::randomWalkRadiosityShootingUpdate, scenePatches, epsilon);
     }
@@ -365,7 +365,7 @@ Determines control radiosity value for collision gathering estimator
     }
 
     private static void randomWalkRadiosityCollisionGatheringScore(
-        Path path,
+        StochasticRaytracingPath path,
         long numberOfPaths,
         Tracepath.PatchProbabilityCallback birthProbability)
     {
@@ -461,7 +461,7 @@ Determines control radiosity value for collision gathering estimator
             numberOfWalks *= (long)Math.pow(
                 StochasticRadiosityBasisState.activeState()
                     .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size,
-                1.0 / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent()));
+                1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent()));
         }
 
         if ( StochasticRelaxation.activeState().constantControlVariate != 0
@@ -471,7 +471,7 @@ Determines control radiosity value for collision gathering estimator
             randomWalkRadiosityReduceSource(scenePatches); // Do this only once!
         }
 
-        System.err.printf( "Collision gathering iteration %d (%d paths, approximately %d rays)\n", StochasticRelaxation.activeState().currentIteration, numberOfWalks, (long)Math.floor((double)numberOfWalks / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent())));
+        System.err.printf( "Collision gathering iteration %d (%d paths, approximately %d rays)\n", StochasticRelaxation.activeState().currentIteration, numberOfWalks, (long)Math.floor((double)numberOfWalks / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())));
 
         Tracepath.tracePaths( sceneQuery, sceneWorldSceneQueryWorkspace, numberOfWalks, RandomWalkRadianceMethod::randomWalkRadiosityPatchArea, RandomWalkRadianceMethod::randomWalkRadiosityScalarReflectance, RandomWalkRadianceMethod::randomWalkRadiosityCollisionGatheringScore, RandomWalkRadianceMethod::randomWalkRadiosityGatheringUpdate, scenePatches, epsilon);
     }

@@ -6,13 +6,13 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.scene.RadianceElementTable;
+import vsdk.toolkit.scene.SceneRadiometry;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
@@ -188,7 +188,7 @@ as in Hanrahan SIGGRAPH'91
         return (double)(f * c1 * c2);
     }
 
-    static boolean lowPowerLink(Link link, Statistics statistics, double epsilon) {
+    static boolean lowPowerLink(Link link, SceneRadiometry radiometry, double epsilon) {
         StochasticRadiosityElement rcv = link.rcv;
         StochasticRadiosityElement src = link.src;
         ColorRgb rhoSrcRad = new ColorRgb();
@@ -203,7 +203,7 @@ as in Hanrahan SIGGRAPH'91
             rhoSrcRad = rhoSrcRad.multiply(rd);
         }
 
-        threshold = (double)(ElementHierarchyState.activeState().epsilon * statistics.radiance.maxSelfEmittedPower.maximumComponent());
+        threshold = (double)(ElementHierarchyState.activeState().epsilon * radiometry.getMaxSelfEmittedPower().maximumComponent());
         propagatedPower = (double)(rcv.getArea() * ff * rhoSrcRad.maximumComponent());
         if ( StochasticRelaxation.activeState().importanceDriven != 0 ) {
             propagatedPower *= rcv.importance;
@@ -232,7 +232,7 @@ a la [SMIT1992] Smits'92 when importance-driven sampling is enabled)
     public static REFINE_ACTION powerOracle(Link link) {
         if ( selfLink(link) ) {
             return Hierarchy::subdivideReceiverCallBack;
-        } else if ( lowPowerLink(link, Statistics.instance(), VSDK.EPSILON) ) {
+        } else if ( lowPowerLink(link, StochasticRelaxation.activeState().getSceneRadiometry(), VSDK.EPSILON) ) {
             return DONT_REFINE_ACTION;
         } else {
             return subDivideLargest(link);

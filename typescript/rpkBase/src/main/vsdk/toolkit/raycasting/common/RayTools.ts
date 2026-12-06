@@ -3,19 +3,25 @@ import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusio
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
 import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { SimpleRaytracingPathNode } from "./SimpleRaytracingPathNode";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
 
 export class RayTools {
+  private static countRay(workspace: SceneQueryWorkspace): void {
+    const statistics = workspace.getRayStatistics();
+    if (statistics !== null) {
+      statistics.recordRay();
+    }
+  }
+
   private static pathFrontHitFlags(): number {
     return RayHitFlag.FRONT | RayHitFlag.POINT | RayHitFlag.MATERIAL;
   }
@@ -27,10 +33,10 @@ export class RayTools {
     patch: Patch | null,
     flags: number,
     extraPatch: Patch | null,
-    hitStore: RayHit | null,
+    hitStore: RpkRayHit | null,
     epsilon: number
-  ): RayHit | null {
-    const myHitStore = new RayHit();
+  ): RpkRayHit | null {
+    const myHitStore = new RpkRayHit();
     const dist = [Double.MAX_VALUE];
     const localHitStore = hitStore === null ? myHitStore : hitStore;
 
@@ -51,9 +57,9 @@ export class RayTools {
     ray: Ray,
     patch: Patch | null,
     currentBsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    hitStore: RayHit | null,
+    hitStore: RpkRayHit | null,
     epsilon: number
-  ): RayHit | null {
+  ): RpkRayHit | null {
     let hitFlags: number;
 
     if (currentBsdf === null) {
@@ -64,7 +70,7 @@ export class RayTools {
     }
 
     let newHit = RayTools.traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, null, hitStore, epsilon);
-    Statistics.instance().rayTracer.rayCount++;
+    RayTools.countRay(sceneWorldSceneQueryWorkspace);
 
     if (newHit !== null
       && (newHit.getFlags() & RayHitFlag.BACK) !== 0
@@ -72,7 +78,7 @@ export class RayTools {
       && newHit.getPatch()!.material !== null
       && newHit.getPatch()!.material!.getBsdf() !== currentBsdf) {
       newHit = RayTools.traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit.getPatch(), hitStore, epsilon);
-      Statistics.instance().rayTracer.rayCount++;
+      RayTools.countRay(sceneWorldSceneQueryWorkspace);
     }
 
     return newHit;
@@ -93,7 +99,7 @@ export class RayTools {
 
     let dir = new Vector3Dd();
     let ray = new Ray();
-    const hitStore = new RayHit();
+    const hitStore = new RpkRayHit();
     const fDistance = [0.0];
 
     dir = node2.m_hit.getPoint().subtract(node1.m_hit.getPoint());
@@ -154,7 +160,7 @@ export class RayTools {
       );
       visible = hit === null;
 
-      Statistics.instance().rayTracer.rayCount++;
+      RayTools.countRay(sceneWorldSceneQueryWorkspace);
     }
     else {
       visible = false;
@@ -175,7 +181,7 @@ export class RayTools {
   ): boolean {
     let dir = new Vector3Dd();
     let ray = new Ray();
-    const hitStore = new RayHit();
+    const hitStore = new RpkRayHit();
     const fDistance = [0.0];
 
     dir = node.m_hit.getPoint().subtract(eyeNode.m_hit.getPoint());

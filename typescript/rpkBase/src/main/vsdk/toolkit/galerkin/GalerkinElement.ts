@@ -1,11 +1,9 @@
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../material/RendererConfiguration";
+import { RendererConfiguration } from "../render/RendererConfiguration";
 import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BsdfComponent } from "../material/BsdfComponent";
-import { XxdfComponentFlag } from "../material/XxdfComponentFlag";
 import { PatchVisitor } from "../numericalAnalysis/PatchVisitor";
 import { QuadCubatureRule } from "../numericalAnalysis/QuadCubatureRule";
 import { TriangleCubatureRule } from "../numericalAnalysis/TriangleCubatureRule";
@@ -14,7 +12,7 @@ import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geo
 import { Element } from "../environment/geometry/elements/Element";
 import { ElementFlags } from "../environment/geometry/elements/ElementFlags";
 import { ElementTypes } from "../environment/geometry/elements/ElementTypes";
-import { Geometry } from "../skin/Geometry";
+import { RpkGeometry } from "../skin/RpkGeometry";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { GalerkinBasis } from "./GalerkinBasis";
 import { GalerkinBasisType } from "./GalerkinBasisType";
@@ -26,6 +24,7 @@ import { ColorRgbCell } from "../common/color/ColorRgbCell";
 import type { GalerkinState } from "./GalerkinState";
 import { Interaction } from "./Interaction";
 import { Double } from "vitral/dist/java/lang/Double";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 type Matrix2x2Quad = [Matrix2x2, Matrix2x2, Matrix2x2, Matrix2x2];
 type QuadPoints = [Vector3Dd, Vector3Dd, Vector3Dd, Vector3Dd];
@@ -38,7 +37,7 @@ export class GalerkinElement extends Element {
   // What stays in the handle: references and variable-length data, which
   // cannot be columns of a flat (shareable) table yet
   private patch: Patch | null; // The patch of a surface element (scene object)
-  private geometry: Geometry | null; // The geometry of a cluster element (scene object)
+  private geometry: RpkGeometry | null; // The geometry of a cluster element (scene object)
   private readonly galerkinState: GalerkinState;
   private readonly table: GalerkinElementTable; // The element table of galerkinState, where the row lives
   private readonly number: number; // The row of the element in the table
@@ -108,9 +107,9 @@ export class GalerkinElement extends Element {
   public constructor(inGalerkinState: GalerkinState, inNumber: number);
   public constructor(inGalerkinState: GalerkinState, inNumber: number, inTable: GalerkinElementTable, inMode: number);
   public constructor(inPatch: Patch, inGalerkinState: GalerkinState);
-  public constructor(inGeometry: Geometry, inGalerkinState: GalerkinState);
+  public constructor(inGeometry: RpkGeometry, inGalerkinState: GalerkinState);
   public constructor(
-    first: GalerkinState | Patch | Geometry,
+    first: GalerkinState | Patch | RpkGeometry,
     second: GalerkinState | number,
     inTable: GalerkinElementTable | null = null,
     inMode: number = GalerkinElement.COMMITTED,
@@ -180,10 +179,10 @@ export class GalerkinElement extends Element {
       this.setBlockerSize(2.0 * Math.sqrt(this.getArea() / Math.PI));
       this.setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
-      this.setRd(PatchVisitor.averageNormalAlbedo(inPatch, BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+      this.setRd(PatchVisitor.averageNormalAlbedo(inPatch, ScatteringComponent.REFLECTION_DIFFUSE));
       if (inPatch.material !== null && inPatch.material.getEdf() !== null) {
         this.setFlags(this.getFlags() | (ElementFlags.IS_LIGHT_SOURCE_MASK));
-        this.setEd(PatchVisitor.averageEmittance(inPatch, XxdfComponentFlag.DIFFUSE_COMPONENT));
+        this.setEd(PatchVisitor.averageEmittance(inPatch, ScatteringComponent.DIFFUSE));
         this.getEd().scaleInverse(Math.PI, this.getEd()); // C++: setEd(getEd().scaleInverse(M_PI))
       }
 
@@ -192,7 +191,7 @@ export class GalerkinElement extends Element {
     }
 
     // Cluster element of the geometry: the average projected area still needs to be determined
-    this.geometry = first as Geometry;
+    this.geometry = first as RpkGeometry;
     this.setArea(0.0); // Needs to be computed after the whole cluster hierarchy has been constructed
     this.setFlags(this.getFlags() | (ElementFlags.IS_CLUSTER_MASK));
     this.reAllocCoefficients();
@@ -239,7 +238,7 @@ export class GalerkinElement extends Element {
   owner gave the element and its scene object (the patch of a top-level
   element, or the geometry of a cluster)
   */
-  public attachSceneObject(inId: number, inPatch: Patch | null, inGeometry: Geometry | null): void {
+  public attachSceneObject(inId: number, inPatch: Patch | null, inGeometry: RpkGeometry | null): void {
     super.setId(inId);
     this.patch = inPatch;
     this.geometry = inGeometry;
@@ -760,11 +759,11 @@ export class GalerkinElement extends Element {
     this.patch = inPatch;
   }
 
-  public getGeometry(): Geometry | null {
+  public getGeometry(): RpkGeometry | null {
     return this.geometry;
   }
 
-  public setGeometry(value: Geometry | null): void {
+  public setGeometry(value: RpkGeometry | null): void {
     this.geometry = value;
   }
 

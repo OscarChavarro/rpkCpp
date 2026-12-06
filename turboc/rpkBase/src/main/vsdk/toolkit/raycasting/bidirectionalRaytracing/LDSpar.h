@@ -10,6 +10,9 @@ of eye paths. GetDirectRadiance is used as a readout function
 class LDSpar: public Spar{
   public:
     void init(SparConfig *sparConfig, RadianceMethod *radianceMethod);
+    ColorRgb handlePath(SparConfig *config, BiPath *path);
+    void getStoredRadiance(const SparConfig *config, SimpleRaytracingPathNode *node) const;
+
 };
 
 #endif

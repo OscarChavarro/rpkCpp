@@ -1,5 +1,5 @@
 import { Compound } from "../skin/Compound";
-import { Geometry } from "../skin/Geometry";
+import { RpkGeometry } from "../skin/RpkGeometry";
 import { GeometryClassId } from "../skin/GeometryClassId";
 import { MeshSurface } from "../skin/MeshSurface";
 import { Patch } from "../environment/geometry/elements/Patch";
@@ -18,6 +18,7 @@ import { FaceVisibilityTable } from "./FaceVisibilityTable";
 import { RadianceElementTable } from "./RadianceElementTable";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
 import { SceneQuery, SceneQueryWorkspace } from "./SceneQuery";
+import { SceneRadiometry } from "./SceneRadiometry";
 
 export class Scene {
   private static readonly compoundType = "Compound";
@@ -38,13 +39,14 @@ export class Scene {
   private accelerationMethod: SceneAccelerationMethod; // Index of sceneQuery; WALD2007 unless an option says otherwise
   private sceneQuery: SceneQuery | null; // Built by buildSceneQuery
   private sceneQueryWorkspace: SceneQueryWorkspace | null; // Query scratch of the single-threaded callers
+  private radiometry: SceneRadiometry; // Radiometric summary of patchList; set while the scene is being built
   private queryArrayAllocator: ArrayAllocator; // Of the arrays of a WALD2007 index; the heap unless workers attach it
 
   public background: Background | null;
   public camera: Camera | null;
-  public geometryList: Geometry[] | null;
-  public clusteredGeometryList: Geometry[] | null;
-  public clusteredRootGeometry: Geometry | null;
+  public geometryList: RpkGeometry[] | null;
+  public clusteredGeometryList: RpkGeometry[] | null;
+  public clusteredRootGeometry: RpkGeometry | null;
   public patchList: Patch[] | null;
   public lightSourcePatchList: Patch[] | null;
 
@@ -59,6 +61,7 @@ export class Scene {
     this.accelerationMethod = SceneAccelerationMethod.WALD2007_ACCELERATION;
     this.sceneQuery = null;
     this.sceneQueryWorkspace = null;
+    this.radiometry = new SceneRadiometry();
     this.queryArrayAllocator = HeapArrayAllocator.getInstance();
     this.background = null;
     this.camera = new Camera();
@@ -227,7 +230,7 @@ export class Scene {
     }
   }
 
-  private static printClusterHierarchy(node: Geometry, level: number, elementCount: number[]): void {
+  private static printClusterHierarchy(node: RpkGeometry, level: number, elementCount: number[]): void {
     if (level === 0) {
       process.stdout.write("= clusteredRootGeometry ================================================================\n");
     }
@@ -369,7 +372,16 @@ export class Scene {
     return this.radianceElements;
   }
 
-  private static collectFaces(geometry: Geometry | null, table: Patch[], capacity: number, count: number[], conflicts: number[]): void {
+  /** The radiometric summary of the patches; all zero until the scene builder sets it */
+  public getRadiometry(): SceneRadiometry {
+    return this.radiometry;
+  }
+
+  public setRadiometry(inRadiometry: SceneRadiometry): void {
+    this.radiometry = inRadiometry;
+  }
+
+  private static collectFaces(geometry: RpkGeometry | null, table: Patch[], capacity: number, count: number[], conflicts: number[]): void {
     if (geometry === null) {
       return;
     }
@@ -386,7 +398,7 @@ export class Scene {
       geometry.setFaceIndexRange(first, count[0]! - 1);
       return;
     }
-    const patches = Geometry.patchListReference(geometry);
+    const patches = RpkGeometry.patchListReference(geometry);
     for (let i = 0; patches !== null && i < patches.length; i++) {
       const patch = patches[i]!;
       if (patch.getFaceIndex() >= 0 || count[0]! >= capacity) {
@@ -445,7 +457,7 @@ export class Scene {
     this.printClusteredGeometries();
     this.printPatches();
     const elementCount = [0];
-    Scene.printClusterHierarchy(this.clusteredRootGeometry as Geometry, 0, elementCount);
+    Scene.printClusterHierarchy(this.clusteredRootGeometry as RpkGeometry, 0, elementCount);
     this.printSceneQuery();
     process.stdout.write(`*** Total number of geometry elements on cluster hierarchy: ${elementCount[0]!}\n`);
   }

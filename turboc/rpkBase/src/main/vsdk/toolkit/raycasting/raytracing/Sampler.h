@@ -10,7 +10,7 @@ path nodes and have to possible actions :
 #ifndef __SAMPLER__
 #define __SAMPLER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/material/PhongBidirectionalScatteringDistributionFunction.h"
@@ -51,7 +51,7 @@ class Sampler {
         double x2,
         double epsilon,
         bool doRR = false,
-        char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) = 0;
+        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) = 0;
 
     virtual double
     evalPDF(
@@ -59,7 +59,7 @@ class Sampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         double *probabilityDensityFunction = NULL,
         double *probabilityDensityFunctionRR = NULL) = 0;
 };

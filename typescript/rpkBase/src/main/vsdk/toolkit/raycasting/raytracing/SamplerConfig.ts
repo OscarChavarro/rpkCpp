@@ -2,7 +2,6 @@ import { Random48 } from "../../common/Random48";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { Niederreiter31 } from "../../numericalAnalysis/quasiMonteCarlo/Niederreiter31";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
@@ -14,6 +13,8 @@ import { NextEventSampler } from "./NextEventSampler";
 import { SampleConnectionFlags } from "./SampleConnectionFlags";
 import { Sampler } from "./Sampler";
 import { SurfaceSampler } from "./SurfaceSampler";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class SamplerConfig {
   public pointSampler: Sampler | null;
@@ -229,7 +230,7 @@ export class SamplerConfig {
     nextNode: SimpleRaytracingPathNode | null,
     epsilon: number
   ): SimpleRaytracingPathNode | null {
-    return this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, Sampler.BSDF_ALL_COMPONENTS);
+    return this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
   }
 
   public static pathNodeConnect(
@@ -272,12 +273,12 @@ export class SamplerConfig {
 
     if (typeof bsdfFlagsEOrDir === "number") {
       bsdfFlagsE = bsdfFlagsEOrDir;
-      bsdfFlagsLValue = bsdfFlagsL ?? Sampler.BSDF_ALL_COMPONENTS;
+      bsdfFlagsLValue = bsdfFlagsL ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
       outDirEl = pDirEl ?? null;
     }
     else {
-      bsdfFlagsE = Sampler.BSDF_ALL_COMPONENTS;
-      bsdfFlagsLValue = Sampler.BSDF_ALL_COMPONENTS;
+      bsdfFlagsE = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+      bsdfFlagsLValue = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
       outDirEl = bsdfFlagsEOrDir as Vector3Dd | null;
     }
 
@@ -384,7 +385,7 @@ export class SamplerConfig {
     if (nodeEP === null) {
       nodeX.m_bsdfEval.setMonochrome(1.0);
       nodeX.m_bsdfComp.Clear();
-      nodeX.m_bsdfComp.Fill(nodeX.m_bsdfEval, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+      nodeX.m_bsdfComp.Fill(nodeX.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
     }
     else if (eyeConfig.surfaceSampler !== null) {
       nodeX.m_bsdfEval = eyeConfig.surfaceSampler.DoBsdfEval(
@@ -409,7 +410,7 @@ export class SamplerConfig {
       }
       else {
         const lightContextOk = [false];
-        const lightContext = nodeY.m_hit.shadingContext(lightContextOk, epsilon);
+        const lightContext = nodeY.m_hit.shadingPoint(lightContextOk, epsilon);
         if (!lightContextOk[0]) {
           nodeY.m_bsdfEval.clear();
         }
@@ -423,7 +424,7 @@ export class SamplerConfig {
         }
       }
       nodeY.m_bsdfComp.Clear();
-      nodeY.m_bsdfComp.Fill(nodeY.m_bsdfEval, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+      nodeY.m_bsdfComp.Fill(nodeY.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
     }
     else if (lightConfig.surfaceSampler !== null) {
       nodeY.m_bsdfEval = lightConfig.surfaceSampler.DoBsdfEval(

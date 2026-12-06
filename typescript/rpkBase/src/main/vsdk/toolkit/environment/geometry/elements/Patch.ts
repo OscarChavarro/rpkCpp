@@ -4,15 +4,14 @@ import { Numeric } from "./Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../../common/statistics/Statistics";
-import { Material } from "../../../material/Material";
+import { RpkMaterial } from "../../../material/RpkMaterial";
 import type { FaceColorTable } from "./FaceColorTable";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { PlanarFace } from "vitral/dist/vsdk/toolkit/environment/geometry/element/PlanarFace";
 import type { RayExclusionSet } from "./RayExclusionSet";
 import { RayHitFlag } from "./RayHitFlag";
-import { RayHit } from "./RayHit";
-import { Vertex } from "./Vertex";
+import { RpkRayHit } from "./RpkRayHit";
+import { RpkVertex } from "./RpkVertex";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 export class Patch {
@@ -33,9 +32,9 @@ export class Patch {
 
   public id: number; // Identification number for debugging, ID rendering
   public twin: Patch | null; // Twin face (for double-sided surfaces)
-  public vertex: Array<Vertex | null>; // The vertices
+  public vertex: Array<RpkVertex | null>; // The vertices
   public numberOfVertices: number; // Number of vertices: 3 or 4
-  public material: Material | null;
+  public material: RpkMaterial | null;
 
   public static getNextId(): number {
     return Patch.patchId;
@@ -118,7 +117,7 @@ export class Patch {
   /**
   Adds the patch to the list of patches that share the vertex
   */
-  private connectVertex(paramVertex: Vertex | null): void {
+  private connectVertex(paramVertex: RpkVertex | null): void {
     if (paramVertex === null || paramVertex.patches === null) {
       return;
     }
@@ -144,7 +143,7 @@ export class Patch {
   /**
   Creates a patch structure for a patch with given vertices
   */
-  public constructor(inNumberOfVertices: number, v1: Vertex | null, v2: Vertex | null, v3: Vertex | null, v4: Vertex | null, epsilon: number) {
+  public constructor(inNumberOfVertices: number, v1: RpkVertex | null, v2: RpkVertex | null, v3: RpkVertex | null, v4: RpkVertex | null, epsilon: number) {
     this.faceIndex = -1;
     this.id = 0;
     this.twin = null;
@@ -163,7 +162,6 @@ export class Patch {
       process.exit(2);
     }
 
-    Statistics.instance().reader.numberOfElements++;
     this.twin = null;
     this.id = Patch.patchId;
     Patch.patchId++;
@@ -180,7 +178,6 @@ export class Patch {
     this.face = new PlanarFace(inNumberOfVertices, positions);
     if (!this.face.isValid()) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "patchNormal", JavaString.format("degenerate patch (id %d)", this.id).toString());
-      Statistics.instance().reader.numberOfElements--;
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "Patch::Patch", "Error computing patch normal");
       process.exit(3);
     }
@@ -329,7 +326,7 @@ export class Patch {
   // Reused records, mirroring the local stack variables of the C++ port.
   // Results are copied into the caller's hitStore before returning, so the
   // scratch objects never escape this method.
-  private static readonly intersectScratchHit = new RayHit();
+  private static readonly intersectScratchHit = new RpkRayHit();
   private static readonly intersectScratchFaceHit = new PlanarFace.RayHit();
   private static readonly intersectScratchU = [0.0];
   private static readonly intersectScratchV = [0.0];
@@ -349,9 +346,9 @@ export class Patch {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RayHit | null,
+    hitStore: RpkRayHit | null,
     exclusions: RayExclusionSet
-  ): RayHit | null {
+  ): RpkRayHit | null {
     const hit = Patch.intersectScratchHit;
     hit.setFlags(0);
     hit.setPatch(null);

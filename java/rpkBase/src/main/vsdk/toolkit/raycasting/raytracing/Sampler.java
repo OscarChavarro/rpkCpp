@@ -11,8 +11,9 @@ package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
@@ -23,14 +24,6 @@ import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
 public abstract class Sampler {
-    public static final byte BSDF_ALL_COMPONENTS =
-        (byte)(BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BRDF_SPECULAR_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_SPECULAR_COMPONENT);
-
     /**
     sample transfer generates a new point on a surface by ray tracing
     given a certain direction and the pdf for that direction
@@ -141,7 +134,7 @@ public abstract class Sampler {
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags);
+        int flags);
 
     public boolean
     sample(
@@ -156,7 +149,7 @@ public abstract class Sampler {
         double x2,
         double epsilon)
     {
-        return sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, BSDF_ALL_COMPONENTS);
+        return sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
     }
 
     public abstract double
@@ -165,7 +158,7 @@ public abstract class Sampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR);
 
@@ -176,6 +169,6 @@ public abstract class Sampler {
         SimpleRaytracingPathNode newNode,
         double epsilon)
     {
-        return evalPDF(camera, thisNode, newNode, epsilon, BSDF_ALL_COMPONENTS, null, null);
+        return evalPDF(camera, thisNode, newNode, epsilon, BsdfComponentInfo.BSDF_ALL_COMPONENTS, null, null);
     }
 }

@@ -6,7 +6,7 @@ package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.ShadingContext;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.Background;
@@ -32,22 +32,23 @@ public class BsdfSampler extends SurfaceSampler {
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags)
+        int flags)
     {
         double[] pdfDir = new double[] {0.0};
 
         // Sample direction
         Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
 
-        ShadingContext thisContext = thisNode.m_hit.shadingContext(epsilon);
-        if ( thisNode.m_useBsdf != null && thisContext != null ) {
+        boolean[] shadingPointOk = {false};
+        SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+        if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
             dir = thisNode.m_useBsdf.sample(
-                thisContext,
+                thisShadingPoint,
                 thisNode.m_inBsdf,
                 thisNode.m_outBsdf,
                 thisNode.m_inDirF,
                 doRR ? 1 : 0,
-                flags & 0xFF,
+                flags,
                 x1,
                 x2,
                 pdfDir);
@@ -62,8 +63,8 @@ public class BsdfSampler extends SurfaceSampler {
         if ( doRR ) {
             ColorRgb albedo = new ColorRgb();
             albedo = new ColorRgb(0.0, 0.0, 0.0);
-            if ( thisNode.m_useBsdf != null && thisContext != null ) {
-                albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(thisContext, flags & 0xFF));
+            if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
+                albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(thisShadingPoint, flags));
             }
             newNode.accumulatedRussianRouletteFactors *= albedo.average();
         }
@@ -90,7 +91,7 @@ public class BsdfSampler extends SurfaceSampler {
 
         // Accumulate scattering components
         thisNode.m_usedComponents = flags;
-        newNode.m_accUsedComponents = (byte)(thisNode.m_accUsedComponents | thisNode.m_usedComponents);
+        newNode.m_accUsedComponents = (thisNode.m_accUsedComponents | thisNode.m_usedComponents);
 
         // Fill in probability for previous node
         if ( m_computeFromNextPdf && prevNode != null ) {
@@ -98,17 +99,17 @@ public class BsdfSampler extends SurfaceSampler {
             double[] pdfDirI = new double[] {0.0};
             double[] pdfRR = new double[] {0.0};
 
-            if ( thisNode.m_useBsdf != null && thisContext != null ) {
+            if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
                 // prevpdf : new->this->prev pdf evaluation
                 // normal direction is handled by the evalpdf routine
                 // Are the flags usable in both directions?
                 thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-                    thisContext,
+                    thisShadingPoint,
                     thisNode.m_outBsdf,
                     thisNode.m_inBsdf,
                     newNode.m_inDirT,
                     thisNode.m_inDirF,
-                    flags & 0xFF,
+                    flags,
                     pdfDirI,
                     pdfRR);
             }
@@ -128,7 +129,7 @@ public class BsdfSampler extends SurfaceSampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] pdf,
         double[] pdfRR)
     {
@@ -155,15 +156,16 @@ public class BsdfSampler extends SurfaceSampler {
         // Beware : NOT RECIPROKE!
         double[] pdfDir = new double[] {0.0};
         pdfRR[0] = 0.0;
-        ShadingContext thisContext = thisNode.m_hit.shadingContext(epsilon);
-        if ( thisNode.m_useBsdf != null && thisContext != null ) {
+        boolean[] shadingPointOk = {false};
+        SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+        if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
             thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-                thisContext,
+                thisShadingPoint,
                 thisNode.m_inBsdf,
                 thisNode.m_outBsdf,
                 thisNode.m_inDirF,
                 outDir,
-                flags & 0xFF,
+                flags,
                 pdfDir,
                 pdfRR);
         }
@@ -188,7 +190,7 @@ public class BsdfSampler extends SurfaceSampler {
         SimpleRaytracingPathNode prevNode,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
-        byte flags,
+        int flags,
         double[] pdf,
         double[] pdfRR,
         double epsilon)
@@ -211,15 +213,16 @@ public class BsdfSampler extends SurfaceSampler {
         // Beware : NOT RECIPROCAL!
         double[] pdfDir = new double[] {0.0};
         pdfRR[0] = 0.0;
-        ShadingContext thisContext = thisNode.m_hit.shadingContext(epsilon);
-        if ( thisNode.m_useBsdf != null && thisContext != null ) {
+        boolean[] shadingPointOk = {false};
+        SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+        if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
             thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-                thisContext,
+                thisShadingPoint,
                 thisNode.m_outBsdf,
                 thisNode.m_inBsdf,
                 outDir,
                 thisNode.m_inDirF,
-                flags & 0xFF,
+                flags,
                 pdfDir,
                 pdfRR);
         }

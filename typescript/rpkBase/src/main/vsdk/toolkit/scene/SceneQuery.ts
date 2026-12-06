@@ -3,7 +3,7 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
-import type { RayHit } from "../environment/geometry/elements/RayHit";
+import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
 import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
@@ -17,10 +17,11 @@ import { LinearSpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometr
 import { SpatialGroupTree } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree";
 import type { SpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex";
 import { SpatialIndexWorkspace } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace";
+import type { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { SpatialQueryMode } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryMode";
 import type { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import type { Compound } from "../skin/Compound";
-import { Geometry } from "../skin/Geometry";
+import { RpkGeometry } from "../skin/RpkGeometry";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
 import { SceneFaceRayTest } from "./SceneFaceRayTest";
 import type { Scene } from "./Scene";
@@ -39,7 +40,7 @@ Adds the members of a geometry of the cluster hierarchy to its group, in the
 order the legacy grid visits them: the children of a compound, the patches
 (as their face indices) of any other geometry
 */
-function addMembers(tree: SpatialGroupTree, group: number, geometry: Geometry): void {
+function addMembers(tree: SpatialGroupTree, group: number, geometry: RpkGeometry): void {
   if (geometry.isCompound()) {
     const children = (geometry as unknown as Compound).children;
     for (let i = 0; children !== null && i < children.length; i++) {
@@ -50,7 +51,7 @@ function addMembers(tree: SpatialGroupTree, group: number, geometry: Geometry): 
     }
     return;
   }
-  const patches = Geometry.patchListReference(geometry);
+  const patches = RpkGeometry.patchListReference(geometry);
   for (let i = 0; patches !== null && i < patches.length; i++) {
     tree.addPrimitive(group, patches[i]!.getFaceIndex());
   }
@@ -182,7 +183,7 @@ export class SceneQuery {
           rawBoxes.add(box[k]!);
         }
       }
-      const root = scene.clusteredRootGeometry as Geometry;
+      const root = scene.clusteredRootGeometry as RpkGeometry;
       const rootBox = [0, 0, 0, 0, 0, 0];
       boxValues(root.boundingBox, rootBox);
       const tree = new SpatialGroupTree(rawBoxes, rootBox);
@@ -247,10 +248,10 @@ export class SceneQuery {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RayHit,
+    hitStore: RpkRayHit,
     exclusions: RayExclusionSet,
     workspace: SceneQueryWorkspace
-  ): RayHit | null {
+  ): RpkRayHit | null {
     const test = new SceneFaceRayTest(this.scene, ray, hitFlags, exclusions, hitStore);
     const indexRay = Ray.fromAffine(ray.getOrigin(), ray.getDirection());
     const mode = (hitFlags & RayHitFlag.ANY) !== 0
@@ -266,19 +267,30 @@ export class SceneQuery {
 }
 
 /**
-Per-query scratch of a SceneQuery: the workspace of its index.
+Per-query scratch of a SceneQuery: the workspace of its index and optional ray
+statistics, where RayTools counts the rays traced with this workspace.
 
 Workspace: mutable, owned by one caller and passed explicitly on every
 SceneQuery.intersect call.
 */
 export class SceneQueryWorkspace {
   private readonly indexWorkspace: SpatialIndexWorkspace | null;
+  private rayStatistics: RenderRayStatistics | null; // Optional, owned by the caller
 
   public constructor(query: SceneQuery) {
     this.indexWorkspace = new SpatialIndexWorkspace(query.getIndex()!.getWorkspaceSize());
+    this.rayStatistics = null;
   }
 
   public getIndexWorkspace(): SpatialIndexWorkspace | null {
     return this.indexWorkspace;
+  }
+
+  public setRayStatistics(statistics: RenderRayStatistics | null): void {
+    this.rayStatistics = statistics;
+  }
+
+  public getRayStatistics(): RenderRayStatistics | null {
+    return this.rayStatistics;
   }
 }

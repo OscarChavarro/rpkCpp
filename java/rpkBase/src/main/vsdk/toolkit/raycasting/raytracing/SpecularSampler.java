@@ -34,7 +34,7 @@ public class SpecularSampler extends SurfaceSampler {
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags)
+        int flags)
     {
         return false;
     }
@@ -45,7 +45,7 @@ public class SpecularSampler extends SurfaceSampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)
     {
@@ -63,7 +63,7 @@ public class SpecularSampler extends SurfaceSampler {
         SimpleRaytracingPathNode prevNode,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR,
         double epsilon)

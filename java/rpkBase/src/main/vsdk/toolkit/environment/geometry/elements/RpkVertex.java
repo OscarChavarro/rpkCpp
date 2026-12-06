@@ -3,9 +3,12 @@ package vsdk.toolkit.environment.geometry.elements;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
 
 public class RpkVertex {
+    // Vertices alive; a new vertex takes it as its id. Ids are dense while no
+    // vertex is destroyed, which holds while a model is being read
+    private static int numberOfVertices = 0;
+
     private static int currentComparisonFlags = VertexCompareFlags.VERTEX_COMPARE_LOCATION
         | VertexCompareFlags.VERTEX_COMPARE_NORMAL
         | VertexCompareFlags.VERTEX_COMPARE_TEXTURE_COORDINATE;
@@ -30,7 +33,7 @@ public class RpkVertex {
         Vector3Dd inNormal,
         Vector3Dd inTextureCoordinates,
         ArrayList<Patch> inPatches) {
-        id = Statistics.instance().reader.numberOfVertices++;
+        id = numberOfVertices++;
         point = inPoint;
         normal = inNormal;
         textureCoordinates = inTextureCoordinates;
@@ -46,7 +49,7 @@ public class RpkVertex {
     normal vector, neither the patches sharing the vertex.
     */
     public void destroy() {
-        Statistics.instance().reader.numberOfVertices--;
+        numberOfVertices--;
         patches = null;
     }
 

@@ -11,8 +11,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.statistics.ShadowStatistics;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinClusteringStrategy;
 import vsdk.toolkit.galerkin.GalerkinErrorNorm;
@@ -24,6 +23,7 @@ import vsdk.toolkit.galerkin.Shaft;
 import vsdk.toolkit.galerkin.ShaftCullStrategy;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneQuery;
+import vsdk.toolkit.scene.SceneRadiometry;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.scene.ConvexPolygon;
 import vsdk.toolkit.environment.geometry.elements.Element;
@@ -36,17 +36,17 @@ Shaft culling stuff for hierarchical refinement
 */
 public class HierarchicalRefinementStrategy {
     private static void prepareRefinementIterationState(GalerkinState galerkinState) {
-        Statistics statistics = Statistics.instance();
+        SceneRadiometry radiometry = galerkinState.getSceneRadiometry();
         galerkinState.refinementMinimumArea =
-            statistics.radiance.totalArea * galerkinState.relMinElemArea;
+            radiometry.getTotalArea() * galerkinState.relMinElemArea;
         galerkinState.refinementRadianceErrorThreshold =
-            hierarchicRefinementColorToError(statistics.radiance.maxSelfEmittedRadiance)
+            hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedRadiance())
             * galerkinState.relLinkErrorThreshold;
         galerkinState.refinementPowerErrorThresholdNumerator =
-            hierarchicRefinementColorToError(statistics.radiance.maxSelfEmittedPower)
+            hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedPower())
             * galerkinState.relLinkErrorThreshold;
         galerkinState.refinementMaxDirectPotential =
-            statistics.potential.maxDirectPotential;
+            galerkinState.getDirectPotentials().getMaximumPotential();
     }
 
     private static void hierarchicRefinementCull(
@@ -190,11 +190,11 @@ public class HierarchicalRefinementStrategy {
                     switch ( galerkinState.errorNorm ) {
                         case RADIANCE_ERROR:
                             approxError2 = approxError2 * (hierarchicRefinementColorToError(
-                                Statistics.instance().radiance.maxSelfEmittedRadiance) / Statistics.instance().potential.maxDirectPotential);
+                                galerkinState.getSceneRadiometry().getMaxSelfEmittedRadiance()) / galerkinState.getDirectPotentials().getMaximumPotential());
                             break;
                         case POWER_ERROR:
                             approxError2 = approxError2 * (hierarchicRefinementColorToError(
-                                Statistics.instance().radiance.maxSelfEmittedPower) / Math.PI / Statistics.instance().potential.maxDirectImportance);
+                                galerkinState.getSceneRadiometry().getMaxSelfEmittedPower()) / Math.PI / galerkinState.getDirectPotentials().getMaximumImportance());
                             break;
                         default:
                             break;
@@ -1207,10 +1207,10 @@ public class HierarchicalRefinementStrategy {
         final int firstNewElementId = GalerkinElement.getNumberOfElements() + 1;
         final ReentrantLock subdivisionLock = new ReentrantLock();
         final RefinementRecord[] records = new RefinementRecord[numberOfThreads];
-        final ShadowStatistics[] shadowStatistics = new ShadowStatistics[numberOfThreads];
+        final RenderRayStatistics[] shadowStatistics = new RenderRayStatistics[numberOfThreads];
         for ( int w = 0; w < numberOfThreads; w++ ) {
             records[w] = new RefinementRecord();
-            shadowStatistics[w] = new ShadowStatistics();
+            shadowStatistics[w] = new RenderRayStatistics();
         }
         final SceneQuery sceneQuery = scene.getSceneQuery();
         runWorkers(numberOfThreads, w -> {
@@ -1260,8 +1260,7 @@ public class HierarchicalRefinementStrategy {
             }
         });
         for ( int w = 0; w < numberOfThreads; w++ ) {
-            Statistics.instance().shadow.numberOfShadowRays += shadowStatistics[w].numberOfShadowRays;
-            Statistics.instance().shadow.numberOfShadowCacheHits += shadowStatistics[w].numberOfShadowCacheHits;
+            galerkinState.getShadowStatistics().add(shadowStatistics[w]);
         }
         if ( scheduler.hasFailed() ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "refineInteractionsInParallel", "A refinement worker failed");

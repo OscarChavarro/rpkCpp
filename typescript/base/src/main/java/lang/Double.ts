@@ -1,4 +1,5 @@
 import { NumberFormatException } from "./NumberFormatException.js";
+import { javaDecimalText, splitExponential } from "./_FloatingDecimal.js";
 
 /** Java double helpers, including lossless IEEE-754 bit conversions. */
 export class Double {
@@ -107,22 +108,11 @@ export class Double {
         if (value === -Infinity) return "-Infinity";
         if (value === 0) return Object.is(value, -0) ? "-0.0" : "0.0";
 
-        const sign = value < 0 ? "-" : "";
         const magnitude = Math.abs(value);
-        const exponential = magnitude.toExponential();
-        const [mantissa, exponentText] = exponential.split("e");
-        const exponent = Number(exponentText);
-        const digits = mantissa!.replace(".", "");
-
-        if (magnitude >= 1e-3 && magnitude < 1e7) {
-            if (exponent >= 0) {
-                const integerPart = digits.slice(0, exponent + 1).padEnd(exponent + 1, "0");
-                const fractionPart = digits.slice(exponent + 1);
-                return `${sign}${integerPart}.${fractionPart === "" ? "0" : fractionPart}`;
-            }
-            return `${sign}0.${"0".repeat(-exponent - 1)}${digits}`;
-        }
-        const fractionPart = digits.slice(1);
-        return `${sign}${digits.charAt(0)}.${fractionPart === "" ? "0" : fractionPart}E${exponent}`;
+        const shortest = splitExponential(magnitude.toExponential());
+        // One significant digit: Java picks the closest of length 1 or 2
+        const { digits, exponent } =
+            shortest.digits.length === 1 ? splitExponential(magnitude.toExponential(1)) : shortest;
+        return javaDecimalText(value < 0, digits, exponent, magnitude);
     }
 }

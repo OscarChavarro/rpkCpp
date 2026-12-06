@@ -181,6 +181,7 @@ vsdk/toolkit/common/package-info.ts
 vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.ts
 vsdk/toolkit/common/statistics/RaytraceCounters.ts
 vsdk/toolkit/common/statistics/RaytraceStatistics.ts
+vsdk/toolkit/common/statistics/RenderRayStatistics.ts
 vsdk/toolkit/environment/geometry/Geometry.ts
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.ts
@@ -285,7 +286,14 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_Polyhedra
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.ts
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.ts
 vsdk/toolkit/environment/material/Material.ts
+vsdk/toolkit/environment/material/PhongLobe.ts
+vsdk/toolkit/environment/material/PhongMaterial.ts
+vsdk/toolkit/environment/material/ScatteringArithmetic.ts
+vsdk/toolkit/environment/material/ScatteringComponent.ts
+vsdk/toolkit/environment/material/ScatteringFrame.ts
 vsdk/toolkit/environment/material/SimpleMaterial.ts
+vsdk/toolkit/environment/material/SurfaceShadingPoint.ts
+vsdk/toolkit/environment/material/Texture.ts
 vsdk/toolkit/environment/scene/AffinePlacementStatus.ts
 vsdk/toolkit/environment/scene/AffineToleranceMap.ts
 vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.ts

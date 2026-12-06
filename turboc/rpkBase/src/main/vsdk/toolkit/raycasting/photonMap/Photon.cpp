@@ -3,12 +3,13 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonClass.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 void
 Photon::findRS(
     double *r,
     double *s,
     const CoordinateSystem *coord,
-    char flag, double n, double epsilon) const
+    int flag, double n, double epsilon) const
 {
     // Determine angles
     double phi;
@@ -18,11 +19,11 @@ Photon::findRS(
     coord->rectangularToSphericalCoord(&m_dir, &phi, &theta, epsilon);
 
     // Compute r, s
-    if ( flag == BRDF_DIFFUSE_COMPONENT ) {
+    if ( flag == ScatteringComponent::REFLECTION_DIFFUSE ) {
         *s = phi / (2 * M_PI);
         double tmp = Math::cos(theta);
         *r = -tmp * tmp + 1;
-    } else if ( flag == BRDF_GLOSSY_COMPONENT ) {
+    } else if ( flag == ScatteringComponent::REFLECTION_GLOSSY ) {
         *s = phi / (2 * M_PI);
         *r = Math::pow(Math::cos(theta), ((double)(n)) + 1.0);
     } else {

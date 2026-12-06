@@ -4,7 +4,7 @@
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include <stdio.h>
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/render/Canvas.h"

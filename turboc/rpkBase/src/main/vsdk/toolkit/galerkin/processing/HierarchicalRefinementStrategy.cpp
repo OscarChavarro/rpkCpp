@@ -8,7 +8,6 @@ Hierarchical refinement
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/galerkin/processing/ClusterTraversalStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/FormFactorStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/HierarchicalRefinementStrategy.h"
@@ -17,17 +16,17 @@ Hierarchical refinement
 
 void
 HierarchicalRefinementStrategy::prepareRefinementIterationState(GalerkinState *galerkinState) {
-    const Statistics &statistics = Statistics::instance();
+    const SceneRadiometry *radiometry = galerkinState->getSceneRadiometry();
     galerkinState->refinementMinimumArea =
-        statistics.radiance.totalArea * galerkinState->relMinElemArea;
+        radiometry->getTotalArea() * galerkinState->relMinElemArea;
     galerkinState->refinementRadianceErrorThreshold =
-        hierRefClrTErrr(statistics.radiance.maxSelfEmittedRadiance)
+        hierRefClrTErrr(radiometry->getMaxSelfEmittedRadiance())
         * galerkinState->relLinkErrorThreshold;
     galerkinState->refinementPowerErrorThresholdNumerator =
-        hierRefClrTErrr(statistics.radiance.maxSelfEmittedPower)
+        hierRefClrTErrr(radiometry->getMaxSelfEmittedPower())
         * galerkinState->relLinkErrorThreshold;
     galerkinState->refinementMaxDirectPotential =
-        statistics.potential.maxDirectPotential;
+        galerkinState->getDirectPotentials()->getMaximumPotential();
 }
 
 /**
@@ -220,11 +219,11 @@ HierarchicalRefinementStrategy::hierRefApprxErrr(
                 switch ( galerkinState->errorNorm ) {
                     case RADIANCE_ERROR:
                         approxError2 *= hierRefClrTErrr(
-                            Statistics::instance().radiance.maxSelfEmittedRadiance) / Statistics::instance().potential.maxDirectPotential;
+                            galerkinState->getSceneRadiometry()->getMaxSelfEmittedRadiance()) / galerkinState->getDirectPotentials()->getMaximumPotential();
                         break;
                     case POWER_ERROR:
                         approxError2 *= hierRefClrTErrr(
-                            Statistics::instance().radiance.maxSelfEmittedPower) / M_PI / Statistics::instance().potential.maxDirectImportance;
+                            galerkinState->getSceneRadiometry()->getMaxSelfEmittedPower()) / M_PI / galerkinState->getDirectPotentials()->getMaximumImportance();
                         break;
                 }
                 if ( approxError2 > approxError ) {

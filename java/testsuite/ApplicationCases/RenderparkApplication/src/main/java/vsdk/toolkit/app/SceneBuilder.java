@@ -8,12 +8,11 @@ import vsdk.toolkit.app.options.OptionsGroupCore;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
-import vsdk.toolkit.material.BsdfComponent;
-import vsdk.toolkit.material.XxdfComponentFlag;
+import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.skin.MeshSurfaceVisitor;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.scene.Background;
@@ -21,6 +20,7 @@ import vsdk.toolkit.scene.PatchClusterOctreeNode;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneQuery;
+import vsdk.toolkit.scene.SceneRadiometry;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.skin.GeometryClassId;
@@ -30,73 +30,71 @@ import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 public final class SceneBuilder {
-    private static final int ALL_XXDF_COMPONENTS =
-        XxdfComponentFlag.DIFFUSE_COMPONENT
-            | XxdfComponentFlag.GLOSSY_COMPONENT
-            | XxdfComponentFlag.SPECULAR_COMPONENT;
-
-    private static final int ALL_BSDF_COMPONENTS =
-        BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BRDF_SPECULAR_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_SPECULAR_COMPONENT;
-
     private SceneBuilder() {
     }
 
-    private static void sceneBuilderPatchAccumulateStats(Patch patch) {
-        ColorRgb E = PatchVisitor.averageEmittance(patch, ALL_XXDF_COMPONENTS);
-        ColorRgb R = PatchVisitor.averageNormalAlbedo(patch, ALL_BSDF_COMPONENTS);
-        ColorRgb power = new ColorRgb();
+    private static void sceneBuilderPatchAccumulateStats(
+        Patch patch,
+        double[] powerSum,
+        double[] reflectivitySum,
+        double[] totalArea,
+        ColorRgb[] maxSelfEmittedRadiance,
+        ColorRgb[] maxSelfEmittedPower)
+    {
+        final ColorRgb E = PatchVisitor.averageEmittance(patch, ScatteringComponent.ALL);
+        final ColorRgb R = PatchVisitor.averageNormalAlbedo(patch, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
+        final double area = patch.getArea();
+        final ColorRgb power = new ColorRgb(area * E.getR(), area * E.getG(), area * E.getB());
 
-        Statistics.instance().radiance.totalArea += patch.getArea();
-        power = E.multiply(patch.getArea());
-        Statistics.instance().radiance.totalEmittedPower = (Statistics.instance().radiance.totalEmittedPower).add(power);
-        Statistics.instance().radiance.averageReflectivity = (Statistics.instance().radiance.averageReflectivity).addScaled(patch.getArea(), R);
-        E = E.multiply(1.0 / (double)Math.PI);
-        Statistics.instance().radiance.maxSelfEmittedRadiance = E.maximum(Statistics.instance().radiance.maxSelfEmittedRadiance);
-        Statistics.instance().radiance.maxSelfEmittedPower = power.maximum(Statistics.instance().radiance.maxSelfEmittedPower);
+        totalArea[0] += patch.getArea();
+        powerSum[0] += power.getR();
+        powerSum[1] += power.getG();
+        powerSum[2] += power.getB();
+        reflectivitySum[0] += area * R.getR();
+        reflectivitySum[1] += area * R.getG();
+        reflectivitySum[2] += area * R.getB();
+        maxSelfEmittedRadiance[0] = E.multiply(1.0 / (double)Math.PI).maximum(maxSelfEmittedRadiance[0]);
+        maxSelfEmittedPower[0] = power.maximum(maxSelfEmittedPower[0]);
     }
 
     private static void sceneBuilderComputeStats(Scene scene) {
-        Vector3Dd zero = new Vector3Dd();
-        ColorRgb one = new ColorRgb();
-        ColorRgb averageAbsorption = new ColorRgb();
-        ColorRgb BP;
+        Vector3Dd zero = new Vector3Dd(0, 0, 0);
+        double[] powerSum = new double[] {0.0, 0.0, 0.0};
+        double[] reflectivitySum = new double[] {0.0, 0.0, 0.0};
 
-        one = new ColorRgb(1.0, 1.0, 1.0);
-        zero = new Vector3Dd(0, 0, 0);
-
-        // Initialize
-        Statistics.instance().radiance.totalEmittedPower = new ColorRgb(0.0, 0.0, 0.0);
-        Statistics.instance().radiance.averageReflectivity = new ColorRgb(0.0, 0.0, 0.0);
-        Statistics.instance().radiance.maxSelfEmittedRadiance = new ColorRgb(0.0, 0.0, 0.0);
-        Statistics.instance().radiance.maxSelfEmittedPower = new ColorRgb(0.0, 0.0, 0.0);
-        Statistics.instance().radiance.totalArea = 0.0;
+        double[] totalArea = new double[] {0.0};
+        ColorRgb[] maxSelfEmittedRadiance = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
+        ColorRgb[] maxSelfEmittedPower = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
 
         // Accumulate
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
-            SceneBuilder.sceneBuilderPatchAccumulateStats(scene.patchList.get(i));
+            SceneBuilder.sceneBuilderPatchAccumulateStats(
+                scene.patchList.get(i),
+                powerSum,
+                reflectivitySum,
+                totalArea,
+                maxSelfEmittedRadiance,
+                maxSelfEmittedPower);
         }
 
         // Averages
-        Statistics.instance().radiance.averageReflectivity = (Statistics.instance().radiance.averageReflectivity).scaleInverse(Statistics.instance().radiance.totalArea);
-        averageAbsorption = one.subtract(Statistics.instance().radiance.averageReflectivity);
-        Statistics.instance().radiance.estimatedAverageRadiance = (Statistics.instance().radiance.totalEmittedPower).scaleInverse((double)Math.PI * Statistics.instance().radiance.totalArea);
+        ColorRgb totalEmittedPower = new ColorRgb(powerSum[0], powerSum[1], powerSum[2]);
+        final ColorRgb reflectivity = new ColorRgb(reflectivitySum[0], reflectivitySum[1], reflectivitySum[2]).scaleInverse(totalArea[0]);
+        final ColorRgb averageAbsorption = new ColorRgb(1.0 - reflectivity.getR(), 1.0 - reflectivity.getG(), 1.0 - reflectivity.getB());
+        ColorRgb estimatedAverageRadiance = totalEmittedPower.scaleInverse((double)Math.PI * totalArea[0]);
 
         // Include background radiation
-        BP = Background.backgroundPower(scene.background, zero);
-        BP = BP.multiply(1.0 / (4.0 * (double)Math.PI));
-        Statistics.instance().radiance.totalEmittedPower = (Statistics.instance().radiance.totalEmittedPower).add(BP);
-        Statistics.instance().radiance.estimatedAverageRadiance = (Statistics.instance().radiance.estimatedAverageRadiance).add(BP);
-        Statistics.instance().radiance.estimatedAverageRadiance = (Statistics.instance().radiance.estimatedAverageRadiance).divide(averageAbsorption);
+        final ColorRgb BP = Background.backgroundPower(scene.background, zero).multiply(1.0 / (4.0 * (double)Math.PI));
+        totalEmittedPower = totalEmittedPower.add(BP);
+        estimatedAverageRadiance = estimatedAverageRadiance.add(BP).divide(averageAbsorption);
 
-        Statistics.instance().potential.totalDirectPotential = 0.0;
-        Statistics.instance().potential.maxDirectPotential = 0.0;
-        Statistics.instance().potential.averageDirectPotential = 0.0;
-        Statistics.instance().potential.maxDirectImportance = 0.0;
+        scene.setRadiometry(new SceneRadiometry(
+            totalArea[0],
+            maxSelfEmittedRadiance[0],
+            maxSelfEmittedPower[0],
+            totalEmittedPower,
+            estimatedAverageRadiance,
+            reflectivity));
     }
 
     /**
@@ -105,7 +103,6 @@ Adds the background to the global light source patch list
     private static void sceneBuilderAddBackgroundToLightSourceList(Scene scene) {
         if ( scene.background != null && scene.background.bkgPatch != null ) {
             scene.lightSourcePatchList.add(scene.background.bkgPatch);
-            Statistics.instance().reader.numberOfLightSources++;
         }
     }
 
@@ -118,7 +115,6 @@ a light source (i.e. when the surfaces material has a non-null edf)
              && patch.getMaterial() != null
              && patch.getMaterial().getEdf() != null ) {
             lights.add(patch);
-            Statistics.instance().reader.numberOfLightSources++;
         }
     }
 
@@ -127,7 +123,6 @@ Build the global light source patch list
 */
     private static void sceneBuilderFillLightSourcePatchList(Scene scene) {
         ArrayList<Patch> lights = new ArrayList<>();
-        Statistics.instance().reader.numberOfLightSources = 0;
 
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
             SceneBuilder.sceneBuilderAddPatchToLightSourceListIfLightSource(lights, scene.patchList.get(i));
@@ -345,9 +340,9 @@ Returns true if successful
         System.err.printf("Computing some scene statistics ... ");
         System.err.flush();
 
-        Statistics.instance().reader.numberOfPatches = Statistics.instance().reader.numberOfElements;
         SceneBuilder.sceneBuilderComputeStats(scene);
-        toneMapOptions.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(Statistics.instance().radiance.averageReflectivity.getR(), Statistics.instance().radiance.averageReflectivity.getG(), Statistics.instance().radiance.averageReflectivity.getB())) * colorSpace.spectrumLuminance(Statistics.instance().radiance.estimatedAverageRadiance.getR(), Statistics.instance().radiance.estimatedAverageRadiance.getG(), Statistics.instance().radiance.estimatedAverageRadiance.getB()));
+        final SceneRadiometry radiometry = scene.getRadiometry();
+        toneMapOptions.referenceLuminance = 5.42 * ((1.0 - colorSpace.spectrumGray(radiometry.getAverageReflectivity().getR(), radiometry.getAverageReflectivity().getG(), radiometry.getAverageReflectivity().getB())) * colorSpace.spectrumLuminance(radiometry.getEstimatedAverageRadiance().getR(), radiometry.getEstimatedAverageRadiance().getG(), radiometry.getEstimatedAverageRadiance().getB()));
 
         t = System.nanoTime();
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);
@@ -357,7 +352,7 @@ Returns true if successful
         System.err.printf("Initializing tone mapping ... ");
         System.err.flush();
 
-        Adaptation.initSceneAdaptation(scene.patchList, toneMapOptions, epsilon);
+        Adaptation.initSceneAdaptation(scene.patchList, radiometry, toneMapOptions, epsilon);
 
         t = System.nanoTime();
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);
@@ -373,13 +368,13 @@ Returns true if successful
                 + "         radiance.maxSelfEmittedPower ..............: %f W\n"
                 + "         toneMapOptions.realWorldAdaptionLuminance .........: %f cd / m2\n"
                 + "         totalArea ........................: %f m2\n",
-            colorSpace.spectrumGray(Statistics.instance().radiance.totalEmittedPower.getR(), Statistics.instance().radiance.totalEmittedPower.getG(), Statistics.instance().radiance.totalEmittedPower.getB()),
-            colorSpace.spectrumGray(Statistics.instance().radiance.estimatedAverageRadiance.getR(), Statistics.instance().radiance.estimatedAverageRadiance.getG(), Statistics.instance().radiance.estimatedAverageRadiance.getB()),
-            colorSpace.spectrumGray(Statistics.instance().radiance.averageReflectivity.getR(), Statistics.instance().radiance.averageReflectivity.getG(), Statistics.instance().radiance.averageReflectivity.getB()),
-            colorSpace.spectrumGray(Statistics.instance().radiance.maxSelfEmittedRadiance.getR(), Statistics.instance().radiance.maxSelfEmittedRadiance.getG(), Statistics.instance().radiance.maxSelfEmittedRadiance.getB()),
-            colorSpace.spectrumGray(Statistics.instance().radiance.maxSelfEmittedPower.getR(), Statistics.instance().radiance.maxSelfEmittedPower.getG(), Statistics.instance().radiance.maxSelfEmittedPower.getB()),
+            colorSpace.spectrumGray(radiometry.getTotalEmittedPower().getR(), radiometry.getTotalEmittedPower().getG(), radiometry.getTotalEmittedPower().getB()),
+            colorSpace.spectrumGray(radiometry.getEstimatedAverageRadiance().getR(), radiometry.getEstimatedAverageRadiance().getG(), radiometry.getEstimatedAverageRadiance().getB()),
+            colorSpace.spectrumGray(radiometry.getAverageReflectivity().getR(), radiometry.getAverageReflectivity().getG(), radiometry.getAverageReflectivity().getB()),
+            colorSpace.spectrumGray(radiometry.getMaxSelfEmittedRadiance().getR(), radiometry.getMaxSelfEmittedRadiance().getG(), radiometry.getMaxSelfEmittedRadiance().getB()),
+            colorSpace.spectrumGray(radiometry.getMaxSelfEmittedPower().getR(), radiometry.getMaxSelfEmittedPower().getG(), radiometry.getMaxSelfEmittedPower().getB()),
             toneMapOptions.realWorldAdaptionLuminance,
-            Statistics.instance().radiance.totalArea);
+            radiometry.getTotalArea());
         //scene->print();
 
         // Initialize radiance for the freshly loaded scene

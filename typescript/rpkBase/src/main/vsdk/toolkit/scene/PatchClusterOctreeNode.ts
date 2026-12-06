@@ -2,7 +2,7 @@ import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Compound } from "../skin/Compound";
-import { Geometry } from "../skin/Geometry";
+import { RpkGeometry } from "../skin/RpkGeometry";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../skin/PatchSet";
 
@@ -14,7 +14,7 @@ export class PatchClusterOctreeNode {
   private children: Array<PatchClusterOctreeNode | null>;
   private boundingBox: AxisAlignedBoundingBox;
   private boundingBoxCentroid: Vector3Dd;
-  private static clusterNodeGeometriesToDelete: Geometry[] | null = null;
+  private static clusterNodeGeometriesToDelete: RpkGeometry[] | null = null;
 
   public constructor(inPatches?: Patch[] | null) {
     this.boundingBox = AxisAlignedBoundingBox.empty();
@@ -46,7 +46,7 @@ export class PatchClusterOctreeNode {
     this.patches = null;
   }
 
-  private static addToDeletionCache(geometry: Geometry): void {
+  private static addToDeletionCache(geometry: RpkGeometry): void {
     if (PatchClusterOctreeNode.clusterNodeGeometriesToDelete === null) {
       PatchClusterOctreeNode.clusterNodeGeometriesToDelete = [];
     }
@@ -62,7 +62,7 @@ export class PatchClusterOctreeNode {
       if (geometry !== null) {
         geometry.isDuplicate = false;
         geometry.radianceData = null;
-        Geometry.destroy(geometry);
+        RpkGeometry.destroy(geometry);
       }
     }
     PatchClusterOctreeNode.clusterNodeGeometriesToDelete.length = 0;
@@ -151,20 +151,20 @@ export class PatchClusterOctreeNode {
     }
   }
 
-  public convertClusterToGeometry(epsilon: number): Geometry {
-    let parentPatchesGeometry: Geometry | null = null;
+  public convertClusterToGeometry(epsilon: number): RpkGeometry {
+    let parentPatchesGeometry: RpkGeometry | null = null;
     if (this.patches !== null && this.patches.length > 0) {
       parentPatchesGeometry = new PatchSet(this.patches, epsilon);
       PatchClusterOctreeNode.addToDeletionCache(parentPatchesGeometry);
     }
 
-    const patchesGeometryList: Geometry[] = [];
+    const patchesGeometryList: RpkGeometry[] = [];
     if (parentPatchesGeometry !== null) {
       patchesGeometryList.push(parentPatchesGeometry);
     }
 
     for (let i = 0; i < 8; i++) {
-      let child: Geometry | null = null;
+      let child: RpkGeometry | null = null;
       if (this.children[i] !== null) {
         child = this.children[i]!.convertClusterToGeometry(epsilon);
       }

@@ -1,5 +1,7 @@
 package vsdk.toolkit.raycasting.photonMap;
 
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
+
 public class PhotonMapState {
     public static final int MAXIMUM_RECON_PHOTONS = 400;
 
@@ -43,6 +45,8 @@ public class PhotonMapState {
                              // statistics are gathered
     public double cpuSecs; // For counting computing times
     public long lastClock;
+    public double sceneArea; // Total surface area of the scene, bound when the method is initialized
+    public final RenderRayStatistics rayStatistics = new RenderRayStatistics(); // Rays traced since the method was initialized
 
     public PhotonMapState() {
         // Set other defaults, that can be reset multiple times

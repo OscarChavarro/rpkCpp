@@ -1,8 +1,8 @@
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Vertex } from "../../environment/geometry/elements/Vertex";
+import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { HierarchyClusteringMode } from "./HierarchyClusteringMode";
 import { Link } from "./Link";
 import type { RadianceElementTable } from "../../scene/RadianceElementTable";
@@ -36,7 +36,7 @@ export class ElementHierarchyState {
   public coords: ArrayList<Vector3Dd> | null;
   public normals: ArrayList<Vector3Dd> | null;
   public texCoords: ArrayList<Vector3Dd> | null;
-  public vertices: ArrayList<Vertex> | null;
+  public vertices: ArrayList<RpkVertex> | null;
   // The scene's table of top-level elements, bound when the method is initialized;
   // null while the method has not been initialized (nothing to terminate then)
   private radianceElements: RadianceElementTable | null;

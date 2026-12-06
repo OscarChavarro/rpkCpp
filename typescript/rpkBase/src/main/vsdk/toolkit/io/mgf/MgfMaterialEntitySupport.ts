@@ -7,16 +7,21 @@ import { ParseRuntimeContext } from "../context/ParseRuntimeContext";
 import { TokenValidationContext } from "../context/TokenValidationContext";
 import { MgfEntityControl } from "./MgfEntityControl";
 import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
-import { MgfMaterialLobe } from "../mgfBuilder/MgfMaterialLobe";
 import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
+import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
+import { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
 
 export class MgfMaterialEntitySupport {
   private static readonly NUMBER_OF_SAMPLES = 3;
 
   private constructor() {
+  }
+
+  private static toColor(c: ColorRgbMutable): ColorRgb {
+    return new ColorRgb(c.r, c.g, c.b);
   }
 
   /**
@@ -201,22 +206,22 @@ export class MgfMaterialEntitySupport {
       Ts.setMonochrome(colorSpace.spectrumGray(Ts.r, Ts.g, Ts.b));
     }
 
-    let emission: MgfMaterialLobe | null = null;
+    let emission: PhongLobe | null = null;
     if (!Ed.isBlack() || !Es.isBlack()) {
       const Ne = 0.0;
-      emission = new MgfMaterialLobe(Ed, Es, Ne);
+      emission = new PhongLobe(MgfMaterialEntitySupport.toColor(Ed), MgfMaterialEntitySupport.toColor(Es), Ne);
     }
 
-    let reflection: MgfMaterialLobe | null = null;
+    let reflection: PhongLobe | null = null;
     if (!Rd.isBlack() || !Rs.isBlack()) {
-      reflection = new MgfMaterialLobe(Rd, Rs, Nr);
+      reflection = new PhongLobe(MgfMaterialEntitySupport.toColor(Rd), MgfMaterialEntitySupport.toColor(Rs), Nr);
     }
 
-    let transmission: MgfMaterialLobe | null = null;
+    let transmission: PhongLobe | null = null;
     let refractionIndexReal = 1.0;
     let refractionIndexImaginary = 0.0;
     if (!Td.isBlack() || !Ts.isBlack()) {
-      transmission = new MgfMaterialLobe(Td, Ts, Nt);
+      transmission = new PhongLobe(MgfMaterialEntitySupport.toColor(Td), MgfMaterialEntitySupport.toColor(Ts), Nt);
       refractionIndexReal = currentMaterialContext.nr;
       refractionIndexImaginary = currentMaterialContext.ni;
     }

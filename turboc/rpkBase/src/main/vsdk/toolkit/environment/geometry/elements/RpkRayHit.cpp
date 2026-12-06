@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 RpkRayHit::RpkRayHit():
@@ -137,39 +137,30 @@ RpkRayHit::shadingNormal(Vector3Dd *inNormal, double epsilon) {
     return true;
 }
 
-ShadingContext
-RpkRayHit::shadingContext(bool *ok, double epsilon) const {
+/**
+What the material functions read about the hit point: the shading normal and
+the texture coordinate. *ok tells whether the normal could be determined.
+*/
+SurfaceShadingPoint
+RpkRayHit::shadingPoint(bool *ok, double epsilon) const {
     Vector3Dd normal;
-    Vector3Dd texCoord;
-    unsigned int localFlags = 0;
-    bool localOk = true;
+    Vector3Dd textureCoordinate;
 
-    if ( !const_cast<RpkRayHit *>(this)->shadingNormal(&normal, epsilon) ) {
-        localOk = false;
+    const bool normalKnown = const_cast<RpkRayHit *>(this)->shadingNormal(&normal, epsilon);
+    if ( !normalKnown ) {
         normal = Vector3Dd(0.0, 0.0, 1.0);
-    } else {
-        localFlags |= SHCTX_NORMAL;
     }
 
-    if ( const_cast<RpkRayHit *>(this)->getTexCoord(&texCoord) ) {
-        localFlags |= SHCTX_TEXTURE_COORDINATE;
-    } else {
-        texCoord = Vector3Dd(0.0, 0.0, 0.0);
+    const bool textureCoordinateKnown = const_cast<RpkRayHit *>(this)->getTexCoord(&textureCoordinate);
+    if ( !textureCoordinateKnown ) {
+        textureCoordinate = Vector3Dd(0.0, 0.0, 0.0);
     }
 
     if ( ok != NULL ) {
-        *ok = localOk;
+        *ok = normalKnown;
     }
 
-    return ShadingContext(
-        point,
-        geometricNormal,
-        normal,
-        texCoord,
-        uv,
-        shadingFrame,
-        material,
-        localFlags);
+    return SurfaceShadingPoint(normal, normalKnown, textureCoordinate, textureCoordinateKnown);
 }
 
 /**
@@ -180,46 +171,17 @@ possibly avoiding computations of the X and Y axis
 */
 bool
 RpkRayHit::pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ, double epsilon) {
-    bool success = false;
-
     if ( !hitInitialised() ) {
         Logger::reportMessage("RayHit", Logger::WARNING, "pointShadingFrame", "uninitialised hit structure");
         return false;
     }
 
-    if ( material && material->getBsdf() ) {
-        ShadingContext context(
-            getPoint(),
-            getGeometricNormal(),
-            shadingFrame.getZAxis(),
-            texCoord,
-            uv,
-            shadingFrame,
-            material,
-            0);
-        success = PhongBidirScattDistFunc::bsdfShadingFrame(context, inX, inY, inZ);
+    if ( !computeUv(&uv) ) {
+        return false;
     }
 
-    if ( !success && material != NULL && material->getEdf() != NULL ) {
-        ShadingContext context(
-            getPoint(),
-            getGeometricNormal(),
-            shadingFrame.getZAxis(),
-            texCoord,
-            uv,
-            shadingFrame,
-            material,
-            0);
-        success = PhongEmitDistFunc::edfShadingFrame(context, inX, inY, inZ);
-    }
-
-    if ( !success && computeUv(&uv) ) {
-        // Make default shading frame
-        patch->interpolatedFrameAtUv(uv.x, uv.y, inX, inY, inZ, epsilon);
-        success = true;
-    }
-
-    return success;
+    patch->interpolatedFrameAtUv(uv.x, uv.y, inX, inY, inZ, epsilon);
+    return true;
 }
 
 /**

@@ -31,7 +31,7 @@ import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 import vsdk.toolkit.common.color.toneMapping.TumblinRushmeierToneMap;
 import vsdk.toolkit.common.color.toneMapping.WardToneMap;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
 

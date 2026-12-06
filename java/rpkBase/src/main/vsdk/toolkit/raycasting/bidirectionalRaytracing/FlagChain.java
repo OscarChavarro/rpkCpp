@@ -13,7 +13,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 
 public class FlagChain {
-    public byte[] chain;
+    public int[] chain;
     public int length;
     public boolean subtract;
 
@@ -22,7 +22,7 @@ public class FlagChain {
         subtract = inSubtract;
 
         if ( inLength > 0 ) {
-            chain = new byte[inLength];
+            chain = new int[inLength];
             for ( int i = 0; i < inLength; i++ ) {
                 chain[i] = 0;
             }
@@ -120,7 +120,7 @@ public class FlagChain {
         if ( nrDifferent == 1 ) {
             // Combinable
             FlagChain newFlagChain = new FlagChain(c1);
-            newFlagChain.chain[diffIndex] = (byte)(c1.chain[diffIndex] | c2.chain[diffIndex]);
+            newFlagChain.chain[diffIndex] = (c1.chain[diffIndex] | c2.chain[diffIndex]);
             return newFlagChain;
         }
 

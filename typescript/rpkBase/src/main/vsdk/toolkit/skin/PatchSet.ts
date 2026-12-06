@@ -1,12 +1,12 @@
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { Geometry } from "./Geometry";
+import { RpkGeometry } from "./RpkGeometry";
 import { GeometryClassId } from "./GeometryClassId";
 import type { Patch } from "../environment/geometry/elements/Patch";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
-import type { RayHit } from "../environment/geometry/elements/RayHit";
+import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
 
-export class PatchSet extends Geometry {
+export class PatchSet extends RpkGeometry {
   private patchList: Patch[] | null;
   private memoryPoolManaged: boolean;
 
@@ -32,7 +32,7 @@ export class PatchSet extends Geometry {
     let epsilon: number;
     if (typeof patchBoundsOrEpsilon === "number") {
       epsilon = patchBoundsOrEpsilon;
-      this.boundingBox = Geometry.patchListBounds(this.getPatchList(), this.boundingBox);
+      this.boundingBox = RpkGeometry.patchListBounds(this.getPatchList(), this.boundingBox);
     }
     else {
       epsilon = epsilonArgument!;
@@ -54,15 +54,15 @@ export class PatchSet extends Geometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RayHit | null,
+    hitStore: RpkRayHit | null,
     exclusions: RayExclusionSet,
     epsilon: number
-  ): RayHit | null {
+  ): RpkRayHit | null {
     if (!this.discretizationIntersectPreTest(ray, minimumDistance, maximumDistance, exclusions, epsilon)) {
       return null;
     }
 
-    return Geometry.patchListIntersect(this.patchList, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
+    return RpkGeometry.patchListIntersect(this.patchList, ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions);
   }
 
   public getPatchList(): Patch[] | null {

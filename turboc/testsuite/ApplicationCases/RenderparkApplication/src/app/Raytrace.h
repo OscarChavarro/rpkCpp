@@ -3,7 +3,7 @@
 
 #include "java/io/OutputStream.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatterState.h"

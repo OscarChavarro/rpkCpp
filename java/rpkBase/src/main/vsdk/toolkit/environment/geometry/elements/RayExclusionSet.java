@@ -1,6 +1,5 @@
 package vsdk.toolkit.environment.geometry.elements;
 
-import vsdk.toolkit.skin.RpkGeometry;
 
 /**
 Patches and geometries that a visibility query must ignore, typically the
@@ -15,7 +14,8 @@ depth-first over the cluster hierarchy (Scene.buildFaceTable()), the faces
 below a geometry are a contiguous interval of face indices, so the face test
 is two comparisons per excluded geometry and needs no pointers. The caller
 gives each geometry together with its face index interval, so this class
-only knows geometries by identity and stays below the skin level.
+only knows geometries by identity (as ExcludableGeometry, the base of
+RpkGeometry) and stays below the skin level.
 
 Shared, read-only: it has no setters, and every query is const.
 */
@@ -26,8 +26,8 @@ public final class RayExclusionSet {
     private final Patch excludedPatch1;
     private final Patch excludedPatch2;
     private final Patch excludedPatch3;
-    private final RpkGeometry excludedGeometry1;
-    private final RpkGeometry excludedGeometry2;
+    private final ExcludableGeometry excludedGeometry1;
+    private final ExcludableGeometry excludedGeometry2;
     // Face index intervals of the excluded geometries, empty when first > last
     private final int excludedFirstFace1;
     private final int excludedLastFace1;
@@ -57,10 +57,10 @@ public final class RayExclusionSet {
         Patch p1,
         Patch p2,
         Patch p3,
-        RpkGeometry geometry1,
+        ExcludableGeometry geometry1,
         int firstFace1,
         int lastFace1,
-        RpkGeometry geometry2,
+        ExcludableGeometry geometry2,
         int firstFace2,
         int lastFace2) {
         excludedPatch0 = p0;
@@ -79,7 +79,7 @@ public final class RayExclusionSet {
         return excludedPatch0 == patch || excludedPatch1 == patch || excludedPatch2 == patch || excludedPatch3 == patch;
     }
 
-    public boolean excludesGeometry(RpkGeometry geometry) {
+    public boolean excludesGeometry(ExcludableGeometry geometry) {
         return geometry == excludedGeometry1 || geometry == excludedGeometry2;
     }
 
@@ -106,11 +106,11 @@ public final class RayExclusionSet {
         }
     }
 
-    public RpkGeometry getExcludedGeometry1() {
+    public ExcludableGeometry getExcludedGeometry1() {
         return excludedGeometry1;
     }
 
-    public RpkGeometry getExcludedGeometry2() {
+    public ExcludableGeometry getExcludedGeometry2() {
         return excludedGeometry2;
     }
 }

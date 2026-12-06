@@ -6,22 +6,19 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BsdfComponent } from "../../material/BsdfComponent";
-import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { XxdfComponentFlag } from "../../material/XxdfComponentFlag";
 import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
 import { Niederreiter } from "../../numericalAnalysis/quasiMonteCarlo/Niederreiter";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Element } from "../../environment/geometry/elements/Element";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
-import { Vertex } from "../../environment/geometry/elements/Vertex";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
+import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import { Basismcrad } from "./Basismcrad";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
@@ -32,10 +29,11 @@ import { StochasticRadiosityBasisState } from "./StochasticRadiosityBasisState";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { WhatToShow } from "./WhatToShow";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class StochasticRadiosityElement extends Element {
   public patch: Patch | null;
-  public geometry: Geometry | null;
+  public geometry: RpkGeometry | null;
   public rayIndex: number;
   public quality: number;
   public samplingProbability: number;
@@ -51,7 +49,7 @@ export class StochasticRadiosityElement extends Element {
   public importanceRayIndex: number;
 
   public midPoint: Vector3Dd;
-  public vertices: Array<Vertex | null>;
+  public vertices: Array<RpkVertex | null>;
   public childNumber: number;
   public numberOfVertices: number;
 
@@ -91,7 +89,7 @@ export class StochasticRadiosityElement extends Element {
     StochasticRadiosityElement.coefficientPoolsInitialized = 1;
   }
 
-  private static vertexAttachElement(v: Vertex, elem: StochasticRadiosityElement): void {
+  private static vertexAttachElement(v: RpkVertex, elem: StochasticRadiosityElement): void {
     elem.setClassName(ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY);
     if (v.radianceData === null) {
       v.radianceData = [];
@@ -156,14 +154,14 @@ export class StochasticRadiosityElement extends Element {
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
 
-    elem.setEd(PatchVisitor.averageEmittance(patch, XxdfComponentFlag.DIFFUSE_COMPONENT));
+    elem.setEd(PatchVisitor.averageEmittance(patch, ScatteringComponent.DIFFUSE));
     elem.getEd().scaleInverse(globalThis.Math.PI, elem.getEd());
-    elem.setRd(PatchVisitor.averageNormalAlbedo(patch, BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+    elem.setRd(PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
 
     return elem;
   }
 
-  private static monteCarloRadiosityCreateCluster(geometry: Geometry): StochasticRadiosityElement {
+  private static monteCarloRadiosityCreateCluster(geometry: RpkGeometry): StochasticRadiosityElement {
     const elem = StochasticRadiosityElement.createElement();
 
     elem.geometry = geometry;
@@ -198,7 +196,7 @@ export class StochasticRadiosityElement extends Element {
     parent.getIrregularSubElements()!.push(elem);
   }
 
-  private static monteCarloRadiosityCreateClusterChild(geometry: Geometry, parent: StochasticRadiosityElement): void {
+  private static monteCarloRadiosityCreateClusterChild(geometry: RpkGeometry, parent: StochasticRadiosityElement): void {
     const subCluster = StochasticRadiosityElement.monteCarloRadiosityCreateClusterHierarchyRecursive(geometry);
     subCluster.setParent(parent);
     subCluster.setClassName(ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY);
@@ -224,13 +222,13 @@ export class StochasticRadiosityElement extends Element {
     const geometry = parent.geometry!;
 
     if (geometry.isCompound()) {
-      const geometryList = Geometry.primitiveListCopy(geometry);
+      const geometryList = RpkGeometry.primitiveListCopy(geometry);
       for (let i = 0; geometryList !== null && i < geometryList.length; i++) {
           StochasticRadiosityElement.monteCarloRadiosityCreateClusterChild(geometryList[i]!, parent);
       }
     }
     else {
-      const patchList = Geometry.patchListReference(geometry);
+      const patchList = RpkGeometry.patchListReference(geometry);
       for (let i = 0; patchList !== null && i < patchList.length; i++) {
         StochasticRadiosityElement.monteCarloRadiosityCreateSurfaceElementChild(patchList[i]!, parent);
       }
@@ -242,14 +240,14 @@ export class StochasticRadiosityElement extends Element {
     parent.getEd().scaleInverse(parent.getArea(), parent.getEd());
   }
 
-  private static monteCarloRadiosityCreateClusterHierarchyRecursive(world: Geometry): StochasticRadiosityElement {
+  private static monteCarloRadiosityCreateClusterHierarchyRecursive(world: RpkGeometry): StochasticRadiosityElement {
     const topCluster = StochasticRadiosityElement.monteCarloRadiosityCreateCluster(world);
     world.radianceData = topCluster;
     StochasticRadiosityElement.monteCarloRadiosityCreateClusterChildren(topCluster);
     return topCluster;
   }
 
-  public static stochasticRadiosityElementCreateFromGeometry(world: Geometry | null): StochasticRadiosityElement | null {
+  public static stochasticRadiosityElementCreateFromGeometry(world: RpkGeometry | null): StochasticRadiosityElement | null {
     if (world === null) {
       return null;
     }
@@ -397,14 +395,14 @@ point on the leaf element. 'top' is a surface element, not a cluster
     return t;
   }
 
-  private static monteCarloRadiosityInstallVertex(coord: Vector3Dd, normal: Vector3Dd, texCoord: Vector3Dd | null): Vertex {
+  private static monteCarloRadiosityInstallVertex(coord: Vector3Dd, normal: Vector3Dd, texCoord: Vector3Dd | null): RpkVertex {
     const newPatchList: Patch[] = [];
-    const v = new Vertex(coord, normal, texCoord, newPatchList);
+    const v = new RpkVertex(coord, normal, texCoord, newPatchList);
     ElementHierarchyState.activeState().vertices!.add(v);
     return v;
   }
 
-  private static monteCarloRadiosityNewMidpointVertex(elem: StochasticRadiosityElement, v1: Vertex, v2: Vertex): Vertex {
+  private static monteCarloRadiosityNewMidpointVertex(elem: StochasticRadiosityElement, v1: RpkVertex, v2: RpkVertex): RpkVertex {
     let coord = new Vector3Dd();
     let norm = new Vector3Dd();
     let texCoord = new Vector3Dd();
@@ -482,8 +480,8 @@ found.
     return null;
   }
 
-  public static stochasticRadiosityElementEdgeMidpointVertex(elem: StochasticRadiosityElement, edgeNumber: number): Vertex | null {
-    let v: Vertex | null = null;
+  public static stochasticRadiosityElementEdgeMidpointVertex(elem: StochasticRadiosityElement, edgeNumber: number): RpkVertex | null {
+    let v: RpkVertex | null = null;
     const to = elem.vertices[(edgeNumber + 1) % elem.numberOfVertices]!;
     const neighbour = StochasticRadiosityElement.monteCarloRadiosityElementNeighbour(elem, edgeNumber);
 
@@ -551,7 +549,7 @@ found.
     return v;
   }
 
-  private static monteCarloRadiosityNewEdgeMidpointVertex(elem: StochasticRadiosityElement, edgeNumber: number): Vertex {
+  private static monteCarloRadiosityNewEdgeMidpointVertex(elem: StochasticRadiosityElement, edgeNumber: number): RpkVertex {
     let v = StochasticRadiosityElement.stochasticRadiosityElementEdgeMidpointVertex(elem, edgeNumber);
     if (v === null) {
       const from = elem.vertices[edgeNumber]!;
@@ -580,9 +578,7 @@ Only for surface elements
       return false;
     }
     const mat = elem.patch!.material;
-    return mat !== null
-      && mat.getBsdf() !== null
-      && (mat.getBsdf().splitBsdfIsTextured() || PhongEmittanceDistributionFunction.edfIsTextured());
+    return mat !== null && mat.getBsdf() !== null && mat.getBsdf()!.splitBsdfIsTextured();
   }
 
   /**
@@ -613,7 +609,7 @@ Computes average reflectance and emittance of a surface sub-element
     const n = [1n];
     const albedo = new ColorRgbMutable();
     const emittance = new ColorRgbMutable();
-    const hit = new RayHit();
+    const hit = new RpkRayHit();
     hit.init(patch, patch.midPoint(), patch.getNormal(), patch.material);
 
     const isTextured = StochasticRadiosityElement.stochasticRadiosityElementIsTextured(elem);
@@ -632,12 +628,20 @@ Computes average reflectance and emittance of a surface sub-element
       const position = patch.uniformPoint(hit.getUv().x, hit.getUv().y) ?? hit.getPoint();
       hit.setPoint(position);
       if (patch.material !== null && patch.material.getBsdf() !== null) {
-        sample = patch.material.getBsdf().splitBsdfScatteredPower(hit.shadingContext(null, epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT);
-        albedo.add(albedo, sample);
+        const shadingPointOk = [false];
+        const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+        if (shadingPointOk[0]) {
+          sample = patch.material.getBsdf()!.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE);
+          albedo.add(albedo, sample);
+        }
       }
       if (patch.material !== null && patch.material.getEdf() !== null) {
-        sample = patch.material.getEdf().phongEmittance(hit.shadingContext(null, epsilon), XxdfComponentFlag.DIFFUSE_COMPONENT);
-        emittance.add(emittance, sample);
+        const shadingPointOk = [false];
+        const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+        if (shadingPointOk[0]) {
+          sample = patch.material.getEdf()!.phongEmittance(shadingPoint, ScatteringComponent.DIFFUSE);
+          emittance.add(emittance, sample);
+        }
       }
     }
     elem.getRd().scaleInverse(numberOfSamples, albedo);
@@ -684,10 +688,10 @@ process of triangle subdivision.
   private static monteCarloRadiosityCreateSurfaceSubElement(
     parent: StochasticRadiosityElement,
     childNumber: number,
-    v0: Vertex,
-    v1: Vertex,
-    v2: Vertex,
-    v3: Vertex | null,
+    v0: RpkVertex,
+    v1: RpkVertex,
+    v2: RpkVertex,
+    v3: RpkVertex | null,
     epsilon: number
   ): StochasticRadiosityElement {
     const basisState = StochasticRadiosityBasisState.activeState();
@@ -949,7 +953,7 @@ done so before. Returns the list of created sub-elements
     return color;
   }
 
-  private static vertexRadiance(v: Vertex): ColorRgbMutable {
+  private static vertexRadiance(v: RpkVertex): ColorRgbMutable {
     let count = 0;
     const radiance = new ColorRgbMutable();
 
@@ -977,7 +981,7 @@ done so before. Returns the list of created sub-elements
   /**
 Same as above but for importance
 */
-  private static vertexImportance(v: Vertex): number {
+  private static vertexImportance(v: RpkVertex): number {
     let count = 0;
     let imp = 0.0;
 
@@ -1000,7 +1004,7 @@ Same as above but for importance
     return imp;
   }
 
-  private static vertexColor(v: Vertex): ColorRgbMutable {
+  private static vertexColor(v: RpkVertex): ColorRgbMutable {
     switch (StochasticRelaxation.activeState().show) {
       case WhatToShow.SHOW_TOTAL_RADIANCE:
       case WhatToShow.SHOW_INDIRECT_RADIANCE:
@@ -1043,7 +1047,7 @@ Compute new vertex colors
 
   public static stochasticRadiosityElementAdjustTVertexColors(element: Element): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
-    const m: Array<Vertex | null> = [null, null, null, null];
+    const m: Array<RpkVertex | null> = [null, null, null, null];
     let n = 0;
     for (let i = 0; i < stochasticRadiosityElement.numberOfVertices; i++) {
       m[i] = StochasticRadiosityElement.stochasticRadiosityElementEdgeMidpointVertex(stochasticRadiosityElement, i);
@@ -1123,11 +1127,11 @@ Compute new vertex colors
     this.patch = inPatch;
   }
 
-  public getGeometry(): Geometry | null {
+  public getGeometry(): RpkGeometry | null {
     return this.geometry;
   }
 
-  public setGeometry(inGeometry: Geometry): void {
+  public setGeometry(inGeometry: RpkGeometry): void {
     this.geometry = inGeometry;
   }
 

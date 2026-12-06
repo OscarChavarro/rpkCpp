@@ -1,7 +1,7 @@
 #ifndef __OPTIONS_GROUP_RENDER__
 #define __OPTIONS_GROUP_RENDER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 class OptionsGroupRender{
   private:

@@ -8,9 +8,8 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.Random;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.common.BoxFilter;
 import vsdk.toolkit.raycasting.common.NormalFilter;
@@ -130,7 +129,6 @@ public final class RayMatter extends RayTracer {
     }
 
     public void doMatting(Camera camera, SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, double epsilon) {
-        long t = System.nanoTime();
         short[] rayMatterRngState = new short[] {(short)0x1234, (short)0x5678, (short)0x9ABC};
 
         createFilter();
@@ -176,9 +174,6 @@ public final class RayMatter extends RayTracer {
             screenBuffer.renderScanline(y);
         }
 
-        Statistics.instance().rayTracer.totalTime = (double)(System.nanoTime() - t) / 1000000000.0;
-        Statistics.instance().rayTracer.rayCount = 0;
-        Statistics.instance().rayTracer.pixelCount = 0;
     }
 
     public void display() {

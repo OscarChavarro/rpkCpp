@@ -8,7 +8,7 @@ PhotonMapState::PhotonMapState():
         falseColMax(), falseColLog(), falseColMono(), radianceReturn(GLOBAL_RADIANCE), minimumLightPathDepth(),
         maximumLightPathDepth(), iterationNumber(), gIterationNumber(), cIterationNumber(),
         i_iteration_nr(), totalCPaths(), totalGPaths(), totalIPaths(), runStopNumber(),
-        cpuSecs(), lastClock()
+        cpuSecs(), lastClock(), sceneArea(), rayStatistics()
 {
     // Set other defaults, that can be reset multiple times
     setDefaults();

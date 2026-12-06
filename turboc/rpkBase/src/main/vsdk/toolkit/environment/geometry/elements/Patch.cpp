@@ -7,7 +7,6 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
@@ -615,7 +614,6 @@ Patch::Patch(
         System::exit(2);
     }
 
-    Statistics::instance().reader.numberOfElements++;
     twin = NULL;
     id = patchId;
     patchId++;
@@ -637,7 +635,6 @@ Patch::Patch(
 
     // Compute normal
     if ( Patch::patchNormal(this, &normal) == NULL ) {
-        Statistics::instance().reader.numberOfElements--;
         Logger::reportMessage("Patch", Logger::ERROR, "Patch::Patch", "Error computing patch normal");
         System::exit(3);
     }

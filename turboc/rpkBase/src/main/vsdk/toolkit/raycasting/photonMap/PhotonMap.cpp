@@ -5,24 +5,26 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include <stdio.h>
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/photonMap/Photon.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 bool
-PhotonMap::zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, char flags, double epsilon) {
-    ColorRgb color;
-    if ( bsdf == NULL ) {
-        color = ColorRgb(0.0, 0.0, 0.0);
+PhotonMap::zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, int flags, double epsilon) {
+    bool shadingPointOk = false;
+    SurfaceShadingPoint shadingPoint = hit->shadingPoint(&shadingPointOk, epsilon);
+    if ( !shadingPointOk || bsdf == NULL ) {
+        return true;
     } else {
-        color = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), flags);
+        const ColorRgb color = bsdf->splitBsdfScatteredPower(shadingPoint, flags);
+        return color.average() < epsilon;
     }
-    return (ColorRgbMutable(color).average() < epsilon);
 }
 
 double
@@ -279,13 +281,13 @@ PhotonMap::GetMaxR2() {
      * taking into account all the stored photons (N_all) (some kind
      * of ambient radiance). R_all is the radius including all photons.
      * R_all^2 / N_all is approximated by
-     * Statistics::instance().radiance.totalArea / M_PI * m_totalPaths
+     * photonMapState.sceneArea / M_PI * m_totalPaths
      * (This is an over estimation, which is ok for a maxr estimate)
      * BRDF eval are approximated by 1.
      */
     const double radFraction = 0.03;
 
-    double maxr2 = (((double)(*m_estimate_nrp)) * Statistics::instance().radiance.totalArea /
+    double maxr2 = (((double)(*m_estimate_nrp)) * photonMapState.sceneArea /
                     (M_PI * ((double)(m_totalPaths)) * radFraction));
 
     return maxr2;
@@ -396,16 +398,18 @@ PhotonMap::reconstruct(
     diffuseAlbedo = ColorRgb(0.0, 0.0, 0.0);
     glossyAlbedo = ColorRgb(0.0, 0.0, 0.0);
 
-    if ( bsdf != NULL ) {
-        diffuseAlbedo = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), BRDF_DIFFUSE_COMPONENT);
+    bool shadingPointOk = false;
+    SurfaceShadingPoint shadingPoint = hit->shadingPoint(&shadingPointOk, epsilon);
+    if ( bsdf != NULL && shadingPointOk ) {
+        diffuseAlbedo = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
         // -- TODO Irradiance pre-computation for diffuse transmission
-        glossyAlbedo = bsdf->splitBsdfScatteredPower(hit->shadingContext(NULL, epsilon), BTDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+        glossyAlbedo = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::TRANSMISSION_DIFFUSE | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
     }
 
     checkNBalance();
 
-    if ( ColorRgbMutable(glossyAlbedo).average() < epsilon ) {
-        if ( ColorRgbMutable(diffuseAlbedo).average() < epsilon ) {
+    if ( glossyAlbedo.average() < epsilon ) {
+        if ( diffuseAlbedo.average() < epsilon ) {
             return result; // No reflectance
         } else {
             if ( m_precomputeIrradiance ) {
@@ -430,16 +434,16 @@ PhotonMap::reconstruct(
 
     // Construct radiance estimate
     double maxDistance = m_distances[0];
-    ShadingContext context = hit->shadingContext(NULL, epsilon);
 
     for ( int i = 0; i < m_nrpFound; i++ ) {
         Vector3Dd dir = m_photons[i]->dir();
 
-        if ( bsdf == NULL ) {
+        if ( bsdf == NULL || !shadingPointOk ) {
             eval = ColorRgb(0.0, 0.0, 0.0);
         } else {
             eval = bsdf->evaluate(
-                context, inBsdf, outBsdf, &outDir, &dir, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+                shadingPoint, inBsdf
+, outBsdf, &outDir, &dir, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
         }
         ColorRgb power = m_photons[i]->power();
 
@@ -514,7 +518,7 @@ PhotonMap::sample(
     double *r,
     double *s,
     const CoordinateSystem *coord,
-    char flag,
+    int flag,
     double epsilon,
     double n)
 {
@@ -537,7 +541,7 @@ PhotonMap::sample(
 
             ColorRgb color = m_photons[i]->power();
 
-            m_grid->add(pr, ps, ColorRgbMutable(color).average() / ((double)(m_nrPhotons)));
+            m_grid->add(pr, ps, color.average() / ((double)(m_nrPhotons)));
         }
 
         m_grid->EnsureNonZeroEntries();

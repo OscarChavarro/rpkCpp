@@ -243,25 +243,16 @@ Vector3Dd Sphere::spherePosition(double theta, double t, double r) {
 }
 
 PolyhedralBoundedSolid* Sphere::exportToPolyhedralBoundedSolid() {
-    return buildPolyhedralBoundedSolid(DEFAULT_MERIDIANS, DEFAULT_PARALLELS, false);
+    return buildPolyhedralBoundedSolid(DEFAULT_MERIDIANS, DEFAULT_PARALLELS);
 }
 
-PolyhedralBoundedSolid* Sphere::exportToPolyhedralBoundedSolid(int meridians, int parallels,
-    bool withQuadrilaterals) {
+PolyhedralBoundedSolid* Sphere::exportToPolyhedralBoundedSolid(int meridians, int parallels) {
     int normalizedMeridians = meridians < MIN_MERIDIANS ? MIN_MERIDIANS : meridians;
     int normalizedParallels = parallels < MIN_PARALLELS ? MIN_PARALLELS : parallels;
-
-    if (!withQuadrilaterals && normalizedMeridians == DEFAULT_MERIDIANS &&
-        normalizedParallels == DEFAULT_PARALLELS) {
-        return exportToPolyhedralBoundedSolid();
-    }
-
-    return buildPolyhedralBoundedSolid(normalizedMeridians, normalizedParallels,
-        withQuadrilaterals);
+    return buildPolyhedralBoundedSolid(normalizedMeridians, normalizedParallels);
 }
 
-PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int nparalels,
-    bool withQuadrilaterals) {
+PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int nparalels) {
     double theta;
     double phi;
     double dtheta = 2 * M_PI / ((double)nmeridians);
@@ -309,13 +300,6 @@ PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int 
                     (i) + base2,
                     (i) + base1,
                     quadFaceId);
-                if (!withQuadrilaterals) {
-                    int diagFaceId = nextFaceId++;
-                    PolyhedralBoundedSolidEulerOperators::smef(solid, quadFaceId,
-                        (i - 1) + base2,
-                        (i) + base1,
-                        diagFaceId);
-                }
             }
         }
         {
@@ -326,13 +310,6 @@ PolyhedralBoundedSolid* Sphere::buildPolyhedralBoundedSolid(int nmeridians, int 
                 (base2),
                 (base2 + 1),
                 quadFaceId);
-            if (!withQuadrilaterals) {
-                int diagFaceId = nextFaceId++;
-                PolyhedralBoundedSolidEulerOperators::smef(solid, quadFaceId,
-                    (i - 1) + base2,
-                    base1,
-                    diagFaceId);
-            }
         }
         base1 = base2;
         base2 += nmeridians;

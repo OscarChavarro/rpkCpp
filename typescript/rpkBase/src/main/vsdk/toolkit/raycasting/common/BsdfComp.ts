@@ -1,23 +1,20 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { BsdfComponent } from "../../material/BsdfComponent";
-import { BsdfComponentFlag } from "../../material/BsdfComponentFlag";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class BsdfComp {
-  private static readonly BSDF_COMPONENTS = 6;
-  private static readonly BSDF_ALL_COMPONENTS =
-    BsdfComponent.BRDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BRDF_GLOSSY_COMPONENT
-    | BsdfComponent.BRDF_SPECULAR_COMPONENT
-    | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BTDF_GLOSSY_COMPONENT
-    | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
   public comp: ColorRgbMutable[];
 
-  public constructor() {
-    this.comp = new Array<ColorRgbMutable>(BsdfComp.BSDF_COMPONENTS);
-    for (let i = 0; i < BsdfComp.BSDF_COMPONENTS; i++) {
-      this.comp[i] = new ColorRgbMutable();
+  public constructor();
+  /**
+  Copy of the components of other (TypeScript: the colors are copied, as
+  Clear and Fill change them in place)
+  */
+  public constructor(other: BsdfComp);
+  public constructor(other?: BsdfComp) {
+    this.comp = new Array<ColorRgbMutable>(BsdfComponentInfo.BSDF_COMPONENTS);
+    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+      this.comp[i] = other !== undefined ? new ColorRgbMutable(other.comp[i]!) : new ColorRgbMutable();
     }
   }
 
@@ -30,30 +27,30 @@ export class BsdfComp {
   }
 
   public Clear(flags?: number): void {
-    const useFlags = flags ?? BsdfComp.BSDF_ALL_COMPONENTS;
-    for (let i = 0; i < BsdfComp.BSDF_COMPONENTS; i++) {
-      if ((useFlags & BsdfComponentFlag.bsdfIndexToComp(i)) !== 0) {
+    const useFlags = flags ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+      if ((useFlags & (1 << i)) !== 0) {
         this.comp[i]!.clear();
       }
     }
   }
 
   public Fill(col: ColorRgbMutable, flags?: number): void {
-    const useFlags = flags ?? BsdfComp.BSDF_ALL_COMPONENTS;
-    for (let i = 0; i < BsdfComp.BSDF_COMPONENTS; i++) {
-      if ((useFlags & BsdfComponentFlag.bsdfIndexToComp(i)) !== 0) {
+    const useFlags = flags ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+      if ((useFlags & (1 << i)) !== 0) {
         this.comp[i]!.set(col.r, col.g, col.b);
       }
     }
   }
 
   public Sum(flags?: number): ColorRgbMutable {
-    const useFlags = flags ?? BsdfComp.BSDF_ALL_COMPONENTS;
+    const useFlags = flags ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
     const result = new ColorRgbMutable();
     result.clear();
 
-    for (let i = 0; i < BsdfComp.BSDF_COMPONENTS; i++) {
-      if ((useFlags & BsdfComponentFlag.bsdfIndexToComp(i)) !== 0) {
+    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+      if ((useFlags & (1 << i)) !== 0) {
         result.add(result, this.comp[i]!);
       }
     }

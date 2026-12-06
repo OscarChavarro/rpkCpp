@@ -1,5 +1,5 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Hierarchical element refinement.
@@ -11,8 +11,7 @@ References:
 
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
@@ -121,7 +120,7 @@ Hierarchy::formFactorEstimate(const StochasticRadiosityElement *rcv, const Stoch
 bool
 Hierarchy::lowPowerLink(
     const Link *link,
-    const Statistics *statistics,
+    const SceneRadiometry &radiometry,
     double epsilon)
 {
     const StochasticRadiosityElement *rcv = link->rcv;
@@ -145,10 +144,10 @@ Hierarchy::lowPowerLink(
     }
 
     threshold = ElementHierarchyState::activeState().epsilon * Math::max(
-        statistics->radiance.maxSelfEmittedPower.getR(),
+        radiometry.getMaxSelfEmittedPower().getR(),
         Math::max(
-            statistics->radiance.maxSelfEmittedPower.getG(),
-            statistics->radiance.maxSelfEmittedPower.getB()));
+            radiometry.getMaxSelfEmittedPower().getG(),
+            radiometry.getMaxSelfEmittedPower().getB()));
     propagatedPower = rcv->getArea() * ff * Math::max(rhoSrcRad.getR(), Math::max(rhoSrcRad.getG(), rhoSrcRad.getB()));
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         propagatedPower *= rcv->importance;
@@ -179,7 +178,7 @@ REFINE_ACTION
 Hierarchy::powerOracle(const Link *link) {
     if ( selfLink(link) ) {
         return ((REFINE_ACTION)(Hierarchy::subdivideReceiverCallBack));
-    } else if ( lowPowerLink(link, &Statistics::instance(), VSDK::EPSILON) ) {
+    } else if ( lowPowerLink(link, StochasticRelaxation::activeState().getSceneRadiometry(), VSDK::EPSILON) ) {
         return ((REFINE_ACTION)(Hierarchy::dontRefineCallBack));
     } else {
         return subDivideLargest(link);

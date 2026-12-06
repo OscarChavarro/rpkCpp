@@ -1,8 +1,7 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { ShadowStatistics } from "../../common/statistics/ShadowStatistics";
-import { Statistics } from "../../common/statistics/Statistics";
+import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinClusteringStrategy } from "../GalerkinClusteringStrategy";
@@ -16,7 +15,7 @@ import { Scene } from "../../scene/Scene";
 import { ConvexPolygon } from "../../scene/ConvexPolygon";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { ClusterTransportPlan } from "./ClusterTransportPlan";
 import { ClusterTraversalStrategy } from "./ClusterTraversalStrategy";
@@ -40,24 +39,24 @@ import { Double } from "vitral/dist/java/lang/Double";
 
 export class HierarchicalRefinementStrategy {
   private static prepareRefinementIterationState(galerkinState: GalerkinState): void {
-    const statistics = Statistics.instance();
+    const radiometry = galerkinState.getSceneRadiometry()!;
     galerkinState.refinementMinimumArea =
-      statistics.radiance.totalArea * galerkinState.relMinElemArea;
+      radiometry.getTotalArea() * galerkinState.relMinElemArea;
     galerkinState.refinementRadianceErrorThreshold =
-      HierarchicalRefinementStrategy.hierarchicRefinementColorToError(statistics.radiance.maxSelfEmittedRadiance)
+      HierarchicalRefinementStrategy.hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedRadiance())
       * galerkinState.relLinkErrorThreshold;
     galerkinState.refinementPowerErrorThresholdNumerator =
-      HierarchicalRefinementStrategy.hierarchicRefinementColorToError(statistics.radiance.maxSelfEmittedPower)
+      HierarchicalRefinementStrategy.hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedPower())
       * galerkinState.relLinkErrorThreshold;
     galerkinState.refinementMaxDirectPotential =
-      statistics.potential.maxDirectPotential;
+      galerkinState.getDirectPotentials()!.getMaximumPotential();
   }
 
   private static refineTreeDepth = 0;
 
   private static hierarchicRefinementCull(
     scene: Scene,
-    candidatesList: Array<Geometry[] | null>,
+    candidatesList: Array<RpkGeometry[] | null>,
     interaction: Interaction,
     isClusteredGeometry: boolean,
     galerkinState: GalerkinState,
@@ -101,7 +100,7 @@ export class HierarchicalRefinementStrategy {
         shaft.setShaftOmit(interaction.getSourceElement().getPatch());
       }
 
-      const arr: Geometry[] = [];
+      const arr: RpkGeometry[] = [];
       if (isClusteredGeometry) {
         shaft.cullGeometry(scene.clusteredRootGeometry, arr, galerkinState.shaftCullStrategy, epsilon);
       }
@@ -113,7 +112,7 @@ export class HierarchicalRefinementStrategy {
   }
 
   private static hierarchicRefinementUnCull(
-    candidatesList: Array<Geometry[] | null>,
+    candidatesList: Array<RpkGeometry[] | null>,
     galerkinState: GalerkinState,
   ): void {
     if (galerkinState.shaftCullMode === GalerkinShaftCullMode.DO_SHAFT_CULLING_FOR_REFINEMENT
@@ -198,15 +197,14 @@ export class HierarchicalRefinementStrategy {
 
       // Compare potential error w.r.t. maximum direct potential or importance
       // instead of self-emitted radiance or power
-      const statistics = Statistics.instance();
       switch (galerkinState.errorNorm) {
         case GalerkinErrorNorm.RADIANCE_ERROR:
           approxError2 *= HierarchicalRefinementStrategy.hierarchicRefinementColorToError(
-            statistics.radiance.maxSelfEmittedRadiance) / statistics.potential.maxDirectPotential;
+            galerkinState.getSceneRadiometry()!.getMaxSelfEmittedRadiance()) / galerkinState.getDirectPotentials()!.getMaximumPotential();
           break;
         case GalerkinErrorNorm.POWER_ERROR:
           approxError2 *= HierarchicalRefinementStrategy.hierarchicRefinementColorToError(
-            statistics.radiance.maxSelfEmittedPower) / globalThis.Math.PI / statistics.potential.maxDirectImportance;
+            galerkinState.getSceneRadiometry()!.getMaxSelfEmittedPower()) / globalThis.Math.PI / galerkinState.getDirectPotentials()!.getMaximumImportance();
           break;
         default:
           break;
@@ -482,7 +480,7 @@ export class HierarchicalRefinementStrategy {
 
   private static hierarchicRefinementCreateSubdivisionLink(
     scene: Scene,
-    candidatesList: Geometry[] | null,
+    candidatesList: RpkGeometry[] | null,
     receiverElement: GalerkinElement,
     sourceElement: GalerkinElement,
     interaction: Interaction,
@@ -575,7 +573,7 @@ export class HierarchicalRefinementStrategy {
   */
   private static refineOrForkSubInteraction(
     scene: Scene,
-    candidatesList: Geometry[] | null,
+    candidatesList: RpkGeometry[] | null,
     receiverElement: GalerkinElement,
     sourceElement: GalerkinElement,
     galerkinState: GalerkinState,
@@ -595,7 +593,7 @@ export class HierarchicalRefinementStrategy {
 
   private static refineSubInteraction(
     scene: Scene,
-    candidatesList: Geometry[] | null,
+    candidatesList: RpkGeometry[] | null,
     receiverElement: GalerkinElement,
     sourceElement: GalerkinElement,
     galerkinState: GalerkinState,
@@ -604,7 +602,7 @@ export class HierarchicalRefinementStrategy {
   ): void {
     const subInteraction = workspace.createWorkLink(galerkinState);
 
-    const candidates: Array<Geometry[] | null> = [candidatesList];
+    const candidates: Array<RpkGeometry[] | null> = [candidatesList];
     if (HierarchicalRefinementStrategy.hierarchicRefinementCreateSubdivisionLink(
       scene,
       candidates[0] ?? null,
@@ -640,7 +638,7 @@ export class HierarchicalRefinementStrategy {
 
   private static hierarchicRefinementRegularSubdivideSource(
     scene: Scene,
-    candidatesList: Array<Geometry[] | null>,
+    candidatesList: Array<RpkGeometry[] | null>,
     interaction: Interaction,
     isClusteredGeometry: boolean,
     galerkinState: GalerkinState,
@@ -673,7 +671,7 @@ export class HierarchicalRefinementStrategy {
 
   private static hierarchicRefinementRegularSubdivideReceiver(
     scene: Scene,
-    candidatesList: Array<Geometry[] | null>,
+    candidatesList: Array<RpkGeometry[] | null>,
     interaction: Interaction,
     isClusteredGeometry: boolean,
     galerkinState: GalerkinState,
@@ -706,7 +704,7 @@ export class HierarchicalRefinementStrategy {
 
   private static hierarchicRefinementSubdivideSourceCluster(
     scene: Scene,
-    candidatesList: Array<Geometry[] | null>,
+    candidatesList: Array<RpkGeometry[] | null>,
     interaction: Interaction,
     isClusteredGeometry: boolean,
     galerkinState: GalerkinState,
@@ -746,7 +744,7 @@ export class HierarchicalRefinementStrategy {
 
   private static hierarchicRefinementSubdivideReceiverCluster(
     scene: Scene,
-    candidatesList: Array<Geometry[] | null>,
+    candidatesList: Array<RpkGeometry[] | null>,
     interaction: Interaction,
     isClusteredGeometry: boolean,
     galerkinState: GalerkinState,
@@ -786,7 +784,7 @@ export class HierarchicalRefinementStrategy {
 
   private static refineRecursive(
     scene: Scene,
-    candidatesList: Array<Geometry[] | null>,
+    candidatesList: Array<RpkGeometry[] | null>,
     interaction: Interaction,
     galerkinState: GalerkinState,
     workspace: RefinementWorkspace,
@@ -844,13 +842,13 @@ export class HierarchicalRefinementStrategy {
     workspace: RefinementWorkspace,
     epsilon: number,
   ): boolean {
-    let candidateOccluderList: Geometry[] | null = scene.clusteredGeometryList;
+    let candidateOccluderList: RpkGeometry[] | null = scene.clusteredGeometryList;
 
     if (galerkinState.exactVisibility !== 0 && interaction.getVisibility() === 255) {
       candidateOccluderList = null;
     }
 
-    const arr: Array<Geometry[] | null> = [candidateOccluderList];
+    const arr: Array<RpkGeometry[] | null> = [candidateOccluderList];
     return HierarchicalRefinementStrategy.refineRecursive(scene, arr, interaction, galerkinState, workspace, epsilon);
   }
 
@@ -1220,7 +1218,7 @@ export class HierarchicalRefinementStrategy {
     const scheduler = new RefinementScheduler(workers, chunk, 4 * numberOfThreads, scene, galerkinState);
     const w = workers.getWorker();
     const record = new RefinementRecord(workers.getRecordEvents(w));
-    const shadowStatistics = new ShadowStatistics();
+    const shadowStatistics = new RenderRayStatistics();
     let scratchVisibilityWorkspace: ScratchVisibilityWorkspace | null = null;
     if (galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
       scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState.scratchFrameBufferSize);
@@ -1318,7 +1316,7 @@ export class HierarchicalRefinementStrategy {
 
     // Phase 1: all the threads refine the items, and the sub-interactions subdivisions fork
     HierarchicalRefinementStrategy.refinementPhase(scene, galerkinState, workers, numberOfThreads, epsilon);
-    workers.addShadowStatistics(Statistics.instance().shadow);
+    workers.addShadowStatistics(galerkinState.getShadowStatistics());
 
     // Phase 2: commit in the serial order; light transport is collected, in
     // that order, and done at the end

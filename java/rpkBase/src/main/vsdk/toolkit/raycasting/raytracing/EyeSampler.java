@@ -30,7 +30,7 @@ public class EyeSampler extends Sampler {
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags)
+        int flags)
     {
         if ( prevNode != null || thisNode != null ) {
             Logger.reportMessage(this, Logger.WARNING, "EyeSampler::sample", "Not first node in path ?!");
@@ -80,7 +80,7 @@ public class EyeSampler extends Sampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)
     {

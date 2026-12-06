@@ -4,7 +4,7 @@ import { GalerkinElement } from "../GalerkinElement";
 import { Interaction } from "../Interaction";
 import { ShadowCache } from "../ShadowCache";
 import { CubatureRule } from "../../numericalAnalysis/CubatureRule";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import type { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
 
 export class FormFactorClusteredStrategy {
@@ -59,7 +59,7 @@ export class FormFactorClusteredStrategy {
   }
 
   public static geomListMultiResolutionVisibility(
-    _geometryOccluderList: Geometry[] | null,
+    _geometryOccluderList: RpkGeometry[] | null,
     _shadowCache: ShadowCache,
     _ray: Ray,
     _rcvDist: number,
@@ -73,7 +73,7 @@ export class FormFactorClusteredStrategy {
 
   public static geometryMultiResolutionVisibility(
     _shadowCache: ShadowCache,
-    _geometry: Geometry,
+    _geometry: RpkGeometry,
     _ray: Ray,
     _rcvDist: number,
     _srcSize: number,

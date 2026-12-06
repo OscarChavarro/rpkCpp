@@ -1,4 +1,4 @@
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinState } from "../GalerkinState";
 import type { DirectPotentialTable } from "../../scene/DirectPotentialTable";

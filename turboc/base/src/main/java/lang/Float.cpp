@@ -17,6 +17,16 @@ Float::parseFloat(const String& text) {
     return ((float)(Double::parseDouble(text)));
 }
 
+BOOLEAN
+Float::parseFloat(const String& text, float* outValue) {
+    double value = 0.0;
+    if ( !Double::parseDouble(text, &value) ) {
+        return FALSE;
+    }
+    *outValue = ((float)(value));
+    return TRUE;
+}
+
 String
 Float::toString(float value) {
     if ( !Cpp98Support::isFinite(value) || value == 0.0f ) {

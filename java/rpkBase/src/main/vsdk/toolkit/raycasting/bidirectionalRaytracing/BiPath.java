@@ -78,6 +78,30 @@ public class BiPath {
     }
 
     /**
+    Product of the geometry factors of all nodes and of the connection
+    */
+    public double computeTotalGeomFactor() {
+        double factor = 1.0;
+        SimpleRaytracingPathNode node = m_eyePath;
+
+        for ( int i = 0; i < m_eyeSize; i++ ) {
+            factor *= node.m_G;
+            node = node.next();
+        }
+
+        node = m_lightPath;
+
+        for ( int i = 0; i < m_lightSize; i++ ) {
+            factor *= node.m_G;
+            node = node.next();
+        }
+
+        factor *= m_geomConnect; // Next event ray geometry factor
+
+        return factor;
+    }
+
+    /**
     Evaluate accumulated PDF of a bipath (no weighting)
     */
     public double evalPdfAcc() {
@@ -210,7 +234,9 @@ public class BiPath {
             if ( currentConnect == m_eyeSize + m_lightSize - 1 ) {
                 // Account for light importance sampling pdf
                 // This code is only reached for X_0 paths !
-                tmpPdf = newPdf * m_pdfLNE / nextNode.m_pdfFromNext;
+                // A path that ends in the background can not be generated from
+                // a light: its pdfFromNext is 0
+                tmpPdf = nextNode.m_pdfFromNext > 0.0 ? newPdf * m_pdfLNE / nextNode.m_pdfFromNext : 0.0;
             } else {
                 tmpPdf = newPdf;
             }

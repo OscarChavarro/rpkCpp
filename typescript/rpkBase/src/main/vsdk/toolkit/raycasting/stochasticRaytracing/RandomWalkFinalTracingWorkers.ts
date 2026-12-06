@@ -14,7 +14,7 @@ import { Camera } from "../../scene/Camera";
 import { ConstantColorBackground } from "../../scene/ConstantColorBackground";
 import type { Scene } from "../../scene/Scene";
 import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
-import type { Geometry } from "../../skin/Geometry";
+import type { RpkGeometry } from "../../skin/RpkGeometry";
 import { StochasticRayTracingState } from "./StochasticRayTracingState";
 
 /**
@@ -218,7 +218,7 @@ export class RandomWalkFinalTracingWorkers {
 
   private static capture(scene: Scene, state: StochasticRayTracingState, epsilon: number): RandomWalkFinalTracingInputData {
     const allocator = new SharedArrayAllocator(new SharedRegion());
-    const nodeNumbers = new Map<Geometry, number>();
+    const nodeNumbers = new Map<RpkGeometry, number>();
     const sharedScene = SharedSceneInput.capture(scene, allocator, nodeNumbers, epsilon);
 
     const sources = scene.lightSourcePatchList;

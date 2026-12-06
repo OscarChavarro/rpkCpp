@@ -65,6 +65,30 @@ export class BiPath {
     return col;
   }
 
+  /**
+  Product of the geometry factors of all nodes and of the connection
+  */
+  public computeTotalGeomFactor(): number {
+    let factor = 1.0;
+    let node = this.m_eyePath;
+
+    for (let i = 0; i < this.m_eyeSize; i++) {
+      factor *= node!.m_G;
+      node = node!.next();
+    }
+
+    node = this.m_lightPath;
+
+    for (let i = 0; i < this.m_lightSize; i++) {
+      factor *= node!.m_G;
+      node = node!.next();
+    }
+
+    factor *= this.m_geomConnect; // Next event ray geometry factor
+
+    return factor;
+  }
+
   public evalPdfAcc(): number {
     let pdfAcc = 1.0;
 
@@ -174,7 +198,9 @@ export class BiPath {
       }
 
       if (currentConnect === this.m_eyeSize + this.m_lightSize - 1) {
-        tmpPdf = newPdf * this.m_pdfLNE / nextNode!.m_pdfFromNext;
+        // A path that ends in the background can not be generated from
+        // a light: its pdfFromNext is 0
+        tmpPdf = nextNode!.m_pdfFromNext > 0.0 ? newPdf * this.m_pdfLNE / nextNode!.m_pdfFromNext : 0.0;
       }
       else {
         tmpPdf = newPdf;

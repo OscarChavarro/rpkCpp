@@ -193,7 +193,8 @@ SceneQuery::intersect(
 
 SceneQueryWorkspace::SceneQueryWorkspace(const SceneQuery &query):
     legacyWorkspace(NULL),
-    indexWorkspace(NULL)
+    indexWorkspace(NULL),
+    rayStatistics(NULL)
 {
     if ( query.getLegacyGrid() != NULL ) {
         legacyWorkspace = new VoxelGridWorkspace(query.getLegacyGrid()->getNumberOfItems());

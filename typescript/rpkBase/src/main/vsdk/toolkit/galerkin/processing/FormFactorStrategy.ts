@@ -3,7 +3,6 @@ import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinClusteringStrategy } from "../GalerkinClusteringStrategy";
 import { GalerkinElement } from "../GalerkinElement";
@@ -17,10 +16,10 @@ import { CubatureRule } from "../../numericalAnalysis/CubatureRule";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { FormFactorClusteredStrategy } from "./FormFactorClusteredStrategy";
 import type { FormFactorWorkspace } from "./FormFactorWorkspace";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
@@ -41,31 +40,31 @@ export class FormFactorStrategy {
 
   private static shadowTestDiscretization(
     ray: Ray,
-    geometrySceneList: Geometry[] | null,
+    geometrySceneList: RpkGeometry[] | null,
     sceneQuery: SceneQuery | null,
     sceneQueryWorkspace: SceneQueryWorkspace | null,
     shadowCache: ShadowCache,
     minimumDistance: number,
-    hitStore: RayHit,
+    hitStore: RpkRayHit,
     isSceneGeometry: boolean,
     isClusteredGeometry: boolean,
     exclusions: RayExclusionSet,
     workspace: FormFactorWorkspace,
     epsilon: number,
-  ): RayHit | null {
+  ): RpkRayHit | null {
     const shadowStatistics = workspace.getShadowStatistics();
-    shadowStatistics.numberOfShadowRays++;
+    shadowStatistics.recordShadowRay();
     const dist = workspace.getShadowTestDistance();
     dist[0] = minimumDistance;
     let hit = shadowCache.cacheHit(ray, dist, hitStore, exclusions, epsilon);
     if (hit !== null) {
-      shadowStatistics.numberOfShadowCacheHits++;
+      shadowStatistics.recordShadowCacheHit();
       return hit;
     }
 
 
     if (!isClusteredGeometry && !isSceneGeometry) {
-      hit = Geometry.listDiscretizationIntersect(
+      hit = RpkGeometry.listDiscretizationIntersect(
         geometrySceneList,
         ray,
         epsilon * dist[0]!,
@@ -160,7 +159,7 @@ export class FormFactorStrategy {
     y: Vector3Dd,
     receiverElement: GalerkinElement,
     sourceElement: GalerkinElement,
-    shadowGeometryList: Geometry[] | null,
+    shadowGeometryList: RpkGeometry[] | null,
     isSceneGeometry: boolean,
     isClusteredGeometry: boolean,
     galerkinState: GalerkinState,
@@ -226,7 +225,7 @@ export class FormFactorStrategy {
     }
     else {
       const minimumFeatureSize = 2.0
-        * globalThis.Math.sqrt(Statistics.instance().radiance.totalArea * galerkinState.relMinElemArea / globalThis.Math.PI);
+        * globalThis.Math.sqrt(galerkinState.getSceneRadiometry()!.getTotalArea() * galerkinState.relMinElemArea / globalThis.Math.PI);
       visibilityFactor = FormFactorClusteredStrategy.geomListMultiResolutionVisibility(
         shadowGeometryList,
         shadowCache,
@@ -245,7 +244,7 @@ export class FormFactorStrategy {
     sceneQuery: SceneQuery | null,
     sceneQueryWorkspace: SceneQueryWorkspace | null,
     formFactorWorkspace: FormFactorWorkspace,
-    geometryShadowList: Geometry[] | null,
+    geometryShadowList: RpkGeometry[] | null,
     isSceneGeometry: boolean,
     isClusteredGeometry: boolean,
     link: Interaction,

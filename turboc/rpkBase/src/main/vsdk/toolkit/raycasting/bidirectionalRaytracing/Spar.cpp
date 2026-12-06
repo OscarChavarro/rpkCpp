@@ -1,7 +1,10 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
+#include "vsdk/toolkit/environment/geometry/elements/Patch.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Spar.h"
+
+const double Spar::ZERO_EPSILON = 1e-12;
 
 Spar::Spar() {
     m_contrib = new ContribHandler[SPAR_MAX_PATH_GROUPS];
@@ -65,6 +68,42 @@ Spar::handlePath(SparConfig */*config*/, BiPath */*path*/) {
     return result;
 }
 
+ColorRgb
+Spar::evalFunction(const SparConfig *config, ContribHandler *contrib, BiPath *path) const {
+    // First readout is filled in the path
+    SimpleRaytracingPathNode *readoutNode = path->m_lightSize == 0 ? path->m_eyeEndNode : path->m_lightPath;
+    const BsdfComp oldComp = readoutNode->m_bsdfComp;
+
+    getStoredRadiance(config, readoutNode);
+
+    const ColorRgb color = contrib->compute(path);
+
+    // Restore
+    readoutNode->m_bsdfComp = oldComp;
+
+    return color;
+}
+
+/**
+Standard bi-path pdf evaluation, with weight 1
+*/
+double
+Spar::evalPdfAndWeight(const SparConfig * /*config*/, const BiPath *path) const {
+    double pdf = path->evalPdfAcc();
+
+    if ( path->m_lightSize == 1 ) {
+        // Account for the importance sampling of the light point
+        pdf = pdf * path->m_pdfLNE / path->m_lightEndNode->m_pdfFromPrev;
+    }
+
+    return 1.0 / pdf;
+}
+
+void
+Spar::getStoredRadiance(const SparConfig * /*config*/, SimpleRaytracingPathNode *node) const {
+    node->m_bsdfComp.Clear();
+}
+
 void
 LeSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
     Spar::init(sparConfig, radianceMethod);
@@ -77,6 +116,45 @@ LeSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
     if ( sparConfig->baseConfig->doWeighted ) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wleRegExp);
         m_sparList[LD_GROUP].addFirst(sparConfig->ldSpar);
+    }
+}
+
+ColorRgb
+LeSpar::handlePath(SparConfig *config, BiPath *path) {
+    if ( !config->baseConfig->doLe ) {
+        return ColorRgb(0.0, 0.0, 0.0);
+    }
+
+    const ColorRgb color = evalFunction(config, &m_contrib[DISJOINT_GROUP], path);
+
+    if ( color.average() <= ZERO_EPSILON ) {
+        return ColorRgb(0.0, 0.0, 0.0);
+    }
+    return color.multiply(evalPdfAndWeight(config, path) * path->computeTotalGeomFactor());
+}
+
+/**
+Standard bidirectional path tracing pdf and weights
+*/
+double
+LeSpar::evalPdfAndWeight(const SparConfig *config, const BiPath *path) const {
+    return path->evalPdfAndWeight(config->baseConfig);
+}
+
+/**
+If the node is on a light source or on the background, the correct value was
+already filled in, otherwise any current value is made zero
+*/
+void
+LeSpar::getStoredRadiance(const SparConfig * /*config*/, SimpleRaytracingPathNode *node) const {
+    if ( node->m_rayType == ENVIRONMENT ) {
+        return;
+    }
+
+    const RpkMaterial *material = node->m_hit.getMaterial();
+
+    if ( material == NULL || material->getEdf() == NULL ) {
+        node->m_bsdfComp.Clear();
     }
 }
 
@@ -101,6 +179,45 @@ LDSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wldRegExp);
         m_sparList[LD_GROUP].addFirst(sparConfig->leSpar);
     }
+}
+
+ColorRgb
+LDSpar::handlePath(SparConfig *config, BiPath *path) {
+    // Only path tracing paths
+    if ( path->m_lightSize != 0 || !config->baseConfig->doLD ) {
+        return ColorRgb(0.0, 0.0, 0.0);
+    }
+
+    const ColorRgb color = evalFunction(config, &m_contrib[DISJOINT_GROUP], path);
+
+    if ( color.average() <= ZERO_EPSILON ) {
+        return ColorRgb(0.0, 0.0, 0.0);
+    }
+    return color.multiply(evalPdfAndWeight(config, path) * path->computeTotalGeomFactor());
+}
+
+void
+LDSpar::getStoredRadiance(const SparConfig *config, SimpleRaytracingPathNode *node) const {
+    node->m_bsdfComp.Clear();
+
+    const Patch *patch = node->m_hit.getPatch();
+
+    if ( config->radianceMethod == NULL || patch == NULL ) {
+        return;
+    }
+
+    // (u, v) coordinates of intersection point
+    double u;
+    double v;
+    const Vector3Dd position = node->m_hit.getPoint();
+    patch->uv(&position, &u, &v);
+
+    const ColorRgb radiance = config->radianceMethod->getRadiance(
+        config->camera, patch, u, v, node->m_inDirF, config->rendererConfiguration, config->epsilon);
+
+    node->m_bsdfComp.Fill(
+        radiance.maximum(ColorRgb(0.0, 0.0, 0.0)),
+        ScatteringComponent::REFLECTION_DIFFUSE);
 }
 
 SparList::SparList():

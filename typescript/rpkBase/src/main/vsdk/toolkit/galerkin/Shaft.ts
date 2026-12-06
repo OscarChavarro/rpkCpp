@@ -5,12 +5,12 @@ import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
 import { ConvexPolygon } from "../scene/ConvexPolygon";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Compound } from "../skin/Compound";
-import { Geometry } from "../skin/Geometry";
+import { RpkGeometry } from "../skin/RpkGeometry";
 import { GeometryClassId } from "../skin/GeometryClassId";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../skin/PatchSet";
 import { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
-import { RayHit } from "../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
 import type { FaceBoundsTable } from "../scene/FaceBoundsTable";
 import { ShaftCullStrategy } from "./ShaftCullStrategy";
 import { ShaftPlane } from "./ShaftPlane";
@@ -106,7 +106,7 @@ export class Shaft {
 
   private createPatchSetWithPool(patches: Patch[] | null, epsilon: number): PatchSet {
     // The union of the face bounds, from the scene's table: the same box
-    // Geometry.patchListBounds computes from the vertices
+    // RpkGeometry.patchListBounds computes from the vertices
     let patchBounds = AxisAlignedBoundingBox.empty();
     for (let i = 0; patches !== null && i < patches.length; i++) {
       patchBounds = patchBounds.enclosing(this.faceBounds.get(patches[i]!.getFaceIndex()));
@@ -162,7 +162,7 @@ export class Shaft {
     return a * b + c;
   }
 
-  public static freeCandidateList(candidateList: Geometry[] | null): void {
+  public static freeCandidateList(candidateList: RpkGeometry[] | null): void {
     if (candidateList === null) {
       return;
     }
@@ -170,7 +170,7 @@ export class Shaft {
     for (let i = candidateList.length - 1; i >= 0; i--) {
       const geometry = candidateList[i];
       if (geometry !== null && geometry !== undefined && geometry.shaftCullGeometry) {
-        Geometry.destroy(geometry);
+        RpkGeometry.destroy(geometry);
       }
     }
     candidateList.length = 0;
@@ -187,7 +187,7 @@ export class Shaft {
     this.patchIdsToOmit[this.numberOfGeometriesToOmit++] = patch.id;
   }
 
-  public setShaftDontOpen(geometry: Geometry | null): void {
+  public setShaftDontOpen(geometry: RpkGeometry | null): void {
     if (geometry === null || this.numberOfGeometriesToAvoidOpen >= Shaft.MAX_SKIP_ELEMENTS) {
       return;
     }
@@ -584,7 +584,7 @@ export class Shaft {
   private static readonly shaftPatchTestScratchE = new Array<number>(Patch.MAXIMUM_VERTICES_PER_PATCH).fill(0.0);
   private static readonly shaftPatchTestScratchSide =
     new Array<ShaftPlanePosition>(Patch.MAXIMUM_VERTICES_PER_PATCH).fill(ShaftPlanePosition.COPLANAR);
-  private static readonly shaftPatchTestScratchHitStore = new RayHit();
+  private static readonly shaftPatchTestScratchHitStore = new RpkRayHit();
   private static readonly shaftPatchTestScratchDistance = [0.0];
 
   private shaftPatchTest(patch: Patch, epsilon: number): ShaftPlanePosition {
@@ -720,7 +720,7 @@ export class Shaft {
     return false;
   }
 
-  private closedGeometry(geometry: Geometry): boolean {
+  private closedGeometry(geometry: RpkGeometry): boolean {
     for (let i = 0; i < this.numberOfGeometriesToAvoidOpen && i < Shaft.MAX_SKIP_ELEMENTS; i++) {
       if (this.geometryIdsToAvoidOpening[i] === geometry.id) {
         return true;
@@ -747,7 +747,7 @@ export class Shaft {
     }
   }
 
-  private keep(geometry: Geometry | null, candidateList: Geometry[] | null, epsilon: number): void {
+  private keep(geometry: RpkGeometry | null, candidateList: RpkGeometry[] | null, epsilon: number): void {
     if (geometry === null || candidateList === null) {
       return;
     }
@@ -764,7 +764,7 @@ export class Shaft {
     }
   }
 
-  private shaftCullOpen(geometry: Geometry | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
+  private shaftCullOpen(geometry: RpkGeometry | null, candidateList: RpkGeometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
     if (geometry === null || candidateList === null) {
       return;
     }
@@ -774,7 +774,7 @@ export class Shaft {
       this.doCulling(compound.children, candidateList, strategy, epsilon);
     }
     else {
-      const geometryPatchesList = Geometry.patchListReference(geometry);
+      const geometryPatchesList = RpkGeometry.patchListReference(geometry);
       const culledPatches: Patch[] = [];
       this.cullPatches(geometryPatchesList, culledPatches, epsilon);
 
@@ -788,7 +788,7 @@ export class Shaft {
     }
   }
 
-  public cullGeometry(geometry: Geometry | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
+  public cullGeometry(geometry: RpkGeometry | null, candidateList: RpkGeometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
     if (geometry === null || candidateList === null) {
       return;
     }
@@ -819,7 +819,7 @@ export class Shaft {
     }
   }
 
-  public doCulling(world: Geometry[] | null, candidateList: Geometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
+  public doCulling(world: RpkGeometry[] | null, candidateList: RpkGeometry[] | null, strategy: ShaftCullStrategy, epsilon: number): void {
     if (candidateList === null) {
       return;
     }

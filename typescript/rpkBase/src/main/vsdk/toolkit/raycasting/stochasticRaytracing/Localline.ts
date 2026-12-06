@@ -11,7 +11,7 @@ import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { Double } from "vitral/dist/java/lang/Double";
 
@@ -67,7 +67,7 @@ In order to let the user have the impression that the computations are proceedin
   /**
 Determines nearest intersection point and patch
 */
-  public static mcrShootRay(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, P: Patch, ray: Ray, hitStore: RayHit, epsilon: number): RayHit | null {
+  public static mcrShootRay(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, P: Patch, ray: Ray, hitStore: RpkRayHit, epsilon: number): RpkRayHit | null {
     const distance = [Double.MAX_VALUE];
 
     const exclusions = new RayExclusionSet(P, P.twin);

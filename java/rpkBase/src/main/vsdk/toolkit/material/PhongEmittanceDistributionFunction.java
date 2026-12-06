@@ -7,9 +7,8 @@ import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 
 /**
 RenderPark's view of the self-emitted radiance distribution of a light
-source material, with RenderPark's argument types: every function converts
-its arguments and answers through the VITRAL PhongMaterial, whose emission
-lobe is the model (plan step 2b).
+source material: every function answers through the VITRAL PhongMaterial,
+whose emission lobe is the model (plan step 2b).
 
 Read-only after construction; does not own the PhongMaterial.
 */
@@ -20,19 +19,8 @@ public class PhongEmittanceDistributionFunction {
         material = inMaterial;
     }
 
-    public static boolean edfIsTextured() {
-        return false;
-    }
-
-    /**
-    No emitter defines its own shading frame: callers build a default one
-    */
-    public static boolean edfShadingFrame(ShadingContext context, Vector3Dd X, Vector3Dd Y, Vector3Dd Z) {
-        return false;
-    }
-
     /** Emittance (self-emitted radiant exitance) [W / m^2] of the components in flags */
-    public ColorRgb phongEmittance(ShadingContext context, int flags) {
+    public ColorRgb phongEmittance(SurfaceShadingPoint point, int flags) {
         return material.emittance(flags);
     }
 
@@ -41,11 +29,7 @@ public class PhongEmittanceDistributionFunction {
     probabilityDensityFunction is not null, the density of out under
     phongEdfSample goes there
     */
-    public ColorRgb phongEdfEval(ShadingContext context, Vector3Dd out, int flags, double[] probabilityDensityFunction) {
-        if ( context == null ) {
-            return material.emissionEvaluate(null, out, flags, probabilityDensityFunction);
-        }
-        final SurfaceShadingPoint point = context.toShadingPoint();
+    public ColorRgb phongEdfEval(SurfaceShadingPoint point, Vector3Dd out, int flags, double[] probabilityDensityFunction) {
         return material.emissionEvaluate(point, out, flags, probabilityDensityFunction);
     }
 
@@ -55,7 +39,7 @@ public class PhongEmittanceDistributionFunction {
     the non-null arguments
     */
     public Vector3Dd phongEdfSample(
-        ShadingContext context,
+        SurfaceShadingPoint point,
         int flags,
         double xi1,
         double xi2,
@@ -63,15 +47,8 @@ public class PhongEmittanceDistributionFunction {
         double[] probabilityDensityFunction)
     {
         final ColorRgb[] radiance = selfEmittedRadiance != null ? new ColorRgb[1] : null;
-        final Vector3Dd direction;
-        if ( context == null ) {
-            direction = material.emissionSample(
-                null, flags, xi1, xi2, radiance, probabilityDensityFunction);
-        } else {
-            final SurfaceShadingPoint point = context.toShadingPoint();
-            direction = material.emissionSample(
-                point, flags, xi1, xi2, radiance, probabilityDensityFunction);
-        }
+        final Vector3Dd direction = material.emissionSample(
+            point, flags, xi1, xi2, radiance, probabilityDensityFunction);
         if ( selfEmittedRadiance != null ) {
             selfEmittedRadiance[0] = radiance[0];
         }

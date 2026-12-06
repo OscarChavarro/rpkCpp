@@ -1,5 +1,5 @@
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
-import { RendererConfiguration } from "../material/RendererConfiguration";
+import { RendererConfiguration } from "./RendererConfiguration";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { FaceIndexSample, type FaceVisibilityBuffer } from "./FaceVisibilityBuffer";

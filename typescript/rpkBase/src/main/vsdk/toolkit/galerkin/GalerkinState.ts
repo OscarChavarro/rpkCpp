@@ -1,6 +1,6 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
-import { Statistics } from "../common/statistics/Statistics";
+import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { CubatureDegree } from "../numericalAnalysis/CubatureDegree";
 import { CubatureRule } from "../numericalAnalysis/CubatureRule";
 import { QuadCubatureRule } from "../numericalAnalysis/QuadCubatureRule";
@@ -8,7 +8,9 @@ import { TriangleCubatureRule } from "../numericalAnalysis/TriangleCubatureRule"
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import type { Element } from "../environment/geometry/elements/Element";
 import type { Patch } from "../environment/geometry/elements/Patch";
+import type { DirectPotentialTable } from "../scene/DirectPotentialTable";
 import type { RadianceElementTable } from "../scene/RadianceElementTable";
+import type { SceneRadiometry } from "../scene/SceneRadiometry";
 import { GalerkinBasisType } from "./GalerkinBasisType";
 import { GalerkinClusteringStrategy } from "./GalerkinClusteringStrategy";
 import { FormFactorWorkspace } from "./processing/FormFactorWorkspace";
@@ -55,7 +57,7 @@ export class GalerkinState {
   public relLinkErrorThreshold: number;
 
   // Cached once per refineInteractions() call so hierarchic refinement does not
-  // repeat the same Statistics lookups and error-threshold arithmetic for every interaction
+  // repeat the same radiometry lookups and error-threshold arithmetic for every interaction
   public refinementMinimumArea: number;
   public refinementRadianceErrorThreshold: number;
   public refinementPowerErrorThresholdNumerator: number;
@@ -75,8 +77,13 @@ export class GalerkinState {
   public shaftCullStrategy: ShaftCullStrategy;
   public toneMapOptions: ToneMappingContext | null;
 
+  // Shadow rays of the solve; declared before the workspace that counts into it
+  private readonly shadowStatistics = new RenderRayStatistics();
+  private sceneRadiometry: SceneRadiometry | null = null; // Not owned
+  private directPotentials: DirectPotentialTable | null = null; // Not owned
+
   // Form factor scratch owned by the solver
-  public readonly formFactorWorkspace = new FormFactorWorkspace(Statistics.instance().shadow);
+  public readonly formFactorWorkspace = new FormFactorWorkspace(this.shadowStatistics);
 
   private static readonly DEFAULT_GAL_HIERARCHICAL = true;
   private static readonly DEFAULT_GAL_ITERATION_METHOD = GalerkinIterationMethod.JACOBI;
@@ -231,6 +238,32 @@ export class GalerkinState {
 
   public setRadianceElements(inRadianceElements: RadianceElementTable | null): void {
     this.radianceElements = inRadianceElements;
+  }
+
+  /**
+  The scene's radiometric summary and direct potentials, bound when the
+  method is initialized (null before): the refinement takes its thresholds
+  and its potential error references from them
+  */
+  public getSceneRadiometry(): SceneRadiometry | null {
+    return this.sceneRadiometry;
+  }
+
+  public setSceneRadiometry(inSceneRadiometry: SceneRadiometry | null): void {
+    this.sceneRadiometry = inSceneRadiometry;
+  }
+
+  public getDirectPotentials(): DirectPotentialTable | null {
+    return this.directPotentials;
+  }
+
+  public setDirectPotentials(inDirectPotentials: DirectPotentialTable | null): void {
+    this.directPotentials = inDirectPotentials;
+  }
+
+  /** Shadow rays of the solve, with the ones the shadow cache answered */
+  public getShadowStatistics(): RenderRayStatistics {
+    return this.shadowStatistics;
   }
 
   /**

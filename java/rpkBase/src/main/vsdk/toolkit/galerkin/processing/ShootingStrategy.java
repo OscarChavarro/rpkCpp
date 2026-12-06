@@ -4,8 +4,7 @@ import vsdk.toolkit.scene.DirectPotentialTable;
 import vsdk.toolkit.galerkin.ColorRgbMath;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.galerkin.GalerkinBasis;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
@@ -162,7 +161,7 @@ public class ShootingStrategy {
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                 patchUpdateRadianceAndPotential(scene.patchList.get(i), galerkinState, epsilon);
             }
-            galerkinState.ambientRadiance = galerkinState.ambientRadiance.multiply(1.0 / Statistics.instance().radiance.totalArea);
+            galerkinState.ambientRadiance = galerkinState.ambientRadiance.multiply(1.0 / scene.getRadiometry().getTotalArea());
         }
 
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {

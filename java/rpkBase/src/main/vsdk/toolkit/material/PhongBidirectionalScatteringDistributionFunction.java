@@ -3,16 +3,17 @@ package vsdk.toolkit.material;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.PhongMaterial;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 
 /**
 RenderPark's view of the scattering of a material (its split BSDF: the
 reflection, the transmission and the texture): the evaluation, sampling and
 density functions the raytracers call, with RenderPark's argument types.
-Every function converts its arguments (Vector3Dd to Vector3Dd, the shading
-context to a SurfaceShadingPoint, the media to their VITRAL materials) and
-answers through the VITRAL PhongMaterial; the scattering model itself lives
-in VITRAL (plan step 2b). The material and the media are the ones of the
-RpkMaterials that own these views, so a view identifies its material.
+Every function replaces the media with their VITRAL materials and answers
+through the VITRAL PhongMaterial; the scattering model itself lives in
+VITRAL (plan step 2b). Component masks are ScatteringComponent's. The
+material and the media are the ones of the RpkMaterials that own these views,
+so a view identifies its material.
 
 Read-only after construction; does not own the PhongMaterial.
 */
@@ -32,31 +33,23 @@ public class PhongBidirectionalScatteringDistributionFunction {
     }
 
     /**
-    No material defines its own shading frame: callers build a default one
-    */
-    public static boolean bsdfShadingFrame(ShadingContext context, Vector3Dd X, Vector3Dd Y, Vector3Dd Z) {
-        return false;
-    }
-
-    /**
     Scattered power (diffuse/glossy/specular reflectance and/or transmittance) according to flags
     */
-    public ColorRgb splitBsdfScatteredPower(ShadingContext context, int flags) {
-        final Vector3Dd textureCoordinate = context.getTexCoord();
+    public ColorRgb splitBsdfScatteredPower(SurfaceShadingPoint point, int flags) {
         return material.scatteredPower(
-            flags, context.hasFlag(ShadingContextFlag.SHCTX_TEXTURE_COORDINATE) ? textureCoordinate : null);
+            flags, point.hasTextureCoordinate() ? point.getTextureCoordinate() : null);
     }
 
     public boolean splitBsdfIsTextured() {
         return material.isTextured();
     }
 
-    public void indexOfRefraction(RefractionIndex index) {
-        index.set(material.getRefractionIndex(), material.getRefractionIndexImaginary());
+    public RefractionIndex indexOfRefraction() {
+        return new RefractionIndex(material.getRefractionIndex(), material.getRefractionIndexImaginary());
     }
 
     public Vector3Dd sample(
-        ShadingContext context,
+        SurfaceShadingPoint point,
         PhongBidirectionalScatteringDistributionFunction inBsdf,
         PhongBidirectionalScatteringDistributionFunction outBsdf,
         Vector3Dd in,
@@ -67,12 +60,12 @@ public class PhongBidirectionalScatteringDistributionFunction {
         double[] probabilityDensityFunction)
     {
         return material.scatteringSample(
-            context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf), in,
+            point, mediumOf(inBsdf), mediumOf(outBsdf), in,
             doRussianRoulette != 0, flags, x1, x2, probabilityDensityFunction);
     }
 
     public ColorRgb evaluate(
-        ShadingContext context,
+        SurfaceShadingPoint point,
         PhongBidirectionalScatteringDistributionFunction inBsdf,
         PhongBidirectionalScatteringDistributionFunction outBsdf,
         Vector3Dd in,
@@ -80,12 +73,12 @@ public class PhongBidirectionalScatteringDistributionFunction {
         int flags)
     {
         return material.scatteringEvaluate(
-            context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf),
+            point, mediumOf(inBsdf), mediumOf(outBsdf),
             in, out, flags);
     }
 
     public void evaluateProbabilityDensityFunction(
-        ShadingContext context,
+        SurfaceShadingPoint point,
         PhongBidirectionalScatteringDistributionFunction inBsdf,
         PhongBidirectionalScatteringDistributionFunction outBsdf,
         Vector3Dd in,
@@ -95,13 +88,13 @@ public class PhongBidirectionalScatteringDistributionFunction {
         double[] probabilityDensityFunctionRR)
     {
         material.scatteringDensity(
-            context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf),
+            point, mediumOf(inBsdf), mediumOf(outBsdf),
             in, out, flags,
             probabilityDensityFunction, probabilityDensityFunctionRR);
     }
 
     public ColorRgb bsdfEvalComponents(
-        ShadingContext context,
+        SurfaceShadingPoint point,
         PhongBidirectionalScatteringDistributionFunction inBsdf,
         PhongBidirectionalScatteringDistributionFunction outBsdf,
         Vector3Dd in,
@@ -110,7 +103,7 @@ public class PhongBidirectionalScatteringDistributionFunction {
         ColorRgb[] colArray)
     {
         return material.scatteringEvaluateComponents(
-            context.toShadingPoint(), mediumOf(inBsdf), mediumOf(outBsdf),
+            point, mediumOf(inBsdf), mediumOf(outBsdf),
             in, out, flags, colArray);
     }
 }

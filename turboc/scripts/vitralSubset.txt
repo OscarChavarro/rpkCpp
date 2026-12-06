@@ -42,12 +42,10 @@
 # and their context moved into VITRAL's common/color/toneMapping package
 # (VITRAL test base/src/test/tone_mapping_tests.cpp).
 # Files of the cpp port's subset left out of this port, although VITRAL's
-# turboc port carries them: PlanarFace (plan step 3 part 2), the
-# environment/material files of step 2a (Material.h, PhongLobe, PhongMaterial,
-# ScatteringComponent, ScatteringFrame, SurfaceShadingPoint, Texture) and the
+# turboc port carries them: PlanarFace (plan step 3 part 2) and the
 # thread support of parallel Jacobi (java/lang/Thread and Runnable): this port
 # has not taken those steps yet (its Patch keeps its own face data, its
-# materials are RenderPark's, its Galerkin refinement is serial). The cpp
+# Galerkin refinement is serial). The cpp
 # port's java/util/function/_LambdaHolder.h and GridSpatialIndex.txx (member
 # templates) have no turboc counterpart.
 # Synced with VITRAL a66c2ce1a: the alignment of the java layer with the JDK
@@ -58,6 +56,10 @@
 # boolean rewrite (_GeometricFaceOrientationStrategy.h left VITRAL). rpkBase's
 # stochasticRaytracing Path became StochasticRaytracingPath, as in C++, so it
 # does not collide with java/nio/file/Path.
+# Added with cpp f0e731d5, 05934d22 and 6442d1d3 (plan steps 2a and 2b): the
+# environment/material files PhongLobe, PhongMaterial, ScatteringComponent,
+# ScatteringFrame, SurfaceShadingPoint and Texture; RenderPark's materials are
+# views of VITRAL's PhongMaterial, as in C++.
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
@@ -228,6 +230,8 @@ vsdk/toolkit/common/statistics/RaytraceCounters.cpp
 vsdk/toolkit/common/statistics/RaytraceCounters.h
 vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
 vsdk/toolkit/common/statistics/RaytraceStatistics.h
+vsdk/toolkit/common/statistics/RenderRayStatistics.cpp
+vsdk/toolkit/common/statistics/RenderRayStatistics.h
 vsdk/toolkit/environment/geometry/Geometry.cpp
 vsdk/toolkit/environment/geometry/Geometry.h
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp
@@ -379,8 +383,18 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_Polyhedra
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidNodesToString.cpp
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h
 vsdk/toolkit/environment/material/Material.h
+vsdk/toolkit/environment/material/PhongLobe.cpp
+vsdk/toolkit/environment/material/PhongLobe.h
+vsdk/toolkit/environment/material/PhongMaterial.cpp
+vsdk/toolkit/environment/material/PhongMaterial.h
+vsdk/toolkit/environment/material/ScatteringComponent.h
+vsdk/toolkit/environment/material/ScatteringFrame.cpp
+vsdk/toolkit/environment/material/ScatteringFrame.h
 vsdk/toolkit/environment/material/SimpleMaterial.cpp
 vsdk/toolkit/environment/material/SimpleMaterial.h
+vsdk/toolkit/environment/material/SurfaceShadingPoint.h
+vsdk/toolkit/environment/material/Texture.cpp
+vsdk/toolkit/environment/material/Texture.h
 vsdk/toolkit/io/FilePersistenceElement.cpp
 vsdk/toolkit/io/FilePersistenceElement.h
 vsdk/toolkit/io/PersistenceElement.cpp

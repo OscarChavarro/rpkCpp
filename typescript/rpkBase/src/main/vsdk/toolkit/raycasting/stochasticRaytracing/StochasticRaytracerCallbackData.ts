@@ -1,4 +1,4 @@
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { StochasticRaytracingConfiguration } from "./StochasticRaytracingConfiguration";
 

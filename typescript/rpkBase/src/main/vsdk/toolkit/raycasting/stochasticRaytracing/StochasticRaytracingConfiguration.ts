@@ -1,7 +1,6 @@
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import type { SampleIndex } from "../common/SampleIndex";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { Camera } from "../../scene/Camera";
 import { RadianceMethod } from "../../scene/RadianceMethod";
@@ -23,6 +22,7 @@ import { ScatterInfo } from "./ScatterInfo";
 import { SeedConfig } from "./SeedConfig";
 import { StochasticRayTracingState } from "./StochasticRayTracingState";
 import { StorageReadout } from "./StorageReadout";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class StochasticRaytracingConfiguration {
   public samplesPerPixel: number;
@@ -208,15 +208,15 @@ export class StochasticRaytracingConfiguration {
 
     let storeFlags: number;
 
-    const bsdfGlossy = BsdfComponent.BRDF_GLOSSY_COMPONENT | BsdfComponent.BTDF_GLOSSY_COMPONENT;
-    const bsdfDiffuse = BsdfComponent.BRDF_DIFFUSE_COMPONENT | BsdfComponent.BTDF_DIFFUSE_COMPONENT;
+    const bsdfGlossy = ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.TRANSMISSION_GLOSSY;
+    const bsdfDiffuse = ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.TRANSMISSION_DIFFUSE;
     const bsdfAll =
-      BsdfComponent.BRDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BRDF_GLOSSY_COMPONENT
-      | BsdfComponent.BRDF_SPECULAR_COMPONENT
-      | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BTDF_GLOSSY_COMPONENT
-      | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+      ScatteringComponent.REFLECTION_DIFFUSE
+      | ScatteringComponent.REFLECTION_GLOSSY
+      | ScatteringComponent.REFLECTION_SPECULAR
+      | ScatteringComponent.TRANSMISSION_DIFFUSE
+      | ScatteringComponent.TRANSMISSION_GLOSSY
+      | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     if ((radianceMethod === null) || (this.radMode === RayTracingRadMode.STORED_NONE)) {
       storeFlags = 0;
@@ -226,7 +226,7 @@ export class StochasticRaytracingConfiguration {
         storeFlags = bsdfGlossy | bsdfDiffuse;
       }
       else {
-        storeFlags = BsdfComponent.BRDF_DIFFUSE_COMPONENT;
+        storeFlags = ScatteringComponent.REFLECTION_DIFFUSE;
       }
     }
 
@@ -262,10 +262,10 @@ export class StochasticRaytracingConfiguration {
       let flags: number;
 
       if (this.reflectionSampling === RayTracingSamplingMode.CLASSICAL_SAMPLING) {
-        flags = remainingFlags & (BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BRDF_GLOSSY_COMPONENT);
+        flags = remainingFlags & (ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.REFLECTION_GLOSSY);
       }
       else {
-        flags = remainingFlags & BsdfComponent.BRDF_SPECULAR_COMPONENT;
+        flags = remainingFlags & ScatteringComponent.REFLECTION_SPECULAR;
       }
 
       if (flags !== 0) {
@@ -277,10 +277,10 @@ export class StochasticRaytracingConfiguration {
       }
 
       if (this.reflectionSampling === RayTracingSamplingMode.CLASSICAL_SAMPLING) {
-        flags = remainingFlags & (BsdfComponent.BTDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_GLOSSY_COMPONENT);
+        flags = remainingFlags & (ScatteringComponent.TRANSMISSION_SPECULAR | ScatteringComponent.TRANSMISSION_GLOSSY);
       }
       else {
-        flags = remainingFlags & BsdfComponent.BTDF_SPECULAR_COMPONENT;
+        flags = remainingFlags & ScatteringComponent.TRANSMISSION_SPECULAR;
       }
 
       if (flags !== 0) {

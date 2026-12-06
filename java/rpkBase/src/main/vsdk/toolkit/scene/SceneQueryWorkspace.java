@@ -1,10 +1,11 @@
 package vsdk.toolkit.scene;
 
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexWorkspace;
 
 /**
-Per-query scratch of a SceneQuery: the workspace of its index and an optional
-ray counter.
+Per-query scratch of a SceneQuery: the workspace of its index and optional ray
+statistics, where RayTools counts the rays traced with this workspace.
 
 Workspace: mutable, owned by one caller and passed explicitly on every
 SceneQuery.intersect call.
@@ -15,32 +16,24 @@ stack for every query.
 public final class SceneQueryWorkspace {
     private final SpatialIndexWorkspace indexWorkspace; // Owned
     private SceneFaceRayTest faceRayTest;
-    private final boolean countRays;
-    private long rayCount;
+    private RenderRayStatistics rayStatistics; // Optional, owned by the caller
 
     public SceneQueryWorkspace(SceneQuery query) {
-        this(query, false);
-    }
-
-    public SceneQueryWorkspace(SceneQuery query, boolean countRays) {
         indexWorkspace = new SpatialIndexWorkspace(query.getIndex().getWorkspaceSize());
         faceRayTest = null;
-        this.countRays = countRays;
+        rayStatistics = null;
     }
 
     public SpatialIndexWorkspace getIndexWorkspace() {
         return indexWorkspace;
     }
 
-    public boolean recordRay() {
-        if ( countRays ) {
-            rayCount++;
-        }
-        return countRays;
+    public void setRayStatistics(RenderRayStatistics statistics) {
+        rayStatistics = statistics;
     }
 
-    public long getRayCount() {
-        return rayCount;
+    public RenderRayStatistics getRayStatistics() {
+        return rayStatistics;
     }
 
     SceneFaceRayTest getFaceRayTest(Scene scene) {

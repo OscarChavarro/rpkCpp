@@ -1,156 +1,88 @@
-#ifndef CONSTEXPR
-#define CONSTEXPR const
-#endif
-
-/**
-A simple combination of brdf and btdf.
-Handles evaluation and sampling and also
-functions that relate to brdf or btdf like reflectance etc.
-*/
-
-#ifndef PHNG_BDRCT_SCTTR_DSTRB_FNCTN
-#define PHNG_BDRCT_SCTTR_DSTRB_FNCTN
+#ifndef __PHONG_BIDIR_SCATT_DIST_FUNC__
+#define __PHONG_BIDIR_SCATT_DIST_FUNC__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/material/PhongBidirectionalReflectanceDistributionFunction.h"
-#include "vsdk/toolkit/material/PhongBidirectionalTransmittanceDistributionFunction.h"
-#include "vsdk/toolkit/material/ShadingContext.h"
-#include "vsdk/toolkit/material/Texture.h"
-#include "vsdk/toolkit/material/Xxdf.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
+#include "vsdk/toolkit/environment/material/SurfaceShadingPoint.h"
+#include "vsdk/toolkit/material/RefractionIndex.h"
 
-#ifdef RAYTRACING_ENABLED
-    #include "vsdk/toolkit/material/SplitBSDFSamplingMode.h"
-#endif
+/**
+RenderPark's view of the scattering of a material (its split BSDF: the
+reflection, the transmission and the texture): the evaluation, sampling and
+density functions the raytracers call, with RenderPark's argument types.
+Every function replaces the media with their VITRAL materials and answers
+through the VITRAL PhongMaterial; the scattering model itself lives in
+VITRAL (plan step 2b). Component masks are ScatteringComponent's. The
+material and the media are the ones of the RpkMaterials that own these views,
+so a view identifies its material.
 
+Read-only after construction; does not own the PhongMaterial.
+*/
 class PhongBidirScattDistFunc {
-    #define TEXTURED_COMPONENT BRDF_DIFFUSE_COMPONENT
-
   private:
-    PhongBidirReflDistFunc *brdf;
-    PhongBidirTransDistFunc *btdf;
-    Texture *texture;
+    const PhongMaterial *material;
 
-    static ColorRgb splitBsdfEvalTexture(const Texture *texture, const ShadingContext &context);
-
-#ifdef RAYTRACING_ENABLED
-    static Vector3Dd
-    texturedScattererSample(
-        const Vector3Dd * /*in*/,
-        const Vector3Dd *normal,
-        double x1,
-        double x2,
-        double *probabilityDensityFunction);
-
-    static void
-    texturedScattererEvalPdf(
-        const Vector3Dd * /*in*/,
-        const Vector3Dd *out,
-        const Vector3Dd *normal,
-        double *probabilityDensityFunction);
-
-    void
-    splitBsdfProbabilities(
-        const ShadingContext &context,
-        char flags,
-        double *texture,
-        double *reflection,
-        double *transmission,
-        char *brdfFlags,
-        char *btdfFlags) const;
-
-    static SplitBSDFSamplingMode
-    splitBsdfSamplingMode(
-        double texture,
-        double reflection,
-        double transmission,
-        double *x1);
-
-    static double
-    texturedScattererEval(
-        const Vector3Dd * /*in*/,
-        const Vector3Dd * /*out*/,
-        const Vector3Dd * /*normal*/);
-#endif
+    static const PhongMaterial *mediumOf(const PhongBidirScattDistFunc *bsdf);
 
   public:
-    explicit PhongBidirScattDistFunc(PhongBidirReflDistFunc *brdf, PhongBidirTransDistFunc *btdf, Texture *texture);
+    explicit PhongBidirScattDistFunc(const PhongMaterial *inMaterial);
     virtual ~PhongBidirScattDistFunc();
 
-    const PhongBidirReflDistFunc *getBrdf() const;
-    const PhongBidirTransDistFunc *getBtdf() const;
-    const Texture *getTexture() const;
+    const PhongMaterial *getMaterial() const;
 
-    static bool bsdfShadingFrame(
-        const ShadingContext &context,
-        const Vector3Dd *X,
-        const Vector3Dd *Y,
-        const Vector3Dd *Z);
-
-    ColorRgb splitBsdfScatteredPower(const ShadingContext &context, char flags) const;
+    ColorRgb splitBsdfScatteredPower(const SurfaceShadingPoint &point, int flags) const;
     bool splitBsdfIsTextured() const;
 
 #ifdef RAYTRACING_ENABLED
-    void indexOfRefraction(RefractionIndex *index) const;
+    RefractionIndex indexOfRefraction() const;
 
     Vector3Dd
     sample(
-        const ShadingContext &context,
+        const SurfaceShadingPoint &point,
         const PhongBidirScattDistFunc *inBsdf,
         const PhongBidirScattDistFunc *outBsdf,
         const Vector3Dd *in,
         int doRussianRoulette,
-        char flags,
+        int flags,
         double x1,
         double x2,
         double *probabilityDensityFunction) const;
 
     ColorRgb
     evaluate(
-        const ShadingContext &context,
+        const SurfaceShadingPoint &point,
         const PhongBidirScattDistFunc *inBsdf,
         const PhongBidirScattDistFunc *outBsdf,
         const Vector3Dd *in,
         const Vector3Dd *out,
-        char flags) const;
+        int flags) const;
 
     void
     evalProbDensFunc(
-        const ShadingContext &context,
+        const SurfaceShadingPoint &point,
         const PhongBidirScattDistFunc *inBsdf,
         const PhongBidirScattDistFunc *outBsdf,
         const Vector3Dd *in,
         const Vector3Dd *out,
-        char flags,
+        int flags,
         double *probabilityDensityFunction,
         double *probabilityDensityFunctionRR) const;
 
     ColorRgb
     bsdfEvalComponents(
-        const ShadingContext &context,
+        const SurfaceShadingPoint &point,
         const PhongBidirScattDistFunc *inBsdf,
         const PhongBidirScattDistFunc *outBsdf,
         const Vector3Dd *in,
         const Vector3Dd *out,
-        char flags,
+        int flags,
         ColorRgb *colArray) const;
-
 #endif
 };
 
-inline const PhongBidirReflDistFunc *
-PhongBidirScattDistFunc::getBrdf() const {
-    return brdf;
-}
-
-inline const PhongBidirTransDistFunc *
-PhongBidirScattDistFunc::getBtdf() const {
-    return btdf;
-}
-
-inline const Texture *
-PhongBidirScattDistFunc::getTexture() const {
-    return texture;
+inline const PhongMaterial *
+PhongBidirScattDistFunc::getMaterial() const {
+    return material;
 }
 
 #endif

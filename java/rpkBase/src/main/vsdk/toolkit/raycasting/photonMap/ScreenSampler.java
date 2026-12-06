@@ -7,7 +7,7 @@ package vsdk.toolkit.raycasting.photonMap;
 import vsdk.toolkit.common.color.ColorRgb;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.BsdfComponent;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
@@ -34,7 +34,7 @@ newNode gets filled, others may change
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags)
+        int flags)
     {
         Vector3Dd dir = new Vector3Dd();
 
@@ -72,11 +72,11 @@ newNode gets filled, others may change
 
         // Make sure evaluation of eye components always includes the diff ref.
         thisNode.m_bsdfComp.Clear();
-        thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+        thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
 
         // Component propagation
         thisNode.m_usedComponents = 0; // The eye...
-        newNode.m_accUsedComponents = (byte)(thisNode.m_accUsedComponents | thisNode.m_usedComponents);
+        newNode.m_accUsedComponents = (thisNode.m_accUsedComponents | thisNode.m_usedComponents);
         return true;
     }
 
@@ -87,7 +87,7 @@ newNode gets filled, others may change
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)
     {

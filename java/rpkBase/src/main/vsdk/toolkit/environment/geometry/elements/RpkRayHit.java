@@ -4,11 +4,8 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.material.RpkMaterial;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
-import vsdk.toolkit.material.PhongEmittanceDistributionFunction;
-import vsdk.toolkit.material.ShadingContext;
-import vsdk.toolkit.material.ShadingContextFlag;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 
 /**
@@ -85,43 +82,20 @@ public class RpkRayHit {
     possibly avoiding computations of the X and Y axis.
     */
     private boolean pointShadingFrame(Vector3Dd[] inX, Vector3Dd[] inY, Vector3Dd[] inZ, double epsilon) {
-        boolean success = false;
-
         if (!hitInitialised()) {
             Logger.reportMessage(this, Logger.WARNING, "pointShadingFrame", "uninitialised hit structure");
             return false;
         }
 
-        ShadingContext context = new ShadingContext(
-            point,
-            geometricNormal,
-            shadingFrame.getZAxis(),
-            texCoord,
-            uv,
-            shadingFrame,
-            material,
-            0);
-
-        if (material != null && material.getBsdf() != null && context != null) {
-            success = PhongBidirectionalScatteringDistributionFunction.bsdfShadingFrame(
-                context, inX != null ? inX[0] : null, inY != null ? inY[0] : null, inZ != null ? inZ[0] : null);
+        if (!computeUv(uv) || patch == null) {
+            return false;
         }
 
-        if (!success && material != null && material.getEdf() != null && context != null) {
-            success = PhongEmittanceDistributionFunction.edfShadingFrame(
-                context, inX != null ? inX[0] : null, inY != null ? inY[0] : null, inZ != null ? inZ[0] : null);
-        }
-
-        if (!success && computeUv(uv) && patch != null) {
-            // Make default shading frame
-            Vector3Dd[] x = inX != null ? inX : new Vector3Dd[1];
-            Vector3Dd[] y = inY != null ? inY : new Vector3Dd[1];
-            Vector3Dd[] z = inZ != null ? inZ : new Vector3Dd[1];
-            patch.interpolatedFrameAtUv(uv.x, uv.y, x, y, z, epsilon);
-            success = true;
-        }
-
-        return success;
+        Vector3Dd[] x = inX != null ? inX : new Vector3Dd[1];
+        Vector3Dd[] y = inY != null ? inY : new Vector3Dd[1];
+        Vector3Dd[] z = inZ != null ? inZ : new Vector3Dd[1];
+        patch.interpolatedFrameAtUv(uv.x, uv.y, x, y, z, epsilon);
+        return true;
     }
 
     /**
@@ -343,38 +317,29 @@ public class RpkRayHit {
         flags = other.flags;
     }
 
-    public ShadingContext shadingContext(double epsilon) {
+    /**
+    What the material functions read about the hit point: the shading normal and
+    the texture coordinate. ok[0], when ok is not null, tells whether the normal
+    could be determined.
+    */
+    public SurfaceShadingPoint shadingPoint(boolean[] ok, double epsilon) {
         Vector3Dd[] normal = {new Vector3Dd()};
-        if (!shadingNormal(normal, epsilon)) {
-            return null;
-        }
+        Vector3Dd[] textureCoordinate = {new Vector3Dd()};
 
-        Vector3Dd[] localTexCoord = {new Vector3Dd()};
-        int localFlags = 0;
-        boolean ok = true;
-        if (normal[0] != null) {
-            localFlags |= ShadingContextFlag.SHCTX_NORMAL;
-        }
-        else {
-            ok = false;
-        }
-        if (getTexCoord(localTexCoord)) {
-            localFlags |= ShadingContextFlag.SHCTX_TEXTURE_COORDINATE;
-        }
-        else {
-            localTexCoord[0] = new Vector3Dd(0.0, 0.0, 0.0);
-        }
-        if (!ok) {
+        final boolean normalKnown = shadingNormal(normal, epsilon);
+        if (!normalKnown) {
             normal[0] = new Vector3Dd(0.0, 0.0, 1.0);
         }
-        return new ShadingContext(
-            getPoint(),
-            getGeometricNormal(),
-            normal[0],
-            localTexCoord[0],
-            getUv(),
-            getShadingFrame(),
-            getMaterial(),
-            localFlags);
+
+        final boolean textureCoordinateKnown = getTexCoord(textureCoordinate);
+        if (!textureCoordinateKnown) {
+            textureCoordinate[0] = new Vector3Dd(0.0, 0.0, 0.0);
+        }
+
+        if (ok != null) {
+            ok[0] = normalKnown;
+        }
+
+        return new SurfaceShadingPoint(normal[0], normalKnown, textureCoordinate[0], textureCoordinateKnown);
     }
 }

@@ -5,9 +5,8 @@ import { System } from "../../../../java/lang/System";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
 import { Camera } from "../../scene/Camera";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
@@ -22,7 +21,7 @@ import { ElementHierarchyState } from "./ElementHierarchyState";
 import { StochasticRadiosityBasis } from "./StochasticRadiosityBasis";
 import { Mcrad } from "./Mcrad";
 import { McradP } from "./McradP";
-import { Path } from "./Path";
+import { StochasticRaytracingPath } from "./StochasticRaytracingPath";
 import { RandomWalkEstimatorKind } from "./RandomWalkEstimatorKind";
 import { RandomWalkEstimatorType } from "./RandomWalkEstimatorType";
 import { StochasticRadiosityBasisState } from "./StochasticRadiosityBasisState";
@@ -136,6 +135,7 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
 
   public override initialize(scene: Scene, toneMapOptions: ToneMappingContext): void {
     StochasticRelaxation.setActiveState(this.stochasticRelaxationState);
+    this.stochasticRelaxationState.setSceneRadiometry(scene.getRadiometry());
     ElementHierarchyState.setActiveState(this.elementHierarchyState);
     StochasticRadiosityBasisState.setActiveState(this.stochasticRadiosityBasisState);
     ElementHierarchyState.activeState().setRadianceElements(scene.getRadianceElements());
@@ -168,7 +168,7 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
         "\ntotal importance rays = %d, total importance = %g, total area = %g",
         StochasticRelaxation.activeState().importanceTracedRays,
         StochasticRelaxation.activeState().totalYmp,
-        Statistics.instance().radiance.totalArea
+        StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea()
       );
     }
     System.err.printf("\n");
@@ -225,7 +225,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
     }
   }
 
-  private static randomWalkRadiosityScoreWeight(path: Path, nodeIndex: number): number {
+  private static randomWalkRadiosityScoreWeight(path: StochasticRaytracingPath, nodeIndex: number): number {
     let w = 0.0;
     const t = path.numberOfNodes - ((StochasticRelaxation.activeState().randomWalkNumLast > 0)
       ? StochasticRelaxation.activeState().randomWalkNumLast : 1);
@@ -269,7 +269,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
   }
 
   private static randomWalkRadiosityShootingScore(
-    path: Path,
+    path: StochasticRaytracingPath,
     numberOfPaths: number,
     birthProbability: (patch: Patch) => number
   ): void {
@@ -371,7 +371,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
     else {
       numberOfWalks *= globalThis.Math.trunc(globalThis.Math.pow(
         StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size,
-        1.0 / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent())
+        1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())
       ));
     }
 
@@ -379,7 +379,7 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
       "Shooting iteration %d (%d paths, approximately %d rays)\n",
       StochasticRelaxation.activeState().currentIteration,
       numberOfWalks,
-      globalThis.Math.floor(numberOfWalks / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent()))
+      globalThis.Math.floor(numberOfWalks / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent()))
     );
 
     Tracepath.tracePaths(
@@ -432,7 +432,7 @@ Determines control radiosity value for collision gathering estimator
   }
 
   private static randomWalkRadiosityCollisionGatheringScore(
-    path: Path,
+    path: StochasticRaytracingPath,
     numberOfPaths: number,
     birthProbability: (patch: Patch) => number
   ): void {
@@ -547,7 +547,7 @@ Determines control radiosity value for collision gathering estimator
     else {
       numberOfWalks *= globalThis.Math.trunc(globalThis.Math.pow(
         StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size,
-        1.0 / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent())
+        1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())
       ));
     }
 
@@ -562,7 +562,7 @@ Determines control radiosity value for collision gathering estimator
       "Collision gathering iteration %d (%d paths, approximately %d rays)\n",
       StochasticRelaxation.activeState().currentIteration,
       numberOfWalks,
-      globalThis.Math.floor(numberOfWalks / (1.0 - Statistics.instance().radiance.averageReflectivity.maximumComponent()))
+      globalThis.Math.floor(numberOfWalks / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent()))
     );
 
     Tracepath.tracePaths(

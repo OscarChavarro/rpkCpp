@@ -4,7 +4,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
 import vsdk.toolkit.scene.RadianceElementTable;
 import vsdk.toolkit.scene.RadianceHierarchyView;

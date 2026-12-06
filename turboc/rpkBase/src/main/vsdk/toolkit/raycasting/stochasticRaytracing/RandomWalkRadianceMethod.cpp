@@ -7,8 +7,7 @@
 #include <stdio.h>
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
@@ -97,6 +96,7 @@ RandomWalkRadianceMethod::destroyPatchData(Patch *patch) {
 void
 RandomWalkRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
+    stochasticRelaxationState.setSceneRadiometry(&scene->getRadiometry());
     ElementHierarchyState::setActiveState(elementHierarchyState);
     StochasticRadiosityBasisState::setActiveState(stochasticRadiosityBasisState);
     ElementHierarchyState::activeState().setRadianceElements(scene->getRadianceElements());
@@ -119,7 +119,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityPrintStats() {
         StochasticRelaxation::activeState().totalFlux.getB());
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         System::err.printf("\ntotal importance rays = %ld, total importance = %g, total area = %g",
-                StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().totalYmp, Statistics::instance().radiance.totalArea);
+                StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().totalYmp, StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea());
     }
     System::err.printf("\n");
 }
@@ -314,13 +314,13 @@ RandomWalkRadianceMethod::rndmWalkRadDShootItrtn(
         numberOfWalks *= ((long)(Math::pow(
             StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].
             basis_size, 1. / (1. -
-                              Math::max(Statistics::instance().radiance.averageReflectivity.getR(), Math::max(Statistics::instance().radiance.averageReflectivity.getG(), Statistics::instance().radiance.averageReflectivity.getB()))))));
+                              Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getR(), Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getG(), StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getB()))))));
     }
 
     System::err.printf("Shooting iteration %d (%ld paths, approximately %ld rays)\n",
             StochasticRelaxation::activeState().currentIteration,
             numberOfWalks, ((long)(Math::floor(((double)(numberOfWalks)) /
-                                                               (1.0 - Math::max(Statistics::instance().radiance.averageReflectivity.getR(), Math::max(Statistics::instance().radiance.averageReflectivity.getG(), Statistics::instance().radiance.averageReflectivity.getB())))))));
+                                                               (1.0 - Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getR(), Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getG(), StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getB())))))));
 
     Tracepath::tracePaths(
         sceneQuery,
@@ -459,7 +459,7 @@ RandomWalkRadianceMethod::rndmWalkRadDGthrnItrtn(
         numberOfWalks *= ((long)(Math::pow(
             StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].
             basis_size,
-            1.0 / (1.0 - Math::max(Statistics::instance().radiance.averageReflectivity.getR(), Math::max(Statistics::instance().radiance.averageReflectivity.getG(), Statistics::instance().radiance.averageReflectivity.getB()))))));
+            1.0 / (1.0 - Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getR(), Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getG(), StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getB()))))));
     }
 
     if ( StochasticRelaxation::activeState().constantControlVariate && StochasticRelaxation::activeState().currentIteration == 1 ) {
@@ -470,7 +470,7 @@ RandomWalkRadianceMethod::rndmWalkRadDGthrnItrtn(
 
     System::err.printf("Collision gathering iteration %d (%ld paths, approximately %ld rays)\n",
         StochasticRelaxation::activeState().currentIteration,
-        numberOfWalks, ((long)(Math::floor(((double)(numberOfWalks)) / (1.0 - Math::max(Statistics::instance().radiance.averageReflectivity.getR(), Math::max(Statistics::instance().radiance.averageReflectivity.getG(), Statistics::instance().radiance.averageReflectivity.getB())))))));
+        numberOfWalks, ((long)(Math::floor(((double)(numberOfWalks)) / (1.0 - Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getR(), Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getG(), StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getB())))))));
 
     Tracepath::tracePaths(
         sceneQuery,

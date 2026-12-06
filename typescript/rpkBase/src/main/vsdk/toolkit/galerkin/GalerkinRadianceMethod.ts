@@ -4,11 +4,8 @@ import type { FaceColorTable } from "../environment/geometry/elements/FaceColorT
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../material/RendererConfiguration";
+import { RendererConfiguration } from "../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../common/statistics/Statistics";
-import { BsdfComponent } from "../material/BsdfComponent";
-import { XxdfComponentFlag } from "../material/XxdfComponentFlag";
 import { PatchVisitor } from "../numericalAnalysis/PatchVisitor";
 import { ClusterCreationStrategy } from "./processing/ClusterCreationStrategy";
 import { GatheringClusteredStrategy } from "./processing/GatheringClusteredStrategy";
@@ -34,17 +31,6 @@ import { Interaction } from "./Interaction";
 
 export class GalerkinRadianceMethod extends RadianceMethod {
   private static readonly STRING_LENGTH = 2000;
-  private static readonly ALL_XXDF_COMPONENTS =
-    XxdfComponentFlag.DIFFUSE_COMPONENT
-    | XxdfComponentFlag.GLOSSY_COMPONENT
-    | XxdfComponentFlag.SPECULAR_COMPONENT;
-  private static readonly ALL_BSDF_COMPONENTS =
-    BsdfComponent.BRDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BRDF_GLOSSY_COMPONENT
-    | BsdfComponent.BRDF_SPECULAR_COMPONENT
-    | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BTDF_GLOSSY_COMPONENT
-    | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
   private gatheringStrategy: GatheringStrategy | null;
 
@@ -166,6 +152,8 @@ export class GalerkinRadianceMethod extends RadianceMethod {
 
   public override initialize(scene: Scene, toneMapOptions: ToneMappingContext): void {
     GalerkinRadianceMethod.galerkinState.setRadianceElements(scene.getRadianceElements());
+    GalerkinRadianceMethod.galerkinState.setSceneRadiometry(scene.getRadiometry());
+    GalerkinRadianceMethod.galerkinState.setDirectPotentials(scene.getDirectPotentials());
     GalerkinRadianceMethod.faceColors = scene.getFaceColors();
     GalerkinRadianceMethod.galerkinState.toneMapOptions = toneMapOptions;
     if (GalerkinRadianceMethod.galerkinState.toneMapOptions === null) {
@@ -180,7 +168,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
 
     // C++ copies the values (ColorRgb assignment): the state's colours are its
     // own, the shooting iterations change the ambient radiance in place
-    const estimatedAverageRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+    const estimatedAverageRadiance = scene.getRadiometry().getEstimatedAverageRadiance();
     GalerkinRadianceMethod.galerkinState.constantRadiance.set(estimatedAverageRadiance.r, estimatedAverageRadiance.g, estimatedAverageRadiance.b);
     if (GalerkinRadianceMethod.galerkinState.useConstantRadiance !== 0) {
       GalerkinRadianceMethod.galerkinState.ambientRadiance.clear();
@@ -394,8 +382,8 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     stats += `cluster to surface: ${Interaction.getNumberOfClusterToSurfaceInteractions()}\n`;
     stats += `surface to cluster: ${Interaction.getNumberOfSurfaceToClusterInteractions()}\n`;
     stats += `surface to surface: ${Interaction.getNumberOfSurfaceToSurfaceInteractions()}\n`;
-    stats += `shadow hits: ${Statistics.instance().shadow.numberOfShadowRays}\n`;
-    stats += `shadow hits cached: ${Statistics.instance().shadow.numberOfShadowCacheHits}\n`;
+    stats += `shadow hits: ${GalerkinRadianceMethod.galerkinState.getShadowStatistics().getShadowRays()}\n`;
+    stats += `shadow hits cached: ${GalerkinRadianceMethod.galerkinState.getShadowStatistics().getShadowCacheHits()}\n`;
     stats += `CPU time: ${GalerkinRadianceMethod.galerkinState.cpuSeconds} secs\n`;
     stats += `Clustered: ${GalerkinRadianceMethod.galerkinState.clustered}\n`;
     stats += `Importance driven: ${GalerkinRadianceMethod.galerkinState.importanceDriven}\n`;

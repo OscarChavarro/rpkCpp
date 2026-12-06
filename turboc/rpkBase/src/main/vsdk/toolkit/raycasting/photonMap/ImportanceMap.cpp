@@ -3,7 +3,7 @@ Implementation of the special importance map functions
 */
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

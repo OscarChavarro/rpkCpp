@@ -30,6 +30,16 @@ ignored.
 static double parseDouble(const String& text);
 
 /**
+`parseDouble` that reports an invalid text instead of throwing.
+C++ port note: returns false instead of throwing, for the code that must
+also run without exceptions (Turbo C++ 3.0)
+@param text text with a decimal number
+@param outValue the number, unchanged if the text is not valid
+@return false if the text is not a number
+*/
+static BOOLEAN parseDouble(const String& text, double* outValue);
+
+/**
 Emulation of `Double.toString`: the shortest decimal text that reads
 back as the same number, with at least one decimal digit ("10.0"), in
 computerized scientific notation ("1.0E7") for magnitudes out of

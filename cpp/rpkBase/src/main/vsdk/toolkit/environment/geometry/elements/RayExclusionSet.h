@@ -2,9 +2,9 @@
 #define __RAY_EXCLUSION_SET__
 
 #include "vsdk/toolkit/environment/geometry/elements/PatchConstants.h"
+#include "vsdk/toolkit/environment/geometry/elements/ExcludableGeometry.h"
 
 class Patch;
-class RpkGeometry;
 
 /**
 Patches and geometries that a visibility query must ignore, typically the
@@ -19,15 +19,16 @@ depth-first over the cluster hierarchy (Scene::buildFaceTable()), the faces
 below a geometry are a contiguous interval of face indices, so the face test
 is two comparisons per excluded geometry and needs no pointers. The caller
 gives each geometry together with its face index interval, so this class
-only knows geometries by identity and stays below the skin level.
+only knows geometries by identity (as ExcludableGeometry, the base of
+RpkGeometry) and stays below the skin level.
 
 Shared, read-only: it has no setters, and every query is const.
 */
 class RayExclusionSet {
   private:
     const Patch *excludedPatch[MAX_EXCLUDED_PATCHES];
-    const RpkGeometry *excludedGeometry1;
-    const RpkGeometry *excludedGeometry2;
+    const ExcludableGeometry *excludedGeometry1;
+    const ExcludableGeometry *excludedGeometry2;
     // Face index intervals of the excluded geometries, empty when first > last
     int excludedFirstFace1;
     int excludedLastFace1;
@@ -43,19 +44,19 @@ class RayExclusionSet {
         const Patch *p1,
         const Patch *p2,
         const Patch *p3,
-        const RpkGeometry *geometry1,
+        const ExcludableGeometry *geometry1,
         int firstFace1,
         int lastFace1,
-        const RpkGeometry *geometry2,
+        const ExcludableGeometry *geometry2,
         int firstFace2,
         int lastFace2);
 
     inline bool excludesPatch(const Patch *patch) const;
-    inline bool excludesGeometry(const RpkGeometry *geometry) const;
+    inline bool excludesGeometry(const ExcludableGeometry *geometry) const;
     inline bool excludesFace(int faceIndex) const;
     inline const Patch *getExcludedPatch(int index) const;
-    inline const RpkGeometry *getExcludedGeometry1() const;
-    inline const RpkGeometry *getExcludedGeometry2() const;
+    inline const ExcludableGeometry *getExcludedGeometry1() const;
+    inline const ExcludableGeometry *getExcludedGeometry2() const;
 };
 
 inline
@@ -117,10 +118,10 @@ RayExclusionSet::RayExclusionSet(
     const Patch *p1,
     const Patch *p2,
     const Patch *p3,
-    const RpkGeometry *geometry1,
+    const ExcludableGeometry *geometry1,
     const int firstFace1,
     const int lastFace1,
-    const RpkGeometry *geometry2,
+    const ExcludableGeometry *geometry2,
     const int firstFace2,
     const int lastFace2):
     excludedPatch(),
@@ -148,7 +149,7 @@ RayExclusionSet::excludesPatch(const Patch *patch) const {
 }
 
 inline bool
-RayExclusionSet::excludesGeometry(const RpkGeometry *geometry) const {
+RayExclusionSet::excludesGeometry(const ExcludableGeometry *geometry) const {
     return geometry == excludedGeometry1 || geometry == excludedGeometry2;
 }
 
@@ -166,12 +167,12 @@ RayExclusionSet::getExcludedPatch(const int index) const {
     return excludedPatch[index];
 }
 
-inline const RpkGeometry *
+inline const ExcludableGeometry *
 RayExclusionSet::getExcludedGeometry1() const {
     return excludedGeometry1;
 }
 
-inline const RpkGeometry *
+inline const ExcludableGeometry *
 RayExclusionSet::getExcludedGeometry2() const {
     return excludedGeometry2;
 }

@@ -8,10 +8,9 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.common.RayTracer;
 import vsdk.toolkit.render.ScreenBuffer;
@@ -167,7 +166,6 @@ Determines the radiance of the nearest patch visible through the pixel
         double epsilon)
     {
         screenBuffer.setToneMappingContext(toneMapOptions);
-        long t = System.nanoTime();
 
         SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
@@ -191,9 +189,6 @@ Determines the radiance of the nearest patch visible through the pixel
             screenBuffer.renderScanline(y);
         }
 
-        Statistics.instance().rayTracer.totalTime = (double)(System.nanoTime() - t) / 1000000000.0;
-        Statistics.instance().rayTracer.rayCount = 0;
-        Statistics.instance().rayTracer.pixelCount = 0;
     }
 
     public void display() {

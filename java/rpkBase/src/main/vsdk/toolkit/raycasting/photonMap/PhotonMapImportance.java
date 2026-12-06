@@ -3,7 +3,8 @@ package vsdk.toolkit.raycasting.photonMap;
 import vsdk.toolkit.common.Random;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.material.BsdfComponent;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
@@ -24,20 +25,20 @@ Store a importon/poton. Some acceptance tests are performed first
         if ( node.m_hit.getPatch() != null && node.m_hit.getPatch().getMaterial() != null ) {
             PhongBidirectionalScatteringDistributionFunction bsdf = node.m_hit.getPatch().getMaterial().getBsdf();
             return !PhotonMap.zeroAlbedo(bsdf, node.m_hit,
-                (byte)(BsdfComponent.BRDF_DIFFUSE_COMPONENT |
-                    BsdfComponent.BTDF_DIFFUSE_COMPONENT |
-                    BsdfComponent.BRDF_GLOSSY_COMPONENT |
-                    BsdfComponent.BTDF_GLOSSY_COMPONENT), epsilon);
+                (ScatteringComponent.REFLECTION_DIFFUSE |
+                    ScatteringComponent.TRANSMISSION_DIFFUSE |
+                    ScatteringComponent.REFLECTION_GLOSSY |
+                    ScatteringComponent.TRANSMISSION_GLOSSY), epsilon);
         } else {
             return false;
         }
     }
 
     private static boolean bounceDiffuseOrGlossy(SimpleRaytracingPathNode node) {
-        int mask = BsdfComponent.BRDF_DIFFUSE_COMPONENT |
-            BsdfComponent.BTDF_DIFFUSE_COMPONENT |
-            BsdfComponent.BRDF_GLOSSY_COMPONENT |
-            BsdfComponent.BTDF_GLOSSY_COMPONENT;
+        int mask = ScatteringComponent.REFLECTION_DIFFUSE |
+            ScatteringComponent.TRANSMISSION_DIFFUSE |
+            ScatteringComponent.REFLECTION_GLOSSY |
+            ScatteringComponent.TRANSMISSION_GLOSSY;
         return (node.m_usedComponents & mask) != 0;
     }
 
@@ -76,7 +77,7 @@ Store a importon/poton. Some acceptance tests are performed first
         // function arguments right to left: first draw is x2, second is x1.
         double eyeX2 = Random.drand48();
         double eyeX1 = Random.drand48();
-        path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, Sampler.BSDF_ALL_COMPONENTS, epsilon);
+        path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, BsdfComponentInfo.BSDF_ALL_COMPONENTS, epsilon);
         if ( path == null ) {
             return false;
         }
@@ -103,7 +104,7 @@ Store a importon/poton. Some acceptance tests are performed first
         x1 = Random.drand48();
         x2 = Random.drand48();
 
-        byte specFlags = (byte)(BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT);
+        int specFlags = (ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR);
 
         while ( scfg.traceNode(
             camera,
@@ -113,7 +114,7 @@ Store a importon/poton. Some acceptance tests are performed first
             node,
             x1,
             x2,
-            indirectImportance ? specFlags : Sampler.BSDF_ALL_COMPONENTS,
+            indirectImportance ? specFlags : BsdfComponentInfo.BSDF_ALL_COMPONENTS,
             epsilon
             ) != null ) {
             // Successful trace

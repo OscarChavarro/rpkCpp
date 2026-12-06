@@ -16,7 +16,7 @@ import { StochasticRelaxation } from "rpk-base/dist/vsdk/toolkit/raycasting/stoc
 import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/PatchClusterOctreeNode";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
-import { Vertex } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Vertex";
+import { RpkVertex } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/RpkVertex";
 import { VertexCompareFlags } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/VertexCompareFlags";
 import { FerwerdaToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap";
 import { LightnessToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/LightnessToneMap";
@@ -25,8 +25,8 @@ import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneM
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { TumblinRushmeierToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap";
 import { WardToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/WardToneMap";
-import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/material/RendererConfiguration";
-import { Material } from "rpk-base/dist/vsdk/toolkit/material/Material";
+import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/render/RendererConfiguration";
+import { RpkMaterial } from "rpk-base/dist/vsdk/toolkit/material/RpkMaterial";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
 import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinIterationMethod";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
@@ -40,12 +40,7 @@ import { SceneBuilder } from "./SceneBuilder";
 
 export class RpkApplication {
   private static readonly DEFAULT_MONOCHROME = false;
-  private static readonly defaultMaterial = new Material(
-    "(default)",
-    null as unknown as any,
-    null as unknown as any,
-    false
-  );
+  private static readonly defaultMaterial = new RpkMaterial("(default)", null, false, null, null, null, 1.0, 0.0, false);
   private imageOutputWidth: number;
   private imageOutputHeight: number;
   private scene: Scene;
@@ -80,7 +75,7 @@ export class RpkApplication {
     // Default vertex compare flags: both location and normal is relevant. Two
     // vertices without normal, but at the same location, are to be considered
     // different
-    Vertex.setCompareFlags(VertexCompareFlags.VERTEX_COMPARE_LOCATION | VertexCompareFlags.VERTEX_COMPARE_NORMAL);
+    RpkVertex.setCompareFlags(VertexCompareFlags.VERTEX_COMPARE_LOCATION | VertexCompareFlags.VERTEX_COMPARE_NORMAL);
   }
 
   private selectToneMapByName(name: string): void {

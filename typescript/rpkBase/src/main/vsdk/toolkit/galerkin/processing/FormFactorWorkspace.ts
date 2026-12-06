@@ -1,6 +1,6 @@
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
-import type { ShadowStatistics } from "../../common/statistics/ShadowStatistics";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
+import type { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import type { GalerkinElement } from "../GalerkinElement";
 import { CubatureRule } from "../../numericalAnalysis/CubatureRule";
 
@@ -28,13 +28,13 @@ export class FormFactorWorkspace {
   private readonly kernel: number[][];
   private maximumKernelValue = 0.0;
   private visibilityCount = 0; // Number of rays that "pass" occluders
-  private readonly shadowStatistics: ShadowStatistics; // Not owned
+  private readonly shadowStatistics: RenderRayStatistics; // Not owned
 
-  private readonly kernelHitStore = new RayHit();
+  private readonly kernelHitStore = new RpkRayHit();
   private readonly kernelDistance = [0.0];
   private readonly shadowTestDistance = [0.0];
 
-  public constructor(inShadowStatistics: ShadowStatistics) {
+  public constructor(inShadowStatistics: RenderRayStatistics) {
     this.shadowStatistics = inShadowStatistics;
     this.receiverNodes = [];
     this.sourceNodes = [];
@@ -103,11 +103,11 @@ export class FormFactorWorkspace {
     this.visibilityCount = value;
   }
 
-  public getShadowStatistics(): ShadowStatistics {
+  public getShadowStatistics(): RenderRayStatistics {
     return this.shadowStatistics;
   }
 
-  public getKernelHitStore(): RayHit {
+  public getKernelHitStore(): RpkRayHit {
     return this.kernelHitStore;
   }
 

@@ -4,11 +4,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
-#include "vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor.h"
-#include "vsdk/toolkit/material/PhongEmittanceDistributionFunction.h"
-#include "vsdk/toolkit/material/PhongBidirectionalScatteringDistributionFunction.h"
-#include "vsdk/toolkit/material/PhongBidirectionalReflectanceDistributionFunction.h"
-#include "vsdk/toolkit/material/PhongBidirectionalTransmittanceDistributionFunction.h"
+#include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
 
 MgfRpkSceneBuilder::MgfRpkSceneBuilder(RpkMaterial *inInitialMaterial, double inEpsilon):
@@ -51,36 +47,20 @@ MgfRpkSceneBuilder::beginScene() {
 
 int
 MgfRpkSceneBuilder::defineMaterial(const MgfMaterialDefinition *definition) {
-    const MgfMaterialLobe *emission = definition->getEmission();
-    const MgfMaterialLobe *reflection = definition->getReflection();
-    const MgfMaterialLobe *transmission = definition->getTransmission();
-
-    PhongEmitDistFunc *edf = NULL;
-    if ( emission != NULL ) {
-        edf = new PhongEmitDistFunc(emission->getDiffuse(), emission->getSpecular(), emission->getExponent());
-    }
-
-    PhongBidirReflDistFunc *brdf = NULL;
-    if ( reflection != NULL ) {
-        brdf = new PhongBidirReflDistFunc(reflection->getDiffuse(), reflection->getSpecular(), reflection->getExponent());
-    }
-
-    PhongBidirTransDistFunc *btdf = NULL;
-    if ( transmission != NULL ) {
-        btdf = new PhongBidirTransDistFunc(
-            transmission->getDiffuse(),
-            transmission->getSpecular(),
-            transmission->getExponent(),
-            definition->getRefractionIndexReal(),
-            definition->getRefractionIndexImaginary());
-    }
-
-    PhongBidirScattDistFunc *bsdf = new PhongBidirScattDistFunc(brdf, btdf, NULL);
+    const PhongLobe *emission = definition->getEmission();
+    const PhongLobe *reflection = definition->getReflection();
+    const PhongLobe *transmission = definition->getTransmission();
     RpkMaterial *material = new RpkMaterial(
         definition->getName().c_str(),
-        edf,
-        bsdf,
+        emission != NULL ? new PhongLobe(*emission) : NULL,
+        true,
+        reflection != NULL ? new PhongLobe(*reflection) : NULL,
+        transmission != NULL ? new PhongLobe(*transmission) : NULL,
+        NULL,
+        definition->getRefractionIndexReal(),
+        definition->getRefractionIndexImaginary(),
         definition->isSided());
+
     materials->add(material);
     return (int)(materials->size() - 1);
 }

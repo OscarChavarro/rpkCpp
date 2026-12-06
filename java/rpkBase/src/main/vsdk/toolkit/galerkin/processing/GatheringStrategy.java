@@ -1,7 +1,7 @@
 package vsdk.toolkit.galerkin.processing;
 
 import vsdk.toolkit.scene.DirectPotentialTable;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinState;
 import vsdk.toolkit.scene.Scene;

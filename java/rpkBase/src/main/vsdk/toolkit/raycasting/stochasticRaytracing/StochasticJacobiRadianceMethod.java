@@ -10,9 +10,8 @@ import java.util.Locale;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
@@ -122,6 +121,7 @@ public final class StochasticJacobiRadianceMethod extends RadianceMethod {
     @Override
     public void initialize(Scene scene, ToneMappingContext toneMapOptions) {
         StochasticRelaxation.setActiveState(stochasticRelaxationState);
+        stochasticRelaxationState.setSceneRadiometry(scene.getRadiometry());
         ElementHierarchyState.setActiveState(elementHierarchyState);
         StochasticRadiosityBasisState.setActiveState(stochasticRadiosityBasisState);
         ElementHierarchyState.activeState().setRadianceElements(scene.getRadianceElements());
@@ -327,7 +327,7 @@ distribution
             StochasticRelaxation.activeState().importanceTracedRays,
             StochasticRelaxation.activeState().unShotYmp,
             StochasticRelaxation.activeState().totalYmp,
-            Statistics.instance().radiance.totalArea);
+            StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea());
     }
 
     private static void stochasticRelaxationRadiosityDoIncrementalImportanceIterations(
@@ -440,7 +440,7 @@ distribution
             System.err.printf("\ntotal importance rays = %d, total importance = %g, total area = %g",
                 StochasticRelaxation.activeState().importanceTracedRays,
                 StochasticRelaxation.activeState().totalYmp,
-                Statistics.instance().radiance.totalArea);
+                StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea());
         }
         System.err.printf("\n");
     }

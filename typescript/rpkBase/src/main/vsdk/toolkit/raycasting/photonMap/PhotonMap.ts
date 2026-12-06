@@ -7,11 +7,9 @@ import { KDTree } from "vitral/dist/vsdk/toolkit/common/dataStructures/KDTree";
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { Camera } from "../../scene/Camera";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { IrrPhoton } from "./IrrPhoton";
 import { Photon } from "./Photon";
 import { PhotonFlags } from "./PhotonFlags";
@@ -21,6 +19,8 @@ import { PhotonMapState } from "./PhotonMapState";
 import { SampleGrid2D } from "./SampleGrid2D";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class PhotonMap {
   protected photonMapState: PhotonMapState;
@@ -121,27 +121,19 @@ export class PhotonMap {
 
   public static zeroAlbedo(
     bsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    hit: RayHit,
+    hit: RpkRayHit,
     flags: number,
     epsilon: number
   ): boolean {
-    let color: ColorRgbMutable;
-    if (bsdf === null) {
-      color = new ColorRgbMutable();
-      color.clear();
+    const shadingPointOk = [false];
+    const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+    if (!shadingPointOk[0] || bsdf === null) {
+      return true;
     }
     else {
-      const shctxOk = [false];
-      const shctx = hit.shadingContext(shctxOk, epsilon);
-      if (shctxOk[0]) {
-        color = bsdf.splitBsdfScatteredPower(shctx, flags & 0xFF);
-      }
-      else {
-        color = new ColorRgbMutable();
-        color.clear();
-      }
+      const color = bsdf.splitBsdfScatteredPower(shadingPoint, flags);
+      return color.average() < epsilon;
     }
-    return color.average() < epsilon;
   }
 
   private static getFalseMonochrome(val: number, photonMapState: PhotonMapState): number {
@@ -315,7 +307,7 @@ Adding photons, returns if photon was added
     }
   }
 
-  public DC_AddPhoton(photon: Photon, hit: RayHit, requiredD: number, flags: number): boolean {
+  public DC_AddPhoton(photon: Photon, hit: RpkRayHit, requiredD: number, flags: number): boolean {
     let stored: boolean;
 
     const currentD = this.getCurrentDensity(hit, this.photonMapState.distribPhotons);
@@ -350,7 +342,7 @@ Get a maximum radius^2 to be used when locating photons
     }
 
     return (
-      (this.m_estimate_nrp[0]! * Statistics.instance().radiance.totalArea)
+      (this.m_estimate_nrp[0]! * this.photonMapState.sceneArea)
       / (globalThis.Math.PI * this.m_totalPaths * radFraction)
     );
   }
@@ -393,7 +385,7 @@ Get a maximum radius^2 to be used when locating photons
   }
 
   public irradianceReconstruct(
-    hit: RayHit,
+    hit: RpkRayHit,
     outDir: Vector3Dd,
     diffuseAlbedo: ColorRgbMutable,
     result: ColorRgbMutable
@@ -417,7 +409,7 @@ Get a maximum radius^2 to be used when locating photons
   }
 
   public reconstruct(
-    hit: RayHit,
+    hit: RpkRayHit,
     outDir: Vector3Dd,
     bsdf: PhongBidirectionalScatteringDistributionFunction | null,
     inBsdf: PhongBidirectionalScatteringDistributionFunction | null,
@@ -436,16 +428,13 @@ Get a maximum radius^2 to be used when locating photons
     diffuseAlbedo.clear();
     glossyAlbedo.clear();
 
-    const shctxOk = [false];
-    const shctx = hit.shadingContext(shctxOk, epsilon);
-    if (bsdf !== null && shctxOk[0]) {
-      diffuseAlbedo = bsdf.splitBsdfScatteredPower(shctx, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
-      glossyAlbedo = bsdf.splitBsdfScatteredPower(
-        shctx,
-        BsdfComponent.BTDF_DIFFUSE_COMPONENT
-          | BsdfComponent.BRDF_GLOSSY_COMPONENT
-          | BsdfComponent.BTDF_GLOSSY_COMPONENT
-      );
+    const shadingPointOk = [false];
+    const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+    if (bsdf !== null && shadingPointOk[0]) {
+      diffuseAlbedo = bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE);
+      // -- TODO Irradiance pre-computation for diffuse transmission
+      glossyAlbedo = bsdf.splitBsdfScatteredPower(shadingPoint,
+        ScatteringComponent.TRANSMISSION_DIFFUSE | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT);
     }
 
     this.checkNBalance();
@@ -474,21 +463,13 @@ Get a maximum radius^2 to be used when locating photons
     for (let i = 0; i < this.m_nrpFound; i++) {
       const dir = this.m_photons[i]!.dir();
 
-      if (bsdf === null || !shctxOk[0]) {
+      if (bsdf === null || !shadingPointOk[0]) {
         evalColor.clear();
       }
       else {
         const evaluated = bsdf.evaluate(
-          shctx,
-          inBsdf,
-          outBsdf,
-          outDir,
-          dir,
-          BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-        );
+          shadingPoint, inBsdf, outBsdf, outDir, dir,
+          BsdfComponentInfo.BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT);
         evalColor.set(evaluated.r, evaluated.g, evaluated.b);
       }
       const power = this.m_photons[i]!.power();
@@ -503,7 +484,7 @@ Get a maximum radius^2 to be used when locating photons
     return result;
   }
 
-  public getCurrentDensity(hit: RayHit, nrPhotons: number): number {
+  public getCurrentDensity(hit: RpkRayHit, nrPhotons: number): number {
     let localNrPhotons = nrPhotons;
     if (localNrPhotons === 0) {
       localNrPhotons = this.m_estimate_nrp[0]!;
@@ -534,7 +515,7 @@ Get a maximum radius^2 to be used when locating photons
   /**
 Return a color coded density of the photon map
 */
-  public getDensityColor(hit: RayHit): ColorRgbMutable {
+  public getDensityColor(hit: RpkRayHit): ColorRgbMutable {
     const density = this.getCurrentDensity(hit, 0);
 
     return PhotonMap.getFalseColor(density, this.photonMapState);

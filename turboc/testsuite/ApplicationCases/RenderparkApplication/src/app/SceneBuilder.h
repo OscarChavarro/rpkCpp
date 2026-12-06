@@ -9,7 +9,13 @@
 
 class SceneBuilder {
   private:
-    static void sceneBldPtchAccumStats(Patch *patch);
+    static void sceneBldPtchAccumStats(
+        Patch *patch,
+        double *powerSum,
+        double *reflectivitySum,
+        double *totalArea,
+        ColorRgb *maxSelfEmittedRadiance,
+        ColorRgb *maxSelfEmittedPower);
     static void sceneBuilderComputeStats(Scene *scene);
     static void sceneBldAddBgTLightSrcList(Scene *scene);
     static void sceBldAddPtcTLigSrcLisIfLigSrc(ArrayList<Patch *> *lights, Patch *patch);

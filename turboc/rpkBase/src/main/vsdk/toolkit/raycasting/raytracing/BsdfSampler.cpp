@@ -1,10 +1,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/BsdfSampler.h"
 
@@ -21,7 +21,7 @@ BsdfSampler::sample(
     double x2,
     double epsilon,
     bool doRR,
-    char flags)
+    int flags)
 {
     double pdfDir;
 
@@ -30,9 +30,13 @@ BsdfSampler::sample(
     pdfDir = 0.0;
 
     if ( thisNode->m_useBsdf != NULL ) {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
+        bool shadingPointOk = false;
+        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( !shadingPointOk ) {
+            return false;
+        }
         dir = thisNode->m_useBsdf->sample(
-            context,
+            thisShadingPoint,
             thisNode->m_inBsdf,
             thisNode->m_outBsdf,
             &thisNode->m_inDirF,
@@ -50,12 +54,15 @@ BsdfSampler::sample(
 
     newNode->accmlRssnRlttFctrs = thisNode->accmlRssnRlttFctrs;
     if ( doRR ) {
-        ColorRgb albedo;
-        albedo = ColorRgb(0.0, 0.0, 0.0);
+        ColorRgb albedo(0.0, 0.0, 0.0);
         if ( thisNode->m_useBsdf != NULL ) {
-            albedo = thisNode->m_useBsdf->splitBsdfScatteredPower(thisNode->m_hit.shadingContext(NULL, epsilon), flags);
+            bool shadingPointOk = false;
+            SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( shadingPointOk ) {
+                albedo = thisNode->m_useBsdf->splitBsdfScatteredPower(thisShadingPoint, flags);
+            }
         }
-        newNode->accmlRssnRlttFctrs *= ColorRgbMutable(albedo).average();
+        newNode->accmlRssnRlttFctrs *= albedo.average();
     }
 
     // Reflection Type, changes thisNode->m_rayType and newNode->m_inBsdf
@@ -81,7 +88,7 @@ BsdfSampler::sample(
 
     // Accumulate scattering components
     thisNode->m_usedComponents = flags;
-    newNode->m_accUsedComponents = ((char)(thisNode->m_accUsedComponents | thisNode->m_usedComponents));
+    newNode->m_accUsedComponents = ((int)(thisNode->m_accUsedComponents | thisNode->m_usedComponents));
 
     // Fill in probability for previous node
     if ( m_computeFromNextPdf && prevNode ) {
@@ -90,12 +97,16 @@ BsdfSampler::sample(
         double pdfRR = 0.0;
 
         if ( thisNode->m_useBsdf != NULL ) {
-            ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
+            bool shadingPointOk = false;
+            SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( !shadingPointOk ) {
+                return false;
+            }
             // prevpdf : new->this->prev pdf evaluation
             // normal direction is handled by the evalpdf routine
             // Are the flags usable in both directions?
             thisNode->m_useBsdf->evalProbDensFunc(
-                context,
+                thisShadingPoint,
                 thisNode->m_outBsdf,
                 thisNode->m_inBsdf,
                 &newNode->m_inDirT,
@@ -118,7 +129,7 @@ BsdfSampler::evalPDF(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
-    char flags,
+    int flags,
     double *pdf,
     double *pdfRR)
 {
@@ -147,9 +158,15 @@ BsdfSampler::evalPDF(
     pdfDir = 0;
     *pdfRR = 0;
     if ( thisNode->m_useBsdf != NULL ) {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
+        bool shadingPointOk = false;
+        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( !shadingPointOk ) {
+            *pdf = 0.0;
+            *pdfRR = 0.0;
+            return 0.0;
+        }
         thisNode->m_useBsdf->evalProbDensFunc(
-            context,
+            thisShadingPoint,
             thisNode->m_inBsdf,
             thisNode->m_outBsdf,
             &thisNode->m_inDirF,
@@ -174,7 +191,7 @@ BsdfSampler::EvalPDFPrev(
     SimpleRaytracingPathNode *prevNode,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode */*newNode*/,
-    char flags,
+    int flags,
     double *pdf,
     double *pdfRR,
     double epsilon)
@@ -200,9 +217,15 @@ BsdfSampler::EvalPDFPrev(
     pdfDir = 0.0;
     *pdfRR = 0.0;
     if ( thisNode->m_useBsdf != NULL ) {
-        ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
+        bool shadingPointOk = false;
+        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( !shadingPointOk ) {
+            *pdf = 0.0;
+            *pdfRR = 0.0;
+            return 0.0;
+        }
         thisNode->m_useBsdf->evalProbDensFunc(
-            context,
+            thisShadingPoint,
             thisNode->m_outBsdf,
             thisNode->m_inBsdf,
             &outDir,

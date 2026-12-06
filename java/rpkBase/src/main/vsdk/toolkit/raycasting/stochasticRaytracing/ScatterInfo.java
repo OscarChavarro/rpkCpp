@@ -8,7 +8,7 @@ This info is used during scattering, but also when weighting or reading storage 
 */
 public class ScatterInfo {
     // The components under consideration
-    public byte flags;
+    public int flags;
     // Spawning factor if no 'flags' bounce was made before
     public int nrSamplesBefore;
     // Spawning factor after at least one 'flags' bounce

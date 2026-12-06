@@ -7,7 +7,7 @@ Monte Carlo Radiosity: common code for stochastic relaxation and random walks
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Mcrad.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -15,11 +15,11 @@ Monte Carlo Radiosity: common code for stochastic relaxation and random walks
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/render/Potential.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 static int
 mcradQSortFloatCompare(const void *a, const void *b) {
@@ -300,10 +300,10 @@ Mcrad::mntCarloRadDetAreaFrac(
         mcradQSortFloatCompare);
 
     // Find the patch such that 10% of the total surface area is filled by smaller patches
-    for ( i = numberOfPatchIds - 1, cumulative = 0.0; i >= 0 && cumulative < Statistics::instance().radiance.totalArea * 0.1; i-- ) {
+    for ( i = numberOfPatchIds - 1, cumulative = 0.0; i >= 0 && cumulative < StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea() * 0.1; i-- ) {
         cumulative += areas[i];
     }
-    areaFrac = (i >= 0 && areas[i] > 0.0) ? Statistics::instance().radiance.totalArea / areas[i] : ((double)(Statistics::instance().reader.numberOfPatches));
+    areaFrac = (i >= 0 && areas[i] > 0.0) ? StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea() / areas[i] : ((double)(scenePatches != NULL ? scenePatches->size() : 0));
 
     delete[] areas;
 
@@ -327,6 +327,7 @@ Really initialises: before the first iteration step
 */
 void
 Mcrad::monteCarloRadiosityReInit(Scene *scene, const RenderOptions *renderOptions, double epsilon) {
+    StochasticRelaxation::activeState().setSceneRadiometry(&scene->getRadiometry());
     if ( StochasticRelaxation::activeState().inited ) {
         return;
     }
@@ -414,12 +415,15 @@ Mcrad::mntCarloRadDffsReflAPnt(const Patch *patch, double u, double v, double ep
     patch->uniformPoint(u, v, &point);
     hit.init(patch, &point, &patch->normal, patch->material);
     hit.setUv(u, v);
-    ColorRgb result;
-    result = ColorRgb(0.0, 0.0, 0.0);
     if ( hit.getMaterial()->getBsdf() != NULL ) {
-        result = hit.getMaterial()->getBsdf()->splitBsdfScatteredPower(hit.shadingContext(NULL, epsilon), BRDF_DIFFUSE_COMPONENT);
+        bool shadingPointOk = false;
+        SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+        if ( shadingPointOk ) {
+            return hit.getMaterial()->getBsdf()->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
+        }
     }
-    return result;
+    return ColorRgb(0.0, 0.0, 0.0);
+
 }
 
  ColorRgb

@@ -1,6 +1,5 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { XxdfComponentFlag } from "../../material/XxdfComponentFlag";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
@@ -9,10 +8,11 @@ import { Patch } from "../../environment/geometry/elements/Patch";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { NextEventSampler } from "../raytracing/NextEventSampler";
-import { Sampler } from "../raytracing/Sampler";
 import { LightList } from "./LightList";
 import { LightListIterator } from "./LightListIterator";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class UniformLightSampler extends NextEventSampler {
   private lightList: LightList | null;
@@ -63,7 +63,7 @@ export class UniformLightSampler extends NextEventSampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = Sampler.BSDF_ALL_COMPONENTS
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
   ): boolean {
     void camera;
     void sceneQuery;
@@ -117,7 +117,7 @@ export class UniformLightSampler extends NextEventSampler {
 
       if (light.material !== null && light.material.getEdf() !== null && thisNode !== null) {
         const thisContextOk = [false];
-        const thisContext = thisNode.m_hit.shadingContext(thisContextOk, epsilon);
+        const thisContext = thisNode.m_hit.shadingPoint(thisContextOk, epsilon);
         if (!thisContextOk[0]) {
           return false;
         }
@@ -159,7 +159,7 @@ export class UniformLightSampler extends NextEventSampler {
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = Sampler.BSDF_ALL_COMPONENTS,
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
   ): number {
@@ -189,7 +189,7 @@ export class UniformLightSampler extends NextEventSampler {
         (newNode.m_hit.getPatch() as Patch).material!.getEdf()!.phongEdfEval(
           null,
           newNode.m_inDirF,
-          XxdfComponentFlag.DIFFUSE_COMPONENT | XxdfComponentFlag.GLOSSY_COMPONENT | XxdfComponentFlag.SPECULAR_COMPONENT,
+          ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
           outPdfDir
         );
         pdfDir = outPdfDir[0]!;

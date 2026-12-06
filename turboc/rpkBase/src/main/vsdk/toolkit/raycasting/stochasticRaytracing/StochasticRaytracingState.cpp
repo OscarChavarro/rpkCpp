@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
 StochasticRelaxation::StochasticRelaxation():
+    sceneRadiometry(),
     method(STCHS_RLXTN_RDSTY_MTHD),
     show(SHOW_TOTAL_RADIANCE),
     inited(),

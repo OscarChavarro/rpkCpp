@@ -3,14 +3,13 @@ import type { Cie } from "vitral/dist/vsdk/toolkit/common/color/Cie";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Numeric";
-import { Statistics } from "rpk-base/dist/vsdk/toolkit/common/statistics/Statistics";
-import { BsdfComponent } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponent";
-import { XxdfComponentFlag } from "rpk-base/dist/vsdk/toolkit/material/XxdfComponentFlag";
 import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/numericalAnalysis/PatchVisitor";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
 import { ToneMapAdaptationMethod } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import type { SceneRadiometry } from "rpk-base/dist/vsdk/toolkit/scene/SceneRadiometry";
 import { LuminanceArea } from "./LuminanceArea";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 /**
 Estimate static adaptation luminance in the current scene
@@ -23,6 +22,7 @@ export class Adaptation {
   private static lumMin = Number.MAX_VALUE; // Note Double.MAX_VALUE; will cause an issue here
   private static lumMax = 0.0;
   private static patchRadianceEstimate: ((patch: Patch) => ColorRgbMutable) | null = null;
+  private static sceneRadiometry: SceneRadiometry | null = null; // Of the scene being estimated
 
   private constructor() {
   }
@@ -31,21 +31,21 @@ export class Adaptation {
   A-priori estimate of a patch's radiance
   */
   private static initRadianceEstimate(patch: Patch): ColorRgbMutable {
-    const allXxdfComponents = XxdfComponentFlag.DIFFUSE_COMPONENT
-      | XxdfComponentFlag.GLOSSY_COMPONENT
-      | XxdfComponentFlag.SPECULAR_COMPONENT;
-    const allBsdfComponents = BsdfComponent.BRDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BRDF_GLOSSY_COMPONENT
-      | BsdfComponent.BRDF_SPECULAR_COMPONENT
-      | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BTDF_GLOSSY_COMPONENT
-      | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+    const allXxdfComponents = ScatteringComponent.DIFFUSE
+      | ScatteringComponent.GLOSSY
+      | ScatteringComponent.SPECULAR;
+    const allBsdfComponents = ScatteringComponent.REFLECTION_DIFFUSE
+      | ScatteringComponent.REFLECTION_GLOSSY
+      | ScatteringComponent.REFLECTION_SPECULAR
+      | ScatteringComponent.TRANSMISSION_DIFFUSE
+      | ScatteringComponent.TRANSMISSION_GLOSSY
+      | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     const E = PatchVisitor.averageEmittance(patch, allXxdfComponents);
     const R = PatchVisitor.averageNormalAlbedo(patch, allBsdfComponents);
     const radiance = new ColorRgbMutable();
 
-    radiance.scalarProduct(R, Statistics.instance().radiance.estimatedAverageRadiance);
+    radiance.scalarProduct(R, Adaptation.sceneRadiometry!.getEstimatedAverageRadiance());
     radiance.addScaled(radiance, (1.0 / globalThis.Math.PI), E);
     return radiance;
   }
@@ -82,14 +82,14 @@ export class Adaptation {
   /**
   Computes the static adaptation luminance value choosing the median value
   of area-weighted luminance values. Needs a correct
-  Statistics::instance().radiance.totalArea.
+  total area of the scene, totalArea.
   */
-  private static meanAreaWeightedLuminance(pairs: LuminanceArea[], numPairs: number): number {
+  private static meanAreaWeightedLuminance(pairs: LuminanceArea[], numPairs: number, totalArea: number): number {
     if (numPairs <= 0) {
       return 0.0;
     }
 
-    const areaMax = Statistics.instance().radiance.totalArea / 2.0;
+    const areaMax = totalArea / 2.0;
     let areaCnt = 0.0;
     let pairIndex = 0;
 
@@ -120,10 +120,13 @@ export class Adaptation {
   private static estimateSceneAdaptation(
     patchRadiance: (patch: Patch) => ColorRgbMutable,
     scenePatches: Patch[] | null,
+    radiometry: SceneRadiometry,
     toneMapOptions: ToneMappingContext,
     epsilon: number
   ): void {
     Adaptation.patchRadianceEstimate = patchRadiance;
+    Adaptation.sceneRadiometry = radiometry;
+    const numberOfPatches = scenePatches !== null ? scenePatches.length : 0;
 
     switch (toneMapOptions.staticAdaptationMethod) {
       case ToneMapAdaptationMethod.TMA_NONE:
@@ -143,7 +146,7 @@ export class Adaptation {
         // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
         // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
         toneMapOptions.realWorldAdaptionLuminance =
-          globalThis.Math.exp(Adaptation.logAreaLum / Statistics.instance().radiance.totalArea + 0.84);
+          globalThis.Math.exp(Adaptation.logAreaLum / radiometry.getTotalArea() + 0.84);
         break;
       }
       case ToneMapAdaptationMethod.TMA_MEDIAN: {
@@ -152,26 +155,18 @@ export class Adaptation {
         // B.K. Guenter. Two Methods for Display of High Contrast Images,
         // ACM Transactions on Graphics, 18:1, 1999), section 5, uses the
         // log average instead
-        let pairCount = Statistics.instance().reader.numberOfPatches;
-        if (pairCount <= 0) {
-          pairCount = scenePatches === null ? 0 : scenePatches.length;
-        }
-        const la = new Array<LuminanceArea>(pairCount);
-        for (let i = 0; i < pairCount; i++) {
+        const la = new Array<LuminanceArea>(numberOfPatches);
+        for (let i = 0; i < numberOfPatches; i++) {
           la[i] = new LuminanceArea();
         }
 
         Adaptation.lumArea = la;
         Adaptation.lumAreaIndex = 0;
         Adaptation.numEntries = 0;
-        for (
-          let i = 0;
-          scenePatches !== null && i < scenePatches.length && Adaptation.lumAreaIndex < pairCount;
-          i++
-        ) {
+        for (let i = 0; scenePatches !== null && i < scenePatches.length; i++) {
           Adaptation.patchFillLumArea(scenePatches[i]!, toneMapOptions.getColorSpace(), epsilon);
         }
-        toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, Adaptation.numEntries);
+        toneMapOptions.realWorldAdaptionLuminance = Adaptation.meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea());
         break;
       }
       default:
@@ -183,7 +178,12 @@ export class Adaptation {
   Same as Adaptation::estimateSceneAdaptation, but uses some a-priori estimate for the radiance emitted by a patch.
   Used when loading a new scene
   */
-  public static initSceneAdaptation(scenePatches: Patch[] | null, toneMapOptions: ToneMappingContext, epsilon: number): void {
-    Adaptation.estimateSceneAdaptation(Adaptation.initRadianceEstimate, scenePatches, toneMapOptions, epsilon);
+  public static initSceneAdaptation(
+    scenePatches: Patch[] | null,
+    radiometry: SceneRadiometry,
+    toneMapOptions: ToneMappingContext,
+    epsilon: number
+  ): void {
+    Adaptation.estimateSceneAdaptation(Adaptation.initRadianceEstimate, scenePatches, radiometry, toneMapOptions, epsilon);
   }
 }

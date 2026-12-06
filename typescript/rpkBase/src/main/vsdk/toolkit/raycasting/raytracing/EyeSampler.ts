@@ -7,6 +7,7 @@ import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "./Sampler";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class EyeSampler extends Sampler {
   public override sample(
@@ -21,7 +22,7 @@ export class EyeSampler extends Sampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = Sampler.BSDF_ALL_COMPONENTS
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
   ): boolean {
     void sceneQuery;
     void sceneBackground;
@@ -68,7 +69,7 @@ export class EyeSampler extends Sampler {
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = Sampler.BSDF_ALL_COMPONENTS,
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
   ): number {

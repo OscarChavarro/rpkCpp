@@ -7,7 +7,7 @@
 
 #include <stdarg.h>
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/scene/Background.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"

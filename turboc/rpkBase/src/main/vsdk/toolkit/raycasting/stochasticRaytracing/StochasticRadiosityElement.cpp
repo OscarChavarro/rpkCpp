@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 /**
 Orientation and position of regular sub-elements is fully determined by the
@@ -138,11 +139,11 @@ StochasticRadiosityElement::stchsRadElemCreateFromPtch(Patch *patch) {
     Coefficientsmcrad::stchsRadClearCoeff(elem->getUnShotRadiance(), elem->basis);
     Coefficientsmcrad::stchsRadClearCoeff(elem->getReceivedRadiance(), elem->basis);
 
-    elem->setEd(PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT));
+    elem->setEd(PatchVisitor::averageEmittance(patch, ScatteringComponent::DIFFUSE));
     ColorRgbMutable emittance = elem->getEd();
     emittance.scaleInverse(((double)(M_PI)), emittance);
     elem->setEd(emittance);
-    elem->setRd(PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT));
+    elem->setRd(PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
 
     return elem;
 }
@@ -585,8 +586,7 @@ StochasticRadiosityElement::stchsRadElemITex(const StochasticRadiosityElement *e
         return false;
     }
     const RpkMaterial *mat = elem->patch->material;
-    return mat->getBsdf() != NULL
-        && (mat->getBsdf()->splitBsdfIsTextured() || PhongEmitDistFunc::edfIsTextured());
+    return mat->getBsdf() != NULL && mat->getBsdf()->splitBsdfIsTextured();
 }
 
 /**
@@ -642,13 +642,23 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
         if ( patch->material->getBsdf() ) {
             sample.clear();
             if ( patch->material->getBsdf() != NULL ) {
-                sample = patch->material->getBsdf()->splitBsdfScatteredPower(hit.shadingContext(NULL, epsilon), BRDF_DIFFUSE_COMPONENT);
+                bool shadingPointOk = false;
+                SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+                if ( shadingPointOk ) {
+                    sample = patch->material->getBsdf()->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
+                }
             }
             albedo.add(albedo, sample);
         }
         if ( patch->material->getEdf() ) {
-            ShadingContext context = hit.shadingContext(NULL, epsilon);
-            sample = patch->material->getEdf()->phongEmittance(&context, DIFFUSE_COMPONENT);
+            bool shadingPointOk = false;
+            SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( shadingPointOk ) {
+                sample = patch->material->getEdf()->phongEmittance(&shadingPoint, ScatteringComponent::DIFFUSE);
+            } else {
+                sample.clear();
+            }
+
             emittance.add(emittance, sample);
         }
     }

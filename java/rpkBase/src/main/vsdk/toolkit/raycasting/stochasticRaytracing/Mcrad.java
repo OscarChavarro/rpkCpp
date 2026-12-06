@@ -4,6 +4,8 @@ Monte Carlo radiosity
 
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.scene.FaceVisibilityTable;
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
 import java.util.function.BiConsumer;
@@ -12,9 +14,7 @@ import java.util.Arrays;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
-import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.material.BsdfComponent;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.render.Potential;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Element;
@@ -276,12 +276,12 @@ area in the scene, ignoring the 10% area occupied by the smallest patches
         // Find the patch such that 10% of the total surface area is filled by smaller patches
         int i;
         double cumulative;
-        for ( i = numberOfPatchIds - 1, cumulative = 0.0; i >= 0 && cumulative < Statistics.instance().radiance.totalArea * 0.1; i-- ) {
+        for ( i = numberOfPatchIds - 1, cumulative = 0.0; i >= 0 && cumulative < StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea() * 0.1; i-- ) {
             cumulative += areas[i];
         }
         double areaFrac = (i >= 0 && areas[i] > 0.0)
-            ? Statistics.instance().radiance.totalArea / areas[i]
-            : (double)Statistics.instance().reader.numberOfPatches;
+            ? StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea() / areas[i]
+            : (double)(scenePatches != null ? scenePatches.size() : 0);
 
         return areaFrac;
     }
@@ -301,6 +301,7 @@ Determines elementary ray power for the initial incremental iterations
 Really initialises: before the first iteration step
 */
     public static void monteCarloRadiosityReInit(Scene scene, RendererConfiguration renderOptions, double epsilon) {
+        StochasticRelaxation.activeState().setSceneRadiometry(scene.getRadiometry());
         if ( StochasticRelaxation.activeState().inited != 0 ) {
             return;
         }
@@ -377,7 +378,11 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
         ColorRgb result = new ColorRgb();
         result = new ColorRgb(0.0, 0.0, 0.0);
         if ( hit.getMaterial().getBsdf() != null ) {
-            result = new ColorRgb(hit.getMaterial().getBsdf().splitBsdfScatteredPower(hit.shadingContext(epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+            boolean[] shadingPointOk = {false};
+            SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+            if ( shadingPointOk[0] ) {
+                result = new ColorRgb(hit.getMaterial().getBsdf().splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE));
+            }
         }
         return result;
     }

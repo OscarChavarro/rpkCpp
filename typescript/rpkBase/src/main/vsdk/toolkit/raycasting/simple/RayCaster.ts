@@ -6,11 +6,10 @@ a software frame buffer directly.
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RayTracer } from "../common/RayTracer";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
@@ -168,7 +167,6 @@ export class RayCaster extends RayTracer {
     }
 
     this.screenBuffer.setToneMappingContext(toneMapOptions);
-    const t = process.hrtime.bigint();
 
     const idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
 
@@ -192,9 +190,6 @@ export class RayCaster extends RayTracer {
       this.screenBuffer.renderScanline(y);
     }
 
-    Statistics.instance().rayTracer.totalTime = Number(process.hrtime.bigint() - t) / 1_000_000_000.0;
-    Statistics.instance().rayTracer.rayCount = 0;
-    Statistics.instance().rayTracer.pixelCount = 0;
   }
 
   public display(): void {

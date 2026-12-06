@@ -3,7 +3,7 @@ import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
 import { GalerkinState } from "../GalerkinState";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RefinementWorkers } from "./RefinementWorkers";
 import { Double } from "vitral/dist/java/lang/Double";
@@ -26,7 +26,7 @@ export class ClusterCreationStrategy {
     ClusterCreationStrategy.hierarchyElements.push(galerkinElement);
   }
 
-  private static geomAddClusterChild(geometry: Geometry, galerkinElement: GalerkinElement, galerkinState: GalerkinState): void {
+  private static geomAddClusterChild(geometry: RpkGeometry, galerkinElement: GalerkinElement, galerkinState: GalerkinState): void {
     const cluster = ClusterCreationStrategy.createClusterHierarchy(geometry, galerkinState);
 
     if (galerkinElement.getIrregularSubElements() === null) {
@@ -100,7 +100,7 @@ export class ClusterCreationStrategy {
     galerkinElement.setBlockerSize(galerkinElement.getGeometry()!.boundingBox.maxExtent());
   }
 
-  public static createClusterHierarchy(geometry: Geometry | null, galerkinState: GalerkinState): GalerkinElement {
+  public static createClusterHierarchy(geometry: RpkGeometry | null, galerkinState: GalerkinState): GalerkinElement {
     if (geometry === null) {
       return null as unknown as GalerkinElement;
     }
@@ -112,13 +112,13 @@ export class ClusterCreationStrategy {
     geometry.radianceData = newGalerkinElement;
 
     if (geometry.isCompound()) {
-      const geometryList = Geometry.primitiveListCopy(geometry);
+      const geometryList = RpkGeometry.primitiveListCopy(geometry);
       for (let i = 0; geometryList !== null && i < geometryList.length; i++) {
         ClusterCreationStrategy.geomAddClusterChild(geometryList[i]!, newGalerkinElement, galerkinState);
       }
     }
     else {
-      const patchList = Geometry.patchListReference(geometry);
+      const patchList = RpkGeometry.patchListReference(geometry);
       for (let i = 0; patchList !== null && i < patchList.length; i++) {
         ClusterCreationStrategy.patchAddClusterChild(patchList[i]!, newGalerkinElement);
       }

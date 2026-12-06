@@ -5,7 +5,6 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
@@ -170,7 +169,6 @@ public class Patch {
             System.exit(2);
         }
 
-        Statistics.instance().reader.numberOfElements++;
         twin = null;
         id = patchId;
         patchId++;
@@ -189,7 +187,6 @@ public class Patch {
         face = new PlanarFace(inNumberOfVertices, positions);
         if ( !face.isValid() ) {
             Logger.reportMessage("Patch", Logger.WARNING, "patchNormal", String.format("degenerate patch (id %d)", id));
-            Statistics.instance().reader.numberOfElements--;
             Logger.reportMessage("Patch", Logger.ERROR, "Patch::Patch", "Error computing patch normal");
             System.exit(3);
         }

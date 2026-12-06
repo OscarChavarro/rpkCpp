@@ -5,7 +5,7 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { Vector3DPrinter } from "vitral/dist/vsdk/toolkit/io/wrapper/Vector3DPrinter";
 import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { BsdfComp } from "./BsdfComp";
 import { PathRayType } from "./PathRayType";
 
@@ -14,7 +14,7 @@ export class SimpleRaytracingPathNode {
     return a * a;
   }
 
-  public m_hit: RayHit;
+  public m_hit: RpkRayHit;
   public m_inDirT: Vector3Dd;
   public m_inDirF: Vector3Dd;
   public m_normal: Vector3Dd;
@@ -41,7 +41,7 @@ export class SimpleRaytracingPathNode {
   private m_previous: SimpleRaytracingPathNode | null;
 
   public constructor() {
-    this.m_hit = new RayHit();
+    this.m_hit = new RpkRayHit();
     this.m_inDirT = new Vector3Dd();
     this.m_inDirF = new Vector3Dd();
     this.m_normal = new Vector3Dd();

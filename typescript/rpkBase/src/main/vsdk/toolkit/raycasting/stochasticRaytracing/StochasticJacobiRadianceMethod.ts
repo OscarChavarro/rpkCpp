@@ -6,9 +6,8 @@ import { System } from "../../../../java/lang/System";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
 import { Camera } from "../../scene/Camera";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
@@ -143,6 +142,7 @@ export class StochasticJacobiRadianceMethod extends RadianceMethod {
 
   public override initialize(scene: Scene, toneMapOptions: ToneMappingContext): void {
     StochasticRelaxation.setActiveState(this.stochasticRelaxationState);
+    this.stochasticRelaxationState.setSceneRadiometry(scene.getRadiometry());
     ElementHierarchyState.setActiveState(this.elementHierarchyState);
     StochasticRadiosityBasisState.setActiveState(this.stochasticRadiosityBasisState);
     ElementHierarchyState.activeState().setRadianceElements(scene.getRadianceElements());
@@ -349,7 +349,7 @@ Computes quality factor on given leaf element.
       StochasticRelaxation.activeState().importanceTracedRays,
       StochasticRelaxation.activeState().unShotYmp,
       StochasticRelaxation.activeState().totalYmp,
-      Statistics.instance().radiance.totalArea
+      StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea()
     );
   }
 
@@ -465,7 +465,7 @@ Computes quality factor on given leaf element.
         "\ntotal importance rays = %d, total importance = %g, total area = %g",
         StochasticRelaxation.activeState().importanceTracedRays,
         StochasticRelaxation.activeState().totalYmp,
-        Statistics.instance().radiance.totalArea
+        StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea()
       );
     }
     System.err.printf("\n");

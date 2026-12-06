@@ -149,12 +149,24 @@ public interface PersistenceElement extends AutoCloseable
 
     /**
     Starts a label over the data read or written until its `endLabel`.
-    @param type the class of the entity the data describe
+    @param type the class of the entity the data describe; the label gets
+    its `getTypeName()`, such as `java.lang.String[]`
     @param name the role of the data in that entity, such as "position"
     @return the label to give to `endLabel`; `PersistenceLabel.NONE` when
     the implementation ignores labels
     */
     default PersistenceLabel startLabel(Class<?> type, String name)
+    {
+        return startLabel(type.getTypeName(), name);
+    }
+
+    /**
+    Starts a label as `startLabel(Class, String)` does, for an entity that
+    has no class of its own, such as a frame of an animation.
+    @param typeName the name of the type of the entity: a qualified class
+    name, or a name of the file format
+    */
+    default PersistenceLabel startLabel(String typeName, String name)
     {
         return PersistenceLabel.NONE;
     }

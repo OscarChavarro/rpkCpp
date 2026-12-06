@@ -1,9 +1,9 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/common/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
@@ -12,6 +12,8 @@
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracerCallbackData.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 class StochasticPixelCallback : public ScreenPixelCallback {
   private:
@@ -165,7 +167,7 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
         return result;
     }
 
-    if ( (config->siStorage.flags != XxdfComponentFlagInfo::NO_COMPONENTS) &&
+    if ( (config->siStorage.flags != ScatteringComponent::NONE) &&
         (readout == SCATTER) ) {
         // Do storage components
         si = &config->siStorage;
@@ -192,9 +194,15 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
             // Some bigger value may be more efficient
             ColorRgb albedo(0.0, 0.0, 0.0);
             if ( thisNode->m_useBsdf != NULL ) {
-                albedo = thisNode->m_useBsdf->splitBsdfScatteredPower(thisNode->m_hit.shadingContext(NULL, epsilon), si->flags);
+                bool shadingPointOk = false;
+                SurfaceShadingPoint shadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                if ( shadingPointOk ) {
+                    albedo = thisNode->m_useBsdf->splitBsdfScatteredPower(shadingPoint, si->flags);
+                } else {
+                    albedo = ColorRgb(0.0, 0.0, 0.0);
+                }
             }
-            if ( ColorRgbMutable(albedo).average() < epsilon ) {
+            if ( albedo.average() < epsilon ) {
                 // Skip, no contribution anyway
                 numberOfSamples = 0;
             }
@@ -366,7 +374,7 @@ StochasticRaytracer::srGetDirectRadiance(
                     int siCurrent;
                     const ScatterInfo *si;
 
-                    if ( (config->siStorage.flags != XxdfComponentFlagInfo::NO_COMPONENTS) && (readout == SCATTER) ) {
+                    if ( (config->siStorage.flags != ScatteringComponent::NONE) && (readout == SCATTER) ) {
                         // Do storage components
                         si = &config->siStorage;
                         siCurrent = -1;
@@ -475,7 +483,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
 {
     ColorRgb result;
     ColorRgb radiance;
-    char edfFlags = XxdfComponentFlagInfo::ALL_COMPONENTS;
+    int edfFlags = ScatteringComponent::ALL;
 
     // Handle background
     if ( thisNode->m_rayType == ENVIRONMENT ) {
@@ -519,7 +527,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
         result = ColorRgb(0.0, 0.0, 0.0);
 
         // Stored radiance
-        if ( (readout == READ_NOW) && (config->siStorage.flags != XxdfComponentFlagInfo::NO_COMPONENTS) ) {
+        if ( (readout == READ_NOW) && (config->siStorage.flags != ScatteringComponent::NONE) ) {
             // Add the stored radiance being emitted from the patch
             if ( radianceMethod->className == PHOTON_MAP ) {
                 const PhotonMapRadianceMethod *photonMapMethod = ((const PhotonMapRadianceMethod *)(radianceMethod));
@@ -559,9 +567,14 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 if ( thisEdf == NULL ) {
                     diffEmit = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
+                    bool shadingPointOk = false;
+                    SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                    if ( !shadingPointOk ) {
+                        diffEmit = ColorRgb(0.0, 0.0, 0.0);
+                    } else {
                     diffEmit = thisEdf->phongEdfEval(
-                        &context, &(thisNode->m_inDirF), BRDF_DIFFUSE_COMPONENT, NULL);
+                        &thisShadingPoint, &(thisNode->m_inDirF), ScatteringComponent::REFLECTION_DIFFUSE, NULL);
+                    }
                 }
 
                 radiance = ColorRgb(
@@ -657,8 +670,14 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
             if ( thisEdf == NULL ) {
                 col = ColorRgb(0.0, 0.0, 0.0);
             } else {
-                ShadingContext context = thisNode->m_hit.shadingContext(NULL, epsilon);
-                col = thisEdf->phongEdfEval(&context, &(thisNode->m_inDirF), edfFlags, NULL);
+                bool shadingPointOk = false;
+                SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                if ( !shadingPointOk ) {
+                    col = ColorRgb(0.0, 0.0, 0.0);
+                } else {
+                    col = thisEdf->phongEdfEval(&thisShadingPoint, &(thisNode->m_inDirF), edfFlags, NULL);
+                }
+
             }
 
             result = ColorRgb(

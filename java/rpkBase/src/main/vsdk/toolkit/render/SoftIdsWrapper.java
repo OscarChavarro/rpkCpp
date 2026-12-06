@@ -1,6 +1,5 @@
 package vsdk.toolkit.render;
 
-import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 

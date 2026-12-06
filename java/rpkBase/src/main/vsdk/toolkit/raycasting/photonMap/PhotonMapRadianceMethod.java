@@ -1,5 +1,6 @@
 package vsdk.toolkit.raycasting.photonMap;
 
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.common.Random;
 
 import java.util.ArrayList;
@@ -7,10 +8,10 @@ import java.util.Locale;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.material.BsdfComponentInfo;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BiPath;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightDirSampler;
@@ -132,6 +133,7 @@ Initializes the computations for the current scene (if any)
 
         photonMapState.lastClock = System.nanoTime();
         photonMapState.cpuSecs = 0.0;
+        photonMapState.sceneArea = scene.getRadiometry().getTotalArea();
         photonMapState.gIterationNumber = 0;
         photonMapState.cIterationNumber = 0;
         photonMapState.i_iteration_nr = 0;
@@ -178,7 +180,7 @@ Initializes the computations for the current scene (if any)
         cfg.minDepth = photonMapState.minimumLightPathDepth;
         cfg.maxDepth = photonMapState.maximumLightPathDepth;
 
-        Statistics.instance().rayTracer.rayCount = 0;
+        photonMapState.rayStatistics.clear();
 
         // mainInitApplication the photon map
 
@@ -277,7 +279,7 @@ Adapted from bi-directional path, this is a bit overkill for here
                 config.eyeConfig, config.lightConfig,
                 SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE,
                 epsilon,
-                Sampler.BSDF_ALL_COMPONENTS, Sampler.BSDF_ALL_COMPONENTS, dirEL);
+                BsdfComponentInfo.BSDF_ALL_COMPONENTS, BsdfComponentInfo.BSDF_ALL_COMPONENTS, dirEL);
         bp.m_dirEL = dirEL[0];
 
         bp.m_dirLE = bp.m_dirEL.multiply(-1.0);
@@ -389,10 +391,10 @@ Store a photon. Some acceptance tests are performed first
             PhongBidirectionalScatteringDistributionFunction bsdf = node.m_hit.getPatch().getMaterial().getBsdf();
 
             if ( !PhotonMap.zeroAlbedo(bsdf, node.m_hit,
-                    (byte)(BsdfComponent.BRDF_DIFFUSE_COMPONENT |
-                        BsdfComponent.BTDF_DIFFUSE_COMPONENT |
-                        BsdfComponent.BRDF_GLOSSY_COMPONENT |
-                        BsdfComponent.BTDF_GLOSSY_COMPONENT), epsilon) ) {
+                    (ScatteringComponent.REFLECTION_DIFFUSE |
+                        ScatteringComponent.TRANSMISSION_DIFFUSE |
+                        ScatteringComponent.REFLECTION_GLOSSY |
+                        ScatteringComponent.TRANSMISSION_GLOSSY), epsilon) ) {
                 Photon photon = new Photon(node.m_hit.getPoint(), power, node.m_inDirF);
 
                 // Determine photon flags
@@ -495,7 +497,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
         PhotonMapConfig config,
-        byte bsdfFlags,
+        int bsdfFlags,
         double epsilon) {
         config.biPath.m_eyePath = config.eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.biPath.m_eyePath, epsilon);
 
@@ -536,7 +538,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         PhotonMapConfig config,
         int numberOfPaths,
         double epsilon,
-        byte bsdfFlags,
+        int bsdfFlags,
         RadianceMethod radianceMethod)
     {
         // Fill in config structures
@@ -583,7 +585,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
             System.err.printf("Total potential paths : %d, Total rays %d\n",
                 photonMapState.totalIPaths,
-                Statistics.instance().rayTracer.rayCount);
+                photonMapState.rayStatistics.getRays());
         }
 
         // Global map
@@ -604,7 +606,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
                 photonMapConfig,
                 (int)photonMapState.gPathsPerIteration,
                 epsilon,
-                Sampler.BSDF_ALL_COMPONENTS,
+                BsdfComponentInfo.BSDF_ALL_COMPONENTS,
                 radianceMethod);
 
             System.err.printf("Global map: ");
@@ -629,7 +631,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
                 photonMapConfig,
                 (int)photonMapState.cPathsPerIteration,
                 epsilon,
-                (byte)(BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT),
+                (ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR),
                 radianceMethod);
 
             System.err.printf("Caustic map: ");
@@ -647,7 +649,12 @@ method is not updated in this file
     public boolean doStep(Scene scene, RendererConfiguration renderOptions, double epsilon) {
         photonMapState.lastClock = System.nanoTime();
 
-        photonMapBRRealIteration(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), scene.background, this, epsilon);
+        // The rays of the iteration are counted in the method's statistics
+        SceneQueryWorkspace workspace = scene.getSceneQueryWorkspace();
+        RenderRayStatistics previousStatistics = workspace.getRayStatistics();
+        workspace.setRayStatistics(photonMapState.rayStatistics);
+        photonMapBRRealIteration(scene.camera, scene.getSceneQuery(), workspace, scene.background, this, epsilon);
+        workspace.setRayStatistics(previousStatistics);
         photonMapRadiosityUpdateCpuSecs();
 
         photonMapState.runStopNumber++;
@@ -717,10 +724,10 @@ Returns the radiance emitted in the node related direction
         hit.setNormal(normal[0]);
 
         if ( PhotonMap.zeroAlbedo(bsdf, hit,
-            (byte)(BsdfComponent.BRDF_DIFFUSE_COMPONENT |
-                BsdfComponent.BTDF_DIFFUSE_COMPONENT |
-                BsdfComponent.BRDF_GLOSSY_COMPONENT |
-                BsdfComponent.BTDF_GLOSSY_COMPONENT), epsilon) ) {
+            (ScatteringComponent.REFLECTION_DIFFUSE |
+                ScatteringComponent.TRANSMISSION_DIFFUSE |
+                ScatteringComponent.REFLECTION_GLOSSY |
+                ScatteringComponent.TRANSMISSION_GLOSSY), epsilon) ) {
             radiance = new ColorRgb(0.0, 0.0, 0.0);
             return radiance;
         }
@@ -782,7 +789,7 @@ Returns the radiance emitted in the node related direction
         int[] statsOffset = new int[] {0};
 
         appendStatsText(stats, statsOffset, "Photon map Statistics:\n\n");
-        appendStatsText(stats, statsOffset, "Ray count %d\n", Statistics.instance().rayTracer.rayCount);
+        appendStatsText(stats, statsOffset, "Ray count %d\n", photonMapState.rayStatistics.getRays());
         appendStatsText(stats, statsOffset, "Time %g\n", photonMapState.cpuSecs);
 
         if ( photonMapConfig.map != null ) {

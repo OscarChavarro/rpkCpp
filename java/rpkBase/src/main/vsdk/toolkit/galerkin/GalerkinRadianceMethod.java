@@ -9,16 +9,14 @@ Galerkin radiosity, with the following variants:
 package vsdk.toolkit.galerkin;
 
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.scene.DirectPotentialTable;
 import java.util.ArrayList;
 import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.material.BsdfComponent;
-import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
 import vsdk.toolkit.galerkin.processing.GatheringClusteredStrategy;
@@ -38,18 +36,6 @@ import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public final class GalerkinRadianceMethod extends RadianceMethod {
     private static final int STRING_LENGTH = 2000;
-    private static final int ALL_XXDF_COMPONENTS =
-        XxdfComponentFlag.DIFFUSE_COMPONENT
-            | XxdfComponentFlag.GLOSSY_COMPONENT
-            | XxdfComponentFlag.SPECULAR_COMPONENT;
-    private static final int ALL_BSDF_COMPONENTS =
-        BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BRDF_SPECULAR_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_SPECULAR_COMPONENT;
-
     private GatheringStrategy gatheringStrategy;
     private final GalerkinHierarchyView hierarchyView;
 
@@ -149,6 +135,8 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
     @Override
     public void initialize(Scene scene, ToneMappingContext toneMapOptions) {
         galerkinState.setRadianceElements(scene.getRadianceElements());
+        galerkinState.setSceneRadiometry(scene.getRadiometry());
+        galerkinState.setDirectPotentials(scene.getDirectPotentials());
         galerkinState.toneMapOptions = toneMapOptions;
         if ( galerkinState.toneMapOptions == null ) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "GalerkinRadianceMethod::initialize", "Tone mapping context not provided");
@@ -162,7 +150,7 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
 
         // Copies by value, as C++ (Java ColorRgb is immutable, so a copy is
         // only explicit here: later updates replace the state's colours)
-        final ColorRgb estimatedAverageRadiance = Statistics.instance().radiance.estimatedAverageRadiance;
+        final ColorRgb estimatedAverageRadiance = scene.getRadiometry().getEstimatedAverageRadiance();
         galerkinState.constantRadiance = new ColorRgb(estimatedAverageRadiance.getR(), estimatedAverageRadiance.getG(), estimatedAverageRadiance.getB());
         if ( galerkinState.useConstantRadiance != 0 ) {
             galerkinState.ambientRadiance = new ColorRgb(0.0, 0.0, 0.0);
@@ -327,8 +315,8 @@ Disposes of the cluster hierarchy
         stats.append(String.format(Locale.US, "cluster to surface: %d\n", Interaction.getNumberOfClusterToSurfaceInteractions()));
         stats.append(String.format(Locale.US, "surface to cluster: %d\n", Interaction.getNumberOfSurfaceToClusterInteractions()));
         stats.append(String.format(Locale.US, "surface to surface: %d\n", Interaction.getNumberOfSurfaceToSurfaceInteractions()));
-        stats.append(String.format(Locale.US, "shadow hits: %d\n", Statistics.instance().shadow.numberOfShadowRays));
-        stats.append(String.format(Locale.US, "shadow hits cached: %d\n", Statistics.instance().shadow.numberOfShadowCacheHits));
+        stats.append(String.format(Locale.US, "shadow hits: %d\n", galerkinState.getShadowStatistics().getShadowRays()));
+        stats.append(String.format(Locale.US, "shadow hits cached: %d\n", galerkinState.getShadowStatistics().getShadowCacheHits()));
         stats.append(String.format(Locale.US, "CPU time: %g secs\n", galerkinState.cpuSeconds));
         stats.append(String.format(Locale.US, "Clustered: %d\n", galerkinState.clustered));
         stats.append(String.format(Locale.US, "Importance driven: %d\n", galerkinState.importanceDriven));

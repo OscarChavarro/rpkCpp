@@ -26,7 +26,7 @@ public final class Tracepath {
 
     @FunctionalInterface
     public interface ScorePathCallback {
-        void apply(Path path, long numberOfPaths, PatchProbabilityCallback birthProb);
+        void apply(StochasticRaytracingPath path, long numberOfPaths, PatchProbabilityCallback birthProb);
     }
 
     @FunctionalInterface
@@ -43,7 +43,7 @@ public final class Tracepath {
     /**
 Initialises numberOfNodes, nodes allocated to zero and 'nodes' to the nullptr pointer
 */
-    private static void initPath(Path path) {
+    private static void initPath(StochasticRaytracingPath path) {
         path.numberOfNodes = path.nodesAllocated = 0;
         path.nodes = null;
     }
@@ -51,14 +51,14 @@ Initialises numberOfNodes, nodes allocated to zero and 'nodes' to the nullptr po
     /**
 Sets numberOfNodes to zero (forgets old path, but does not free the memory for the nodes
 */
-    private static void clearPath(Path path) {
+    private static void clearPath(StochasticRaytracingPath path) {
         path.numberOfNodes = 0;
     }
 
     /**
 Adds a node to the path. Re-allocates more space for the nodes if necessary
 */
-    private static void pathAddNode(Path path, Patch patch, double prob, Vector3Dd inPoint, Vector3Dd outpoint) {
+    private static void pathAddNode(StochasticRaytracingPath path, Patch patch, double prob, Vector3Dd inPoint, Vector3Dd outpoint) {
         if ( path.numberOfNodes >= path.nodesAllocated ) {
             StochasticRaytracingPathNode[] newNodes = new StochasticRaytracingPathNode[path.nodesAllocated + 20];
             for ( int i = 0; i < newNodes.length; i++ ) {
@@ -90,7 +90,7 @@ Adds a node to the path. Re-allocates more space for the nodes if necessary
     /**
 Disposes of the memory for storing path nodes
 */
-    private static void freePathNodes(Path path) {
+    private static void freePathNodes(StochasticRaytracingPath path) {
         path.nodes = null;
         path.nodesAllocated = 0;
     }
@@ -103,18 +103,18 @@ Traces a random walk originating at 'origin', with birth stochasticJacobiProbabi
 estimation is being suppressed --- survival stochasticJacobiProbability at the origin is
 1). Survival stochasticJacobiProbability at other nodes than the origin is calculated by
 'survivalProbabilityCallBack()', results are stored in 'path', which should be an
-Path, previously initialised by initPath(). If required, photonMapTracePath()
+StochasticRaytracingPath, previously initialised by initPath(). If required, photonMapTracePath()
 allocates extra space for storing nodes calls to pathAddNode().
 freePathNodes() should be called in order to dispose of this memory
 when no longer needed
 */
-    private static Path tracePath(
+    private static StochasticRaytracingPath tracePath(
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         Patch origin,
         double birthProb,
         PatchProbabilityCallback survivalProbabilityCallBack,
-        Path path,
+        StochasticRaytracingPath path,
         double epsilon)
     {
         Vector3Dd inPoint = new Vector3Dd(0.0, 0.0, 0.0);
@@ -173,7 +173,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
         double rnd;
         double pCumulative;
         long pathCount;
-        Path path = new Path();
+        StochasticRaytracingPath path = new StochasticRaytracingPath();
 
         StochasticRelaxation.activeState().prevTracedRays = StochasticRelaxation.activeState().tracedRays;
         birthProbability = birthProbabilityCallBack;

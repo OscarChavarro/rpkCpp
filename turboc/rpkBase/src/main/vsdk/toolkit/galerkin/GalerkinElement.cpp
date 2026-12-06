@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinElement.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 int GalerkinElement::numberOfElements = 0;
 int GalerkinElement::numberOfClusters = 0;
@@ -141,10 +142,10 @@ GalerkinElement::GalerkinElement(Patch *parameterPatch, GalerkinState *inGalerki
     setBlockerSize(2.0 * ((double)(Math::sqrt(getArea() / M_PI))));
     setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
-    setRd(PatchVisitor::averageNormalAlbedo(patch, BRDF_DIFFUSE_COMPONENT));
+    setRd(PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
     if ( patch->material != NULL && patch->material->getEdf() != NULL ) {
         setFlags(getFlags() | (IS_LIGHT_SOURCE_MASK));
-        ColorRgbMutable emittance = PatchVisitor::averageEmittance(patch, DIFFUSE_COMPONENT);
+        ColorRgbMutable emittance = PatchVisitor::averageEmittance(patch, ScatteringComponent::DIFFUSE);
         emittance.scaleInverse(M_PI, emittance);
         setEd(emittance);
     }

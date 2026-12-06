@@ -7,7 +7,7 @@ import type { WorkerExecutor, WorkerTransferValue } from "vitral/dist/java/concu
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
 import { SharedRegion } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedRegion";
-import type { ShadowStatistics } from "../../common/statistics/ShadowStatistics";
+import type { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinElementTable, type GalerkinElementTableColumns } from "../GalerkinElementTable";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
@@ -135,6 +135,7 @@ export class RefinementWorkers {
   private static readonly POWER_ERROR_THRESHOLD_NUMERATOR = 2;
   private static readonly MAX_DIRECT_POTENTIAL = 3;
   private static readonly ITERATION_NUMBER = 4;
+  private static readonly MAX_DIRECT_IMPORTANCE = 5;
   private static readonly VALUES_HEADER_SIZE = 8;
 
   private static readonly RECORD_MAXIMUM_BYTES = 2 ** 33;
@@ -451,6 +452,7 @@ export class RefinementWorkers {
     values[RefinementWorkers.POWER_ERROR_THRESHOLD_NUMERATOR] = galerkinState.refinementPowerErrorThresholdNumerator;
     values[RefinementWorkers.MAX_DIRECT_POTENTIAL] = galerkinState.refinementMaxDirectPotential;
     values[RefinementWorkers.ITERATION_NUMBER] = galerkinState.iterationNumber;
+    values[RefinementWorkers.MAX_DIRECT_IMPORTANCE] = galerkinState.getDirectPotentials()!.getMaximumImportance();
     if (this.getNumberOfWorkers() > 1) {
       this.publishLayout(galerkinState, input);
     }
@@ -545,6 +547,10 @@ export class RefinementWorkers {
     galerkinState.refinementPowerErrorThresholdNumerator = values[RefinementWorkers.POWER_ERROR_THRESHOLD_NUMERATOR]!;
     galerkinState.refinementMaxDirectPotential = values[RefinementWorkers.MAX_DIRECT_POTENTIAL]!;
     galerkinState.iterationNumber = values[RefinementWorkers.ITERATION_NUMBER]!;
+    // The direct potential maxima of the main thread's table (its values are
+    // not read by the refinement)
+    galerkinState.getDirectPotentials()!.setMaximums(
+      values[RefinementWorkers.MAX_DIRECT_POTENTIAL]!, values[RefinementWorkers.MAX_DIRECT_IMPORTANCE]!);
     return setup!;
   }
 
@@ -601,21 +607,25 @@ export class RefinementWorkers {
   End of the refinement phase of an iteration: publishes the size of this
   thread's record and its shadow ray counters, and waits for all the threads
   */
-  public endRefinement(recordSize: number, shadowStatistics: ShadowStatistics): void {
+  public endRefinement(recordSize: number, shadowStatistics: RenderRayStatistics): void {
     const base = RefinementWorkers.HEADER_SIZE + RefinementWorkers.WORDS_PER_WORKER * this.worker;
     this.control[base + RefinementWorkers.RECORD_SIZE] = recordSize;
     const shadow = RefinementWorkers.VALUES_HEADER_SIZE + 2 * this.worker;
-    this.values[shadow] = shadowStatistics.numberOfShadowRays;
-    this.values[shadow + 1] = shadowStatistics.numberOfShadowCacheHits;
+    this.values[shadow] = shadowStatistics.getShadowRays();
+    this.values[shadow + 1] = shadowStatistics.getShadowCacheHits();
     this.arrive(null);
   }
 
   /** After endRefinement: the shadow ray counters of all the threads, in their order */
-  public addShadowStatistics(shadowStatistics: ShadowStatistics): void {
+  public addShadowStatistics(shadowStatistics: RenderRayStatistics): void {
+    // The counters in the order of RenderRayStatistics.exportCounters: rays,
+    // shadow rays, shadow cache hits, reflected, refracted, transmitted
+    const counters = new Float64Array(6);
     for (let w = 0; w < this.getNumberOfWorkers(); w++) {
       const shadow = RefinementWorkers.VALUES_HEADER_SIZE + 2 * w;
-      shadowStatistics.numberOfShadowRays += this.values[shadow]!;
-      shadowStatistics.numberOfShadowCacheHits += this.values[shadow + 1]!;
+      counters[1] = this.values[shadow]!;
+      counters[2] = this.values[shadow + 1]!;
+      shadowStatistics.addCounters(counters);
     }
   }
 

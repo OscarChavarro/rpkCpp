@@ -1,11 +1,12 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/photonMap/ScreenSampler.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 /**
 newNode gets filled, others may change
@@ -23,7 +24,7 @@ ScreenSampler::sample(
     double x2,
     double epsilon,
     bool /* doRR */,
-    char /* flags */)
+    int /* flags */)
 {
     Vector3Dd dir;
 
@@ -61,11 +62,11 @@ ScreenSampler::sample(
 
     // Make sure evaluation of eye components always includes the diff ref.
     thisNode->m_bsdfComp.Clear();
-    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, BRDF_DIFFUSE_COMPONENT);
+    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
 
     // Component propagation
-    thisNode->m_usedComponents = XxdfComponentFlagInfo::NO_COMPONENTS; // The eye...
-    newNode->m_accUsedComponents = ((char)(thisNode->m_accUsedComponents | thisNode->m_usedComponents));
+    thisNode->m_usedComponents = ScatteringComponent::NONE; // The eye...
+    newNode->m_accUsedComponents = ((int)(thisNode->m_accUsedComponents | thisNode->m_usedComponents));
     return true;
 }
 
@@ -75,7 +76,7 @@ ScreenSampler::evalPDF(
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
-    char /*flags*/,
+    int /*flags*/,
     double * /*probabilityDensityFunction*/,
     double * /*probabilityDensityFunctionRR*/)
 {

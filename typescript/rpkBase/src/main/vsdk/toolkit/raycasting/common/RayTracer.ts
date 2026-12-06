@@ -1,6 +1,6 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";

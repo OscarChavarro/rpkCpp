@@ -1,18 +1,12 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { BiPath } from "./BiPath";
 import { FlagChain } from "./FlagChain";
 import { FlagChainList } from "./FlagChainList";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class ContribHandler {
-  private static readonly BSDF_ALL_COMPONENTS =
-    BsdfComponent.BRDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BRDF_GLOSSY_COMPONENT
-    | BsdfComponent.BRDF_SPECULAR_COMPONENT
-    | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BTDF_GLOSSY_COMPONENT
-    | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
   public array: FlagChainList[] | null;
   public maxLength: number;
@@ -92,53 +86,53 @@ export class ContribHandler {
         case "S":
           if (p < regExp.length && regExp.charAt(p) === "T") {
             p++;
-            flags[0] |= BsdfComponent.BTDF_SPECULAR_COMPONENT;
+            flags[0] |= ScatteringComponent.TRANSMISSION_SPECULAR;
           }
           else if (p < regExp.length && regExp.charAt(p) === "R") {
             p++;
-            flags[0] |= BsdfComponent.BRDF_SPECULAR_COMPONENT;
+            flags[0] |= ScatteringComponent.REFLECTION_SPECULAR;
           }
           else {
-            flags[0] |= BsdfComponent.BTDF_SPECULAR_COMPONENT | BsdfComponent.BRDF_SPECULAR_COMPONENT;
+            flags[0] |= ScatteringComponent.TRANSMISSION_SPECULAR | ScatteringComponent.REFLECTION_SPECULAR;
           }
           break;
         case "G":
           if (p < regExp.length && regExp.charAt(p) === "T") {
             p++;
-            flags[0] |= BsdfComponent.BTDF_GLOSSY_COMPONENT;
+            flags[0] |= ScatteringComponent.TRANSMISSION_GLOSSY;
           }
           else if (p < regExp.length && regExp.charAt(p) === "R") {
             p++;
-            flags[0] |= BsdfComponent.BRDF_GLOSSY_COMPONENT;
+            flags[0] |= ScatteringComponent.REFLECTION_GLOSSY;
           }
           else {
-            flags[0] |= BsdfComponent.BTDF_GLOSSY_COMPONENT | BsdfComponent.BRDF_GLOSSY_COMPONENT;
+            flags[0] |= ScatteringComponent.TRANSMISSION_GLOSSY | ScatteringComponent.REFLECTION_GLOSSY;
           }
           break;
         case "D":
           if (p < regExp.length && regExp.charAt(p) === "T") {
             p++;
-            flags[0] |= BsdfComponent.BTDF_DIFFUSE_COMPONENT;
+            flags[0] |= ScatteringComponent.TRANSMISSION_DIFFUSE;
           }
           else if (p < regExp.length && regExp.charAt(p) === "R") {
             p++;
-            flags[0] |= BsdfComponent.BRDF_DIFFUSE_COMPONENT;
+            flags[0] |= ScatteringComponent.REFLECTION_DIFFUSE;
           }
           else {
-            flags[0] |= BsdfComponent.BTDF_DIFFUSE_COMPONENT | BsdfComponent.BRDF_DIFFUSE_COMPONENT;
+            flags[0] |= ScatteringComponent.TRANSMISSION_DIFFUSE | ScatteringComponent.REFLECTION_DIFFUSE;
           }
           break;
         case "X":
           if (p < regExp.length && regExp.charAt(p) === "T") {
             p++;
-            flags[0] |= BsdfComponent.BTDF_DIFFUSE_COMPONENT | BsdfComponent.BTDF_GLOSSY_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+            flags[0] |= ScatteringComponent.TRANSMISSION_DIFFUSE | ScatteringComponent.TRANSMISSION_GLOSSY | ScatteringComponent.TRANSMISSION_SPECULAR;
           }
           else if (p < regExp.length && regExp.charAt(p) === "R") {
             p++;
-            flags[0] |= BsdfComponent.BRDF_DIFFUSE_COMPONENT | BsdfComponent.BRDF_GLOSSY_COMPONENT | BsdfComponent.BRDF_SPECULAR_COMPONENT;
+            flags[0] |= ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.REFLECTION_SPECULAR;
           }
           else {
-            flags[0] |= ContribHandler.BSDF_ALL_COMPONENTS;
+            flags[0] |= BsdfComponentInfo.BSDF_ALL_COMPONENTS;
           }
           break;
         case "L":
@@ -147,7 +141,7 @@ export class ContribHandler {
             return false;
           }
           p++;
-          flags[0] = ContribHandler.BSDF_ALL_COMPONENTS;
+          flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
           break;
         case "E":
           if (p >= regExp.length || regExp.charAt(p) !== "X") {
@@ -155,7 +149,7 @@ export class ContribHandler {
             return false;
           }
           p++;
-          flags[0] = ContribHandler.BSDF_ALL_COMPONENTS;
+          flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
           break;
         case "|":
           break;

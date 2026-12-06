@@ -1,5 +1,4 @@
-import { Statistics } from "../../common/statistics/Statistics";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
@@ -68,7 +67,7 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     }
 
     if (galerkinState.importanceDriven !== 0
-      && topLevelElement.getPotential() < Statistics.instance().potential.maxDirectPotential * epsilon) {
+      && topLevelElement.getPotential() < scene.getDirectPotentials()!.getMaximumPotential() * epsilon) {
       return;
     }
 

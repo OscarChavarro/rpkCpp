@@ -1,20 +1,26 @@
 #ifndef __REFRACTION_INDEX__
 #define __REFRACTION_INDEX__
 
-#include "vsdk/toolkit/common/VSDK.h"
-
+/**
+Complex refraction index. Immutable value.
+*/
 class RefractionIndex {
   private:
     double nr;
     double ni;
 
   public:
+    RefractionIndex(double inNr, double inNi);
+
     double cmplxTGmtrcRfrctIndx() const;
 
     double getNr() const;
     double getNi() const;
-    void set(double inNr, double inNi);
 };
+
+inline
+RefractionIndex::RefractionIndex(const double inNr, const double inNi): nr(inNr), ni(inNi) {
+}
 
 inline double
 RefractionIndex::getNr() const {
@@ -24,12 +30,6 @@ RefractionIndex::getNr() const {
 inline double
 RefractionIndex::getNi() const {
     return ni;
-}
-
-inline void
-RefractionIndex::set(double inNr, double inNi) {
-    nr = inNr;
-    ni = inNi;
 }
 
 #endif

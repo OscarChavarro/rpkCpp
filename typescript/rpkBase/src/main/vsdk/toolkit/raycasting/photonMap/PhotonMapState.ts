@@ -1,3 +1,4 @@
+import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { PhotonMapDCAcceptPDFType } from "./PhotonMapDCAcceptPDFType";
 import { PhotonMapDensityControlOption } from "./PhotonMapDensityControlOption";
 import { PhotonMapImportanceOptions } from "./PhotonMapImportanceOptions";
@@ -44,6 +45,8 @@ export class PhotonMapState {
   public runStopNumber: number;
   public cpuSecs: number;
   public lastClock: number;
+  public sceneArea: number; // Total surface area of the scene, bound when the method is initialized
+  public readonly rayStatistics: RenderRayStatistics; // Rays traced since the method was initialized
 
   public constructor() {
     this.doGlobalMap = 0;
@@ -84,6 +87,8 @@ export class PhotonMapState {
     this.runStopNumber = 0;
     this.cpuSecs = 0.0;
     this.lastClock = 0;
+    this.sceneArea = 0.0;
+    this.rayStatistics = new RenderRayStatistics();
 
     this.setDefaults();
   }

@@ -1,7 +1,7 @@
-import { Geometry } from "../skin/Geometry";
+import { RpkGeometry } from "../skin/RpkGeometry";
 
 export class OctreeChild {
-  public geometry: Geometry | null;
+  public geometry: RpkGeometry | null;
   public distance: number;
 
   public constructor() {

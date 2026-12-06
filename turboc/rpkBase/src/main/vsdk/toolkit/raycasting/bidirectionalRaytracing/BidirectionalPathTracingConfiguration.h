@@ -1,7 +1,7 @@
 #ifndef BDRCT_PATH_TRCNG_CNFGR
 #define BDRCT_PATH_TRCNG_CNFGR
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

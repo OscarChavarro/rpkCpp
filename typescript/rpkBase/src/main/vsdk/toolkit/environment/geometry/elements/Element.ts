@@ -1,6 +1,6 @@
 import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../../render/RendererConfiguration";
 import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { ElementFlags } from "./ElementFlags";
 

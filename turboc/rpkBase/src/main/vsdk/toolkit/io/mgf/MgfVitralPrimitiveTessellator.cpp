@@ -54,7 +54,7 @@ MgfVitralPrimitiveTessellator::handleSphere(const ArrayList<String> &argumentVal
 
     int n = circleDivisions(context);
     Sphere sphere(Math::abs(radius));
-    PolyhedralBoundedSolid *solid = sphere.exportToPolyhedralBoundedSolid(n, n / 2, true);
+    PolyhedralBoundedSolid *solid = sphere.exportToPolyhedralBoundedSolid(n, n / 2);
     MgfBoundaryFaceEmitter emitter(center->p, u, v, w, radius < 0.0);
     int errorCode = emitter.emitSolid(solid, MgfSurfaceNormalModel::sphere(), context, VSDK::EPSILON);
     delete solid;

@@ -1,60 +1,57 @@
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { Vertex } from "../../environment/geometry/elements/Vertex";
+import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
 import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
-import { Material } from "../../material/Material";
-import { MaterialColorFlags } from "../../material/MaterialColorFlags";
-import { PhongBidirectionalReflectanceDistributionFunction } from "../../material/PhongBidirectionalReflectanceDistributionFunction";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
-import { PhongBidirectionalTransmittanceDistributionFunction } from "../../material/PhongBidirectionalTransmittanceDistributionFunction";
-import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
-import { MeshSurfaceVisitor } from "../../numericalAnalysis/MeshSurfaceVisitor";
+import { RpkMaterial } from "../../material/RpkMaterial";
+import { MaterialColorFlags } from "../../skin/MaterialColorFlags";
+import { MeshSurfaceVisitor } from "../../skin/MeshSurfaceVisitor";
 import { Compound } from "../../skin/Compound";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import { GeometryClassId } from "../../skin/GeometryClassId";
 import { MeshSurface } from "../../skin/MeshSurface";
+import { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
 
 /**
-Builds RenderPark's scene model from the MGF reader: Vertex, Patch and its
+Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and its
 back face twin, MeshSurface per surface and Compound per object. It owns
 every geometry and material it creates.
 */
 export class MgfRpkSceneBuilder extends MgfSceneBuilder {
   public static readonly MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
-  private readonly initialMaterial: Material;
+  private readonly initialMaterial: RpkMaterial;
   private readonly epsilon: number;
 
   // Materials defined, in definition order (handles), and the selected one
-  private materials: Material[] | null;
-  private currentMaterial: Material;
+  private materials: RpkMaterial[] | null;
+  private currentMaterial: RpkMaterial;
 
   // Vertex handles: every front vertex created, in creation order
-  private readonly vertices: Vertex[];
+  private readonly vertices: RpkVertex[];
 
   // Lists of the open surface: they go to its MeshSurface
   private currentPointList: Vector3Dd[] | null;
   private currentNormalList: Vector3Dd[] | null;
-  private currentVertexList: Vertex[] | null;
+  private currentVertexList: RpkVertex[] | null;
   private currentFaceList: Patch[] | null;
 
   // Geometry lists of the open objects
   private geometryStackHeadIndex: number;
-  private readonly geometryStack: Array<Geometry[] | null>;
-  private currentGeometryList: Geometry[] | null;
+  private readonly geometryStack: Array<RpkGeometry[] | null>;
+  private currentGeometryList: RpkGeometry[] | null;
 
   // Every geometry created, for deletion
-  private allGeometries: Geometry[];
+  private allGeometries: RpkGeometry[];
 
   // Scene output
-  private geometries: Geometry[] | null;
+  private geometries: RpkGeometry[] | null;
 
   /**
   initialMaterial is the material of the faces read before any material is
   selected
   */
-  public constructor(initialMaterial: Material, epsilon: number) {
+  public constructor(initialMaterial: RpkMaterial, epsilon: number) {
     super();
     this.initialMaterial = initialMaterial;
     this.epsilon = epsilon;
@@ -66,7 +63,7 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
     this.currentVertexList = null;
     this.currentFaceList = null;
     this.geometryStackHeadIndex = 0;
-    this.geometryStack = new Array<Geometry[] | null>(MgfRpkSceneBuilder.MAXIMUM_GEOMETRY_STACK_DEPTH).fill(null);
+    this.geometryStack = new Array<RpkGeometry[] | null>(MgfRpkSceneBuilder.MAXIMUM_GEOMETRY_STACK_DEPTH).fill(null);
     this.currentGeometryList = null;
     this.allGeometries = [];
     this.geometries = null;
@@ -84,42 +81,24 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
     const emission = definition.getEmission();
     const reflection = definition.getReflection();
     const transmission = definition.getTransmission();
-
-    let edf: PhongEmittanceDistributionFunction | null = null;
-    if (emission !== null) {
-      edf = new PhongEmittanceDistributionFunction(emission.getDiffuse(), emission.getSpecular(), emission.getExponent());
-    }
-
-    let brdf: PhongBidirectionalReflectanceDistributionFunction | null = null;
-    if (reflection !== null) {
-      brdf = new PhongBidirectionalReflectanceDistributionFunction(reflection.getDiffuse(), reflection.getSpecular(), reflection.getExponent());
-    }
-
-    let btdf: PhongBidirectionalTransmittanceDistributionFunction | null = null;
-    if (transmission !== null) {
-      btdf = new PhongBidirectionalTransmittanceDistributionFunction(
-        transmission.getDiffuse(),
-        transmission.getSpecular(),
-        transmission.getExponent(),
-        definition.getRefractionIndexReal(),
-        definition.getRefractionIndexImaginary(),
-      );
-    }
-
-    const bsdf = new PhongBidirectionalScatteringDistributionFunction(brdf, btdf, null);
-    const material = new Material(
+    const material = new RpkMaterial(
       definition.getName(),
-      edf as unknown as PhongEmittanceDistributionFunction,
-      bsdf,
+      emission !== null ? new PhongLobe(emission) : null,
+      true,
+      reflection !== null ? new PhongLobe(reflection) : null,
+      transmission !== null ? new PhongLobe(transmission) : null,
+      null,
+      definition.getRefractionIndexReal(),
+      definition.getRefractionIndexImaginary(),
       definition.isSided(),
     );
-    const materials = this.materials as Material[];
+    const materials = this.materials as RpkMaterial[];
     materials.push(material);
     return materials.length - 1;
   }
 
   public selectMaterial(materialHandle: number): void {
-    this.currentMaterial = materialHandle < 0 ? this.initialMaterial : (this.materials as Material[])[materialHandle]!;
+    this.currentMaterial = materialHandle < 0 ? this.initialMaterial : (this.materials as RpkMaterial[])[materialHandle]!;
   }
 
   private installPoint(point: Vector3Dd): Vector3Dd {
@@ -134,10 +113,10 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
     return norm;
   }
 
-  private installVertex(point: Vector3Dd, normal: Vector3Dd | null): Vertex {
+  private installVertex(point: Vector3Dd, normal: Vector3Dd | null): RpkVertex {
     const newPatchList: Patch[] = [];
-    const vertex = new Vertex(point, normal, null, newPatchList);
-    (this.currentVertexList as Vertex[]).push(vertex);
+    const vertex = new RpkVertex(point, normal, null, newPatchList);
+    (this.currentVertexList as RpkVertex[]).push(vertex);
     return vertex;
   }
 
@@ -168,11 +147,11 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
     }
   }
 
-  private backVertexOf(vertexHandle: number): Vertex | null {
+  private backVertexOf(vertexHandle: number): RpkVertex | null {
     return this.vertices[vertexHandle]!.back;
   }
 
-  private newFace(v1: Vertex | null, v2: Vertex | null, v3: Vertex | null, v4: Vertex | null, reversed: boolean): Patch | null {
+  private newFace(v1: RpkVertex | null, v2: RpkVertex | null, v3: RpkVertex | null, v4: RpkVertex | null, reversed: boolean): Patch | null {
     if (v1 === null || v2 === null || v3 === null) {
       return null;
     }
@@ -297,7 +276,7 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
   }
 
   public endObject(): number {
-    let newGeometry: Geometry | null = null;
+    let newGeometry: RpkGeometry | null = null;
     if (this.currentGeometryList !== null && this.currentGeometryList.length > 0) {
       newGeometry = new Compound(this.currentGeometryList, this.epsilon);
     }
@@ -325,14 +304,14 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
   /**
   Top-level geometries of the scene, null before endScene
   */
-  public getGeometries(): Geometry[] | null {
+  public getGeometries(): RpkGeometry[] | null {
     return this.geometries;
   }
 
   /**
   Drops the mesh surfaces without vertices from the list and frees them
   */
-  public removeEmptyMeshSurfaces(geometryList: Geometry[] | null): void {
+  public removeEmptyMeshSurfaces(geometryList: RpkGeometry[] | null): void {
     if (geometryList === null) {
       return;
     }
@@ -349,7 +328,7 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
               break;
             }
           }
-          Geometry.destroy(geometry);
+          RpkGeometry.destroy(geometry);
           geometryList.splice(i, 1);
           i--;
         }

@@ -1,5 +1,4 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 
@@ -10,7 +9,6 @@ Actually, it just counts the number of compounds in the scene and
 returns the geometry list
 */
 Compound::Compound(ArrayList<RpkGeometry *> *geometryList, double epsilon): RpkGeometry(COMPOUND) {
-    Statistics::instance().reader.numberOfCompounds++;
     children = geometryList;
     RpkGeometry::listBounds(children, &boundingBox);
     boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
@@ -18,7 +16,6 @@ Compound::Compound(ArrayList<RpkGeometry *> *geometryList, double epsilon): RpkG
 }
 
 Compound::~Compound() {
-    Statistics::instance().reader.numberOfCompounds--;
     if ( children != NULL ) {
         delete children;
         children = NULL;

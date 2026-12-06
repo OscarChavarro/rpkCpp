@@ -1,8 +1,6 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BsdfComponent } from "../../material/BsdfComponent";
-import { XxdfComponentFlag } from "../../material/XxdfComponentFlag";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
@@ -11,6 +9,8 @@ import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "../raytracing/Sampler";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class LightDirSampler extends Sampler {
   public override sample(
@@ -25,7 +25,7 @@ export class LightDirSampler extends Sampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = Sampler.BSDF_ALL_COMPONENTS
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
   ): boolean {
     void camera;
     void prevNode;
@@ -39,13 +39,13 @@ export class LightDirSampler extends Sampler {
 
     let dir = new Vector3Dd(0.0, 0.0, 0.0);
     const lightContextOk = [false];
-    const lightContext = thisNode.m_hit.shadingContext(lightContextOk, epsilon);
+    const lightContext = thisNode.m_hit.shadingPoint(lightContextOk, epsilon);
     if (!lightContextOk[0]) {
       return false;
     }
     dir = thisNode.m_hit.getMaterial()!.getEdf()!.phongEdfSample(
       lightContext,
-      XxdfComponentFlag.DIFFUSE_COMPONENT,
+      ScatteringComponent.DIFFUSE,
       x1,
       x2,
       thisNode.m_bsdfEval,
@@ -65,7 +65,7 @@ export class LightDirSampler extends Sampler {
     }
 
     thisNode.m_bsdfComp.Clear();
-    thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+    thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
 
     thisNode.m_usedComponents = 0;
     newNode.m_accUsedComponents = thisNode.m_accUsedComponents | thisNode.m_usedComponents;
@@ -80,7 +80,7 @@ export class LightDirSampler extends Sampler {
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = Sampler.BSDF_ALL_COMPONENTS,
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
   ): number {
@@ -100,11 +100,16 @@ export class LightDirSampler extends Sampler {
     const dist = globalThis.Math.sqrt(dist2);
     outDir = outDir.multiplyByInverse(dist, epsilon);
 
+    const shadingPointOk = [false];
+    const lightShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+    if (!shadingPointOk[0]) {
+      return 0.0;
+    }
     const outPdf = [0.0];
     thisNode.m_hit.getMaterial()!.getEdf()!.phongEdfEval(
-      thisNode.m_hit.shadingContext(null, epsilon),
+      lightShadingPoint,
       outDir,
-      XxdfComponentFlag.DIFFUSE_COMPONENT,
+      ScatteringComponent.DIFFUSE,
       outPdf
     );
     pdfDir = outPdf[0]!;

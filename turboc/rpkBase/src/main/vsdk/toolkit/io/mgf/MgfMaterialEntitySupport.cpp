@@ -231,22 +231,22 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(bool allSurfacesSided, ParseRunt
         Ts = ColorRgb(TsGray, TsGray, TsGray);
     }
 
-    const MgfMaterialLobe *emission = NULL;
+    const PhongLobe *emission = NULL;
     if ( !isBlack(Ed) || !isBlack(Es) ) {
         CONSTEXPR double Ne = 0.0;
-        emission = new MgfMaterialLobe(Ed, Es, Ne);
+        emission = new PhongLobe(Ed, Es, Ne);
     }
 
-    const MgfMaterialLobe *reflection = NULL;
+    const PhongLobe *reflection = NULL;
     if ( !isBlack(Rd) || !isBlack(Rs) ) {
-        reflection = new MgfMaterialLobe(Rd, Rs, Nr);
+        reflection = new PhongLobe(Rd, Rs, Nr);
     }
 
-    const MgfMaterialLobe *transmission = NULL;
+    const PhongLobe *transmission = NULL;
     double refractionIndexReal = 1.0;
     double refractionIndexImaginary = 0.0;
     if ( !isBlack(Td) || !isBlack(Ts) ) {
-        transmission = new MgfMaterialLobe(Td, Ts, Nt);
+        transmission = new PhongLobe(Td, Ts, Nt);
         refractionIndexReal = currentMaterialContext->nr;
         refractionIndexImaginary = currentMaterialContext->ni;
     }

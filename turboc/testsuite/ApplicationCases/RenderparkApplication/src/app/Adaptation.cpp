@@ -10,11 +10,12 @@ Estimate static adaptation for tone mapping
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "app/Adaptation.h"
 #include "app/LuminanceArea.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 int Adaptation::numEntries = 0;
 double Adaptation::logAreaLum = 0.0;
@@ -23,15 +24,16 @@ int Adaptation::lumAreaIndex = 0;
 double Adaptation::lumMin = Double::MAX_VALUE; // Note Double::MAX_VALUE; will cause an issue here
 double Adaptation::lumMax = 0.0;
 Adaptation::PatchRadianceEstimateFn Adaptation::patchRadianceEstimate = NULL;
+const SceneRadiometry *Adaptation::sceneRadiometry = NULL;
 
 /**
 A-priori estimate of a patch's radiance
 */
 ColorRgb
 Adaptation::initRadianceEstimate(Patch *patch) {
-    ColorRgb emittance = PatchVisitor::averageEmittance(patch, XxdfComponentFlagInfo::ALL_COMPONENTS);
+    ColorRgb emittance = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
     ColorRgb reflectance = PatchVisitor::averageNormalAlbedo(patch, BsdfComponentInfo::BSDF_ALL_COMPONENTS);
-    ColorRgb avgRad = Statistics::instance().radiance.estimatedAverageRadiance;
+    ColorRgb avgRad = sceneRadiometry->getEstimatedAverageRadiance();
     return ColorRgb(
         reflectance.getR() * avgRad.getR() + (1.0 / ((double)(M_PI))) * emittance.getR(),
         reflectance.getG() * avgRad.getG() + (1.0 / ((double)(M_PI))) * emittance.getG(),
@@ -85,15 +87,15 @@ Adaptation::patchFillLumArea(Patch *patch, const Cie &colorSpace, double epsilon
 /**
 Computes the static adaptation luminance value choosing the median value
 of area-weighted luminance values. Needs a correct
-Statistics::instance().radiance.totalArea.
+total area of the scene, totalArea.
 */
 double
-Adaptation::meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs) {
+Adaptation::meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs, double totalArea) {
     if ( numPairs <= 0 ) {
         return 0.0;
     }
 
-    double areaMax = Statistics::instance().radiance.totalArea / 2.0;
+    double areaMax = totalArea / 2.0;
     double areaCnt = 0.0;
     int pairIndex = 0;
 
@@ -120,10 +122,13 @@ void
 Adaptation::estimateSceneAdaptation(
     PatchRadianceEstimateFn patchRadiance,
     const ArrayList<Patch *> *scenePatches,
+    const SceneRadiometry &radiometry,
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
     patchRadianceEstimate = patchRadiance;
+    sceneRadiometry = &radiometry;
+    const int numberOfPatches = scenePatches != NULL ? ((int)(scenePatches->size())) : 0;
 
     switch ( toneMapOptions.staticAdaptationMethod ) {
         case TMA_NONE:
@@ -142,7 +147,7 @@ Adaptation::estimateSceneAdaptation(
             // as the original RenderPark code, averages natural logarithms and
             // adds 0.84 to the natural logarithm: L_wa comes out e^0.84 (2.3)
             // times the geometric mean, not 10^0.84 (6.9) times as in [TUMB1993]
-            toneMapOptions.realWorldAdaptionLuminance = Math::exp(((double)(logAreaLum)) / Statistics::instance().radiance.totalArea + 0.84);
+            toneMapOptions.realWorldAdaptionLuminance = Math::exp(((double)(logAreaLum)) / radiometry.getTotalArea() + 0.84);
             break;
         }
         case TMA_MEDIAN: {
@@ -151,7 +156,7 @@ Adaptation::estimateSceneAdaptation(
             // B.K. Guenter. Two Methods for Display of High Contrast Images,
             // ACM Transactions on Graphics, 18:1, 1999), section 5, uses the
             // log average instead
-            LuminanceArea *la = new LuminanceArea[Statistics::instance().reader.numberOfPatches];
+            LuminanceArea *la = new LuminanceArea[numberOfPatches];
 
             lumArea = la;
             lumAreaIndex = 0;
@@ -159,7 +164,7 @@ Adaptation::estimateSceneAdaptation(
             for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
                 Adaptation::patchFillLumArea(scenePatches->get(i), toneMapOptions.getColorSpace(), epsilon);
             }
-            toneMapOptions.realWorldAdaptionLuminance = Adaptation::meanAreaWeightedLuminance(la, Statistics::instance().reader.numberOfPatches);
+            toneMapOptions.realWorldAdaptionLuminance = Adaptation::meanAreaWeightedLuminance(la, numberOfPatches, radiometry.getTotalArea());
 
             delete[] la;
             break;
@@ -176,8 +181,9 @@ Used when loading a new scene
 void
 Adaptation::initSceneAdaptation(
     const ArrayList<Patch *> *scenePatches,
+    const SceneRadiometry &radiometry,
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    Adaptation::estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, toneMapOptions, epsilon);
+    Adaptation::estimateSceneAdaptation(Adaptation::initRadianceEstimate, scenePatches, radiometry, toneMapOptions, epsilon);
 }

@@ -1,6 +1,7 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import type { SceneRadiometry } from "../../scene/SceneRadiometry";
 import { RandomWalkEstimatorKind } from "./RandomWalkEstimatorKind";
 import { RandomWalkEstimatorType } from "./RandomWalkEstimatorType";
 import { Sampler4DSequence } from "./Sampler4DSequence";
@@ -56,6 +57,7 @@ export class StochasticRelaxation {
   public lastClock: number;
   public cpuSeconds: number;
   public toneMapOptions: ToneMappingContext | null;
+  private sceneRadiometry: SceneRadiometry | null; // Not owned
 
   public constructor() {
     this.method = null;
@@ -102,6 +104,16 @@ export class StochasticRelaxation {
     this.lastClock = 0;
     this.cpuSeconds = 0.0;
     this.toneMapOptions = null;
+    this.sceneRadiometry = null;
+  }
+
+  /** The radiometric summary of the scene being solved, bound when the method initializes */
+  public getSceneRadiometry(): SceneRadiometry {
+    return this.sceneRadiometry!;
+  }
+
+  public setSceneRadiometry(inSceneRadiometry: SceneRadiometry): void {
+    this.sceneRadiometry = inSceneRadiometry;
   }
 
   public static setActiveState(state: StochasticRelaxation): void {

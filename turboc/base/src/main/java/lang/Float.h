@@ -21,6 +21,16 @@ class Float {
     static float parseFloat(const String& text);
 
     /**
+    `parseFloat` that reports an invalid text instead of throwing.
+    C++ port note: returns false instead of throwing, for the code that
+    must also run without exceptions (Turbo C++ 3.0)
+    @param text text with a decimal number
+    @param outValue the number, unchanged if the text is not valid
+    @return false if the text is not a number
+    */
+    static BOOLEAN parseFloat(const String& text, float* outValue);
+
+    /**
     Emulation of `Float.toString`: the shortest decimal text that reads
     back as the same float, written as `Double::toString` does ("0.1",
     "1.0E7").

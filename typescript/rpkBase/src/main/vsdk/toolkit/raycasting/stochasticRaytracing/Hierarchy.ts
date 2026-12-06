@@ -5,12 +5,12 @@ Hierarchical refinement stuff (includes Jan's elementP.h)
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
+import type { SceneRadiometry } from "../../scene/SceneRadiometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { Vertex } from "../../environment/geometry/elements/Vertex";
+import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { ElementHierarchyState, ORACLE, REFINE_ACTION } from "./ElementHierarchyState";
 import { HierarchyClusteringMode } from "./HierarchyClusteringMode";
 import { Link } from "./Link";
@@ -42,11 +42,11 @@ export class Hierarchy {
     ElementHierarchyState.activeState().nr_clusters = 0;
   }
 
-  public static elementHierarchyInit(clusteredWorldGeometry: Geometry): void {
+  public static elementHierarchyInit(clusteredWorldGeometry: RpkGeometry): void {
     ElementHierarchyState.activeState().coords = new ArrayList<Vector3Dd>();
     ElementHierarchyState.activeState().normals = new ArrayList<Vector3Dd>();
     ElementHierarchyState.activeState().texCoords = new ArrayList<Vector3Dd>();
-    ElementHierarchyState.activeState().vertices = new ArrayList<Vertex>();
+    ElementHierarchyState.activeState().vertices = new ArrayList<RpkVertex>();
     ElementHierarchyState.activeState().topCluster =
       StochasticRadiosityElement.stochasticRadiosityElementCreateFromGeometry(clusteredWorldGeometry);
   }
@@ -68,7 +68,7 @@ export class Hierarchy {
     const vertices = ElementHierarchyState.activeState().vertices;
     if (vertices !== null) {
       for (let i = 0; i < vertices.size(); i++) {
-        vertices.set(i, null as unknown as Vertex);
+        vertices.set(i, null as unknown as RpkVertex);
       }
       vertices.clear();
     }
@@ -189,7 +189,7 @@ export class Hierarchy {
     return f * c1 * c2;
   }
 
-  public static lowPowerLink(link: Link, statistics: Statistics, epsilon: number): boolean {
+  public static lowPowerLink(link: Link, radiometry: SceneRadiometry, epsilon: number): boolean {
     const rcv = link.rcv as StochasticRadiosityElement;
     const src = link.src as StochasticRadiosityElement;
     const rhoSrcRad = new ColorRgbMutable();
@@ -207,7 +207,7 @@ export class Hierarchy {
       rhoSrcRad.selfScalarProduct(rd);
     }
 
-    threshold = ElementHierarchyState.activeState().epsilon * statistics.radiance.maxSelfEmittedPower.maximumComponent();
+    threshold = ElementHierarchyState.activeState().epsilon * radiometry.getMaxSelfEmittedPower().maximumComponent();
     propagatedPower = rcv.getArea() * ff * rhoSrcRad.maximumComponent();
     if (StochasticRelaxation.activeState().importanceDriven !== 0) {
       propagatedPower *= rcv.importance;
@@ -236,7 +236,7 @@ a la [SMIT1992] Smits'92 when importance-driven sampling is enabled)
     if (Hierarchy.selfLink(link)) {
       return Hierarchy.subdivideReceiverCallBack;
     }
-    else if (Hierarchy.lowPowerLink(link, Statistics.instance(), VSDK.EPSILON)) {
+    else if (Hierarchy.lowPowerLink(link, StochasticRelaxation.activeState().getSceneRadiometry(), VSDK.EPSILON)) {
       return Hierarchy.DONT_REFINE_ACTION;
     }
     else {

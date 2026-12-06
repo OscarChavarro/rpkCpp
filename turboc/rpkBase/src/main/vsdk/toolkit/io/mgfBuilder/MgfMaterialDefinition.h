@@ -2,7 +2,7 @@
 #define __MGF_MATERIAL_DEFINITION__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialLobe.h"
+#include "vsdk/toolkit/environment/material/PhongLobe.h"
 
 /**
 A material as the MGF reader converts it: emission, reflection and
@@ -18,9 +18,9 @@ class MgfMaterialDefinition {
     MgfMaterialDefinition &operator=(const MgfMaterialDefinition &);
 
     const String name;
-    const MgfMaterialLobe *emission;
-    const MgfMaterialLobe *reflection;
-    const MgfMaterialLobe *transmission;
+    const PhongLobe *emission;
+    const PhongLobe *reflection;
+    const PhongLobe *transmission;
     const double refractionIndexReal;
     const double refractionIndexImaginary;
     const bool sided;
@@ -29,18 +29,18 @@ class MgfMaterialDefinition {
     // Adopts the lobes
     MgfMaterialDefinition(
         const String &inName,
-        const MgfMaterialLobe *inEmission,
-        const MgfMaterialLobe *inReflection,
-        const MgfMaterialLobe *inTransmission,
+        const PhongLobe *inEmission,
+        const PhongLobe *inReflection,
+        const PhongLobe *inTransmission,
         double inRefractionIndexReal,
         double inRefractionIndexImaginary,
         bool inSided);
     ~MgfMaterialDefinition();
 
     const String &getName() const;
-    const MgfMaterialLobe *getEmission() const;
-    const MgfMaterialLobe *getReflection() const;
-    const MgfMaterialLobe *getTransmission() const;
+    const PhongLobe *getEmission() const;
+    const PhongLobe *getReflection() const;
+    const PhongLobe *getTransmission() const;
     double getRefractionIndexReal() const;
     double getRefractionIndexImaginary() const;
     bool isSided() const;
@@ -51,17 +51,17 @@ MgfMaterialDefinition::getName() const {
     return name;
 }
 
-inline const MgfMaterialLobe *
+inline const PhongLobe *
 MgfMaterialDefinition::getEmission() const {
     return emission;
 }
 
-inline const MgfMaterialLobe *
+inline const PhongLobe *
 MgfMaterialDefinition::getReflection() const {
     return reflection;
 }
 
-inline const MgfMaterialLobe *
+inline const PhongLobe *
 MgfMaterialDefinition::getTransmission() const {
     return transmission;
 }

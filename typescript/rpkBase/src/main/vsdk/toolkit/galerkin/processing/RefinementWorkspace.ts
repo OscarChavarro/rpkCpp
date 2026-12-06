@@ -1,7 +1,7 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import type { Scene } from "../../scene/Scene";
-import type { Geometry } from "../../skin/Geometry";
+import type { RpkGeometry } from "../../skin/RpkGeometry";
 import type { GalerkinElement } from "../GalerkinElement";
 import { GalerkinElementTable } from "../GalerkinElementTable";
 import { GalerkinLinkTable } from "../GalerkinLinkTable";
@@ -252,7 +252,7 @@ export class RefinementTask {
   private readonly interaction: unknown;
   private readonly receiver: GalerkinElement | null;
   private readonly source: GalerkinElement | null;
-  private readonly candidatesList: Geometry[] | null;
+  private readonly candidatesList: RpkGeometry[] | null;
   private readonly index: number;
   private worker = -1;
   private firstEvent = 0;
@@ -268,7 +268,7 @@ export class RefinementTask {
     interaction: unknown,
     receiver: GalerkinElement | null,
     source: GalerkinElement | null,
-    candidatesList: Geometry[] | null,
+    candidatesList: RpkGeometry[] | null,
     index: number,
   ) {
     this.interaction = interaction;
@@ -291,7 +291,7 @@ export class RefinementTask {
     return this.source!;
   }
 
-  public getCandidatesList(): Geometry[] | null {
+  public getCandidatesList(): RpkGeometry[] | null {
     return this.candidatesList;
   }
 
@@ -417,7 +417,7 @@ export class RefinementScheduler {
       && Atomics.load(this.control, RefinementWorkers.PENDING_COUNT) < this.forkThreshold;
   }
 
-  private candidatesKind(candidatesList: Geometry[] | null): number {
+  private candidatesKind(candidatesList: RpkGeometry[] | null): number {
     if (candidatesList === null) {
       return RefinementScheduler.NO_CANDIDATES;
     }
@@ -431,7 +431,7 @@ export class RefinementScheduler {
     return RefinementScheduler.NO_CANDIDATES;
   }
 
-  private candidatesOfKind(kind: number): Geometry[] | null {
+  private candidatesOfKind(kind: number): RpkGeometry[] | null {
     switch (kind) {
       case RefinementScheduler.CLUSTERED_GEOMETRY:
         return this.scene.clusteredGeometryList;
@@ -445,7 +445,7 @@ export class RefinementScheduler {
   /**
   @return the index of the new forked task
   */
-  public fork(receiver: GalerkinElement, source: GalerkinElement, candidatesList: Geometry[] | null): number {
+  public fork(receiver: GalerkinElement, source: GalerkinElement, candidatesList: RpkGeometry[] | null): number {
     const numbers = this.scratch;
     numbers.push(this.candidatesKind(candidatesList));
     RefinementEvent.writeElement(numbers, receiver);

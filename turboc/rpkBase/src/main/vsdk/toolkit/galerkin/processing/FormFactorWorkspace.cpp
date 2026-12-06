@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/galerkin/processing/FormFactorWorkspace.h"
 
-FormFactorWorkspace::FormFactorWorkspace(ShadowStatistics *inShadowStatistics):
+FormFactorWorkspace::FormFactorWorkspace(RenderRayStatistics *inShadowStatistics):
     lastReceiver(NULL),
     lastSource(NULL),
     receiverCubatureRule(NULL),

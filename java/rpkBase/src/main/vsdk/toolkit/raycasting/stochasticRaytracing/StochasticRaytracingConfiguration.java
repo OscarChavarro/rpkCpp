@@ -3,7 +3,7 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.BsdfComponent;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.ImportantLightSampler;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.UniformLightSampler;
@@ -225,14 +225,14 @@ public class StochasticRaytracingConfiguration {
         // Storage block
         int storeFlags;
 
-        int bsdfGlossy = BsdfComponent.BRDF_GLOSSY_COMPONENT | BsdfComponent.BTDF_GLOSSY_COMPONENT;
-        int bsdfDiffuse = BsdfComponent.BRDF_DIFFUSE_COMPONENT | BsdfComponent.BTDF_DIFFUSE_COMPONENT;
-        int bsdfAll = BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BRDF_SPECULAR_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+        int bsdfGlossy = ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.TRANSMISSION_GLOSSY;
+        int bsdfDiffuse = ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.TRANSMISSION_DIFFUSE;
+        int bsdfAll = ScatteringComponent.REFLECTION_DIFFUSE
+            | ScatteringComponent.REFLECTION_GLOSSY
+            | ScatteringComponent.REFLECTION_SPECULAR
+            | ScatteringComponent.TRANSMISSION_DIFFUSE
+            | ScatteringComponent.TRANSMISSION_GLOSSY
+            | ScatteringComponent.TRANSMISSION_SPECULAR;
 
         if ((radianceMethod == null) || (radMode == RayTracingRadMode.STORED_NONE) ) {
             storeFlags = 0;
@@ -240,7 +240,7 @@ public class StochasticRaytracingConfiguration {
             if ( radianceMethod.className == RadianceMethodAlgorithm.PHOTON_MAP ) {
                 storeFlags = bsdfGlossy | bsdfDiffuse;
             } else {
-                storeFlags = BsdfComponent.BRDF_DIFFUSE_COMPONENT;
+                storeFlags = ScatteringComponent.REFLECTION_DIFFUSE;
             }
         }
 
@@ -248,19 +248,19 @@ public class StochasticRaytracingConfiguration {
 
         switch ( radMode ) {
             case STORED_NONE:
-                siStorage.flags = (byte)0;
+                siStorage.flags = 0;
                 siStorage.nrSamplesBefore = 0;
                 siStorage.nrSamplesAfter = 0;
                 break;
             case STORED_DIRECT:
-                siStorage.flags = (byte)storeFlags;
+                siStorage.flags = storeFlags;
                 siStorage.nrSamplesBefore = 0;
                 siStorage.nrSamplesAfter = 0;
                 initialReadout = StorageReadout.READ_NOW;
                 break;
             case STORED_INDIRECT:
             case STORED_PHOTON_MAP:
-                siStorage.flags = (byte)storeFlags;
+                siStorage.flags = storeFlags;
                 siStorage.nrSamplesBefore = firstDGSamples;
                 siStorage.nrSamplesAfter = 0;
                 break;
@@ -280,14 +280,14 @@ public class StochasticRaytracingConfiguration {
             // spec reflection
 
             if ( reflectionSampling == RayTracingSamplingMode.CLASSICAL_SAMPLING ) {
-                flags = remainingFlags & (BsdfComponent.BRDF_SPECULAR_COMPONENT |
-                                          BsdfComponent.BRDF_GLOSSY_COMPONENT); // Glossy == Specular in classic
+                flags = remainingFlags & (ScatteringComponent.REFLECTION_SPECULAR |
+                                          ScatteringComponent.REFLECTION_GLOSSY); // Glossy == Specular in classic
             } else {
-                flags = remainingFlags & BsdfComponent.BRDF_SPECULAR_COMPONENT;
+                flags = remainingFlags & ScatteringComponent.REFLECTION_SPECULAR;
             }
 
             if ( flags != 0 ) {
-                siOthers[siIndex].flags = (byte)flags;
+                siOthers[siIndex].flags = flags;
                 siOthers[siIndex].nrSamplesBefore = scatterSamples;
                 siOthers[siIndex].nrSamplesAfter = scatterSamples;
                 siIndex++;
@@ -296,14 +296,14 @@ public class StochasticRaytracingConfiguration {
 
             // Spec transmission
             if ( reflectionSampling == RayTracingSamplingMode.CLASSICAL_SAMPLING ) {
-                flags = remainingFlags & (BsdfComponent.BTDF_SPECULAR_COMPONENT |
-                                          BsdfComponent.BTDF_GLOSSY_COMPONENT); // Glossy == Specular in classic
+                flags = remainingFlags & (ScatteringComponent.TRANSMISSION_SPECULAR |
+                                          ScatteringComponent.TRANSMISSION_GLOSSY); // Glossy == Specular in classic
             } else {
-                flags = remainingFlags & BsdfComponent.BTDF_SPECULAR_COMPONENT;
+                flags = remainingFlags & ScatteringComponent.TRANSMISSION_SPECULAR;
             }
 
             if ( flags != 0 ) {
-                siOthers[siIndex].flags = (byte)flags;
+                siOthers[siIndex].flags = flags;
                 siOthers[siIndex].nrSamplesBefore = scatterSamples;
                 siOthers[siIndex].nrSamplesAfter = scatterSamples;
                 siIndex++;
@@ -318,7 +318,7 @@ public class StochasticRaytracingConfiguration {
             int gdFlags = remainingFlags &
                 (bsdfDiffuse | bsdfGlossy);
             if ( gdFlags != 0 ) {
-                siOthers[siIndex].flags = (byte)gdFlags;
+                siOthers[siIndex].flags = gdFlags;
                 siOthers[siIndex].nrSamplesBefore = firstDGSamples;
                 siOthers[siIndex].nrSamplesAfter = scatterSamples;
                 siIndex++;
@@ -331,7 +331,7 @@ public class StochasticRaytracingConfiguration {
             int dFlags = remainingFlags & bsdfDiffuse;
 
             if ( dFlags != 0 ) {
-                siOthers[siIndex].flags = (byte)dFlags;
+                siOthers[siIndex].flags = dFlags;
                 siOthers[siIndex].nrSamplesBefore = 0;
                 siOthers[siIndex].nrSamplesAfter = 0;
                 siIndex++;
@@ -341,7 +341,7 @@ public class StochasticRaytracingConfiguration {
 
         // All other flags (possibly none) just get scattered normally
         if ( remainingFlags != 0 ) {
-            siOthers[siIndex].flags = (byte)remainingFlags;
+            siOthers[siIndex].flags = remainingFlags;
             siOthers[siIndex].nrSamplesBefore = scatterSamples;
             siOthers[siIndex].nrSamplesAfter = scatterSamples;
             siIndex++;

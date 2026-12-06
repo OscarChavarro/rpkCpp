@@ -15,6 +15,7 @@ Some utility routines for ray intersections and for statistics
 class RayTools {
   private:
     static int pathFrontHitFlags();
+    static void countRay(SceneQueryWorkspace *workspace);
 
     static RpkRayHit *
     traceWorld(

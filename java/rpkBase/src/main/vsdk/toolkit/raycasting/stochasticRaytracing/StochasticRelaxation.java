@@ -3,6 +3,7 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
+import vsdk.toolkit.scene.SceneRadiometry;
 
 /**
 Used for stochastic relaxation and for random walk radiosity
@@ -52,6 +53,7 @@ public class StochasticRelaxation {
     public long lastClock; // For computation timings (nanoseconds)
     public double cpuSeconds; // CPU time spent in calculations
     public ToneMappingContext toneMapOptions;
+    private SceneRadiometry sceneRadiometry; // Not owned
 
     public StochasticRelaxation() {
         method = null;
@@ -98,6 +100,16 @@ public class StochasticRelaxation {
         lastClock = 0L;
         cpuSeconds = 0.0;
         toneMapOptions = null;
+        sceneRadiometry = null;
+    }
+
+    /** The radiometric summary of the scene being solved, bound when the method initializes */
+    public SceneRadiometry getSceneRadiometry() {
+        return sceneRadiometry;
+    }
+
+    public void setSceneRadiometry(SceneRadiometry inSceneRadiometry) {
+        sceneRadiometry = inSceneRadiometry;
     }
 
     public static void setActiveState(StochasticRelaxation state) {

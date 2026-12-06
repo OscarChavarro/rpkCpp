@@ -7,7 +7,7 @@ import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 import vsdk.toolkit.environment.material.PhongLobe;
 import vsdk.toolkit.io.mgfBuilder.MgfMaterialDefinition;
 import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilder;
-import vsdk.toolkit.material.MaterialColorFlags;
+import vsdk.toolkit.skin.MaterialColorFlags;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.GeometryClassId;

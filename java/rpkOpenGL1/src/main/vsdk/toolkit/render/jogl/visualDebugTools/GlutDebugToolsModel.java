@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;

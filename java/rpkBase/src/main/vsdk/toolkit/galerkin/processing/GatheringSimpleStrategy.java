@@ -4,11 +4,10 @@ import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
 import vsdk.toolkit.scene.DirectPotentialTable;
 import vsdk.toolkit.common.color.ColorRgb;
 
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinIterationMethod;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
-import vsdk.toolkit.material.RendererConfiguration;
+import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.galerkin.GalerkinState;
 import vsdk.toolkit.galerkin.GalerkinRole;
 import vsdk.toolkit.render.Potential;
@@ -54,7 +53,7 @@ public final class GatheringSimpleStrategy extends GatheringStrategy {
         // Don't gather to patches without importance. This optimisation can not
         // be combined with lazy linking based on radiance
         if ( galerkinState.importanceDriven != 0
-             && topLevelElement.getPotential() < Statistics.instance().potential.maxDirectPotential * epsilon ) {
+             && topLevelElement.getPotential() < scene.getDirectPotentials().getMaximumPotential() * epsilon ) {
             return;
         }
 

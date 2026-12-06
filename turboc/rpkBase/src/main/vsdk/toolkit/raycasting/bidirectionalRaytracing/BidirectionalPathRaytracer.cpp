@@ -2,7 +2,7 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include <stdio.h>
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -20,6 +20,8 @@
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 class BidirPixelCallback : public ScreenPixelCallback {
   private:
@@ -75,7 +77,7 @@ BidirectionalPathRaytracer::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions * /*renderOptions*/,
+    const RenderOptions *renderOptions,
     double epsilon) const
 {
     // Install the samplers to be used in the state
@@ -148,6 +150,10 @@ BidirectionalPathRaytracer::execute(
 
         sc->leSpar = leSpar;
         sc->ldSpar = ldSpar;
+        sc->radianceMethod = radianceMethod;
+        sc->camera = scene->camera;
+        sc->rendererConfiguration = renderOptions;
+        sc->epsilon = epsilon;
 
         leSpar->init(sc, radianceMethod);
         ldSpar->init(sc, radianceMethod);
@@ -380,15 +386,21 @@ BidirectionalPathRaytracer::handlePathX0(
             if ( endingEdf == NULL ) {
                 eyeEndNode->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
             } else {
-                ShadingContext context = eyeEndNode->m_hit.shadingContext(NULL, epsilon);
+                bool shadingPointOk = false;
+                SurfaceShadingPoint endShadingPoint = eyeEndNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                if ( !shadingPointOk ) {
+                    eyeEndNode->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
+                } else {
                 eyeEndNode->m_bsdfEval = endingEdf->phongEdfEval(
-                    &context,
+                    &endShadingPoint,
                     &eyeEndNode->m_inDirF,
-                    XxdfComponentFlagInfo::ALL_COMPONENTS,
+                    ScatteringComponent::ALL,
                     NULL);
+                }
+
             }
             eyeEndNode->m_bsdfComp.Fill(eyeEndNode->m_bsdfEval,
-                                        BRDF_DIFFUSE_COMPONENT);
+                                        ScatteringComponent::REFLECTION_DIFFUSE);
 
             if ( config->lightConfig.maxDepth > 0 ) {
                 eyeEndNode->m_pdfFromNext = config->lightConfig.pointSampler->evalPDF(camera, NULL, eyeEndNode, epsilon);
@@ -425,7 +437,7 @@ BidirectionalPathRaytracer::handlePathX0(
                 NULL));
             eyeEndNode->m_bsdfComp.Fill(
                 eyeEndNode->m_bsdfEval,
-                BRDF_DIFFUSE_COMPONENT);
+                ScatteringComponent::REFLECTION_DIFFUSE);
 
             eyeEndNode->m_pdfFromNext = 0.0;
             eyeEndNode->m_rrPdfFromNext = 0.0;

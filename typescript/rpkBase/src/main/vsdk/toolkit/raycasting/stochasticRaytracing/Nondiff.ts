@@ -5,8 +5,7 @@ Non diffuse first shot
 import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
-import { Statistics } from "../../common/statistics/Statistics";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
 import { RadianceMethod } from "../../scene/RadianceMethod";
@@ -15,7 +14,7 @@ import type { FaceColorTable } from "../../environment/geometry/elements/FaceCol
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
 import { LightSourceTable } from "./LightSourceTable";
 import { Localline } from "./Localline";
@@ -24,6 +23,7 @@ import { McradP } from "./McradP";
 import { Sample4d } from "./Sample4d";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class Nondiff {
   private static lights: LightSourceTable[] | null = null;
@@ -36,7 +36,7 @@ export class Nondiff {
 
   public static makeLightSourceTable(scenePatches: ArrayList<Patch>, lightPatches: ArrayList<Patch>): void {
     Nondiff.totalFlux = 0.0;
-    Nondiff.numberOfLights = Statistics.instance().reader.numberOfLightSources;
+    Nondiff.numberOfLights = lightPatches !== null ? lightPatches.size() : 0;
     Nondiff.lights = new Array<LightSourceTable>(Nondiff.numberOfLights);
     for (let i = 0; i < Nondiff.numberOfLights; i++) {
       Nondiff.lights[i] = new LightSourceTable();
@@ -87,7 +87,7 @@ export class Nondiff {
     let ray = new Ray();
     do {
       const zeta = new Array<number>(4);
-      const hit = new RayHit();
+      const hit = new RpkRayHit();
       Nondiff.nextLightSample(patch, zeta);
 
       ray = ray.withOrigin(patch.uniformPoint(zeta[0]!, zeta[1]!) ?? ray.getOrigin());
@@ -96,19 +96,13 @@ export class Nondiff {
       dirSelectionPdf[0] = 0.0;
       ray = ray.withDirection(new Vector3Dd(0.0, 0.0, 0.0));
       if (patch.material !== null && patch.material.getEdf() !== null) {
-        const shctxOk = [false];
-        const shctx = hit.shadingContext(shctxOk, epsilon);
-        if (!shctxOk[0]) {
+        const shadingPointOk = [false];
+        const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+        if (!shadingPointOk[0]) {
           continue;
         }
         ray = ray.withDirection(patch.material.getEdf()!.phongEdfSample(
-          shctx,
-          0x01 | 0x02 | 0x04,
-          zeta[2]!,
-          zeta[3]!,
-          emittedRad,
-          dirSelectionPdf
-        ));
+          shadingPoint, ScatteringComponent.ALL, zeta[2]!, zeta[3]!, emittedRad, dirSelectionPdf));
       }
     } while (dirSelectionPdf[0] === 0.0);
 
@@ -122,7 +116,7 @@ export class Nondiff {
     const dirSelectionPdf = [0.0];
     const lightPatch = light.patch as Patch;
     const ray = Nondiff.sampleLightRay(lightPatch, rad, pointSelectionPdf, dirSelectionPdf, epsilon);
-    const hitStore = new RayHit();
+    const hitStore = new RpkRayHit();
 
     StochasticRelaxation.activeState().tracedRays++;
     const hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, lightPatch, ray, hitStore, epsilon);

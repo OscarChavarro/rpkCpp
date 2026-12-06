@@ -4,37 +4,36 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import type { BinnedSahSpatialIndexArrays } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
-import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../skin/PatchSet";
-import { Vertex } from "../environment/geometry/elements/Vertex";
-import { Material } from "../material/Material";
-import { PhongBidirectionalReflectanceDistributionFunction } from "../material/PhongBidirectionalReflectanceDistributionFunction";
-import { PhongBidirectionalScatteringDistributionFunction } from "../material/PhongBidirectionalScatteringDistributionFunction";
-import { PhongBidirectionalTransmittanceDistributionFunction } from "../material/PhongBidirectionalTransmittanceDistributionFunction";
-import { PhongEmittanceDistributionFunction } from "../material/PhongEmittanceDistributionFunction";
-import { Texture } from "../material/Texture";
+import { RpkVertex } from "../environment/geometry/elements/RpkVertex";
+import { RpkMaterial } from "../material/RpkMaterial";
+import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
+import { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
+import { Texture } from "vitral/dist/vsdk/toolkit/environment/material/Texture";
 import { Compound } from "../skin/Compound";
-import { Geometry } from "../skin/Geometry";
+import { RpkGeometry } from "../skin/RpkGeometry";
 import { GeometryClassId } from "../skin/GeometryClassId";
 import { Scene } from "./Scene";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
+import { SceneRadiometry } from "./SceneRadiometry";
 
 /**
-A material of the shared scene input, by the values its constructors take
+A material of the shared scene input, by the values its constructor takes
 (few and small: a clone per worker, as the data-shape table of the plan
-says): the emittance (Kd, Ks, Ns), the reflectance (Kd, Ks, Ns) and the
-transmittance (Kd, Ks, Ns, nr, ni) as numbers, or null; the texture with its
-bytes in shared memory, or null
+says): the emission, reflection and transmission lobes (diffuse, non-diffuse,
+exponent) as numbers, or null; the refraction index (real, imaginary); the
+texture with its bytes in shared memory, or null
 */
 export interface SharedMaterialData {
   readonly [key: string]: WorkerTransferValue;
   readonly name: string;
   readonly sided: boolean;
-  readonly edf: number[] | null;
+  readonly emission: number[] | null;
   readonly hasBsdf: boolean;
-  readonly brdf: number[] | null;
-  readonly btdf: number[] | null;
+  readonly reflection: number[] | null;
+  readonly transmission: number[] | null;
+  readonly refractionIndex: number[];
   readonly texture: { readonly width: number; readonly height: number; readonly channels: number; readonly data: Uint8Array | null } | null;
 }
 
@@ -51,7 +50,7 @@ export interface SharedSceneInputData {
   // The main thread's WALD2007 index (SceneQuery.describeIndex), or null for
   // the other methods
   readonly sceneIndex: BinnedSahSpatialIndexArrays | null;
-  // Vertices: the distinct Vertex objects of the faces, in their first use
+  // Vertices: the distinct RpkVertex objects of the faces, in their first use
   readonly vertexPoints: Float64Array; // 3 per vertex
   readonly vertexNormals: Float64Array; // 3 per vertex, when the flag says so
   readonly vertexTextureCoordinates: Float64Array; // 3 per vertex, when the flag says so
@@ -75,6 +74,7 @@ export interface SharedSceneInputData {
   readonly members: Int32Array; // Child nodes of a compound, faces of a patch set
   readonly rootNode: number;
   readonly clusteredNodes: Int32Array; // Scene.clusteredGeometryList
+  readonly radiometry: number[]; // Scene.getRadiometry, as SceneRadiometry.exportValues gives it
   readonly epsilon: number; // The main thread's tolerance, for the constructors of restore
 }
 
@@ -100,6 +100,9 @@ built it with a SharedArrayAllocator): the very nodes, so the same traversal
 order. With another method (no index arrays), the index is built again by
 the same deterministic build over the same face boxes.
 
+The radiometric summary of the scene is copied as numbers (the refinement
+takes its thresholds from it).
+
 Left out, as neither reads them: the scene's geometry list (an empty list:
 the parallel refinement only names it), and the vertex colours and radiance
 data. Light sources, background and camera are the caller's (see
@@ -120,12 +123,12 @@ export class SharedSceneInput {
   @param nodeNumbers out: the node number of every geometry of the cluster
   hierarchy (for the caller's references to geometries)
   */
-  public static capture(scene: Scene, allocator: ArrayAllocator, nodeNumbers: Map<Geometry, number>, epsilon: number): SharedSceneInputData {
+  public static capture(scene: Scene, allocator: ArrayAllocator, nodeNumbers: Map<RpkGeometry, number>, epsilon: number): SharedSceneInputData {
     const numberOfFaces = scene.getNumberOfFaces();
 
     // Vertices
-    const vertexNumbers = new Map<Vertex, number>();
-    const vertices: Vertex[] = [];
+    const vertexNumbers = new Map<RpkVertex, number>();
+    const vertices: RpkVertex[] = [];
     for (let f = 0; f < numberOfFaces; f++) {
       const patch = scene.getFace(f);
       for (let k = 0; k < patch.numberOfVertices; k++) {
@@ -168,7 +171,7 @@ export class SharedSceneInput {
     const faceVertices = allocator.allocateInt32(4 * numberOfFaces);
     const faceTwins = allocator.allocateInt32(numberOfFaces);
     const faceMaterials = allocator.allocateInt32(numberOfFaces);
-    const materialNumbers = new Map<Material, number>();
+    const materialNumbers = new Map<RpkMaterial, number>();
     const materials: SharedMaterialData[] = [];
     for (let f = 0; f < numberOfFaces; f++) {
       const patch = scene.getFace(f);
@@ -193,9 +196,9 @@ export class SharedSceneInput {
     }
 
     // Geometries, in post-order
-    const nodes: Geometry[] = [];
+    const nodes: RpkGeometry[] = [];
     const memberLists: number[][] = [];
-    const visit = (geometry: Geometry): number => {
+    const visit = (geometry: RpkGeometry): number => {
       const memberList: number[] = [];
       if (geometry.className === GeometryClassId.COMPOUND) {
         const children = (geometry as Compound).children;
@@ -207,7 +210,7 @@ export class SharedSceneInput {
         }
       }
       else if (geometry.className === GeometryClassId.PATCH_SET) {
-        const patches = Geometry.patchListReference(geometry);
+        const patches = RpkGeometry.patchListReference(geometry);
         for (let i = 0; patches !== null && i < patches.length; i++) {
           memberList.push(patches[i]!.getFaceIndex());
         }
@@ -305,87 +308,72 @@ export class SharedSceneInput {
       members,
       rootNode,
       clusteredNodes,
+      radiometry: scene.getRadiometry().exportValues(),
       epsilon,
     };
   }
 
-  private static colorValues(color: ColorRgbMutable, values: number[]): void {
-    values.push(color.r, color.g, color.b);
+  private static lobeValues(lobe: PhongLobe | null): number[] | null {
+    if (lobe === null) {
+      return null;
+    }
+    const diffuse = lobe.getDiffuse();
+    const nonDiffuse = lobe.getNonDiffuse();
+    return [
+      diffuse.getR(), diffuse.getG(), diffuse.getB(),
+      nonDiffuse.getR(), nonDiffuse.getG(), nonDiffuse.getB(),
+      lobe.getExponent()];
   }
 
-  private static describeMaterial(material: Material, allocator: ArrayAllocator): SharedMaterialData {
-    const edf = material.getEdf() as PhongEmittanceDistributionFunction | null;
-    let edfValues: number[] | null = null;
-    if (edf !== null) {
-      edfValues = [];
-      SharedSceneInput.colorValues(edf.getKd(), edfValues);
-      SharedSceneInput.colorValues(edf.getKs(), edfValues);
-      edfValues.push(edf.getNs());
+  private static restoreLobe(values: number[] | null): PhongLobe | null {
+    if (values === null) {
+      return null;
     }
-    const bsdf = material.getBsdf() as PhongBidirectionalScatteringDistributionFunction | null;
-    let brdfValues: number[] | null = null;
-    let btdfValues: number[] | null = null;
+    return new PhongLobe(
+      new ColorRgb(values[0]!, values[1]!, values[2]!),
+      new ColorRgb(values[3]!, values[4]!, values[5]!),
+      values[6]!);
+  }
+
+  private static describeMaterial(material: RpkMaterial, allocator: ArrayAllocator): SharedMaterialData {
+    const surfaceMaterial = material.getSurfaceMaterial();
     let texture: SharedMaterialData["texture"] = null;
-    if (bsdf !== null) {
-      const brdf = bsdf.getBrdf();
-      if (brdf !== null) {
-        brdfValues = [];
-        SharedSceneInput.colorValues(brdf.getKd(), brdfValues);
-        SharedSceneInput.colorValues(brdf.getKs(), brdfValues);
-        brdfValues.push(brdf.getNs());
+    const source = surfaceMaterial.getTexture();
+    if (source !== null) {
+      const bytes = source.getData();
+      let data: Uint8Array | null = null;
+      if (bytes !== null) {
+        data = allocator.allocateUint8(bytes.length);
+        data.set(bytes);
       }
-      const btdf = bsdf.getBtdf();
-      if (btdf !== null) {
-        btdfValues = [];
-        SharedSceneInput.colorValues(btdf.getKd(), btdfValues);
-        SharedSceneInput.colorValues(btdf.getKs(), btdfValues);
-        btdfValues.push(btdf.getNs(), btdf.getRefractionIndex().getNr(), btdf.getRefractionIndex().getNi());
-      }
-      const source = bsdf.getTexture();
-      if (source !== null) {
-        const bytes = source.getData();
-        let data: Uint8Array | null = null;
-        if (bytes !== null) {
-          data = allocator.allocateUint8(bytes.length);
-          data.set(bytes);
-        }
-        texture = { width: source.getWidth(), height: source.getHeight(), channels: source.getChannels(), data };
-      }
+      texture = { width: source.getWidth(), height: source.getHeight(), channels: source.getChannels(), data };
     }
     return {
       name: material.getName(),
       sided: material.isSided(),
-      edf: edfValues,
-      hasBsdf: bsdf !== null,
-      brdf: brdfValues,
-      btdf: btdfValues,
+      emission: SharedSceneInput.lobeValues(surfaceMaterial.getEmission()),
+      hasBsdf: material.getBsdf() !== null,
+      reflection: SharedSceneInput.lobeValues(surfaceMaterial.getReflection()),
+      transmission: SharedSceneInput.lobeValues(surfaceMaterial.getTransmission()),
+      refractionIndex: [
+        surfaceMaterial.getStoredRefractionIndexReal(), surfaceMaterial.getStoredRefractionIndexImaginary()],
       texture,
     };
   }
 
-  /** As the binary model reader makes a material */
-  private static restoreMaterial(data: SharedMaterialData): Material {
-    const color = (values: number[], first: number): ColorRgbMutable =>
-      new ColorRgbMutable(values[first]!, values[first + 1]!, values[first + 2]!);
-    let edf: PhongEmittanceDistributionFunction | null = null;
-    if (data.edf !== null) {
-      edf = new PhongEmittanceDistributionFunction(color(data.edf, 0), color(data.edf, 3), data.edf[6]!);
-    }
-    let bsdf: PhongBidirectionalScatteringDistributionFunction | null = null;
-    if (data.hasBsdf) {
-      const brdf = data.brdf === null ? null
-        : new PhongBidirectionalReflectanceDistributionFunction(color(data.brdf, 0), color(data.brdf, 3), data.brdf[6]!);
-      const btdf = data.btdf === null ? null
-        : new PhongBidirectionalTransmittanceDistributionFunction(
-          color(data.btdf, 0), color(data.btdf, 3), data.btdf[6]!, data.btdf[7]!, data.btdf[8]!);
-      const texture = data.texture === null ? null
-        : new Texture(data.texture.width, data.texture.height, data.texture.channels, data.texture.data);
-      bsdf = new PhongBidirectionalScatteringDistributionFunction(brdf, btdf, texture);
-    }
-    return new Material(
+  /** As the scene builder makes a material */
+  private static restoreMaterial(data: SharedMaterialData): RpkMaterial {
+    const texture = data.texture === null ? null
+      : new Texture(data.texture.width, data.texture.height, data.texture.channels, data.texture.data);
+    return new RpkMaterial(
       data.name,
-      edf as unknown as PhongEmittanceDistributionFunction,
-      bsdf as unknown as PhongBidirectionalScatteringDistributionFunction,
+      SharedSceneInput.restoreLobe(data.emission),
+      data.hasBsdf,
+      SharedSceneInput.restoreLobe(data.reflection),
+      SharedSceneInput.restoreLobe(data.transmission),
+      texture,
+      data.refractionIndex[0]!,
+      data.refractionIndex[1]!,
       data.sided,
     );
   }
@@ -394,11 +382,11 @@ export class SharedSceneInput {
   The scene of a worker, from the shared scene input
   @param nodes out: the geometry of every node number
   */
-  public static restore(data: SharedSceneInputData, nodes: Geometry[]): Scene {
+  public static restore(data: SharedSceneInputData, nodes: RpkGeometry[]): Scene {
     const epsilon = data.epsilon;
     // Vertices
     const numberOfVertices = data.vertexIds.length;
-    const vertices: Vertex[] = [];
+    const vertices: RpkVertex[] = [];
     for (let v = 0; v < numberOfVertices; v++) {
       const point = new Vector3Dd(data.vertexPoints[3 * v]!, data.vertexPoints[3 * v + 1]!, data.vertexPoints[3 * v + 2]!);
       const normal = (data.vertexFlags[v]! & SharedSceneInput.VERTEX_HAS_NORMAL) !== 0
@@ -407,7 +395,7 @@ export class SharedSceneInput {
       const textureCoordinates = (data.vertexFlags[v]! & SharedSceneInput.VERTEX_HAS_TEXTURE_COORDINATES) !== 0
         ? new Vector3Dd(data.vertexTextureCoordinates[3 * v]!, data.vertexTextureCoordinates[3 * v + 1]!, data.vertexTextureCoordinates[3 * v + 2]!)
         : null;
-      const vertex = new Vertex(point, normal, textureCoordinates, []);
+      const vertex = new RpkVertex(point, normal, textureCoordinates, []);
       vertex.id = data.vertexIds[v]!;
       vertices.push(vertex);
     }
@@ -415,7 +403,7 @@ export class SharedSceneInput {
     // Faces, made by the Patch constructor from the same points
     const numberOfFaces = data.faceIds.length;
     const faces: Patch[] = [];
-    const vertexOf = (f: number, k: number): Vertex | null => {
+    const vertexOf = (f: number, k: number): RpkVertex | null => {
       const v = data.faceVertices[4 * f + k]!;
       return v < 0 ? null : vertices[v]!;
     };
@@ -424,7 +412,7 @@ export class SharedSceneInput {
       patch.id = data.faceIds[f]!;
       faces.push(patch);
     }
-    const materials: Material[] = [];
+    const materials: RpkMaterial[] = [];
     for (let i = 0; i < data.materials.length; i++) {
       materials.push(SharedSceneInput.restoreMaterial(data.materials[i]!));
     }
@@ -441,9 +429,9 @@ export class SharedSceneInput {
     for (let n = 0; n < numberOfNodes; n++) {
       const first = data.nodeFirstMembers[n]!;
       const count = data.nodeMemberCounts[n]!;
-      let geometry: Geometry;
+      let geometry: RpkGeometry;
       if (data.nodeClasses[n] === GeometryClassId.COMPOUND) {
-        let children: Geometry[] | null = null;
+        let children: RpkGeometry[] | null = null;
         if (count >= 0) {
           children = [];
           for (let i = 0; i < count; i++) {
@@ -484,6 +472,7 @@ export class SharedSceneInput {
       scene.clusteredGeometryList.push(nodes[data.clusteredNodes[i]!]!);
     }
     scene.setAccelerationMethod(data.accelerationMethod as SceneAccelerationMethod);
+    scene.setRadiometry(SceneRadiometry.fromValues(data.radiometry));
     // The face indices of the main thread: the same depth-first numbering
     // over the same hierarchy
     scene.buildFaceTable();

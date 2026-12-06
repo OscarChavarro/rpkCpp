@@ -29,6 +29,7 @@ public class Scene {
     private SceneAccelerationMethod accelerationMethod; // Index of sceneQuery; WALD2007 unless an option says otherwise
     private SceneQuery sceneQuery; // Owned; built by buildSceneQuery
     private SceneQueryWorkspace sceneQueryWorkspace; // Owned; query scratch of the single-threaded callers
+    private SceneRadiometry radiometry; // Radiometric summary of patchList; set while the scene is being built
 
     public Background background;
     public Camera camera;
@@ -58,6 +59,7 @@ public class Scene {
         accelerationMethod = SceneAccelerationMethod.WALD2007_ACCELERATION;
         sceneQuery = null;
         sceneQueryWorkspace = null;
+        radiometry = new SceneRadiometry();
         patchList = null;
         lightSourcePatchList = null;
     }
@@ -406,6 +408,15 @@ public class Scene {
     // Filled by Radiance.setRadianceMethod, read by the radiance methods
     public RadianceElementTable getRadianceElements() {
         return radianceElements;
+    }
+
+    /** The radiometric summary of the patches; all zero until the scene builder sets it */
+    public SceneRadiometry getRadiometry() {
+        return radiometry;
+    }
+
+    public void setRadiometry(SceneRadiometry inRadiometry) {
+        radiometry = inRadiometry;
     }
 
     public int getNumberOfFaces() {

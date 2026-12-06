@@ -5,6 +5,7 @@
 #ifndef __PHOTON_MAP_STATE__
 #define __PHOTON_MAP_STATE__
 
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapDCAcceptPDFType.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapDensityControlOption.h"
@@ -55,6 +56,8 @@ class PhotonMapState {
 		     // statistics are gathered
     double cpuSecs; // For counting computing times
     long long lastClock;
+    double sceneArea; // Total surface area of the scene, bound when the method is initialized
+    RenderRayStatistics rayStatistics; // Rays traced since the method was initialized
 
     PhotonMapState();
     virtual ~PhotonMapState();

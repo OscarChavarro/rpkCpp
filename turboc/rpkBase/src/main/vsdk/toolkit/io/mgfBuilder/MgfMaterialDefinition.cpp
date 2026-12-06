@@ -2,9 +2,9 @@
 
 MgfMaterialDefinition::MgfMaterialDefinition(
     const String &inName,
-    const MgfMaterialLobe *inEmission,
-    const MgfMaterialLobe *inReflection,
-    const MgfMaterialLobe *inTransmission,
+    const PhongLobe *inEmission,
+    const PhongLobe *inReflection,
+    const PhongLobe *inTransmission,
     double inRefractionIndexReal,
     double inRefractionIndexImaginary,
     bool inSided):

@@ -1,6 +1,5 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
-import { Statistics } from "../../common/statistics/Statistics";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinRadianceMethod } from "../GalerkinRadianceMethod";
@@ -210,7 +209,7 @@ export class ShootingStrategy {
       for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
         ShootingStrategy.patchUpdateRadianceAndPotential(scene.patchList[i]!, galerkinState, epsilon);
       }
-      galerkinState.ambientRadiance.scale(1.0 / Statistics.instance().radiance.totalArea);
+      galerkinState.ambientRadiance.scale(1.0 / scene.getRadiometry().getTotalArea());
     }
 
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {

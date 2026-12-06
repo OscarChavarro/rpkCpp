@@ -2,7 +2,7 @@
 #define __FORM_FACTOR_WORKSPACE__
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/statistics/ShadowStatistics.h"
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
 
 class GalerkinElement;
@@ -30,14 +30,14 @@ class FormFactorWorkspace {
     double kernel[CUBATURE_MAXIMUM_NODES][CUBATURE_MAXIMUM_NODES];
     double maximumKernelValue;
     unsigned visibilityCount; // Number of rays that "pass" occluders
-    ShadowStatistics *shadowStatistics; // Not owned
+    RenderRayStatistics *shadowStatistics; // Not owned
 
     // Not copyable
     FormFactorWorkspace(const FormFactorWorkspace &);
     FormFactorWorkspace &operator=(const FormFactorWorkspace &);
 
   public:
-    FormFactorWorkspace(ShadowStatistics *inShadowStatistics);
+    FormFactorWorkspace(RenderRayStatistics *inShadowStatistics);
 
     inline const GalerkinElement *getLastReceiver() const;
     inline const GalerkinElement *getLastSource() const;
@@ -55,7 +55,7 @@ class FormFactorWorkspace {
     inline void setMaximumKernelValue(double value);
     inline unsigned getVisibilityCount() const;
     inline void setVisibilityCount(unsigned value);
-    inline ShadowStatistics *getShadowStatistics() const;
+    inline RenderRayStatistics *getShadowStatistics() const;
 };
 
 inline const GalerkinElement *
@@ -128,7 +128,7 @@ FormFactorWorkspace::setVisibilityCount(const unsigned value) {
     visibilityCount = value;
 }
 
-inline ShadowStatistics *
+inline RenderRayStatistics *
 FormFactorWorkspace::getShadowStatistics() const {
     return shadowStatistics;
 }

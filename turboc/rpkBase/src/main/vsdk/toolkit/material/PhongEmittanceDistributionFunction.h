@@ -1,71 +1,51 @@
-#ifndef Phngm
-#define Phngm
+#ifndef __PHONG_EMIT_DIST_FUNC__
+#define __PHONG_EMIT_DIST_FUNC__
 
-#include "vsdk/toolkit/material/PhongBidirectionalTransmittanceDistributionFunction.h"
-#include "vsdk/toolkit/material/ShadingContext.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
+#include "vsdk/toolkit/environment/material/SurfaceShadingPoint.h"
 
 /**
-Emittance Distribution Functions: the self-emitted radiance
-distribution of light sources
+RenderPark's view of the self-emitted radiance distribution of a light
+source material: every function answers through the VITRAL PhongMaterial,
+whose emission lobe is the model (plan step 2b).
+
+Read-only after construction; does not own the PhongMaterial.
 */
 class PhongEmitDistFunc {
   private:
-    ColorRgb Kd;
-    ColorRgb kd;
-    ColorRgb Ks;
-    double Ns;
-
-    bool isSpecular() const;
+    const PhongMaterial *material;
 
   public:
-    explicit PhongEmitDistFunc(const ColorRgb *KdParameter, const ColorRgb *KsParameter, double NsParameter);
+    explicit PhongEmitDistFunc(const PhongMaterial *inMaterial);
     virtual ~PhongEmitDistFunc();
 
-    const ColorRgb &getKd() const;
-    const ColorRgb &getKs() const;
-    double getNs() const;
+    /** Emittance (self-emitted radiant exitance) [W / m^2] of the components in flags */
+    ColorRgb phongEmittance(const SurfaceShadingPoint *point, int flags) const;
 
-    static bool edfIsTextured();
-
-    static bool
-    edfShadingFrame(
-        const ShadingContext &context,
-        const Vector3Dd *X,
-        const Vector3Dd *Y,
-        const Vector3Dd *Z);
-
-    ColorRgb phongEmittance(const ShadingContext *context, char flags) const;
-
+    /**
+    Exitant radiance [W / m^2 sr] into the direction out; when
+    probabilityDensityFunction is not null, the density of out under
+    phongEdfSample goes there
+    */
     ColorRgb
     phongEdfEval(
-        const ShadingContext *context,
+        const SurfaceShadingPoint *point,
         const Vector3Dd *out,
-        char flags,
+        int flags,
         double *probabilityDensityFunction) const;
 
+    /**
+    Samples an emitted direction; the radiance along it and its density go to
+    the non-null pointers
+    */
     Vector3Dd
     phongEdfSample(
-        const ShadingContext *context,
-        char flags,
+        const SurfaceShadingPoint *point,
+        int flags,
         double xi1,
         double xi2,
         ColorRgb *selfEmittedRadiance,
         double *probabilityDensityFunction) const;
 };
-
-inline const ColorRgb &
-PhongEmitDistFunc::getKd() const {
-    return Kd;
-}
-
-inline const ColorRgb &
-PhongEmitDistFunc::getKs() const {
-    return Ks;
-}
-
-inline double
-PhongEmitDistFunc::getNs() const {
-    return Ns;
-}
 
 #endif

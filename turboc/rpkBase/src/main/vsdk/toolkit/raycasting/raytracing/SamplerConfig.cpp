@@ -2,14 +2,15 @@
 
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Niederreiter31.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 void
 SamplerConfig::init(bool useQMC, int qmcDepth) {
@@ -69,7 +70,7 @@ SamplerConfig::traceNode(
     SimpleRaytracingPathNode *nextNode,
     double x1,
     double x2,
-    char flags,
+    int flags,
     double epsilon) const
 {
     SimpleRaytracingPathNode *lastNode;
@@ -140,7 +141,7 @@ SamplerConfig::tracePath(
     Background *sceneBackground,
     SimpleRaytracingPathNode *nextNode,
     double epsilon,
-    char flags)
+    int flags)
 {
     double x1;
     double x2;
@@ -177,8 +178,8 @@ SamplerConfig::pathNodeConnect(
     SamplerConfig *lightConfig,
     CONNECT_FLAGS flags,
     double epsilon,
-    char bsdfFlagsE,
-    char bsdfFlagsL,
+    int bsdfFlagsE,
+    int bsdfFlagsL,
     Vector3Dd *pDirEl)
 {
     SimpleRaytracingPathNode *nodeEP; // previous nodes
@@ -288,7 +289,7 @@ SamplerConfig::pathNodeConnect(
         // Eye
         nodeX->m_bsdfEval = ColorRgb(1.0, 1.0, 1.0);
         nodeX->m_bsdfComp.Clear();
-        nodeX->m_bsdfComp.Fill(nodeX->m_bsdfEval, BRDF_DIFFUSE_COMPONENT);
+        nodeX->m_bsdfComp.Fill(nodeX->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
     } else {
         nodeX->m_bsdfEval = eyeConfig->surfaceSampler->DoBsdfEval(
             nodeX->m_useBsdf,
@@ -308,12 +309,18 @@ SamplerConfig::pathNodeConnect(
         if ( nodeY->m_hit.getMaterial()->getEdf() == NULL ) {
             nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
         } else {
-            ShadingContext context = nodeY->m_hit.shadingContext(NULL, epsilon);
+            bool shadingPointOk = false;
+            SurfaceShadingPoint lightShadingPoint = nodeY->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            if ( !shadingPointOk ) {
+                nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
+            } else {
             nodeY->m_bsdfEval = nodeY->m_hit.getMaterial()->getEdf()->phongEdfEval(
-                &context, &dirLE, bsdfFlagsL, NULL);
+                &lightShadingPoint, &dirLE, bsdfFlagsL, NULL);
+            }
+
         }
         nodeY->m_bsdfComp.Clear();
-        nodeY->m_bsdfComp.Fill(nodeY->m_bsdfEval, BRDF_DIFFUSE_COMPONENT);
+        nodeY->m_bsdfComp.Fill(nodeY->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
     } else {
         nodeY->m_bsdfEval = lightConfig->surfaceSampler->DoBsdfEval(
             nodeY->m_useBsdf,

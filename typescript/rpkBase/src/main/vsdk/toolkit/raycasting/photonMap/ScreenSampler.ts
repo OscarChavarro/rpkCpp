@@ -4,7 +4,6 @@ Samples a random point on the view screen and traces the viewing ray.
 
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
@@ -12,6 +11,8 @@ import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "../raytracing/Sampler";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class ScreenSampler extends Sampler {
   public override sample(
@@ -26,7 +27,7 @@ export class ScreenSampler extends Sampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = Sampler.BSDF_ALL_COMPONENTS
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
   ): boolean {
     void prevNode;
     void doRR;
@@ -62,7 +63,7 @@ export class ScreenSampler extends Sampler {
 
     thisNode.m_bsdfEval.setMonochrome(1.0);
     thisNode.m_bsdfComp.Clear();
-    thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+    thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
 
     thisNode.m_usedComponents = 0;
     newNode.m_accUsedComponents = thisNode.m_accUsedComponents | thisNode.m_usedComponents;
@@ -74,7 +75,7 @@ export class ScreenSampler extends Sampler {
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = Sampler.BSDF_ALL_COMPONENTS,
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
   ): number {

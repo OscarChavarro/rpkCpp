@@ -13,7 +13,7 @@ face set from the result of a radiance computation is the caller's work
 
 #include "java/io/OutputStream.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 

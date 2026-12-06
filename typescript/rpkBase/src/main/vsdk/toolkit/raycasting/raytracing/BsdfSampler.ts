@@ -7,9 +7,9 @@ import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
-import { Sampler } from "./Sampler";
 import { SurfaceSampler } from "./SurfaceSampler";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class BsdfSampler extends SurfaceSampler {
   public override sample(
@@ -24,17 +24,18 @@ export class BsdfSampler extends SurfaceSampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = Sampler.BSDF_ALL_COMPONENTS
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
   ): boolean {
     void camera;
     const pdfDir = [0.0];
 
     let dir = new Vector3Dd(0.0, 0.0, 0.0);
 
-    if (thisNode.m_useBsdf !== null) {
-      const thisContext = thisNode.m_hit.shadingContext(null, epsilon);
+    const shadingPointOk = [false];
+    const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+    if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
       dir = thisNode.m_useBsdf.sample(
-        thisContext,
+        thisShadingPoint,
         thisNode.m_inBsdf,
         thisNode.m_outBsdf,
         thisNode.m_inDirF,
@@ -54,8 +55,8 @@ export class BsdfSampler extends SurfaceSampler {
     if (doRR) {
       let albedo = new ColorRgbMutable();
       albedo.clear();
-      if (thisNode.m_useBsdf !== null) {
-        albedo = thisNode.m_useBsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(null, epsilon), flags);
+      if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
+        albedo = thisNode.m_useBsdf.splitBsdfScatteredPower(thisShadingPoint, flags);
       }
       newNode.accumulatedRussianRouletteFactors *= albedo.average();
     }
@@ -86,9 +87,9 @@ export class BsdfSampler extends SurfaceSampler {
       const pdfDirI = [0.0];
       const pdfRR = [0.0];
 
-      if (thisNode.m_useBsdf !== null) {
+      if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
         thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-          thisNode.m_hit.shadingContext(null, epsilon),
+          thisShadingPoint,
           thisNode.m_outBsdf,
           thisNode.m_inBsdf,
           newNode.m_inDirT,
@@ -111,7 +112,7 @@ export class BsdfSampler extends SurfaceSampler {
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = Sampler.BSDF_ALL_COMPONENTS,
+    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
   ): number {
@@ -131,9 +132,11 @@ export class BsdfSampler extends SurfaceSampler {
 
     const pdfDir = [0.0];
     outPdfRR[0] = 0.0;
-    if (thisNode.m_useBsdf !== null) {
+    const shadingPointOk = [false];
+    const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+    if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
       thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-        thisNode.m_hit.shadingContext(null, epsilon),
+        thisShadingPoint,
         thisNode.m_inBsdf,
         thisNode.m_outBsdf,
         thisNode.m_inDirF,
@@ -173,9 +176,11 @@ export class BsdfSampler extends SurfaceSampler {
 
     const pdfDir = [0.0];
     outPdfRR[0] = 0.0;
-    if (thisNode.m_useBsdf !== null) {
+    const shadingPointOk = [false];
+    const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+    if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
       thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-        thisNode.m_hit.shadingContext(null, epsilon),
+        thisShadingPoint,
         thisNode.m_outBsdf,
         thisNode.m_inBsdf,
         outDir,

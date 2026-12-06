@@ -1,9 +1,9 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { Geometry } from "rpk-base/dist/vsdk/toolkit/skin/Geometry";
+import { RpkGeometry } from "rpk-base/dist/vsdk/toolkit/skin/RpkGeometry";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { BatchOptions } from "./options/BatchOptions";
 import { OptionsGroupBatch } from "./options/OptionsGroupBatch";
-import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/material/RendererConfiguration";
+import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/render/RendererConfiguration";
 import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutputTarget";
 import { FileUncompressWrapper } from "rpk-base/dist/vsdk/toolkit/io/wrapper/FileUncompressWrapper";
 import { RayTracer } from "rpk-base/dist/vsdk/toolkit/raycasting/common/RayTracer";
@@ -55,7 +55,7 @@ export class Batch {
       scene.camera.near = 0.1;
       return;
     }
-    const bounds = Geometry.listBounds(scene.geometryList, AxisAlignedBoundingBox.empty());
+    const bounds = RpkGeometry.listBounds(scene.geometryList, AxisAlignedBoundingBox.empty());
     scene.camera.fitClippingPlanes(bounds, epsilon);
   }
 

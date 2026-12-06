@@ -9,8 +9,8 @@ import vsdk.toolkit.common.color.ColorRgb;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.BsdfComponent;
-import vsdk.toolkit.material.XxdfComponentFlag;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
@@ -36,7 +36,7 @@ public class LightDirSampler extends Sampler {
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags)
+        int flags)
     {
         double[] pdfDir = new double[] {0.0};
 
@@ -48,8 +48,13 @@ public class LightDirSampler extends Sampler {
         // Sample a light direction
         Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
         if ( thisNode.m_hit.getMaterial().getEdf() != null ) {
+            boolean[] shadingPointOk = {false};
+            SurfaceShadingPoint lightShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+            if ( !shadingPointOk[0] ) {
+                return false;
+            }
             final ColorRgb[] emittedRadiance = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
-            dir = thisNode.m_hit.getMaterial().getEdf().phongEdfSample(thisNode.m_hit.shadingContext(epsilon), XxdfComponentFlag.DIFFUSE_COMPONENT, x1, x2, emittedRadiance, pdfDir);
+            dir = thisNode.m_hit.getMaterial().getEdf().phongEdfSample(lightShadingPoint, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
             thisNode.m_bsdfEval = emittedRadiance[0];
         }
 
@@ -69,11 +74,11 @@ public class LightDirSampler extends Sampler {
 
         // Diffuse lights only, put this correctly in 'bsdfEval'
         thisNode.m_bsdfComp.Clear();
-        thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+        thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
 
         // Component propagation
         thisNode.m_usedComponents = 0; // the light...
-        newNode.m_accUsedComponents = (byte)(thisNode.m_accUsedComponents | thisNode.m_usedComponents);
+        newNode.m_accUsedComponents = (thisNode.m_accUsedComponents | thisNode.m_usedComponents);
 
         newNode.accumulatedRussianRouletteFactors = thisNode.accumulatedRussianRouletteFactors;
 
@@ -86,7 +91,7 @@ public class LightDirSampler extends Sampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR)
     {
@@ -111,8 +116,13 @@ public class LightDirSampler extends Sampler {
         if ( thisNode.m_hit.getMaterial().getEdf() == null ) {
             pdfDir = 0.0;
         } else {
+            boolean[] shadingPointOk = {false};
+            SurfaceShadingPoint lightShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+            if ( !shadingPointOk[0] ) {
+                return 0.0;
+            }
             double[] outPdf = new double[] {0.0};
-            thisNode.m_hit.getMaterial().getEdf().phongEdfEval(thisNode.m_hit.shadingContext(epsilon), outDir, XxdfComponentFlag.DIFFUSE_COMPONENT, outPdf);
+            thisNode.m_hit.getMaterial().getEdf().phongEdfEval(lightShadingPoint, outDir, ScatteringComponent.DIFFUSE, outPdf);
             pdfDir = outPdf[0];
         }
 

@@ -2,13 +2,20 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 
+
+void
+RayTools::countRay(SceneQueryWorkspace *workspace) {
+    RenderRayStatistics *statistics = workspace->getRayStatistics();
+    if ( statistics != NULL ) {
+        statistics->recordRay();
+    }
+}
 
 int
 RayTools::pathFrontHitFlags() {
@@ -68,7 +75,7 @@ RayTools::findRayIntersection(
 
     // Trace the ray
     newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, NULL, hitStore, epsilon);
-    Statistics::instance().rayTracer.rayCount++; // statistics
+    countRay(sceneWorldSceneQueryWorkspace);
 
     // Robustness test : If a back is hit, check the current
     // bsdf and the bsdf of the material hit. If they
@@ -77,7 +84,7 @@ RayTools::findRayIntersection(
          newHit->getPatch()->material->getBsdf() != currentBsdf ) {
         // Whoops, intersected with wrong patch (accuracy problem)
         newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit->getPatch(), hitStore, epsilon);
-        Statistics::instance().rayTracer.rayCount++; // Statistics
+        countRay(sceneWorldSceneQueryWorkspace);
     }
 
     return newHit;
@@ -173,7 +180,7 @@ RayTools::pathNodesVisible(
             sceneWorldSceneQueryWorkspace);
         visible = (hit == NULL);
 
-        Statistics::instance().rayTracer.rayCount++; // Statistics
+        countRay(sceneWorldSceneQueryWorkspace);
     } else {
         visible = false;
     }

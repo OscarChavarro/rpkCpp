@@ -1,6 +1,7 @@
 #ifndef __SCENE_QUERY__
 #define __SCENE_QUERY__
 
+#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
@@ -88,6 +89,7 @@ class SceneQueryWorkspace {
   private:
     VoxelGridWorkspace *legacyWorkspace; // Owned; legacy grid only
     SpatialIndexWorkspace *indexWorkspace; // Owned; the other methods
+    RenderRayStatistics *rayStatistics; // Optional, owned by the caller
 
     // Not copyable
     SceneQueryWorkspace(const SceneQueryWorkspace &);
@@ -99,6 +101,8 @@ class SceneQueryWorkspace {
 
     inline VoxelGridWorkspace *getLegacyWorkspace() const;
     inline SpatialIndexWorkspace *getIndexWorkspace() const;
+    inline void setRayStatistics(RenderRayStatistics *statistics);
+    inline RenderRayStatistics *getRayStatistics() const;
 };
 
 inline SceneAccelerationMethod
@@ -124,6 +128,16 @@ SceneQueryWorkspace::getLegacyWorkspace() const {
 inline SpatialIndexWorkspace *
 SceneQueryWorkspace::getIndexWorkspace() const {
     return indexWorkspace;
+}
+
+inline void
+SceneQueryWorkspace::setRayStatistics(RenderRayStatistics *statistics) {
+    rayStatistics = statistics;
+}
+
+inline RenderRayStatistics *
+SceneQueryWorkspace::getRayStatistics() const {
+    return rayStatistics;
 }
 
 #endif

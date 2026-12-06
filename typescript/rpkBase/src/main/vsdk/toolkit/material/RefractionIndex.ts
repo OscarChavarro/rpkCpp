@@ -1,12 +1,18 @@
+/**
+Complex refraction index. Immutable value.
+*/
 export class RefractionIndex {
-  private nr: number;
-  private ni: number;
+  private readonly nr: number;
+  private readonly ni: number;
 
-  public constructor() {
-    this.nr = 0.0;
-    this.ni = 0.0;
+  public constructor(inNr: number, inNi: number) {
+    this.nr = inNr;
+    this.ni = inNi;
   }
 
+  /**
+  Compute an approximate geometric IOR from a complex IOR (cfr. Gr.Gems II, p289)
+  */
   public complexToGeometricRefractionIndex(): number {
     let f1 = (this.nr - 1.0);
     f1 = f1 * f1 + this.ni * this.ni;
@@ -24,10 +30,5 @@ export class RefractionIndex {
 
   public getNi(): number {
     return this.ni;
-  }
-
-  public set(inNr: number, inNi: number): void {
-    this.nr = inNr;
-    this.ni = inNi;
   }
 }

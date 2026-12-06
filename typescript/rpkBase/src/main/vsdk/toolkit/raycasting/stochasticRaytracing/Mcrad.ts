@@ -6,10 +6,8 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../../common/statistics/Statistics";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
 import { Potential } from "../../render/Potential";
@@ -18,10 +16,10 @@ import type { FaceColorTable } from "../../environment/geometry/elements/FaceCol
 import type { FaceVisibilityTable } from "../../scene/FaceVisibilityTable";
 import { Element } from "../../environment/geometry/elements/Element";
 import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
-import { Geometry } from "../../skin/Geometry";
+import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
-import { Vertex } from "../../environment/geometry/elements/Vertex";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
+import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { Basismcrad } from "./Basismcrad";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
 import { ElementHierarchyState } from "./ElementHierarchyState";
@@ -35,6 +33,7 @@ import { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { StochasticRaytracingApproximation } from "./StochasticRaytracingApproximation";
 import { WhatToShow } from "./WhatToShow";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 /**
 Common routines for stochastic relaxation and random walks
@@ -277,7 +276,7 @@ area in the scene, ignoring the 10% area occupied by the smallest patches
 */
   private static monteCarloRadiosityDetermineAreaFraction(
     scenePatches: ArrayList<Patch>,
-    sceneGeometries: ArrayList<Geometry>
+    sceneGeometries: ArrayList<RpkGeometry>
   ): number {
     const numberOfPatchIds = Patch.getNextId();
 
@@ -295,12 +294,12 @@ area in the scene, ignoring the 10% area occupied by the smallest patches
 
     let i = 0;
     let cumulative = 0.0;
-    for (i = numberOfPatchIds - 1; i >= 0 && cumulative < Statistics.instance().radiance.totalArea * 0.1; i--) {
+    for (i = numberOfPatchIds - 1; i >= 0 && cumulative < StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea() * 0.1; i--) {
       cumulative += areas[i]!;
     }
     const areaFrac = (i >= 0 && areas[i]! > 0.0)
-      ? Statistics.instance().radiance.totalArea / areas[i]!
-      : Statistics.instance().reader.numberOfPatches;
+      ? StochasticRelaxation.activeState().getSceneRadiometry().getTotalArea() / areas[i]!
+      : (scenePatches !== null ? scenePatches.size() : 0);
 
     return areaFrac;
   }
@@ -310,7 +309,7 @@ Determines elementary ray power for the initial incremental iterations
 */
   private static monteCarloRadiosityDetermineInitialNrRays(
     scenePatches: ArrayList<Patch>,
-    sceneGeometries: ArrayList<Geometry>
+    sceneGeometries: ArrayList<RpkGeometry>
   ): void {
     const areaFrac = Mcrad.monteCarloRadiosityDetermineAreaFraction(scenePatches, sceneGeometries);
     StochasticRelaxation.activeState().initialNumberOfRays =
@@ -321,6 +320,7 @@ Determines elementary ray power for the initial incremental iterations
 Really initialises: before the first iteration step
 */
   public static monteCarloRadiosityReInit(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
+    StochasticRelaxation.activeState().setSceneRadiometry(scene.getRadiometry());
     if (StochasticRelaxation.activeState().inited !== 0) {
       return;
     }
@@ -380,14 +380,14 @@ Really initialises: before the first iteration step
       Mcrad.monteCarloRadiosityPatchComputeNewColor(patch, scene.getFaceColors()!);
     }
 
-    const sceneGeometries = new ArrayList<Geometry>();
+    const sceneGeometries = new ArrayList<RpkGeometry>();
     for (let i = 0; scene.geometryList !== null && i < scene.geometryList.length; i++) {
       sceneGeometries.add(scene.geometryList[i]!);
     }
 
     Mcrad.monteCarloRadiosityDetermineInitialNrRays(scenePatches, sceneGeometries);
 
-    Hierarchy.elementHierarchyInit(scene.clusteredRootGeometry as Geometry);
+    Hierarchy.elementHierarchyInit(scene.clusteredRootGeometry as RpkGeometry);
 
     if (StochasticRelaxation.activeState().importanceDriven !== 0) {
       Mcrad.monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
@@ -416,19 +416,23 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
   }
 
   private static monteCarloRadiosityDiffuseReflectanceAtPoint(patch: Patch, u: number, v: number, epsilon: number): ColorRgbMutable {
-    const hit = new RayHit();
+    const hit = new RpkRayHit();
     const point = patch.uniformPoint(u, v) ?? new Vector3Dd();
     hit.init(patch, point, patch.getNormal(), patch.material);
     hit.setUv(u, v);
     let result = new ColorRgbMutable();
     result.clear();
     if (hit.getMaterial() !== null && hit.getMaterial()!.getBsdf() !== null) {
-      result = hit.getMaterial()!.getBsdf()!.splitBsdfScatteredPower(hit.shadingContext(null, epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+      const shadingPointOk = [false];
+      const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+      if (shadingPointOk[0]) {
+        result = hit.getMaterial()!.getBsdf()!.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE);
+      }
     }
     return result;
   }
 
-  private static vertexReflectance(v: Vertex): ColorRgbMutable {
+  private static vertexReflectance(v: RpkVertex): ColorRgbMutable {
     let count = 0;
     const rd = new ColorRgbMutable();
 
@@ -464,7 +468,7 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
     if (leaf !== null) {
       if (leaf !== Mcrad.cachedLeaf) {
         for (let i = 0; i < leaf.numberOfVertices; i++) {
-          Mcrad.vrd[i] = Mcrad.vertexReflectance(leaf.vertices[i] as Vertex);
+          Mcrad.vrd[i] = Mcrad.vertexReflectance(leaf.vertices[i] as RpkVertex);
         }
       }
       Mcrad.cachedLeaf = leaf;

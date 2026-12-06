@@ -2,13 +2,11 @@ import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
-import { XxdfComponentFlag } from "../../material/XxdfComponentFlag";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
@@ -44,6 +42,8 @@ import { SparList } from "./SparList";
 import { UniformLightSampler } from "./UniformLightSampler";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class BidirectionalPathRaytracer extends RayTracer {
   private static readonly STRINGS_SIZE = 300;
@@ -112,8 +112,6 @@ export class BidirectionalPathRaytracer extends RayTracer {
     renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
-    void renderOptions;
-
     const camera = scene.camera;
     const sceneQuery = scene.getSceneQuery();
     const sceneSceneQueryWorkspace = scene.getSceneQueryWorkspace();
@@ -193,6 +191,10 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
       sc.leSpar = leSpar;
       sc.ldSpar = ldSpar;
+      sc.radianceMethod = radianceMethod;
+      sc.camera = scene.camera;
+      sc.rendererConfiguration = renderOptions;
+      sc.epsilon = epsilon;
 
       leSpar.init(sc, radianceMethod);
       ldSpar.init(sc, radianceMethod);
@@ -423,20 +425,22 @@ export class BidirectionalPathRaytracer extends RayTracer {
       eyeEndNode.m_bsdfComp.Clear();
 
       if (endingEdf !== null) {
-        const endingContextOk = [false];
-        const endingContext = eyeEndNode.m_hit.shadingContext(endingContextOk, epsilon);
-        eyeEndNode.m_bsdfEval = endingEdf.phongEdfEval(
-          endingContextOk[0] ? endingContext : null,
-          eyeEndNode.m_inDirF,
-          XxdfComponentFlag.DIFFUSE_COMPONENT
-            | XxdfComponentFlag.GLOSSY_COMPONENT
-            | XxdfComponentFlag.SPECULAR_COMPONENT,
-          null
-        );
+        const shadingPointOk = [false];
+        const endShadingPoint = eyeEndNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+        if (!shadingPointOk[0]) {
+          eyeEndNode.m_bsdfEval = new ColorRgbMutable(0.0, 0.0, 0.0);
+        }
+        else {
+          eyeEndNode.m_bsdfEval = endingEdf.phongEdfEval(
+            endShadingPoint,
+            eyeEndNode.m_inDirF,
+            ScatteringComponent.ALL,
+            null);
+        }
 
         eyeEndNode.m_bsdfComp.Fill(
           eyeEndNode.m_bsdfEval,
-          BsdfComponent.BRDF_DIFFUSE_COMPONENT
+          ScatteringComponent.REFLECTION_DIFFUSE
         );
 
         if (config.lightConfig.maxDepth > 0) {
@@ -479,7 +483,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         );
         eyeEndNode.m_bsdfComp.Fill(
           eyeEndNode.m_bsdfEval,
-          BsdfComponent.BRDF_DIFFUSE_COMPONENT
+          ScatteringComponent.REFLECTION_DIFFUSE
         );
 
         eyeEndNode.m_pdfFromNext = 0.0;
@@ -609,8 +613,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
         | SampleConnectionFlags.CONNECT_LE
         | SampleConnectionFlags.FILL_OTHER_PDF,
       epsilon,
-      Sampler.BSDF_ALL_COMPONENTS,
-      Sampler.BSDF_ALL_COMPONENTS,
+      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
       path.m_dirEL
     );
 

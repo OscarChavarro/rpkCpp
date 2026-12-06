@@ -1,13 +1,20 @@
 package vsdk.toolkit.material;
 
 /**
-Compute an approximate geometric IOR from a complex IOR (cfr. Gr.Gems II, p289)
+Complex refraction index. Immutable value.
 */
+public final class RefractionIndex {
+    private final double nr;
+    private final double ni;
 
-public class RefractionIndex {
-    private double nr;
-    private double ni;
+    public RefractionIndex(double inNr, double inNi) {
+        nr = inNr;
+        ni = inNi;
+    }
 
+    /**
+    Compute an approximate geometric IOR from a complex IOR (cfr. Gr.Gems II, p289)
+    */
     public double complexToGeometricRefractionIndex() {
         double f1 = (nr - 1.0);
         f1 = f1 * f1 + ni * ni;
@@ -26,10 +33,5 @@ public class RefractionIndex {
 
     public double getNi() {
         return ni;
-    }
-
-    public void set(double inNr, double inNi) {
-        nr = inNr;
-        ni = inNi;
     }
 }

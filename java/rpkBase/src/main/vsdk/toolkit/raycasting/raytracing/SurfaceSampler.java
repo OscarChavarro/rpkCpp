@@ -2,6 +2,8 @@ package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
+import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.raycasting.common.PathRayType;
@@ -60,38 +62,36 @@ public abstract class SurfaceSampler extends Sampler {
         PhongBidirectionalScatteringDistributionFunction outBsdf,
         Vector3Dd in,
         Vector3Dd out,
-        byte flags,
+        int flags,
         BsdfComp bsdfComp,
         double epsilon)
     {
+        boolean[] ok = {false};
+        final SurfaceShadingPoint context = hit.shadingPoint(ok, epsilon);
+
+        if ( bsdfComp != null ) {
+            bsdfComp.Clear();
+        }
+        if ( bsdf == null ) {
+            return new ColorRgb(0.0, 0.0, 0.0);
+        }
+
         if ( m_computeBsdfComponents ) {
-            if ( bsdf == null ) {
-                return new ColorRgb();
-            } else {
-                BsdfComp localBsdfComp = bsdfComp != null ? bsdfComp : new BsdfComp();
-                ColorRgb[] components = localBsdfComp.asArray();
-                ColorRgb[] componentArray = new ColorRgb[components.length];
-                for ( int i = 0; i < componentArray.length; i++ ) {
-                    componentArray[i] = new ColorRgb(0.0, 0.0, 0.0);
-                }
-                ColorRgb radiance = bsdf.bsdfEvalComponents(hit.shadingContext(epsilon), inBsdf, outBsdf, in, out, flags & 0xFF, componentArray);
-                for ( int i = 0; i < componentArray.length; i++ ) {
-                    components[i] = new ColorRgb(componentArray[i]);
-                }
-                return new ColorRgb(radiance);
+            ColorRgb[] componentArray = new ColorRgb[BsdfComponentInfo.BSDF_COMPONENTS];
+            for ( int i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++ ) {
+                componentArray[i] = new ColorRgb(0.0, 0.0, 0.0);
             }
-        } else {
+            final ColorRgb radiance = bsdf.bsdfEvalComponents(
+                context, inBsdf, outBsdf, in, out, flags, componentArray);
             if ( bsdfComp != null ) {
-                bsdfComp.Clear();
-            }
-            ColorRgb radiance = new ColorRgb();
-            if ( bsdf == null ) {
-                radiance = new ColorRgb();
-            } else {
-                radiance = new ColorRgb(bsdf.evaluate(hit.shadingContext(epsilon), inBsdf, outBsdf, in, out, flags & 0xFF));
+                for ( int i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++ ) {
+                    bsdfComp.asArray()[i] = componentArray[i];
+                }
             }
             return radiance;
         }
+
+        return bsdf.evaluate(context, inBsdf, outBsdf, in, out, flags);
     }
 
     // Sample : newNode gets filled, others may change
@@ -110,7 +110,7 @@ public abstract class SurfaceSampler extends Sampler {
         double x2,
         double epsilon,
         boolean doRR,
-        byte flags);
+        int flags);
 
     // EvalPDF : returns probabilityDensityFunction INCLUDING russian roulette. Separate
     // components can be obtained through probabilityDensityFunction and probabilityDensityFunctionRR params
@@ -120,7 +120,7 @@ public abstract class SurfaceSampler extends Sampler {
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR);
 
@@ -133,7 +133,7 @@ public abstract class SurfaceSampler extends Sampler {
         SimpleRaytracingPathNode prevNode,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
-        byte flags,
+        int flags,
         double[] probabilityDensityFunction,
         double[] probabilityDensityFunctionRR,
         double epsilon);

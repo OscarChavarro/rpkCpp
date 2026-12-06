@@ -1,11 +1,13 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/SpecularSampler.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightSampler.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapSampler.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingConfiguration.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -87,18 +89,18 @@ StochRaytrConfig::initDependentVars( const ArrayList<Patch *> *lightList, const 
 
     // Scatter info blocks
     // Storage block
-    char storeFlags;
+    int storeFlags;
 
-    if ((radianceMethod == NULL) || (radMode == STORED_NONE)){ storeFlags = XxdfComponentFlagInfo::NO_COMPONENTS;
+    if ((radianceMethod == NULL) || (radMode == STORED_NONE)){ storeFlags = ScatteringComponent::NONE;
     } else{ if ( radianceMethod->className == PHOTON_MAP){ storeFlags = BsdfComponentInfo::BSDF_GLOSSY_COMPONENT | BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT;
-        } else{ storeFlags = BRDF_DIFFUSE_COMPONENT;
+        } else{ storeFlags = ScatteringComponent::REFLECTION_DIFFUSE;
         }
     }
 
     initialReadout = SCATTER;
 
     switch ( radMode){ case STORED_NONE:
-            siStorage.flags = XxdfComponentFlagInfo::NO_COMPONENTS;
+            siStorage.flags = ScatteringComponent::NONE;
             siStorage.nrSamplesBefore = 0;
             siStorage.nrSamplesAfter = 0;
             break;
@@ -121,60 +123,60 @@ StochRaytrConfig::initDependentVars( const ArrayList<Patch *> *lightList, const 
     // Other blocks, this is non storage with optional
     // separation of specular components
 
-    char remainingFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS & ~storeFlags;
+    int remainingFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS & ~storeFlags;
     int siIndex = 0;
 
-    if ( separateSpecular){ char flags;
+    if ( separateSpecular){ int flags;
 
         // spec reflection
 
-        if ( reflectionSampling == CLASSICAL_SAMPLING){ flags = ((char)(remainingFlags & (BRDF_SPECULAR_COMPONENT |
-                                                        BRDF_GLOSSY_COMPONENT))); // Glossy == Specular in classic
-        } else{ flags = ((char)(remainingFlags & BRDF_SPECULAR_COMPONENT));
+        if ( reflectionSampling == CLASSICAL_SAMPLING){ flags = ((int)(remainingFlags & (ScatteringComponent::REFLECTION_SPECULAR |
+                                                        ScatteringComponent::REFLECTION_GLOSSY))); // Glossy == Specular in classic
+        } else{ flags = ((int)(remainingFlags & ScatteringComponent::REFLECTION_SPECULAR));
         }
 
         if ( flags){ siOthers[siIndex].flags = flags;
             siOthers[siIndex].nrSamplesBefore = scatterSamples;
             siOthers[siIndex].nrSamplesAfter = scatterSamples;
             siIndex++;
-            remainingFlags = ((char)(remainingFlags & ~flags));
+            remainingFlags = ((int)(remainingFlags & ~flags));
         }
 
         // Spec transmission
-        if ( reflectionSampling == CLASSICAL_SAMPLING){ flags = ((char)(remainingFlags & (BTDF_SPECULAR_COMPONENT |
-                                                        BTDF_GLOSSY_COMPONENT))); // Glossy == Specular in classic
-        } else{ flags = ((char)(remainingFlags & BTDF_SPECULAR_COMPONENT));
+        if ( reflectionSampling == CLASSICAL_SAMPLING){ flags = ((int)(remainingFlags & (ScatteringComponent::TRANSMISSION_SPECULAR |
+                                                        ScatteringComponent::TRANSMISSION_GLOSSY))); // Glossy == Specular in classic
+        } else{ flags = ((int)(remainingFlags & ScatteringComponent::TRANSMISSION_SPECULAR));
         }
 
         if ( flags){ siOthers[siIndex].flags = flags;
             siOthers[siIndex].nrSamplesBefore = scatterSamples;
             siOthers[siIndex].nrSamplesAfter = scatterSamples;
             siIndex++;
-            remainingFlags = ((char)(remainingFlags & ~flags));
+            remainingFlags = ((int)(remainingFlags & ~flags));
         }
     }
 
     // Glossy or diffuse with different firstDGSamples
 
     if ( reflectionSampling != CLASSICAL_SAMPLING
-       && scatterSamples != firstDGSamples){ char gdFlags = ((char)(remainingFlags &
+       && scatterSamples != firstDGSamples){ int gdFlags = ((int)(remainingFlags &
                                          (BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT)));
         if ( gdFlags){ siOthers[siIndex].flags = gdFlags;
             siOthers[siIndex].nrSamplesBefore = firstDGSamples;
             siOthers[siIndex].nrSamplesAfter = scatterSamples;
             siIndex++;
-            remainingFlags = ((char)(remainingFlags & ~gdFlags));
+            remainingFlags = ((int)(remainingFlags & ~gdFlags));
         }
     }
 
     if ( reflectionSampling == CLASSICAL_SAMPLING){ // Classical: Diffuse, with no scattering
-        char dFlags = ((char)(remainingFlags & BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT));
+        int dFlags = ((int)(remainingFlags & BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT));
 
         if ( dFlags){ siOthers[siIndex].flags = dFlags;
             siOthers[siIndex].nrSamplesBefore = 0;
             siOthers[siIndex].nrSamplesAfter = 0;
             siIndex++;
-            remainingFlags = ((char)(remainingFlags & ~dFlags));
+            remainingFlags = ((int)(remainingFlags & ~dFlags));
         }
     }
 

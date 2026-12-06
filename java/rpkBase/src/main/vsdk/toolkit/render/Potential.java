@@ -9,9 +9,7 @@ import vsdk.toolkit.scene.DirectPotentialTable;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
@@ -88,28 +86,25 @@ Updates directly received potential for all patches
             Logger.reportMessage(null, Logger.WARNING, "", String.format("%d lost pixels", lostPixels));
         }
 
-        Statistics.instance().potential.averageDirectPotential = Statistics.instance().potential.totalDirectPotential =
-            Statistics.instance().potential.maxDirectPotential = Statistics.instance().potential.maxDirectImportance = 0.0;
+        DirectPotentialTable directPotentials = scene.getDirectPotentials();
+        double maximumPotential = 0.0;
+        double maximumImportance = 0.0;
         for (int i = 1; i <= maximumPatchId; i++) {
             Patch patch = id2patch[i];
 
             if (patch != null) {
-                DirectPotentialTable directPotentials = scene.getDirectPotentials();
                 final int faceIndex = patch.getFaceIndex();
                 directPotentials.set(faceIndex, newDirectImportance[i] / patch.getArea());
 
-                if (directPotentials.get(faceIndex) > Statistics.instance().potential.maxDirectPotential) {
-                    Statistics.instance().potential.maxDirectPotential = directPotentials.get(faceIndex);
+                if (directPotentials.get(faceIndex) > maximumPotential) {
+                    maximumPotential = directPotentials.get(faceIndex);
                 }
-                Statistics.instance().potential.totalDirectPotential += newDirectImportance[i];
-                Statistics.instance().potential.averageDirectPotential += newDirectImportance[i];
-
-                if (newDirectImportance[i] > Statistics.instance().potential.maxDirectImportance) {
-                    Statistics.instance().potential.maxDirectImportance = newDirectImportance[i];
+                if (newDirectImportance[i] > maximumImportance) {
+                    maximumImportance = newDirectImportance[i];
                 }
             }
         }
-        Statistics.instance().potential.averageDirectPotential /= Statistics.instance().radiance.totalArea;
+        directPotentials.setMaximums(maximumPotential, maximumImportance);
     }
 
     private static void softUpdateDirectVisibility(Scene scene, RendererConfiguration renderOptions, double epsilon) {

@@ -5,9 +5,14 @@ Specification of the Stored Partial Radiance class
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.raycasting.common.BsdfComp;
+import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.RadianceMethod;
 
 public class Spar {
+    // Contributions not above this average are taken as zero
+    protected static final double ZERO_EPSILON = 1e-12;
+
     public ContribHandler[] m_contrib;
     public SparList[] m_sparList;
 
@@ -61,8 +66,45 @@ public class Spar {
     affected by the path
     */
     public ColorRgb handlePath(SparConfig config, BiPath path) {
-        ColorRgb result = new ColorRgb();
-        result = new ColorRgb(0.0, 0.0, 0.0);
-        return new ColorRgb(result);
+        return new ColorRgb(0.0, 0.0, 0.0);
+    }
+
+    /**
+    Evaluates the radiance function with a certain contrib handler
+    */
+    public ColorRgb evalFunction(SparConfig config, ContribHandler contrib, BiPath path) {
+        // First readout is filled in the path
+        SimpleRaytracingPathNode readoutNode = path.m_lightSize == 0 ? path.m_eyeEndNode : path.m_lightPath;
+        final BsdfComp oldComp = new BsdfComp(readoutNode.m_bsdfComp);
+
+        getStoredRadiance(config, readoutNode);
+
+        final ColorRgb color = contrib.compute(path);
+
+        // Restore
+        readoutNode.m_bsdfComp = oldComp;
+
+        return color;
+    }
+
+    /**
+    Standard bi-path pdf evaluation, with weight 1. Returns weight / pdf
+    */
+    public double evalPdfAndWeight(SparConfig config, BiPath path) {
+        double pdf = path.evalPdfAcc();
+
+        if ( path.m_lightSize == 1 ) {
+            // Account for the importance sampling of the light point
+            pdf = pdf * path.m_pdfLNE / path.m_lightEndNode.m_pdfFromPrev;
+        }
+
+        return 1.0 / pdf;
+    }
+
+    /**
+    Replaces the bsdf components of the readout node by the stored radiance
+    */
+    public void getStoredRadiance(SparConfig config, SimpleRaytracingPathNode node) {
+        node.m_bsdfComp.Clear();
     }
 }

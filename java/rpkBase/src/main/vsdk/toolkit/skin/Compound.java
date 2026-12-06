@@ -5,7 +5,6 @@ import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
 import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.statistics.Statistics;
 
 public class Compound extends RpkGeometry {
     public ArrayList<RpkGeometry> children;
@@ -18,7 +17,6 @@ public class Compound extends RpkGeometry {
     */
     public Compound(ArrayList<RpkGeometry> geometryList, double epsilon) {
         super(GeometryClassId.COMPOUND);
-        Statistics.instance().reader.numberOfCompounds++;
         children = geometryList;
         boundingBox = RpkGeometry.listBounds(children, boundingBox);
         boundingBox = boundingBox.expandedByRelativeMargin(1e-4, epsilon);
@@ -27,7 +25,6 @@ public class Compound extends RpkGeometry {
 
     @Override
     public void destroy() {
-        Statistics.instance().reader.numberOfCompounds--;
         if (children != null) {
             children = null;
         }

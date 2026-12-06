@@ -1754,7 +1754,8 @@ FilePersistenceElement::readInt16LE(int *value)
     }
     const int status = readFully(scalar, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedShortLE(scalar, 0);
+        // Sign extended, as Java's (short) cast (int has 32 bits off DOS)
+        *value = (int)(short)byteArray2signedShortLE(scalar, 0);
     }
     return status;
 }
@@ -1767,7 +1768,8 @@ FilePersistenceElement::readInt16BE(int *value)
     }
     const int status = readFully(scalar, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedShortBE(scalar, 0);
+        // Sign extended, as Java's (short) cast (int has 32 bits off DOS)
+        *value = (int)(short)byteArray2signedShortBE(scalar, 0);
     }
     return status;
 }

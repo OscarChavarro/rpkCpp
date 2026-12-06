@@ -1,14 +1,13 @@
+import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { Random48 } from "../../common/Random48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../material/RendererConfiguration";
+import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
 import { SampleIndex } from "../common/SampleIndex";
-import { Statistics } from "../../common/statistics/Statistics";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { Background } from "../../scene/Background";
@@ -42,6 +41,7 @@ import { StochasticRaytracingConfiguration } from "./StochasticRaytracingConfigu
 import { StorageReadout } from "./StorageReadout";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class StochasticRaytracer extends RayTracer {
   private static readonly PHOTON_MAP_MIN_DIST = 0.02;
@@ -177,9 +177,8 @@ Raytrace the current scene as seen with the current camera.
     const height = camera.ySize;
     const requested = this.rayTracingState.randomWalkFinalThreads < height
       ? this.rayTracingState.randomWalkFinalThreads : height;
-    const start = process.hrtime.bigint();
-    const stats = Statistics.instance().rayTracer;
-    stats.resetCounters();
+    const stats = this.rayTracingState.rayStatistics;
+    stats.clear();
 
     const tracing = RandomWalkFinalTracingWorkers.start(requested, scene, this.rayTracingState, epsilon);
     const workers = tracing.getNumberOfWorkers();
@@ -193,9 +192,12 @@ Raytrace the current scene as seen with the current camera.
     config.screen = screen;
     tracing.finish();
 
-    let rayCount = 0;
+    // The ray counts of the threads, as RenderRayStatistics.exportCounters
+    // gives them (rays first)
+    const counters = new Float64Array(6);
     for (let w = 0; w < workers; w++) {
-      rayCount += tracing.getRecord(w)[0]!;
+      counters[0] = tracing.getRecord(w)[0]!;
+      stats.addCounters(counters);
     }
     const color = new ColorRgbMutable();
     for (let y = 0; y < height; y++) {
@@ -207,9 +209,6 @@ Raytrace the current scene as seen with the current camera.
         config.screen!.add(x, y, color);
       }
     }
-    stats.rayCount = rayCount;
-    stats.pixelCount = width * height;
-    stats.totalTime = Number(process.hrtime.bigint() - start) / 1_000_000_000;
   }
 
   /**
@@ -231,6 +230,9 @@ Raytrace the current scene as seen with the current camera.
     const height = camera.ySize;
     const sceneQuery = scene.getSceneQuery() as SceneQuery;
     const workspace = scene.getSceneQueryWorkspace() as SceneQueryWorkspace;
+    const rayStatistics = new RenderRayStatistics();
+    const previousStatistics = workspace.getRayStatistics();
+    workspace.setRayStatistics(rayStatistics);
     const sampleIndex = new SampleIndex();
     config.sampleIndex = sampleIndex;
     let position = 1;
@@ -244,7 +246,8 @@ Raytrace the current scene as seen with the current camera.
       }
     }
     config.sampleIndex = null;
-    record[0] = Statistics.instance().rayTracer.rayCount;
+    workspace.setRayStatistics(previousStatistics);
+    record[0] = rayStatistics.getRays();
   }
 
   public override saveImage(imageOutputTarget: ImageOutputTarget): boolean {
@@ -313,7 +316,14 @@ Raytrace the current scene as seen with the current camera.
         let albedo = new ColorRgbMutable();
         albedo.clear();
         if (thisNode.m_useBsdf !== null) {
-          albedo = thisNode.m_useBsdf.splitBsdfScatteredPower(thisNode.m_hit.shadingContext(null, epsilon), si.flags);
+          const shadingPointOk = [false];
+          const shadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+          if (shadingPointOk[0]) {
+            albedo = thisNode.m_useBsdf.splitBsdfScatteredPower(shadingPoint, si.flags);
+          }
+          else {
+            albedo = new ColorRgbMutable(0.0, 0.0, 0.0);
+          }
         }
         if (albedo.average() < epsilon) {
           numberOfSamples = 0;
@@ -427,13 +437,13 @@ Raytrace the current scene as seen with the current camera.
     }
 
     const nes = config.samplerConfig.neSampler as NextEventSampler;
-    const bsdfAll = BsdfComponent.BRDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BRDF_GLOSSY_COMPONENT
-      | BsdfComponent.BRDF_SPECULAR_COMPONENT
-      | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-      | BsdfComponent.BTDF_GLOSSY_COMPONENT
-      | BsdfComponent.BTDF_SPECULAR_COMPONENT;
-    const bsdfSpec = BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+    const bsdfAll = ScatteringComponent.REFLECTION_DIFFUSE
+      | ScatteringComponent.REFLECTION_GLOSSY
+      | ScatteringComponent.REFLECTION_SPECULAR
+      | ScatteringComponent.TRANSMISSION_DIFFUSE
+      | ScatteringComponent.TRANSMISSION_GLOSSY
+      | ScatteringComponent.TRANSMISSION_SPECULAR;
+    const bsdfSpec = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     if ((nes !== null) &&
       (config.nextEventSamples > 0) &&
@@ -574,7 +584,7 @@ Raytrace the current scene as seen with the current camera.
     const result = new ColorRgbMutable();
     let radiance = new ColorRgbMutable();
     let edfFlags = 0x01 | 0x02 | 0x04;
-    const bsdfSpec = BsdfComponent.BRDF_SPECULAR_COMPONENT | BsdfComponent.BTDF_SPECULAR_COMPONENT;
+    const bsdfSpec = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     if (thisNode.m_rayType === PathRayType.ENVIRONMENT) {
       let weight = 1;
@@ -655,14 +665,15 @@ Raytrace the current scene as seen with the current camera.
             diffEmit.clear();
           }
           else {
-            const thisContextOk = [false];
-            const thisContext = thisNode.m_hit.shadingContext(thisContextOk, epsilon);
-            diffEmit = thisEdf.phongEdfEval(
-              thisContextOk[0] ? thisContext : null,
-              thisNode.m_inDirF,
-              BsdfComponent.BRDF_DIFFUSE_COMPONENT,
-              null
-            );
+            const shadingPointOk = [false];
+            const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+            if (!shadingPointOk[0]) {
+              diffEmit = new ColorRgbMutable(0.0, 0.0, 0.0);
+            }
+            else {
+              diffEmit = thisEdf.phongEdfEval(
+                thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null);
+            }
           }
 
           radiance.subtract(radiance, diffEmit);
@@ -740,9 +751,14 @@ Raytrace the current scene as seen with the current camera.
           col.clear();
         }
         else {
-          const thisContextOk = [false];
-          const thisContext = thisNode.m_hit.shadingContext(thisContextOk, epsilon);
-          col = thisEdf.phongEdfEval(thisContextOk[0] ? thisContext : null, thisNode.m_inDirF, edfFlags, null);
+          const shadingPointOk = [false];
+          const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+          if (!shadingPointOk[0]) {
+            col = new ColorRgbMutable(0.0, 0.0, 0.0);
+          }
+          else {
+            col = thisEdf.phongEdfEval(thisShadingPoint, thisNode.m_inDirF, edfFlags, null);
+          }
         }
 
         result.addScaled(result, weight, col);

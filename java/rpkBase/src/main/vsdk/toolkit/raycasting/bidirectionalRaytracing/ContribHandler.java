@@ -2,20 +2,13 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.material.BsdfComponent;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.material.BsdfComponentInfo;
 
 /**
 An array of chain lists indexed by length
 */
 public class ContribHandler {
-    private static final byte BSDF_ALL_COMPONENTS = (byte)(
-        BsdfComponent.BRDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BRDF_GLOSSY_COMPONENT
-            | BsdfComponent.BRDF_SPECULAR_COMPONENT
-            | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-            | BsdfComponent.BTDF_GLOSSY_COMPONENT
-            | BsdfComponent.BTDF_SPECULAR_COMPONENT);
-
     public FlagChainList[] array;
     public int maxLength;
 
@@ -74,7 +67,7 @@ public class ContribHandler {
         init(maxLength);
     }
 
-    protected boolean getFlags(String regExp, int[] pos, byte[] flags) {
+    protected boolean getFlags(String regExp, int[] pos, int[] flags) {
         char c;
         int p = pos[0];
 
@@ -100,47 +93,47 @@ public class ContribHandler {
                 case 'S':
                     if ( p < regExp.length() && regExp.charAt(p) == 'T' ) {
                         p++;
-                        flags[0] |= (byte)BsdfComponent.BTDF_SPECULAR_COMPONENT;
+                        flags[0] |= ScatteringComponent.TRANSMISSION_SPECULAR;
                     } else if ( p < regExp.length() && regExp.charAt(p) == 'R' ) {
                         p++;
-                        flags[0] |= (byte)BsdfComponent.BRDF_SPECULAR_COMPONENT;
+                        flags[0] |= ScatteringComponent.REFLECTION_SPECULAR;
                     } else {
-                        flags[0] |= (byte)(BsdfComponent.BTDF_SPECULAR_COMPONENT | BsdfComponent.BRDF_SPECULAR_COMPONENT);
+                        flags[0] |= (ScatteringComponent.TRANSMISSION_SPECULAR | ScatteringComponent.REFLECTION_SPECULAR);
                     }
                     break;
                 case 'G':
                     if ( p < regExp.length() && regExp.charAt(p) == 'T' ) {
                         p++;
-                        flags[0] |= (byte)BsdfComponent.BTDF_GLOSSY_COMPONENT;
+                        flags[0] |= ScatteringComponent.TRANSMISSION_GLOSSY;
                     } else if ( p < regExp.length() && regExp.charAt(p) == 'R' ) {
                         p++;
-                        flags[0] |= (byte)BsdfComponent.BRDF_GLOSSY_COMPONENT;
+                        flags[0] |= ScatteringComponent.REFLECTION_GLOSSY;
                     } else {
-                        flags[0] |= (byte)(BsdfComponent.BTDF_GLOSSY_COMPONENT | BsdfComponent.BRDF_GLOSSY_COMPONENT);
+                        flags[0] |= (ScatteringComponent.TRANSMISSION_GLOSSY | ScatteringComponent.REFLECTION_GLOSSY);
                     }
                     break;
                 case 'D':
                     if ( p < regExp.length() && regExp.charAt(p) == 'T' ) {
                         p++;
-                        flags[0] |= (byte)BsdfComponent.BTDF_DIFFUSE_COMPONENT;
+                        flags[0] |= ScatteringComponent.TRANSMISSION_DIFFUSE;
                     } else if ( p < regExp.length() && regExp.charAt(p) == 'R' ) {
                         p++;
-                        flags[0] |= (byte)BsdfComponent.BRDF_DIFFUSE_COMPONENT;
+                        flags[0] |= ScatteringComponent.REFLECTION_DIFFUSE;
                     } else {
-                        flags[0] |= (byte)(BsdfComponent.BTDF_DIFFUSE_COMPONENT | BsdfComponent.BRDF_DIFFUSE_COMPONENT);
+                        flags[0] |= (ScatteringComponent.TRANSMISSION_DIFFUSE | ScatteringComponent.REFLECTION_DIFFUSE);
                     }
                     break;
                 case 'X':
                     if ( p < regExp.length() && regExp.charAt(p) == 'T' ) {
                         p++;
-                        flags[0] |= (byte)(BsdfComponent.BTDF_DIFFUSE_COMPONENT | BsdfComponent.BTDF_GLOSSY_COMPONENT |
-                            BsdfComponent.BTDF_SPECULAR_COMPONENT);
+                        flags[0] |= (ScatteringComponent.TRANSMISSION_DIFFUSE | ScatteringComponent.TRANSMISSION_GLOSSY |
+                            ScatteringComponent.TRANSMISSION_SPECULAR);
                     } else if ( p < regExp.length() && regExp.charAt(p) == 'R' ) {
                         p++;
-                        flags[0] |= (byte)(BsdfComponent.BRDF_DIFFUSE_COMPONENT | BsdfComponent.BRDF_GLOSSY_COMPONENT |
-                            BsdfComponent.BRDF_SPECULAR_COMPONENT);
+                        flags[0] |= (ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.REFLECTION_GLOSSY |
+                            ScatteringComponent.REFLECTION_SPECULAR);
                     } else {
-                        flags[0] |= BSDF_ALL_COMPONENTS;
+                        flags[0] |= BsdfComponentInfo.BSDF_ALL_COMPONENTS;
                     }
                     break;
                 case 'L':
@@ -149,7 +142,7 @@ public class ContribHandler {
                         return false;
                     }
                     p++;
-                    flags[0] = BSDF_ALL_COMPONENTS;
+                    flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
                     break;
                 case 'E':
                     if ( p >= regExp.length() || regExp.charAt(p) != 'X' ) {
@@ -157,7 +150,7 @@ public class ContribHandler {
                         return false;
                     }
                     p++;
-                    flags[0] = BSDF_ALL_COMPONENTS;
+                    flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
                     break;
                 case '|':
                     break;  // Do Nothing because we don't support other operators
@@ -171,7 +164,7 @@ public class ContribHandler {
         return true;
     }
 
-    protected boolean getToken(String regExp, int[] pos, char[] token, byte[] flags) {
+    protected boolean getToken(String regExp, int[] pos, char[] token, int[] flags) {
         if ( pos[0] >= regExp.length() ) {
             return false;
         }
@@ -204,14 +197,14 @@ public class ContribHandler {
         // Build iteration arrays (not tree so no nested brackets!)
         final int MAX_REGEXP_ITEMS = 15;
 
-        byte[] flagArray = new byte[MAX_REGEXP_ITEMS];
+        int[] flagArray = new int[MAX_REGEXP_ITEMS];
         char[] typeArray = new char[MAX_REGEXP_ITEMS];
         int[] countArray = new int[MAX_REGEXP_ITEMS];
         int[] pos = new int[] {0};
         int tokenCount = -1;
         int iteratorCount = 0;
         char[] token = new char[1];
-        byte[] data = new byte[1];
+        int[] data = new int[1];
 
         while ( getToken(regExp, pos, token, data) ) {
             if ( token[0] == 'F' ) {

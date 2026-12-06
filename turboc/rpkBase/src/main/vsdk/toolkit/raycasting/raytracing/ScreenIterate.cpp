@@ -1,6 +1,5 @@
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterateState.h"
@@ -19,7 +18,7 @@ For counting how much CPU time was used for the computations
 void
 ScreenIterate::updateCpuSecs() {
     const long long now = System::nanoTime();
-    Statistics::instance().rayTracer.totalTime += ((double)(now - state.lastTime)) / 1000000000.0;
+    state.cpuSeconds += ((double)(now - state.lastTime)) / 1000000000.0;
     state.lastTime = now;
 }
 
@@ -30,9 +29,10 @@ ScreenIterate::init() {
     state.wakeUp = 0;
 #endif
 
-    // initialize for statistics etc.
+    // initialize the timer
     state.lastTime = System::nanoTime();
-    Statistics::instance().rayTracer.resetCounters();
+    state.cpuSeconds = 0.0;
+    state.pixelCount = 0;
 }
 
 void
@@ -65,7 +65,7 @@ ScreenIterate::sequential(
         for ( int j = 0; j < width; j++ ) {
             col = callback.call(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, j, i);
             rgb[j] = ToneMap::radianceToRgb(col, toneMapOptions);
-            Statistics::instance().rayTracer.pixelCount++;
+            state.pixelCount++;
         }
 
         SoftIds::softRenderPixels(width, 1, rgb, toneMapOptions);
@@ -172,7 +172,7 @@ ScreenIterate::progressive(
                     pixelRGB = ToneMap::radianceToRgb(col, toneMapOptions);
                     fillRect(camera, x0, y0, x1, y1, pixelRGB, rgb);
 
-                    Statistics::instance().rayTracer.pixelCount++;
+                    state.pixelCount++;
 
                     if ( state.wakeUp & wakeUpRender() ) {
                         state.wakeUp &= ((unsigned char)(~wakeUpRender()));

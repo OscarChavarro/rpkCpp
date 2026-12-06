@@ -1,4 +1,4 @@
-import type { MgfMaterialLobe } from "./MgfMaterialLobe";
+import type { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
 
 /**
 A material as the MGF reader converts it: emission, reflection and
@@ -11,9 +11,9 @@ export class MgfMaterialDefinition {
   // Adopts the lobes
   public constructor(
     private readonly name: string,
-    private readonly emission: MgfMaterialLobe | null,
-    private readonly reflection: MgfMaterialLobe | null,
-    private readonly transmission: MgfMaterialLobe | null,
+    private readonly emission: PhongLobe | null,
+    private readonly reflection: PhongLobe | null,
+    private readonly transmission: PhongLobe | null,
     private readonly refractionIndexReal: number,
     private readonly refractionIndexImaginary: number,
     private readonly sided: boolean,
@@ -24,15 +24,15 @@ export class MgfMaterialDefinition {
     return this.name;
   }
 
-  public getEmission(): MgfMaterialLobe | null {
+  public getEmission(): PhongLobe | null {
     return this.emission;
   }
 
-  public getReflection(): MgfMaterialLobe | null {
+  public getReflection(): PhongLobe | null {
     return this.reflection;
   }
 
-  public getTransmission(): MgfMaterialLobe | null {
+  public getTransmission(): PhongLobe | null {
     return this.transmission;
   }
 

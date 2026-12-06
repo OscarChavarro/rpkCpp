@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/ExcludableGeometry.h"
 #include "vsdk/toolkit/skin/GeometryClassId.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
@@ -21,7 +22,7 @@ Each of these primitives has certain specific data. The geometry class
 contains data that is independent of geometry type.
 */
 
-class RpkGeometry {
+class RpkGeometry : public ExcludableGeometry {
   private:
     // Interval [firstFaceIndex, lastFaceIndex] of Patch::getFaceIndex()
     // values of the patches below this geometry. Scene::buildFaceTable()

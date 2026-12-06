@@ -1,4 +1,4 @@
-import type { Geometry } from "../../../skin/Geometry";
+import type { ExcludableGeometry } from "./ExcludableGeometry";
 import type { Patch } from "./Patch";
 
 /**
@@ -14,7 +14,8 @@ depth-first over the cluster hierarchy (Scene.buildFaceTable()), the faces
 below a geometry are a contiguous interval of face indices, so the face test
 is two comparisons per excluded geometry and needs no references. The caller
 gives each geometry together with its face index interval, so this class
-only knows geometries by identity and stays below the skin level.
+only knows geometries by identity (as ExcludableGeometry, the base of
+Geometry) and stays below the skin level.
 
 Shared, read-only: it has no setters, and every query is const.
 */
@@ -25,8 +26,8 @@ export class RayExclusionSet {
   private readonly excludedPatch1: Patch | null;
   private readonly excludedPatch2: Patch | null;
   private readonly excludedPatch3: Patch | null;
-  private readonly excludedGeometry1: Geometry | null;
-  private readonly excludedGeometry2: Geometry | null;
+  private readonly excludedGeometry1: ExcludableGeometry | null;
+  private readonly excludedGeometry2: ExcludableGeometry | null;
   // Face index intervals of the excluded geometries, empty when first > last
   private readonly excludedFirstFace1: number;
   private readonly excludedLastFace1: number;
@@ -44,10 +45,10 @@ export class RayExclusionSet {
     p1: Patch | null = null,
     p2: Patch | null = null,
     p3: Patch | null = null,
-    geometry1: Geometry | null = null,
+    geometry1: ExcludableGeometry | null = null,
     firstFace1: number = 0,
     lastFace1: number = -1,
-    geometry2: Geometry | null = null,
+    geometry2: ExcludableGeometry | null = null,
     firstFace2: number = 0,
     lastFace2: number = -1
   ) {
@@ -78,11 +79,11 @@ export class RayExclusionSet {
     }
   }
 
-  public getExcludedGeometry1(): Geometry | null {
+  public getExcludedGeometry1(): ExcludableGeometry | null {
     return this.excludedGeometry1;
   }
 
-  public getExcludedGeometry2(): Geometry | null {
+  public getExcludedGeometry2(): ExcludableGeometry | null {
     return this.excludedGeometry2;
   }
 
@@ -91,7 +92,7 @@ export class RayExclusionSet {
       || this.excludedPatch2 === patch || this.excludedPatch3 === patch;
   }
 
-  public excludesGeometry(geometry: Geometry): boolean {
+  public excludesGeometry(geometry: ExcludableGeometry): boolean {
     return geometry === this.excludedGeometry1 || geometry === this.excludedGeometry2;
   }
 

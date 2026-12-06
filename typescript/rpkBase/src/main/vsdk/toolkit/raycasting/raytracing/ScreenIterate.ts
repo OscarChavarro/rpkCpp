@@ -1,5 +1,4 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Statistics } from "../../common/statistics/Statistics";
 import { SoftIds } from "../../render/SoftIds";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
@@ -19,14 +18,16 @@ export class ScreenIterate {
 
   private static updateCpuSecs(): void {
     const now = process.hrtime.bigint();
-    Statistics.instance().rayTracer.totalTime += Number(now - ScreenIterate.state.lastTime) / 1_000_000_000.0;
+    ScreenIterate.state.cpuSeconds += Number(now - ScreenIterate.state.lastTime) / 1_000_000_000.0;
     ScreenIterate.state.lastTime = now;
   }
 
   private static init(): void {
     ScreenIterate.state.wakeUp = 0;
+    // initialize the timer
     ScreenIterate.state.lastTime = process.hrtime.bigint();
-    Statistics.instance().rayTracer.resetCounters();
+    ScreenIterate.state.cpuSeconds = 0.0;
+    ScreenIterate.state.pixelCount = 0;
   }
 
   private static finish(): void {
@@ -55,7 +56,7 @@ export class ScreenIterate {
       for (let j = 0; j < width; j++) {
         const col = callback(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, j, i, data);
         rgb[j]!.setFromImmutable(ToneMap.radianceToRgb(col.toImmutable(), toneMapOptions));
-        Statistics.instance().rayTracer.pixelCount++;
+        ScreenIterate.state.pixelCount++;
       }
 
       SoftIds.softRenderPixels(width, 1, rgb, toneMapOptions);
@@ -173,7 +174,7 @@ export class ScreenIterate {
             pixelRGB.setFromImmutable(ToneMap.radianceToRgb(col.toImmutable(), toneMapOptions));
             ScreenIterate.fillRect(camera, x0, y0, x1, y1, pixelRGB, rgb);
 
-            Statistics.instance().rayTracer.pixelCount++;
+            ScreenIterate.state.pixelCount++;
 
             if ((ScreenIterate.state.wakeUp & ScreenIterate.wakeUpRender()) !== 0) {
               ScreenIterate.state.wakeUp = ScreenIterate.state.wakeUp & (~ScreenIterate.wakeUpRender());

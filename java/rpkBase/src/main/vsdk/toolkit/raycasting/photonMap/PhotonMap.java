@@ -9,8 +9,9 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.material.BsdfComponent;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.SurfaceShadingPoint;
+import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
@@ -119,15 +120,15 @@ public class PhotonMap {
     }
 
     public static boolean
-    zeroAlbedo(PhongBidirectionalScatteringDistributionFunction bsdf, RpkRayHit hit, byte flags, double epsilon) {
-        ColorRgb color;
-        if ( bsdf == null ) {
-            color = new ColorRgb();
-            color = new ColorRgb(0.0, 0.0, 0.0);
+    zeroAlbedo(PhongBidirectionalScatteringDistributionFunction bsdf, RpkRayHit hit, int flags, double epsilon) {
+        boolean[] shadingPointOk = {false};
+        SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+        if ( !shadingPointOk[0] || bsdf == null ) {
+            return true;
         } else {
-            color = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon), flags & 0xFF));
+            final ColorRgb color = bsdf.splitBsdfScatteredPower(shadingPoint, flags);
+            return color.average() < epsilon;
         }
-        return (color.average() < epsilon);
     }
 
     private static double getFalseMonochrome(double val, PhotonMapState photonMapState) {
@@ -364,7 +365,7 @@ Get a maximum radius^2 to be used when locating photons
          * taking into account all the stored photons (N_all) (some kind
          * of ambient radiance). R_all is the radius including all photons.
          * R_all^2 / N_all is approximated by
-         * Statistics::instance().radiance.totalArea / M_PI * m_totalPaths
+         * photonMapState.sceneArea / M_PI * m_totalPaths
          * (This is an over estimation, which is ok for a maxr estimate)
          * BRDF eval are approximated by 1.
          */
@@ -374,7 +375,7 @@ Get a maximum radius^2 to be used when locating photons
             return Numeric.HUGE_DOUBLE_VALUE;
         }
 
-        return ((double)m_estimate_nrp[0] * Statistics.instance().radiance.totalArea /
+        return ((double)m_estimate_nrp[0] * photonMapState.sceneArea /
                     (Math.PI * (double)m_totalPaths * radFraction));
     }
 
@@ -466,11 +467,13 @@ Get a maximum radius^2 to be used when locating photons
         diffuseAlbedo = new ColorRgb(0.0, 0.0, 0.0);
         glossyAlbedo = new ColorRgb(0.0, 0.0, 0.0);
 
-        if ( bsdf != null ) {
-            diffuseAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon), BsdfComponent.BRDF_DIFFUSE_COMPONENT));
+        boolean[] shadingPointOk = {false};
+        SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+        if ( bsdf != null && shadingPointOk[0] ) {
+            diffuseAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE));
             // -- TODO Irradiance pre-computation for diffuse transmission
-            glossyAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(hit.shadingContext(epsilon),
-                BsdfComponent.BTDF_DIFFUSE_COMPONENT | BsdfComponent.BRDF_GLOSSY_COMPONENT | BsdfComponent.BTDF_GLOSSY_COMPONENT));
+            glossyAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint,
+                ScatteringComponent.TRANSMISSION_DIFFUSE | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT));
         }
 
         checkNBalance();
@@ -506,19 +509,12 @@ Get a maximum radius^2 to be used when locating photons
         for ( int i = 0; i < m_nrpFound; i++ ) {
             Vector3Dd dir = m_photons[i].dir();
 
-            if ( bsdf == null ) {
+            if ( bsdf == null || !shadingPointOk[0] ) {
                 eval = new ColorRgb(0.0, 0.0, 0.0);
             } else {
                 eval = new ColorRgb(bsdf.evaluate(
-                    hit.shadingContext(epsilon),
-                    inBsdf,
-                    outBsdf,
-                    outDir,
-                    dir,
-                    BsdfComponent.BRDF_DIFFUSE_COMPONENT |
-                    BsdfComponent.BTDF_DIFFUSE_COMPONENT |
-                    BsdfComponent.BRDF_GLOSSY_COMPONENT |
-                    BsdfComponent.BTDF_GLOSSY_COMPONENT));
+                    shadingPoint, inBsdf, outBsdf, outDir, dir,
+                    BsdfComponentInfo.BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT));
             }
             ColorRgb power = m_photons[i].power();
 
@@ -585,7 +581,7 @@ Return a color coded density of the photon map
 
     // OUT: r,s are changed for importance sampling, probabilityDensityFunction is returned
     public double
-    sample(Vector3Dd position, double[] r, double[] s, CoordinateSystem coord, byte flag, double epsilon, double n) {
+    sample(Vector3Dd position, double[] r, double[] s, CoordinateSystem coord, int flag, double epsilon, double n) {
         // -- Epsilon in as a function of scene/camera measure ??
         if ( !Numeric.vectorsEqual(m_sampleLastPos, position, 0.0001) ) {
             // Need a new grid

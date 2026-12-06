@@ -8,7 +8,6 @@ Several functions are provided for different iterating schemes
 package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.render.SoftIds;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.Camera;
@@ -29,7 +28,7 @@ public class ScreenIterate {
     */
     private static void updateCpuSecs() {
         final long now = System.nanoTime();
-        Statistics.instance().rayTracer.totalTime += (double)(now - state.lastTime) / 1000000000.0;
+        state.cpuSeconds += (double)(now - state.lastTime) / 1000000000.0;
         state.lastTime = now;
     }
 
@@ -37,9 +36,10 @@ public class ScreenIterate {
     private static void init() {
         state.wakeUp = 0;
 
-        // initialize for statistics etc.
+        // initialize the timer
         state.lastTime = System.nanoTime();
-        Statistics.instance().rayTracer.resetCounters();
+        state.cpuSeconds = 0.0;
+        state.pixelCount = 0;
     }
 
     private static void finish() {
@@ -75,7 +75,7 @@ public class ScreenIterate {
             for ( int j = 0; j < width; j++ ) {
                 col = callback.call(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, j, i, data);
                 rgb[j] = ToneMap.radianceToRgb(col, toneMapOptions);
-                Statistics.instance().rayTracer.pixelCount++;
+                state.pixelCount++;
             }
 
             SoftIds.softRenderPixels(width, 1, rgb, toneMapOptions);
@@ -195,7 +195,7 @@ public class ScreenIterate {
                         pixelRGB = ToneMap.radianceToRgb(col, toneMapOptions);
                         fillRect(camera, x0, y0, x1, y1, pixelRGB, rgb);
 
-                        Statistics.instance().rayTracer.pixelCount++;
+                        state.pixelCount++;
 
                         if ( (state.wakeUp & wakeUpRender()) != 0 ) {
                             state.wakeUp = (byte)(state.wakeUp & (~wakeUpRender()));

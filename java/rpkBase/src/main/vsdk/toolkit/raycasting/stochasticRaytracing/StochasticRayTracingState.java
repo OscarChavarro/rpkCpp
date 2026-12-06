@@ -4,6 +4,7 @@ Options and runtime state for stochastic raytracing.
 
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.render.ScreenBuffer;
 
 public class StochasticRayTracingState {
@@ -28,12 +29,16 @@ public class StochasticRayTracingState {
         minPathDepth = 5;
         maxPathDepth = 7;
         lastScreen = null;
+        rayStatistics = new RenderRayStatistics();
     }
 
     // Pixel sampling
     public int samplesPerPixel;
     public int progressiveTracing;
     private int randomWalkFinalThreads;
+
+    // Rays traced by the parallel final image of the last execution
+    public final RenderRayStatistics rayStatistics;
 
     public int doFrameCoherent;
     public int doCorrelatedSampling;

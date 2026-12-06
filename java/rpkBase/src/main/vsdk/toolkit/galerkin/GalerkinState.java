@@ -2,11 +2,13 @@ package vsdk.toolkit.galerkin;
 
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
+import vsdk.toolkit.scene.DirectPotentialTable;
 import vsdk.toolkit.scene.RadianceElementTable;
+import vsdk.toolkit.scene.SceneRadiometry;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.galerkin.processing.FormFactorWorkspace;
 import vsdk.toolkit.galerkin.processing.ScratchVisibilityWorkspace;
 import vsdk.toolkit.numericalAnalysis.CubatureDegree;
@@ -74,8 +76,13 @@ public class GalerkinState {
     public ShaftCullStrategy shaftCullStrategy;
     public ToneMappingContext toneMapOptions;
 
+    // Shadow rays of the solve; declared before the workspace that counts into it
+    private final RenderRayStatistics shadowStatistics = new RenderRayStatistics();
+    private SceneRadiometry sceneRadiometry = null; // Not owned
+    private DirectPotentialTable directPotentials = null; // Not owned
+
     // Form factor scratch owned by the solver
-    public final FormFactorWorkspace formFactorWorkspace = new FormFactorWorkspace(Statistics.instance().shadow);
+    public final FormFactorWorkspace formFactorWorkspace = new FormFactorWorkspace(shadowStatistics);
 
     private static final boolean DEFAULT_GAL_HIERARCHICAL = true;
     private static final GalerkinIterationMethod DEFAULT_GAL_ITERATION_METHOD = GalerkinIterationMethod.JACOBI;
@@ -165,6 +172,32 @@ public class GalerkinState {
 
     public void setRadianceElements(RadianceElementTable inRadianceElements) {
         radianceElements = inRadianceElements;
+    }
+
+    /**
+    The scene's radiometric summary and direct potentials, bound when the
+    method is initialized (null before): the refinement takes its thresholds
+    and its potential error references from them
+    */
+    public SceneRadiometry getSceneRadiometry() {
+        return sceneRadiometry;
+    }
+
+    public void setSceneRadiometry(SceneRadiometry inSceneRadiometry) {
+        sceneRadiometry = inSceneRadiometry;
+    }
+
+    public DirectPotentialTable getDirectPotentials() {
+        return directPotentials;
+    }
+
+    public void setDirectPotentials(DirectPotentialTable inDirectPotentials) {
+        directPotentials = inDirectPotentials;
+    }
+
+    /** Shadow rays of the solve, with the ones the shadow cache answered */
+    public RenderRayStatistics getShadowStatistics() {
+        return shadowStatistics;
     }
 
     /**

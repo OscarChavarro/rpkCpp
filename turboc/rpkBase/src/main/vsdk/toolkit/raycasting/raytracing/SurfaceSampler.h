@@ -32,8 +32,9 @@ class SurfaceSampler : public Sampler {
         const PhongBidirScattDistFunc *outBsdf,
         const Vector3Dd *in,
         const Vector3Dd *out,
-        char flags,
-        BsdfComp *bsdfComp, double epsilon) const;
+        int flags,
+        BsdfComp *bsdfComp,
+        double epsilon) const;
 
     // Sample : newNode gets filled, others may change
     //   Return true if the node was filled in, false if path Ends
@@ -51,7 +52,7 @@ class SurfaceSampler : public Sampler {
         double x2,
         double epsilon,
         bool doRR,
-        char flags) = 0;
+        int flags) = 0;
 
     // EvalPDF : returns probabilityDensityFunction INCLUDING russian roulette. Separate
     // components can be obtained through probabilityDensityFunction and probabilityDensityFunctionRR params
@@ -61,7 +62,7 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags,
+        int flags,
         double *probabilityDensityFunction = NULL,
         double *probabilityDensityFunctionRR = NULL) = 0;
 
@@ -74,7 +75,7 @@ class SurfaceSampler : public Sampler {
         SimpleRaytracingPathNode *prevNode,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
-        char flags,
+        int flags,
         double *probabilityDensityFunction,
         double *probabilityDensityFunctionRR,
         double epsilon) = 0;
@@ -91,32 +92,6 @@ inline
 SurfaceSampler::SurfaceSampler() {
     m_computeFromNextPdf = false;
     m_computeBsdfComponents = false;
-}
-
-inline ColorRgb
-SurfaceSampler::DoBsdfEval(
-        const PhongBidirScattDistFunc *bsdf,
-        RpkRayHit *hit,
-        const PhongBidirScattDistFunc *inBsdf,
-        const PhongBidirScattDistFunc *outBsdf,
-        const Vector3Dd *in,
-        const Vector3Dd *out,
-        char flags,
-        BsdfComp *bsdfComp, double epsilon) const {
-    if ( m_computeBsdfComponents ) {
-        if ( bsdf == NULL ) {
-            return ColorRgb(0.0, 0.0, 0.0);
-        } else {
-            return bsdf->bsdfEvalComponents(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags, *bsdfComp);
-        }
-    } else {
-        bsdfComp->Clear();
-        if ( bsdf == NULL ) {
-            return ColorRgb(0.0, 0.0, 0.0);
-        } else {
-            return bsdf->evaluate(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags);
-        }
-    }
 }
 
 inline void

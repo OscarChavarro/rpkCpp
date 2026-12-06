@@ -4,7 +4,7 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include <stdio.h>
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Stochastic Relaxation Radiosity (currently only stochastic Jacobi)
@@ -13,7 +13,6 @@ Stochastic Relaxation Radiosity (currently only stochastic Jacobi)
 #include "java/util/ArrayList.txx"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/statistics/Statistics.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
@@ -100,6 +99,7 @@ StochasticJacobiRadianceMethod::destroyPatchData(Patch *patch) {
 void
 StochasticJacobiRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
+    stochasticRelaxationState.setSceneRadiometry(&scene->getRadiometry());
     ElementHierarchyState::setActiveState(elementHierarchyState);
     StochasticRadiosityBasisState::setActiveState(stochasticRadiosityBasisState);
     ElementHierarchyState::activeState().setRadianceElements(scene->getRadianceElements());
@@ -317,7 +317,7 @@ StochasticJacobiRadianceMethod::stchsRelaxRadElemIncrImp(StochasticRadiosityElem
 void
 StochasticJacobiRadianceMethod::stchsRelaxRadPrintIncrmImpStats() {
     System::err.printf("%g secs., importance rays = %ld, un-shot importance = %g, total importance = %g, total area = %g\n",
-            StochasticRelaxation::activeState().cpuSeconds, StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().unShotYmp, StochasticRelaxation::activeState().totalYmp, Statistics::instance().radiance.totalArea);
+            StochasticRelaxation::activeState().cpuSeconds, StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().unShotYmp, StochasticRelaxation::activeState().totalYmp, StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea());
 }
 
 void
@@ -435,7 +435,7 @@ StochasticJacobiRadianceMethod::stchsRelaxRadPrintRegStats() {
         StochasticRelaxation::activeState().totalFlux.getB());
     if ( StochasticRelaxation::activeState().importanceDriven ) {
         System::err.printf("\ntotal importance rays = %ld, total importance = %g, total area = %g",
-                StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().totalYmp, Statistics::instance().radiance.totalArea);
+                StochasticRelaxation::activeState().importanceTracedRays, StochasticRelaxation::activeState().totalYmp, StochasticRelaxation::activeState().getSceneRadiometry().getTotalArea());
     }
     System::err.printf("\n");
 }

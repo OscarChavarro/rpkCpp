@@ -26,8 +26,7 @@ private:
     };
 
     static Vector3Dd spherePosition(double theta, double t, double r);
-    PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int nmeridians, int nparalels,
-        BOOLEAN withQuadrilaterals);
+    PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int nmeridians, int nparalels);
 #endif
 
 public:
@@ -79,19 +78,15 @@ public:
     /**
     Boundary representation of the sphere, centered at the origin with its
     poles on the Z axis: `parallels` bands of equal latitude step between the
-    poles, each one cut into `meridians` sectors starting at +X. The bands
-    touching the poles are triangle fans; the faces of the other bands are
-    the planar quadrilaterals between two parallels and two meridians (two
-    points of each parallel, at the same longitudes).
+    poles, each one cut into `meridians` sectors starting at +X. The faces
+    touching the poles are triangles (a fan around each pole); the faces of
+    the other bands are the planar quadrilaterals between two parallels and
+    two meridians (two points of each parallel, at the same longitudes).
     @param meridians number of sectors around the Z axis (at least 3)
     @param parallels number of bands from pole to pole (at least 2)
-    @param withQuadrilaterals false (default) splits each quadrilateral by a
-    diagonal into two triangles, so every face is a triangle; true keeps the
-    quadrilaterals as faces
     @return a new boundary representation, owned by the caller
     */
-    PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int meridians, int parallels,
-        BOOLEAN withQuadrilaterals = FALSE);
+    PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int meridians, int parallels);
 #endif
 
     Vector3Dd spherePosition(double theta, double phi);

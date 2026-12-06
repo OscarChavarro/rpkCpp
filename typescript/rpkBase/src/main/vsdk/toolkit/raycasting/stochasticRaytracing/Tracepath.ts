@@ -10,11 +10,11 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
+import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
 import { Localline } from "./Localline";
 import { McradP } from "./McradP";
-import { Path } from "./Path";
+import { StochasticRaytracingPath } from "./StochasticRaytracingPath";
 import { Sample4d } from "./Sample4d";
 import { StochasticRaytracingPathNode } from "./StochasticRaytracingPathNode";
 import { StochasticRelaxation } from "./StochasticRelaxation";
@@ -30,7 +30,7 @@ export class Tracepath {
   /**
 Initialises numberOfNodes, nodes allocated to zero and 'nodes' to the nullptr pointer
 */
-  private static initPath(path: Path): void {
+  private static initPath(path: StochasticRaytracingPath): void {
     path.numberOfNodes = 0;
     path.nodesAllocated = 0;
     path.nodes = null;
@@ -39,14 +39,14 @@ Initialises numberOfNodes, nodes allocated to zero and 'nodes' to the nullptr po
   /**
 Sets numberOfNodes to zero (forgets old path, but does not free the memory for the nodes
 */
-  private static clearPath(path: Path): void {
+  private static clearPath(path: StochasticRaytracingPath): void {
     path.numberOfNodes = 0;
   }
 
   /**
 Adds a node to the path. Re-allocates more space for the nodes if necessary
 */
-  private static pathAddNode(path: Path, patch: Patch, prob: number, inPoint: Vector3Dd, outpoint: Vector3Dd): void {
+  private static pathAddNode(path: StochasticRaytracingPath, patch: Patch, prob: number, inPoint: Vector3Dd, outpoint: Vector3Dd): void {
     if (path.numberOfNodes >= path.nodesAllocated) {
       const newNodes = new Array<StochasticRaytracingPathNode>(path.nodesAllocated + 20);
       for (let i = 0; i < newNodes.length; i++) {
@@ -77,7 +77,7 @@ Adds a node to the path. Re-allocates more space for the nodes if necessary
   /**
 Disposes of the memory for storing path nodes
 */
-  private static freePathNodes(path: Path): void {
+  private static freePathNodes(path: StochasticRaytracingPath): void {
     path.nodes = null;
     path.nodesAllocated = 0;
   }
@@ -101,16 +101,16 @@ when no longer needed
     origin: Patch,
     birthProb: number,
     survivalProbabilityCallBack: (patch: Patch) => number,
-    path: Path,
+    path: StochasticRaytracingPath,
     epsilon: number
-  ): Path {
+  ): StochasticRaytracingPath {
     const inPoint = new Vector3Dd(0.0, 0.0, 0.0);
     const outpoint = new Vector3Dd(0.0, 0.0, 0.0);
     let P = origin;
     let survivalProb: number;
     let ray: Ray;
-    let hit: RayHit | null;
-    const hitStore = new RayHit();
+    let hit: RpkRayHit | null;
+    const hitStore = new RpkRayHit();
 
     StochasticRelaxation.activeState().tracedPaths++;
     Tracepath.clearPath(path);
@@ -150,7 +150,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
     numberOfPaths: number,
     birthProbabilityCallBack: (patch: Patch) => number,
     survivalProbabilityCallBack: (patch: Patch) => number,
-    scorePathCallBack: (path: Path, numberOfPaths: number, birthProb: (patch: Patch) => number) => void,
+    scorePathCallBack: (path: StochasticRaytracingPath, numberOfPaths: number, birthProb: (patch: Patch) => number) => void,
     updateCallBack: (patch: Patch, w: number) => void,
     scenePatches: ArrayList<Patch>,
     epsilon: number
@@ -158,7 +158,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
     let rnd: number;
     let pCumulative: number;
     let pathCount: number;
-    const path = new Path();
+    const path = new StochasticRaytracingPath();
 
     StochasticRelaxation.activeState().prevTracedRays = StochasticRelaxation.activeState().tracedRays;
     Tracepath.birthProbability = birthProbabilityCallBack;

@@ -9,8 +9,8 @@ used as a parameter for BSDF/EDF queries
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
-#include "vsdk/toolkit/material/ShadingContext.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/SurfaceShadingPoint.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 
 class Patch; // TODO: this is coupling RpkRayHit with skin level classes :(
@@ -26,7 +26,7 @@ class RpkRayHit {
     const Patch *patch; // Patch that was hit
     Vector3Dd texCoord; // Texture coordinate
     Vector3Dd geometricNormal;
-    const RpkMaterial *material; // RpkMaterial of hit surface
+    const RpkMaterial *material; // Material of hit surface
     CoordinateSystem shadingFrame; // Shading frame (Z = shading normal: hit->shadingFrame.getZAxis() == hit->normal)
     Vector2Dd uv; // Bi-linear / barycentric parameters of hit
     unsigned int flags; // Flags indicating which of the above fields have been filled in
@@ -47,7 +47,7 @@ class RpkRayHit {
 
     bool getTexCoord(Vector3Dd *outTexCoord);
     bool shadingNormal(Vector3Dd *inNormal, double epsilon);
-    ShadingContext shadingContext(bool *ok, double epsilon) const;
+    SurfaceShadingPoint shadingPoint(bool *ok, double epsilon) const;
 
     const Patch *getPatch() const;
     void setPatch(const Patch *inPatch);

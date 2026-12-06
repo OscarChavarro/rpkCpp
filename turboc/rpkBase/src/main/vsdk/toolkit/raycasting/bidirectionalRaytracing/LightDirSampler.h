@@ -6,7 +6,7 @@ It's kind of a dual of a pixel sampler.
 #ifndef __LIGHT_DIR_SAMPLER__
 #define __LIGHT_DIR_SAMPLER__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -27,7 +27,7 @@ class LightDirSampler: public Sampler{
         double x2,
         double epsilon,
         bool doRR = false,
-        char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
 
     double
     evalPDF(
@@ -35,7 +35,7 @@ class LightDirSampler: public Sampler{
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         double *probabilityDensityFunction = NULL,
         double *probabilityDensityFunctionRR = NULL);
 };

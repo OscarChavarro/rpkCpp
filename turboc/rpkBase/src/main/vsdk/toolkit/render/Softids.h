@@ -7,7 +7,7 @@ due to frame buffer formats, etc.
 #define __SOFTIDS__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/scene/Scene.h"

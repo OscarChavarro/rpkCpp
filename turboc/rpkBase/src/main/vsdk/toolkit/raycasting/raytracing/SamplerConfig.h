@@ -6,7 +6,7 @@ procedure of a monte carlo ray tracing like algorithm
 #ifndef __SAMPLER_CONFIG__
 #define __SAMPLER_CONFIG__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -62,7 +62,7 @@ class SamplerConfig {
         SimpleRaytracingPathNode *nextNode,
         double x1,
         double x2,
-        char flags,
+        int flags,
         double epsilon) const;
 
     // photonMapTracePath : Traces a path using the samplers in the class
@@ -78,7 +78,7 @@ class SamplerConfig {
         Background *sceneBackground,
         SimpleRaytracingPathNode *nextNode,
         double epsilon,
-        char flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
 
     // Generate two random numbers. Depth needed for QMC sampling
     void getRand(int depth, double *x1, double *x2) const;
@@ -92,8 +92,8 @@ class SamplerConfig {
         SamplerConfig *lightConfig,
         CONNECT_FLAGS flags,
         double epsilon,
-        char bsdfFlagsE = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
-        char bsdfFlagsL = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int bsdfFlagsE = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int bsdfFlagsL = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         Vector3Dd *pDirEl = NULL);
 };
 

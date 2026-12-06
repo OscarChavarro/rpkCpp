@@ -7,7 +7,7 @@ Galerkin finite elements: one structure for both surface and cluster elements
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Polygon.h"
 #include "vsdk/toolkit/galerkin/GalerkinElementRenderMode.h"
 #include "vsdk/toolkit/galerkin/Interaction.h"

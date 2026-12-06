@@ -16,6 +16,16 @@ class Long {
     @throws NumberFormatException if the text is not an integer in range
     */
     static long long parseLong(const String& text);
+
+    /**
+    `parseLong` that reports an invalid text instead of throwing.
+    C++ port note: returns false instead of throwing, for the code that
+    must also run without exceptions (Turbo C++ 3.0)
+    @param text text with an integer number, with an optional sign
+    @param outValue the number, unchanged if the text is not valid
+    @return false if the text is not an integer in range
+    */
+    static BOOLEAN parseLong(const String& text, long long* outValue);
 };
 
 

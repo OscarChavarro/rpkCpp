@@ -1,13 +1,14 @@
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 
 ElementHierarchyState::ElementHierarchyState():
+    radianceElements(),
     epsilon(),
     do_h_meshing(),
     minimumArea(),
@@ -20,8 +21,7 @@ ElementHierarchyState::ElementHierarchyState():
     coords(),
     normals(),
     texCoords(),
-    vertices(),
-    radianceElements()
+    vertices()
 {
 }
 

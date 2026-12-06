@@ -4,7 +4,6 @@
 #include "java/lang/Float.h"
 #include "java/lang/Integer.h"
 #include "java/lang/Long.h"
-#include "java/lang/NumberFormatException.h"
 #include "vsdk/toolkit/common/Entity.h"
 #include "vsdk/toolkit/common/EntityControlAccessor.h"
 #include <limits.h>
@@ -15,10 +14,10 @@ EntityControlAccessor::isInstance(const Entity &entity, const Class &type)
     return entity.instanceOf(type);
 }
 
-void
+BOOLEAN
 EntityControlValue::parse(const String &text, double *outValue)
 {
-    *outValue = Double::parseDouble(text);
+    return Double::parseDouble(text, outValue);
 }
 
 String
@@ -27,10 +26,10 @@ EntityControlValue::toString(double value)
     return Double::toString(value);
 }
 
-void
+BOOLEAN
 EntityControlValue::parse(const String &text, float *outValue)
 {
-    *outValue = Float::parseFloat(text);
+    return Float::parseFloat(text, outValue);
 }
 
 String
@@ -39,10 +38,10 @@ EntityControlValue::toString(float value)
     return Float::toString(value);
 }
 
-void
+BOOLEAN
 EntityControlValue::parse(const String &text, int *outValue)
 {
-    *outValue = Integer::parseInt(text);
+    return Integer::parseInt(text, outValue);
 }
 
 String
@@ -52,10 +51,10 @@ EntityControlValue::toString(int value)
 }
 
 #ifdef VSDK_HAS_LONG_LONG
-void
+BOOLEAN
 EntityControlValue::parse(const String &text, long long *outValue)
 {
-    *outValue = Long::parseLong(text);
+    return Long::parseLong(text, outValue);
 }
 
 String
@@ -65,16 +64,17 @@ EntityControlValue::toString(long long value)
 }
 #endif
 
-void
+BOOLEAN
 EntityControlValue::parse(const String &text, long *outValue)
 {
-    long long value = Long::parseLong(text);
-    if ( value < LONG_MIN ||
+    long long value = 0;
+    if ( !Long::parseLong(text, &value) ||
+         value < LONG_MIN ||
          value > LONG_MAX ) {
-        throw NumberFormatException(
-            String("For input string: \"") + text + "\"");
+        return FALSE;
     }
     *outValue = ((long)(value));
+    return TRUE;
 }
 
 String

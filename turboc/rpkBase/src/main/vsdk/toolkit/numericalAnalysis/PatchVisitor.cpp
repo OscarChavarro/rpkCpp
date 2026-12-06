@@ -1,11 +1,12 @@
 #include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Niederreiter31.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 
 int
 PatchVisitor::getNumberOfSamples(const Patch *patch) {
     int numberOfSamples = 1;
-    if ( patch->material->getBsdf() != NULL && patch->material->getBsdf()->splitBsdfIsTextured() ) {
+    if ( patch->material->getSurfaceMaterial()->isTextured() ) {
         if ( patch->vertex[0]->textureCoordinates == patch->vertex[1]->textureCoordinates &&
              patch->vertex[0]->textureCoordinates == patch->vertex[2]->textureCoordinates &&
              (patch->numberOfVertices == 3 || patch->vertex[0]->textureCoordinates == patch->vertex[3]->textureCoordinates) &&
@@ -20,60 +21,67 @@ PatchVisitor::getNumberOfSamples(const Patch *patch) {
 }
 
 /**
-Use next function (with PatchListIterate) to close any open files of the patch use for recording
-Computes average scattered power and emittance of the Patch
+Average scattered power of the patch's material over the patch, for the
+requested BSDF components: the VITRAL PhongMaterial's integrated reflectance
+and transmittance, sampled at quasi-random points when a texture makes it
+vary over the patch.
+
+Each sample sets its own (u,v) on the hit record, which invalidates the
+texture coordinate cached for the previous sample, so every sample reads the
+texel at its own position.
 */
 ColorRgb
-PatchVisitor::averageNormalAlbedo(const Patch *patch, char components) {
-    double r = 0.0;
-    double g = 0.0;
-    double b = 0.0;
+PatchVisitor::averageNormalAlbedo(const Patch *patch, int components) {
+    double albedo[3] = {0.0, 0.0, 0.0};
+    const PhongMaterial *material = patch->material->getSurfaceMaterial();
     RpkRayHit hit;
 
-    hit.init(patch, &patch->midPoint, &patch->normal, patch->material);
+    const Vector3Dd patchMidPoint = patch->midPoint;
+    const Vector3Dd patchNormal = patch->normal;
+    hit.init(patch, &patchMidPoint, &patchNormal, patch->material);
 
     const int numberOfSamples = getNumberOfSamples(patch);
     for ( int i = 0; i < numberOfSamples; i++ ) {
         ColorRgb sample(0.0, 0.0, 0.0);
         const unsigned *xi = Niederreiter31::niederreiter31(i);
         hit.setUv(xi[0] * Niederreiter31::RECIP, xi[1] * Niederreiter31::RECIP);
-        Vector3Dd position = hit.getPoint();
-        patch->pointBarycentricMapping(hit.getUv().x, hit.getUv().y, &position);
-        if ( patch->material->getBsdf() != NULL ) {
-            sample = patch->material->getBsdf()->splitBsdfScatteredPower(hit.shadingContext(NULL, VSDK::EPSILON), components);
+        if ( material->isTextured() ) {
+            Vector3Dd texCoord;
+            if ( hit.getTexCoord(&texCoord) ) {
+                const Vector3Dd textureCoordinate(texCoord.x(), texCoord.y(), texCoord.z());
+                sample = material->scatteredPower(components, &textureCoordinate);
+            } else {
+                sample = material->scatteredPower(components, NULL);
+            }
+        } else {
+            sample = material->scatteredPower(components, NULL);
         }
-        r += sample.getR();
-        g += sample.getG();
-        b += sample.getB();
+        albedo[0] += sample.getR();
+        albedo[1] += sample.getG();
+        albedo[2] += sample.getB();
     }
-    const double inv = 1.0 / ((double)(numberOfSamples));
-    return ColorRgb(r * inv, g * inv, b * inv);
+    const double inverse = 1.0 / (double)(numberOfSamples);
+    return ColorRgb(inverse * albedo[0], inverse * albedo[1], inverse * albedo[2]);
 }
 
+/**
+Average emittance of the patch's material for the requested components. The
+emittance does not vary over the patch, but it is still accumulated over the
+same number of samples as the albedo so that the rounding of the result is
+the established one.
+*/
 ColorRgb
-PatchVisitor::averageEmittance(const Patch *patch, char components) {
-    double r = 0.0;
-    double g = 0.0;
-    double b = 0.0;
-    RpkRayHit hit;
-    hit.init(patch, &patch->midPoint, &patch->normal, patch->material);
+PatchVisitor::averageEmittance(const Patch *patch, int components) {
+    double emittance[3] = {0.0, 0.0, 0.0};
+    const PhongMaterial *material = patch->material->getSurfaceMaterial();
 
     const int numberOfSamples = getNumberOfSamples(patch);
     for ( int i = 0; i < numberOfSamples; i++ ) {
-        ColorRgb sample(0.0, 0.0, 0.0);
-        const unsigned *xi = Niederreiter31::niederreiter31(i);
-        hit.setUv(xi[0] * Niederreiter31::RECIP, xi[1] * Niederreiter31::RECIP);
-        Vector3Dd position = hit.getPoint();
-        patch->pointBarycentricMapping(hit.getUv().x, hit.getUv().y, &position);
-
-        if ( patch->material->getEdf() != NULL ) {
-            ShadingContext context = hit.shadingContext(NULL, VSDK::EPSILON);
-            sample = patch->material->getEdf()->phongEmittance(&context, components);
-        }
-        r += sample.getR();
-        g += sample.getG();
-        b += sample.getB();
+        const ColorRgb sample = material->emittance(components);
+        emittance[0] += sample.getR();
+        emittance[1] += sample.getG();
+        emittance[2] += sample.getB();
     }
-    const double inv = 1.0 / ((double)(numberOfSamples));
-    return ColorRgb(r * inv, g * inv, b * inv);
+    const double inverse = 1.0 / (double)(numberOfSamples);
+    return ColorRgb(inverse * emittance[0], inverse * emittance[1], inverse * emittance[2]);
 }

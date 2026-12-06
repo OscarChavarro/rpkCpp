@@ -1,8 +1,7 @@
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../material/RendererConfiguration";
+import { RendererConfiguration } from "./RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Statistics } from "../common/statistics/Statistics";
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
@@ -80,31 +79,24 @@ export class Potential {
       Logger.reportMessage(null, Logger.WARNING, "", JavaString.format("%d lost pixels", lostPixels).toString());
     }
 
-    const statistics = Statistics.instance();
-    statistics.potential.averageDirectPotential = 0.0;
-    statistics.potential.totalDirectPotential = 0.0;
-    statistics.potential.maxDirectPotential = 0.0;
-    statistics.potential.maxDirectImportance = 0.0;
-
+    const directPotentials = scene.getDirectPotentials()!;
+    let maximumPotential = 0.0;
+    let maximumImportance = 0.0;
     for (let i = 1; i <= maximumPatchId; i++) {
       const patch = id2patch[i]!;
       if (patch !== null) {
-        const directPotentials = scene.getDirectPotentials()!;
         const faceIndex = patch.getFaceIndex();
         directPotentials.set(faceIndex, newDirectImportance[i]! / patch.getArea());
 
-        if (directPotentials.get(faceIndex) > statistics.potential.maxDirectPotential) {
-          statistics.potential.maxDirectPotential = directPotentials.get(faceIndex);
+        if (directPotentials.get(faceIndex) > maximumPotential) {
+          maximumPotential = directPotentials.get(faceIndex);
         }
-        statistics.potential.totalDirectPotential += newDirectImportance[i]!;
-        statistics.potential.averageDirectPotential += newDirectImportance[i]!;
-
-        if (newDirectImportance[i]! > statistics.potential.maxDirectImportance) {
-          statistics.potential.maxDirectImportance = newDirectImportance[i]!;
+        if (newDirectImportance[i]! > maximumImportance) {
+          maximumImportance = newDirectImportance[i]!;
         }
       }
     }
-    statistics.potential.averageDirectPotential /= statistics.radiance.totalArea;
+    directPotentials.setMaximums(maximumPotential, maximumImportance);
   }
 
   private static softUpdateDirectVisibility(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {

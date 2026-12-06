@@ -5,7 +5,7 @@
 #ifndef __BI_DIRECTIONAL_PATH__
 #define __BI_DIRECTIONAL_PATH__
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

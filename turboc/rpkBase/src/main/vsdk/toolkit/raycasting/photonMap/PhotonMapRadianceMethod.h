@@ -55,7 +55,7 @@ class PhotonMapRadianceMethod: public RadianceMethod{
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
         PhotonMapConfig *config,
-        char bsdfFlags,
+        int bsdfFlags,
         double epsilon);
     void
     photonMapTracePaths(
@@ -66,7 +66,7 @@ class PhotonMapRadianceMethod: public RadianceMethod{
         PhotonMapConfig *config,
         int numberOfPaths,
         double epsilon,
-        char bsdfFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int bsdfFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         const RadianceMethod *radianceMethod = NULL);
     void
     photonMapBRRealIteration(

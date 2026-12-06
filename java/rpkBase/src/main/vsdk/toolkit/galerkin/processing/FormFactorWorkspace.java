@@ -2,7 +2,7 @@ package vsdk.toolkit.galerkin.processing;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.ShadowStatistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.geometry.elements.PatchIntersectionWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.galerkin.GalerkinElement;
@@ -35,7 +35,7 @@ public class FormFactorWorkspace {
     private final double[][] kernel = new double[CubatureRule.MAXIMUM_NODES][CubatureRule.MAXIMUM_NODES];
     private double maximumKernelValue;
     private int visibilityCount; // Number of rays that "pass" occluders
-    private final ShadowStatistics shadowStatistics; // Not owned
+    private final RenderRayStatistics shadowStatistics; // Not owned
     private ArrayList<GalerkinElement> deferredNodesTooClose; // Not owned; null to report at once
 
     private final RpkRayHit kernelHitStore = new RpkRayHit();
@@ -43,7 +43,7 @@ public class FormFactorWorkspace {
     private final double[] shadowTestDistance = new double[1];
     private final PatchIntersectionWorkspace patchWorkspace = new PatchIntersectionWorkspace();
 
-    public FormFactorWorkspace(ShadowStatistics inShadowStatistics) {
+    public FormFactorWorkspace(RenderRayStatistics inShadowStatistics) {
         shadowStatistics = inShadowStatistics;
         deferredNodesTooClose = null;
         for ( int i = 0; i < CubatureRule.MAXIMUM_NODES; i++ ) {
@@ -125,7 +125,7 @@ public class FormFactorWorkspace {
         return patchWorkspace;
     }
 
-    ShadowStatistics getShadowStatistics() {
+    RenderRayStatistics getShadowStatistics() {
         return shadowStatistics;
     }
 

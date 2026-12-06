@@ -8,7 +8,7 @@ import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
+import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.scene.Camera;
@@ -19,8 +19,9 @@ import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
 public class RayTools {
     private static void countRay(SceneQueryWorkspace workspace) {
-        if ( !workspace.recordRay() ) {
-            Statistics.instance().rayTracer.rayCount++;
+        RenderRayStatistics statistics = workspace.getRayStatistics();
+        if ( statistics != null ) {
+            statistics.recordRay();
         }
     }
 

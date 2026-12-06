@@ -1,25 +1,16 @@
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { BsdfComponent } from "../../material/BsdfComponent";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { RayHit } from "../../environment/geometry/elements/RayHit";
 import { PathRayType } from "../common/PathRayType";
 import { RayTools } from "../common/RayTools";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 
 export abstract class Sampler {
-  public static readonly BSDF_ALL_COMPONENTS =
-    BsdfComponent.BRDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BRDF_GLOSSY_COMPONENT
-    | BsdfComponent.BRDF_SPECULAR_COMPONENT
-    | BsdfComponent.BTDF_DIFFUSE_COMPONENT
-    | BsdfComponent.BTDF_GLOSSY_COMPONENT
-    | BsdfComponent.BTDF_SPECULAR_COMPONENT;
 
   protected sampleTransfer(
     sceneQuery: SceneQuery,

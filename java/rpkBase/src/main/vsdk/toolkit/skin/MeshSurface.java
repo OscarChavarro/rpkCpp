@@ -1,7 +1,6 @@
 package vsdk.toolkit.skin;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.material.MaterialColorFlags;
 
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
@@ -11,7 +10,6 @@ import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.Statistics;
 import vsdk.toolkit.material.RpkMaterial;
 
 /**
@@ -68,8 +66,6 @@ public final class MeshSurface extends RpkGeometry {
         int inFlags,
         double epsilon) {
         super();
-
-        Statistics.instance().reader.numberOfSurfaces++;
 
         id = nextGeometryId;
         nextGeometryId++;

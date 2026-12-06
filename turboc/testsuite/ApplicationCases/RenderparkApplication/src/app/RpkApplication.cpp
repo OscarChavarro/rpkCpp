@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "vsdk/toolkit/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h"
@@ -37,7 +37,7 @@
     #include "app/Raytrace.h"
 #endif
 
-RpkMaterial RpkApplication::defaultMaterial("(default)", NULL, NULL, false);
+RpkMaterial RpkApplication::defaultMaterial("(default)", NULL, false, NULL, NULL, NULL, 1.0, 0.0, false);
 
 RpkApplication::RpkApplication(double epsilon):
     imageOutputWidth(),
