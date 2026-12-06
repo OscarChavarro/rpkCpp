@@ -14,7 +14,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
 endif()
 
 option(RAYTRACING_ENABLED "Enable raytracing modules" ON)
-option(MGF_ENABLED "Enable MGF reader modules" ON)
 option(FORCE_32BIT_UNIX_APPLE "Build 32-bit binaries on Linux/macOS (-m32)" ON)
 
 # VITRAL's C++98 layer uses long long where the compiler has it
@@ -47,11 +46,6 @@ file(GLOB_RECURSE RPK_BASE_TURBOC_SRC CONFIGURE_DEPENDS
 # Keep the normal lowercase source tree only; uppercase 8.3 mirror files are not build inputs.
 list(FILTER RPK_BASE_TURBOC_SRC EXCLUDE REGEX "/src/main/[A-Z0-9_]+/")
 
-if(NOT MGF_ENABLED)
-    list(FILTER RPK_BASE_TURBOC_SRC EXCLUDE REGEX "/io/mgf/")
-    list(FILTER RPK_BASE_TURBOC_SRC EXCLUDE REGEX "/IO/MGF/")
-endif()
-
 if(NOT RAYTRACING_ENABLED)
     list(FILTER RPK_BASE_TURBOC_SRC EXCLUDE REGEX "/raycasting/")
     list(FILTER RPK_BASE_TURBOC_SRC EXCLUDE REGEX "/RAYCASTING/")
@@ -76,9 +70,5 @@ set_target_properties(rpkBase-turboc PROPERTIES
 
 if(RAYTRACING_ENABLED)
     target_compile_definitions(rpkBase-turboc PUBLIC RAYTRACING_ENABLED)
-endif()
-
-if(MGF_ENABLED)
-    target_compile_definitions(rpkBase-turboc PUBLIC MGF_ENABLED)
 endif()
 

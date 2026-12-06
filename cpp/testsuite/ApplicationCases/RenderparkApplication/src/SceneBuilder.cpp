@@ -1,8 +1,6 @@
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/skin/Compound.h"
-#include <cstdio>
-#include <cstring>
 
 #include "java/io/FileInputStream.h"
 #include "java/lang/System.h"
@@ -13,15 +11,9 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
-#include "vsdk/toolkit/io/bin/MgfSceneBuildReader.h"
-#include "vsdk/toolkit/io/bin/MgfSceneBuildWriter.h"
-#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.h"
-#ifdef MGF_ENABLED
-    #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
-#endif
+#include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "Adaptation.h"
-#include "Batch.h"
 #include "options/OptionsGroupCore.h"
 #include "Radiance.h"
 #include "SceneBuilder.h"
@@ -206,52 +198,6 @@ SceneBuilder::sceneBuilderFillFacesBackPointers(const java::ArrayList<RpkGeometr
 }
 
 bool
-SceneBuilder::sceneBuilderHasExtension(const char *fileName, const char *extension) {
-    if ( fileName == nullptr || extension == nullptr ) {
-        return false;
-    }
-
-    const size_t fileNameLength = strlen(fileName);
-    const size_t extensionLength = strlen(extension);
-    if ( fileNameLength < extensionLength ) {
-        return false;
-    }
-
-    return strcasecmp(fileName + fileNameLength - extensionLength, extension) == 0;
-}
-
-char *
-SceneBuilder::sceneBuilderBuildBinaryFallbackPath(const char *mgfFileName) {
-    if ( !sceneBuilderHasExtension(mgfFileName, ".mgf") ) {
-        return nullptr;
-    }
-
-    const size_t length = strlen(mgfFileName);
-    char * const fallbackFileName = new char[length + 1];
-    memcpy(fallbackFileName, mgfFileName, length + 1);
-    memcpy(fallbackFileName + length - 4, ".bin", 5);
-
-    return fallbackFileName;
-}
-
-bool
-SceneBuilder::sceneBuilderIsReadableRegularFile(const char *fileName) {
-    if ( fileName == nullptr || fileName[0] == '\0' ) {
-        return false;
-    }
-
-    java::File file(fileName);
-    if ( !file.exists() || !file.isFile() || !file.canRead() ) {
-        return false;
-    }
-
-    java::FileInputStream input(fileName);
-    const int firstByte = input.read();
-    input.close();
-    return firstByte >= 0;
-}
-
-bool
 SceneBuilder::sceneBuilderValidateReadableFile(
     const char *fileName,
     const char *fileRole)
@@ -296,81 +242,9 @@ SceneBuilder::sceneBuilderReadFile(
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    const BatchOptions *batchOptions = Batch::batchGetOptions();
-    const bool importBinaryOption =
-        batchOptions != nullptr
-        && batchOptions->importBinary
-        && batchOptions->binaryInputFilename != nullptr
-        && batchOptions->binaryInputFilename[0] != '\0';
-    const char *requestedInputName = importBinaryOption ? batchOptions->binaryInputFilename : fileName;
-
-    bool readBinaryModel =
-        importBinaryOption
-        || SceneBuilder::sceneBuilderHasExtension(requestedInputName, ".bin");
-
-    char *fallbackBinaryInputName = nullptr;
-    const char *inputName = requestedInputName;
-
-#ifdef MGF_ENABLED
-    if ( !readBinaryModel
-         && SceneBuilder::sceneBuilderHasExtension(requestedInputName, ".mgf")
-         && !SceneBuilder::sceneBuilderIsReadableRegularFile(requestedInputName) ) {
-        fallbackBinaryInputName = SceneBuilder::sceneBuilderBuildBinaryFallbackPath(requestedInputName);
-        if ( fallbackBinaryInputName != nullptr
-             && SceneBuilder::sceneBuilderIsReadableRegularFile(fallbackBinaryInputName) ) {
-            readBinaryModel = true;
-            inputName = fallbackBinaryInputName;
-        }
-    }
-#else
-    if ( !readBinaryModel ) {
-        if ( SceneBuilder::sceneBuilderHasExtension(requestedInputName, ".mgf") ) {
-            fallbackBinaryInputName = SceneBuilder::sceneBuilderBuildBinaryFallbackPath(requestedInputName);
-            if ( fallbackBinaryInputName != nullptr
-                 && SceneBuilder::sceneBuilderIsReadableRegularFile(fallbackBinaryInputName) ) {
-                readBinaryModel = true;
-                inputName = fallbackBinaryInputName;
-            } else {
-                java::System::err.printf(
-                    "ERROR: MGF input requires MGF support. Rebuild with CMake flag '-DWITH_MGF=ON'.\n");
-                java::System::err.flush();
-                Logger::reportMessage("SceneBuilder", Logger::ERROR, "SceneBuilder::sceneBuilderReadFile", java::String::format("Requested MGF input '%s' could not be loaded and fallback binary '%s' is not available.", requestedInputName, fallbackBinaryInputName != nullptr ? fallbackBinaryInputName : "(not derivable)"));
-                delete[] fallbackBinaryInputName;
-                return false;
-            }
-        } else {
-            java::System::err.printf(
-                "ERROR: Non-binary scene input requires MGF support. Rebuild with CMake flag '-DWITH_MGF=ON'.\n");
-            java::System::err.flush();
-            Logger::reportMessage("SceneBuilder", Logger::ERROR, "SceneBuilder::sceneBuilderReadFile", "Only '.bin' input files are supported in this build.");
-            return false;
-        }
-    }
-#endif
-
     // Check whether the file can be opened/read
-    if ( readBinaryModel && !SceneBuilder::sceneBuilderValidateReadableFile(inputName, "binary model") ) {
-        delete[] fallbackBinaryInputName;
+    if ( fileName[0] != '#' && !SceneBuilder::sceneBuilderValidateReadableFile(fileName, "scene") ) {
         return false;
-    }
-
-    if ( !readBinaryModel && fileName[0] != '#' ) {
-        if ( !SceneBuilder::sceneBuilderValidateReadableFile(fileName, "scene") ) {
-            delete[] fallbackBinaryInputName;
-            return false;
-        }
-    }
-
-    // Get current directory from the filename
-    const unsigned long n = strlen(inputName) + 1;
-
-    char * const currentDirectory = new char[n];
-    std::snprintf(currentDirectory, static_cast<int>(n), "%s", inputName);
-    char *slash = strrchr(currentDirectory, '/');
-    if ( slash != nullptr ) {
-        *slash = '\0';
-    } else {
-        *currentDirectory = '\0';
     }
 
     // Prepare if errors occur when reading the new scene will abort
@@ -382,43 +256,11 @@ SceneBuilder::sceneBuilderReadFile(
     }
     scene->background = OptionsGroupCore::createBackground();
 
-    // Read the scene: the MGF reader, or a scene build file, gives its calls
-    // to the RenderPark scene builder
-    java::System::err.printf("Reading the scene from file '%s' ... \n", inputName);
+    // Read the MGF scene through the RenderPark scene builder
+    java::System::err.printf("Reading the scene from file '%s' ... \n", fileName);
     long long last = java::System::nanoTime();
-    bool sceneRead = false;
-
-    if ( readBinaryModel ) {
-        sceneRead = MgfSceneBuildReader::read(inputName, mgfSceneBuilder);
-    } else {
-#ifdef MGF_ENABLED
-        const bool exportBuild =
-            batchOptions != nullptr
-            && batchOptions->exportBinary
-            && batchOptions->binaryOutputFilename != nullptr
-            && batchOptions->binaryOutputFilename[0] != '\0';
-        if ( exportBuild ) {
-            MgfSceneBuildWriter buildWriter;
-            MgfSceneBuilderPair builders(mgfSceneBuilder, &buildWriter);
-            MgfParserLoader::readMgf(fileName, mgfContext, &builders);
-            java::System::err.printf(
-                "Exporting the scene build file '%s' ... ",
-                batchOptions->binaryOutputFilename);
-            java::System::err.flush();
-            java::System::err.printf(buildWriter.save(batchOptions->binaryOutputFilename) ? "done.\n" : "failed.\n");
-        } else {
-            MgfParserLoader::readMgf(fileName, mgfContext, mgfSceneBuilder);
-        }
-        sceneRead = true;
-#else
-        java::System::err.printf(
-            "ERROR: MGF input requires MGF support. Rebuild with CMake flag '-DWITH_MGF=ON'.\n");
-        java::System::err.flush();
-        Logger::reportMessage("SceneBuilder", Logger::ERROR, "SceneBuilder::sceneBuilderReadFile", "Only '.bin' input files are supported in this build.");
-#endif
-    }
-
-    scene->geometryList = sceneRead ? mgfSceneBuilder->getGeometries() : nullptr;
+    MgfParserLoader::readMgf(fileName, mgfContext, mgfSceneBuilder);
+    scene->geometryList = mgfSceneBuilder->getGeometries();
     SceneBuilder::sceneBuilderFillFacesBackPointers(scene->geometryList);
 
     long long t = java::System::nanoTime();
@@ -426,9 +268,6 @@ SceneBuilder::sceneBuilderReadFile(
         "Reading took %g secs.\n",
         static_cast<double>(static_cast<double>(t - last) / 1000000000.0));
     last = t;
-
-    delete[] currentDirectory;
-    delete[] fallbackBinaryInputName;
 
     // Check for errors
     if ( scene->geometryList == nullptr || scene->geometryList->size() == 0 ) {
@@ -573,17 +412,6 @@ SceneBuilder::sceneBuilderCreateModel(
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    const BatchOptions *batchOptions = Batch::batchGetOptions();
-    if ( batchOptions != nullptr
-         && batchOptions->importBinary
-         && batchOptions->binaryInputFilename != nullptr
-         && batchOptions->binaryInputFilename[0] != '\0' ) {
-        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
-            java::System::exit(1);
-        }
-        return;
-    }
-
     // All options should have disappeared from argv now
     if ( *argc > 1 ) {
         if ( *argv[1] == '-' ) {

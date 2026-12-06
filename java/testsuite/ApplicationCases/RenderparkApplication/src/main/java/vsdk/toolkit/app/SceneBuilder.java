@@ -4,18 +4,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.Locale;
-import vsdk.toolkit.app.options.BatchOptions;
 import vsdk.toolkit.app.options.OptionsGroupCore;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.io.bin.MgfSceneBuildReader;
-import vsdk.toolkit.io.bin.MgfSceneBuildWriter;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
-import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilderPair;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.skin.MeshSurfaceVisitor;
@@ -213,47 +209,6 @@ they are primitive or not
         }
     }
 
-    private static boolean sceneBuilderHasExtension(String fileName, String extension) {
-        if ( fileName == null || extension == null ) {
-            return false;
-        }
-
-        int fileNameLength = fileName.length();
-        int extensionLength = extension.length();
-        if ( fileNameLength < extensionLength ) {
-            return false;
-        }
-
-        return fileName.regionMatches(true, fileNameLength - extensionLength, extension, 0, extensionLength);
-    }
-
-    private static String sceneBuilderBuildBinaryFallbackPath(String mgfFileName) {
-        if ( !sceneBuilderHasExtension(mgfFileName, ".mgf") ) {
-            return null;
-        }
-
-        return mgfFileName.substring(0, mgfFileName.length() - 4) + ".bin";
-    }
-
-    private static boolean sceneBuilderIsReadableRegularFile(String fileName) {
-        if ( fileName == null || fileName.isEmpty() ) {
-            return false;
-        }
-
-        File file = new File(fileName);
-        if ( !file.exists() || !file.isFile() || !file.canRead() ) {
-            return false;
-        }
-
-        try (FileInputStream input = new FileInputStream(fileName)) {
-            int firstByte = input.read();
-            return firstByte >= 0;
-        }
-        catch ( Exception ignored ) {
-            return false;
-        }
-    }
-
     private static boolean sceneBuilderValidateReadableFile(
         String fileName,
         String fileRole)
@@ -300,53 +255,11 @@ Returns true if successful
         ToneMappingContext toneMapOptions,
         double epsilon)
     {
-        BatchOptions batchOptions = Batch.batchGetOptions();
-        boolean importBinaryOption =
-            batchOptions != null
-                && batchOptions.importBinary
-                && batchOptions.binaryInputFilename != null
-                && !batchOptions.binaryInputFilename.isEmpty();
-        String requestedInputName = importBinaryOption ? batchOptions.binaryInputFilename : fileName;
-
-        boolean readBinaryModel =
-            importBinaryOption
-                || SceneBuilder.sceneBuilderHasExtension(requestedInputName, ".bin");
-
-        String fallbackBinaryInputName = null;
-        String inputName = requestedInputName;
-
-        if ( !readBinaryModel
-             && SceneBuilder.sceneBuilderHasExtension(requestedInputName, ".mgf")
-             && !SceneBuilder.sceneBuilderIsReadableRegularFile(requestedInputName) ) {
-            fallbackBinaryInputName = SceneBuilder.sceneBuilderBuildBinaryFallbackPath(requestedInputName);
-            if ( fallbackBinaryInputName != null
-                 && SceneBuilder.sceneBuilderIsReadableRegularFile(fallbackBinaryInputName) ) {
-                readBinaryModel = true;
-                inputName = fallbackBinaryInputName;
-            }
-        }
-
         // Check whether the file can be opened/read
-        if ( readBinaryModel && !SceneBuilder.sceneBuilderValidateReadableFile(inputName, "binary model") ) {
-            return false;
-        }
-
-        if ( !readBinaryModel && fileName != null && !fileName.isEmpty() && fileName.charAt(0) != '#' ) {
-            if ( !SceneBuilder.sceneBuilderValidateReadableFile(fileName, "scene") ) {
+        if (fileName != null && !fileName.isEmpty() && fileName.charAt(0) != '#') {
+            if (!SceneBuilder.sceneBuilderValidateReadableFile(fileName, "scene")) {
                 return false;
             }
-        }
-
-        // Get current directory from the filename
-        String currentDirectory = "";
-        if ( inputName != null ) {
-            int slash = inputName.lastIndexOf('/');
-            if ( slash >= 0 ) {
-                currentDirectory = inputName.substring(0, slash);
-            }
-        }
-        if ( !currentDirectory.isEmpty() ) {
-            // Kept for parity with C++ flow; currently unused.
         }
 
         // Prepare if errors occur when reading the new scene will abort
@@ -355,36 +268,11 @@ Returns true if successful
         Patch.setNextId(1);
         scene.background = OptionsGroupCore.createBackground();
 
-        // Read the scene: the MGF reader, or a scene build file, gives its calls
-        // to the RenderPark scene builder
-        System.err.printf("Reading the scene from file '%s' ... \n", inputName);
+        // Read the MGF scene through the RenderPark scene builder
+        System.err.printf("Reading the scene from file '%s' ... \n", fileName);
         long last = System.nanoTime();
-        boolean sceneRead = false;
-
-        if ( readBinaryModel ) {
-            sceneRead = MgfSceneBuildReader.read(inputName, mgfSceneBuilder);
-        }
-        else {
-            boolean exportBuild =
-                batchOptions != null
-                    && batchOptions.exportBinary
-                    && batchOptions.binaryOutputFilename != null
-                    && !batchOptions.binaryOutputFilename.isEmpty();
-            if ( exportBuild ) {
-                MgfSceneBuildWriter buildWriter = new MgfSceneBuildWriter();
-                MgfSceneBuilderPair builders = new MgfSceneBuilderPair(mgfSceneBuilder, buildWriter);
-                MgfParserLoader.readMgf(fileName, mgfContext, builders);
-                System.err.printf("Exporting the scene build file '%s' ... ", batchOptions.binaryOutputFilename);
-                System.err.flush();
-                System.err.printf(buildWriter.save(batchOptions.binaryOutputFilename) ? "done.\n" : "failed.\n");
-            }
-            else {
-                MgfParserLoader.readMgf(fileName, mgfContext, mgfSceneBuilder);
-            }
-            sceneRead = true;
-        }
-
-        scene.geometryList = sceneRead ? mgfSceneBuilder.getGeometries() : null;
+        MgfParserLoader.readMgf(fileName, mgfContext, mgfSceneBuilder);
+        scene.geometryList = mgfSceneBuilder.getGeometries();
         SceneBuilder.sceneBuilderFillFacesBackPointers(scene.geometryList);
 
         long t = System.nanoTime();
@@ -520,17 +408,6 @@ Returns true if successful
         ToneMappingContext toneMapOptions,
         double epsilon)
     {
-        BatchOptions batchOptions = Batch.batchGetOptions();
-        if ( batchOptions != null
-             && batchOptions.importBinary
-             && batchOptions.binaryInputFilename != null
-             && !batchOptions.binaryInputFilename.isEmpty() ) {
-            if ( !SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
-                System.exit(1);
-            }
-            return;
-        }
-
         // All options should have disappeared from argv now
         if ( argc != null && argc.length > 0 && argc[0] > 1 ) {
             if ( argv[1] != null && argv[1].startsWith("-") ) {

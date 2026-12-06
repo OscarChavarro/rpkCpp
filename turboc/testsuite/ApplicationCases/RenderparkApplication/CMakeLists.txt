@@ -9,7 +9,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
 endif()
 
 option(RAYTRACING_ENABLED "Enable raytracing modules" ON)
-option(MGF_ENABLED "Enable MGF reader modules" ON)
 option(FORCE_32BIT_UNIX_APPLE "Build 32-bit binaries on Linux/macOS (-m32)" ON)
 
 # VITRAL's C++98 layer uses long long where the compiler has it
@@ -72,10 +71,6 @@ set_target_properties(rpk PROPERTIES
 
 if(RAYTRACING_ENABLED)
     target_compile_definitions(rpk PRIVATE RAYTRACING_ENABLED)
-endif()
-
-if(MGF_ENABLED)
-    target_compile_definitions(rpk PRIVATE MGF_ENABLED)
 endif()
 
 if(NOT TARGET vitral-turboc)

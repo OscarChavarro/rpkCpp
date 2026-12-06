@@ -7,8 +7,6 @@ class OptionsGroupBatch{
   private:
     static BatchOptions batchOptionsState;
 
-    static void binaryOutputOption(const char *&value);
-    static void binaryInputOption(const char *&value);
     static void setIntTrue(int &value);
 
   public:

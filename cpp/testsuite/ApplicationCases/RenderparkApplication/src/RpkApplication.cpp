@@ -34,9 +34,7 @@
     #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #endif
 
-#ifdef MGF_ENABLED
-    #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
-#endif
+#include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
@@ -248,9 +246,7 @@ RpkApplication::executeRendering(
 void
 RpkApplication::freeMemory(ParseRuntimeContext *mgfContext, MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
     mgfSceneBuilder->freeModel();
-#ifdef MGF_ENABLED
     MgfParserLoader::mgfFreeMemory(mgfContext);
-#endif
     GalerkinRadianceMethod::freeMemory();
     PatchClusterOctreeNode::deleteCachedGeometries();
     ClusterCreationStrategy::freeClusterElements();

@@ -2,17 +2,13 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { File } from "rpk-base/dist/java/io/File";
 import { FileInputStream } from "rpk-base/dist/java/io/FileInputStream";
 import { System } from "rpk-base/dist/java/lang/System";
-import { BatchOptions } from "./options/BatchOptions";
 import { OptionsGroupCore } from "./options/OptionsGroupCore";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Statistics } from "rpk-base/dist/vsdk/toolkit/common/statistics/Statistics";
-import { MgfSceneBuildReader } from "rpk-base/dist/vsdk/toolkit/io/bin/MgfSceneBuildReader";
-import { MgfSceneBuildWriter } from "rpk-base/dist/vsdk/toolkit/io/bin/MgfSceneBuildWriter";
 import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
-import { MgfSceneBuilderPair } from "rpk-base/dist/vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair";
 import { BsdfComponent } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponent";
 import { Material } from "rpk-base/dist/vsdk/toolkit/material/Material";
 import { XxdfComponentFlag } from "rpk-base/dist/vsdk/toolkit/material/XxdfComponentFlag";
@@ -32,7 +28,6 @@ import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Adaptation } from "./Adaptation";
-import { Batch } from "./Batch";
 import { Radiance } from "./Radiance";
 
 export class SceneBuilder {
@@ -217,53 +212,6 @@ export class SceneBuilder {
     }
   }
 
-  private static sceneBuilderHasExtension(fileName: string | null, extension: string | null): boolean {
-    if (fileName === null || extension === null) {
-      return false;
-    }
-
-    const fileNameLength = fileName.length;
-    const extensionLength = extension.length;
-    if (fileNameLength < extensionLength) {
-      return false;
-    }
-
-    return fileName.substring(fileNameLength - extensionLength).toLowerCase() === extension.toLowerCase();
-  }
-
-  private static sceneBuilderBuildBinaryFallbackPath(mgfFileName: string): string | null {
-    if (!SceneBuilder.sceneBuilderHasExtension(mgfFileName, ".mgf")) {
-      return null;
-    }
-
-    return mgfFileName.substring(0, mgfFileName.length - 4) + ".bin";
-  }
-
-  private static sceneBuilderIsReadableRegularFile(fileName: string | null): boolean {
-    if (fileName === null || fileName.length === 0) {
-      return false;
-    }
-
-    const file = new File(fileName);
-    if (!file.exists() || !file.isFile() || !file.canRead()) {
-      file.dispose();
-      return false;
-    }
-    file.dispose();
-
-    const input = new FileInputStream(fileName);
-    try {
-      const firstByte = input.read();
-      return firstByte >= 0;
-    }
-    catch (_ignored) {
-      return false;
-    }
-    finally {
-      input.close();
-    }
-  }
-
   private static sceneBuilderValidateReadableFile(
     fileName: string,
     fileRole: string
@@ -318,57 +266,11 @@ export class SceneBuilder {
     toneMapOptions: ToneMappingContext,
     epsilon: number
   ): boolean {
-    const batchOptions = Batch.batchGetOptions();
-    const importBinaryOption =
-      batchOptions !== null
-      && batchOptions.importBinary
-      && batchOptions.binaryInputFilename !== null
-      && batchOptions.binaryInputFilename.length > 0;
-    const requestedInputName = importBinaryOption ? batchOptions.binaryInputFilename : fileName;
-
-    let readBinaryModel =
-      importBinaryOption
-      || SceneBuilder.sceneBuilderHasExtension(requestedInputName, ".bin");
-
-    let fallbackBinaryInputName: string | null = null;
-    let inputName = requestedInputName;
-
-    if (
-      !readBinaryModel
-      && SceneBuilder.sceneBuilderHasExtension(requestedInputName, ".mgf")
-      && !SceneBuilder.sceneBuilderIsReadableRegularFile(requestedInputName)
-    ) {
-      fallbackBinaryInputName = SceneBuilder.sceneBuilderBuildBinaryFallbackPath(requestedInputName);
-      if (
-        fallbackBinaryInputName !== null
-        && SceneBuilder.sceneBuilderIsReadableRegularFile(fallbackBinaryInputName)
-      ) {
-        readBinaryModel = true;
-        inputName = fallbackBinaryInputName;
-      }
-    }
-
     // Check whether the file can be opened/read
-    if (readBinaryModel && !SceneBuilder.sceneBuilderValidateReadableFile(inputName, "binary model")) {
-      return false;
-    }
-
-    if (!readBinaryModel && fileName !== null && fileName.length > 0 && fileName.charAt(0) !== "#") {
+    if (fileName !== null && fileName.length > 0 && fileName.charAt(0) !== "#") {
       if (!SceneBuilder.sceneBuilderValidateReadableFile(fileName, "scene")) {
         return false;
       }
-    }
-
-    // Get current directory from the filename
-    let currentDirectory = "";
-    if (inputName !== null) {
-      const slash = inputName.lastIndexOf("/");
-      if (slash >= 0) {
-        currentDirectory = inputName.substring(0, slash);
-      }
-    }
-    if (currentDirectory.length > 0) {
-      // Kept for parity with C++ flow; currently unused.
     }
 
     // Prepare if errors occur when reading the new scene will abort
@@ -377,37 +279,11 @@ export class SceneBuilder {
     Patch.setNextId(1);
     scene.background = OptionsGroupCore.createBackground();
 
-    // Read the scene: the MGF reader, or a scene build file, gives its calls
-    // to the RenderPark scene builder
-    process.stderr.write(`Reading the scene from file '${inputName}' ... \n`);
+    // Read the MGF scene through the RenderPark scene builder
+    process.stderr.write(`Reading the scene from file '${fileName}' ... \n`);
     let last = process.hrtime.bigint();
-    let sceneRead = false;
-
-    if (readBinaryModel) {
-      sceneRead = MgfSceneBuildReader.read(inputName, mgfSceneBuilder);
-    }
-    else {
-      const exportBuild =
-        batchOptions !== null
-        && batchOptions.exportBinary
-        && batchOptions.binaryOutputFilename !== null
-        && batchOptions.binaryOutputFilename.length > 0;
-      if (exportBuild) {
-        const buildWriter = new MgfSceneBuildWriter();
-        const builders = new MgfSceneBuilderPair(mgfSceneBuilder, buildWriter);
-        MgfParserLoader.readMgf(fileName, mgfContext, builders);
-        process.stderr.write(
-          `Exporting the scene build file '${batchOptions.binaryOutputFilename}' ... `
-        );
-        process.stderr.write(buildWriter.save(batchOptions.binaryOutputFilename) ? "done.\n" : "failed.\n");
-      }
-      else {
-        MgfParserLoader.readMgf(fileName, mgfContext, mgfSceneBuilder);
-      }
-      sceneRead = true;
-    }
-
-    scene.geometryList = sceneRead ? mgfSceneBuilder.getGeometries() : null;
+    MgfParserLoader.readMgf(fileName, mgfContext, mgfSceneBuilder);
+    scene.geometryList = mgfSceneBuilder.getGeometries();
     SceneBuilder.sceneBuilderFillFacesBackPointers(scene.geometryList);
 
     let t = process.hrtime.bigint();
@@ -555,19 +431,6 @@ export class SceneBuilder {
     toneMapOptions: ToneMappingContext,
     epsilon: number
   ): void {
-    const batchOptions = Batch.batchGetOptions();
-    if (
-      batchOptions !== null
-      && batchOptions.importBinary
-      && batchOptions.binaryInputFilename !== null
-      && batchOptions.binaryInputFilename.length > 0
-    ) {
-      if (!SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon)) {
-        process.exit(1);
-      }
-      return;
-    }
-
     // All options should have disappeared from argv now
     if (argc !== null && argc.length > 0 && argc[0]! > 1) {
       if (argv[1] !== null && argv[1]!.startsWith("-")) {

@@ -11,12 +11,7 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
-#include "vsdk/toolkit/io/bin/MgfSceneBuildReader.h"
-#include "vsdk/toolkit/io/bin/MgfSceneBuildWriter.h"
-#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.h"
-#ifdef MGF_ENABLED
-    #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
-#endif
+#include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 #include "vsdk/toolkit/render/RenderHookList.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "app/Adaptation.h"
@@ -233,52 +228,6 @@ SceneBuilder::sceneBldFillFcsBackPntrs(const ArrayList<RpkGeometry *> *geometryL
 }
 
 bool
-SceneBuilder::sceneBuilderHasExtension(const char *fileName, const char *extension) {
-    if ( fileName == NULL || extension == NULL ) {
-        return false;
-    }
-
-    const size_t fileNameLength = strlen(fileName);
-    const size_t extensionLength = strlen(extension);
-    if ( fileNameLength < extensionLength ) {
-        return false;
-    }
-
-    return strcasecmp(fileName + fileNameLength - extensionLength, extension) == 0;
-}
-
-char *
-SceneBuilder::sceneBldBldBnryFllbcPath(const char *mgfFileName) {
-    if ( !sceneBuilderHasExtension(mgfFileName, ".mgf") ) {
-        return NULL;
-    }
-
-    const size_t length = strlen(mgfFileName);
-    char *fallbackFileName = new char[length + 1];
-    memcpy(fallbackFileName, mgfFileName, length + 1);
-    memcpy(fallbackFileName + length - 4, ".bin", 5);
-
-    return fallbackFileName;
-}
-
-bool
-SceneBuilder::sceneBldIReadRegFile(const char *fileName) {
-    if ( fileName == NULL || fileName[0] == '\0' ) {
-        return false;
-    }
-
-    File file(fileName);
-    if ( !file.exists() || !file.isFile() || !file.canRead() ) {
-        return false;
-    }
-
-    FileInputStream input(fileName);
-    const int firstByte = input.read();
-    input.close();
-    return firstByte >= 0;
-}
-
-bool
 SceneBuilder::sceneBldValReadFile(
     const char *fileName,
     const char *fileRole)
@@ -323,79 +272,9 @@ SceneBuilder::sceneBuilderReadFile(
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    const BatchOptions *batchOptions = Batch::batchGetOptions();
-    const bool importBinaryOption =
-        batchOptions != NULL
-        && batchOptions->importBinary
-        && batchOptions->binaryInputFilename != NULL
-        && batchOptions->binaryInputFilename[0] != '\0';
-    const char *requestedInputName = importBinaryOption ? batchOptions->binaryInputFilename : fileName;
-
-    bool readBinaryModel =
-        importBinaryOption
-        || SceneBuilder::sceneBuilderHasExtension(requestedInputName, ".bin");
-
-    char *fallbackBinaryInputName = NULL;
-    const char *inputName = requestedInputName;
-
-#ifdef MGF_ENABLED
-    if ( !readBinaryModel
-         && SceneBuilder::sceneBuilderHasExtension(requestedInputName, ".mgf")
-         && !SceneBuilder::sceneBldIReadRegFile(requestedInputName) ) {
-        fallbackBinaryInputName = SceneBuilder::sceneBldBldBnryFllbcPath(requestedInputName);
-        if ( fallbackBinaryInputName != NULL
-             && SceneBuilder::sceneBldIReadRegFile(fallbackBinaryInputName) ) {
-            readBinaryModel = true;
-            inputName = fallbackBinaryInputName;
-        }
-    }
-#else
-    if ( !readBinaryModel ) {
-        if ( SceneBuilder::sceneBuilderHasExtension(requestedInputName, ".mgf") ) {
-            fallbackBinaryInputName = SceneBuilder::sceneBldBldBnryFllbcPath(requestedInputName);
-            if ( fallbackBinaryInputName != NULL
-                 && SceneBuilder::sceneBldIReadRegFile(fallbackBinaryInputName) ) {
-                readBinaryModel = true;
-                inputName = fallbackBinaryInputName;
-            } else {
-                System::err.printf("MGF_ENABLED was OFF at compile time.\n");
-                System::err.flush();
-                Logger::reportMessage("SceneBuilder", Logger::ERROR, "SceneBuilder::sceneBuilderReadFile", LoggerFormat::format("MGF_ENABLED was OFF at compile time. Requested MGF input '%s' could not be loaded and fallback binary '%s' is not available.", requestedInputName, fallbackBinaryInputName != NULL ? fallbackBinaryInputName : "(not derivable)"));
-                delete[] fallbackBinaryInputName;
-                return false;
-            }
-        } else {
-            System::err.printf("MGF_ENABLED was OFF at compile time.\n");
-            System::err.flush();
-            Logger::reportMessage("SceneBuilder", Logger::ERROR, "SceneBuilder::sceneBuilderReadFile", "MGF_ENABLED was OFF at compile time. Only '.bin' input files are supported.");
-            return false;
-        }
-    }
-#endif
-
     // Check whether the file can be opened/read
-    if ( readBinaryModel && !SceneBuilder::sceneBldValReadFile(inputName, "binary model") ) {
-        delete[] fallbackBinaryInputName;
+    if ( fileName[0] != '#' && !SceneBuilder::sceneBldValReadFile(fileName, "scene") ) {
         return false;
-    }
-
-    if ( !readBinaryModel && fileName[0] != '#' ) {
-        if ( !SceneBuilder::sceneBldValReadFile(fileName, "scene") ) {
-            delete[] fallbackBinaryInputName;
-            return false;
-        }
-    }
-
-    // Get current directory from the filename
-    unsigned long n = strlen(inputName) + 1;
-
-    char *currentDirectory = new char[n];
-    snprintf(currentDirectory, ((int)(n)), "%s", inputName);
-    char *slash = strrchr(currentDirectory, '/');
-    if ( slash != NULL ) {
-        *slash = '\0';
-    } else {
-        *currentDirectory = '\0';
     }
 
     // Prepare if errors occur when reading the new scene will abort
@@ -407,42 +286,11 @@ SceneBuilder::sceneBuilderReadFile(
     }
     scene->background = OptionsGroupCore::createBackground();
 
-    // Read the scene: the MGF reader, or a scene build file, gives its calls
-    // to the RenderPark scene builder
-    System::err.printf("Reading the scene from file '%s' ... \n", inputName);
+    // Read the MGF scene through the RenderPark scene builder
+    System::err.printf("Reading the scene from file '%s' ... \n", fileName);
     long long last = System::nanoTime();
-    bool sceneRead = false;
-
-    if ( readBinaryModel ) {
-        sceneRead = MgfSceneBuildReader::read(inputName, mgfSceneBuilder);
-    } else {
-#ifdef MGF_ENABLED
-        const bool exportBuild =
-            batchOptions != NULL
-            && batchOptions->exportBinary
-            && batchOptions->binaryOutputFilename != NULL
-            && batchOptions->binaryOutputFilename[0] != '\0';
-        if ( exportBuild ) {
-            MgfSceneBuildWriter buildWriter;
-            MgfSceneBuilderPair builders(mgfSceneBuilder, &buildWriter);
-            MgfParserLoader::readMgf(fileName, mgfContext, &builders);
-            System::err.printf(
-                "Exporting the scene build file '%s' ... ",
-                batchOptions->binaryOutputFilename);
-            System::err.flush();
-            System::err.printf(buildWriter.save(batchOptions->binaryOutputFilename) ? "done.\n" : "failed.\n");
-        } else {
-            MgfParserLoader::readMgf(fileName, mgfContext, mgfSceneBuilder);
-        }
-        sceneRead = true;
-#else
-        System::err.printf("MGF_ENABLED was OFF at compile time.\n");
-        System::err.flush();
-        Logger::reportMessage("SceneBuilder", Logger::ERROR, "SceneBuilder::sceneBuilderReadFile", "MGF_ENABLED was OFF at compile time. Only '.bin' input files are supported.");
-#endif
-    }
-
-    scene->geometryList = sceneRead ? mgfSceneBuilder->getGeometries() : NULL;
+    MgfParserLoader::readMgf(fileName, mgfContext, mgfSceneBuilder);
+    scene->geometryList = mgfSceneBuilder->getGeometries();
     SceneBuilder::sceneBldFillFcsBackPntrs(scene->geometryList);
 
     long long t = System::nanoTime();
@@ -450,9 +298,6 @@ SceneBuilder::sceneBuilderReadFile(
         "Reading took %g secs.\n",
         ((double)(((double)(t - last)) / 1000000000.0)));
     last = t;
-
-    delete[] currentDirectory;
-    delete[] fallbackBinaryInputName;
 
     // Check for errors
     if ( scene->geometryList == NULL || scene->geometryList->size() == 0 ) {
@@ -606,17 +451,6 @@ SceneBuilder::sceneBuilderCreateModel(
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    const BatchOptions *batchOptions = Batch::batchGetOptions();
-    if ( batchOptions != NULL
-         && batchOptions->importBinary
-         && batchOptions->binaryInputFilename != NULL
-         && batchOptions->binaryInputFilename[0] != '\0' ) {
-        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
-            System::exit(1);
-        }
-        return;
-    }
-
     // All options should have disappeared from argv now
     if ( *argc > 1 ) {
         if ( *argv[1] == '-' ) {

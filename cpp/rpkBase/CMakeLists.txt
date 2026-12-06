@@ -14,7 +14,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Cla
 endif()
 
 option(WITH_RAYCASTING "Enable raycasting modules" ON)
-option(WITH_MGF "Enable MGF reader modules" ON)
 
 if(UNIX AND NOT APPLE)
     add_compile_options(-std=c++11 -Wall -Wextra -pedantic)
@@ -32,10 +31,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 file(GLOB_RECURSE RPK_BASE_SRC CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main/*.cpp
 )
-
-if(NOT WITH_MGF)
-    list(FILTER RPK_BASE_SRC EXCLUDE REGEX "/io/mgf/")
-endif()
 
 if(NOT WITH_RAYCASTING)
     list(FILTER RPK_BASE_SRC EXCLUDE REGEX "/raycasting/")
@@ -60,8 +55,4 @@ set_target_properties(rpkBase PROPERTIES
 
 if(WITH_RAYCASTING)
     target_compile_definitions(rpkBase PUBLIC RAYTRACING_ENABLED=true)
-endif()
-
-if(WITH_MGF)
-    target_compile_definitions(rpkBase PUBLIC MGF_ENABLED=true)
 endif()

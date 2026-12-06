@@ -1,17 +1,12 @@
 #!/bin/bash
 # Differential oracle of the MGF reader (doc/rpkMgfSeparationPlan.md, gates
-# G-model and G-errors).
+# G-errors and scene statistics; binary model gates were retired).
 #
 #   mgfOracle.sh --record <dir>      read every oracle scene with the TypeScript
 #                                    build of this folder (npm run build first;
 #                                    RPK_TS_ROOT selects the folder of another
 #                                    build) and store, per scene,
-#                                    the scene build file (-obf), the exit
-#                                    status and the messages without timings,
-#                                    and the messages of reading that build
-#                                    file back (.bin input), which must equal
-#                                    the messages of reading the MGF file
-#                                    except the reader's own
+#                                    the exit status and messages without timings
 #   mgfOracle.sh --compare <dir>     record into a temporary folder and compare
 #                                    it with <dir>, recorded earlier from the
 #                                    baseline build; exit status 1 on any
@@ -45,10 +40,10 @@ usage() {
 # and the line:column of the stack frames are masked, so that two builds in
 # different folders compare.
 runScene() {
-    local log="$1" dropped="$2" status
-    shift 2
+    local log="$1" status
+    shift
     timeout 600 "${RPK_NODE[@]}" "$@" 2>&1 \
-        | grep -v -e 'secs' -e 'took' -e "${dropped}" \
+        | grep -v -e 'secs' -e 'took' \
         | sed -e "s|${RPK_TS_BUILD_ROOT}|<build>|g" -e 's|\.js:[0-9]*:[0-9]*|.js|g' \
         > "${log}"
     status=${PIPESTATUS[0]}
@@ -62,15 +57,10 @@ record() {
     for scene in ../etc/mgfOracles/f*.mgf ../etc/mgfOracles/e*.mgf ${CORPUS_SCENES}; do
         name=$(echo "${scene#../etc/}" | tr '/' '_')
         name="${name%.mgf}"
-        rm -f "${out}/${name}.bin"
-        runScene "${out}/${name}.log" '^Exporting' "${scene}" \
-            -obf "${out}/${name}.bin" -iterations 0 -radiance-method Galerkin -batch
+        runScene "${out}/${name}.log" "${scene}" \
+            -iterations 0 -radiance-method Galerkin -batch
         status=$?
         echo "${status}" > "${out}/${name}.status"
-        if [ -s "${out}/${name}.bin" ]; then
-            runScene "${out}/${name}.binlog" '^Reading the scene' "${out}/${name}.bin" \
-                -iterations 0 -radiance-method Galerkin -batch
-        fi
     done
 }
 
@@ -87,23 +77,10 @@ compare() {
             echo "DIFFERS status: ${name} ($(cat "${baseline}/${name}.status") -> $(cat "${current}/${name}.status"))"
             failures=$((failures + 1))
         fi
-        if [ -f "${baseline}/${name}.bin" ] || [ -f "${current}/${name}.bin" ]; then
-            if ! cmp -s "${baseline}/${name}.bin" "${current}/${name}.bin"; then
-                echo "DIFFERS model:  ${name}"
-                failures=$((failures + 1))
-            fi
-        fi
         if ! cmp -s "${baseline}/${name}.log" "${current}/${name}.log"; then
             echo "DIFFERS log:    ${name}"
             diff "${baseline}/${name}.log" "${current}/${name}.log" | head -6
             failures=$((failures + 1))
-        fi
-        if [ -f "${baseline}/${name}.binlog" ] || [ -f "${current}/${name}.binlog" ]; then
-            if ! cmp -s "${baseline}/${name}.binlog" "${current}/${name}.binlog"; then
-                echo "DIFFERS binlog: ${name}"
-                diff "${baseline}/${name}.binlog" "${current}/${name}.binlog" | head -6
-                failures=$((failures + 1))
-            fi
         fi
     done
     for file in "${current}"/*.status; do

@@ -37,13 +37,11 @@ measurements, precision decisions, replay results and accepted image changes.
   depend only on the `java::` layer and VITRAL; they hand vertices, faces,
   surfaces, objects and material definitions to an `MgfSceneBuilder`
   (package `io/mgfBuilder`), and `io/mgfRpk/MgfRpkSceneBuilder` builds the
-  patches, meshes, compounds and materials from them. Binary models (`-obf`) stayed byte-identical through
-  that split. Then the binary file stopped being a dump of RenderPark's model
-  and parser state: it is now a scene build file (`io/bin`), the builder
-  calls in order with numbers as doubles, replayed into any
-  `MgfSceneBuilder` when read, and written alike by the four ports. This is
-  the first half of step 7 of VITRAL's rendering convergence roadmap; moving
-  the parser into VITRAL `io` is the second.
+  patches, meshes, compounds and materials from them. Binary scene persistence
+  (`io/bin`, `-obf` and `-ibf`), including automatic binary fallback, was
+  removed from all four ports by owner decision on 2026-12-06. MGF is now
+  the required scene reader. Moving the parser into VITRAL `io` remains
+  the second half of step 7 of VITRAL's rendering convergence roadmap.
 
 ## Ground rules
 

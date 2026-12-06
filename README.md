@@ -24,6 +24,9 @@ The program is a command line application that reads a geometry description in [
 
 ![Cornell box](./doc/cornellBox.png)
 
+Scene input uses MGF in every port. Binary scene import/export and automatic
+binary fallback have been removed; MGF support is always built.
+
 ## Annotated math in code with respect to references
 
 Papers to understand the code are included in [doc/references](./doc/references). Where identified, key equations in code are annotated with citations to original papers or book chapters.

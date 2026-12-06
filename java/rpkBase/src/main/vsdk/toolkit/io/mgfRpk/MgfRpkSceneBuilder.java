@@ -18,8 +18,7 @@ import vsdk.toolkit.skin.RpkGeometry;
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and
 its back face twin, MeshSurface per surface and Compound per object. It owns
-every geometry and material it creates. It builds the same scene from the
-calls of a scene build file (io/bin) as from the MGF reader.
+every geometry and material it creates.
 */
 public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
     public static final int MAXIMUM_GEOMETRY_STACK_DEPTH = 100;

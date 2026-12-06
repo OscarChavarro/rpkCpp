@@ -17,9 +17,6 @@ class SceneBuilder {
     static RpkGeometry *sceneBldCreateClustHier(const ArrayList<Patch *> *patches, double epsilon);
     static void sceneBuilderPatchList(const ArrayList<RpkGeometry *> *geometryList, ArrayList<Patch *> *patchList);
     static void sceneBldFillFcsBackPntrs(const ArrayList<RpkGeometry *> *geometryList);
-    static bool sceneBuilderHasExtension(const char *fileName, const char *extension);
-    static char *sceneBldBldBnryFllbcPath(const char *mgfFileName);
-    static bool sceneBldIReadRegFile(const char *fileName);
     static bool sceneBldValReadFile(const char *fileName, const char *fileRole);
     static bool sceneBuilderReadFile(
         const char *fileName,

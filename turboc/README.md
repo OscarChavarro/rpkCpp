@@ -54,8 +54,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
 8. `try/catch` removed from binary model deserialization path
    - Replaced exception wrapper with explicit checks + `goto fail` cleanup flow
    - Goal: keep deterministic C++98-compatible control flow
-   - That reader went away with the old binary model (2026-12-06): the scene
-     build file reader `io/bin/MgfSceneBuildReader` checks each read instead
+   - Binary scene persistence was removed entirely on 2026-12-06
 9. Remove all uses of namespaces. Those were not still invented in early 1990s.
 10. Variadic `java::String::format(...)` -> `LoggerFormat::format(...)`
    - The VITRAL turboc `String` only offers `formatCStringToJavaString(format, va_list)`;

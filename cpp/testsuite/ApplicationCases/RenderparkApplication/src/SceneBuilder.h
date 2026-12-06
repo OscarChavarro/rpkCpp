@@ -23,9 +23,6 @@ class SceneBuilder final {
     static RpkGeometry *sceneBuilderCreateClusterHierarchy(const java::ArrayList<Patch *> *patches, double epsilon);
     static void sceneBuilderPatchList(const java::ArrayList<RpkGeometry *> *geometryList, java::ArrayList<Patch *> *patchList);
     static void sceneBuilderFillFacesBackPointers(const java::ArrayList<RpkGeometry *> *geometryList);
-    static bool sceneBuilderHasExtension(const char *fileName, const char *extension);
-    static char *sceneBuilderBuildBinaryFallbackPath(const char *mgfFileName);
-    static bool sceneBuilderIsReadableRegularFile(const char *fileName);
     static bool sceneBuilderValidateReadableFile(const char *fileName, const char *fileRole);
     static bool sceneBuilderReadFile(
         const char *fileName,

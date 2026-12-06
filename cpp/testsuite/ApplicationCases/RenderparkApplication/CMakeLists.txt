@@ -10,7 +10,6 @@ endif()
 
 option(WITH_RAYCASTING "Enable raycasting modules" ON)
 option(WITH_OPENGL "Enable OpenGL modules" ON)
-option(WITH_MGF "Enable MGF reader modules" ON)
 
 if(UNIX AND NOT APPLE)
     add_compile_options(-std=c++11 -Wall -Wextra -pedantic)
@@ -68,10 +67,6 @@ endif()
 
 if(WITH_OPENGL)
     target_compile_definitions(rpk PRIVATE OPEN_GL_ENABLED=true)
-endif()
-
-if(WITH_MGF)
-    target_compile_definitions(rpk PRIVATE MGF_ENABLED=true)
 endif()
 
 if(NOT TARGET vitral)

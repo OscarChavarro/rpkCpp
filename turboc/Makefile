@@ -7,7 +7,7 @@ RM ?= rm -f
 MKDIR_P ?= mkdir -p
 
 # Build options for old gmake/gcc environments
-CPPFLAGS := -DRAYTRACING_ENABLED -DMGF_ENABLED
+CPPFLAGS := -DRAYTRACING_ENABLED
 CXXFLAGS ?= -O0 -g -Wall -fno-exceptions -fno-rtti
 LDFLAGS ?=
 LDLIBS ?= -lm

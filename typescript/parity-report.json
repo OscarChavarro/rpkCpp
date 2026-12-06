@@ -106,34 +106,6 @@
       "signature": "constructor"
     },
     {
-      "class": "vsdk/toolkit/io/bin/reader/BinaryModelDeserializer",
-      "signature": "constructor"
-    },
-    {
-      "class": "vsdk/toolkit/io/bin/reader/BinaryModelReadPrimitives",
-      "signature": "bytesAsDataView"
-    },
-    {
-      "class": "vsdk/toolkit/io/bin/reader/BinaryModelReadPrimitives",
-      "signature": "constructor"
-    },
-    {
-      "class": "vsdk/toolkit/io/bin/reader/BinaryModelReadPrimitives",
-      "signature": "int64BytesToNumberLE"
-    },
-    {
-      "class": "vsdk/toolkit/io/bin/reader/BinaryModelReadPrimitives",
-      "signature": "readFully"
-    },
-    {
-      "class": "vsdk/toolkit/io/bin/writer/BinaryModelSerializationGraph",
-      "signature": "constructor"
-    },
-    {
-      "class": "vsdk/toolkit/io/bin/writer/BinaryModelSerializer",
-      "signature": "constructor"
-    },
-    {
       "class": "vsdk/toolkit/io/context/FilePositionContext",
       "signature": "constructor"
     },

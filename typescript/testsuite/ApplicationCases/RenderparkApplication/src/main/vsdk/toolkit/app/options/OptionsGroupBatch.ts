@@ -14,18 +14,6 @@ export class OptionsGroupBatch {
     OptionsGroupBatch.batchParseOptions(argc, argv, batchOptions);
   }
 
-  private static binaryOutputOption(_value: TypedOption.MutableValue<string>): void {
-    OptionsGroupBatch.batchOptionsState.exportBinary =
-      OptionsGroupBatch.batchOptionsState.binaryOutputFilename !== null
-      && OptionsGroupBatch.batchOptionsState.binaryOutputFilename.length > 0;
-  }
-
-  private static binaryInputOption(_value: TypedOption.MutableValue<string>): void {
-    OptionsGroupBatch.batchOptionsState.importBinary =
-      OptionsGroupBatch.batchOptionsState.binaryInputFilename !== null
-      && OptionsGroupBatch.batchOptionsState.binaryInputFilename.length > 0;
-  }
-
   private static setIntTrue(value: TypedOption.MutableValue<number>): void {
     value.value = 1;
   }
@@ -35,10 +23,6 @@ export class OptionsGroupBatch {
       return;
     }
 
-    target.exportBinary = source.exportBinary;
-    target.binaryOutputFilename = source.binaryOutputFilename;
-    target.importBinary = source.importBinary;
-    target.binaryInputFilename = source.binaryInputFilename;
     target.iterations = source.iterations;
     target.radianceImageFileNameFormat = source.radianceImageFileNameFormat;
     target.radianceModelFileNameFormat = source.radianceModelFileNameFormat;
@@ -59,30 +43,6 @@ export class OptionsGroupBatch {
       ),
       1,
       null,
-      null
-    );
-    const obfOpt = new TypedOption<string>(
-      "-obf",
-      TypedOption.reference(
-        () => OptionsGroupBatch.batchOptionsState.binaryOutputFilename,
-        (v) => {
-          OptionsGroupBatch.batchOptionsState.binaryOutputFilename = v;
-        }
-      ),
-      1,
-      OptionsGroupBatch.binaryOutputOption,
-      null
-    );
-    const ibfOpt = new TypedOption<string>(
-      "-ibf",
-      TypedOption.reference(
-        () => OptionsGroupBatch.batchOptionsState.binaryInputFilename,
-        (v) => {
-          OptionsGroupBatch.batchOptionsState.binaryInputFilename = v;
-        }
-      ),
-      1,
-      OptionsGroupBatch.binaryInputOption,
       null
     );
     const radianceImageOpt = new TypedOption<string>(
@@ -160,8 +120,6 @@ export class OptionsGroupBatch {
 
     const batchCommandLineOptions: OptionBase[] = [
       TypedOption.REGISTER_OPTION(iterationsOpt, 3),
-      TypedOption.REGISTER_OPTION(obfOpt, 4),
-      TypedOption.REGISTER_OPTION(ibfOpt, 4),
       TypedOption.REGISTER_OPTION(radianceImageOpt, 12),
       TypedOption.REGISTER_OPTION(radianceModelOpt, 12),
       TypedOption.REGISTER_OPTION(saveModuloOpt, 8),
@@ -170,12 +128,10 @@ export class OptionsGroupBatch {
       TypedOption.REGISTER_OPTION(timingsOpt, 3),
     ];
     const batchGroups = [
-      new OptionGroup("batch", batchCommandLineOptions, 9),
+      new OptionGroup("batch", batchCommandLineOptions, 7),
     ];
 
     OptionsGroupBatch.copyFrom(options, OptionsGroupBatch.batchOptionsState);
-    OptionsGroupBatch.batchOptionsState.exportBinary = false;
-    OptionsGroupBatch.batchOptionsState.importBinary = false;
     OptionParser.parse(argc, argv, batchGroups, 1);
     OptionsGroupBatch.copyFrom(OptionsGroupBatch.batchOptionsState, options);
   }

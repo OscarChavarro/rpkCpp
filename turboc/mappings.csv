@@ -962,14 +962,6 @@ rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfMaterialLobe.cpp,rpkBase/src/main
 rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfMaterialLobe.h,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGMALOBE.H,MgfMaterialLobe.h,MGMALOBE.H
 rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.cpp,rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MGRPSCBU.CPP,MgfRpkSceneBuilder.cpp,MGRPSCBU.CPP
 rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h,rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MGRPSCBU.H,MgfRpkSceneBuilder.h,MGRPSCBU.H
-rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildFormat.cpp,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBUFO.CPP,MgfSceneBuildFormat.cpp,MGSCBUFO.CPP
-rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildFormat.h,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBUFO.H,MgfSceneBuildFormat.h,MGSCBUFO.H
-rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildWriter.cpp,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBUWR.CPP,MgfSceneBuildWriter.cpp,MGSCBUWR.CPP
-rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildWriter.h,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBUWR.H,MgfSceneBuildWriter.h,MGSCBUWR.H
-rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildReader.cpp,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBURE.CPP,MgfSceneBuildReader.cpp,MGSCBURE.CPP
-rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildReader.h,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBURE.H,MgfSceneBuildReader.h,MGSCBURE.H
-rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.cpp,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGSCBUPA.CPP,MgfSceneBuilderPair.cpp,MGSCBUPA.CPP
-rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.h,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGSCBUPA.H,MgfSceneBuilderPair.h,MGSCBUPA.H
 scripts/mgfOracle.sh,scripts/MGFORACL.SH,mgfOracle.sh,MGFORACL.SH
 base/src/main/vsdk/toolkit/io/FilePersistenceElement.cpp,base/src/main/vsdk/toolkit/io/FPERSELM.CPP,FilePersistenceElement.cpp,FPERSELM.CPP
 base/src/main/vsdk/toolkit/io/FilePersistenceElement.h,base/src/main/vsdk/toolkit/io/FPERSELM.H,FilePersistenceElement.h,FPERSELM.H

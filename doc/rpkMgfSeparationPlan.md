@@ -1,5 +1,12 @@
 # Separating MGF parsing from scene construction
 
+> Current status (owner decision, 2026-12-06): binary scene persistence has
+> been removed from all four ports. `io/bin`, `MgfSceneBuilderPair`, the
+> binary import/export options and automatic binary fallback no longer exist.
+> MGF support is required in every build. The binary-format steps and gates
+> below are historical records; `scripts/mgfOracle.sh` now compares only
+> MGF exit statuses, diagnostics and scene statistics.
+
 Status: S0–S7 done in the four ports (2026-12-06), not committed yet.
 S8–S11, the binary format decoupled from RenderPark (decision D2 of §6),
 are planned and not started. See the progress table at the start of §5.
