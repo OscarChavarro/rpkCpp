@@ -19,7 +19,7 @@ export class VertexRegistryContext {
   public constructor() {
     this.namedVertices = new Map<string, VertexContext>();
     this.ownedVertices = [];
-    this.defaultVertexContext = new VertexContext(VertexRegistryContext.ZERO_VECTOR, VertexRegistryContext.ZERO_VECTOR, 0, 1, null);
+    this.defaultVertexContext = new VertexContext(VertexRegistryContext.ZERO_VECTOR, VertexRegistryContext.ZERO_VECTOR, 0, 1, -1);
     this.unNamedVertexContext = new VertexContext();
     this.unNamedVertexContext.copy(this.defaultVertexContext);
     this.currentVertex = this.unNamedVertexContext;

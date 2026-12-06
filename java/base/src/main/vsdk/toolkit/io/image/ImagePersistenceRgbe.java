@@ -5,7 +5,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.media.RGBImageFloatUncompressed;
 
 /**
@@ -35,7 +35,7 @@ color.c (Greg Ward, 1985).
 
 Bytes are kept as int values in [0, 255] (Java's byte is signed).
 */
-public class ImagePersistenceRgbe extends PersistenceElement
+public class ImagePersistenceRgbe extends FilePersistenceElement
 {
     private static final int RED = 0;
     private static final int GREEN = 1;

@@ -52,6 +52,7 @@ RpkApplication::RpkApplication(double epsilon):
 {
     scene = new Scene();
     mgfContext = new ParseRuntimeContext();
+    mgfSceneBuilder = new MgfRpkSceneBuilder(&defaultMaterial, epsilon);
     renderOptions = new RenderOptions();
 }
 
@@ -62,6 +63,7 @@ RpkApplication::~RpkApplication() {
     }
     ToneMap::setActiveToneMap(NULL);
     delete scene;
+    delete mgfSceneBuilder;
     delete mgfContext;
     delete renderOptions;
     if ( rayTracer != NULL ) {
@@ -194,15 +196,16 @@ RpkApplication::executeRendering(
 }
 
 void
-RpkApplication::freeMemory(ParseRuntimeContext *mgfContext) {
+RpkApplication::freeMemory(ParseRuntimeContext *mgfContext, MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
+    mgfSceneBuilder->freeModel();
 #ifdef MGF_ENABLED
     MgfParserLoader::mgfFreeMemory(mgfContext);
 #endif
     GalerkinRadianceMethod::freeMemory();
     PatchClusterOctreeNode::deleteCachedGeometries();
     ClusterCreationStrategy::freeClusterElements();
-    if ( mgfContext->radianceMethod != NULL ) {
-        delete mgfContext->radianceMethod;
+    if ( radianceMethod != NULL ) {
+        delete radianceMethod;
     }
 }
 
@@ -243,12 +246,11 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
         stochasticRayTracingState, epsilon );
 
     // 3. Load scene elements from MGF file
-    mgfContext->radianceMethod = selectedRadianceMethod;
     mgfContext->monochrome = DEFAULT_MONOCHROME;
-    mgfContext->currentMaterial = &defaultMaterial;
+    mgfContext->materialState.setInitialMaterial(String(defaultMaterial.getName()), defaultMaterial.isSided());
     mgfContext->parserConfig.setColorSpace(toneMapOptions.getColorSpace());
     selectToneMapByName(initializationToneMapName); // Note this is used for basic Galerkin model initialization
-    SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, scene, toneMapOptions, epsilon);
+    SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
     selectToneMapByName(renderToneMapName);
 
     // 4. Run main radiosity simulation and export result
@@ -265,7 +267,7 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
             GlutDebugState debugState;
             GlutDebugToolsModel debugToolsModel;
             debugToolsModel.scene = scene;
-            debugToolsModel.radianceMethod = mgfContext->radianceMethod;
+            debugToolsModel.radianceMethod = selectedRadianceMethod;
             debugToolsModel.renderOptions = renderOptions;
             debugToolsModel.toneMapOptions = &toneMapOptions;
             debugToolsModel.debugState = &debugState;
@@ -279,7 +281,7 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
     #endif
 
     // 5. Free used memory
-    freeMemory(mgfContext);
+    freeMemory(mgfContext, mgfSceneBuilder, selectedRadianceMethod);
 
 #ifdef RAYTRACING_ENABLED
     if ( rayTracer != NULL ) {

@@ -3,6 +3,8 @@
 
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
+#include "vsdk/toolkit/scene/RadianceMethod.h"
+#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class SceneBuilder final {
@@ -11,6 +13,8 @@ class SceneBuilder final {
         const int *argc,
         char *const *argv,
         ParseRuntimeContext *mgfContext,
+        MgfRpkSceneBuilder *mgfSceneBuilder,
+        RadianceMethod *radianceMethod,
         Scene *scene,
         ToneMappingContext &toneMapOptions,
         double epsilon);
@@ -30,11 +34,6 @@ class SceneBuilder final {
     static RpkGeometry *sceneBuilderCreateClusterHierarchy(const java::ArrayList<Patch *> *patches, double epsilon);
     static void sceneBuilderPatchList(const java::ArrayList<RpkGeometry *> *geometryList, java::ArrayList<Patch *> *patchList);
     static void sceneBuilderFillFacesBackPointers(const java::ArrayList<RpkGeometry *> *geometryList);
-    static void sceneBuilderCollectGeometriesRecursive(
-        const java::ArrayList<RpkGeometry *> *source,
-        java::ArrayList<RpkGeometry *> *target);
-    static void sceneBuilderApplyModelToMgfContext(ParseRuntimeContext *mgfContext, ParseSnapshotContext *mgfModel);
-    static void removeEmptyMeshSurfaces(ParseRuntimeContext *mgfContext, java::ArrayList<RpkGeometry *> *geometryList);
     static bool sceneBuilderHasExtension(const char *fileName, const char *extension);
     static char *sceneBuilderBuildBinaryFallbackPath(const char *mgfFileName);
     static bool sceneBuilderIsReadableRegularFile(const char *fileName);
@@ -42,6 +41,8 @@ class SceneBuilder final {
     static bool sceneBuilderReadFile(
         const char *fileName,
         ParseRuntimeContext *mgfContext,
+        MgfRpkSceneBuilder *mgfSceneBuilder,
+        RadianceMethod *radianceMethod,
         Scene *scene,
         ToneMappingContext &toneMapOptions,
         double epsilon);

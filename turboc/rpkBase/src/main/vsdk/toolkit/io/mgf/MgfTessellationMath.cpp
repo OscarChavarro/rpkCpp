@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include "vsdk/toolkit/io/mgf/MgfTessellationMath.h"
 
+const double MgfTessellationMath::HUGE_DISTANCE = 1e30;
+
 void
 MgfTessellationMath::formatFloat(char *target, int targetLength, double value) {
     snprintf(target, targetLength, "%.12g", value);

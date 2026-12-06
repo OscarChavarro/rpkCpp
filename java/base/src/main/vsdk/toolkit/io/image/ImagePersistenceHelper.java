@@ -6,7 +6,7 @@ import java.io.OutputStream;
 import java.io.InputStream;
 
 // VitralSDK classes
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.media.Image;
 import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.media.RGBAImageUncompressed;
@@ -19,7 +19,7 @@ library API as such JOGL or Awt/Swing. The design pattern stablishes a bridge
 between ImagePersistence and available APIs. Each derived class from
 this class implements a wrapper to legacy code.
 */
-public abstract class ImagePersistenceHelper extends  PersistenceElement
+public abstract class ImagePersistenceHelper extends  FilePersistenceElement
 {
     public boolean rgbFormatFromInputStreamSupported(String fileExtension)
     {

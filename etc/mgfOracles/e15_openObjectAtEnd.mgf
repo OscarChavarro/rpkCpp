@@ -1,0 +1,20 @@
+# Oracle error scene: a closed object followed by an object still open at the
+# end of the file (reported as an error; the geometry read before is kept)
+m base =
+	sides 1
+	c
+	rd 0.5
+v a =
+	p 0 0 0
+	n 0 0 1
+v b =
+	p 1 0 0
+	n 0 0 1
+v c =
+	p 0 1 0
+	n 0 0 1
+o first
+m base
+f a b c
+o
+o second

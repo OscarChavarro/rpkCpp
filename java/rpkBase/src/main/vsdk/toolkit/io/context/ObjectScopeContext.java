@@ -34,4 +34,15 @@ public class ObjectScopeContext {
     public void clear() {
         objectNamesList.clear();
     }
+
+    public int getNumberOfOpenObjects() {
+        return objectNamesList.size();
+    }
+
+    /**
+    @return the name of the innermost open object; there must be one
+    */
+    public String getInnermostName() {
+        return objectNamesList.get(objectNamesList.size() - 1);
+    }
 }

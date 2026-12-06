@@ -7,7 +7,6 @@ import { Prism } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Pris
 import { Sphere } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Sphere";
 import { Torus } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Torus";
 import { Tube } from "vitral/dist/vsdk/toolkit/environment/geometry/volume/Tube";
-import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { EntityTypeContext } from "../context/EntityTypeContext";
 import { ParseErrorContext } from "../context/ParseErrorContext";
 import type { ParseRuntimeContext } from "../context/ParseRuntimeContext";
@@ -56,7 +55,7 @@ export class MgfVitralPrimitiveTessellator {
 
   private static roundedToZero(value: number): number {
     const holder = [value];
-    Numeric.roundDeltaToZero(holder, VSDK.EPSILON);
+    MgfTessellationMath.roundDeltaToZero(holder, VSDK.EPSILON);
     return holder[0]!;
   }
 
@@ -88,7 +87,7 @@ export class MgfVitralPrimitiveTessellator {
     const sphere = new Sphere(Math.abs(radius));
     const solid = sphere.exportToPolyhedralBoundedSolid(n, Math.trunc(n / 2), true);
     const emitter = new MgfBoundaryFaceEmitter(center.p, u!, v!, w, radius < 0.0);
-    return emitter.emitSolid(solid, MgfSurfaceNormalModel.sphere(), context, Numeric.EPSILON);
+    return emitter.emitSolid(solid, MgfSurfaceNormalModel.sphere(), context, VSDK.EPSILON);
   }
 
   /**
@@ -139,9 +138,9 @@ export class MgfVitralPrimitiveTessellator {
     // The base of the VITRAL cone is the end with the non zero radius,
     // the classic tessellation took the end 2 when it could
     if (radius2 === 0.0) {
-      return MgfVitralPrimitiveTessellator.emitCone(v1Context.p, radius1, v2Context.p, radius2, context, Numeric.EPSILON);
+      return MgfVitralPrimitiveTessellator.emitCone(v1Context.p, radius1, v2Context.p, radius2, context, VSDK.EPSILON);
     }
-    return MgfVitralPrimitiveTessellator.emitCone(v2Context.p, radius2, v1Context.p, radius1, context, Numeric.EPSILON);
+    return MgfVitralPrimitiveTessellator.emitCone(v2Context.p, radius2, v1Context.p, radius1, context, VSDK.EPSILON);
   }
 
   private static emitCone(
@@ -156,7 +155,7 @@ export class MgfVitralPrimitiveTessellator {
       topCenter.y() - bottomCenter.y(),
       topCenter.z() - bottomCenter.z())];
     const height = MgfTessellationMath.normalizeAndGivePreviousNorm(axis, epsilon);
-    if (Numeric.doubleEqual(height, 0.0, epsilon)) {
+    if (MgfTessellationMath.doubleEqual(height, 0.0, epsilon)) {
       return ParseErrorContext.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
     const w = axis[0]!;
@@ -205,7 +204,7 @@ export class MgfVitralPrimitiveTessellator {
     const torus = new Torus(majorRadius, tubeRadius);
     const solid = torus.exportToPolyhedralBoundedSolid(n, n);
     const emitter = new MgfBoundaryFaceEmitter(center.p, u!, v!, center.n, minRadius < 0.0);
-    return emitter.emitSolid(solid, MgfSurfaceNormalModel.torus(majorRadius), context, Numeric.EPSILON);
+    return emitter.emitSolid(solid, MgfSurfaceNormalModel.torus(majorRadius), context, VSDK.EPSILON);
   }
 
   /**
@@ -235,11 +234,11 @@ export class MgfVitralPrimitiveTessellator {
 
     const [u, v] = MgfVitralPrimitiveTessellator.makeAxes(center.n);
 
-    const innerRadius = Numeric.doubleEqual(minRadius, 0.0, VSDK.EPSILON) ? 0.0 : minRadius;
+    const innerRadius = MgfTessellationMath.doubleEqual(minRadius, 0.0, VSDK.EPSILON) ? 0.0 : minRadius;
     const solid = Tube.createWasherLamina(
       innerRadius, maxRadius, 0.0, MgfVitralPrimitiveTessellator.circleDivisions(context), true);
     const emitter = new MgfBoundaryFaceEmitter(center.p, u!, v!, center.n, false);
-    return emitter.emitSolid(solid, MgfSurfaceNormalModel.flatLamina(), context, Numeric.EPSILON);
+    return emitter.emitSolid(solid, MgfSurfaceNormalModel.flatLamina(), context, VSDK.EPSILON);
   }
 
   /**

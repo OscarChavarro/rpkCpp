@@ -570,59 +570,25 @@ MgfParserLoader::initMgf(ParseRuntimeContext *context) {
     mgfAlternativeInit(context->readerStackState.handleCallbacks, context);
 }
 
-ParseSnapshotContext *
-MgfParserLoader::mgfBuildModel(ParseRuntimeContext *context) {
-    if ( context == NULL ) {
-        return NULL;
-    }
-
-    if ( context->model == NULL ) {
-        context->model = new ParseSnapshotContext();
-    }
-
-    ParseSnapshotContext *model = context->model;
-    model->currentColor = context->currentColor;
-    model->currentFaceList = context->currentFaceList;
-    model->currentGeometryList = context->currentGeometryList;
-    model->currentMaterialName = context->currentMaterialName;
-    model->currentNormalList = context->currentNormalList;
-    model->currentObjectName = context->currentObjectName;
-    model->currentPointList = context->currentPointList;
-    model->currentVertexList = context->currentVertexList;
-    model->currentVertexName = context->currentVertexName;
-    model->geometries = context->geometries;
-    model->geometryStackHeadIndex = context->geometryStackHeadIndex;
-    model->inComplex = context->inComplex;
-    model->inSurface = context->inSurface;
-    model->materials = context->materials;
-    model->monochrome = context->monochrome;
-    model->readerContext = context->readerContext;
-    model->transformContext = context->transformContext;
-
-    return model;
-}
-
 /**
-Reads in a mgf file. The result is that the attributes
-context->geometries and context->materials are filled in, and a ParseSnapshotContext
-snapshot with parser outputs/state pointers is returned.
+Reads in a mgf file, giving its vertices, faces, surfaces and objects to the
+scene builder in input order.
 
 Note: this is an implementation of MGF file format with major version number 2.
 */
-ParseSnapshotContext *
-MgfParserLoader::readMgf(const char *filename, ParseRuntimeContext *context, double epsilon) {
+void
+MgfParserLoader::readMgf(const char *filename, ParseRuntimeContext *context, MgfSceneBuilder *sceneBuilder) {
     mgfSetNrQuartCircDivs(context->numberOfQuarterCircleDivisions);
     mgfSetMonochrome(context->monochrome, context);
 
     initMgf(context);
 
-    context->currentGeometryList = new ArrayList<RpkGeometry *>();
+    context->geometryBuildState.sceneBuilder = sceneBuilder;
+    sceneBuilder->beginScene();
 
     if ( context->materials == NULL ) {
-        context->materials = new ArrayList<RpkMaterial *>();
+        context->materials = new ArrayList<MgfMaterialDefinition *>();
     }
-
-    context->geometryStackHeadIndex = 0;
 
     context->inComplex = false;
     context->inSurface = false;
@@ -645,67 +611,21 @@ MgfParserLoader::readMgf(const char *filename, ParseRuntimeContext *context, dou
                 MgfEntityControl::doError(context->errorCodeMessages[status], context);
             }
         }
+        if ( !status ) {
+            MgfObjectNameSupport::closeObjectsOpenAtEnd(context);
+        }
         MgfEntityControl::mgfClose(context);
     }
     mgfClear(context);
 
     if ( context->inSurface ) {
-        MgfObjectNameSupport::mgfObjectSurfaceDone(context, epsilon);
+        MgfObjectNameSupport::mgfObjectSurfaceDone(context);
     }
-    context->geometries = context->currentGeometryList;
-
-    return mgfBuildModel(context);
+    sceneBuilder->endScene();
 }
 
 void
 MgfParserLoader::mgfFreeMemory(ParseRuntimeContext *context) {
-    if ( context->currentGeometryList != NULL ) {
-        System::out.printf("Freeing %ld geometries\n", context->currentGeometryList->size());
-        long surfaces = 0;
-        long patchSets = 0;
-        long compounds = 0;
-        long compoundChildren = 0;
-        long innerCompoundChildren = 0;
-        long unknowns = 0;
-        for ( int i = 0; i < context->currentGeometryList->size(); i++ ) {
-            const RpkGeometry *geometry = context->currentGeometryList->get(i);
-            if ( geometry->className == SURFACE_MESH ) {
-                surfaces++;
-            } else if ( geometry->className == PATCH_SET ) {
-                patchSets++;
-            } else if ( geometry->className == COMPOUND ) {
-                const Compound *compound = ((const Compound *)(geometry));
-                if ( compound->children != NULL ) {
-                    compoundChildren += compound->children->size();
-                }
-                compounds++;
-            } else {
-                unknowns++;
-            }
-        }
-        System::out.printf("  - MeshSurfaces: %ld\n", surfaces);
-        System::out.printf("  - Patch sets: %ld\n", patchSets);
-        System::out.printf("  - Compounds: %ld\n", compounds);
-        System::out.printf("    . Children: %ld\n", compoundChildren);
-        System::out.printf("    . Inner children: %ld\n", innerCompoundChildren);
-        System::out.printf("  - Unknowns: %ld\n", unknowns);
-        System::out.flush();
-    }
-
-    if ( context->allGeometries != NULL ) {
-        for ( int i = 0; i < context->allGeometries->size(); i++ ) {
-            delete context->allGeometries->get(i);
-        }
-        context->allGeometries->dispose();
-    }
-
-    if ( context->currentGeometryList != NULL ) {
-        context->currentGeometryList->dispose();
-        delete context->currentGeometryList;
-        context->currentGeometryList = NULL;
-        context->geometries = NULL;
-    }
-
     if ( context->materials != NULL ) {
         for ( int i = 0; i < context->materials->size(); i++ ) {
             delete context->materials->get(i);
@@ -716,11 +636,6 @@ MgfParserLoader::mgfFreeMemory(ParseRuntimeContext *context) {
     }
 
     context->currentObjectName = "";
-
-    if ( context->model != NULL ) {
-        delete context->model;
-        context->model = NULL;
-    }
 
     MgfObjectNameSupport::mgfObjectFreeMemory(context);
     MgfTransformationSupport::mgfTransformFreeMemory(context);

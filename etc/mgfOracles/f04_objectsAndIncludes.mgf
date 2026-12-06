@@ -1,0 +1,51 @@
+# Oracle fixture: nested objects, empty objects, includes, transform arrays and templates
+m base =
+	sides 1
+	c
+	rd 0.5
+m other =
+	sides 2
+	c
+	rd 0.3
+v a =
+	p 0 0 0
+	n 0 0 1
+v b =
+	p 1 0 0
+	n 0 0 1
+v c =
+	p 0 1 0
+	n 0 0 1
+v aCopy = a
+o outer
+m base
+f a b c
+o middle
+o inner
+m other
+f a c b
+o
+o empty
+o
+m base
+f b c a
+o
+m base
+f c a b
+o
+o arrays
+xf -a 3 -t 2 0 0
+f a b c
+xf
+xf -a 2 -t 0 2 0 -a 2 -t 0 0 2
+m other
+f a b c
+xf
+o
+i f04_included.mgf
+i f04_included.mgf -t 0 0 10
+i f04_included.mgf -mx -rz 45
+o templates
+m base
+f aCopy b c
+o

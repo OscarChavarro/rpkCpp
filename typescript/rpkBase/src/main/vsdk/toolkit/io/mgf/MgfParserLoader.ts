@@ -7,19 +7,15 @@ import { EntityTypeContext } from "../context/EntityTypeContext";
 import { HandlerRoleContext } from "../context/HandlerRoleContext";
 import { ParseErrorContext } from "../context/ParseErrorContext";
 import { ParseRuntimeContext } from "../context/ParseRuntimeContext";
-import { ParseSnapshotContext } from "../context/ParseSnapshotContext";
 import { ReaderContext } from "../context/ReaderContext";
 import { TransformStackContext } from "../context/TransformStackContext";
-import { Material } from "../../material/Material";
-import { Compound } from "../../skin/Compound";
-import { Geometry } from "../../skin/Geometry";
-import { GeometryClassId } from "../../skin/GeometryClassId";
 import { MgfColorEntitySupport } from "./MgfColorEntitySupport";
 import { MgfEntityControl } from "./MgfEntityControl";
 import { MgfEntityHandlerAdapter } from "./MgfEntityHandlerAdapter";
 import { MgfFaceWithHolesEntityExpander } from "./MgfFaceWithHolesEntityExpander";
 import { MgfMaterialEntitySupport } from "./MgfMaterialEntitySupport";
 import { MgfObjectNameSupport } from "./MgfObjectNameSupport";
+import type { MgfSceneBuilder } from "./MgfSceneBuilder";
 import { MgfTransformationSupport } from "./MgfTransformationSupport";
 import { MgfVertexFaceEntitySupport } from "./MgfVertexFaceEntitySupport";
 import { MgfVitralPrimitiveTessellator } from "./MgfVitralPrimitiveTessellator";
@@ -577,58 +573,23 @@ export class MgfParserLoader {
     MgfParserLoader.mgfAlternativeInit(context.readerStackState.handleCallbacks, context);
   }
 
-  private static mgfBuildModel(context: ParseRuntimeContext): ParseSnapshotContext | null {
-    if (context === null) {
-      return null;
-    }
-
-    if (context.model === null) {
-      context.model = new ParseSnapshotContext();
-    }
-
-    const model = context.model;
-    model.currentColor = context.currentColor;
-    model.currentFaceList = context.currentFaceList;
-    model.currentGeometryList = context.currentGeometryList;
-    model.currentMaterialName = context.currentMaterialName;
-    model.currentNormalList = context.currentNormalList;
-    model.currentObjectName = context.currentObjectName;
-    model.currentPointList = context.currentPointList;
-    model.currentVertexList = context.currentVertexList;
-    model.currentVertexName = context.currentVertexName;
-    model.geometries = context.geometries;
-    model.geometryStackHeadIndex = context.geometryStackHeadIndex;
-    model.inComplex = context.inComplex;
-    model.inSurface = context.inSurface;
-    model.materials = context.materials;
-    model.monochrome = context.monochrome;
-    model.singleSided = context.singleSided;
-    model.numberOfQuarterCircleDivisions = context.numberOfQuarterCircleDivisions;
-    model.readerContext = context.readerContext;
-    model.transformContext = context.transformContext;
-
-    return model;
-  }
-
   /**
-  Reads an mgf file and returns a parser snapshot.
+  Reads an mgf file, giving its vertices, faces, surfaces and objects to the
+  scene builder in input order.
   */
-  public static readMgf(filename: string, context: ParseRuntimeContext, epsilon: number): ParseSnapshotContext | null {
+  public static readMgf(filename: string, context: ParseRuntimeContext, sceneBuilder: MgfSceneBuilder): void {
     MgfParserLoader.mgfSetNrQuartCircDivs(context.numberOfQuarterCircleDivisions);
     MgfParserLoader.mgfSetMonochrome(context.monochrome, context);
 
     MgfParserLoader.initMgf(context);
 
-    context.currentGeometryList = [];
-    context.geometryBuildState.currentGeometryList = context.currentGeometryList;
+    context.geometryBuildState.sceneBuilder = sceneBuilder;
+    sceneBuilder.beginScene();
 
     if (context.materials === null) {
       context.materials = [];
       context.materialState.materials = context.materials;
     }
-
-    context.geometryStackHeadIndex = 0;
-    context.geometryBuildState.geometryStackHeadIndex = 0;
 
     context.inComplex = false;
     context.inSurface = false;
@@ -655,74 +616,28 @@ export class MgfParserLoader {
           MgfEntityControl.doError(context.errorCodeMessages[status]!, context);
         }
       }
+      if (status === 0) {
+        MgfObjectNameSupport.closeObjectsOpenAtEnd(context);
+      }
       MgfEntityControl.mgfClose(context);
     }
     MgfParserLoader.mgfClear(context);
 
     if (context.inSurface) {
-      MgfObjectNameSupport.mgfObjectSurfaceDone(context, epsilon);
+      MgfObjectNameSupport.mgfObjectSurfaceDone(context);
     }
-    context.geometries = context.currentGeometryList;
-    context.geometryBuildState.geometries = context.geometries;
-
-    return MgfParserLoader.mgfBuildModel(context);
+    sceneBuilder.endScene();
   }
 
   public static mgfFreeMemory(context: ParseRuntimeContext): void {
-    if (context.currentGeometryList !== null) {
-      let surfaces = 0;
-      let patchSets = 0;
-      let compounds = 0;
-      let compoundChildren = 0;
-      let innerCompoundChildren = 0;
-      let unknowns = 0;
-      for (let i = 0; i < context.currentGeometryList.length; i++) {
-        const geometry = context.currentGeometryList[i]!;
-        if (geometry.className === GeometryClassId.SURFACE_MESH) {
-          surfaces++;
-        }
-        else if (geometry.className === GeometryClassId.PATCH_SET) {
-          patchSets++;
-        }
-        else if (geometry.className === GeometryClassId.COMPOUND) {
-          const compound = geometry as Compound;
-          if (compound.children !== null) {
-            compoundChildren += compound.children.length;
-          }
-          compounds++;
-        }
-        else {
-          unknowns++;
-        }
-      }
-      process.stdout.write(`  - MeshSurfaces: ${surfaces}\n`);
-      process.stdout.write(`  - Patch sets: ${patchSets}\n`);
-      process.stdout.write(`  - Compounds: ${compounds}\n`);
-      process.stdout.write(`    . Children: ${compoundChildren}\n`);
-      process.stdout.write(`    . Inner children: ${innerCompoundChildren}\n`);
-      process.stdout.write(`  - Unknowns: ${unknowns}\n`);
-    }
-
-    if (context.allGeometries !== null) {
-      context.allGeometries.length = 0;
-    }
-
-    if (context.currentGeometryList !== null) {
-      context.currentGeometryList.length = 0;
-      context.currentGeometryList = null;
-      context.geometries = null;
-    }
-
     if (context.materials !== null) {
       context.materials.length = 0;
       context.materials = null;
+      context.materialState.materials = null;
     }
 
     context.currentObjectName = "";
-
-    if (context.model !== null) {
-      context.model = null;
-    }
+    context.geometryBuildState.currentObjectName = "";
 
     MgfObjectNameSupport.mgfObjectFreeMemory(context);
     MgfTransformationSupport.mgfTransformFreeMemory(context);

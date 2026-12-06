@@ -5,6 +5,7 @@ import vsdk.toolkit.common.Random;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
+import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BidirectionalPathTracingState;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.common.RayTracer;
@@ -41,6 +42,7 @@ public class RpkApplication {
     private int imageOutputHeight;
     private Scene scene;
     private ParseRuntimeContext mgfContext;
+    private MgfRpkSceneBuilder mgfSceneBuilder;
     private RadianceMethod selectedRadianceMethod;
     private ToneMap selectedToneMap;
     private ToneMappingContext toneMapOptions;
@@ -59,6 +61,7 @@ public class RpkApplication {
 
         scene = new Scene();
         mgfContext = new ParseRuntimeContext();
+        mgfSceneBuilder = new MgfRpkSceneBuilder(defaultMaterial, epsilon);
         renderOptions = new RendererConfiguration();
     }
 
@@ -183,15 +186,12 @@ Processes command line arguments
         Batch.batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, toneMapOptions, renderOptions, epsilon);
     }
 
-    private static void freeMemory(ParseRuntimeContext mgfContext) {
+    private static void freeMemory(ParseRuntimeContext mgfContext, MgfRpkSceneBuilder mgfSceneBuilder) {
+        mgfSceneBuilder.freeModel();
         MgfParserLoader.mgfFreeMemory(mgfContext);
         GalerkinRadianceMethod.freeMemory();
         PatchClusterOctreeNode.deleteCachedGeometries();
         ClusterCreationStrategy.freeClusterElements();
-        if ( mgfContext.radianceMethod != null ) {
-            mgfContext.radianceMethod = null;
-            mgfContext.parserConfig.radianceMethod = null;
-        }
     }
 
     /**
@@ -237,15 +237,13 @@ Processes command line arguments
         Random.startup();
 
         // 3. Load scene elements from MGF file
-        mgfContext.radianceMethod = selectedRadianceMethod;
-        mgfContext.parserConfig.radianceMethod = selectedRadianceMethod;
         mgfContext.monochrome = DEFAULT_MONOCHROME;
         mgfContext.parserConfig.monochrome = DEFAULT_MONOCHROME;
-        mgfContext.currentMaterial = defaultMaterial;
-        mgfContext.materialState.currentMaterial = defaultMaterial;
+        mgfContext.materialState.setInitialMaterial(defaultMaterial.getName(), defaultMaterial.isSided());
+        mgfContext.currentMaterial = mgfContext.materialState.currentMaterial;
         mgfContext.parserConfig.setColorSpace(toneMapOptions.getColorSpace());
         selectToneMapByName(initializationToneMapName[0]); // Note this is used for basic Galerkin model initialization
-        SceneBuilder.sceneBuilderCreateModel(argcRef, argv, mgfContext, scene, toneMapOptions, epsilon);
+        SceneBuilder.sceneBuilderCreateModel(argcRef, argv, mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
         selectToneMapByName(renderToneMapName[0]);
 
         // 4. Run main radiosity simulation and export result
@@ -261,7 +259,7 @@ Processes command line arguments
             GlutDebugState debugState = new GlutDebugState();
             GlutDebugToolsModel debugToolsModel = new GlutDebugToolsModel();
             debugToolsModel.scene = scene;
-            debugToolsModel.radianceMethod = mgfContext.radianceMethod;
+            debugToolsModel.radianceMethod = selectedRadianceMethod;
             debugToolsModel.renderOptions = renderOptions;
             debugToolsModel.toneMapOptions = toneMapOptions;
             debugToolsModel.debugState = debugState;
@@ -271,7 +269,7 @@ Processes command line arguments
         }
 
         // 5. Free used memory
-        freeMemory(mgfContext);
+        freeMemory(mgfContext, mgfSceneBuilder);
 
         if ( rayTracer != null ) {
             rayTracer.terminate();

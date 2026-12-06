@@ -1,0 +1,19 @@
+# Included by f04_objectsAndIncludes.mgf
+m included =
+	sides 2
+	c
+	rd 0.25
+v ia =
+	p 5 5 0
+	n 0 0 1
+v ib =
+	p 6 5 0
+	n 0 0 1
+v ic =
+	p 5 6 0
+	n 0 0 1
+o includedObject
+m included
+f ia ib ic
+sph ia 0.3
+o

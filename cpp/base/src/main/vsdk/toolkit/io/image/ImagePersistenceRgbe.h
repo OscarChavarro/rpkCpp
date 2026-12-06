@@ -3,7 +3,7 @@
 
 #include "java/io/InputStream.h"
 #include "java/io/OutputStream.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 class RGBImageFloatUncompressed;
 
 /**
@@ -31,7 +31,7 @@ The encoder derives from RenderPark's dkcolor.c (Philippe Bekaert, Jan
 Prikryl and Olaf Appeltants, 1998 - 2000), itself based on Radiance's
 color.c (Greg Ward, 1985).
 */
-class ImagePersistenceRgbe : public PersistenceElement {
+class ImagePersistenceRgbe : public FilePersistenceElement {
   private:
     static constexpr int RED = 0;
     static constexpr int GREEN = 1;

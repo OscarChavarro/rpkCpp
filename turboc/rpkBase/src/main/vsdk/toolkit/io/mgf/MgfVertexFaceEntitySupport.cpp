@@ -3,7 +3,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateAxis.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
@@ -49,123 +48,68 @@ MgfVertexFaceEntitySupport::doDiscreteConic(const ArrayList<String> &argv, Parse
     }
 }
 
-Vector3Dd *
-MgfVertexFaceEntitySupport::installPoint(double x, double y, double z, const ParseRuntimeContext *context) {
-    Vector3Dd *coord = new Vector3Dd(x, y, z);
-    context->currentPointList->add(coord);
-    return coord;
-}
-
-Vector3Dd *
-MgfVertexFaceEntitySupport::installNormal(double x, double y, double z, const ParseRuntimeContext *context) {
-    Vector3Dd *norm = new Vector3Dd(x, y, z);
-    context->currentNormalList->add(norm);
-    return norm;
-}
-
-RpkVertex *
-MgfVertexFaceEntitySupport::installVertex(Vector3Dd *coord, Vector3Dd *norm, const ParseRuntimeContext *context) {
-    ArrayList<Patch *> *newPatchList = new ArrayList<Patch *>();
-    RpkVertex *v = new RpkVertex(coord, norm, NULL, newPatchList);
-    context->currentVertexList->add(v);
-    return v;
-}
-
-RpkVertex *
-MgfVertexFaceEntitySupport::getVertex(const String &name, ParseRuntimeContext *context, double epsilon) {
+/**
+Returns the scene builder handle of the vertex with the given name, under the
+current transform, and its transformed point; -1 when the name is undefined.
+The builder gets a new vertex when the named one is new or changed, when the
+transform changed since its last use, or when it has no normal
+*/
+int
+MgfVertexFaceEntitySupport::getVertex(const String &name, ParseRuntimeContext *context, Vector3Dd *point, double epsilon) {
     VertexContext *vp = MgfVertexFaceEntitySupport::getNamedVertex(name, context);
     if ( vp == NULL ) {
-        return NULL;
+        return -1;
     }
 
-    RpkVertex *theVertex = vp->vertex;
-    if ( !theVertex
+    if ( vp->vertexHandle < 0
          || vp->clock >= 1
          || vp->xid != MgfVertexFaceEntitySupport::transformXid(context->transformContext)
          || MgfTessellationMath::isNull(vp->n, epsilon) ) {
         // New vertex, or updated vertex or same vertex, but other transform, or
-        // vertex without normal: create a new RpkVertex
+        // vertex without normal: create a new Vertex
         Vector3Dd vert;
         Vector3Dd norm;
-        Vector3Dd *theNormal;
 
         MgfTransformationSupport::mgfTransformPoint(&vert, &vp->p, context);
-        Vector3Dd *thePoint = installPoint(((double)(vert.x())), ((double)(vert.y())), ((double)(vert.z())), context);
         if ( MgfTessellationMath::isNull(vp->n, epsilon) ) {
-            theNormal = NULL;
+            vp->vertexHandle = context->geometryBuildState.sceneBuilder->addVertex(vert, NULL);
         } else {
             MgfTransformationSupport::mgfTransformVector(&norm, &vp->n, context);
-            theNormal = installNormal(((double)(norm.x())), ((double)(norm.y())), ((double)(norm.z())), context);
+            vp->vertexHandle = context->geometryBuildState.sceneBuilder->addVertex(vert, &norm);
         }
-        theVertex = installVertex(thePoint, theNormal, context);
-        vp->vertex = theVertex;
+        vp->vertexPoint = vert;
         vp->xid = MgfVertexFaceEntitySupport::transformXid(context->transformContext);
     }
     vp->clock = 0;
 
-    return theVertex;
+    *point = vp->vertexPoint;
+    return vp->vertexHandle;
 }
 
 /**
-Create a vertex with given name, but with reversed normal as
-the given vertex. For back-faces of two-sided surfaces
+Gives the scene builder a triangle (vertex3 < 0) or a quadrilateral, with its
+back face when the current material is two-sided
 */
-RpkVertex *
-MgfVertexFaceEntitySupport::getBackFaceVertex(RpkVertex *v, const ParseRuntimeContext *context) {
-    RpkVertex *back = v->back;
-
-    if ( !back ) {
-        Vector3Dd *point = v->point;
-        Vector3Dd *normal = v->normal;
-        if ( normal ) {
-            normal = installNormal(-normal->x(), -normal->y(), -normal->z(), context);
-        }
-
-        back = v->back = installVertex(point, normal, context);
-        back->back = v;
-    }
-
-    return back;
-}
-
-Patch *
-MgfVertexFaceEntitySupport::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, const ParseRuntimeContext *context, double epsilon) {
-    Patch *theFace;
-    int numberOfVertices = v4 ? 4 : 3;
-
-    if ( v1 == NULL || v2 == NULL || v3 == NULL ) {
-        return NULL;
-    }
-
-    if ( context->transformContext && context->transformContext->rev ) {
-        theFace = new Patch(numberOfVertices, v3, v2, v1, v4, epsilon);
-    } else {
-        theFace = new Patch(numberOfVertices, v1, v2, v3, v4, epsilon);
-    }
-
-    // If we are doing radiance computations, create radiance data for the patch
-    if ( theFace->material != NULL ) {
-        context->radianceMethod->createPatchData(theFace);
-    }
-
-    context->currentFaceList->add(theFace);
-
-    return theFace;
+void
+MgfVertexFaceEntitySupport::addFace(int vertex0, int vertex1, int vertex2, int vertex3, bool twoSided, const ParseRuntimeContext *context) {
+    const int vertexHandles[4] = {vertex0, vertex1, vertex2, vertex3};
+    const bool reversed = context->transformContext != NULL && context->transformContext->rev;
+    context->geometryBuildState.sceneBuilder->addFace(vertex3 < 0 ? 3 : 4, vertexHandles, reversed, twoSided);
 }
 
 /**
 Computes the normal to the patch plane
 */
 Vector3Dd *
-MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, RpkVertex **v, Vector3Dd *normal, double epsilon) {
+MgfVertexFaceEntitySupport::faceNormal(int numberOfVertices, const Vector3Dd *points, Vector3Dd *normal, double epsilon) {
     Vector3Dd cur;
     Vector3Dd n;
 
     n = Vector3Dd(0, 0, 0);
-    cur = (*(v[numberOfVertices - 1]->point)).subtract(*(v[0]->point));
+    cur = points[numberOfVertices - 1].subtract(points[0]);
     for ( int i = 0; i < numberOfVertices; i++ ) {
         Vector3Dd prev = cur;
-        cur = (*(v[i]->point)).subtract(*(v[0]->point));
+        cur = points[i].subtract(points[0]);
         n = n.withX(n.x() + ((prev.y() - cur.y()) * (prev.z() + cur.z())));
         n = n.withY(n.y() + ((prev.z() - cur.z()) * (prev.x() + cur.x())));
         n = n.withZ(n.z() + ((prev.x() - cur.x()) * (prev.y() + cur.y())));
@@ -212,7 +156,7 @@ onto the coordinate plane "most parallel" to the polygon and checking the signs
 the cross product of succeeding edges: the signs are all equal for a convex polygon
 */
 bool
-MgfVertexFaceEntitySupport::faceIsConvex(int numberOfVertices, RpkVertex **v, const Vector3Dd *normal) {
+MgfVertexFaceEntitySupport::faceIsConvex(int numberOfVertices, const Vector3Dd *points, const Vector3Dd *normal) {
     Vector2Dd v2d[MAXIMUM_FACE_VERTICES + 1];
     Vector2Dd p;
     Vector2Dd c;
@@ -220,7 +164,7 @@ MgfVertexFaceEntitySupport::faceIsConvex(int numberOfVertices, RpkVertex **v, co
 
     int index = ((CoordinateAxis)(normal->dominantAxis()));
     for ( i = 0; i < numberOfVertices; i++ ) {
-        vectorProject(v2d[i], *(v[i]->point), ((CoordinateAxis)(index)));
+        vectorProject(v2d[i], points[i], ((CoordinateAxis)(index)));
     }
 
     p = Vector2Dd(v2d[3].x - v2d[2].x, v2d[3].y - v2d[2].y);
@@ -351,19 +295,19 @@ Inspiration comes from Burger and Gillis, Interactive Computer Graphics and
 the (indispensable) Graphics Gems books
 */
 void
-MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *normal, RpkVertex **backVertex, ParseRuntimeContext *context, double epsilon) {
+MgfVertexFaceEntitySupport::doComplexFace(int n, const int *v, const Vector3Dd *points, Vector3Dd *normal, bool twoSided, ParseRuntimeContext *context, double epsilon) {
     Vector3Dd center;
 
     center = Vector3Dd(0.0, 0.0, 0.0);
     for ( int i = 0; i < n; i++ ) {
-        center = center.add(*(v[i]->point));
+        center = center.add(points[i]);
     }
     center = center.multiplyByInverse(((double)(n)), epsilon);
 
-    double maxD = center.distance(*(v[0]->point));
+    double maxD = center.distance(points[0]);
     int max = 0;
     for ( int i = 1; i < n; i++ ) {
-        double d = center.distance(*(v[i]->point));
+        double d = center.distance(points[i]);
         if ( d > maxD ) {
             maxD = d;
             max = i;
@@ -382,13 +326,13 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
         p0 = n - 1;
     }
     int p2 = (p1 + 1) % n;
-    *normal = (*(v[p2]->point)).subtract(*(v[p1]->point)).crossProduct((*(v[p0]->point)).subtract(*(v[p1]->point)));
+    *normal = points[p2].subtract(points[p1]).crossProduct(points[p0].subtract(points[p1]));
     *normal = normal->normalized(epsilon);
     int index = ((CoordinateAxis)(normal->dominantAxis()));
 
     Vector2Dd q[MAXIMUM_FACE_VERTICES + 1];
     for ( int i = 0; i < n; i++ ) {
-        vectorProject(q[i], *(v[i]->point), ((CoordinateAxis)(index)));
+        vectorProject(q[i], points[i], ((CoordinateAxis)(index)));
     }
 
     int good;
@@ -421,7 +365,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
                 break;
             }
 
-            nn = (*(v[p2]->point)).subtract(*(v[p1]->point)).crossProduct((*(v[p0]->point)).subtract(*(v[p1]->point)));
+            nn = points[p2].subtract(points[p1]).crossProduct(points[p0].subtract(points[p1]));
             a = nn.length();
             nn = nn.multiplyByInverse(((double)(a)), epsilon);
             d = nn.distance(*normal);
@@ -456,14 +400,7 @@ MgfVertexFaceEntitySupport::doComplexFace(int n, RpkVertex **v, Vector3Dd *norma
 
         if ( Math::abs(a) > epsilon ) {
             // Avoid degenerate faces
-            Patch *face = newFace(v[p0], v[p1], v[p2], NULL, context, epsilon);
-            if ( !context->currentMaterial->isSided() && face != NULL ) {
-                Patch *twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], NULL, context, epsilon);
-                face->twin = twin;
-                if ( twin != NULL ) {
-                    twin->twin = face;
-                }
-            }
+            addFace(v[p0], v[p1], v[p2], -1, twoSided, context);
         }
 
         out[p1] = true;
@@ -486,76 +423,51 @@ MgfVertexFaceEntitySupport::handleFaceEntity(const ArrayList<String> &argv, Pars
         return MGF_OK; // No reason to stop parsing the input
     }
 
-    if ( !context->inComplex && MgfMaterialEntitySupport::mgfMaterialChanged(context->currentMaterial, context) ) {
+    // A new surface when the material changes, or when there is none (after
+    // the end of an empty object)
+    if ( !context->inComplex
+         && (!context->inSurface || MgfMaterialEntitySupport::mgfMaterialChanged(context->currentMaterial, context)) ) {
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
         }
         MgfObjectNameSupport::mgfObjectNewSurface(context);
-        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context, Numeric::EPSILON);
+        MgfMaterialEntitySupport::mgfGetCurrentMaterial(context->singleSided, context, VSDK::EPSILON);
     }
 
-    RpkVertex *v[MAXIMUM_FACE_VERTICES + 1];
-    RpkVertex *backV[MAXIMUM_FACE_VERTICES + 1];
+    int v[MAXIMUM_FACE_VERTICES + 1];
+    Vector3Dd points[MAXIMUM_FACE_VERTICES + 1];
+    const bool twoSided = !context->currentMaterial->isSided();
 
     for ( int i = 0; i < argc - 1; i++ ) {
-        v[i] = getVertex(argv.get(i + 1), context, Numeric::EPSILON);
-        if ( v[i] == NULL ) {
+        v[i] = getVertex(argv.get(i + 1), context, &points[i], VSDK::EPSILON);
+        if ( v[i] < 0 ) {
             // This is however a reason to stop parsing the input
             return MGF_ERROR_UNDEFINED_REFERENCE;
         }
-        backV[i] = NULL;
-        if ( !context->currentMaterial->isSided() )
-            backV[i] = getBackFaceVertex(v[i], context);
+        if ( twoSided ) {
+            context->geometryBuildState.sceneBuilder->addBackVertex(v[i]);
+        }
     }
 
     Vector3Dd normal;
 
-    if ( !faceNormal(argc - 1, v, &normal, Numeric::EPSILON) ) {
+    if ( !faceNormal(argc - 1, points, &normal, VSDK::EPSILON) ) {
         MgfEntityControl::doWarning("degenerate face", context);
         return MGF_OK; // Just ignore the generated face
     }
-    if ( !context->currentMaterial->isSided() ) {
-        Vector3Dd backNormal;
-        backNormal = normal.multiply(-1.0);
-    }
-
-    int errorCode = MGF_OK;
-
-    Patch *face;
-    Patch *twin;
 
     if ( argc == 4 ) {
         // Triangles
-        face = newFace(v[0], v[1], v[2], NULL, context, Numeric::EPSILON);
-        if ( !context->currentMaterial->isSided() && face != NULL ) {
-            twin = newFace(backV[2], backV[1], backV[0], NULL, context, Numeric::EPSILON);
-            face->twin = twin;
-            if ( twin != NULL ) {
-                twin->twin = face;
-            }
-        }
-    } else if ( argc == 5 ) {
-        // Quadrilaterals
-        if ( context->inComplex || faceIsConvex(argc - 1, v, &normal) ) {
-            face = newFace(v[0], v[1], v[2], v[3], context, Numeric::EPSILON);
-            if ( !context->currentMaterial->isSided() && face != NULL ) {
-                twin = newFace(backV[3], backV[2], backV[1], backV[0], context, Numeric::EPSILON);
-                face->twin = twin;
-                if ( twin != NULL ) {
-                    twin->twin = face;
-                }
-            }
-        } else {
-            doComplexFace(argc - 1, v, &normal, backV, context, Numeric::EPSILON);
-            errorCode = MGF_OK;
-        }
+        addFace(v[0], v[1], v[2], -1, twoSided, context);
+    } else if ( argc == 5 && (context->inComplex || faceIsConvex(argc - 1, points, &normal)) ) {
+        // Convex quadrilaterals
+        addFace(v[0], v[1], v[2], v[3], twoSided, context);
     } else {
-        // More than 4 vertices
-        doComplexFace(argc - 1, v, &normal, backV, context, Numeric::EPSILON);
-        errorCode = MGF_OK;
+        // Concave quadrilaterals and more than 4 vertices
+        doComplexFace(argc - 1, v, points, &normal, twoSided, context, VSDK::EPSILON);
     }
 
-    return errorCode;
+    return MGF_OK;
 }
 
 int
@@ -566,14 +478,14 @@ MgfVertexFaceEntitySupport::handleSurfaceEntity(const ArrayList<String> &argv, P
     } else {
         context->inComplex = true;
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
         }
         MgfObjectNameSupport::mgfObjectNewSurface(context);
-        MgfMaterialEntitySupport::mgfGetCurrentMaterial(&context->currentMaterial, context->singleSided, context, Numeric::EPSILON);
+        MgfMaterialEntitySupport::mgfGetCurrentMaterial(context->singleSided, context, VSDK::EPSILON);
 
         int errcode = doDiscreteConic(argv, context);
 
-        MgfObjectNameSupport::mgfObjectSurfaceDone(context, Numeric::EPSILON);
+        MgfObjectNameSupport::mgfObjectSurfaceDone(context);
         context->inComplex = false;
 
         return errcode;
@@ -617,7 +529,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const ArrayList<String> &a
         }
         MgfTransformationSupport::mgfTransformPoint(&v[i], &vp->p, context); // Transform with the current transform
 
-        copied[i] = false; // RpkVertex not yet copied to argumentsToFaceWithoutHoles
+        copied[i] = false; // Vertex not yet copied to argumentsToFaceWithoutHoles
     }
 
     // Copy the outer contour
@@ -651,7 +563,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const ArrayList<String> &a
         // Find the not yet copied vertex that is nearest to the already
         // copied ones
         int nearestCopied = nearestOther = 0;
-        double minimumDistance = Numeric::HUGE_DOUBLE_VALUE;
+        double minimumDistance = MgfTessellationMath::HUGE_DISTANCE;
         for ( j = i; j < argc; j++ ) {
             if ( argv.get(j).charAt(0) == '-' || copied[j] ) {
                 // Contour separator or already copied vertex
@@ -688,7 +600,7 @@ MgfVertexFaceEntitySupport::handleFaceWithHolesEntity(const ArrayList<String> &a
         }
 
         // Shift the elements in new contour starting at position nearestCopied
-        // num+2 places further. RpkVertex new contour[nearestCopied] will be connected
+        // num+2 places further. Vertex new contour[nearestCopied] will be connected
         // to vertex nearestOther ... last, first ... nearestOther and
         // back to newContour[nearestCopied]
         for ( k = numberOfVerticesInNewContour - 1; k >= nearestCopied; k-- ) {

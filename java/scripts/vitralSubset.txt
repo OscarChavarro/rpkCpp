@@ -221,7 +221,9 @@ vsdk/toolkit/environment/scene/AffinePlacementStatus.java
 vsdk/toolkit/environment/scene/AffineToleranceMap.java
 vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.java
 vsdk/toolkit/environment/scene/SceneSolid.java
+vsdk/toolkit/io/FilePersistenceElement.java
 vsdk/toolkit/io/PersistenceElement.java
+vsdk/toolkit/io/PersistenceLabel.java
 vsdk/toolkit/io/image/ImageNotRecognizedException.java
 vsdk/toolkit/io/image/ImagePersistence.java
 vsdk/toolkit/io/image/ImagePersistenceHelper.java

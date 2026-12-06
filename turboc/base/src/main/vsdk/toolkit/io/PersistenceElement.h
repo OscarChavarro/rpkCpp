@@ -2,13 +2,13 @@
 #define __PERSISTENCE_ELEMENT__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/io/File.h"
-#include "java/io/InputStream.h"
-#include "java/io/OutputStream.h"
+#include "java/lang/String.h"
+#include "vsdk/toolkit/io/PersistenceLabel.h"
 
 /**
-Result of the checked operations of `PersistenceElement` (the methods that
-return an `int` status instead of logging the problem). They never throw.
+Result of the checked operations of `PersistenceElement` and of the static
+checked operations of `FilePersistenceElement` (the methods that return an
+`int` status instead of logging the problem). They never throw.
 */
 enum PersistenceStatus {
     PERSISTENCE_OK = 0,
@@ -23,193 +23,115 @@ enum PersistenceStatus {
 };
 
 /**
-A `PersistenceElement` in VitralSDK is a software element with
-algorithms and data structures (i.e. a class) with the specific functionality
-of providing persistence operations for a data Entity.
+C++ port of `vsdk.toolkit.io.PersistenceElement`.
 
-The PersistenceElement abstract class provides an interface for *Persistence
-style classes. This serves three purposes:
-  - To help in design level organization of persistence classes (this eases the
-    study of the class hierarchy)
-  - To provide a place to locate operations common to all persistence classes
-    and persistence private utility/supporting classes.  In particular, this
-    class contains basic low level persistence operations for converting bit
-    streams from and to basic numeric data types. The conversions compose
-    the values from their bytes with shifts, so they give the same result
-    on little-endian and big-endian hardware.
-  - To provide means of accessing some operating system's native library
-    files and other basic file system management.
+A positioned channel of typed data, bound to one source or destination of
+bytes: a file, a stream, a memory buffer or a remote resource. Persistence
+classes (readers and writers of file formats) use an instance of it to read
+and write numbers and texts in their binary encodings, instead of working on
+`InputStream`s and `OutputStream`s directly.
 
-The private "Direct" methods convert the bytes in little-endian order and
-the "Invert" ones in big-endian order.
+The methods name the width and the byte order of the data they read or
+write. Every operation returns a `PersistenceStatus`: a read that finds the
+end of the data before its last byte returns `PERSISTENCE_END_OF_STREAM`
+(where Java throws `EOFException`).
+
+C++ port note: the unsigned 16 bit and the 32 bit values are `long` here
+(`int` in the cpp port), since `int` has 16 bits on Turbo C++. Turbo C++ 3.0
+takes `long long` as a 32 bit `long`: there, without VSDK_HAS_LONG_LONG, the
+64 bit operations keep only the low 32 bits of the value.
+
+Labels are hints given by persistence classes about the meaning of the data
+between a call to `startLabel` and its `endLabel`. Implementations that have
+no use for them keep the default bodies, which ignore them, so persistence
+classes can always give them.
 */
 class PersistenceElement {
-  protected:
-    // As the Java abstract class: not instantiable by itself, but concrete
-    // persistence classes (e.g. `FontReader` implementations) derive from it
-    PersistenceElement() {}
-
   public:
-    virtual ~PersistenceElement() {}
+    virtual ~PersistenceElement();
 
-    static int readByteInt(InputStream &is);
-    static int readByteUnsignedInt(InputStream &is);
-    static void writeByte(OutputStream &os, unsigned char value);
-    static void writeBool(OutputStream &os, BOOLEAN value);
+    /// True when `seek`, `position` and `length` are available
+    virtual BOOLEAN isSeekable() = 0;
+    /// The offset, from the start of the data, of the next byte
+    virtual int position(long *offset) = 0;
+    /// Moves to an offset from the start of the data (as C's `fseek`)
+    virtual int seek(long offset) = 0;
+    /// Advances over the next bytes without interpreting them
+    virtual int skip(long count) = 0;
+    /// The size of the data in bytes, or -1 when it is not known
+    virtual int length(long *size) = 0;
 
-    static void readBytes(InputStream &is, unsigned char *bytesBuffer, int length);
+    virtual int readInt8(int *value) = 0;
+    virtual int readUInt8(int *value) = 0;
+    virtual int readInt16LE(int *value) = 0;
+    virtual int readInt16BE(int *value) = 0;
+    virtual int readUInt16LE(long *value) = 0;
+    virtual int readUInt16BE(long *value) = 0;
+    virtual int readInt32LE(long *value) = 0;
+    virtual int readInt32BE(long *value) = 0;
+    virtual int readUInt32LE(unsigned long *value) = 0;
+    virtual int readUInt32BE(unsigned long *value) = 0;
+    virtual int readInt64LE(long long *value) = 0;
+    virtual int readInt64BE(long long *value) = 0;
+    virtual int readFloat32LE(float *value) = 0;
+    virtual int readFloat32BE(float *value) = 0;
+    virtual int readFloat64LE(double *value) = 0;
+    virtual int readFloat64BE(double *value) = 0;
+    /// A byte: FALSE when it is zero
+    virtual int readBoolean(BOOLEAN *value) = 0;
+    virtual int readBytes(unsigned char *buffer, int offset, int count) = 0;
+    /**
+    Reads exactly `size` bytes and gives them as text, up to the first null
+    character (the padding of fixed size names).
+    */
+    virtual int readFixedSizeAsciiString(int size, String *text) = 0;
+    /// A text ended by a null character
+    virtual int readAsciiString(String *text) = 0;
+    /// A UTF-8 text ended by a null character
+    virtual int readUtf8String(String *text) = 0;
+    /// The bytes up to the next '\n', without the '\r's
+    virtual int readAsciiLine(String *text) = 0;
+    /// The bytes (UTF-8) up to the next '\n', without the '\r's
+    virtual int readUtf8Line(String *text) = 0;
+    /// The bytes up to the next of the separators, which is read and dropped
+    virtual int readAsciiToken(const unsigned char *separators, int separatorsLength, String *text) = 0;
 
-    static void writeBytes(OutputStream &os, const unsigned char *bytesBuffer, int length);
+    virtual int writeInt8(int value) = 0;
+    virtual int writeInt16LE(int value) = 0;
+    virtual int writeInt16BE(int value) = 0;
+    virtual int writeInt32LE(long value) = 0;
+    virtual int writeInt32BE(long value) = 0;
+    virtual int writeInt64LE(long long value) = 0;
+    virtual int writeInt64BE(long long value) = 0;
+    virtual int writeFloat32LE(float value) = 0;
+    virtual int writeFloat32BE(float value) = 0;
+    virtual int writeFloat64LE(double value) = 0;
+    virtual int writeFloat64BE(double value) = 0;
+    virtual int writeBoolean(BOOLEAN value) = 0;
+    virtual int writeBytes(const unsigned char *buffer, int offset, int count) = 0;
+    /// The bytes of the text and a null character
+    virtual int writeAsciiString(const char *text) = 0;
+    /// The bytes (UTF-8) of the text and a null character
+    virtual int writeUtf8String(const char *text) = 0;
+    /// The bytes of the text and a '\n'
+    virtual int writeAsciiLine(const char *text) = 0;
+    /// The bytes (UTF-8) of the text and a '\n'
+    virtual int writeUtf8Line(const char *text) = 0;
+    virtual int flush() = 0;
 
-    static int byteArray2signedShortBE(const unsigned char *arr, int start);
-    static void signedShort2byteArrayBE(unsigned char *arr, int start, int num);
-    static void signedShort2byteArrayLE(unsigned char *arr, int start, int num);
-    static int byteArray2signedShortLE(const unsigned char *arr, int start);
+    /**
+    Starts a label over the data read or written until its `endLabel`.
+    @param typeName the qualified name of the class of the entity the data
+    describe, such as "vsdk.toolkit.common.linealAlgebra.Vector3D"
+    @param name the role of the data in that entity, such as "position"
+    @return the label to give to `endLabel`, owned by the element;
+    `&PersistenceLabel::NONE` when the implementation ignores labels
+    */
+    virtual PersistenceLabel *startLabel(const char *typeName, const char *name);
+    /// Ends a label given by `startLabel`, and the ones started after it
+    virtual void endLabel(PersistenceLabel *label);
 
-    static long byteArray2longBE(const unsigned char *arr, int start);
-    static long byteArray2longLE(const unsigned char *arr, int start);
-
-    static float byteArray2floatBE(const unsigned char *arr, int start);
-    static void float2byteArrayBE(unsigned char *arr, int start, float num);
-    static void float2byteArrayLE(unsigned char *arr, int start, float num);
-    static float byteArray2floatLE(const unsigned char *arr, int start);
-
-    static double byteArray2doubleLE(const unsigned char *arr, int start);
-    static double byteArray2doubleBE(const unsigned char *arr, int start);
-
-    static int readSignedShortLE(InputStream &is);
-    static int readSignedShortBE(InputStream &is);
-    static void writeSignedShortBE(OutputStream &os, int num);
-    static void writeSignedShortLE(OutputStream &os, int num);
-
-    static long readLongLE(InputStream &is);
-    static void writeInt32LE(OutputStream &os, long num);
-    static void writeInt64LE(OutputStream &os, long long num);
-    static void writeDoubleLE(OutputStream &os, double num);
-
-    static long readLongBE(InputStream &is);
-
-    static float readFloatLE(InputStream &is);
-    static double readDoubleLE(InputStream &is);
-    static double readDoubleBE(InputStream &is);
-    static float readFloatBE(InputStream &is);
-
-    static void writeFloatBE(OutputStream &os, float num);
-    static void writeFloatLE(OutputStream &os, float num);
-    static void writeLongBE(OutputStream &os, long num);
-    static void writeLongLE(OutputStream &os, long num);
-
-    static char *readAsciiFixedSizeString(InputStream &is, int size);
-    // Strings end with a null character and lines with '\n', without their
-    // '\r's (the last line may lack its '\n', and at the end of the stream a
-    // line is empty). They are returned as copies to free with free(); the
-    // ones of the Utf8 methods have the UTF-8 encoding of the text.
-    static char *readAsciiString(InputStream &is);
-    static char *readUtf8String(InputStream &is);
-    static char *readUtf8Line(InputStream &is);
-    static char *readAsciiLine(InputStream &is);
-    static char *readAsciiToken(InputStream &is, const unsigned char *separators, int separatorsLength);
-
-    static void writeAsciiString(OutputStream &writer, const char *cad);
-    static void writeUtf8String(OutputStream &writer, const char *cad);
-    static void writeAsciiLine(OutputStream &writer, const char *cad);
-    static void writeUtf8Line(OutputStream &writer, const char *cad);
-    static BOOLEAN verifyLibrary(const char *libname);
-
-    // Checked operations: they return a `PersistenceStatus` and give the value
-    // through the last parameter (untouched unless the result is
-    // PERSISTENCE_OK). Unlike `readBytes`, a short read is reported, not
-    // logged nor filled with zeros silently.
-    // C++ port note: the unsigned 16 bit and the 32 bit values are `long`
-    // here (`int` in the cpp port), since `int` has 16 bits on Turbo C++.
-
-    static int readBytesChecked(InputStream &is, unsigned char *bytesBuffer, int length,
-                                int *bytesRead = NULL);
-    static int writeBytesChecked(OutputStream &os, const unsigned char *bytesBuffer, int length);
-
-    static int readInt8(InputStream &is, int *value);
-    static int readUnsignedInt8(InputStream &is, int *value);
-    static int readInt16LE(InputStream &is, int *value);
-    static int readInt16BE(InputStream &is, int *value);
-    static int readUnsignedInt16LE(InputStream &is, long *value);
-    static int readUnsignedInt16BE(InputStream &is, long *value);
-    static int readInt32LE(InputStream &is, long *value);
-    static int readInt32BE(InputStream &is, long *value);
-    static int readUnsignedInt32LE(InputStream &is, unsigned long *value);
-    static int readUnsignedInt32BE(InputStream &is, unsigned long *value);
-
-    // A text line without its end ('\n'); '\r' and NUL bytes are dropped, as
-    // in `readAsciiLine`. PERSISTENCE_END_OF_STREAM when the stream ends
-    // before the first byte, so an empty last line is told apart from the end.
-    static int readAsciiLineChecked(InputStream &is, String *line);
-
-    // Flush and close an output stream, giving a failure (`IOException`)
-    // as PERSISTENCE_IO_ERROR.
-    static int flushChecked(OutputStream &os);
-    static int closeChecked(OutputStream &os);
-
-    // Positioning, on the streams that support it: `FileInputStream` and
-    // `FileOutputStream` (through their `FileChannel`), `ByteArrayInputStream`
-    // and `ByteArrayOutputStream` (`tellOutput` only). Other streams give
-    // PERSISTENCE_NOT_SEEKABLE. `skipBytes` stops at the end of the data:
-    // skipping past it gives PERSISTENCE_END_OF_STREAM.
-
-    static int seek(InputStream &is, long position);
-    static int tell(InputStream &is, long *position);
-    static int skipBytes(InputStream &is, long count);
-    static int length(InputStream &is, long *length);
-    static int seekOutput(OutputStream &os, long position);
-    static int tellOutput(OutputStream &os, long *position);
-
-    // Byte arrays: the cases missing above, independent of the byte order of
-    // the machine.
-
-    static int byteArray2signedByte(const unsigned char *arr, int start);
-    static int byteArray2unsignedByte(const unsigned char *arr, int start);
-    static long byteArray2unsignedShortLE(const unsigned char *arr, int start);
-    static long byteArray2unsignedShortBE(const unsigned char *arr, int start);
-    static long byteArray2signedIntLE(const unsigned char *arr, int start);
-    static long byteArray2signedIntBE(const unsigned char *arr, int start);
-    static unsigned long byteArray2unsignedIntLE(const unsigned char *arr, int start);
-    static unsigned long byteArray2unsignedIntBE(const unsigned char *arr, int start);
-    static void signedInt2byteArrayLE(unsigned char *arr, int start, long num);
-    static void signedInt2byteArrayBE(unsigned char *arr, int start, long num);
-
-    static void writeUnsignedShortLE(OutputStream &os, long num);
-    static void writeUnsignedShortBE(OutputStream &os, long num);
-    static void writeInt32BE(OutputStream &os, long num);
-    static void writeUnsignedInt32LE(OutputStream &os, unsigned long num);
-    static void writeUnsignedInt32BE(OutputStream &os, unsigned long num);
-    static BOOLEAN checkDirectory(const char *dirName);
-
-  protected:
-    static char *extractExtensionFromFile(const File &fd);
-
-  private:
-
-    static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
-
-    static void signedShort2byteArrayInvert(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
-
-    static int byteArray2signedShortDirect(const unsigned char *arr, int start);
-    static int byteArray2signedShortInvert(const unsigned char *arr, int start);
-
-    static long byteArray2longDirect(const unsigned char *arr, int start);
-    static long byteArray2longInvert(const unsigned char *arr, int start);
-
-    static void signedInt2byteArrayDirect(unsigned char *arr, int start, long num);
-    static void signedInt2byteArrayInvert(unsigned char *arr, int start, long num);
-    static int signedByte2unsignedInteger(unsigned char value);
-
-    static float byteArray2floatDirect(const unsigned char *arr, int start);
-    static double byteArray2doubleDirect(const unsigned char *arr, int start);
-    static float byteArray2floatInvert(const unsigned char *arr, int start);
-    static double byteArray2doubleInvert(const unsigned char *arr, int start);
-
-    static BOOLEAN isInSet(unsigned char key, const unsigned char *set, int setLength);
-    static char *duplicateCString(const char *text);
-    static char *joinCString3(const char *first, const char *second, const char *third);
-    static BOOLEAN containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname);
+    virtual int close() = 0;
 };
 
 #endif

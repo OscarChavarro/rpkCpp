@@ -28,4 +28,15 @@ export class ObjectScopeContext {
   public clear(): void {
     this.objectNamesList.length = 0;
   }
+
+  public getNumberOfOpenObjects(): number {
+    return this.objectNamesList.length;
+  }
+
+  /**
+  @return the name of the innermost open object; there must be one
+  */
+  public getInnermostName(): string {
+    return this.objectNamesList[this.objectNamesList.length - 1]!;
+  }
 }

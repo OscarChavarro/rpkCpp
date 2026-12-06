@@ -2,82 +2,14 @@
 Hierarchical object names tracking
 */
 
-#include <cstring>
-
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfObjectNameSupport.h"
 
 void
-MgfObjectNameSupport::disposeCurrentSurfaceLists(ParseRuntimeContext *context) {
-    if ( context->currentPointList != nullptr ) {
-        for ( int i = 0; i < context->currentPointList->size(); i++ ) {
-            delete context->currentPointList->get(i);
-        }
-        context->currentPointList->dispose();
-        delete context->currentPointList;
-        context->currentPointList = nullptr;
-    }
-    if ( context->currentNormalList != nullptr ) {
-        for ( int i = 0; i < context->currentNormalList->size(); i++ ) {
-            delete context->currentNormalList->get(i);
-        }
-        context->currentNormalList->dispose();
-        delete context->currentNormalList;
-        context->currentNormalList = nullptr;
-    }
-    if ( context->currentVertexList != nullptr ) {
-        for ( int i = 0; i < context->currentVertexList->size(); i++ ) {
-            delete context->currentVertexList->get(i);
-        }
-        context->currentVertexList->dispose();
-        delete context->currentVertexList;
-        context->currentVertexList = nullptr;
-    }
-    if ( context->currentFaceList != nullptr ) {
-        for ( int i = 0; i < context->currentFaceList->size(); i++ ) {
-            delete context->currentFaceList->get(i);
-        }
-        context->currentFaceList->dispose();
-        delete context->currentFaceList;
-        context->currentFaceList = nullptr;
-    }
-}
-
-void
-MgfObjectNameSupport::pushCurrentGeometryList(ParseRuntimeContext *context) {
-    if ( context->geometryStackHeadIndex >= GeometryAssemblyContext::MAXIMUM_GEOMETRY_STACK_DEPTH ) {
-        MgfEntityControl::doError("Objects are nested too deep for this program. Recompile with larger GeometryAssemblyContext::MAXIMUM_GEOMETRY_STACK_DEPTH constant in read mgf", context);
-        return;
-    } else {
-        context->geometryStack[context->geometryStackHeadIndex] = context->currentGeometryList;
-        context->geometryStackHeadIndex++;
-        context->currentGeometryList = nullptr;
-    }
-}
-
-void
-MgfObjectNameSupport::popCurrentGeometryList(ParseRuntimeContext *context) {
-    if ( context->geometryStackHeadIndex < 0 ) {
-        MgfEntityControl::doError("Object stack underflow ... unbalanced 'o' contexts?", context);
-        context->currentGeometryList = nullptr;
-        return;
-    } else {
-        context->geometryStackHeadIndex--;
-        context->currentGeometryList = context->geometryStack[context->geometryStackHeadIndex];
-    }
-}
-
-void
 MgfObjectNameSupport::mgfObjectNewSurface(ParseRuntimeContext *context) {
-    // Note: lists created here will be transferred to new MeshSurface,
-    // should not be deleted from MgfParseSession
-    context->currentPointList = new java::ArrayList<Vector3Dd *>();
-    context->currentNormalList = new java::ArrayList<Vector3Dd *>();
-    context->currentVertexList = new java::ArrayList<RpkVertex *>();
-    context->currentFaceList = new java::ArrayList<Patch *>();
+    context->geometryBuildState.sceneBuilder->beginSurface();
     context->inSurface = true;
 }
 
@@ -101,11 +33,7 @@ MgfObjectNameSupport::handleObject2Entity(const java::ArrayList<java::String> &a
 }
 
 void
-MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context, double epsilon) {
-    if ( context->currentGeometryList == nullptr ) {
-        context->currentGeometryList = new java::ArrayList<RpkGeometry *>();
-    }
-
+MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context) {
     if ( context->readerContext != nullptr ) {
         const char *head = context->readerContext->inputLine.c_str();
         if ( head[0] == 'o' && head[1] == ' ' ) {
@@ -117,71 +45,57 @@ MgfObjectNameSupport::mgfObjectSurfaceDone(ParseRuntimeContext *context, double 
         }
     }
 
-    if ( context->currentFaceList != nullptr && context->currentFaceList->size() > 0 ) {
-        // The mesh owns a copy of the object name (null when there is none)
-        char *meshObjectName = nullptr;
-        if ( !context->currentObjectName.isEmpty() ) {
-            meshObjectName = new char[context->currentObjectName.length() + 1];
-            strcpy(meshObjectName, context->currentObjectName.c_str());
-        }
-        RpkGeometry *newGeometry = new MeshSurface(
-            meshObjectName,
-            context->currentMaterial,
-            context->currentPointList,
-            context->currentNormalList,
-            nullptr, // null texture coordinate list
-            context->currentVertexList,
-            context->currentFaceList,
-            MaterialColorFlags::NO_COLORS,
-            epsilon);
-        MeshSurfaceVisitor::initializeFacesDefaults(dynamic_cast<MeshSurface *>(newGeometry));
-        context->currentGeometryList->add(newGeometry);
-        context->allGeometries->add(newGeometry);
+    if ( context->geometryBuildState.sceneBuilder->endSurface(context->currentObjectName) ) {
         context->currentObjectName = "";
-        context->currentPointList = nullptr;
-        context->currentNormalList = nullptr;
-        context->currentVertexList = nullptr;
-        context->currentFaceList = nullptr;
-    } else {
-        MgfObjectNameSupport::disposeCurrentSurfaceLists(context);
     }
     context->inSurface = false;
 }
 
+/**
+Reports each object still open at the end of the input as an error, innermost
+first, and closes it as an "o" line would: the geometry read is kept, as
+after any other error of the input
+*/
+void
+MgfObjectNameSupport::closeObjectsOpenAtEnd(ParseRuntimeContext *context) {
+    java::ArrayList<java::String> endOfObject;
+    endOfObject.add(java::String("o"));
+    while ( context->objectHierarchyState.getNumberOfOpenObjects() > 0 ) {
+        const java::String message = java::String::format(
+            "Object '%s' is not closed at the end of the file",
+            context->objectHierarchyState.getInnermostName().c_str());
+        MgfEntityControl::doError(message.c_str(), context);
+        MgfObjectNameSupport::handleObjectEntity(endOfObject, context);
+    }
+}
+
+/**
+Handle an object entity statement
+*/
 int
 MgfObjectNameSupport::handleObjectEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context) {
+    MgfSceneBuilder *builder = context->geometryBuildState.sceneBuilder;
     if ( argv.size() > 1 ) {
         // Beginning of a new object
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context, VSDK::EPSILON);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
         }
 
-        MgfObjectNameSupport::pushCurrentGeometryList(context);
+        if ( !builder->beginObject() ) {
+            MgfEntityControl::doError("Objects are nested too deep for this program. Recompile with larger MgfRpkSceneBuilder::MAXIMUM_GEOMETRY_STACK_DEPTH constant", context);
+        }
 
         MgfObjectNameSupport::mgfObjectNewSurface(context);
     } else {
         // End of object definition
-        RpkGeometry *newGeometry = nullptr;
-
         if ( context->inSurface ) {
-            MgfObjectNameSupport::mgfObjectSurfaceDone(context, VSDK::EPSILON);
+            MgfObjectNameSupport::mgfObjectSurfaceDone(context);
         }
 
-        long listSize = 0;
-        if ( context->currentGeometryList != nullptr ) {
-            listSize += context->currentGeometryList->size();
-        }
-
-        if ( listSize > 0 ) {
-            newGeometry = new Compound(context->currentGeometryList, VSDK::EPSILON);
-        }
-
-        MgfObjectNameSupport::popCurrentGeometryList(context);
-
-        if ( newGeometry != nullptr && context->currentGeometryList ) {
-            context->currentGeometryList->add(newGeometry);
-            context->geometries = context->currentGeometryList;
-            context->allGeometries->add(newGeometry);
+        const int result = builder->endObject();
+        if ( result == MgfSceneBuilder::OBJECT_STACK_UNDERFLOW ) {
+            MgfEntityControl::doError("Object stack underflow ... unbalanced 'o' contexts?", context);
+        } else if ( result == MgfSceneBuilder::OBJECT_CLOSED_WITH_GEOMETRY ) {
             MgfObjectNameSupport::mgfObjectNewSurface(context);
         }
     }

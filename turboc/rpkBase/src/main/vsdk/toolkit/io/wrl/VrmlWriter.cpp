@@ -9,7 +9,7 @@ Saves a model as a VRML 2.0 file
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include <stdio.h>
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
 
 #ifndef va_copy
@@ -56,7 +56,7 @@ VrmlWriter::writeFormatted(OutputStream *outputStream, const char *format, ...) 
         return;
     }
 
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         *outputStream,
         ((const unsigned char *)(text.c_str())),
         text.length());

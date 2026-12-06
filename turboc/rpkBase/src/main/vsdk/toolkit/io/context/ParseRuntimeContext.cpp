@@ -1,5 +1,4 @@
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
-#include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
 
 ParseRuntimeContext::ParseRuntimeContext():
     parserConfig(),
@@ -11,8 +10,6 @@ ParseRuntimeContext::ParseRuntimeContext():
     vertexRepository(),
     objectHierarchyState(),
     transformStack(),
-    model(NULL),
-    radianceMethod(parserConfig.radianceMethod),
     singleSided(parserConfig.singleSided),
     currentVertexName(geometryBuildState.currentVertexName),
     numberOfQuarterCircleDivisions(parserConfig.numberOfQuarterCircleDivisions),
@@ -23,28 +20,12 @@ ParseRuntimeContext::ParseRuntimeContext():
     nextFileContextId(readerStackState.nextFileContextId),
     readerContext(readerStackState.readerContext),
     currentMaterialName(materialState.currentMaterialName),
-    geometryStackHeadIndex(geometryBuildState.geometryStackHeadIndex),
-    geometryStack(geometryBuildState.geometryStack),
-    currentPointList(geometryBuildState.currentPointList),
-    currentNormalList(geometryBuildState.currentNormalList),
-    currentVertexList(geometryBuildState.currentVertexList),
-    currentFaceList(geometryBuildState.currentFaceList),
-    currentGeometryList(geometryBuildState.currentGeometryList),
     currentObjectName(geometryBuildState.currentObjectName),
     transformContext(transformStack.transformContext),
     unNamedColorContext(colorRepository.unNamedColorContext),
     currentColor(colorRepository.currentColor),
     inSurface(geometryBuildState.inSurface),
     inComplex(geometryBuildState.inComplex),
-    allGeometries(geometryBuildState.allGeometries),
-    geometries(geometryBuildState.geometries),
     materials(materialState.materials)
 {
-}
-
-ParseRuntimeContext::~ParseRuntimeContext() {
-    if ( model != NULL ) {
-        delete model;
-        model = NULL;
-    }
 }

@@ -12,7 +12,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/media/GrayScalePalette.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
+#include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
 int readIntLE(const unsigned char* data, int offset) {
     return (data[offset] & 0xFF) |
@@ -288,6 +289,13 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
     String* type = extractExtensionFromFile(inImageFd);
     RGBImageUncompressed* retImage = NULL;
 
+    ImagePersistenceTarga targa;
+    if (targa.rgbFormatSupported(*type)) {
+        delete type;
+        retImage = targa.importRGB(inImageFd);
+        return retImage;
+    }
+
 #ifdef VITRAL_WITH_JPEG
     if (type->equals("jpg") || type->equals("jpeg")) {
         String nameStr = inImageFd.getPath();
@@ -449,7 +457,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
             if (lineStr != NULL) {
                 delete[] lineStr;
             }
-            lineStr = PersistenceElement::readAsciiLine(bis);
+            lineStr = FilePersistenceElement::readAsciiLine(bis);
 
             if (lineStr == NULL) {
                 break;
@@ -516,7 +524,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         char* barr = new char[xSize * 3];
         for (i = 0; i < ySize; i++) {
             unsigned char* ubarr = (unsigned char*)barr;
-            PersistenceElement::readBytes(bis, ubarr, xSize * 3);
+            FilePersistenceElement::readBytes(bis, ubarr, xSize * 3);
             for (int x = 0; x < xSize; x++) {
                 retImage->putPixel(x, i, barr[x*3], barr[x*3+1], barr[x*3+2]);
             }
@@ -573,6 +581,16 @@ IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const File& 
 }
 
 RGBAImageUncompressed* ImagePersistence::importRGBA(const File& inImageFd) {
+    {
+        String* type = extractExtensionFromFile(inImageFd);
+        ImagePersistenceTarga targa;
+        BOOLEAN isTarga = targa.rgbaFormatSupported(*type);
+        delete type;
+        if (isTarga) {
+            RGBAImageUncompressed* image = targa.importRGBA(inImageFd);
+            return image;
+        }
+    }
 #ifdef VITRAL_WITH_PNG
     String* type = extractExtensionFromFile(inImageFd);
     BOOLEAN isPng = type->equals("png");
@@ -704,19 +722,19 @@ BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* img) {
     String line4("255\n");
 
     // Use raw ASCII writes (without trailing NUL bytes) for valid PPM header text lines.
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         ((const unsigned char*)(line1.c_str())),
         ((int)(strlen(line1.c_str()))));
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         ((const unsigned char*)(line2.c_str())),
         ((int)(strlen(line2.c_str()))));
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         ((const unsigned char*)(line3.c_str())),
         ((int)(strlen(line3.c_str()))));
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         ((const unsigned char*)(line4.c_str())),
         ((int)(strlen(line4.c_str()))));
@@ -738,7 +756,7 @@ BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* img) {
             row[3 * x + 1] = (unsigned char)pixel.g;
             row[3 * x + 2] = (unsigned char)pixel.b;
         }
-        PersistenceElement::writeBytes(os, row, 3 * xSize);
+        FilePersistenceElement::writeBytes(os, row, 3 * xSize);
     }
     delete[] row;
 
@@ -899,7 +917,7 @@ BOOLEAN ImagePersistence::exportPNG(const File& fd, Image* img) {
 #ifdef VITRAL_WITH_PNG
 static void writePngData(png_structp pngPtr, png_bytep data, png_size_t length) {
     OutputStream* os = (OutputStream*)png_get_io_ptr(pngPtr);
-    PersistenceElement::writeBytes(*os, data, (int)length);
+    FilePersistenceElement::writeBytes(*os, data, (int)length);
 }
 
 static void flushPngData(png_structp pngPtr) {

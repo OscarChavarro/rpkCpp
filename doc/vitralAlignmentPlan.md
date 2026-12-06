@@ -32,6 +32,18 @@ measurements, precision decisions, replay results and accepted image changes.
   disabled and no ray recorder. It uses worker-owned scratch and commits in
   serial traversal order. The stochastic raytracer can also parallelize
   its final image pass in the supported Random Walk configuration.
+- The MGF reader parses without building RenderPark's model, in all four
+  ports (`rpkMgfSeparationPlan.md`, 2026-12-06). `io/mgf` and `io/context`
+  depend only on the `java::` layer and VITRAL; they hand vertices, faces,
+  surfaces, objects and material definitions to an `MgfSceneBuilder`, and
+  `io/mgfRpk/MgfRpkSceneBuilder` builds the patches, meshes, compounds and
+  materials from them. Binary models (`-obf`) stayed byte-identical through
+  that split. Then the binary file stopped being a dump of RenderPark's model
+  and parser state: it is now a scene build file (`io/bin`), the builder
+  calls in order with numbers as doubles, replayed into any
+  `MgfSceneBuilder` when read, and written alike by the four ports. This is
+  the first half of step 7 of VITRAL's rendering convergence roadmap; moving
+  the parser into VITRAL `io` is the second.
 
 ## Ground rules
 

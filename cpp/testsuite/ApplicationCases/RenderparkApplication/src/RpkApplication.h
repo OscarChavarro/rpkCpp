@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
+#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
@@ -27,6 +28,7 @@ class RpkApplication {
     int imageOutputHeight;
     Scene *scene;
     ParseRuntimeContext *mgfContext;
+    MgfRpkSceneBuilder *mgfSceneBuilder;
     RadianceMethod *selectedRadianceMethod;
     ToneMap *selectedToneMap;
     ToneMappingContext toneMapOptions;
@@ -68,7 +70,7 @@ class RpkApplication {
         LightList *&lightList
 #endif
         );
-    static void freeMemory(ParseRuntimeContext *mgfContext);
+    static void freeMemory(ParseRuntimeContext *mgfContext, MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod);
 
   public:
     RpkApplication(double epsilon);

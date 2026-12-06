@@ -13,7 +13,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.scene.Camera;
 
 public class VrmlWriter {
@@ -46,7 +46,7 @@ public class VrmlWriter {
         }
 
         byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        PersistenceElement.writeBytes(outputStream, bytes, bytes.length);
+        FilePersistenceElement.writeBytes(outputStream, bytes, bytes.length);
     }
 
     /**

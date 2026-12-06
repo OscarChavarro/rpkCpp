@@ -15,7 +15,7 @@ import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.media.IndexedColorImageUncompressed;
 import vsdk.toolkit.media.GrayScalePalette;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 This is a factory class intended to create Image entities from binary image
@@ -25,7 +25,7 @@ the SGI image file format, as described in [wHAEB2006].
 \todo  Not all subformats are supported, and no writting operations are
       implemented yet.
 */
-public class ImagePersistenceSGI extends PersistenceElement
+public class ImagePersistenceSGI extends FilePersistenceElement
 {
     private static
     void processScanLineCase8bpp(RandomAccessFile fd, FileInputStream is,

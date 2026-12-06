@@ -1,34 +1,36 @@
 package vsdk.toolkit.io.context;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 
 public class VertexContext {
     public Vector3Dd p; // Point
     public Vector3Dd n; // Normal
     public long xid; // Transform id of transform last time the vertex was modified (or created)
     public int clock; // Incremented each change -- resettable
-    public RpkVertex vertex;
+    public int vertexHandle; // Scene builder vertex last made from this one, -1 when none
+    public Vector3Dd vertexPoint; // Transformed point of that vertex
 
     public VertexContext() {
         p = new Vector3Dd();
         n = new Vector3Dd();
         xid = 0;
         clock = 0;
-        vertex = null;
+        vertexHandle = -1;
+        vertexPoint = new Vector3Dd();
     }
 
-    public VertexContext(Vector3Dd inP, Vector3Dd inN, long inXid, int inClock, RpkVertex inVertex) {
+    public VertexContext(Vector3Dd inP, Vector3Dd inN, long inXid, int inClock, int inVertexHandle) {
         p = new Vector3Dd();
         n = new Vector3Dd();
         xid = 0;
         clock = 0;
-        vertex = null;
+        vertexHandle = -1;
+        vertexPoint = new Vector3Dd();
         p = inP;
         n = inN;
         xid = inXid;
         clock = inClock;
-        vertex = inVertex;
+        vertexHandle = inVertexHandle;
     }
 
     public void copy(VertexContext source) {
@@ -39,6 +41,7 @@ public class VertexContext {
         n = source.n;
         xid = source.xid;
         clock = source.clock;
-        vertex = source.vertex;
+        vertexHandle = source.vertexHandle;
+        vertexPoint = source.vertexPoint;
     }
 }

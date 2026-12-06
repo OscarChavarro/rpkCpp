@@ -26,6 +26,16 @@ ObjectScopeContext::popName() {
     return MGF_OK;
 }
 
+int
+ObjectScopeContext::getNumberOfOpenObjects() const {
+    return (int)objectNamesList.size();
+}
+
+const String &
+ObjectScopeContext::getInnermostName() const {
+    return objectNamesList.get(objectNamesList.size() - 1);
+}
+
 void
 ObjectScopeContext::clear() {
     objectNamesList.clear();

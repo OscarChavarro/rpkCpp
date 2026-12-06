@@ -1,0 +1,57 @@
+# Oracle fixture: every primitive, plain and under a mirroring transform
+m twoSided =
+	sides 2
+	c
+	rd 0.5
+m oneSided =
+	sides 1
+	c
+	rd 0.7
+v c0 =
+	p 0 0 0
+	n 0 0 1
+v c1 =
+	p 0 0 2
+	n 0 0 1
+v c2 =
+	p 3 0 0
+	n 0 1 1
+v r1 =
+	p 0 0 0
+v r2 =
+	p 1 0 0
+v r3 =
+	p 1 1 0
+v r4 =
+	p 0.5 0.4 0
+v r5 =
+	p 0 1 0
+o plain
+m oneSided
+sph c0 1
+cyl c0 0.5 c1
+cone c0 1 c1 0.2
+cone c0 1 c1 0
+ring c0 0.5 1
+ring c0 0 1
+torus c2 0.75 1.25
+prism r1 r2 r3 r4 r5 1.5
+m twoSided
+sph c1 0.5
+cyl c0 0.3 c2
+ring c2 0.2 0.4
+o
+o mirrored
+xf -mx -t 0 5 0
+m oneSided
+sph c0 1
+cyl c0 0.5 c1
+cone c0 1 c1 0.2
+ring c0 0.5 1
+torus c2 0.75 1.25
+prism r1 r2 r3 r4 r5 1.5
+m twoSided
+cone c1 0.4 c0 0
+prism r5 r4 r3 r2 r1 -0.5
+xf
+o

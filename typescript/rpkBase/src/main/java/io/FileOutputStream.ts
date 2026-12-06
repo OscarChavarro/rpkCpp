@@ -1,13 +1,25 @@
+import { FileDescriptor } from "vitral/dist/java/io/FileDescriptor";
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 
 const fs = require("node:fs");
 
+/**
+The descriptor of a FileOutputStream: valid while its file is open
+*/
+class FileOutputStreamDescriptor extends FileDescriptor {
+  public setOpen(isOpen: boolean): void {
+    this.open = isOpen;
+  }
+}
+
 export class FileOutputStream extends OutputStream {
   private fileDescriptor: number | null;
+  private readonly descriptor: FileOutputStreamDescriptor;
 
   public constructor(fileName: string) {
     super();
     this.fileDescriptor = null;
+    this.descriptor = new FileOutputStreamDescriptor();
     if (fileName && fileName.length > 0) {
       try {
         this.fileDescriptor = fs.openSync(fileName, "w");
@@ -16,6 +28,15 @@ export class FileOutputStream extends OutputStream {
         this.fileDescriptor = null;
       }
     }
+    this.descriptor.setOpen(this.fileDescriptor !== null);
+  }
+
+  /**
+  As java.io.FileOutputStream.getFD: its valid() is false when the file could
+  not be opened, or after close
+  */
+  public getFD(): FileDescriptor {
+    return this.descriptor;
   }
 
   public write(value: number): void;
@@ -59,6 +80,7 @@ export class FileOutputStream extends OutputStream {
     }
     fs.closeSync(this.fileDescriptor);
     this.fileDescriptor = null;
+    this.descriptor.setOpen(false);
   }
 
   public override dispose(): void {

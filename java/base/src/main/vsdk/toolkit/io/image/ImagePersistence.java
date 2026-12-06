@@ -24,7 +24,7 @@ import vsdk.toolkit.media.RGBAImageCompressed;
 import vsdk.toolkit.media.RGBAImageUncompressed;
 import vsdk.toolkit.media.RGBPixel;
 import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 
 /**
 This class is a front end front which images of various formats can be
@@ -36,7 +36,7 @@ This class follows a Singleton design pattern.
       pattern... possibly some of that combined with a Facade design
       pattern?
  */
-public class ImagePersistence extends PersistenceElement
+public class ImagePersistence extends FilePersistenceElement
 {
     public static boolean nativeWarningGiven = false;
     private static ArrayList<ImagePersistenceHelper> helpers = null;

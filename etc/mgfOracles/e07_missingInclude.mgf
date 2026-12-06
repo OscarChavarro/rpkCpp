@@ -1,0 +1,17 @@
+# Oracle error scene: include of a missing file
+m base =
+	sides 1
+	c
+	rd 0.5
+v a =
+	p 0 0 0
+	n 0 0 1
+v b =
+	p 1 0 0
+	n 0 0 1
+v c =
+	p 0 1 0
+	n 0 0 1
+m base
+f a b c
+i doesNotExist.mgf

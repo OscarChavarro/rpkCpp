@@ -3,6 +3,18 @@
 MaterialSelectionContext::MaterialSelectionContext():
     currentMaterial(NULL),
     currentMaterialName(),
-    materials(NULL)
+    materials(NULL),
+    initialMaterial(NULL)
 {
+}
+
+MaterialSelectionContext::~MaterialSelectionContext() {
+    delete initialMaterial;
+}
+
+void
+MaterialSelectionContext::setInitialMaterial(const String &name, bool sided) {
+    delete initialMaterial;
+    initialMaterial = new MgfMaterialDefinition(name, NULL, NULL, NULL, 1.0, 0.0, sided);
+    currentMaterial = initialMaterial;
 }

@@ -3,6 +3,8 @@
 
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
+#include "vsdk/toolkit/scene/RadianceMethod.h"
+#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class SceneBuilder {
@@ -11,6 +13,8 @@ class SceneBuilder {
         const int *argc,
         char *const *argv,
         ParseRuntimeContext *mgfContext,
+        MgfRpkSceneBuilder *mgfSceneBuilder,
+        RadianceMethod *radianceMethod,
         Scene *scene,
         ToneMappingContext &toneMapOptions,
         double epsilon);
@@ -24,9 +28,6 @@ class SceneBuilder {
     static RpkGeometry *sceneBldCreateClustHier(const ArrayList<Patch *> *patches, double epsilon);
     static void sceneBuilderPatchList(const ArrayList<RpkGeometry *> *geometryList, ArrayList<Patch *> *patchList);
     static void sceneBldFillFcsBackPntrs(const ArrayList<RpkGeometry *> *geometryList);
-    static void sceneBldCollectGeomsRec( const ArrayList<RpkGeometry *> *source, ArrayList<RpkGeometry *> *target);
-    static void sceneBldApplyMdlTMgfCtx(ParseRuntimeContext *mgfContext, ParseSnapshotContext *mgfModel);
-    static void removeEmptyMeshSurfaces(ParseRuntimeContext *mgfContext, ArrayList<RpkGeometry *> *geometryList);
     static bool sceneBuilderHasExtension(const char *fileName, const char *extension);
     static char *sceneBldBldBnryFllbcPath(const char *mgfFileName);
     static bool sceneBldIReadRegFile(const char *fileName);
@@ -34,6 +35,8 @@ class SceneBuilder {
     static bool sceneBuilderReadFile(
         const char *fileName,
         ParseRuntimeContext *mgfContext,
+        MgfRpkSceneBuilder *mgfSceneBuilder,
+        RadianceMethod *radianceMethod,
         Scene *scene,
         ToneMappingContext &toneMapOptions,
         double epsilon);

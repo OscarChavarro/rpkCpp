@@ -8,7 +8,7 @@ Saves a model as a VRML 2.0 file
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"
 
 const char *const VrmlWriter::RPK_HOME = "http://www.cs.kuleuven.ac.be/cwis/research/graphics/RENDERPARK/";
@@ -47,7 +47,7 @@ VrmlWriter::writeFormatted(java::OutputStream *outputStream, const char *format,
         return;
     }
 
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         *outputStream,
         reinterpret_cast<const unsigned char *>(text.c_str()),
         text.length());

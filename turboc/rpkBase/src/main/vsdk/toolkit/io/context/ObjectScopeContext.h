@@ -21,6 +21,10 @@ class ObjectScopeContext {
     int popName();
     void clear();
 
+    int getNumberOfOpenObjects() const;
+    // Name of the innermost open object; there must be one
+    const String &getInnermostName() const;
+
     ObjectScopeContext(const ObjectScopeContext &);
     ObjectScopeContext &operator=(const ObjectScopeContext &);
 };

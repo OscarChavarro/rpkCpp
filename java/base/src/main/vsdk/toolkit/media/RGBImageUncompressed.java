@@ -16,7 +16,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Field;
 
-import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.FilePersistenceElement;
 //#endif
 
 import vsdk.toolkit.common.VSDK;
@@ -491,8 +491,8 @@ public class RGBImageUncompressed extends Image implements Cloneable
         try {
             int x, y;
 
-            PersistenceElement.writeSignedShortBE(out, xSize);
-            PersistenceElement.writeSignedShortBE(out, ySize);
+            FilePersistenceElement.writeSignedShortBE(out, xSize);
+            FilePersistenceElement.writeSignedShortBE(out, ySize);
             byte arr[] = new byte[3];
 
             data.rewind();
@@ -501,7 +501,7 @@ public class RGBImageUncompressed extends Image implements Cloneable
                     arr[0] = data.get();
                     arr[1] = data.get();
                     arr[2] = data.get();
-                    PersistenceElement.writeBytes(out, arr);
+                    FilePersistenceElement.writeBytes(out, arr);
                 }
             }
         }
@@ -514,8 +514,8 @@ public class RGBImageUncompressed extends Image implements Cloneable
     {
         int x, y;
 
-        xSize = PersistenceElement.readSignedShortBE(in);
-        ySize = PersistenceElement.readSignedShortBE(in);
+        xSize = FilePersistenceElement.readSignedShortBE(in);
+        ySize = FilePersistenceElement.readSignedShortBE(in);
 
         initNoFill(xSize, ySize);
         data.rewind();
@@ -523,7 +523,7 @@ public class RGBImageUncompressed extends Image implements Cloneable
         byte arr[] = new byte[3];
         for ( y = 0; y < ySize; y++ ) {
             for ( x = 0; x < xSize; x++ ) {
-                PersistenceElement.readBytes(in, arr);
+                FilePersistenceElement.readBytes(in, arr);
                 data.put(arr[0]);
                 data.put(arr[1]);
                 data.put(arr[2]);

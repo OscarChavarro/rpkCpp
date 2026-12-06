@@ -1,9 +1,4 @@
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Material } from "../../material/Material";
-import { RadianceMethod } from "../../scene/RadianceMethod";
-import { Geometry } from "../../skin/Geometry";
-import { Patch } from "../../environment/geometry/elements/Patch";
-import { Vertex } from "../../environment/geometry/elements/Vertex";
+import { MgfMaterialDefinition } from "../mgf/MgfMaterialDefinition";
 import { ColorContext } from "./ColorContext";
 import { ColorRegistryContext } from "./ColorRegistryContext";
 import { GeometryAssemblyContext } from "./GeometryAssemblyContext";
@@ -12,7 +7,6 @@ import { MaterialSelectionContext } from "./MaterialSelectionContext";
 import { ObjectScopeContext } from "./ObjectScopeContext";
 import { ParseContext } from "./ParseContext";
 import { ParseOptionsContext } from "./ParseOptionsContext";
-import { ParseSnapshotContext } from "./ParseSnapshotContext";
 import { ReaderContext } from "./ReaderContext";
 import { ReaderDispatchContext } from "./ReaderDispatchContext";
 import { TransformScopeContext } from "./TransformScopeContext";
@@ -31,35 +25,23 @@ export class ParseRuntimeContext extends ParseContext {
   public objectHierarchyState: ObjectScopeContext;
   public transformStack: TransformScopeContext;
 
-  public model: ParseSnapshotContext | null;
-
-  public radianceMethod: RadianceMethod | null;
   public singleSided: boolean;
   public currentVertexName: string;
   public numberOfQuarterCircleDivisions: number;
   public monochrome: boolean;
-  public currentMaterial: Material | null;
+  public currentMaterial: MgfMaterialDefinition | null;
   public entityNames: string[];
   public errorCodeMessages: string[];
   public nextFileContextId: number;
   public readerContext: ReaderContext | null;
   public currentMaterialName: string;
-  public geometryStackHeadIndex: number;
-  public geometryStack: Array<Geometry[] | null>;
-  public currentPointList: Vector3Dd[] | null;
-  public currentNormalList: Vector3Dd[] | null;
-  public currentVertexList: Vertex[] | null;
-  public currentFaceList: Patch[] | null;
-  public currentGeometryList: Geometry[] | null;
   public currentObjectName: string;
   public transformContext: TransformStackContext | null;
   public unNamedColorContext: ColorContext | null;
   public currentColor: ColorContext | null;
   public inSurface: boolean;
   public inComplex: boolean;
-  public allGeometries: Geometry[] | null;
-  public geometries: Geometry[] | null;
-  public materials: Material[] | null;
+  public materials: MgfMaterialDefinition[] | null;
 
   public constructor() {
     super();
@@ -72,9 +54,6 @@ export class ParseRuntimeContext extends ParseContext {
     this.vertexRepository = new VertexRegistryContext();
     this.objectHierarchyState = new ObjectScopeContext();
     this.transformStack = new TransformScopeContext();
-    this.model = null;
-
-    this.radianceMethod = this.parserConfig.radianceMethod;
     this.singleSided = this.parserConfig.singleSided;
     this.currentVertexName = this.geometryBuildState.currentVertexName;
     this.numberOfQuarterCircleDivisions = this.parserConfig.numberOfQuarterCircleDivisions;
@@ -85,27 +64,12 @@ export class ParseRuntimeContext extends ParseContext {
     this.nextFileContextId = this.readerStackState.nextFileContextId;
     this.readerContext = this.readerStackState.readerContext;
     this.currentMaterialName = this.materialState.currentMaterialName;
-    this.geometryStackHeadIndex = this.geometryBuildState.geometryStackHeadIndex;
-    this.geometryStack = this.geometryBuildState.geometryStack;
-    this.currentPointList = this.geometryBuildState.currentPointList;
-    this.currentNormalList = this.geometryBuildState.currentNormalList;
-    this.currentVertexList = this.geometryBuildState.currentVertexList;
-    this.currentFaceList = this.geometryBuildState.currentFaceList;
-    this.currentGeometryList = this.geometryBuildState.currentGeometryList;
     this.currentObjectName = this.geometryBuildState.currentObjectName;
     this.transformContext = this.transformStack.transformContext;
     this.unNamedColorContext = this.colorRepository.unNamedColorContext;
     this.currentColor = this.colorRepository.currentColor;
     this.inSurface = this.geometryBuildState.inSurface;
     this.inComplex = this.geometryBuildState.inComplex;
-    this.allGeometries = this.geometryBuildState.allGeometries;
-    this.geometries = this.geometryBuildState.geometries;
     this.materials = this.materialState.materials;
-  }
-
-  public destroy(): void {
-    if (this.model !== null) {
-      this.model = null;
-    }
   }
 }

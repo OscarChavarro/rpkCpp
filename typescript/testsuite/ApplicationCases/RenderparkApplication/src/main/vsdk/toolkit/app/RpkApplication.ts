@@ -2,6 +2,7 @@ import { OptionsGroupCore } from "./options/OptionsGroupCore";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
 import { ClusterCreationStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/ClusterCreationStrategy";
 import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
+import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
 import { BidirectionalPathTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState";
 import { LightList } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList";
 import { RayTracer } from "rpk-base/dist/vsdk/toolkit/raycasting/common/RayTracer";
@@ -49,6 +50,7 @@ export class RpkApplication {
   private imageOutputHeight: number;
   private scene: Scene;
   private mgfContext: ParseRuntimeContext;
+  private mgfSceneBuilder: MgfRpkSceneBuilder;
   private selectedRadianceMethod: RadianceMethod | null;
   private selectedToneMap: ToneMap | null;
   private toneMapOptions: ToneMappingContext;
@@ -67,6 +69,7 @@ export class RpkApplication {
 
     this.scene = new Scene();
     this.mgfContext = new ParseRuntimeContext();
+    this.mgfSceneBuilder = new MgfRpkSceneBuilder(RpkApplication.defaultMaterial, epsilon);
     this.renderOptions = new RendererConfiguration();
   }
 
@@ -214,15 +217,12 @@ export class RpkApplication {
     Batch.batchExecuteRadianceSimulation(this.scene, this.selectedRadianceMethod, this.rayTracer, this.toneMapOptions, this.renderOptions, epsilon);
   }
 
-  private static freeMemory(mgfContext: ParseRuntimeContext): void {
+  private static freeMemory(mgfContext: ParseRuntimeContext, mgfSceneBuilder: MgfRpkSceneBuilder): void {
+    mgfSceneBuilder.freeModel();
     MgfParserLoader.mgfFreeMemory(mgfContext);
     GalerkinRadianceMethod.freeMemory();
     PatchClusterOctreeNode.deleteCachedGeometries();
     ClusterCreationStrategy.freeClusterElements();
-    if (mgfContext.radianceMethod !== null) {
-      mgfContext.radianceMethod = null;
-      mgfContext.parserConfig.radianceMethod = null;
-    }
   }
 
   /**
@@ -266,12 +266,10 @@ export class RpkApplication {
     );
 
     // 3. Load scene elements from MGF file
-    this.mgfContext.radianceMethod = this.selectedRadianceMethod;
-    this.mgfContext.parserConfig.radianceMethod = this.selectedRadianceMethod;
     this.mgfContext.monochrome = RpkApplication.DEFAULT_MONOCHROME;
     this.mgfContext.parserConfig.monochrome = RpkApplication.DEFAULT_MONOCHROME;
-    this.mgfContext.currentMaterial = RpkApplication.defaultMaterial;
-    this.mgfContext.materialState.currentMaterial = RpkApplication.defaultMaterial;
+    this.mgfContext.materialState.setInitialMaterial(RpkApplication.defaultMaterial.getName(), RpkApplication.defaultMaterial.isSided());
+    this.mgfContext.currentMaterial = this.mgfContext.materialState.currentMaterial;
     this.mgfContext.parserConfig.setColorSpace(this.toneMapOptions.getColorSpace());
     this.selectToneMapByName(initializationToneMapName[0]!); // Note this is used for basic Galerkin model initialization
     if (this.workersAttachSceneIndex()) {
@@ -279,7 +277,7 @@ export class RpkApplication {
       // so the same queries as a heap index)
       this.scene.setQueryArrayAllocator(new SharedArrayAllocator(new SharedRegion()));
     }
-    SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfContext, this.scene, this.toneMapOptions, epsilon);
+    SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfContext, this.mgfSceneBuilder, this.selectedRadianceMethod, this.scene, this.toneMapOptions, epsilon);
     this.selectToneMapByName(renderToneMapName[0]!);
 
     // 4. Run main radiosity simulation and export result
@@ -297,7 +295,7 @@ export class RpkApplication {
     }
 
     // 5. Free used memory
-    RpkApplication.freeMemory(this.mgfContext);
+    RpkApplication.freeMemory(this.mgfContext, this.mgfSceneBuilder);
 
     if (this.rayTracer !== null) {
       this.rayTracer.terminate();

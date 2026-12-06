@@ -10,7 +10,7 @@ import type { Image } from "../../media/Image.js";
 import { IndexedColorImageUncompressed } from "../../media/IndexedColorImageUncompressed.js";
 import { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
 import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**
 Port of `vsdk.toolkit.io.image.ImagePersistenceSGI`.
@@ -39,7 +39,7 @@ are its limits, including the fact that the scan-line loop casts every image to
 subformat, and the catch-all that logs a failure and answers whatever was built
 so far — a `null` when the header itself did not parse.
 */
-export class ImagePersistenceSGI extends PersistenceElement {
+export class ImagePersistenceSGI extends FilePersistenceElement {
     private static processScanLineCase8bpp(
         cursor: _SgiByteCursor,
         start: number,
@@ -205,7 +205,7 @@ export class _SgiByteCursor {
     }
 
     /**
-    Java's `PersistenceElement.readBytes(is, buffer)`, which fills the whole
+    Java's `FilePersistenceElement.readBytes(is, buffer)`, which fills the whole
     array or throws. The buffer is an `Int8Array` because Java's is a `byte[]`,
     and the RLE decoder tests the sign bit of what it holds.
     */
@@ -221,13 +221,13 @@ export class _SgiByteCursor {
     }
 
     public readSignedShortBE(): number {
-        const value: number = PersistenceElement.byteArray2signedShortBE(this.bytes, this.position);
+        const value: number = FilePersistenceElement.byteArray2signedShortBE(this.bytes, this.position);
         this.position += 2;
         return value;
     }
 
     public readLongBE(): number {
-        const value: number = PersistenceElement.byteArray2longBE(this.bytes, this.position);
+        const value: number = FilePersistenceElement.byteArray2longBE(this.bytes, this.position);
         this.position += 4;
         return value;
     }

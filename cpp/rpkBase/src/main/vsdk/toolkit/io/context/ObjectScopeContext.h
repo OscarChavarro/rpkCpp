@@ -17,6 +17,10 @@ class ObjectScopeContext {
     int popName();
     void clear();
 
+    int getNumberOfOpenObjects() const;
+    // Name of the innermost open object; there must be one
+    const java::String &getInnermostName() const;
+
     ObjectScopeContext(const ObjectScopeContext &) = delete;
     ObjectScopeContext &operator=(const ObjectScopeContext &) = delete;
 };

@@ -7,7 +7,6 @@
 
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
@@ -31,20 +30,27 @@ isBlack(const ColorRgb &c) {
         && Math::abs(c.getG()) < VSDK::EPSILON
         && Math::abs(c.getB()) < VSDK::EPSILON;
 }
+#include "vsdk/toolkit/common/logging/Logger.h"
 
 /**
-Looks up a material with given name in the given material list. Returns
-a pointer to the material if found, or NULL if not found
+Looks up the first material defined with the given name. Returns its index
+in the definition list, which is its scene builder handle, or -1 if not found
 */
-RpkMaterial *
+int
 MgfMaterialEntitySupport::materialLookup(const char *name, const ParseRuntimeContext *context) {
     for ( int i = 0; context->materials != NULL && i < context->materials->size(); i++ ) {
-        RpkMaterial *m = context->materials->get(i);
-        if ( m != NULL && m->getName() != NULL && strcmp(m->getName(), name) == 0 ) {
-            return m;
+        const MgfMaterialDefinition *m = context->materials->get(i);
+        if ( m != NULL && strcmp(m->getName().c_str(), name) == 0 ) {
+            return i;
         }
     }
-    return NULL;
+    return -1;
+}
+
+void
+MgfMaterialEntitySupport::selectMaterial(int handle, ParseRuntimeContext *context) {
+    context->currentMaterial = context->materials->get(handle);
+    context->geometryBuildState.sceneBuilder->selectMaterial(handle);
 }
 
 /**
@@ -136,8 +142,8 @@ changed, this routine converts to our representation of materials and
 creates a new MATERIAL, which is added to the session material library.
 The routine returns true if the material being used has changed
 */
-bool
-MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context, double epsilon) {
+void
+MgfMaterialEntitySupport::mgfGetCurrentMaterial(bool allSurfacesSided, ParseRuntimeContext *context, double epsilon) {
     ColorRgb Ed(0.0, 0.0, 0.0);
     ColorRgb Es(0.0, 0.0, 0.0);
     ColorRgb Rd(0.0, 0.0, 0.0);
@@ -150,14 +156,14 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
 
     // Is it another material than the one used for the previous face ?? If not, the
     // material remains the same
-    if ( strcmp(materialName, (*material)->getName()) == 0 && currentMaterialContext->clock == 0 ) {
-        return false;
+    if ( strcmp(materialName, context->currentMaterial->getName().c_str()) == 0 && currentMaterialContext->clock == 0 ) {
+        return;
     }
 
-    RpkMaterial *storedMaterial = MgfMaterialEntitySupport::materialLookup(materialName, context);
-    if ( storedMaterial != NULL && currentMaterialContext->clock == 0 ) {
-        *material = storedMaterial;
-        return true;
+    const int storedMaterial = MgfMaterialEntitySupport::materialLookup(materialName, context);
+    if ( storedMaterial >= 0 && currentMaterialContext->clock == 0 ) {
+        MgfMaterialEntitySupport::selectMaterial(storedMaterial, context);
+        return;
     }
 
     // New material, or a material that changed. Convert intensities and chromaticities
@@ -225,41 +231,43 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
         Ts = ColorRgb(TsGray, TsGray, TsGray);
     }
 
-    PhongEmitDistFunc* edf = NULL;
+    const MgfMaterialLobe *emission = NULL;
     if ( !isBlack(Ed) || !isBlack(Es) ) {
         CONSTEXPR double Ne = 0.0;
-        edf = new PhongEmitDistFunc(&Ed, &Es, Ne);
+        emission = new MgfMaterialLobe(Ed, Es, Ne);
     }
 
-    PhongBidirReflDistFunc *brdf = NULL;
+    const MgfMaterialLobe *reflection = NULL;
     if ( !isBlack(Rd) || !isBlack(Rs) ) {
-        brdf = new PhongBidirReflDistFunc(&Rd, &Rs, Nr);
+        reflection = new MgfMaterialLobe(Rd, Rs, Nr);
     }
 
-    PhongBidirTransDistFunc *btdf = NULL;
+    const MgfMaterialLobe *transmission = NULL;
+    double refractionIndexReal = 1.0;
+    double refractionIndexImaginary = 0.0;
     if ( !isBlack(Td) || !isBlack(Ts) ) {
-        btdf = new PhongBidirTransDistFunc(
-            &Td,
-            &Ts,
-            Nt,
-            currentMaterialContext->nr,
-            currentMaterialContext->ni);
+        transmission = new MgfMaterialLobe(Td, Ts, Nt);
+        refractionIndexReal = currentMaterialContext->nr;
+        refractionIndexImaginary = currentMaterialContext->ni;
     }
 
-    PhongBidirScattDistFunc *bsdf = new PhongBidirScattDistFunc(brdf, btdf, NULL);
-
-    (*material) = new RpkMaterial(
-        materialName,
-         edf,
-         bsdf,
+    MgfMaterialDefinition *definition = new MgfMaterialDefinition(
+        String(materialName),
+        emission,
+        reflection,
+        transmission,
+        refractionIndexReal,
+        refractionIndexImaginary,
         allSurfacesSided || currentMaterialContext->sided);
-
-    context->materials->add((*material));
+    context->materials->add(definition);
+    const int handle = context->geometryBuildState.sceneBuilder->defineMaterial(definition);
+    if ( handle != context->materials->size() - 1 ) {
+        Logger::reportMessage("MgfMaterialEntitySupport", Logger::FATAL_ERROR, "mgfGetCurrentMaterial", "Scene builder material handles out of definition order");
+    }
+    MgfMaterialEntitySupport::selectMaterial(handle, context);
 
     // Reset the clock value to be aware of possible changes in future
     currentMaterialContext->clock = 0;
-
-    return true;
 }
 
 void
@@ -272,12 +280,12 @@ MgfMaterialEntitySupport::initMaterialContextTables(ParseRuntimeContext *context
 This routine returns true if the current material has changed
 */
 bool
-MgfMaterialEntitySupport::mgfMaterialChanged(const RpkMaterial *material, const ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::mgfMaterialChanged(const MgfMaterialDefinition *material, const ParseRuntimeContext *context) {
     const char *materialName = context->currentMaterialName.isEmpty() ? "unnamed" : context->currentMaterialName.c_str();
 
     // Is it another material than the one used for the previous face? If not, the
     // current material context remains the same
-    if ( strcmp(materialName, material->getName()) == 0 &&
+    if ( strcmp(materialName, material->getName().c_str()) == 0 &&
          context->materialRepository.currentMaterialContext->clock == 0 ) {
         return false;
     }

@@ -5,6 +5,8 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 public class MgfTessellationMath {
     public static final int MGF_PV_SIZE = 24;
+    // Larger than any squared distance between two vertices of a face
+    public static final double HUGE_DISTANCE = 1e30;
 
     public static void formatFloat(StringBuilder target, int targetLength, double value) {
         target.setLength(0);
@@ -75,5 +77,21 @@ public class MgfTessellationMath {
         double dy = b.y() - a.y();
         double dz = b.z() - a.z();
         return dx * dx + dy * dy + dz * dz;
+    }
+
+    /**
+    Tests whether two floating point numbers are equal within the given tolerance
+    */
+    public static boolean doubleEqual(double a, double b, double tolerance) {
+        return (a - b) > -tolerance && (a - b) < tolerance;
+    }
+
+    /**
+    Sets x[0] to zero when it is within epsilon of zero
+    */
+    public static void roundDeltaToZero(double[] x, double epsilon) {
+        if (x[0] <= epsilon && x[0] >= -epsilon) {
+            x[0] = 0;
+        }
     }
 }

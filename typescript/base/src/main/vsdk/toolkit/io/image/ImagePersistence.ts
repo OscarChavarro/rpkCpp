@@ -15,7 +15,7 @@ import { ImagePersistencePng } from "./ImagePersistencePng.js";
 import { ImagePersistenceSGI } from "./ImagePersistenceSGI.js";
 import { ImagePersistenceRgbe } from "./ImagePersistenceRgbe.js";
 import { RGBImageFloatUncompressed } from "../../media/RGBImageFloatUncompressed.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { JavaArray } from "../../../../java/lang/JavaArray.js";
 import { IndexedColorImageUncompressed } from "../../media/IndexedColorImageUncompressed.js";
 
@@ -41,7 +41,7 @@ Two deliberate departures from the Java original:
 The PPM writer is a literal port and is implemented here by hand, with no
 third-party code, exactly as the Java and C++ ports do for that format.
 */
-export class ImagePersistence extends PersistenceElement {
+export class ImagePersistence extends FilePersistenceElement {
     public static nativeWarningGiven = false;
     private static helpers: ImagePersistenceHelper[] | null = null;
 
@@ -385,7 +385,7 @@ export class ImagePersistence extends PersistenceElement {
     }
 
     /**
-    Java's `PersistenceElement.extractExtensionFromFile`, reading the name it
+    Java's `FilePersistenceElement.extractExtensionFromFile`, reading the name it
     is given rather than a `java.io.File`. Java tokenizes on `.` with a
     `StringTokenizer` and answers the last token, which is why a name carrying
     no dot answers the whole name and why empty tokens are skipped; the case is

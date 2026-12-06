@@ -1,5 +1,5 @@
 /**
-Result of the checked operations of `PersistenceElement` (the methods that
+Result of the checked operations of `FilePersistenceElement` (the methods that
 return a status instead of throwing or logging the problem). They never throw.
 */
 export enum PersistenceStatus {

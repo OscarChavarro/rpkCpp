@@ -5,15 +5,13 @@
 
 class MgfObjectNameSupport {
   public:
+    static void closeObjectsOpenAtEnd(ParseRuntimeContext *context);
     static int handleObjectEntity(const ArrayList<String> &argv, ParseRuntimeContext *context);
     static void mgfObjectNewSurface(ParseRuntimeContext *context);
-    static void mgfObjectSurfaceDone(ParseRuntimeContext *context, double epsilon);
+    static void mgfObjectSurfaceDone(ParseRuntimeContext *context);
     static void mgfObjectFreeMemory(ParseRuntimeContext *context);
 
   private:
-    static void disposeCurrentSurfaceLists(ParseRuntimeContext *context);
-    static void pushCurrentGeometryList(ParseRuntimeContext *context);
-    static void popCurrentGeometryList(ParseRuntimeContext *context);
     static int handleObject2Entity(const ArrayList<String> &av, ParseRuntimeContext *context);
 };
 

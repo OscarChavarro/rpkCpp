@@ -1,0 +1,23 @@
+# Oracle error scene: a face right after the end of an empty object, with
+# the material of the faces before it (crashed until 2026-12-05: the face
+# went to a null face list; doc/rpkMgfSeparationPlan.md S3f)
+m base =
+	sides 1
+	c
+	rd 0.5
+v a =
+	p 0 0 0
+	n 0 0 1
+v b =
+	p 1 0 0
+	n 0 0 1
+v c =
+	p 0 1 0
+	n 0 0 1
+o outer
+m base
+f a b c
+o empty
+o
+f b c a
+o

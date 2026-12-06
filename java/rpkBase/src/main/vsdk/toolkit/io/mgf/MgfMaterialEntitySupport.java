@@ -2,6 +2,7 @@ package vsdk.toolkit.io.mgf;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.io.context.ColorContext;
@@ -11,24 +12,29 @@ import vsdk.toolkit.io.context.MaterialRegistryContext;
 import vsdk.toolkit.io.context.ParseErrorContext;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.TokenValidationContext;
-import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.environment.material.PhongLobe;
 
 public class MgfMaterialEntitySupport {
     private static final int NUMBER_OF_SAMPLES = 3;
 
     /**
-    Looks up a material with given name in the given material list. Returns
-a pointer to the material if found, or nullptr if not found
+    Looks up the first material defined with the given name. Returns its index
+    in the definition list, which is its scene builder handle, or -1 if not found
     */
-    private static RpkMaterial materialLookup(String name, ParseRuntimeContext context) {
+    private static int materialLookup(String name, ParseRuntimeContext context) {
         for (int i = 0; context.materials != null && i < context.materials.size(); i++) {
-            RpkMaterial m = context.materials.get(i);
-            if (m != null && m.getName() != null && m.getName().equals(name)) {
-                return m;
+            MgfMaterialDefinition m = context.materials.get(i);
+            if (m != null && m.getName().equals(name)) {
+                return i;
             }
         }
-        return null;
+        return -1;
+    }
+
+    private static void selectMaterial(int handle, ParseRuntimeContext context) {
+        context.currentMaterial = context.materials.get(handle);
+        context.materialState.currentMaterial = context.currentMaterial;
+        context.geometryBuildState.sceneBuilder.selectMaterial(handle);
     }
 
     private static ColorRgb addColor(ColorRgb a, ColorRgb b) {
@@ -137,20 +143,20 @@ a pointer to the material if found, or nullptr if not found
     creates a new MATERIAL, which is added to the session material library.
     The routine returns true if the material being used has changed
     */
-    public static boolean mgfGetCurrentMaterial(RpkMaterial[] material, boolean allSurfacesSided, ParseRuntimeContext context, double epsilon) {
+    public static void mgfGetCurrentMaterial(boolean allSurfacesSided, ParseRuntimeContext context, double epsilon) {
         MaterialContext currentMaterialContext = context.materialRepository.currentMaterialContext;
         final String materialName = context.currentMaterialName.isEmpty() ? "unnamed" : context.currentMaterialName;
 
         // Is it another material than the one used for the previous face ?? If not, the
         // material remains the same
-        if ( material[0] != null && materialName.equals(material[0].getName()) && currentMaterialContext.clock == 0 ) {
-            return false;
+        if ( context.currentMaterial != null && materialName.equals(context.currentMaterial.getName()) && currentMaterialContext.clock == 0 ) {
+            return;
         }
 
-        RpkMaterial storedMaterial = MgfMaterialEntitySupport.materialLookup(materialName, context);
-        if ( storedMaterial != null && currentMaterialContext.clock == 0 ) {
-            material[0] = storedMaterial;
-            return true;
+        final int storedMaterial = MgfMaterialEntitySupport.materialLookup(materialName, context);
+        if ( storedMaterial >= 0 && currentMaterialContext.clock == 0 ) {
+            MgfMaterialEntitySupport.selectMaterial(storedMaterial, context);
+            return;
         }
 
         // New material, or a material that changed. Convert intensities and chromaticities
@@ -234,27 +240,27 @@ a pointer to the material if found, or nullptr if not found
             refractionIndexImaginary = currentMaterialContext.ni;
         }
 
-        material[0] = new RpkMaterial(
+        MgfMaterialDefinition definition = new MgfMaterialDefinition(
             materialName,
             emission,
-            true,
             reflection,
             transmission,
-            null,
             refractionIndexReal,
             refractionIndexImaginary,
             allSurfacesSided || currentMaterialContext.sided);
-
         if ( context.materials == null ) {
             context.materials = new ArrayList<>();
             context.materialState.materials = context.materials;
         }
-        context.materials.add(material[0]);
+        context.materials.add(definition);
+        final int handle = context.geometryBuildState.sceneBuilder.defineMaterial(definition);
+        if ( handle != context.materials.size() - 1 ) {
+            Logger.reportMessage("MgfMaterialEntitySupport", Logger.FATAL_ERROR, "mgfGetCurrentMaterial", "Scene builder material handles out of definition order");
+        }
+        MgfMaterialEntitySupport.selectMaterial(handle, context);
 
         // Reset the clock value to be aware of possible changes in future
         currentMaterialContext.clock = 0;
-
-        return true;
     }
 
     public static void initMaterialContextTables(ParseRuntimeContext context) {
@@ -266,7 +272,7 @@ a pointer to the material if found, or nullptr if not found
     /**
 This routine returns true if the current material has changed
     */
-    public static boolean mgfMaterialChanged(RpkMaterial material, ParseRuntimeContext context) {
+    public static boolean mgfMaterialChanged(MgfMaterialDefinition material, ParseRuntimeContext context) {
         final String materialName = context.currentMaterialName.isEmpty() ? "unnamed" : context.currentMaterialName;
 
         // Is it another material than the one used for the previous face? If not, the

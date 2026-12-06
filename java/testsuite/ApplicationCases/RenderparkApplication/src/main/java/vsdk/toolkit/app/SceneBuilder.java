@@ -10,18 +10,19 @@ import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.statistics.Statistics;
-import vsdk.toolkit.io.bin.reader.BinaryModelDeserializer;
-import vsdk.toolkit.io.bin.writer.BinaryModelSerializer;
+import vsdk.toolkit.io.bin.MgfSceneBuildReader;
+import vsdk.toolkit.io.bin.MgfSceneBuildWriter;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
-import vsdk.toolkit.io.context.ParseSnapshotContext;
+import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
+import vsdk.toolkit.io.mgf.MgfSceneBuilderPair;
 import vsdk.toolkit.material.BsdfComponent;
-import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.skin.MeshSurfaceVisitor;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.PatchClusterOctreeNode;
+import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.skin.Compound;
@@ -212,136 +213,6 @@ they are primitive or not
         }
     }
 
-    private static void sceneBuilderCollectGeometriesRecursive(
-        ArrayList<RpkGeometry> source,
-        ArrayList<RpkGeometry> target)
-    {
-        if ( source == null || target == null ) {
-            return;
-        }
-
-        for ( int i = 0; i < source.size(); i++ ) {
-            RpkGeometry geometry = source.get(i);
-            if ( geometry == null ) {
-                continue;
-            }
-
-            boolean alreadyInTarget = false;
-            for ( int j = 0; j < target.size(); j++ ) {
-                if ( target.get(j) == geometry ) {
-                    alreadyInTarget = true;
-                    break;
-                }
-            }
-            if ( !alreadyInTarget ) {
-                target.add(geometry);
-            }
-
-            if ( geometry.isCompound() ) {
-                Compound compound = (Compound)geometry;
-                SceneBuilder.sceneBuilderCollectGeometriesRecursive(compound.children, target);
-            }
-        }
-    }
-
-    private static void sceneBuilderApplyModelToMgfContext(ParseRuntimeContext mgfContext, ParseSnapshotContext mgfModel) {
-        if ( mgfContext == null || mgfModel == null ) {
-            return;
-        }
-
-        mgfContext.currentColor = mgfModel.currentColor;
-        mgfContext.currentFaceList = mgfModel.currentFaceList;
-        mgfContext.currentGeometryList = mgfModel.currentGeometryList;
-        mgfContext.currentMaterialName = mgfModel.currentMaterialName;
-        mgfContext.currentNormalList = mgfModel.currentNormalList;
-        mgfContext.currentObjectName = mgfModel.currentObjectName;
-        mgfContext.currentPointList = mgfModel.currentPointList;
-        mgfContext.currentVertexList = mgfModel.currentVertexList;
-        mgfContext.currentVertexName = mgfModel.currentVertexName;
-        mgfContext.geometries = mgfModel.geometries;
-        mgfContext.geometryStackHeadIndex = mgfModel.geometryStackHeadIndex;
-        mgfContext.inComplex = mgfModel.inComplex;
-        mgfContext.inSurface = mgfModel.inSurface;
-        mgfContext.materials = mgfModel.materials;
-        mgfContext.monochrome = mgfModel.monochrome;
-        mgfContext.singleSided = mgfModel.singleSided;
-        mgfContext.numberOfQuarterCircleDivisions = mgfModel.numberOfQuarterCircleDivisions;
-        mgfContext.readerContext = mgfModel.readerContext;
-        mgfContext.transformContext = mgfModel.transformContext;
-        mgfContext.model = mgfModel;
-
-        mgfContext.colorRepository.currentColor = mgfContext.currentColor;
-        mgfContext.geometryBuildState.currentFaceList = mgfContext.currentFaceList;
-        mgfContext.geometryBuildState.currentGeometryList = mgfContext.currentGeometryList;
-        mgfContext.materialState.currentMaterialName = mgfContext.currentMaterialName;
-        mgfContext.geometryBuildState.currentNormalList = mgfContext.currentNormalList;
-        mgfContext.geometryBuildState.currentObjectName = mgfContext.currentObjectName;
-        mgfContext.geometryBuildState.currentPointList = mgfContext.currentPointList;
-        mgfContext.geometryBuildState.currentVertexList = mgfContext.currentVertexList;
-        mgfContext.geometryBuildState.currentVertexName = mgfContext.currentVertexName;
-        mgfContext.geometryBuildState.geometries = mgfContext.geometries;
-        mgfContext.geometryBuildState.geometryStackHeadIndex = mgfContext.geometryStackHeadIndex;
-        mgfContext.geometryBuildState.inComplex = mgfContext.inComplex;
-        mgfContext.geometryBuildState.inSurface = mgfContext.inSurface;
-        mgfContext.materialState.materials = mgfContext.materials;
-        mgfContext.parserConfig.monochrome = mgfContext.monochrome;
-        mgfContext.parserConfig.singleSided = mgfContext.singleSided;
-        mgfContext.parserConfig.numberOfQuarterCircleDivisions = mgfContext.numberOfQuarterCircleDivisions;
-        mgfContext.readerStackState.readerContext = mgfContext.readerContext;
-        mgfContext.transformStack.transformContext = mgfContext.transformContext;
-
-        mgfContext.currentMaterial = null;
-        if ( mgfContext.materials != null && !mgfContext.currentMaterialName.isEmpty() ) {
-            for ( int i = 0; i < mgfContext.materials.size(); i++ ) {
-                RpkMaterial material = mgfContext.materials.get(i);
-                if ( material != null
-                     && material.getName() != null
-                     && material.getName().equals(mgfContext.currentMaterialName) ) {
-                    mgfContext.currentMaterial = material;
-                    break;
-                }
-            }
-        }
-        mgfContext.materialState.currentMaterial = mgfContext.currentMaterial;
-
-        if ( mgfContext.allGeometries != null ) {
-            mgfContext.allGeometries.clear();
-        }
-        mgfContext.allGeometries = new ArrayList<>();
-        mgfContext.geometryBuildState.allGeometries = mgfContext.allGeometries;
-        SceneBuilder.sceneBuilderCollectGeometriesRecursive(mgfModel.currentGeometryList, mgfContext.allGeometries);
-        if ( mgfModel.geometries != mgfModel.currentGeometryList ) {
-            SceneBuilder.sceneBuilderCollectGeometriesRecursive(mgfModel.geometries, mgfContext.allGeometries);
-        }
-    }
-
-    private static void removeEmptyMeshSurfaces(ParseRuntimeContext mgfContext, ArrayList<RpkGeometry> geometryList) {
-        if ( geometryList == null ) {
-            return;
-        }
-
-        for ( int i = 0; i < geometryList.size(); i++ ) {
-            RpkGeometry geometry = geometryList.get(i);
-            if ( geometry.className == GeometryClassId.SURFACE_MESH ) {
-                MeshSurface mesh = (MeshSurface)geometry;
-                if ( mesh.vertices != null && mesh.vertices.size() == 0 ) {
-                    if ( mgfContext.allGeometries != null ) {
-                        for ( int j = 0; j < mgfContext.allGeometries.size(); j++ ) {
-                            RpkGeometry deletionCandidate = mgfContext.allGeometries.get(j);
-                            if ( deletionCandidate == geometry ) {
-                                mgfContext.allGeometries.remove(j);
-                                break;
-                            }
-                        }
-                    }
-                    RpkGeometry.destroy(geometry);
-                    geometryList.remove(i);
-                    i--;
-                }
-            }
-        }
-    }
-
     private static boolean sceneBuilderHasExtension(String fileName, String extension) {
         if ( fileName == null || extension == null ) {
             return false;
@@ -423,6 +294,8 @@ Returns true if successful
     private static boolean sceneBuilderReadFile(
         String fileName,
         ParseRuntimeContext mgfContext,
+        MgfRpkSceneBuilder mgfSceneBuilder,
+        RadianceMethod radianceMethod,
         Scene scene,
         ToneMappingContext toneMapOptions,
         double epsilon)
@@ -482,40 +355,36 @@ Returns true if successful
         Patch.setNextId(1);
         scene.background = OptionsGroupCore.createBackground();
 
-        // Read the source scene description into a ParseSnapshotContext snapshot
+        // Read the scene: the MGF reader, or a scene build file, gives its calls
+        // to the RenderPark scene builder
         System.err.printf("Reading the scene from file '%s' ... \n", inputName);
         long last = System.nanoTime();
-        ParseSnapshotContext mgfModel = null;
+        boolean sceneRead = false;
 
         if ( readBinaryModel ) {
-            mgfModel = BinaryModelDeserializer.read(inputName, epsilon);
-            if ( mgfModel != null ) {
-                SceneBuilder.sceneBuilderApplyModelToMgfContext(mgfContext, mgfModel);
-            }
+            sceneRead = MgfSceneBuildReader.read(inputName, mgfSceneBuilder);
         }
         else {
-            mgfModel = MgfParserLoader.readMgf(fileName, mgfContext, epsilon);
-            if ( mgfModel != null
-                 && batchOptions != null
-                 && batchOptions.exportBinary
-                 && batchOptions.binaryOutputFilename != null
-                 && !batchOptions.binaryOutputFilename.isEmpty() ) {
-                System.err.printf( "Exporting loaded ParseSnapshotContext to binary '%s' ... ", batchOptions.binaryOutputFilename);
+            boolean exportBuild =
+                batchOptions != null
+                    && batchOptions.exportBinary
+                    && batchOptions.binaryOutputFilename != null
+                    && !batchOptions.binaryOutputFilename.isEmpty();
+            if ( exportBuild ) {
+                MgfSceneBuildWriter buildWriter = new MgfSceneBuildWriter();
+                MgfSceneBuilderPair builders = new MgfSceneBuilderPair(mgfSceneBuilder, buildWriter);
+                MgfParserLoader.readMgf(fileName, mgfContext, builders);
+                System.err.printf("Exporting the scene build file '%s' ... ", batchOptions.binaryOutputFilename);
                 System.err.flush();
-                boolean binarySaved = BinaryModelSerializer.write(
-                    mgfModel,
-                    batchOptions.binaryOutputFilename);
-                if ( binarySaved ) {
-                    System.err.printf("done.\n");
-                }
-                else {
-                    System.err.printf("failed.\n");
-                    Logger.reportMessage(null, Logger.ERROR, "SceneBuilder::sceneBuilderReadFile", String.format("Could not export ParseSnapshotContext binary to '%s'", batchOptions.binaryOutputFilename));
-                }
+                System.err.printf(buildWriter.save(batchOptions.binaryOutputFilename) ? "done.\n" : "failed.\n");
             }
+            else {
+                MgfParserLoader.readMgf(fileName, mgfContext, mgfSceneBuilder);
+            }
+            sceneRead = true;
         }
 
-        scene.geometryList = mgfModel == null ? null : mgfModel.geometries;
+        scene.geometryList = sceneRead ? mgfSceneBuilder.getGeometries() : null;
         SceneBuilder.sceneBuilderFillFacesBackPointers(scene.geometryList);
 
         long t = System.nanoTime();
@@ -629,12 +498,12 @@ Returns true if successful
         System.err.printf("Initializing radiance method ... ");
         System.err.flush();
 
-        Radiance.setRadianceMethod(mgfContext.radianceMethod, scene, toneMapOptions);
+        Radiance.setRadianceMethod(radianceMethod, scene, toneMapOptions);
 
         t = System.nanoTime();
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);
 
-        SceneBuilder.removeEmptyMeshSurfaces(mgfContext, scene.geometryList);
+        mgfSceneBuilder.removeEmptyMeshSurfaces(scene.geometryList);
 
         System.err.printf("Initialisations done.\n");
 
@@ -645,6 +514,8 @@ Returns true if successful
         int[] argc,
         String[] argv,
         ParseRuntimeContext mgfContext,
+        MgfRpkSceneBuilder mgfSceneBuilder,
+        RadianceMethod radianceMethod,
         Scene scene,
         ToneMappingContext toneMapOptions,
         double epsilon)
@@ -654,7 +525,7 @@ Returns true if successful
              && batchOptions.importBinary
              && batchOptions.binaryInputFilename != null
              && !batchOptions.binaryInputFilename.isEmpty() ) {
-            if ( !SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, scene, toneMapOptions, epsilon) ) {
+            if ( !SceneBuilder.sceneBuilderReadFile(batchOptions.binaryInputFilename, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
                 System.exit(1);
             }
             return;
@@ -665,7 +536,7 @@ Returns true if successful
             if ( argv[1] != null && argv[1].startsWith("-") ) {
                 Logger.reportMessage(null, Logger.ERROR, "", String.format("Unrecognized option '%s'", argv[1]));
             }
-            else if ( !SceneBuilder.sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions, epsilon) ) {
+            else if ( !SceneBuilder.sceneBuilderReadFile(argv[1], mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
                 System.exit(1);
             }
         }

@@ -290,7 +290,9 @@ vsdk/toolkit/environment/scene/AffinePlacementStatus.ts
 vsdk/toolkit/environment/scene/AffineToleranceMap.ts
 vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.ts
 vsdk/toolkit/environment/scene/SceneSolid.ts
+vsdk/toolkit/io/FilePersistenceElement.ts
 vsdk/toolkit/io/PersistenceElement.ts
+vsdk/toolkit/io/PersistenceLabel.ts
 vsdk/toolkit/io/PersistenceStatus.ts
 vsdk/toolkit/io/image/ImageNotRecognizedException.ts
 vsdk/toolkit/io/image/ImagePersistence.ts

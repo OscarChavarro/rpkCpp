@@ -11,9 +11,9 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/numericalAnalysis/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
-#include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
-#include "vsdk/toolkit/io/bin/reader/BinaryModelDeserializer.h"
-#include "vsdk/toolkit/io/bin/writer/BinaryModelSerializer.h"
+#include "vsdk/toolkit/io/bin/MgfSceneBuildReader.h"
+#include "vsdk/toolkit/io/bin/MgfSceneBuildWriter.h"
+#include "vsdk/toolkit/io/mgf/MgfSceneBuilderPair.h"
 #ifdef MGF_ENABLED
     #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 #endif
@@ -232,110 +232,6 @@ SceneBuilder::sceneBldFillFcsBackPntrs(const ArrayList<RpkGeometry *> *geometryL
     }
 }
 
-void
-SceneBuilder::sceneBldCollectGeomsRec(
-    const ArrayList<RpkGeometry *> *source,
-    ArrayList<RpkGeometry *> *target)
-{
-    if ( source == NULL || target == NULL ) {
-        return;
-    }
-
-    for ( int i = 0; i < source->size(); i++ ) {
-        RpkGeometry *geometry = source->get(i);
-        if ( geometry == NULL ) {
-            continue;
-        }
-
-        bool alreadyInTarget = false;
-        for ( int j = 0; j < target->size(); j++ ) {
-            if ( target->get(j) == geometry ) {
-                alreadyInTarget = true;
-                break;
-            }
-        }
-        if ( !alreadyInTarget ) {
-            target->add(geometry);
-        }
-
-        if ( geometry->isCompound() ) {
-            const Compound *compound = ((const Compound *)(geometry));
-            SceneBuilder::sceneBldCollectGeomsRec(compound->children, target);
-        }
-    }
-}
-
-void
-SceneBuilder::sceneBldApplyMdlTMgfCtx(ParseRuntimeContext *mgfContext, ParseSnapshotContext *mgfModel) {
-    if ( mgfContext == NULL || mgfModel == NULL ) {
-        return;
-    }
-
-    mgfContext->currentColor = mgfModel->currentColor;
-    mgfContext->currentFaceList = mgfModel->currentFaceList;
-    mgfContext->currentGeometryList = mgfModel->currentGeometryList;
-    mgfContext->currentMaterialName = mgfModel->currentMaterialName;
-    mgfContext->currentNormalList = mgfModel->currentNormalList;
-    mgfContext->currentObjectName = mgfModel->currentObjectName;
-    mgfContext->currentPointList = mgfModel->currentPointList;
-    mgfContext->currentVertexList = mgfModel->currentVertexList;
-    mgfContext->currentVertexName = mgfModel->currentVertexName;
-    mgfContext->geometries = mgfModel->geometries;
-    mgfContext->geometryStackHeadIndex = mgfModel->geometryStackHeadIndex;
-    mgfContext->inComplex = mgfModel->inComplex;
-    mgfContext->inSurface = mgfModel->inSurface;
-    mgfContext->materials = mgfModel->materials;
-    mgfContext->monochrome = mgfModel->monochrome;
-    mgfContext->readerContext = mgfModel->readerContext;
-    mgfContext->transformContext = mgfModel->transformContext;
-    mgfContext->model = mgfModel;
-
-    mgfContext->currentMaterial = NULL;
-    if ( mgfContext->materials != NULL && !mgfContext->currentMaterialName.isEmpty() ) {
-        for ( int i = 0; i < mgfContext->materials->size(); i++ ) {
-            RpkMaterial *material = mgfContext->materials->get(i);
-            if ( material != NULL
-                 && material->getName() != NULL
-                 && mgfContext->currentMaterialName.equals(material->getName()) ) {
-                mgfContext->currentMaterial = material;
-                break;
-            }
-        }
-    }
-
-    if ( mgfContext->allGeometries != NULL ) {
-        mgfContext->allGeometries->dispose();
-        delete mgfContext->allGeometries;
-    }
-    mgfContext->allGeometries = new ArrayList<RpkGeometry *>();
-    SceneBuilder::sceneBldCollectGeomsRec(mgfModel->currentGeometryList, mgfContext->allGeometries);
-    if ( mgfModel->geometries != mgfModel->currentGeometryList ) {
-        SceneBuilder::sceneBldCollectGeomsRec(mgfModel->geometries, mgfContext->allGeometries);
-    }
-}
-
-void
-SceneBuilder::removeEmptyMeshSurfaces(ParseRuntimeContext *mgfContext, ArrayList<RpkGeometry *> *geometryList) {
-    for ( int i = 0; i < geometryList->size(); i++ ) {
-        const RpkGeometry *geometry = geometryList->get(i);
-        if ( geometry->className == SURFACE_MESH ) {
-            const MeshSurface *mesh = ((const MeshSurface *)(geometry));
-            if ( mesh->vertices->size() == 0 ) {
-                for ( int j = 0; j < mgfContext->allGeometries->size(); j++ ) {
-                    const RpkGeometry *deletionCandidate = mgfContext->allGeometries->get(j);
-                    if ( deletionCandidate == geometry ) {
-                        mgfContext->allGeometries->remove(j);
-                        break;
-                    }
-                }
-                delete geometry;
-                geometryList->remove(i);
-                i--;
-            }
-        }
-    }
-}
-
 bool
 SceneBuilder::sceneBuilderHasExtension(const char *fileName, const char *extension) {
     if ( fileName == NULL || extension == NULL ) {
@@ -421,6 +317,8 @@ bool
 SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
     ParseRuntimeContext *mgfContext,
+    MgfRpkSceneBuilder *mgfSceneBuilder,
+    RadianceMethod *radianceMethod,
     Scene *scene,
     ToneMappingContext &toneMapOptions,
     double epsilon)
@@ -509,38 +407,34 @@ SceneBuilder::sceneBuilderReadFile(
     }
     scene->background = OptionsGroupCore::createBackground();
 
-    // Read the source scene description into a ParseSnapshotContext snapshot
+    // Read the scene: the MGF reader, or a scene build file, gives its calls
+    // to the RenderPark scene builder
     System::err.printf("Reading the scene from file '%s' ... \n", inputName);
     long long last = System::nanoTime();
-    ParseSnapshotContext *mgfModel = NULL;
+    bool sceneRead = false;
 
     if ( readBinaryModel ) {
-        mgfModel = BinaryModelDeserializer::read(inputName, epsilon);
-        if ( mgfModel != NULL ) {
-            SceneBuilder::sceneBldApplyMdlTMgfCtx(mgfContext, mgfModel);
-        }
+        sceneRead = MgfSceneBuildReader::read(inputName, mgfSceneBuilder);
     } else {
 #ifdef MGF_ENABLED
-        mgfModel = MgfParserLoader::readMgf(fileName, mgfContext, epsilon);
-        if ( mgfModel != NULL
-             && batchOptions != NULL
-             && batchOptions->exportBinary
-             && batchOptions->binaryOutputFilename != NULL
-             && batchOptions->binaryOutputFilename[0] != '\0' ) {
+        const bool exportBuild =
+            batchOptions != NULL
+            && batchOptions->exportBinary
+            && batchOptions->binaryOutputFilename != NULL
+            && batchOptions->binaryOutputFilename[0] != '\0';
+        if ( exportBuild ) {
+            MgfSceneBuildWriter buildWriter;
+            MgfSceneBuilderPair builders(mgfSceneBuilder, &buildWriter);
+            MgfParserLoader::readMgf(fileName, mgfContext, &builders);
             System::err.printf(
-                "Exporting loaded ParseSnapshotContext to binary '%s' ... ",
+                "Exporting the scene build file '%s' ... ",
                 batchOptions->binaryOutputFilename);
             System::err.flush();
-            const bool binarySaved = BinaryModelSerializer::write(
-                mgfModel,
-                batchOptions->binaryOutputFilename);
-            if ( binarySaved ) {
-                System::err.printf("done.\n");
-            } else {
-                System::err.printf("failed.\n");
-                Logger::reportMessage("SceneBuilder", Logger::ERROR, "SceneBuilder::sceneBuilderReadFile", LoggerFormat::format("Could not export ParseSnapshotContext binary to '%s'", batchOptions->binaryOutputFilename));
-            }
+            System::err.printf(buildWriter.save(batchOptions->binaryOutputFilename) ? "done.\n" : "failed.\n");
+        } else {
+            MgfParserLoader::readMgf(fileName, mgfContext, mgfSceneBuilder);
         }
+        sceneRead = true;
 #else
         System::err.printf("MGF_ENABLED was OFF at compile time.\n");
         System::err.flush();
@@ -548,7 +442,7 @@ SceneBuilder::sceneBuilderReadFile(
 #endif
     }
 
-    scene->geometryList = mgfModel == NULL ? NULL : mgfModel->geometries;
+    scene->geometryList = sceneRead ? mgfSceneBuilder->getGeometries() : NULL;
     SceneBuilder::sceneBldFillFcsBackPntrs(scene->geometryList);
 
     long long t = System::nanoTime();
@@ -684,7 +578,7 @@ SceneBuilder::sceneBuilderReadFile(
     System::err.printf("Initializing radiance method ... ");
     System::err.flush();
 
-    Radiance::setRadianceMethod(mgfContext->radianceMethod, scene, &toneMapOptions);
+    Radiance::setRadianceMethod(radianceMethod, scene, &toneMapOptions);
 
     t = System::nanoTime();
     System::err.printf(
@@ -694,7 +588,7 @@ SceneBuilder::sceneBuilderReadFile(
     // Remove possible render hooks
     RenderHookList::removeAllRenderHooks();
 
-    SceneBuilder::removeEmptyMeshSurfaces(mgfContext, scene->geometryList);
+    mgfSceneBuilder->removeEmptyMeshSurfaces(scene->geometryList);
 
     System::err.printf("Initialisations done.\n");
 
@@ -706,6 +600,8 @@ SceneBuilder::sceneBuilderCreateModel(
     const int *argc,
     char *const *argv,
     ParseRuntimeContext *mgfContext,
+    MgfRpkSceneBuilder *mgfSceneBuilder,
+    RadianceMethod *radianceMethod,
     Scene *scene,
     ToneMappingContext &toneMapOptions,
     double epsilon)
@@ -715,7 +611,7 @@ SceneBuilder::sceneBuilderCreateModel(
          && batchOptions->importBinary
          && batchOptions->binaryInputFilename != NULL
          && batchOptions->binaryInputFilename[0] != '\0' ) {
-        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, scene, toneMapOptions, epsilon) ) {
+        if ( !SceneBuilder::sceneBuilderReadFile(batchOptions->binaryInputFilename, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
             System::exit(1);
         }
         return;
@@ -725,7 +621,7 @@ SceneBuilder::sceneBuilderCreateModel(
     if ( *argc > 1 ) {
         if ( *argv[1] == '-' ) {
             Logger::reportMessage("SceneBuilder", Logger::ERROR, "", LoggerFormat::format("Unrecognized option '%s'", argv[1]));
-        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, scene, toneMapOptions, epsilon) ) {
+        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
             System::exit(1);
         }
     }

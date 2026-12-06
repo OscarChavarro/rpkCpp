@@ -1,12 +1,10 @@
 #ifndef __PARSE_RUNTIME_CONTEXT__
 #define __PARSE_RUNTIME_CONTEXT__
 
-#include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/context/TransformStackContext.h"
 #include "vsdk/toolkit/io/context/ColorContext.h"
 #include "vsdk/toolkit/io/context/ParseContext.h"
-#include "vsdk/toolkit/io/context/ParseSnapshotContext.h"
 #include "vsdk/toolkit/io/context/ReaderContext.h"
 #include "vsdk/toolkit/io/context/EntityNamingContext.h"
 
@@ -19,10 +17,6 @@
 #include "vsdk/toolkit/io/context/VertexRegistryContext.h"
 #include "vsdk/toolkit/io/context/ObjectScopeContext.h"
 #include "vsdk/toolkit/io/context/TransformScopeContext.h"
-#include "vsdk/toolkit/material/RpkMaterial.h"
-#include "vsdk/toolkit/skin/RpkGeometry.h"
-#include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 
 class ParseRuntimeContext final : public ParseContext {
   public:
@@ -36,44 +30,30 @@ class ParseRuntimeContext final : public ParseContext {
     ObjectScopeContext objectHierarchyState;
     TransformScopeContext transformStack;
 
-    ParseSnapshotContext *model;
-
     // Transitional aliases to keep current code building while the call sites
     // migrate to explicit sub-state access.
     using EntityNamesArray = char[TOTAL_NUMBER_OF_ENTITIES][EntityNamingContext::MGF_MAXIMUM_ENTITY_NAME_LENGTH];
     using ErrorMessagesArray = const char *[ParseErrorContext::MGF_NUMBER_OF_ERRORS];
-    using GeometryStackArray = java::ArrayList<RpkGeometry *> *[GeometryAssemblyContext::MAXIMUM_GEOMETRY_STACK_DEPTH];
 
-    RadianceMethod *&radianceMethod;
     bool &singleSided;
     java::String &currentVertexName;
     int &numberOfQuarterCircleDivisions;
     bool &monochrome;
-    RpkMaterial *&currentMaterial;
+    const MgfMaterialDefinition *&currentMaterial;
     EntityNamesArray &entityNames;
     ErrorMessagesArray &errorCodeMessages;
     int &nextFileContextId;
     ReaderContext *&readerContext;
     java::String &currentMaterialName;
-    int &geometryStackHeadIndex;
-    GeometryStackArray &geometryStack;
-    java::ArrayList<Vector3Dd *> *&currentPointList;
-    java::ArrayList<Vector3Dd *> *&currentNormalList;
-    java::ArrayList<RpkVertex *> *&currentVertexList;
-    java::ArrayList<Patch *> *&currentFaceList;
-    java::ArrayList<RpkGeometry *> *&currentGeometryList;
     java::String &currentObjectName;
     TransformStackContext *&transformContext;
     ColorContext *&unNamedColorContext;
     ColorContext *&currentColor;
     bool &inSurface;
     bool &inComplex;
-    java::ArrayList<RpkGeometry *> *&allGeometries;
-    java::ArrayList<RpkGeometry *> *&geometries;
-    java::ArrayList<RpkMaterial *> *&materials;
+    java::ArrayList<MgfMaterialDefinition *> *&materials;
 
     ParseRuntimeContext();
-    ~ParseRuntimeContext();
 
     ParseRuntimeContext(const ParseRuntimeContext &) = delete;
     ParseRuntimeContext &operator=(const ParseRuntimeContext &) = delete;

@@ -19,7 +19,7 @@ public class VertexRegistryContext {
 
     public VertexRegistryContext() {
         namedVertices = new HashMap<>();
-        defaultVertexContext = new VertexContext(ZERO_VECTOR, ZERO_VECTOR, 0, 1, null);
+        defaultVertexContext = new VertexContext(ZERO_VECTOR, ZERO_VECTOR, 0, 1, -1);
         unNamedVertexContext = new VertexContext();
         unNamedVertexContext.copy(defaultVertexContext);
         currentVertex = unNamedVertexContext;

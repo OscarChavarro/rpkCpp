@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateAxis;
-import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.context.EntityTypeContext;
@@ -14,9 +13,6 @@ import vsdk.toolkit.io.context.TokenValidationContext;
 import vsdk.toolkit.io.context.TransformStackContext;
 import vsdk.toolkit.io.context.VertexContext;
 import vsdk.toolkit.io.context.VertexRegistryContext;
-import vsdk.toolkit.material.RpkMaterial;
-import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 
 public class MgfVertexFaceEntitySupport {
     private static final int MAXIMUM_FACE_VERTICES = 100;
@@ -51,112 +47,60 @@ into faces, through the VITRAL geometry of MgfVitralPrimitiveTessellator
         }
     }
 
-    private static Vector3Dd installPoint(double x, double y, double z, ParseRuntimeContext context) {
-        Vector3Dd coord = new Vector3Dd(x, y, z);
-        context.currentPointList.add(coord);
-        return coord;
-    }
-
-    private static Vector3Dd installNormal(double x, double y, double z, ParseRuntimeContext context) {
-        Vector3Dd norm = new Vector3Dd(x, y, z);
-        context.currentNormalList.add(norm);
-        return norm;
-    }
-
-    private static RpkVertex installVertex(Vector3Dd coord, Vector3Dd norm, ParseRuntimeContext context) {
-        ArrayList<Patch> newPatchList = new ArrayList<Patch>();
-        RpkVertex v = new RpkVertex(coord, norm, null, newPatchList);
-        context.currentVertexList.add(v);
-        return v;
-    }
-
-    private static RpkVertex getVertex(String name, ParseRuntimeContext context, double epsilon) {
+    /**
+    Returns the scene builder handle of the vertex with the given name, under the
+    current transform, and its transformed point in points[index]; -1 when the
+    name is undefined. The builder gets a new vertex when the named one is new
+    or changed, when the transform changed since its last use, or when it has
+    no normal
+    */
+    private static int getVertex(String name, ParseRuntimeContext context, Vector3Dd[] points, int index, double epsilon) {
         VertexContext vp = MgfVertexFaceEntitySupport.getNamedVertex(name, context);
         if (vp == null) {
-            return null;
+            return -1;
         }
 
-        RpkVertex theVertex = vp.vertex;
-        if (theVertex == null
+        if (vp.vertexHandle < 0
          || vp.clock >= 1
          || vp.xid != MgfVertexFaceEntitySupport.transformXid(context.transformContext)
          || MgfTessellationMath.isNull(vp.n, epsilon)) {
             // New vertex, or updated vertex or same vertex, but other transform, or
             // vertex without normal: create a new Vertex
-            Vector3Dd theNormal;
-
             Vector3Dd vert = MgfTransformationSupport.mgfTransformPoint(vp.p, context);
-            Vector3Dd thePoint = installPoint((double)vert.x(), (double)vert.y(), (double)vert.z(), context);
             if (MgfTessellationMath.isNull(vp.n, epsilon)) {
-                theNormal = null;
+                vp.vertexHandle = context.geometryBuildState.sceneBuilder.addVertex(vert, null);
             } else {
                 Vector3Dd norm = MgfTransformationSupport.mgfTransformVector(vp.n, context);
-                theNormal = installNormal((double)norm.x(), (double)norm.y(), (double)norm.z(), context);
+                vp.vertexHandle = context.geometryBuildState.sceneBuilder.addVertex(vert, norm);
             }
-            theVertex = installVertex(thePoint, theNormal, context);
-            vp.vertex = theVertex;
+            vp.vertexPoint = vert;
             vp.xid = MgfVertexFaceEntitySupport.transformXid(context.transformContext);
         }
         vp.clock = 0;
 
-        return theVertex;
+        points[index] = vp.vertexPoint;
+        return vp.vertexHandle;
     }
 
     /**
-Create a vertex with given name, but with reversed normal as
-the given vertex. For back-faces of two-sided surfaces
+    Gives the scene builder a triangle (vertex3 < 0) or a quadrilateral, with its
+    back face when the current material is two-sided
     */
-    private static RpkVertex getBackFaceVertex(RpkVertex v, ParseRuntimeContext context) {
-        RpkVertex back = v.back;
-
-        if (back == null) {
-            Vector3Dd point = v.point;
-            Vector3Dd normal = v.normal;
-            if (normal != null) {
-                normal = installNormal(-normal.x(), -normal.y(), -normal.z(), context);
-            }
-
-            back = installVertex(point, normal, context);
-            v.back = back;
-            back.back = v;
-        }
-
-        return back;
-    }
-
-    private static Patch newFace(RpkVertex v1, RpkVertex v2, RpkVertex v3, RpkVertex v4, ParseRuntimeContext context, double epsilon) {
-        Patch theFace;
-        int numberOfVertices = v4 != null ? 4 : 3;
-
-        if (v1 == null || v2 == null || v3 == null) {
-            return null;
-        }
-
-        if (context.transformContext != null && context.transformContext.rev != 0) {
-            theFace = new Patch(numberOfVertices, v3, v2, v1, v4, epsilon);
-        } else {
-            theFace = new Patch(numberOfVertices, v1, v2, v3, v4, epsilon);
-        }
-
-        // If we are doing radiance computations, create radiance data for the patch
-        if (theFace.getMaterial() != null && context.radianceMethod != null) {
-            context.radianceMethod.createPatchData(theFace);
-        }
-
-        context.currentFaceList.add(theFace);
-
-        return theFace;
+    private static void addFace(int vertex0, int vertex1, int vertex2, int vertex3, boolean twoSided, ParseRuntimeContext context) {
+        final int[] vertexHandles = {vertex0, vertex1, vertex2, vertex3};
+        final boolean reversed = context.transformContext != null && context.transformContext.rev != 0;
+        context.geometryBuildState.sceneBuilder.addFace(vertex3 < 0 ? 3 : 4, vertexHandles, reversed, twoSided);
     }
 
     /**
 Computes the normal to the patch plane (null for a degenerate polygon)
     */
-    private static Vector3Dd faceNormal(int numberOfVertices, RpkVertex[] v, double epsilon) {
+    private static Vector3Dd faceNormal(int numberOfVertices, Vector3Dd[] points, double epsilon) {
         Vector3Dd n = new Vector3Dd(0, 0, 0);
-        Vector3Dd cur = v[numberOfVertices - 1].point.subtract(v[0].point);
+        Vector3Dd cur = points[numberOfVertices - 1].subtract(points[0]);
         for (int i = 0; i < numberOfVertices; i++) {
             Vector3Dd prev = cur;
-            cur = v[i].point.subtract(v[0].point);
+            cur = points[i].subtract(points[0]);
             n = new Vector3Dd(
                 n.x() + ((prev.y() - cur.y()) * (prev.z() + cur.z())),
                 n.y() + ((prev.z() - cur.z()) * (prev.x() + cur.x())),
@@ -193,7 +137,7 @@ Tests whether the polygon is convex or concave. This is accomplished by projecti
 onto the coordinate plane "most parallel" to the polygon and checking the signs
 the cross product of succeeding edges: the signs are all equal for a convex polygon
     */
-    private static boolean faceIsConvex(int numberOfVertices, RpkVertex[] v, Vector3Dd normal) {
+    private static boolean faceIsConvex(int numberOfVertices, Vector3Dd[] points, Vector3Dd normal) {
         Vector2Dd[] v2d = new Vector2Dd[MAXIMUM_FACE_VERTICES + 1];
         for (int i = 0; i < v2d.length; i++) {
             v2d[i] = new Vector2Dd();
@@ -204,7 +148,7 @@ the cross product of succeeding edges: the signs are all equal for a convex poly
 
         CoordinateAxis index = CoordinateAxis.values()[normal.dominantAxis()];
         for (i = 0; i < numberOfVertices; i++) {
-            v2d[i] = vectorProject(v2d[i], v[i].point, index);
+            v2d[i] = vectorProject(v2d[i], points[i], index);
         }
 
         p = p.withX(v2d[3].x() - v2d[2].x());
@@ -336,18 +280,18 @@ ANSI-C version of face2tri, but I changed it a lot to make it more robust.
 Inspiration comes from Burger and Gillis, Interactive Computer Graphics and
 the (indispensable) Graphics Gems books
     */
-    private static void doComplexFace(int n, RpkVertex[] v, Vector3Dd normal, RpkVertex[] backVertex, ParseRuntimeContext context, double epsilon) {
+    private static void doComplexFace(int n, int[] v, Vector3Dd[] points, Vector3Dd normal, boolean twoSided, ParseRuntimeContext context, double epsilon) {
         Vector3Dd center = new Vector3Dd();
         center = new Vector3Dd(0.0, 0.0, 0.0);
         for (int i = 0; i < n; i++) {
-            center = center.add(v[i].point);
+            center = center.add(points[i]);
         }
         center = center.multiplyByInverse((double)n, epsilon);
 
-        double maxD = center.distance(v[0].point);
+        double maxD = center.distance(points[0]);
         int max = 0;
         for (int i = 1; i < n; i++) {
-            double d = center.distance(v[i].point);
+            double d = center.distance(points[i]);
             if (d > maxD) {
                 maxD = d;
                 max = i;
@@ -365,14 +309,14 @@ the (indispensable) Graphics Gems books
             p0 = n - 1;
         }
         int p2 = (p1 + 1) % n;
-        normal = v[p2].point.subtract(v[p1].point).crossProduct(v[p0].point.subtract(v[p1].point));
+        normal = points[p2].subtract(points[p1]).crossProduct(points[p0].subtract(points[p1]));
         normal = normal.normalized(epsilon);
         CoordinateAxis index = CoordinateAxis.values()[normal.dominantAxis()];
 
         Vector2Dd[] q = new Vector2Dd[MAXIMUM_FACE_VERTICES + 1];
         for (int i = 0; i < n; i++) {
             q[i] = new Vector2Dd();
-            q[i] = vectorProject(q[i], v[i].point, index);
+            q[i] = vectorProject(q[i], points[i], index);
         }
 
         int corners = n;
@@ -405,7 +349,7 @@ the (indispensable) Graphics Gems books
                     break;
                 }
 
-                nn = v[p2].point.subtract(v[p1].point).crossProduct(v[p0].point.subtract(v[p1].point));
+                nn = points[p2].subtract(points[p1]).crossProduct(points[p0].subtract(points[p1]));
                 a = nn.length();
                 nn = nn.multiplyByInverse((double)a, epsilon);
                 d = nn.distance(normal);
@@ -440,14 +384,7 @@ the (indispensable) Graphics Gems books
 
             if (Math.abs(a) > epsilon) {
                 // Avoid degenerate faces
-                Patch face = newFace(v[p0], v[p1], v[p2], null, context, epsilon);
-                if (context.currentMaterial.isSided() == false && face != null) {
-                    Patch twin = newFace(backVertex[p2], backVertex[p1], backVertex[p0], null, context, epsilon);
-                    face.setTwin(twin);
-                    if (twin != null) {
-                        twin.setTwin(face);
-                    }
-                }
+                addFace(v[p0], v[p1], v[p2], -1, twoSided, context);
             }
 
             out[p1] = true;
@@ -469,76 +406,51 @@ the (indispensable) Graphics Gems books
             return ParseErrorContext.MGF_OK; // No reason to stop parsing the input
         }
 
-        if (context.inComplex == false && MgfMaterialEntitySupport.mgfMaterialChanged(context.currentMaterial, context)) {
+        // A new surface when the material changes, or when there is none (after
+        // the end of an empty object)
+        if (context.inComplex == false
+         && (!context.inSurface || MgfMaterialEntitySupport.mgfMaterialChanged(context.currentMaterial, context))) {
             if (context.inSurface) {
-                MgfObjectNameSupport.mgfObjectSurfaceDone(context, Numeric.EPSILON);
+                MgfObjectNameSupport.mgfObjectSurfaceDone(context);
             }
             MgfObjectNameSupport.mgfObjectNewSurface(context);
-            RpkMaterial[] holder = new RpkMaterial[] {context.currentMaterial};
-            MgfMaterialEntitySupport.mgfGetCurrentMaterial(holder, context.singleSided, context, Numeric.EPSILON);
-            context.currentMaterial = holder[0];
-            context.materialState.currentMaterial = holder[0];
+            MgfMaterialEntitySupport.mgfGetCurrentMaterial(context.singleSided, context, VSDK.EPSILON);
         }
 
-        RpkVertex[] v = new RpkVertex[MAXIMUM_FACE_VERTICES + 1];
-        RpkVertex[] backV = new RpkVertex[MAXIMUM_FACE_VERTICES + 1];
+        int[] v = new int[MAXIMUM_FACE_VERTICES + 1];
+        Vector3Dd[] points = new Vector3Dd[MAXIMUM_FACE_VERTICES + 1];
+        final boolean twoSided = !context.currentMaterial.isSided();
 
         for (int i = 0; i < argc - 1; i++) {
-            v[i] = getVertex(argv.get(i + 1), context, Numeric.EPSILON);
-            if (v[i] == null) {
+            v[i] = getVertex(argv.get(i + 1), context, points, i, VSDK.EPSILON);
+            if (v[i] < 0) {
                 // This is however a reason to stop parsing the input
                 return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            backV[i] = null;
-            if (context.currentMaterial.isSided() == false) {
-                backV[i] = getBackFaceVertex(v[i], context);
+            if (twoSided) {
+                context.geometryBuildState.sceneBuilder.addBackVertex(v[i]);
             }
         }
 
-        Vector3Dd normal = faceNormal(argc - 1, v, Numeric.EPSILON);
+        Vector3Dd normal = faceNormal(argc - 1, points, VSDK.EPSILON);
 
         if (normal == null) {
             MgfEntityControl.doWarning("degenerate face", context);
             return ParseErrorContext.MGF_OK; // Just ignore the generated face
         }
 
-        int errorCode = ParseErrorContext.MGF_OK;
-
-        Patch face;
-        Patch twin;
-
         if (argc == 4) {
             // Triangles
-            face = newFace(v[0], v[1], v[2], null, context, Numeric.EPSILON);
-            if (context.currentMaterial.isSided() == false && face != null) {
-                twin = newFace(backV[2], backV[1], backV[0], null, context, Numeric.EPSILON);
-                face.setTwin(twin);
-                if (twin != null) {
-                    twin.setTwin(face);
-                }
-            }
-        } else if (argc == 5) {
-            // Quadrilaterals
-            if (context.inComplex || faceIsConvex(argc - 1, v, normal)) {
-                face = newFace(v[0], v[1], v[2], v[3], context, Numeric.EPSILON);
-                if (context.currentMaterial.isSided() == false && face != null) {
-                    twin = newFace(backV[3], backV[2], backV[1], backV[0], context, Numeric.EPSILON);
-                    face.setTwin(twin);
-                    if (twin != null) {
-                        twin.setTwin(face);
-                    }
-                }
-            } else {
-                doComplexFace(argc - 1, v, normal, backV, context, Numeric.EPSILON);
-                errorCode = ParseErrorContext.MGF_OK;
-            }
+            addFace(v[0], v[1], v[2], -1, twoSided, context);
+        } else if (argc == 5 && (context.inComplex || faceIsConvex(argc - 1, points, normal))) {
+            // Convex quadrilaterals
+            addFace(v[0], v[1], v[2], v[3], twoSided, context);
         } else {
-            // More than 4 vertices
-            doComplexFace(argc - 1, v, normal, backV, context, Numeric.EPSILON);
-            errorCode = ParseErrorContext.MGF_OK;
+            // Concave quadrilaterals and more than 4 vertices
+            doComplexFace(argc - 1, v, points, normal, twoSided, context, VSDK.EPSILON);
         }
 
-        return errorCode;
+        return ParseErrorContext.MGF_OK;
     }
 
     public static int handleSurfaceEntity(ArrayList<String> argv, ParseRuntimeContext context) {
@@ -549,17 +461,14 @@ the (indispensable) Graphics Gems books
             context.inComplex = true;
             context.geometryBuildState.inComplex = true;
             if (context.inSurface) {
-                MgfObjectNameSupport.mgfObjectSurfaceDone(context, Numeric.EPSILON);
+                MgfObjectNameSupport.mgfObjectSurfaceDone(context);
             }
             MgfObjectNameSupport.mgfObjectNewSurface(context);
-            RpkMaterial[] holder = new RpkMaterial[] {context.currentMaterial};
-            MgfMaterialEntitySupport.mgfGetCurrentMaterial(holder, context.singleSided, context, Numeric.EPSILON);
-            context.currentMaterial = holder[0];
-            context.materialState.currentMaterial = holder[0];
+            MgfMaterialEntitySupport.mgfGetCurrentMaterial(context.singleSided, context, VSDK.EPSILON);
 
             int errcode = doDiscreteConic(argv, context);
 
-            MgfObjectNameSupport.mgfObjectSurfaceDone(context, Numeric.EPSILON);
+            MgfObjectNameSupport.mgfObjectSurfaceDone(context);
             context.inComplex = false;
             context.geometryBuildState.inComplex = false;
 
@@ -573,8 +482,150 @@ on another contour. Creates an argument list for the face
 without hole entity handling routine MgfVertexFaceEntitySupport::handleFaceEntity() and calls it
     */
     public static int handleFaceWithHolesEntity(ArrayList<String> argv, ParseRuntimeContext context) {
-        // Delegate to existing simplified seam generator implementation.
-        return MgfFaceWithHolesEntityExpander.handleEntity(argv, context);
+        final int argc = argv.size();
+        Vector3Dd[] v = new Vector3Dd[MAXIMUM_FACE_VERTICES + 1]; // v[i] = location of vertex argv[i]
+        boolean[] copied = new boolean[MAXIMUM_FACE_VERTICES + 1]; // copied[i] tells if the vertex
+                                                                  // argv[i] has been copied to new contour
+        int[] newContour = new int[MAXIMUM_FACE_VERTICES]; // newContour[i] will contain the i-th
+                                                           // vertex of the face with eliminated holes
+        int i;
+
+        if (argc - 1 > MAXIMUM_FACE_VERTICES) {
+            MgfEntityControl.doWarning(
+                "too many vertices in face. Recompile the program with larger MAXIMUM_FACE_VERTICES constant in read mgf", context);
+            return ParseErrorContext.MGF_OK; // No reason to stop parsing the input
+        }
+
+        // Get the location of the vertices: the location of the vertex
+        // argv[i] is kept in v[i] (i=1 ... argc-1, and argv[i] not a contour
+        // separator)
+        for (i = 1; i < argc; i++) {
+            if (argv.get(i).charAt(0) == '-') {
+                // Skip contour separators
+                continue;
+            }
+
+            VertexContext vp = MgfVertexFaceEntitySupport.getNamedVertex(argv.get(i), context);
+            if (vp == null) {
+                // Undefined vertex
+                return ParseErrorContext.MGF_ERROR_UNDEFINED_REFERENCE;
+            }
+            v[i] = MgfTransformationSupport.mgfTransformPoint(vp.p, context); // Transform with the current transform
+
+            copied[i] = false; // Vertex not yet copied to argumentsToFaceWithoutHoles
+        }
+
+        // Copy the outer contour
+        int numberOfVerticesInNewContour = 0;
+        for (i = 1; i < argc && argv.get(i).charAt(0) != '-'; i++) {
+            newContour[numberOfVerticesInNewContour++] = i;
+            copied[i] = true;
+        }
+
+        // Find next not yet copied vertex in argv (i++ should suffice, but
+        // this way we can also skip multiple "-"s ...)
+        for (; i < argc; i++) {
+            if (argv.get(i).charAt(0) == '-') {
+                // Skip contour separators
+                continue;
+            }
+            if (!copied[i]) {
+                // Not yet copied vertex encountered
+                break;
+            }
+        }
+
+        while (i < argc) {
+            // First i vertex of a hole that is not yet eliminated
+            int nearestOther;
+            int first;
+            int last;
+            int j;
+            int k;
+
+            // Find the not yet copied vertex that is nearest to the already
+            // copied ones
+            int nearestCopied = nearestOther = 0;
+            double minimumDistance = MgfTessellationMath.HUGE_DISTANCE;
+            for (j = i; j < argc; j++) {
+                if (argv.get(j).charAt(0) == '-' || copied[j]) {
+                    // Contour separator or already copied vertex
+                    continue;
+                }
+
+                for (k = 0; k < numberOfVerticesInNewContour; k++) {
+                    int index = newContour[k];
+                    double d = MgfTessellationMath.distanceSquared(v[j], v[index]);
+                    if (d < minimumDistance) {
+                        minimumDistance = d;
+                        nearestCopied = k;
+                        nearestOther = j;
+                    }
+                }
+            }
+
+            // Find first vertex of this nearest contour
+            for (first = nearestOther; argv.get(first).charAt(0) != '-'; first--) {
+            }
+            first++;
+
+            // Find last vertex in this nearest contour
+            for (last = nearestOther; last < argc && argv.get(last).charAt(0) != '-'; last++) {
+            }
+            last--;
+
+            // Number of vertices in the nearest contour
+            int num = last - first + 1;
+
+            // Create num+2 extra vertices in new contour
+            if (numberOfVerticesInNewContour + num + 2 > MAXIMUM_FACE_VERTICES) {
+                MgfEntityControl.doWarning(
+                    "too many vertices in face. Recompile the program with larger MAXIMUM_FACE_VERTICES constant in read mgf", context);
+                return ParseErrorContext.MGF_OK; // No reason to stop parsing the input
+            }
+
+            // Shift the elements in new contour starting at position nearestCopied
+            // num+2 places further. Vertex new contour[nearestCopied] will be connected
+            // to vertex nearestOther ... last, first ... nearestOther and
+            // back to newContour[nearestCopied]
+            for (k = numberOfVerticesInNewContour - 1; k >= nearestCopied; k--) {
+                newContour[k + num + 2] = newContour[k];
+            }
+            numberOfVerticesInNewContour += num + 2;
+
+            // Insert the vertices of the nearest contour (closing the loop)
+            k = nearestCopied + 1;
+            for (j = nearestOther; j <= last; j++) {
+                newContour[k++] = j;
+                copied[j] = true;
+            }
+            for (j = first; j <= nearestOther && j <= MAXIMUM_FACE_VERTICES; j++) {
+                newContour[k++] = j;
+                copied[j] = true;
+            }
+
+            // Find next not yet copied vertex in argv
+            for (; i < argc; i++) {
+                if (argv.get(i).charAt(0) == '-') {
+                    continue;
+                }
+                // Skip contour separators
+                if (!copied[i]) {
+                    // Not yet copied vertex encountered
+                    break;
+                }
+            }
+        }
+
+        // Build an argument list for the new polygon without holes
+        ArrayList<String> argumentsToFaceWithoutHoles = new ArrayList<>(numberOfVerticesInNewContour + 1);
+        argumentsToFaceWithoutHoles.add("f");
+        for (i = 0; i < numberOfVerticesInNewContour; i++) {
+            argumentsToFaceWithoutHoles.add(argv.get(newContour[i]));
+        }
+
+        // And handle the face without holes
+        return MgfVertexFaceEntitySupport.handleFaceEntity(argumentsToFaceWithoutHoles, context);
     }
 
     /**

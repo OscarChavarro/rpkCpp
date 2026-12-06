@@ -3,27 +3,33 @@
 
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/io/context/TokenValidationContext.h"
 #include "vsdk/toolkit/io/mgf/MgfEntityControl.h"
 #include "vsdk/toolkit/io/mgf/MgfMaterialEntitySupport.h"
 #include "vsdk/toolkit/io/context/MaterialContext.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
 
 /**
-Looks up a material with given name in the given material list. Returns
-a pointer to the material if found, or nullptr if not found
+Looks up the first material defined with the given name. Returns its index
+in the definition list, which is its scene builder handle, or -1 if not found
 */
-RpkMaterial *
+int
 MgfMaterialEntitySupport::materialLookup(const char *name, const ParseRuntimeContext *context) {
     for ( int i = 0; context->materials != nullptr && i < context->materials->size(); i++ ) {
-        RpkMaterial *m = context->materials->get(i);
-        if ( m != nullptr && m->getName() != nullptr && strcmp(m->getName(), name) == 0 ) {
-            return m;
+        const MgfMaterialDefinition *m = context->materials->get(i);
+        if ( m != nullptr && strcmp(m->getName().c_str(), name) == 0 ) {
+            return i;
         }
     }
-    return nullptr;
+    return -1;
+}
+
+void
+MgfMaterialEntitySupport::selectMaterial(int handle, ParseRuntimeContext *context) {
+    context->currentMaterial = context->materials->get(handle);
+    context->geometryBuildState.sceneBuilder->selectMaterial(handle);
 }
 
 /**
@@ -115,8 +121,8 @@ changed, this routine converts to our representation of materials and
 creates a new MATERIAL, which is added to the session material library.
 The routine returns true if the material being used has changed
 */
-bool
-MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool allSurfacesSided, ParseRuntimeContext *context, double epsilon) {
+void
+MgfMaterialEntitySupport::mgfGetCurrentMaterial(bool allSurfacesSided, ParseRuntimeContext *context, double epsilon) {
     ColorRgb Ed(0.0, 0.0, 0.0);
     ColorRgb Es(0.0, 0.0, 0.0);
     ColorRgb Rd(0.0, 0.0, 0.0);
@@ -129,14 +135,14 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
 
     // Is it another material than the one used for the previous face ?? If not, the
     // material remains the same
-    if ( strcmp(materialName, (*material)->getName()) == 0 && currentMaterialContext->clock == 0 ) {
-        return false;
+    if ( strcmp(materialName, context->currentMaterial->getName().c_str()) == 0 && currentMaterialContext->clock == 0 ) {
+        return;
     }
 
-    RpkMaterial *storedMaterial = MgfMaterialEntitySupport::materialLookup(materialName, context);
-    if ( storedMaterial != nullptr && currentMaterialContext->clock == 0 ) {
-        *material = storedMaterial;
-        return true;
+    const int storedMaterial = MgfMaterialEntitySupport::materialLookup(materialName, context);
+    if ( storedMaterial >= 0 && currentMaterialContext->clock == 0 ) {
+        MgfMaterialEntitySupport::selectMaterial(storedMaterial, context);
+        return;
     }
 
     // New material, or a material that changed. Convert intensities and chromaticities
@@ -219,23 +225,23 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(RpkMaterial **material, bool all
         refractionIndexImaginary = static_cast<double>(currentMaterialContext->ni);
     }
 
-    (*material) = new RpkMaterial(
-        materialName,
+    MgfMaterialDefinition *definition = new MgfMaterialDefinition(
+        java::String(materialName),
         emission,
-        true,
         reflection,
         transmission,
-        nullptr,
         refractionIndexReal,
         refractionIndexImaginary,
         allSurfacesSided || currentMaterialContext->sided);
-
-    context->materials->add((*material));
+    context->materials->add(definition);
+    const int handle = context->geometryBuildState.sceneBuilder->defineMaterial(definition);
+    if ( handle != context->materials->size() - 1 ) {
+        Logger::reportMessage("MgfMaterialEntitySupport", Logger::FATAL_ERROR, "mgfGetCurrentMaterial", "Scene builder material handles out of definition order");
+    }
+    MgfMaterialEntitySupport::selectMaterial(handle, context);
 
     // Reset the clock value to be aware of possible changes in future
     currentMaterialContext->clock = 0;
-
-    return true;
 }
 
 void
@@ -248,12 +254,12 @@ MgfMaterialEntitySupport::initMaterialContextTables(ParseRuntimeContext *context
 This routine returns true if the current material has changed
 */
 bool
-MgfMaterialEntitySupport::mgfMaterialChanged(const RpkMaterial *material, const ParseRuntimeContext *context) {
+MgfMaterialEntitySupport::mgfMaterialChanged(const MgfMaterialDefinition *material, const ParseRuntimeContext *context) {
     const char *materialName = context->currentMaterialName.isEmpty() ? "unnamed" : context->currentMaterialName.c_str();
 
     // Is it another material than the one used for the previous face? If not, the
     // current material context remains the same
-    if ( strcmp(materialName, material->getName()) == 0 &&
+    if ( strcmp(materialName, material->getName().c_str()) == 0 &&
          context->materialRepository.currentMaterialContext->clock == 0 ) {
         return false;
     }

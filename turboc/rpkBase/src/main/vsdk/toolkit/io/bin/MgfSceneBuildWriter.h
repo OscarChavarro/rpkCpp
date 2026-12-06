@@ -1,0 +1,56 @@
+#ifndef __MGF_SCENE_BUILD_WRITER__
+#define __MGF_SCENE_BUILD_WRITER__
+
+#include "java/io/ByteArrayOutputStream.h"
+#include "java/util/ArrayList.h"
+#include "vsdk/toolkit/io/mgf/MgfMaterialLobe.h"
+#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+
+/**
+A scene builder that builds the scene build file (MgfSceneBuildFormat) of
+the calls it receives, in memory; save writes it. Its results follow the
+MgfSceneBuilder contract for a builder without a nesting limit, so it can
+also be the only builder of a reader.
+*/
+class MgfSceneBuildWriter : public MgfSceneBuilder {
+  public:
+    MgfSceneBuildWriter();
+    ~MgfSceneBuildWriter();
+
+    // Writes the file; false, with a message, when it can not
+    bool save(const char *fileName) const;
+
+    int defineMaterial(const MgfMaterialDefinition *definition);
+    void selectMaterial(int materialHandle);
+    void beginSurface();
+    bool endSurface(const String &objectName);
+    bool beginObject();
+    int endObject();
+    void beginScene();
+    void endScene();
+    int addVertex(const Vector3Dd &point, const Vector3Dd *normal);
+    void addBackVertex(int vertexHandle);
+    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace);
+
+  private:
+    // Not copyable: declared, not defined
+    MgfSceneBuildWriter(const MgfSceneBuildWriter &);
+    MgfSceneBuildWriter &operator=(const MgfSceneBuildWriter &);
+
+    ByteArrayOutputStream bytes;
+    int numberOfMaterials;
+    int numberOfVertices;
+
+    // For the results: faces of the open surface, and geometries kept at each
+    // open object level (the top level first)
+    int facesInSurface;
+    ArrayList<int> geometriesPerLevel;
+
+    void writeCall(int call);
+    void writeFlag(bool value);
+    void writeDouble(double value);
+    void writeString(const String &text);
+    void writeLobe(const MgfMaterialLobe *lobe);
+};
+
+#endif

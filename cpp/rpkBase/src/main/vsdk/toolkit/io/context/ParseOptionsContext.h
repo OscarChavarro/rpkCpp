@@ -2,11 +2,9 @@
 #define __PARSE_OPTIONS_CONTEXT__
 
 #include "vsdk/toolkit/common/color/Cie.h"
-#include "vsdk/toolkit/scene/RadianceMethod.h"
 
 class ParseOptionsContext {
   public:
-    RadianceMethod *radianceMethod;
     bool singleSided;
     int numberOfQuarterCircleDivisions;
     bool monochrome;

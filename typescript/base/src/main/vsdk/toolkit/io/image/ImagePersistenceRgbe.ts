@@ -4,7 +4,7 @@ import { Character } from "../../../../java/lang/Character.js";
 import { Integer } from "../../../../java/lang/Integer.js";
 import { JavaArray } from "../../../../java/lang/JavaArray.js";
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
-import { PersistenceElement } from "../PersistenceElement.js";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { RGBImageFloatUncompressed } from "../../media/RGBImageFloatUncompressed.js";
 import { javaIntCast } from "../../media/_pixel.js";
 
@@ -41,7 +41,7 @@ written bytes are the same), accessed through `JavaArray` for Java's bounds
 checks, and the `throws Exception` methods propagate the exceptions of the
 streams.
 */
-export class ImagePersistenceRgbe extends PersistenceElement {
+export class ImagePersistenceRgbe extends FilePersistenceElement {
     private static readonly RED = 0;
     private static readonly GREEN = 1;
     private static readonly BLUE = 2;
@@ -67,7 +67,7 @@ export class ImagePersistenceRgbe extends PersistenceElement {
             " +X " +
             width +
             "\n";
-        PersistenceElement.writeBytes(os, new TextEncoder().encode(header));
+        FilePersistenceElement.writeBytes(os, new TextEncoder().encode(header));
     }
 
     /**
@@ -132,7 +132,7 @@ export class ImagePersistenceRgbe extends PersistenceElement {
             for (let k = 0; k < flat.length; k++) {
                 JavaArray.set(flat, k, JavaArray.get(scanline, k) & 0xff);
             }
-            PersistenceElement.writeBytes(os, flat);
+            FilePersistenceElement.writeBytes(os, flat);
             return;
         }
 

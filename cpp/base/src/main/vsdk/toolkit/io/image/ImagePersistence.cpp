@@ -12,7 +12,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/io/PersistenceElement.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/media/GrayScalePalette.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
+#include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 int readIntLE(const unsigned char* data, int offset) {
@@ -271,6 +272,12 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
     java::String* type = extractExtensionFromFile(inImageFd);
     RGBImageUncompressed* retImage = nullptr;
 
+    ImagePersistenceTarga targa;
+    if (targa.rgbFormatSupported(*type)) {
+        delete type;
+        return targa.importRGB(inImageFd);
+    }
+
 #ifdef VITRAL_WITH_JPEG
     if (type->equals("jpg") || type->equals("jpeg")) {
         java::String nameStr = inImageFd.getPath();
@@ -428,7 +435,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
             if (lineStr != nullptr) {
                 delete[] lineStr;
             }
-            lineStr = PersistenceElement::readAsciiLine(bis);
+            lineStr = FilePersistenceElement::readAsciiLine(bis);
 
             if (lineStr == nullptr) {
                 break;
@@ -495,7 +502,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
         char* barr = new char[xSize * 3];
         for (i = 0; i < ySize; i++) {
             unsigned char* ubarr = (unsigned char*)barr;
-            PersistenceElement::readBytes(bis, ubarr, xSize * 3);
+            FilePersistenceElement::readBytes(bis, ubarr, xSize * 3);
             for (int x = 0; x < xSize; x++) {
                 retImage->putPixel(x, i, barr[x*3], barr[x*3+1], barr[x*3+2]);
             }
@@ -551,6 +558,15 @@ IndexedColorImageUncompressed* ImagePersistence::importIndexedColor(const java::
 }
 
 RGBAImageUncompressed* ImagePersistence::importRGBA(const java::File& inImageFd) {
+    {
+        java::String* type = extractExtensionFromFile(inImageFd);
+        ImagePersistenceTarga targa;
+        bool isTarga = targa.rgbaFormatSupported(*type);
+        delete type;
+        if (isTarga) {
+            return targa.importRGBA(inImageFd);
+        }
+    }
 #ifdef VITRAL_WITH_PNG
     java::String* type = extractExtensionFromFile(inImageFd);
     bool isPng = type->equals("png");
@@ -676,19 +692,19 @@ bool ImagePersistence::exportPPM(java::OutputStream& os, Image* img) {
     java::String line4("255\n");
 
     // Use raw ASCII writes (without trailing NUL bytes) for valid PPM header text lines.
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         reinterpret_cast<const unsigned char*>(line1.c_str()),
         static_cast<int>(std::strlen(line1.c_str())));
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         reinterpret_cast<const unsigned char*>(line2.c_str()),
         static_cast<int>(std::strlen(line2.c_str())));
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         reinterpret_cast<const unsigned char*>(line3.c_str()),
         static_cast<int>(std::strlen(line3.c_str())));
-    PersistenceElement::writeBytes(
+    FilePersistenceElement::writeBytes(
         os,
         reinterpret_cast<const unsigned char*>(line4.c_str()),
         static_cast<int>(std::strlen(line4.c_str())));
@@ -704,7 +720,7 @@ bool ImagePersistence::exportPPM(java::OutputStream& os, Image* img) {
             row[3 * x + 1] = (unsigned char)pixel.g;
             row[3 * x + 2] = (unsigned char)pixel.b;
         }
-        PersistenceElement::writeBytes(os, row, 3 * xSize);
+        FilePersistenceElement::writeBytes(os, row, 3 * xSize);
     }
     delete[] row;
 
@@ -869,7 +885,7 @@ namespace {
 
 void writePngData(png_structp pngPtr, png_bytep data, png_size_t length) {
     java::OutputStream* os = static_cast<java::OutputStream*>(png_get_io_ptr(pngPtr));
-    PersistenceElement::writeBytes(*os, data, static_cast<int>(length));
+    FilePersistenceElement::writeBytes(*os, data, static_cast<int>(length));
 }
 
 void flushPngData(png_structp pngPtr) {

@@ -2,6 +2,8 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 
 export class MgfTessellationMath {
   public static readonly MGF_PV_SIZE = 24;
+  // Larger than any squared distance between two vertices of a face
+  public static readonly HUGE_DISTANCE = 1e30;
 
   private constructor() {
   }
@@ -17,6 +19,10 @@ export class MgfTessellationMath {
       text = text.replace(/(\.\d*?[1-9])0+(e[+-]?\d+)?$/i, "$1$2");
       text = text.replace(/\.0+(e[+-]?\d+)?$/i, "$1");
       text = text.replace(/e\+?/i, "e");
+      if (globalThis.Object.is(value, -0)) {
+        // As "%.12g" in C and Java: toPrecision drops the sign of a negative zero
+        text = "-0";
+      }
     }
 
     const maxLength = targetLength - 1;
@@ -88,5 +94,21 @@ export class MgfTessellationMath {
     const dy = b.y() - a.y();
     const dz = b.z() - a.z();
     return dx * dx + dy * dy + dz * dz;
+  }
+
+  /**
+  Tests whether two floating point numbers are equal within the given tolerance
+  */
+  public static doubleEqual(a: number, b: number, tolerance: number): boolean {
+    return a - b > -tolerance && a - b < tolerance;
+  }
+
+  /**
+  Sets x[0] to zero when it is within epsilon of zero
+  */
+  public static roundDeltaToZero(x: number[], epsilon: number): void {
+    if (x[0]! <= epsilon && x[0]! >= -epsilon) {
+      x[0] = 0;
+    }
   }
 }

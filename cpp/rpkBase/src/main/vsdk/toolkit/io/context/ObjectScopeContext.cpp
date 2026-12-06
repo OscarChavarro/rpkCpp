@@ -26,6 +26,16 @@ ObjectScopeContext::popName() {
     return ParseErrorContext::MGF_OK;
 }
 
+int
+ObjectScopeContext::getNumberOfOpenObjects() const {
+    return static_cast<int>(objectNamesList.size());
+}
+
+const java::String &
+ObjectScopeContext::getInnermostName() const {
+    return objectNamesList.get(objectNamesList.size() - 1);
+}
+
 void
 ObjectScopeContext::clear() {
     objectNamesList.clear();

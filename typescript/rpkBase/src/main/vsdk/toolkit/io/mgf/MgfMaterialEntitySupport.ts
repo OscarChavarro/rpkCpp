@@ -1,17 +1,15 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { ColorContext } from "../context/ColorContext";
 import { EntityTypeContext } from "../context/EntityTypeContext";
 import { MaterialContext } from "../context/MaterialContext";
 import { ParseErrorContext } from "../context/ParseErrorContext";
 import { ParseRuntimeContext } from "../context/ParseRuntimeContext";
 import { TokenValidationContext } from "../context/TokenValidationContext";
-import { Material } from "../../material/Material";
-import { PhongBidirectionalReflectanceDistributionFunction } from "../../material/PhongBidirectionalReflectanceDistributionFunction";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
-import { PhongBidirectionalTransmittanceDistributionFunction } from "../../material/PhongBidirectionalTransmittanceDistributionFunction";
-import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
 import { MgfEntityControl } from "./MgfEntityControl";
+import { MgfMaterialDefinition } from "./MgfMaterialDefinition";
+import { MgfMaterialLobe } from "./MgfMaterialLobe";
+import { MgfSceneBuilder } from "./MgfSceneBuilder";
+import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
 
@@ -22,16 +20,23 @@ export class MgfMaterialEntitySupport {
   }
 
   /**
-  Looks up a material with given name in the current material list.
+  Looks up the first material defined with the given name. Returns its index
+  in the definition list, which is its scene builder handle, or -1 if not found
   */
-  private static materialLookup(name: string, context: ParseRuntimeContext): Material | null {
+  private static materialLookup(name: string, context: ParseRuntimeContext): number {
     for (let i = 0; context.materials !== null && i < context.materials.length; i++) {
       const material = context.materials[i]!;
-      if (material !== null && material.getName() !== null && material.getName() === name) {
-        return material;
+      if (material !== null && material.getName() === name) {
+        return i;
       }
     }
-    return null;
+    return -1;
+  }
+
+  private static selectMaterial(handle: number, context: ParseRuntimeContext): void {
+    context.currentMaterial = (context.materials as MgfMaterialDefinition[])[handle]!;
+    context.materialState.currentMaterial = context.currentMaterial;
+    (context.geometryBuildState.sceneBuilder as MgfSceneBuilder).selectMaterial(handle);
   }
 
   /**
@@ -114,7 +119,7 @@ export class MgfMaterialEntitySupport {
   Checks whether current MGF material changed and converts it to toolkit material.
   Returns true if material in use changed.
   */
-  public static mgfGetCurrentMaterial(material: Array<Material | null>, allSurfacesSided: boolean, context: ParseRuntimeContext, epsilon: number): boolean {
+  public static mgfGetCurrentMaterial(allSurfacesSided: boolean, context: ParseRuntimeContext, epsilon: number): void {
     const Ed = new ColorRgbMutable();
     const Es = new ColorRgbMutable();
     const Rd = new ColorRgbMutable();
@@ -126,14 +131,14 @@ export class MgfMaterialEntitySupport {
     const materialName = context.currentMaterialName.length === 0 ? "unnamed" : context.currentMaterialName;
 
     // If same material and unchanged context, keep it.
-    if (material[0] !== null && materialName === material[0]!.getName() && currentMaterialContext.clock === 0) {
-      return false;
+    if (context.currentMaterial !== null && materialName === context.currentMaterial.getName() && currentMaterialContext.clock === 0) {
+      return;
     }
 
     const storedMaterial = MgfMaterialEntitySupport.materialLookup(materialName, context);
-    if (storedMaterial !== null && currentMaterialContext.clock === 0) {
-      material[0] = storedMaterial;
-      return true;
+    if (storedMaterial >= 0 && currentMaterialContext.clock === 0) {
+      MgfMaterialEntitySupport.selectMaterial(storedMaterial, context);
+      return;
     }
 
     // Convert intensities and chromaticities.
@@ -196,45 +201,48 @@ export class MgfMaterialEntitySupport {
       Ts.setMonochrome(colorSpace.spectrumGray(Ts.r, Ts.g, Ts.b));
     }
 
-    let edf: PhongEmittanceDistributionFunction | null = null;
+    let emission: MgfMaterialLobe | null = null;
     if (!Ed.isBlack() || !Es.isBlack()) {
       const Ne = 0.0;
-      edf = new PhongEmittanceDistributionFunction(Ed, Es, Ne);
+      emission = new MgfMaterialLobe(Ed, Es, Ne);
     }
 
-    let brdf: PhongBidirectionalReflectanceDistributionFunction | null = null;
+    let reflection: MgfMaterialLobe | null = null;
     if (!Rd.isBlack() || !Rs.isBlack()) {
-      brdf = new PhongBidirectionalReflectanceDistributionFunction(Rd, Rs, Nr);
+      reflection = new MgfMaterialLobe(Rd, Rs, Nr);
     }
 
-    let btdf: PhongBidirectionalTransmittanceDistributionFunction | null = null;
+    let transmission: MgfMaterialLobe | null = null;
+    let refractionIndexReal = 1.0;
+    let refractionIndexImaginary = 0.0;
     if (!Td.isBlack() || !Ts.isBlack()) {
-      btdf = new PhongBidirectionalTransmittanceDistributionFunction(
-        Td,
-        Ts,
-        Nt,
-        currentMaterialContext.nr,
-        currentMaterialContext.ni,
-      );
+      transmission = new MgfMaterialLobe(Td, Ts, Nt);
+      refractionIndexReal = currentMaterialContext.nr;
+      refractionIndexImaginary = currentMaterialContext.ni;
     }
 
-    const bsdf = new PhongBidirectionalScatteringDistributionFunction(brdf, btdf, null);
-    material[0] = new Material(
+    const definition = new MgfMaterialDefinition(
       materialName,
-      edf as unknown as PhongEmittanceDistributionFunction,
-      bsdf as unknown as PhongBidirectionalScatteringDistributionFunction,
+      emission,
+      reflection,
+      transmission,
+      refractionIndexReal,
+      refractionIndexImaginary,
       allSurfacesSided || currentMaterialContext.sided,
     );
-
     if (context.materials === null) {
       context.materials = [];
       context.materialState.materials = context.materials;
     }
-    context.materials.push(material[0]);
+    context.materials.push(definition);
+    const handle = (context.geometryBuildState.sceneBuilder as MgfSceneBuilder).defineMaterial(definition);
+    if (handle !== context.materials.length - 1) {
+      Logger.reportMessage("MgfMaterialEntitySupport", Logger.FATAL_ERROR, "mgfGetCurrentMaterial", "Scene builder material handles out of definition order");
+    }
+    MgfMaterialEntitySupport.selectMaterial(handle, context);
 
     // Reset clock to track future changes.
     currentMaterialContext.clock = 0;
-    return true;
   }
 
   public static initMaterialContextTables(context: ParseRuntimeContext): void {
@@ -246,7 +254,7 @@ export class MgfMaterialEntitySupport {
   /**
   Returns true if current material has changed.
   */
-  public static mgfMaterialChanged(material: Material | null, context: ParseRuntimeContext): boolean {
+  public static mgfMaterialChanged(material: MgfMaterialDefinition | null, context: ParseRuntimeContext): boolean {
     const materialName = context.currentMaterialName.length === 0 ? "unnamed" : context.currentMaterialName;
 
     if (

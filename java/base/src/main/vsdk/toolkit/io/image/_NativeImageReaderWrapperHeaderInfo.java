@@ -4,7 +4,7 @@ package vsdk.toolkit.io.image;
 Image geometry reported by the `NativeImageReader` native library, plus the
 reference to the native reading context associated with it.
 
-Note this class does not extend `PersistenceElement`: it is compiled stand
+Note this class does not extend `FilePersistenceElement`: it is compiled stand
 alone by the `pkgs/NativeImageReader` build to generate the JNI header, so
 it must not depend on the rest of the toolkit.
 */

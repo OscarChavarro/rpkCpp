@@ -3,15 +3,29 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RpkMaterial.h"
+#include "vsdk/toolkit/io/mgf/MgfMaterialDefinition.h"
 
 class MaterialSelectionContext {
   public:
-    RpkMaterial *currentMaterial;
+    // Material of the faces being read: the initial material or one of the
+    // definitions (not owned)
+    const MgfMaterialDefinition *currentMaterial;
     java::String currentMaterialName; // Empty when the current material is unnamed
-    java::ArrayList<RpkMaterial *> *materials;
+    // Materials given to the scene builder, in definition order: the index is
+    // the builder's material handle
+    java::ArrayList<MgfMaterialDefinition *> *materials;
 
     MaterialSelectionContext();
+    ~MaterialSelectionContext();
+    MaterialSelectionContext(const MaterialSelectionContext &) = delete;
+    MaterialSelectionContext &operator=(const MaterialSelectionContext &) = delete;
+
+    // The material of the faces read before any material is used: the scene
+    // builder's material with handle -1
+    void setInitialMaterial(const java::String &name, bool sided);
+
+  private:
+    MgfMaterialDefinition *initialMaterial;
 };
 
 #endif

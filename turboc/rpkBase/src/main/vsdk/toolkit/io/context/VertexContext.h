@@ -2,7 +2,6 @@
 #define __VERTEX_CONTEXT__
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 
 class VertexContext {
   public:
@@ -10,19 +9,20 @@ class VertexContext {
     Vector3Dd n; // Normal
     long xid; // Transform id of transform last time the vertex was modified (or created)
     int clock; // Incremented each change -- resettable
-    RpkVertex *vertex;
+    int vertexHandle; // Scene builder vertex last made from this one, -1 when none
+    Vector3Dd vertexPoint; // Transformed point of that vertex
 
     VertexContext():
-        p(), n(), xid(), clock(), vertex() {
+        p(), n(), xid(), clock(), vertexHandle(-1), vertexPoint() {
     }
 
-    VertexContext(const Vector3Dd &inP, const Vector3Dd &inN, long inXid, int inClock, RpkVertex *inVertex):
-        p(), n(), xid(), clock(), vertex() {
+    VertexContext(const Vector3Dd &inP, const Vector3Dd &inN, long inXid, int inClock, int inVertexHandle):
+        p(), n(), xid(), clock(), vertexHandle(), vertexPoint() {
         p = inP;
         n = inN;
         xid = inXid;
         clock = inClock;
-        vertex = inVertex;
+        vertexHandle = inVertexHandle;
     };
 };
 

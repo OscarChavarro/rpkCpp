@@ -6,7 +6,7 @@ const Vector3Dd VertexRegistryContext::ZERO_VECTOR(0.0, 0.0, 0.0);
 VertexRegistryContext::VertexRegistryContext():
     namedVertices(),
     ownedVertices(),
-    defaultVertexContext(ZERO_VECTOR, ZERO_VECTOR, 0, 1, nullptr),
+    defaultVertexContext(ZERO_VECTOR, ZERO_VECTOR, 0, 1, -1),
     unNamedVertexContext(defaultVertexContext),
     currentVertex(&unNamedVertexContext)
 {
