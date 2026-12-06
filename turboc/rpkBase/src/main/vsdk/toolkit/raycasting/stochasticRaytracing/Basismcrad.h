@@ -21,7 +21,15 @@ Higher order approximations for Galerkin radiosity
 
 #define STOCH_RAD_BASIS_NUMBER_OF_APPROXIMATION_TYPES 5
 
-class StochasticRadiosityBasisState{ public:
+class StochasticRadiosityBasisState{
+  private:
+    typedef double (*BasisFunction)(double, double);
+    static BasisFunction oneBasisTable[1];
+    static GalerkinBasis stchsRadCreateQuadBasis();
+    static StochasticRadiosityBasisState *&activeStatePtr();
+    static Matrix2x2 createTransform(double m00, double m01, double m10, double m11, double t0, double t1);
+
+  public:
     ApproximationTypeDescription approxDesc[STOCH_RAD_BASIS_NUMBER_OF_APPROXIMATION_TYPES];
     GalerkinBasis basis[StochRadElemTypeInfo::NUMBER_OF_ELEMENT_TYPES][STOCH_RAD_BASIS_NUMBER_OF_APPROXIMATION_TYPES];
     GalerkinBasis triBasis;
@@ -35,26 +43,20 @@ class StochasticRadiosityBasisState{ public:
     StochasticRadiosityBasisState();
     static void setActiveState(StochasticRadiosityBasisState &state);
     static StochasticRadiosityBasisState &activeState();
-
-  private:
-    typedef double (*BasisFunction)(double, double);
-    static BasisFunction oneBasisTable[1];
-    static GalerkinBasis stchsRadCreateQuadBasis();
-    static StochasticRadiosityBasisState *&activeStatePtr();
-    static Matrix2x2 createTransform(double m00, double m01, double m10, double m11, double t0, double t1);
 };
 
-class Basismcrad{ public:
+class Basismcrad{
+  private:
+    static GalerkinBasis makeBasis(StochasticRadiosityElementType et, StochRaytrApprx at);
+    static void computeFilterCoefficients( const GalerkinBasis *parentBasis, int parentSize, const GalerkinBasis *childBasis, int childSize, const Matrix2x2 *upTransform, const CubatureRule *cubatureRule, GalerkinBasis::FILTER *filter);
+    static void bssGalCompRegFiltCoeff( GalerkinBasis *basis, const Matrix2x2 *upTransform, const CubatureRule *cubatureRule);
+
+  public:
     static void monteCarloRadiosityInitBasis();
     static ColorRgbMutable colorAtUv(const GalerkinBasis *basis, const ColorRgbMutable *rad, double u, double v);
     static void filterColorDown(const ColorRgbMutable *parent, GalerkinBasis::FILTER *h, ColorRgbMutable *child, int n);
     static void filterColorUp(const ColorRgbMutable *child, GalerkinBasis::FILTER *h, ColorRgbMutable *parent, int n, double areaFactor);
     static double oneBasis(double u, double v);
-
-  private:
-    static GalerkinBasis makeBasis(StochasticRadiosityElementType et, StochRaytrApprx at);
-    static void computeFilterCoefficients( const GalerkinBasis *parentBasis, int parentSize, const GalerkinBasis *childBasis, int childSize, const Matrix2x2 *upTransform, const CubatureRule *cubatureRule, GalerkinBasis::FILTER *filter);
-    static void bssGalCompRegFiltCoeff( GalerkinBasis *basis, const Matrix2x2 *upTransform, const CubatureRule *cubatureRule);
 };
 
 #endif

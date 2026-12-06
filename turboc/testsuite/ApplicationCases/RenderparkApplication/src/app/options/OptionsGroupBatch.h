@@ -3,17 +3,18 @@
 
 #include "app/options/BatchOptions.h"
 
-class OptionsGroupBatch{ public:
-    static void parse( int *argc, char **argv, BatchOptions &batchOptions);
-
-    static void batchParseOptions( int *argc, char **argv, BatchOptions *options);
-
+class OptionsGroupBatch{
   private:
     static BatchOptions batchOptionsState;
 
     static void binaryOutputOption(const char *&value);
     static void binaryInputOption(const char *&value);
     static void setIntTrue(int &value);
+
+  public:
+    static void parse( int *argc, char **argv, BatchOptions &batchOptions);
+
+    static void batchParseOptions( int *argc, char **argv, BatchOptions *options);
 };
 
 #endif

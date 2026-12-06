@@ -13,9 +13,12 @@ class EnumAppOptions {
     int debug;
 
     EnumAppOptions(int widthValue, int heightValue, int nqcdivsValue,
-                   int yes, int no, int debugValue):
-        width(widthValue), height(heightValue), nqcdivs(nqcdivsValue),
-        yesValue(yes), noValue(no), debug(debugValue) {}
+                   int yes, int no, int debugValue);
 };
+
+inline
+EnumAppOptions::EnumAppOptions(int widthValue, int heightValue, int nqcdivsValue,
+                   int yes, int no, int debugValue) : width(widthValue), height(heightValue), nqcdivs(nqcdivsValue), yesValue(yes), noValue(no), debug(debugValue) {
+}
 
 #endif

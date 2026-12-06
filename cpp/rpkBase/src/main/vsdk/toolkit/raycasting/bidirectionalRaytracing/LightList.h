@@ -20,36 +20,6 @@ class LightList final {
     double totalImp;
     bool includeVirtual;
     int lightCount;
-
-  public:
-    // Iteration over lights, not multi-thread!
-
-    // Discrete sampling of light sources
-
-    // A getPatchList must be supplied for building a light list.
-    // Non emitting patches (edf == nullptr) are NOT put in the list.
-    explicit LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPatches = false);
-
-    ~LightList();
-
-    LightList(const LightList &) = delete;
-    LightList &operator=(const LightList &) = delete;
-
-    long size() const;
-    Patch *lightAt(long index) const;
-
-    // Normal sampling : uniform over emitted power
-    Patch *sample(double *x1, double *pdf);
-
-    // Normal PDF evaluation : uniform over emitted power
-    double evalPdf(const Patch *light, const Vector3Dd *point, double epsilon) const;
-
-    // Importance sampling routines
-    Patch *sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon);
-
-    double evalPdfImportant(const Patch *light, const Vector3Dd *, const Vector3Dd *litPoint, const Vector3Dd *normal, double epsilon);
-
-  private:
     Vector3Dd lastPoint;
     Vector3Dd lastNormal;
 
@@ -83,6 +53,35 @@ class LightList final {
     double evalPdfVirtual(const Patch *light, const Vector3Dd *) const;
 
     double evalPdfReal(const Patch *light, const Vector3Dd *) const;
+
+    // Not copyable: declared, not defined
+    LightList(const LightList &);
+    LightList &operator=(const LightList &);
+
+  public:
+    // Iteration over lights, not multi-thread!
+
+    // Discrete sampling of light sources
+
+    // A getPatchList must be supplied for building a light list.
+    // Non emitting patches (edf == nullptr) are NOT put in the list.
+    explicit LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPatches = false);
+
+    ~LightList();
+
+    long size() const;
+    Patch *lightAt(long index) const;
+
+    // Normal sampling : uniform over emitted power
+    Patch *sample(double *x1, double *pdf);
+
+    // Normal PDF evaluation : uniform over emitted power
+    double evalPdf(const Patch *light, const Vector3Dd *point, double epsilon) const;
+
+    // Importance sampling routines
+    Patch *sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon);
+
+    double evalPdfImportant(const Patch *light, const Vector3Dd *, const Vector3Dd *litPoint, const Vector3Dd *normal, double epsilon);
 };
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightListIterator.h"

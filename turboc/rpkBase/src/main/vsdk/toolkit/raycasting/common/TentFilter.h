@@ -3,7 +3,8 @@
 
 #include "vsdk/toolkit/raycasting/common/PixelFilter.h"
 
-class TentFilter: public PixelFilter{ public:
+class TentFilter: public PixelFilter{
+  public:
     TentFilter();
     ~TentFilter();
 

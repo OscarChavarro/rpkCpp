@@ -17,8 +17,9 @@ instances are used. One persistent, containing current GUI options and one non
 persistent copy when rendering an image
 */
 class BidirPathRaytrcCnfg {
-  public:
     #define MAX_REGEXP_SIZE 100
+
+  public:
 
     // Path depth config
     int maximumEyePathDepth;

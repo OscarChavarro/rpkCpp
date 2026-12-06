@@ -20,11 +20,13 @@ class RadianceElementTable {
     const int numberOfFaces;
     const RadianceHierarchyView *hierarchyView;
 
+    // Not copyable: declared, not defined
+    RadianceElementTable(const RadianceElementTable &);
+    RadianceElementTable &operator=(const RadianceElementTable &);
+
   public:
     explicit RadianceElementTable(int inNumberOfFaces);
     ~RadianceElementTable();
-    RadianceElementTable(const RadianceElementTable &) = delete;
-    RadianceElementTable &operator=(const RadianceElementTable &) = delete;
 
     int getNumberOfFaces() const;
     Element *get(int faceIndex) const;

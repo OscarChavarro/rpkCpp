@@ -7,13 +7,13 @@ enum class GlutDebugMode {
 };
 
 class GlutDebugModeTools final {
-  public:
-    static GlutDebugMode nextMode(GlutDebugMode mode);
-    static const char *modeName(GlutDebugMode mode);
-
   private:
     static GlutDebugMode nextGlutDebugMode(GlutDebugMode mode);
     static const char *glutDebugModeName(GlutDebugMode mode);
+
+  public:
+    static GlutDebugMode nextMode(GlutDebugMode mode);
+    static const char *modeName(GlutDebugMode mode);
 };
 
 #endif

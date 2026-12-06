@@ -3,9 +3,7 @@
 
 #include "vsdk/toolkit/material/RendererConfiguration.h"
 
-class OptionsGroupRender{ public:
-    static void renderParseOptions( int *argc, char **argv, RenderOptions *renderOptions);
-
+class OptionsGroupRender{
   private:
     static int trueValue;
     static RenderOptions renderOptionsState;
@@ -16,6 +14,9 @@ class OptionsGroupRender{ public:
     static void outlinesOption(int &value);
     static void traceOption(int &value);
     static bool parseColor3(int argc, char **argv, ColorRgb &value);
+
+  public:
+    static void renderParseOptions( int *argc, char **argv, RenderOptions *renderOptions);
 };
 
 #endif

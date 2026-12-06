@@ -7,6 +7,11 @@
 #include "vsdk/toolkit/io/context/EntityDispatchContext.h"
 
 class MgfEntityControl {
+  private:
+    static const char *standardInputPath();
+    static bool skipLines(InputStream *inputStream, int lineCount);
+    static int mgfDfltHndlrFUnknwEntts(const ArrayList<String> &arguments, const ParseRuntimeContext *context);
+
   public:
     static int mgfOpen(ReaderContext *readerContext, const char *functionCallback, ParseRuntimeContext *context);
     static void mgfClose(ParseRuntimeContext *context);
@@ -16,11 +21,6 @@ class MgfEntityControl {
     static int mgfGoToFilePosition(const FilePositionContext *pos, ParseRuntimeContext *context);
     static int mgfEntity(const String &name, const ParseRuntimeContext *context);
     static int mgfHandle(int entityIndex, const ArrayList<String> &arguments, ParseRuntimeContext *context);
-
-  private:
-    static const char *standardInputPath();
-    static bool skipLines(InputStream *inputStream, int lineCount);
-    static int mgfDfltHndlrFUnknwEntts(const ArrayList<String> &arguments, const ParseRuntimeContext *context);
 };
 
 #include "vsdk/toolkit/io/context/TransformStackContext.h"

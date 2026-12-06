@@ -18,6 +18,10 @@ class ColorRegistryContext {
 
     void deleteNamedColors();
 
+    // Not copyable: declared, not defined
+    ColorRegistryContext(const ColorRegistryContext &);
+    ColorRegistryContext &operator=(const ColorRegistryContext &);
+
   public:
     ColorContext *unNamedColorContext;
     ColorContext *currentColor;
@@ -32,9 +36,6 @@ class ColorRegistryContext {
     ColorContext *create(const java::String &name);
 
     void reset();
-
-    ColorRegistryContext(const ColorRegistryContext &) = delete;
-    ColorRegistryContext &operator=(const ColorRegistryContext &) = delete;
 };
 
 #endif

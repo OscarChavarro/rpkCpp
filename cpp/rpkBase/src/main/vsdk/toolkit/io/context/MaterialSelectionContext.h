@@ -3,9 +3,16 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/io/mgf/MgfMaterialDefinition.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialDefinition.h"
 
 class MaterialSelectionContext {
+  private:
+    MgfMaterialDefinition *initialMaterial;
+
+    // Not copyable: declared, not defined
+    MaterialSelectionContext(const MaterialSelectionContext &);
+    MaterialSelectionContext &operator=(const MaterialSelectionContext &);
+
   public:
     // Material of the faces being read: the initial material or one of the
     // definitions (not owned)
@@ -17,15 +24,10 @@ class MaterialSelectionContext {
 
     MaterialSelectionContext();
     ~MaterialSelectionContext();
-    MaterialSelectionContext(const MaterialSelectionContext &) = delete;
-    MaterialSelectionContext &operator=(const MaterialSelectionContext &) = delete;
 
     // The material of the faces read before any material is used: the scene
     // builder's material with handle -1
     void setInitialMaterial(const java::String &name, bool sided);
-
-  private:
-    MgfMaterialDefinition *initialMaterial;
 };
 
 #endif

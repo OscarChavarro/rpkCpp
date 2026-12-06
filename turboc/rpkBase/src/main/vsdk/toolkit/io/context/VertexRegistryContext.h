@@ -18,6 +18,7 @@ class VertexRegistryContext {
     ArrayList<VertexContext *> ownedVertices;
 
     void deleteNamedVertices();
+    static const Vector3Dd ZERO_VECTOR;
 
   public:
     VertexContext defaultVertexContext;
@@ -37,9 +38,6 @@ class VertexRegistryContext {
 
     VertexRegistryContext(const VertexRegistryContext &);
     VertexRegistryContext &operator=(const VertexRegistryContext &);
-
-  private:
-    static const Vector3Dd ZERO_VECTOR;
 };
 
 #endif

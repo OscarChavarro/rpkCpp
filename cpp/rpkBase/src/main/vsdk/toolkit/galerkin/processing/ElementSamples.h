@@ -10,11 +10,29 @@ class ElementSamples final {
     int samples;
 
   public:
-    ElementSamples(): element(nullptr), samples(0) {}
-    ElementSamples(GalerkinElement *inElement, int inSamples): element(inElement), samples(inSamples) {}
+    ElementSamples();
+    ElementSamples(GalerkinElement *inElement, int inSamples);
 
-    GalerkinElement *getElement() const { return element; }
-    int getSamples() const { return samples; }
+    GalerkinElement *getElement() const;
+    int getSamples() const;
 };
+
+inline
+ElementSamples::ElementSamples() : element(nullptr), samples(0) {
+}
+
+inline
+ElementSamples::ElementSamples(GalerkinElement *inElement, int inSamples) : element(inElement), samples(inSamples) {
+}
+
+inline GalerkinElement *
+ElementSamples::getElement() const {
+    return element;
+}
+
+inline int
+ElementSamples::getSamples() const {
+    return samples;
+}
 
 #endif

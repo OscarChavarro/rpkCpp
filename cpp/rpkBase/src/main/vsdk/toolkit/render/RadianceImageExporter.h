@@ -12,17 +12,6 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class RadianceImageExporter final {
-  public:
-    static void exportImage(
-        const char *fileName,
-        java::OutputStream *outputStream,
-        int isPipe,
-        const Scene *scene,
-        const RadianceMethod *radianceMethod,
-        ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
-        double epsilon);
-
   private:
     static void clipUv(int numberOfVertices, double *u, double *v, double epsilon);
     static ColorRgb getRadianceAtPixel(
@@ -32,6 +21,17 @@ class RadianceImageExporter final {
         int y,
         const Patch *patch,
         const RadianceMethod *radianceMethod,
+        const RendererConfiguration *renderOptions,
+        double epsilon);
+
+  public:
+    static void exportImage(
+        const char *fileName,
+        java::OutputStream *outputStream,
+        int isPipe,
+        const Scene *scene,
+        const RadianceMethod *radianceMethod,
+        ToneMappingContext *toneMapOptions,
         const RendererConfiguration *renderOptions,
         double epsilon);
 };

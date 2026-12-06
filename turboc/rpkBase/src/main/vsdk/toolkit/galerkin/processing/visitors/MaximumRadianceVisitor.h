@@ -3,8 +3,10 @@
 
 #include "vsdk/toolkit/galerkin/processing/visitors/ClusterLeafVisitor.h"
 
-class MaximumRadianceVisitor: public ClusterLeafVisitor{ private:
+class MaximumRadianceVisitor: public ClusterLeafVisitor{
+  private:
     ColorRgbMutable accumulatedRadiance;
+
   public:
     MaximumRadianceVisitor();
     ~MaximumRadianceVisitor();

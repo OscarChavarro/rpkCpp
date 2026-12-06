@@ -77,7 +77,6 @@ class ScreenBuffer {
     void writeFile(const char *fileName, java::OutputStream *outputStream, int isPipe);
     void writeFile(const char *fileName);
 #endif
-
 };
 
 #endif

@@ -16,6 +16,13 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class StochRaytrConfig {
+  private:
+    void
+    initDependentVars(
+        const ArrayList<Patch *> *lightList,
+        const RadianceMethod *radianceMethod,
+        LightList *&rayTracingLightList);
+
   public:
     int samplesPerPixel;
 
@@ -57,8 +64,6 @@ class StochRaytrConfig {
     int siOthersCount;
 
     StorageReadout initialReadout;
-
-public:
     void
     init(
         const Camera *defaultCamera,
@@ -75,44 +80,26 @@ public:
             ArrayList<Patch *> *lightList,
             RadianceMethod *radianceMethod,
             ToneMappingContext *inToneMapOptions,
-            LightList *&rayTracingLightList):
-            samplesPerPixel(),
-            nextEventSamples(),
-            lightMode(POWER_LIGHTS),
-            radMode(STORED_NONE),
-            scatterSamples(),
-            firstDGSamples(),
-            reflectionSampling(BRDF_SAMPLING),
-            separateSpecular(),
-            backgroundIndirect(),
-            backgroundDirect(),
-            backgroundSampling(),
-            doFrameCoherent(),
-            doCorrelatedSampling(),
-            baseSeed(),
-            screen(),
-            toneMapOptions(),
-            samplerConfig(),
-            seedConfig(),
-            siStorage(),
-            siOthers(),
-            siOthersCount(),
-            initialReadout(SCATTER)
-        {
-        init(defaultCamera, state, lightList, radianceMethod, inToneMapOptions, rayTracingLightList);
-    }
+            LightList *&rayTracingLightList);
 
-    ~StochRaytrConfig() {
-        samplerConfig.releaseVars();
-    };
-
-private:
-    void
-    initDependentVars(
-        const ArrayList<Patch *> *lightList,
-        const RadianceMethod *radianceMethod,
-        LightList *&rayTracingLightList);
+    ~StochRaytrConfig();
 };
+
+inline
+StochRaytrConfig::StochRaytrConfig(
+            Camera *defaultCamera,
+            StochasticRayTracingState &state,
+            ArrayList<Patch *> *lightList,
+            RadianceMethod *radianceMethod,
+            ToneMappingContext *inToneMapOptions,
+            LightList *&rayTracingLightList) : samplesPerPixel(), nextEventSamples(), lightMode(POWER_LIGHTS), radMode(STORED_NONE), scatterSamples(), firstDGSamples(), reflectionSampling(BRDF_SAMPLING), separateSpecular(), backgroundIndirect(), backgroundDirect(), backgroundSampling(), doFrameCoherent(), doCorrelatedSampling(), baseSeed(), screen(), toneMapOptions(), samplerConfig(), seedConfig(), siStorage(), siOthers(), siOthersCount(), initialReadout(SCATTER) {
+    init(defaultCamera, state, lightList, radianceMethod, inToneMapOptions, rayTracingLightList);
+}
+
+inline
+StochRaytrConfig::~StochRaytrConfig() {
+    samplerConfig.releaseVars();
+}
 
 #endif
 

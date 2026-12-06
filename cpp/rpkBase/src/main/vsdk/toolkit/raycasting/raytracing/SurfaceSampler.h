@@ -18,10 +18,7 @@ class SurfaceSampler : public Sampler {
     static void DetermineRayType(SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, const Vector3Dd *dir);
 
   public:
-    SurfaceSampler() {
-        m_computeFromNextPdf = false;
-        m_computeBsdfComponents = false;
-    }
+    SurfaceSampler();
 
     /**
     DoBsdfEval : this just evaluates the bsdf but depending on
@@ -87,9 +84,25 @@ class SurfaceSampler : public Sampler {
     // bool computeFromNextPdf : if true the surface sampler will
     //   compute pdfFromNext in the prevNode. This is needed for
     //   bidirectional algorithm's
-    void SetComputeFromNextPdf(bool computeFromNextPdf) { m_computeFromNextPdf = computeFromNextPdf; }
+    void SetComputeFromNextPdf(bool computeFromNextPdf);
 
-    void SetComputeBsdfComponents(bool computeBsdfComponents) { m_computeBsdfComponents = computeBsdfComponents; }
+    void SetComputeBsdfComponents(bool computeBsdfComponents);
 };
+
+inline
+SurfaceSampler::SurfaceSampler() {
+    m_computeFromNextPdf = false;
+    m_computeBsdfComponents = false;
+}
+
+inline void
+SurfaceSampler::SetComputeFromNextPdf(bool computeFromNextPdf) {
+    m_computeFromNextPdf = computeFromNextPdf;
+}
+
+inline void
+SurfaceSampler::SetComputeBsdfComponents(bool computeBsdfComponents) {
+    m_computeBsdfComponents = computeBsdfComponents;
+}
 
 #endif

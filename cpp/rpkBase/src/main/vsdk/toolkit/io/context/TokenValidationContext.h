@@ -4,6 +4,12 @@
 #include "java/lang/String.h"
 
 class TokenValidationContext {
+  private:
+    static bool isAsciiCode(int value);
+    static bool isAsciiGraph(int value);
+    static const char *skipInt(const char *text);
+    static const char *skipFloat(const char *text);
+
   public:
     static bool isIntDelimited(const char *text, const char *delimiters);
     static bool isFloatDelimited(const char *text, const char *delimiters);
@@ -13,12 +19,6 @@ class TokenValidationContext {
     static bool isFloat(const java::String &text);
     static bool isInt(const java::String &text);
     static bool isName(const java::String &text);
-
-  private:
-    static bool isAsciiCode(int value);
-    static bool isAsciiGraph(int value);
-    static const char *skipInt(const char *text);
-    static const char *skipFloat(const char *text);
 };
 
 #endif

@@ -9,12 +9,9 @@ Random walk generation
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingPathNode.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingPath.h"
 
-class Tracepath{ public:
-    typedef double (*PatchProbabilityCallback)(const Patch *patch);
-    typedef void (*ScorePathCallback)(const StochasticRaytracingPath *, long numberOfPaths, PatchProbabilityCallback birthProb);
-    typedef void (*UpdatePatchCallback)(const Patch *patch, double w);
-
+class Tracepath{
   private:
+    typedef double (*PatchProbabilityCallback)(const Patch *patch);
     static PatchProbabilityCallback birthProbability;
     static double sumProbabilities;
 
@@ -33,6 +30,8 @@ class Tracepath{ public:
     static double patchNormalisedBirthProbability(const Patch *patch);
 
   public:
+    typedef void (*ScorePathCallback)(const StochasticRaytracingPath *, long numberOfPaths, PatchProbabilityCallback birthProb);
+    typedef void (*UpdatePatchCallback)(const Patch *patch, double w);
     static void tracePaths(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,

@@ -29,13 +29,14 @@ class PhotonMapConfig {
     ScreenBuffer *screen;
     LightList *lightList;
 
-    PhotonMapConfig(): lightConfig(), eyeConfig(), biPath(),
-                       importanceMap(), importanceCMap(), map(),
-                       causticMap(), currentMap(), currentImpMap(), screen(), lightList() {
-        screen = nullptr;
-        currentMap = nullptr;
-        lightList = nullptr;
-    }
+    PhotonMapConfig();
 };
+
+inline
+PhotonMapConfig::PhotonMapConfig() : lightConfig(), eyeConfig(), biPath(), importanceMap(), importanceCMap(), map(), causticMap(), currentMap(), currentImpMap(), screen(), lightList() {
+    screen = nullptr;
+    currentMap = nullptr;
+    lightList = nullptr;
+}
 
 #endif

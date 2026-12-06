@@ -1,7 +1,7 @@
 #ifndef __MGF_SCENE_BUILDER_PAIR__
 #define __MGF_SCENE_BUILDER_PAIR__
 
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
 
 /**
 Gives every call to two scene builders, the primary one first. The results
@@ -10,11 +10,17 @@ builder alone. Used to build a scene and write its build file in one read.
 Neither builder is owned.
 */
 class MgfSceneBuilderPair final : public MgfSceneBuilder {
+  private:
+    MgfSceneBuilder *primary;
+    MgfSceneBuilder *secondary;
+
+    // Not copyable: declared, not defined
+    MgfSceneBuilderPair(const MgfSceneBuilderPair &);
+    MgfSceneBuilderPair &operator=(const MgfSceneBuilderPair &);
+
   public:
     MgfSceneBuilderPair(MgfSceneBuilder *inPrimary, MgfSceneBuilder *inSecondary);
     ~MgfSceneBuilderPair() override;
-    MgfSceneBuilderPair(const MgfSceneBuilderPair &) = delete;
-    MgfSceneBuilderPair &operator=(const MgfSceneBuilderPair &) = delete;
 
     int defineMaterial(const MgfMaterialDefinition *definition) override;
     void selectMaterial(int materialHandle) override;
@@ -27,10 +33,6 @@ class MgfSceneBuilderPair final : public MgfSceneBuilder {
     int addVertex(const Vector3Dd &point, const Vector3Dd *normal) override;
     void addBackVertex(int vertexHandle) override;
     void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) override;
-
-  private:
-    MgfSceneBuilder *primary;
-    MgfSceneBuilder *secondary;
 };
 
 #endif

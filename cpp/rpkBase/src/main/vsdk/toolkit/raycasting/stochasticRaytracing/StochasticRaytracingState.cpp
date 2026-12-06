@@ -3,6 +3,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
 StochasticRelaxation::StochasticRelaxation():
+    sceneRadiometry(),
     method(),
     show(),
     inited(),
@@ -46,8 +47,7 @@ StochasticRelaxation::StochasticRelaxation():
     initialLightSourceSamples(),
     lastClock(),
     cpuSeconds(),
-    toneMapOptions(),
-    sceneRadiometry()
+    toneMapOptions()
 {
     toneMapOptions = nullptr;
 }

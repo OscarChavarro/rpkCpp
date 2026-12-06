@@ -5,6 +5,13 @@
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
 
 GalerkinState::GalerkinState():
+    radianceElements(),
+    elements(),
+    linkLists(),
+    links(),
+    sceneRadiometry(),
+    directPotentials(),
+    shadowStatistics(),
     constantRadiance(),
     ambientRadiance(),
     receiverTriangleCubatureRule(),
@@ -15,14 +22,7 @@ GalerkinState::GalerkinState():
     lastClock(),
     cpuSeconds(),
     toneMapOptions(),
-    formFactorWorkspace(),
-    radianceElements(),
-    elements(),
-    linkLists(),
-    links(),
-    sceneRadiometry(),
-    directPotentials(),
-    shadowStatistics()
+    formFactorWorkspace()
 {
     formFactorWorkspace = new FormFactorWorkspace(&shadowStatistics);
     hierarchical = DEFAULT_GAL_HIERARCHICAL;

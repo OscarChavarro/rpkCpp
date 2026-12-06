@@ -22,8 +22,9 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
 class RpkApplication {
-  private:
     #define DEFAULT_MONOCHROME false
+
+  private:
     static RpkMaterial defaultMaterial;
     int imageOutputWidth;
     int imageOutputHeight;

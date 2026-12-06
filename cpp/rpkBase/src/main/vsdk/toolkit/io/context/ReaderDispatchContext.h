@@ -17,6 +17,10 @@ class ReaderDispatchContext {
     // Entity number of each name in entityNames, built once by the constructor
     java::HashMap<java::String, int> entityNumberByName;
 
+    // Not copyable: declared, not defined
+    ReaderDispatchContext(const ReaderDispatchContext &);
+    ReaderDispatchContext &operator=(const ReaderDispatchContext &);
+
   public:
     char entityNames[TOTAL_NUMBER_OF_ENTITIES][EntityNamingContext::MGF_MAXIMUM_ENTITY_NAME_LENGTH];
     const char *errorCodeMessages[ParseErrorContext::MGF_NUMBER_OF_ERRORS];
@@ -26,18 +30,18 @@ class ReaderDispatchContext {
     EntityDispatchContext *supportCallbacks[TOTAL_NUMBER_OF_ENTITIES];
     EntityDispatchContext *handlerByType[TOTAL_MGF_HANDLER_TYPES];
 
-    static constexpr int handlerTypeCount() {
-        return TOTAL_MGF_HANDLER_TYPES;
-    }
+    static constexpr int handlerTypeCount();
 
     ReaderDispatchContext();
     ~ReaderDispatchContext();
 
     // The entity number of a name, or -1 when it is not an MGF entity
     int entityNumber(const java::String &name) const;
-
-    ReaderDispatchContext(const ReaderDispatchContext &) = delete;
-    ReaderDispatchContext &operator=(const ReaderDispatchContext &) = delete;
 };
+
+constexpr int
+ReaderDispatchContext::handlerTypeCount() {
+    return TOTAL_MGF_HANDLER_TYPES;
+}
 
 #endif

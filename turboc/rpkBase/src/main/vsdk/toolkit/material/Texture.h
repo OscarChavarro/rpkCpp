@@ -9,6 +9,8 @@ class Texture {
     int height;
     int channels;
     unsigned char *data; // First bytes correspond to bottom-left pixel (as in OpenGL)
+    Texture(const Texture &);
+    Texture &operator=(const Texture &);
 
   public:
     Texture();
@@ -21,10 +23,6 @@ class Texture {
     const unsigned char *getData() const;
 
     ColorRgb evaluateColor(double u, double v) const;
-
-  private:
-    Texture(const Texture &);
-    Texture &operator=(const Texture &);
 };
 
 inline int

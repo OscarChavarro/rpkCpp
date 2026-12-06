@@ -5,9 +5,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
 
-class OptsGrpStochRelaxRad{ public:
-    static void parse( int *argc, char **argv, StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState);
-
+class OptsGrpStochRelaxRad{
   private:
     template<typename T>
     class EnumBinding{ public:
@@ -27,6 +25,9 @@ class OptsGrpStochRelaxRad{ public:
     static bool parseClusteringBinding(int argc, char **argv, EnumBinding<HierarchyClusteringMode> &binding);
     static bool parseShowBinding(int argc, char **argv, EnumBinding<WhatToShow> &binding);
     static bool parseBoolInt(int argc, char **argv, int &value);
+
+  public:
+    static void parse( int *argc, char **argv, StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState);
 };
 
 #endif

@@ -4,9 +4,7 @@
 #include "app/options/EnumDesc.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
-class OptionsGroupRandomWalkRadiosity{ public:
-    static void parse( int *argc, char **argv, StochasticRelaxation &stochasticRelaxationState);
-
+class OptionsGroupRandomWalkRadiosity{
   private:
     template<typename T>
     class EnumBinding{ public:
@@ -26,6 +24,9 @@ class OptionsGroupRandomWalkRadiosity{ public:
     static bool parseEstimatorTypeBinding(int argc, char **argv, EnumBinding<RandomWalkEstimatorType> &binding);
     static bool parseEstimatorKindBinding(int argc, char **argv, EnumBinding<RandomWalkEstimatorKind> &binding);
     static bool parseBoolInt(int argc, char **argv, int &value);
+
+  public:
+    static void parse( int *argc, char **argv, StochasticRelaxation &stochasticRelaxationState);
 };
 
 #endif

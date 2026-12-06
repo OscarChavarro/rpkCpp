@@ -18,7 +18,12 @@
 #include "vsdk/toolkit/io/context/ObjectScopeContext.h"
 #include "vsdk/toolkit/io/context/TransformScopeContext.h"
 
-class ParseRuntimeContext: public ParseContext{ public:
+class ParseRuntimeContext: public ParseContext{
+  private:
+    ParseRuntimeContext(const ParseRuntimeContext &);
+    ParseRuntimeContext &operator=(const ParseRuntimeContext &);
+
+  public:
     ParseOptionsContext parserConfig;
     ReaderDispatchContext readerStackState;
     GeometryAssemblyContext geometryBuildState;
@@ -51,10 +56,6 @@ class ParseRuntimeContext: public ParseContext{ public:
     ArrayList<MgfMaterialDefinition *> *&materials;
 
     ParseRuntimeContext();
-
-  private:
-    ParseRuntimeContext(const ParseRuntimeContext &);
-    ParseRuntimeContext &operator=(const ParseRuntimeContext &);
 };
 
 #endif

@@ -18,6 +18,7 @@ class MaterialRegistryContext {
     ArrayList<MaterialContext *> ownedMaterials;
 
     void deleteNamedMaterials();
+    static MaterialContext createDefaultMgfMaterialContext();
 
   public:
     MaterialContext defaultMaterialContext;
@@ -37,9 +38,6 @@ class MaterialRegistryContext {
 
     MaterialRegistryContext(const MaterialRegistryContext &);
     MaterialRegistryContext &operator=(const MaterialRegistryContext &);
-
-  private:
-    static MaterialContext createDefaultMgfMaterialContext();
 };
 
 #endif

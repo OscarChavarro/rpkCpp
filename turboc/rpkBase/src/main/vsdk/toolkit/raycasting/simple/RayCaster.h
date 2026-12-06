@@ -7,7 +7,8 @@
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 
-class RayCaster: public RayTracer{ private:
+class RayCaster: public RayTracer{
+  private:
     static RayCaster *rayCaster;
     static const char *const NAME;
     ScreenBuffer *screenBuffer;

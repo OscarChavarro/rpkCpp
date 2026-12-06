@@ -3,14 +3,13 @@
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
 
-class OptsGrpBidirRaytr{ public:
-    static void parse( int *argc, char **argv, BidirectionalPathTracingState &bidirectionalPathState);
-
+class OptsGrpBidirRaytr{
   private:
-    class FixedStringBinding{ public:
+    class FixedStringBinding{
+  public:
         char *target;
         int maxLength;
-    };
+};
 
     static int regExpStringLength;
 
@@ -18,6 +17,9 @@ class OptsGrpBidirRaytr{ public:
     static bool parseBoolInt(int argc, char **argv, int &value);
     static void setIntTrue(int &value);
     static void setIntFalse(int &value);
+
+  public:
+    static void parse( int *argc, char **argv, BidirectionalPathTracingState &bidirectionalPathState);
 };
 
 #endif

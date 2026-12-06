@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
 #include "vsdk/toolkit/io/bin/MgfSceneBuildReader.h"
 #include "vsdk/toolkit/io/bin/MgfSceneBuildWriter.h"
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilderPair.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.h"
 #ifdef MGF_ENABLED
     #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 #endif

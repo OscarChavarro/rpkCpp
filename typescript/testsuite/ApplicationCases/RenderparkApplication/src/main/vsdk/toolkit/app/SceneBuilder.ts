@@ -12,7 +12,7 @@ import { MgfSceneBuildWriter } from "rpk-base/dist/vsdk/toolkit/io/bin/MgfSceneB
 import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
-import { MgfSceneBuilderPair } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfSceneBuilderPair";
+import { MgfSceneBuilderPair } from "rpk-base/dist/vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair";
 import { BsdfComponent } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponent";
 import { Material } from "rpk-base/dist/vsdk/toolkit/material/Material";
 import { XxdfComponentFlag } from "rpk-base/dist/vsdk/toolkit/material/XxdfComponentFlag";

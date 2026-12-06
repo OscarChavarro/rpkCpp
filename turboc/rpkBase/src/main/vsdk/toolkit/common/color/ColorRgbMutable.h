@@ -13,17 +13,15 @@ class ColorRgbMutable {
   public:
     ColorRgbMutable();
     ColorRgbMutable(double inR, double inG, double inB);
-    ColorRgbMutable(const ColorRgb &c): r((double)c.getR()), g((double)c.getG()), b((double)c.getB()) {}
+    ColorRgbMutable(const ColorRgb &c);
 
     // C++98 has no explicit conversion operators; the cpp port's
     // `explicit operator ColorRgb()` is implicit here
-    operator ColorRgb() const {
-        return ColorRgb(r, g, b);
-    }
+    operator ColorRgb() const;
 
-    inline double getR() const { return r; }
-    inline double getG() const { return g; }
-    inline double getB() const { return b; }
+    double getR() const;
+    double getG() const;
+    double getB() const;
 
     void clear();
     bool isBlack() const;
@@ -53,6 +51,30 @@ class ColorRgbMutable {
     static void arrayAdd(ColorRgbMutable *result, const ColorRgbMutable *source, char n);
     static void arrayClear(ColorRgbMutable *color, char n);
 };
+
+inline
+ColorRgbMutable::ColorRgbMutable(const ColorRgb &c) : r((double)c.getR()), g((double)c.getG()), b((double)c.getB()) {
+}
+
+inline
+ColorRgbMutable::operator ColorRgb() const {
+    return ColorRgb(r, g, b);
+}
+
+inline double
+ColorRgbMutable::getR() const {
+    return r;
+}
+
+inline double
+ColorRgbMutable::getG() const {
+    return g;
+}
+
+inline double
+ColorRgbMutable::getB() const {
+    return b;
+}
 
 inline ColorRgbMutable::ColorRgbMutable() {
     r = 0;

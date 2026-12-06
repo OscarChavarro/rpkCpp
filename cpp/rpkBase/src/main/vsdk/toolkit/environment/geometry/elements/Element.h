@@ -27,9 +27,6 @@ class Element {
         // array containing with sub-elements. Note both triangles and quads are subdivided in 4.
     java::ArrayList<Element *> *irregularSubElements; // Hierarchy of clusters
     const Matrix2x2 *transformToParent; // Relates surface element (u, v) coordinates to patch (u, v) coordinates,
-        // if non-null, transforms (u, v) coordinates on a sub-element to the (u, v) coordinates
-        // of the same point on the parent surface element. It is nullptr if the element is a
-        // toplevel element for a patch or a cluster element. If non-null it is a sub-element on a patch
 
   public:
     /*
@@ -41,33 +38,32 @@ class Element {
     Element();
     virtual ~Element();
 
-    int getId() const { return id; }
-    void setId(int value) { id = value; }
-    virtual const ColorRgb &getEd() const { return Ed; }
-    virtual void setEd(const ColorRgb &value) { Ed = value; }
-    virtual const ColorRgb &getRd() const { return Rd; }
-    virtual void setRd(const ColorRgb &value) { Rd = value; }
-    virtual ColorRgb *getRadiance() const { return radiance; }
-    virtual void setRadiance(ColorRgb *value) { radiance = value; }
-    virtual ColorRgb *getReceivedRadiance() const { return receivedRadiance; }
-    virtual void setReceivedRadiance(ColorRgb *value) { receivedRadiance = value; }
-    virtual ColorRgb *getUnShotRadiance() const { return unShotRadiance; }
-    virtual void setUnShotRadiance(ColorRgb *value) { unShotRadiance = value; }
-    virtual double getArea() const { return area; }
-    virtual void setArea(double value) { area = value; }
-    ElementTypes getClassName() const { return className; }
-    void setClassName(ElementTypes value) { className = value; }
-    virtual unsigned char getFlags() const { return flags; }
-    virtual void setFlags(unsigned char value) { flags = value; }
-    Element *getParent() const { return parent; }
-    virtual void setParent(Element *value) { parent = value; }
-    Element **getRegularSubElements() const { return regularSubElements; }
-    virtual void setRegularSubElements(Element **value) { regularSubElements = value; }
-    java::ArrayList<Element *> *getIrregularSubElements() const { return irregularSubElements; }
-    void setIrregularSubElements(java::ArrayList<Element *> *value) { irregularSubElements = value; }
-    const Matrix2x2 *getTransformToParent() const { return transformToParent; }
-    void setTransformToParent(const Matrix2x2 *value) { transformToParent = value; }
-
+    int getId() const;
+    void setId(int value);
+    virtual const ColorRgb &getEd() const;
+    virtual void setEd(const ColorRgb &value);
+    virtual const ColorRgb &getRd() const;
+    virtual void setRd(const ColorRgb &value);
+    virtual ColorRgb *getRadiance() const;
+    virtual void setRadiance(ColorRgb *value);
+    virtual ColorRgb *getReceivedRadiance() const;
+    virtual void setReceivedRadiance(ColorRgb *value);
+    virtual ColorRgb *getUnShotRadiance() const;
+    virtual void setUnShotRadiance(ColorRgb *value);
+    virtual double getArea() const;
+    virtual void setArea(double value);
+    ElementTypes getClassName() const;
+    void setClassName(ElementTypes value);
+    virtual unsigned char getFlags() const;
+    virtual void setFlags(unsigned char value);
+    Element *getParent() const;
+    virtual void setParent(Element *value);
+    Element **getRegularSubElements() const;
+    virtual void setRegularSubElements(Element **value);
+    java::ArrayList<Element *> *getIrregularSubElements() const;
+    void setIrregularSubElements(java::ArrayList<Element *> *value);
+    const Matrix2x2 *getTransformToParent() const;
+    void setTransformToParent(const Matrix2x2 *value);
 
     bool isCluster() const;
     Matrix2x2 *topTransform(Matrix2x2 *transform) const;
@@ -81,6 +77,136 @@ class Element {
     bool traverseAllChildren(void (*traversalCallbackFunction)(Element *)) const;
 #endif
 };
+
+inline int
+Element::getId() const {
+    return id;
+}
+
+inline void
+Element::setId(int value) {
+    id = value;
+}
+
+inline const ColorRgb &
+Element::getEd() const {
+    return Ed;
+}
+
+inline void
+Element::setEd(const ColorRgb &value) {
+    Ed = value;
+}
+
+inline const ColorRgb &
+Element::getRd() const {
+    return Rd;
+}
+
+inline void
+Element::setRd(const ColorRgb &value) {
+    Rd = value;
+}
+
+inline ColorRgb *
+Element::getRadiance() const {
+    return radiance;
+}
+
+inline void
+Element::setRadiance(ColorRgb *value) {
+    radiance = value;
+}
+
+inline ColorRgb *
+Element::getReceivedRadiance() const {
+    return receivedRadiance;
+}
+
+inline void
+Element::setReceivedRadiance(ColorRgb *value) {
+    receivedRadiance = value;
+}
+
+inline ColorRgb *
+Element::getUnShotRadiance() const {
+    return unShotRadiance;
+}
+
+inline void
+Element::setUnShotRadiance(ColorRgb *value) {
+    unShotRadiance = value;
+}
+
+inline double
+Element::getArea() const {
+    return area;
+}
+
+inline void
+Element::setArea(double value) {
+    area = value;
+}
+
+inline ElementTypes
+Element::getClassName() const {
+    return className;
+}
+
+inline void
+Element::setClassName(ElementTypes value) {
+    className = value;
+}
+
+inline unsigned char
+Element::getFlags() const {
+    return flags;
+}
+
+inline void
+Element::setFlags(unsigned char value) {
+    flags = value;
+}
+
+inline Element *
+Element::getParent() const {
+    return parent;
+}
+
+inline void
+Element::setParent(Element *value) {
+    parent = value;
+}
+
+inline Element **
+Element::getRegularSubElements() const {
+    return regularSubElements;
+}
+
+inline void
+Element::setRegularSubElements(Element **value) {
+    regularSubElements = value;
+}
+
+inline java::ArrayList<Element *> *
+Element::getIrregularSubElements() const {
+    return irregularSubElements;
+}
+
+inline void
+Element::setIrregularSubElements(java::ArrayList<Element *> *value) {
+    irregularSubElements = value;
+}
+
+inline const Matrix2x2 *
+Element::getTransformToParent() const {
+    return transformToParent;
+}
+
+inline void
+Element::setTransformToParent(const Matrix2x2 *value) {
+    transformToParent = value;
+}
 
 inline
 Element::~Element() {

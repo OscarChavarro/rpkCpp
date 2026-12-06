@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
 #include "vsdk/toolkit/material/RpkMaterial.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -18,33 +18,6 @@ calls of a scene build file (io/bin) as from the MGF reader.
 class MgfRpkSceneBuilder final : public MgfSceneBuilder {
   public:
     static constexpr int MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
-
-    // initialMaterial (not owned) is the material of the faces read before
-    // any material is selected
-    MgfRpkSceneBuilder(RpkMaterial *initialMaterial, double epsilon);
-    ~MgfRpkSceneBuilder() override;
-
-    // MgfSceneBuilder
-    int defineMaterial(const MgfMaterialDefinition *definition) override;
-    void selectMaterial(int materialHandle) override;
-    void beginSurface() override;
-    bool endSurface(const java::String &objectName) override;
-    bool beginObject() override;
-    int endObject() override;
-    void beginScene() override;
-    void endScene() override;
-    int addVertex(const Vector3Dd &point, const Vector3Dd *normal) override;
-    void addBackVertex(int vertexHandle) override;
-    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) override;
-
-    // Top-level geometries of the scene, null before endScene
-    java::ArrayList<RpkGeometry *> *getGeometries() const { return geometries; }
-
-    // Drops the mesh surfaces without vertices from the list and frees them
-    void removeEmptyMeshSurfaces(java::ArrayList<RpkGeometry *> *geometryList);
-
-    // Prints the geometry counts and frees every geometry and material
-    void freeModel();
 
   private:
     RpkMaterial *initialMaterial;
@@ -80,6 +53,40 @@ class MgfRpkSceneBuilder final : public MgfSceneBuilder {
     RpkVertex *backVertexOf(int vertexHandle) const;
     Patch *newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, bool reversed);
     void disposeCurrentSurfaceLists();
+
+  public:
+
+    // initialMaterial (not owned) is the material of the faces read before
+    // any material is selected
+    MgfRpkSceneBuilder(RpkMaterial *initialMaterial, double epsilon);
+    ~MgfRpkSceneBuilder() override;
+
+    // MgfSceneBuilder
+    int defineMaterial(const MgfMaterialDefinition *definition) override;
+    void selectMaterial(int materialHandle) override;
+    void beginSurface() override;
+    bool endSurface(const java::String &objectName) override;
+    bool beginObject() override;
+    int endObject() override;
+    void beginScene() override;
+    void endScene() override;
+    int addVertex(const Vector3Dd &point, const Vector3Dd *normal) override;
+    void addBackVertex(int vertexHandle) override;
+    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) override;
+
+    // Top-level geometries of the scene, null before endScene
+    java::ArrayList<RpkGeometry *> *getGeometries() const;
+
+    // Drops the mesh surfaces without vertices from the list and frees them
+    void removeEmptyMeshSurfaces(java::ArrayList<RpkGeometry *> *geometryList);
+
+    // Prints the geometry counts and frees every geometry and material
+    void freeModel();
 };
+
+inline java::ArrayList<RpkGeometry *> *
+MgfRpkSceneBuilder::getGeometries() const {
+    return geometries;
+}
 
 #endif

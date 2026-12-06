@@ -8,7 +8,8 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
-class ImportantLightSampler: public NextEventSampler{ private:
+class ImportantLightSampler: public NextEventSampler{
+  private:
     LightList *lightList;
 
   public:

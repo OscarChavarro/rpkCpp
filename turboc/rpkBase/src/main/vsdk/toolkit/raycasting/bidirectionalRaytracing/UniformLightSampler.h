@@ -8,11 +8,13 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
-class UniformLightSampler: public NextEventSampler{ private:
+class UniformLightSampler: public NextEventSampler{
+  private:
     LightList *lightList;
     LightListIterator *iterator;
     Patch *currentPatch;
     bool unitsActive;
+
   public:
     explicit UniformLightSampler(LightList *inLightList);
     ~UniformLightSampler();

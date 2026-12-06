@@ -12,7 +12,7 @@ Just fills in the eye point in the node
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
 class EyeSampler : public Sampler {
-public:
+  public:
     // Sample : newNode gets filled, others may change
     bool
     sample(

@@ -35,71 +35,138 @@ class RefinementEvent {
         FORK
     };
 
-    RefinementEvent() : kind(LINK), receiver(nullptr), source(nullptr), link(nullptr), task(0) {}
-
-    static RefinementEvent
-    subdivision(GalerkinElement *element) {
-        return RefinementEvent(SUBDIVISION, element, nullptr, nullptr, 0);
-    }
-
-    static RefinementEvent
-    nodesTooClose(const GalerkinElement *receiver, const GalerkinElement *source) {
-        return RefinementEvent(NODES_TOO_CLOSE, receiver, source, nullptr, 0);
-    }
-
-    static RefinementEvent
-    newLink(Interaction *link) {
-        return RefinementEvent(LINK, nullptr, nullptr, link, 0);
-    }
-
-    static RefinementEvent
-    fork(long int task) {
-        return RefinementEvent(FORK, nullptr, nullptr, nullptr, task);
-    }
-
-    Kind getKind() const { return kind; }
-
-    /** The subdivided element, or the receiver of the warning */
-    const GalerkinElement *getReceiver() const { return receiver; }
-    const GalerkinElement *getSource() const { return source; }
-    Interaction *getLink() const { return link; }
-    long int getTask() const { return task; }
-
   private:
     RefinementEvent(
         Kind inKind,
         const GalerkinElement *inReceiver,
         const GalerkinElement *inSource,
         Interaction *inLink,
-        long int inTask):
-        kind(inKind), receiver(inReceiver), source(inSource), link(inLink), task(inTask) {}
+        long int inTask);
 
     Kind kind;
     const GalerkinElement *receiver;
     const GalerkinElement *source;
     Interaction *link;
     long int task;
+
+  public:
+
+    RefinementEvent();
+
+    static RefinementEvent
+    subdivision(GalerkinElement *element);
+
+    static RefinementEvent
+    nodesTooClose(const GalerkinElement *receiver, const GalerkinElement *source);
+
+    static RefinementEvent
+    newLink(Interaction *link);
+
+    static RefinementEvent
+    fork(long int task);
+
+    Kind getKind() const;
+
+    /** The subdivided element, or the receiver of the warning */
+    const GalerkinElement *getReceiver() const;
+    const GalerkinElement *getSource() const;
+    Interaction *getLink() const;
+    long int getTask() const;
 };
+
+inline
+RefinementEvent::RefinementEvent() : kind(LINK), receiver(nullptr), source(nullptr), link(nullptr), task(0) {
+}
+
+inline RefinementEvent
+RefinementEvent::subdivision(GalerkinElement *element) {
+    return RefinementEvent(SUBDIVISION, element, nullptr, nullptr, 0);
+}
+
+inline RefinementEvent
+RefinementEvent::nodesTooClose(const GalerkinElement *receiver, const GalerkinElement *source) {
+    return RefinementEvent(NODES_TOO_CLOSE, receiver, source, nullptr, 0);
+}
+
+inline RefinementEvent
+RefinementEvent::newLink(Interaction *link) {
+    return RefinementEvent(LINK, nullptr, nullptr, link, 0);
+}
+
+inline RefinementEvent
+RefinementEvent::fork(long int task) {
+    return RefinementEvent(FORK, nullptr, nullptr, nullptr, task);
+}
+
+inline RefinementEvent::Kind
+RefinementEvent::getKind() const {
+    return kind;
+}
+
+inline const GalerkinElement *
+RefinementEvent::getReceiver() const {
+    return receiver;
+}
+
+inline const GalerkinElement *
+RefinementEvent::getSource() const {
+    return source;
+}
+
+inline Interaction *
+RefinementEvent::getLink() const {
+    return link;
+}
+
+inline long int
+RefinementEvent::getTask() const {
+    return task;
+}
+
+inline
+RefinementEvent::RefinementEvent(
+    Kind inKind,
+    const GalerkinElement *inReceiver,
+    const GalerkinElement *inSource,
+    Interaction *inLink,
+    long int inTask) : kind(inKind), receiver(inReceiver), source(inSource), link(inLink), task(inTask) {
+}
 
 /**
 The events of the interactions refined by one worker, in the order in which
 the worker refined them
 */
 class RefinementRecord {
-  public:
-    RefinementRecord() : events(), nodesTooClose() {}
-    RefinementRecord(const RefinementRecord &) = delete;
-    RefinementRecord &operator=(const RefinementRecord &) = delete;
-
-    java::ArrayList<RefinementEvent> *getEvents() { return &events; }
-
-    /** Pairs of the "nodes too close" warnings not yet turned into events */
-    java::ArrayList<const GalerkinElement *> *getNodesTooClose() { return &nodesTooClose; }
-
   private:
     java::ArrayList<RefinementEvent> events;
     java::ArrayList<const GalerkinElement *> nodesTooClose;
+
+    // Not copyable: declared, not defined
+    RefinementRecord(const RefinementRecord &);
+    RefinementRecord &operator=(const RefinementRecord &);
+
+  public:
+    RefinementRecord();
+
+    java::ArrayList<RefinementEvent> *getEvents();
+
+    /** Pairs of the "nodes too close" warnings not yet turned into events */
+    java::ArrayList<const GalerkinElement *> *getNodesTooClose();
 };
+
+inline
+RefinementRecord::RefinementRecord() : events(), nodesTooClose() {
+}
+
+inline java::ArrayList<RefinementEvent> *
+RefinementRecord::getEvents() {
+    return &events;
+}
+
+inline java::ArrayList<const GalerkinElement *> *
+RefinementRecord::getNodesTooClose() {
+    return &nodesTooClose;
+}
 
 /**
 A task of a parallel Jacobi iteration: one interaction of an element list
@@ -110,39 +177,6 @@ run by a worker, the result: whether a top-level interaction was refined
 its events in the record of that worker
 */
 class RefinementTask {
-  public:
-    explicit RefinementTask(Interaction *inInteraction):
-        interaction(inInteraction), receiver(nullptr), source(nullptr), candidatesList(nullptr),
-        worker(-1), firstEvent(0), endEvent(0), refined(false) {}
-
-    RefinementTask(
-        GalerkinElement *inReceiver,
-        GalerkinElement *inSource,
-        java::ArrayList<RpkGeometry *> *inCandidatesList):
-        interaction(nullptr), receiver(inReceiver), source(inSource), candidatesList(inCandidatesList),
-        worker(-1), firstEvent(0), endEvent(0), refined(false) {}
-
-    RefinementTask(const RefinementTask &) = delete;
-    RefinementTask &operator=(const RefinementTask &) = delete;
-
-    /** nullptr for a sub-interaction */
-    Interaction *getInteraction() const { return interaction; }
-    GalerkinElement *getReceiver() const { return receiver; }
-    GalerkinElement *getSource() const { return source; }
-    java::ArrayList<RpkGeometry *> *getCandidatesList() const { return candidatesList; }
-    int getWorker() const { return worker; }
-    long int getFirstEvent() const { return firstEvent; }
-    long int getEndEvent() const { return endEvent; }
-    bool isRefined() const { return refined; }
-
-    void
-    setResult(int inWorker, long int inFirstEvent, long int inEndEvent, bool inRefined) {
-        worker = inWorker;
-        firstEvent = inFirstEvent;
-        endEvent = inEndEvent;
-        refined = inRefined;
-    }
-
   private:
     Interaction *interaction;
     GalerkinElement *receiver;
@@ -152,7 +186,91 @@ class RefinementTask {
     long int firstEvent;
     long int endEvent;
     bool refined;
+
+    // Not copyable: declared, not defined
+    RefinementTask(const RefinementTask &);
+    RefinementTask &operator=(const RefinementTask &);
+
+  public:
+    explicit RefinementTask(Interaction *inInteraction);
+
+    RefinementTask(
+        GalerkinElement *inReceiver,
+        GalerkinElement *inSource,
+        java::ArrayList<RpkGeometry *> *inCandidatesList);
+
+    /** nullptr for a sub-interaction */
+    Interaction *getInteraction() const;
+    GalerkinElement *getReceiver() const;
+    GalerkinElement *getSource() const;
+    java::ArrayList<RpkGeometry *> *getCandidatesList() const;
+    int getWorker() const;
+    long int getFirstEvent() const;
+    long int getEndEvent() const;
+    bool isRefined() const;
+
+    void
+    setResult(int inWorker, long int inFirstEvent, long int inEndEvent, bool inRefined);
 };
+
+inline
+RefinementTask::RefinementTask(Interaction *inInteraction) : interaction(inInteraction), receiver(nullptr), source(nullptr), candidatesList(nullptr), worker(-1), firstEvent(0), endEvent(0), refined(false) {
+}
+
+inline
+RefinementTask::RefinementTask(
+    GalerkinElement *inReceiver,
+    GalerkinElement *inSource,
+    java::ArrayList<RpkGeometry *> *inCandidatesList) : interaction(nullptr), receiver(inReceiver), source(inSource), candidatesList(inCandidatesList), worker(-1), firstEvent(0), endEvent(0), refined(false) {
+}
+
+inline Interaction *
+RefinementTask::getInteraction() const {
+    return interaction;
+}
+
+inline GalerkinElement *
+RefinementTask::getReceiver() const {
+    return receiver;
+}
+
+inline GalerkinElement *
+RefinementTask::getSource() const {
+    return source;
+}
+
+inline java::ArrayList<RpkGeometry *> *
+RefinementTask::getCandidatesList() const {
+    return candidatesList;
+}
+
+inline int
+RefinementTask::getWorker() const {
+    return worker;
+}
+
+inline long int
+RefinementTask::getFirstEvent() const {
+    return firstEvent;
+}
+
+inline long int
+RefinementTask::getEndEvent() const {
+    return endEvent;
+}
+
+inline bool
+RefinementTask::isRefined() const {
+    return refined;
+}
+
+inline void
+RefinementTask::setResult(int inWorker, long int inFirstEvent, long int inEndEvent, bool inRefined) {
+    worker = inWorker;
+    firstEvent = inFirstEvent;
+    endEvent = inEndEvent;
+    refined = inRefined;
+}
 
 /**
 The tasks of a parallel Jacobi iteration. The items (interactions of the
@@ -165,130 +283,6 @@ iterations are shared. Workers end when no item is left, no forked task waits
 and none runs (a running task may fork more). Owns its tasks.
 */
 class RefinementScheduler {
-  public:
-    /**
-    @param inItems the items; owned from now on
-    @param inChunk number of items handed out at once
-    @param inForkThreshold sub-interactions are forked while fewer tasks wait
-    */
-    RefinementScheduler(java::ArrayList<RefinementTask *> *inItems, long int inChunk, long int inForkThreshold):
-        items(inItems), numberOfItems(inItems->size()), nextItem(0), chunk(inChunk),
-        lock(), condition(lock.newCondition()), forked(), pending(), pendingCount(0), running(0), failed(false),
-        forkThreshold(inForkThreshold) {}
-
-    RefinementScheduler(const RefinementScheduler &) = delete;
-    RefinementScheduler &operator=(const RefinementScheduler &) = delete;
-
-    ~RefinementScheduler() {
-        for ( long int i = 0; i < items->size(); i++ ) {
-            delete items->get(i);
-        }
-        delete items;
-        for ( long int i = 0; i < forked.size(); i++ ) {
-            delete forked.get(i);
-        }
-        delete condition;
-    }
-
-    /**
-    Hands out the next chunk of items, [*first, *end)
-    @return false when all items were handed out
-    */
-    bool
-    takeItems(long int *first, long int *end) {
-        if ( nextItem.get() >= numberOfItems ) {
-            return false;
-        }
-        const long int start = nextItem.getAndAdd(chunk);
-        if ( start >= numberOfItems ) {
-            return false;
-        }
-        *first = start;
-        *end = start + chunk < numberOfItems ? start + chunk : numberOfItems;
-        return true;
-    }
-
-    RefinementTask *getItem(long int index) const { return items->get(index); }
-
-    bool
-    wantsMoreTasks() const {
-        return nextItem.get() >= numberOfItems && pendingCount.get() < forkThreshold;
-    }
-
-    /**
-    @return the index of the new forked task
-    */
-    long int
-    fork(RefinementTask *task) {
-        lock.lock();
-        const long int index = forked.size();
-        forked.add(task);
-        pending.add(static_cast<int>(index));
-        pendingCount.incrementAndGet();
-        condition->signal();
-        lock.unlock();
-        return index;
-    }
-
-    /**
-    Takes a forked task, waiting for one while other tasks run (call it once
-    all items were handed out, and done() after running the task)
-    @return the task, or nullptr when all are done (or a worker failed)
-    */
-    RefinementTask *
-    takeForked() {
-        lock.lock();
-        while ( pending.isEmpty() && running > 0 && !failed ) {
-            condition->await();
-        }
-        RefinementTask *task = nullptr;
-        if ( !pending.isEmpty() && !failed ) {
-            task = forked.get(pending.get(pending.size() - 1));
-            pending.remove(pending.size() - 1);
-            pendingCount.decrementAndGet();
-            running++;
-        } else {
-            condition->signalAll();
-        }
-        lock.unlock();
-        return task;
-    }
-
-    /** Called by a worker before running a chunk of items, which may fork */
-    void
-    startItems() {
-        lock.lock();
-        running++;
-        lock.unlock();
-    }
-
-    /** The forked task or chunk of items of the calling worker is done */
-    void
-    done() {
-        lock.lock();
-        running--;
-        if ( running == 0 && pending.isEmpty() ) {
-            condition->signalAll();
-        }
-        lock.unlock();
-    }
-
-    /** The calling worker failed: the others stop */
-    void
-    fail() {
-        lock.lock();
-        running--;
-        failed = true;
-        nextItem.set(numberOfItems);
-        condition->signalAll();
-        lock.unlock();
-    }
-
-    bool hasFailed() const { return failed; }
-
-    /** After the workers ended */
-    const RefinementTask *getForked(long int index) const { return forked.get(index); }
-
   private:
     java::ArrayList<RefinementTask *> *items;
     long int numberOfItems;
@@ -302,7 +296,172 @@ class RefinementScheduler {
     long int running;
     bool failed;
     long int forkThreshold;
+
+    // Not copyable: declared, not defined
+    RefinementScheduler(const RefinementScheduler &);
+    RefinementScheduler &operator=(const RefinementScheduler &);
+
+  public:
+    /**
+    @param inItems the items; owned from now on
+    @param inChunk number of items handed out at once
+    @param inForkThreshold sub-interactions are forked while fewer tasks wait
+    */
+    RefinementScheduler(java::ArrayList<RefinementTask *> *inItems, long int inChunk, long int inForkThreshold);
+
+    ~RefinementScheduler();
+
+    /**
+    Hands out the next chunk of items, [*first, *end)
+    @return false when all items were handed out
+    */
+    bool
+    takeItems(long int *first, long int *end);
+
+    RefinementTask *getItem(long int index) const;
+
+    bool
+    wantsMoreTasks() const;
+
+    /**
+    @return the index of the new forked task
+    */
+    long int
+    fork(RefinementTask *task);
+
+    /**
+    Takes a forked task, waiting for one while other tasks run (call it once
+    all items were handed out, and done() after running the task)
+    @return the task, or nullptr when all are done (or a worker failed)
+    */
+    RefinementTask *
+    takeForked();
+
+    /** Called by a worker before running a chunk of items, which may fork */
+    void
+    startItems();
+
+    /** The forked task or chunk of items of the calling worker is done */
+    void
+    done();
+
+    /** The calling worker failed: the others stop */
+    void
+    fail();
+
+    bool hasFailed() const;
+
+    /** After the workers ended */
+    const RefinementTask *getForked(long int index) const;
 };
+
+inline
+RefinementScheduler::RefinementScheduler(java::ArrayList<RefinementTask *> *inItems, long int inChunk, long int inForkThreshold) : items(inItems), numberOfItems(inItems->size()), nextItem(0), chunk(inChunk), lock(), condition(lock.newCondition()), forked(), pending(), pendingCount(0), running(0), failed(false), forkThreshold(inForkThreshold) {
+}
+
+inline
+RefinementScheduler::~RefinementScheduler() {
+    for ( long int i = 0; i < items->size(); i++ ) {
+        delete items->get(i);
+    }
+    delete items;
+    for ( long int i = 0; i < forked.size(); i++ ) {
+        delete forked.get(i);
+    }
+    delete condition;
+}
+
+inline bool
+RefinementScheduler::takeItems(long int *first, long int *end) {
+    if ( nextItem.get() >= numberOfItems ) {
+        return false;
+    }
+    const long int start = nextItem.getAndAdd(chunk);
+    if ( start >= numberOfItems ) {
+        return false;
+    }
+    *first = start;
+    *end = start + chunk < numberOfItems ? start + chunk : numberOfItems;
+    return true;
+}
+
+inline RefinementTask *
+RefinementScheduler::getItem(long int index) const {
+    return items->get(index);
+}
+
+inline bool
+RefinementScheduler::wantsMoreTasks() const {
+    return nextItem.get() >= numberOfItems && pendingCount.get() < forkThreshold;
+}
+
+inline long int
+RefinementScheduler::fork(RefinementTask *task) {
+    lock.lock();
+    const long int index = forked.size();
+    forked.add(task);
+    pending.add(static_cast<int>(index));
+    pendingCount.incrementAndGet();
+    condition->signal();
+    lock.unlock();
+    return index;
+}
+
+inline RefinementTask *
+RefinementScheduler::takeForked() {
+    lock.lock();
+    while ( pending.isEmpty() && running > 0 && !failed ) {
+        condition->await();
+    }
+    RefinementTask *task = nullptr;
+    if ( !pending.isEmpty() && !failed ) {
+        task = forked.get(pending.get(pending.size() - 1));
+        pending.remove(pending.size() - 1);
+        pendingCount.decrementAndGet();
+        running++;
+    } else {
+        condition->signalAll();
+    }
+    lock.unlock();
+    return task;
+}
+
+inline void
+RefinementScheduler::startItems() {
+    lock.lock();
+    running++;
+    lock.unlock();
+}
+
+inline void
+RefinementScheduler::done() {
+    lock.lock();
+    running--;
+    if ( running == 0 && pending.isEmpty() ) {
+        condition->signalAll();
+    }
+    lock.unlock();
+}
+
+inline void
+RefinementScheduler::fail() {
+    lock.lock();
+    running--;
+    failed = true;
+    nextItem.set(numberOfItems);
+    condition->signalAll();
+    lock.unlock();
+}
+
+inline bool
+RefinementScheduler::hasFailed() const {
+    return failed;
+}
+
+inline const RefinementTask *
+RefinementScheduler::getForked(long int index) const {
+    return forked.get(index);
+}
 
 /**
 An element whose interactions are refined in a parallel Jacobi iteration: its
@@ -310,20 +469,42 @@ tasks are numberOfItems consecutive ones from firstItem, in the order of its
 interaction list when the iteration starts
 */
 class RefinementGroup {
-  public:
-    RefinementGroup() : element(nullptr), firstItem(0), numberOfItems(0) {}
-    RefinementGroup(const GalerkinElement *inElement, long int inFirstItem, long int inNumberOfItems):
-        element(inElement), firstItem(inFirstItem), numberOfItems(inNumberOfItems) {}
-
-    const GalerkinElement *getElement() const { return element; }
-    long int getFirstItem() const { return firstItem; }
-    long int getNumberOfItems() const { return numberOfItems; }
-
   private:
     const GalerkinElement *element;
     long int firstItem;
     long int numberOfItems;
+
+  public:
+    RefinementGroup();
+    RefinementGroup(const GalerkinElement *inElement, long int inFirstItem, long int inNumberOfItems);
+
+    const GalerkinElement *getElement() const;
+    long int getFirstItem() const;
+    long int getNumberOfItems() const;
 };
+
+inline
+RefinementGroup::RefinementGroup() : element(nullptr), firstItem(0), numberOfItems(0) {
+}
+
+inline
+RefinementGroup::RefinementGroup(const GalerkinElement *inElement, long int inFirstItem, long int inNumberOfItems) : element(inElement), firstItem(inFirstItem), numberOfItems(inNumberOfItems) {
+}
+
+inline const GalerkinElement *
+RefinementGroup::getElement() const {
+    return element;
+}
+
+inline long int
+RefinementGroup::getFirstItem() const {
+    return firstItem;
+}
+
+inline long int
+RefinementGroup::getNumberOfItems() const {
+    return numberOfItems;
+}
 
 /**
 Mutable scratch of one thread of hierarchical refinement. The serial solver
@@ -336,36 +517,6 @@ by the workers for regular subdivision and the scheduler of their tasks.
 Nothing is owned.
 */
 class RefinementWorkspace {
-  public:
-    RefinementWorkspace(
-        SceneQueryWorkspace *inSceneQueryWorkspace,
-        FormFactorWorkspace *inFormFactorWorkspace,
-        ScratchVisibilityWorkspace *inScratchVisibilityWorkspace,
-        RefinementRecord *inRecord,
-        java::ReentrantLock *inSubdivisionLock,
-        RefinementScheduler *inScheduler):
-        sceneQueryWorkspace(inSceneQueryWorkspace),
-        formFactorWorkspace(inFormFactorWorkspace),
-        scratchVisibilityWorkspace(inScratchVisibilityWorkspace),
-        record(inRecord),
-        subdivisionLock(inSubdivisionLock),
-        scheduler(inScheduler) {}
-
-    SceneQueryWorkspace *getSceneQueryWorkspace() const { return sceneQueryWorkspace; }
-    FormFactorWorkspace *getFormFactorWorkspace() const { return formFactorWorkspace; }
-
-    /** nullptr unless the clustering strategy is Z-visibility */
-    ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const { return scratchVisibilityWorkspace; }
-
-    /** nullptr for the serial solver */
-    RefinementRecord *getRecord() const { return record; }
-
-    /** nullptr for the serial solver */
-    java::ReentrantLock *getSubdivisionLock() const { return subdivisionLock; }
-
-    /** nullptr for the serial solver */
-    RefinementScheduler *getScheduler() const { return scheduler; }
-
   private:
     SceneQueryWorkspace *sceneQueryWorkspace;
     FormFactorWorkspace *formFactorWorkspace;
@@ -373,6 +524,70 @@ class RefinementWorkspace {
     RefinementRecord *record;
     java::ReentrantLock *subdivisionLock;
     RefinementScheduler *scheduler;
+
+  public:
+    RefinementWorkspace(
+        SceneQueryWorkspace *inSceneQueryWorkspace,
+        FormFactorWorkspace *inFormFactorWorkspace,
+        ScratchVisibilityWorkspace *inScratchVisibilityWorkspace,
+        RefinementRecord *inRecord,
+        java::ReentrantLock *inSubdivisionLock,
+        RefinementScheduler *inScheduler);
+
+    SceneQueryWorkspace *getSceneQueryWorkspace() const;
+    FormFactorWorkspace *getFormFactorWorkspace() const;
+
+    /** nullptr unless the clustering strategy is Z-visibility */
+    ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const;
+
+    /** nullptr for the serial solver */
+    RefinementRecord *getRecord() const;
+
+    /** nullptr for the serial solver */
+    java::ReentrantLock *getSubdivisionLock() const;
+
+    /** nullptr for the serial solver */
+    RefinementScheduler *getScheduler() const;
 };
+
+inline
+RefinementWorkspace::RefinementWorkspace(
+    SceneQueryWorkspace *inSceneQueryWorkspace,
+    FormFactorWorkspace *inFormFactorWorkspace,
+    ScratchVisibilityWorkspace *inScratchVisibilityWorkspace,
+    RefinementRecord *inRecord,
+    java::ReentrantLock *inSubdivisionLock,
+    RefinementScheduler *inScheduler) : sceneQueryWorkspace(inSceneQueryWorkspace), formFactorWorkspace(inFormFactorWorkspace), scratchVisibilityWorkspace(inScratchVisibilityWorkspace), record(inRecord), subdivisionLock(inSubdivisionLock), scheduler(inScheduler) {
+}
+
+inline SceneQueryWorkspace *
+RefinementWorkspace::getSceneQueryWorkspace() const {
+    return sceneQueryWorkspace;
+}
+
+inline FormFactorWorkspace *
+RefinementWorkspace::getFormFactorWorkspace() const {
+    return formFactorWorkspace;
+}
+
+inline ScratchVisibilityWorkspace *
+RefinementWorkspace::getScratchVisibilityWorkspace() const {
+    return scratchVisibilityWorkspace;
+}
+
+inline RefinementRecord *
+RefinementWorkspace::getRecord() const {
+    return record;
+}
+
+inline java::ReentrantLock *
+RefinementWorkspace::getSubdivisionLock() const {
+    return subdivisionLock;
+}
+
+inline RefinementScheduler *
+RefinementWorkspace::getScheduler() const {
+    return scheduler;
+}
 
 #endif

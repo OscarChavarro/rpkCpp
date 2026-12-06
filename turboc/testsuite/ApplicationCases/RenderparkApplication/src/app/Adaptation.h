@@ -13,12 +13,6 @@ Estimate static adaptation luminance in the current scene
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class Adaptation {
-  public:
-    static void initSceneAdaptation(
-        const ArrayList<Patch *> *scenePatches,
-        ToneMappingContext &toneMapOptions,
-        double epsilon);
-
   private:
     typedef ColorRgb (*PatchRadianceEstimateFn)(Patch *);
 
@@ -38,6 +32,12 @@ class Adaptation {
     static double meanAreaWeightedLuminance(LuminanceArea *pairs, int numPairs);
     static void estimateSceneAdaptation(
         PatchRadianceEstimateFn patchRadiance,
+        const ArrayList<Patch *> *scenePatches,
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
+
+  public:
+    static void initSceneAdaptation(
         const ArrayList<Patch *> *scenePatches,
         ToneMappingContext &toneMapOptions,
         double epsilon);

@@ -22,7 +22,7 @@ class PhongBidirReflDistFunc {
 
     bool isSpecular() const;
 
-public:
+  public:
     explicit PhongBidirReflDistFunc(const ColorRgb *Kd, const ColorRgb *Ks, double Ns);
     virtual ~PhongBidirReflDistFunc();
 

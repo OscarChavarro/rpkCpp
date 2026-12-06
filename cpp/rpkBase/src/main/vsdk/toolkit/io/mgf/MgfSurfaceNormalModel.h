@@ -20,7 +20,7 @@ laminas: two coincident sheets of faces with opposite orientations. Only
 the faces of the sheet oriented as the MGF surface become patches.
 */
 class MgfSurfaceNormalModel final {
-  public:
+  private:
     enum Kind {
         /// Closed planar solid: every face, no vertex normals
         FLAT_SOLID,
@@ -35,8 +35,6 @@ class MgfSurfaceNormalModel final {
         /// Torus around the Z axis, of major radius `majorRadius`
         TORUS
     };
-
-  private:
     Kind kind;
     double bottomRadius;
     double topRadius;
@@ -52,7 +50,7 @@ class MgfSurfaceNormalModel final {
     static MgfSurfaceNormalModel coneLamina(double bottomRadius, double topRadius, double height);
     static MgfSurfaceNormalModel torus(double majorRadius);
 
-    Kind getKind() const { return kind; }
+    Kind getKind() const;
 
     /**
     @return true if the patches get vertex normals
@@ -73,5 +71,10 @@ class MgfSurfaceNormalModel final {
     */
     bool selectsFace(const Vector3Dd &localCentroid, const Vector3Dd &localFaceNormal, double epsilon) const;
 };
+
+inline MgfSurfaceNormalModel::Kind
+MgfSurfaceNormalModel::getKind() const {
+    return kind;
+}
 
 #endif

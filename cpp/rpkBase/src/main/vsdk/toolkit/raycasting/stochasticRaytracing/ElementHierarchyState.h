@@ -26,6 +26,12 @@ using ORACLE = REFINE_ACTION (*)(const Link *link);
 Global parameters controlling hierarchical refinement
 */
 class ElementHierarchyState {
+  private:
+    // The scene's table of top-level elements, bound when the method is initialized;
+    // null while the method has not been initialized (nothing to terminate then)
+    RadianceElementTable *radianceElements;
+    static ElementHierarchyState *&activeStatePtr();
+
   public:
     double epsilon; // Determines meshing accuracy
     int do_h_meshing; // If doing hierarchical meshing
@@ -47,12 +53,6 @@ class ElementHierarchyState {
 
     RadianceElementTable *getRadianceElements() const;
     void setRadianceElements(RadianceElementTable *inRadianceElements);
-
-  private:
-    // The scene's table of top-level elements, bound when the method is initialized;
-    // null while the method has not been initialized (nothing to terminate then)
-    RadianceElementTable *radianceElements;
-    static ElementHierarchyState *&activeStatePtr();
 };
 
 inline RadianceElementTable *

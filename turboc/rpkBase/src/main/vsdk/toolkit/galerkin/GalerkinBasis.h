@@ -21,6 +21,32 @@ Higher order approximations for Galerkin radiosity
 All bases are orthonormal on their standard domain
 */
 class GalerkinBasis {
+  private:
+    static void
+    pull(
+        const GalerkinElement *parent,
+        ColorRgbMutable *parentCoefficients,
+        const GalerkinElement *child,
+        const ColorRgbMutable *childCoefficients, double epsilon);
+
+    static void
+    pushPullRadianceRecursive(
+        GalerkinElement *element,
+        ColorRgbMutable *Bdown,
+        ColorRgbMutable *Bup,
+        GalerkinState *galerkinState,
+        double epsilon);
+
+    static void
+    computeFilterCoefficients(
+        const GalerkinBasis *parentBasis,
+        int parentSize,
+        const GalerkinBasis *childBasis,
+        int childSize,
+        const Matrix2x2 *upTransform,
+        const CubatureRule *cubatureRule,
+        double filter[GALERKIN_MAX_BASIS_SIZE][GALERKIN_MAX_BASIS_SIZE]);
+
   public:
     const char *description; // For debugging
     int size; // Number of basis functions
@@ -59,32 +85,6 @@ class GalerkinBasis {
 
     static const GalerkinBasis *basisForVertexCount(int numberOfVertices);
     static GalerkinBasis *mutableBasisForVertexCount(int numberOfVertices);
-
-  private:
-    static void
-    pull(
-        const GalerkinElement *parent,
-        ColorRgbMutable *parentCoefficients,
-        const GalerkinElement *child,
-        const ColorRgbMutable *childCoefficients, double epsilon);
-
-    static void
-    pushPullRadianceRecursive(
-        GalerkinElement *element,
-        ColorRgbMutable *Bdown,
-        ColorRgbMutable *Bup,
-        GalerkinState *galerkinState,
-        double epsilon);
-
-    static void
-    computeFilterCoefficients(
-        const GalerkinBasis *parentBasis,
-        int parentSize,
-        const GalerkinBasis *childBasis,
-        int childSize,
-        const Matrix2x2 *upTransform,
-        const CubatureRule *cubatureRule,
-        double filter[GALERKIN_MAX_BASIS_SIZE][GALERKIN_MAX_BASIS_SIZE]);
 };
 
 #endif

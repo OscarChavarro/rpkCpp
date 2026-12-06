@@ -8,7 +8,6 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 #ifndef __PHOTON_MAP_SAMPLER__
 #define __PHOTON_MAP_SAMPLER__
 
-
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/raytracing/BsdfSampler.h"

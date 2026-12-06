@@ -18,20 +18,32 @@ class DirectPotentialTable {
     double maximumPotential;
     double maximumImportance;
 
+    // Not copyable: declared, not defined
+    DirectPotentialTable(const DirectPotentialTable &);
+    DirectPotentialTable &operator=(const DirectPotentialTable &);
+
   public:
     explicit DirectPotentialTable(int inNumberOfFaces);
     ~DirectPotentialTable();
-    DirectPotentialTable(const DirectPotentialTable &) = delete;
-    DirectPotentialTable &operator=(const DirectPotentialTable &) = delete;
 
     int getNumberOfFaces() const;
     double get(int faceIndex) const;
     void set(int faceIndex, double potential);
 
-    double getMaximumPotential() const { return maximumPotential; }
-    double getMaximumImportance() const { return maximumImportance; }
+    double getMaximumPotential() const;
+    double getMaximumImportance() const;
     void setMaximums(double inMaximumPotential, double inMaximumImportance);
 };
+
+inline double
+DirectPotentialTable::getMaximumPotential() const {
+    return maximumPotential;
+}
+
+inline double
+DirectPotentialTable::getMaximumImportance() const {
+    return maximumImportance;
+}
 
 inline int
 DirectPotentialTable::getNumberOfFaces() const {

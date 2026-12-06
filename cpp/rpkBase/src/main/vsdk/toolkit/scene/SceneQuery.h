@@ -31,11 +31,13 @@ class SceneQuery final {
     SceneAccelerationMethod method;
     SpatialIndex *index; // Owned
 
+    // Not copyable: declared, not defined
+    SceneQuery(const SceneQuery &);
+    SceneQuery &operator=(const SceneQuery &);
+
   public:
     SceneQuery(const Scene *inScene, SceneAccelerationMethod inMethod);
     ~SceneQuery();
-    SceneQuery(const SceneQuery &) = delete;
-    SceneQuery &operator=(const SceneQuery &) = delete;
 
     /**
     The VITRAL index of a method over the scene's face table, primitive i
@@ -84,16 +86,28 @@ class SceneQueryWorkspace final {
     SpatialIndexWorkspace *indexWorkspace; // Owned
     RenderRayStatistics *rayStatistics = nullptr; // Optional, owned by the caller
 
+    // Not copyable: declared, not defined
+    SceneQueryWorkspace(const SceneQueryWorkspace &);
+    SceneQueryWorkspace &operator=(const SceneQueryWorkspace &);
+
   public:
     explicit SceneQueryWorkspace(const SceneQuery &query);
     ~SceneQueryWorkspace();
-    SceneQueryWorkspace(const SceneQueryWorkspace &) = delete;
-    SceneQueryWorkspace &operator=(const SceneQueryWorkspace &) = delete;
 
     inline SpatialIndexWorkspace *getIndexWorkspace() const;
-    void setRayStatistics(RenderRayStatistics *statistics) { rayStatistics = statistics; }
-    RenderRayStatistics *getRayStatistics() const { return rayStatistics; }
+    void setRayStatistics(RenderRayStatistics *statistics);
+    RenderRayStatistics *getRayStatistics() const;
 };
+
+inline void
+SceneQueryWorkspace::setRayStatistics(RenderRayStatistics *statistics) {
+    rayStatistics = statistics;
+}
+
+inline RenderRayStatistics *
+SceneQueryWorkspace::getRayStatistics() const {
+    return rayStatistics;
+}
 
 inline SceneAccelerationMethod
 SceneQuery::getMethod() const {

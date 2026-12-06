@@ -18,7 +18,7 @@ class StratifiedSampling2D {
     static void getNumberOfDivisions(int samples, int *divs1, int *divs2);
     static double sampleUnitInterval(uint64_t *sampleIndex);
 
- public:
+  public:
     explicit StratifiedSampling2D(int nrSamples);
     void sample(double *x1, double *x2, uint64_t *sampleIndex = nullptr);
 };

@@ -8,7 +8,6 @@
 #include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
 
 class TriangleCubatureRule {
-  private:
     #define D_4_6_W1 3.298552309659655e-1 / 3.0
     #define D_4_6_A1 8.168475729804585e-1
     #define D_4_6_B1 9.157621350977073e-2
@@ -105,6 +104,8 @@ class TriangleCubatureRule {
     #define D_9_19_A5 3.683841205473626e-2
     #define D_9_19_B5 7.411985987844980e-1
     #define D_9_19_C5 2.219629891607657e-1
+
+  private:
 
     static CubatureRule crt1;
     static CubatureRule crt2;

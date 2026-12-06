@@ -12,13 +12,6 @@
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 class Nondiff {
-  public:
-    static void doNonDiffuseFirstShot(
-        const Scene *scene,
-        const RadianceMethod *radianceMethod,
-        const RenderOptions *renderOptions,
-        double epsilon);
-
   private:
     static LightSourceTable *lights;
     static int numberOfLights;
@@ -36,6 +29,13 @@ class Nondiff {
     static void sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, LightSourceTable *light, double lightSelectionPdf, double epsilon);
     static void sampleLightSources(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, int samplesCount, double epsilon);
     static void summarize(const ArrayList<Patch *> *scenePatches, FaceColorTable *faceColors);
+
+  public:
+    static void doNonDiffuseFirstShot(
+        const Scene *scene,
+        const RadianceMethod *radianceMethod,
+        const RenderOptions *renderOptions,
+        double epsilon);
 };
 
 #endif

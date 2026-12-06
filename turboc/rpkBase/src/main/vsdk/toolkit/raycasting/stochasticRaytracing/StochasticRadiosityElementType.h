@@ -10,7 +10,8 @@
 enum StochasticRadiosityElementType{ ET_TRIANGLE = 0, ET_QUAD = 1
 };
 
-class StochRadElemTypeInfo{ public:
+class StochRadElemTypeInfo{
+  public:
     static const int NUMBER_OF_ELEMENT_TYPES = 2;
 };
 

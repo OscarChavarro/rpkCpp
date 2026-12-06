@@ -10,8 +10,8 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.PhongLobe;
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.io.mgf.MgfMaterialDefinition;
-import vsdk.toolkit.io.mgf.MgfSceneBuilder;
+import vsdk.toolkit.io.mgfBuilder.MgfMaterialDefinition;
+import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilder;
 
 /**
 A scene builder that builds the scene build file (MgfSceneBuildFormat) of

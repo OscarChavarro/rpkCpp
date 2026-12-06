@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilderPair.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.h"
 
 MgfSceneBuilderPair::MgfSceneBuilderPair(MgfSceneBuilder *inPrimary, MgfSceneBuilder *inSecondary):
     primary(inPrimary),
@@ -29,7 +29,7 @@ MgfSceneBuilderPair::beginSurface() {
 }
 
 bool
-MgfSceneBuilderPair::endSurface(const String &objectName) {
+MgfSceneBuilderPair::endSurface(const java::String &objectName) {
     const bool result = primary->endSurface(objectName);
     secondary->endSurface(objectName);
     return result;

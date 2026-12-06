@@ -17,12 +17,22 @@ class NextEventSampler : public Sampler {
     // Setting units causes sampling of the activated unit
     // instead of over all units.
 
-    virtual bool ActivateFirstUnit() { return false; }
+    virtual bool ActivateFirstUnit();
 
     // Activate next unit.
     // If no next unit is available:
     //   Returns false and unsets units
-    virtual bool ActivateNextUnit() { return false; }
+    virtual bool ActivateNextUnit();
 };
+
+inline bool
+NextEventSampler::ActivateFirstUnit() {
+    return false;
+}
+
+inline bool
+NextEventSampler::ActivateNextUnit() {
+    return false;
+}
 
 #endif

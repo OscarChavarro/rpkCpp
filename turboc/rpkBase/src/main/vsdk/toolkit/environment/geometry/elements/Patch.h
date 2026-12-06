@@ -20,8 +20,9 @@ class RpkRayHit;
 class FaceColorTable;
 
 class Patch {
-  private:
     #define TOLERANCE 1e-5
+
+  private:
 
     static void
     pointInTriangle(
@@ -113,7 +114,6 @@ class Patch {
     bool uniformUv(const Vector3Dd *point, double *u, double *v) const;
 
 #endif
-
 };
 
 inline double

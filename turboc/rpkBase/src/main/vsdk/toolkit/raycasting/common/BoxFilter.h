@@ -3,7 +3,8 @@
 
 #include "vsdk/toolkit/raycasting/common/PixelFilter.h"
 
-class BoxFilter: public PixelFilter{ public:
+class BoxFilter: public PixelFilter{
+  public:
     BoxFilter();
     ~BoxFilter();
 

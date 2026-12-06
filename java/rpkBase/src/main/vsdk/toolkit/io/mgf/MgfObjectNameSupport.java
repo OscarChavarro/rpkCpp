@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.io.context.ParseErrorContext;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.TokenValidationContext;
+import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilder;
 
 /**
 Hierarchical object names tracking

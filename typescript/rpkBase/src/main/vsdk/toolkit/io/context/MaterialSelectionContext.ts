@@ -1,4 +1,4 @@
-import { MgfMaterialDefinition } from "../mgf/MgfMaterialDefinition";
+import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
 
 export class MaterialSelectionContext {
   // Material of the faces being read: the initial material or one of the

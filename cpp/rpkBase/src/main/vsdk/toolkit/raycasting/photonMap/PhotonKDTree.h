@@ -15,11 +15,13 @@ class PhotonKDTree final {
     static double sqrDistance3D(const Vector3Dd &a, const Vector3Dd &b);
     void normalQueryRec(int index, NormalQuery &query);
 
+    // Not copyable: declared, not defined
+    PhotonKDTree(const PhotonKDTree &);
+    PhotonKDTree &operator=(const PhotonKDTree &);
+
   public:
     explicit PhotonKDTree(bool irradiance);
     ~PhotonKDTree();
-    PhotonKDTree(const PhotonKDTree &) = delete;
-    PhotonKDTree &operator=(const PhotonKDTree &) = delete;
 
     void addPoint(Photon *photon, short flags);
     void addPoint(IrrPhoton *photon, short flags);
@@ -29,9 +31,13 @@ class PhotonKDTree final {
     IrrPhoton *normalPhotonQuery(const Vector3Dd *position, const Vector3Dd *normal,
                                  double threshold, double maxR2);
     template<typename Visitor>
-    void iterateIrradiance(Visitor &visitor) {
-        irradiancePhotons->iterateNodes(visitor);
-    }
+    void iterateIrradiance(Visitor &visitor);
 };
+
+template<typename Visitor>
+inline void
+PhotonKDTree::iterateIrradiance(Visitor &visitor) {
+    irradiancePhotons->iterateNodes(visitor);
+}
 
 #endif

@@ -9,6 +9,13 @@
 An array of chain lists indexed by length
 */
 class ContribHandler {
+  protected:
+    virtual void doRegExp(char *regExp, bool subtract);
+    void doSyntaxError(const char *errString);
+    bool getFlags(const char *regExp, int *pos, char *flags);
+    bool getToken(const char *regExp, int *pos, char *token, char *flags);
+    void doRegExpGeneral(const char *regExp, bool subtract);
+
   public:
     FlagChainList *array;
     int maxLength;
@@ -18,13 +25,6 @@ class ContribHandler {
     virtual ~ContribHandler();
     virtual void addRegExp(char *regExp);
     virtual ColorRgb compute(BiPath *path);
-
-  protected:
-    virtual void doRegExp(char *regExp, bool subtract);
-    void doSyntaxError(const char *errString);
-    bool getFlags(const char *regExp, int *pos, char *flags);
-    bool getToken(const char *regExp, int *pos, char *token, char *flags);
-    void doRegExpGeneral(const char *regExp, bool subtract);
 };
 
 #endif

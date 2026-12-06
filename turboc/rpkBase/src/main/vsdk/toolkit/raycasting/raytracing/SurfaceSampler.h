@@ -17,17 +17,14 @@ class SurfaceSampler : public Sampler {
     static void DetermineRayType(SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, const Vector3Dd *dir);
 
   public:
-    SurfaceSampler() {
-        m_computeFromNextPdf = false;
-        m_computeBsdfComponents = false;
-    }
+    SurfaceSampler();
 
     /**
     DoBsdfEval : this just evaluates the bsdf but depending on
     m_computeBsdfComponents uses BsdfEval or BsdfEvalComponents
     Introduced to share code
     */
-    inline ColorRgb
+    ColorRgb
     DoBsdfEval(
         const PhongBidirScattDistFunc *bsdf,
         RpkRayHit *hit,
@@ -36,23 +33,7 @@ class SurfaceSampler : public Sampler {
         const Vector3Dd *in,
         const Vector3Dd *out,
         char flags,
-        BsdfComp *bsdfComp, double epsilon) const
-    {
-        if ( m_computeBsdfComponents ) {
-            if ( bsdf == NULL ) {
-                return ColorRgb(0.0, 0.0, 0.0);
-            } else {
-                return bsdf->bsdfEvalComponents(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags, *bsdfComp);
-            }
-        } else {
-            bsdfComp->Clear();
-            if ( bsdf == NULL ) {
-                return ColorRgb(0.0, 0.0, 0.0);
-            } else {
-                return bsdf->evaluate(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags);
-            }
-        }
-    }
+        BsdfComp *bsdfComp, double epsilon) const;
 
     // Sample : newNode gets filled, others may change
     //   Return true if the node was filled in, false if path Ends
@@ -101,9 +82,51 @@ class SurfaceSampler : public Sampler {
     // bool computeFromNextPdf : if true the surface sampler will
     //   compute pdfFromNext in the prevNode. This is needed for
     //   bidirectional algorithm's
-    void SetComputeFromNextPdf(bool computeFromNextPdf) { m_computeFromNextPdf = computeFromNextPdf; }
+    void SetComputeFromNextPdf(bool computeFromNextPdf);
 
-    void SetComputeBsdfComponents(bool computeBsdfComponents) { m_computeBsdfComponents = computeBsdfComponents; }
+    void SetComputeBsdfComponents(bool computeBsdfComponents);
 };
+
+inline
+SurfaceSampler::SurfaceSampler() {
+    m_computeFromNextPdf = false;
+    m_computeBsdfComponents = false;
+}
+
+inline ColorRgb
+SurfaceSampler::DoBsdfEval(
+        const PhongBidirScattDistFunc *bsdf,
+        RpkRayHit *hit,
+        const PhongBidirScattDistFunc *inBsdf,
+        const PhongBidirScattDistFunc *outBsdf,
+        const Vector3Dd *in,
+        const Vector3Dd *out,
+        char flags,
+        BsdfComp *bsdfComp, double epsilon) const {
+    if ( m_computeBsdfComponents ) {
+        if ( bsdf == NULL ) {
+            return ColorRgb(0.0, 0.0, 0.0);
+        } else {
+            return bsdf->bsdfEvalComponents(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags, *bsdfComp);
+        }
+    } else {
+        bsdfComp->Clear();
+        if ( bsdf == NULL ) {
+            return ColorRgb(0.0, 0.0, 0.0);
+        } else {
+            return bsdf->evaluate(hit->shadingContext(NULL, epsilon), inBsdf, outBsdf, in, out, flags);
+        }
+    }
+}
+
+inline void
+SurfaceSampler::SetComputeFromNextPdf(bool computeFromNextPdf) {
+    m_computeFromNextPdf = computeFromNextPdf;
+}
+
+inline void
+SurfaceSampler::SetComputeBsdfComponents(bool computeBsdfComponents) {
+    m_computeBsdfComponents = computeBsdfComponents;
+}
 
 #endif

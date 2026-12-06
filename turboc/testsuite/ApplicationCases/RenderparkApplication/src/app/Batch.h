@@ -12,17 +12,6 @@
 #include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 
 class Batch {
-  public:
-    static void batchExecuteRadianceSimulation(
-        Scene *scene,
-        RadianceMethod *radianceMethod,
-        const RayTracer *rayTracer,
-        ToneMappingContext *toneMapOptions,
-        RenderOptions *renderOptions,
-        double epsilon);
-    static void generalParseOptions(int *argc, char **argv);
-    static const BatchOptions *batchGetOptions();
-
   private:
     static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet);
     static BatchOptions batchOptions;
@@ -34,6 +23,17 @@ class Batch {
     static void batchProcessFile( const char *fileName, void (*processFileCallback)( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions), const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions);
     static void batchSaveRadianceImage( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions);
     static void batchSaveRadianceModel( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions);
+
+  public:
+    static void batchExecuteRadianceSimulation(
+        Scene *scene,
+        RadianceMethod *radianceMethod,
+        const RayTracer *rayTracer,
+        ToneMappingContext *toneMapOptions,
+        RenderOptions *renderOptions,
+        double epsilon);
+    static void generalParseOptions(int *argc, char **argv);
+    static const BatchOptions *batchGetOptions();
 };
 
 #endif

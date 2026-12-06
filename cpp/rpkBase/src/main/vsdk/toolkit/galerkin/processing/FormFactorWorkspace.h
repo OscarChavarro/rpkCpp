@@ -35,10 +35,12 @@ class FormFactorWorkspace {
     RenderRayStatistics *shadowStatistics; // Not owned
     java::ArrayList<const GalerkinElement *> *deferredNodesTooClose; // Not owned; nullptr to report at once
 
+    // Not copyable: declared, not defined
+    FormFactorWorkspace(const FormFactorWorkspace &);
+    FormFactorWorkspace &operator=(const FormFactorWorkspace &);
+
   public:
     explicit FormFactorWorkspace(RenderRayStatistics *inShadowStatistics);
-    FormFactorWorkspace(const FormFactorWorkspace &) = delete;
-    FormFactorWorkspace &operator=(const FormFactorWorkspace &) = delete;
 
     inline const GalerkinElement *getLastReceiver() const;
     inline const GalerkinElement *getLastSource() const;

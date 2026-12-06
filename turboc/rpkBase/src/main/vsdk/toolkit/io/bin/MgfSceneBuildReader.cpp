@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/bin/MgfSceneBuildFormat.h"
 #include "vsdk/toolkit/io/bin/MgfSceneBuildReader.h"
-#include "vsdk/toolkit/io/mgf/MgfMaterialDefinition.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialDefinition.h"
 
 MgfSceneBuildReader::MgfSceneBuildReader(InputStream *inInput, const char *inFileName, MgfSceneBuilder *inBuilder):
     input(inInput),

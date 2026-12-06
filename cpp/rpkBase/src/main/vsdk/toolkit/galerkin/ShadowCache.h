@@ -8,6 +8,7 @@ class ShadowCache {
     static constexpr int MAX_CACHE = 5;
     const Patch *patchCache[MAX_CACHE];
     int numberOfCachedPatches;
+
   public:
     ShadowCache();
     virtual ~ShadowCache();

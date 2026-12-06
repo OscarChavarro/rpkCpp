@@ -8,7 +8,8 @@ Many routines borrowed from Density Estimation master thesis by Olivier Ceuleman
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 
-class Kernel2D{ private:
+class Kernel2D{
+  private:
     double m_h; // Kernel size.
     double m_h2; // h2=h*h.
     double m_h2inv; // h2inv=1/h2.

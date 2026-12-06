@@ -12,7 +12,8 @@
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
-class Radiance{ public:
+class Radiance{
+  public:
     static void radianceParseOptions( int *argc, char **argv, RadianceMethod **newRadianceMethod, StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState, StochasticRadiosityBasisState &stochasticRadiosityBasisState, PhotonMapState &photonMapState, PhotonMapConfig &photonMapConfig, RayMatterState &rayMatterState, BidirectionalPathTracingState &bidirectionalPathState, StochasticRayTracingState &stochasticRayTracingState);
     static void setRadianceMethod(RadianceMethod *radianceMethod, Scene *scene, ToneMappingContext *toneMapOptions);
 };

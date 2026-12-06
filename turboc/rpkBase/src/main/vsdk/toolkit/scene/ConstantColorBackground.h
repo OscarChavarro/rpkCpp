@@ -8,6 +8,12 @@
 #include "vsdk/toolkit/scene/Background.h"
 
 class ConstantColorBackground : public Background {
+  private:
+    static const double FOUR_PI;
+    static const double INV_FOUR_PI;
+
+    ColorRgbMutable color;
+
   public:
     ConstantColorBackground();
     explicit ConstantColorBackground(const ColorRgbMutable &backgroundColor);
@@ -25,12 +31,6 @@ class ConstantColorBackground : public Background {
 
     ColorRgbMutable
     power(Vector3Dd *position) const;
-
-  private:
-    static const double FOUR_PI;
-    static const double INV_FOUR_PI;
-
-    ColorRgbMutable color;
 };
 
 #endif

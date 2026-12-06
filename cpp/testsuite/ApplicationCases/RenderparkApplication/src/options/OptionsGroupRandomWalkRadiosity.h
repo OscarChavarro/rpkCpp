@@ -5,12 +5,6 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
 class OptionsGroupRandomWalkRadiosity final {
-  public:
-    static void parse(
-        int *argc,
-        char **argv,
-        StochasticRelaxation &stochasticRelaxationState);
-
   private:
     template<typename T>
     class EnumBinding {
@@ -27,6 +21,12 @@ class OptionsGroupRandomWalkRadiosity final {
     template<typename T>
     static bool parseEnumBinding(int argc, char **argv, EnumBinding<T> &binding);
     static bool parseBoolInt(int argc, char **argv, int &value);
+
+  public:
+    static void parse(
+        int *argc,
+        char **argv,
+        StochasticRelaxation &stochasticRelaxationState);
 };
 
 #endif

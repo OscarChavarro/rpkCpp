@@ -11,8 +11,12 @@ class StochasticRaytracerCallbackData {
     RadianceMethod *radianceMethod;
     RenderOptions *renderOptions;
     StochasticRaytracerCallbackData(StochRaytrConfig *inConfig, RadianceMethod *inRadianceMethod,
-                                    RenderOptions *inRenderOptions):
-        config(inConfig), radianceMethod(inRadianceMethod), renderOptions(inRenderOptions) {}
+                                    RenderOptions *inRenderOptions);
 };
+
+inline
+StochasticRaytracerCallbackData::StochasticRaytracerCallbackData(StochRaytrConfig *inConfig, RadianceMethod *inRadianceMethod,
+                                    RenderOptions *inRenderOptions) : config(inConfig), radianceMethod(inRadianceMethod), renderOptions(inRenderOptions) {
+}
 
 #endif

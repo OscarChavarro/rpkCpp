@@ -3,7 +3,8 @@
 
 #include "vsdk/toolkit/galerkin/processing/visitors/ClusterLeafVisitor.h"
 
-class PowerAccumulatorVisitor: public ClusterLeafVisitor{ private:
+class PowerAccumulatorVisitor: public ClusterLeafVisitor{
+  private:
     ColorRgbMutable sourceRadiance;
     Vector3Dd samplePoint;
     ColorRgbMutable accumulatedRadiance;

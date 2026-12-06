@@ -11,7 +11,8 @@ Surfaces are basically a list of patches representing a simple object with given
 #include "vsdk/toolkit/material/MaterialColorFlags.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 
-class MeshSurface: public RpkGeometry{ private:
+class MeshSurface: public RpkGeometry{
+  private:
     static int nextSurfaceId;
 
     static void normalizeVertexColor(RpkVertex *vertex);

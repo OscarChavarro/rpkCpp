@@ -33,6 +33,7 @@ class LinkingSimpleStrategy {
         AxisAlignedBoundingBox *topLevelBoundingBox,
         RpkGeometry *geometry,
         double epsilon);
+
   public:
     static void
     createInitialLinks(

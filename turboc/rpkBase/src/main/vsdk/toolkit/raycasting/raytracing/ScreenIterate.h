@@ -15,12 +15,33 @@ Several functions are provided for different iterating schemes
 
 class ScreenPixelCallback {
   public:
-    virtual ~ScreenPixelCallback() {}
+    virtual ~ScreenPixelCallback();
     virtual ColorRgb call(Camera *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
                           Background *background, int x, int y) const = 0;
 };
 
+inline
+ScreenPixelCallback::~ScreenPixelCallback() {
+}
+
 class ScreenIterate {
+  private:
+    static ScreenIterateState state;
+
+    static unsigned char wakeUpRender();
+    static void init();
+    static void finish();
+    static void updateCpuSecs();
+    static void
+    fillRect(
+        const Camera *camera,
+        int x0,
+        int y0,
+        int x1,
+        int y1,
+        ColorRgb col,
+        ColorRgb *rgb);
+
   public:
     static void
     sequential(
@@ -39,23 +60,6 @@ class ScreenIterate {
         Background *sceneBackground,
         const ScreenPixelCallback &callback,
         const ToneMappingContext &toneMapOptions);
-
-  private:
-    static ScreenIterateState state;
-
-    static unsigned char wakeUpRender();
-    static void init();
-    static void finish();
-    static void updateCpuSecs();
-    static void
-    fillRect(
-        const Camera *camera,
-        int x0,
-        int y0,
-        int x1,
-        int y1,
-        ColorRgb col,
-        ColorRgb *rgb);
 };
 
 #endif

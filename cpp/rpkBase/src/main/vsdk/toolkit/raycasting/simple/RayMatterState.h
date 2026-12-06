@@ -5,14 +5,15 @@
 
 class RayMatterState {
   public:
-    RayMatterState():
-        samplesPerPixel(8),
-        filter(TENT_FILTER)
-    {
-    }
+    RayMatterState();
 
     int samplesPerPixel; // Pixel sampling
     RayMatterFilterType filter; // Pixel filter
 };
+
+inline
+RayMatterState::RayMatterState() : samplesPerPixel(8), filter(TENT_FILTER) {
+
+}
 
 #endif

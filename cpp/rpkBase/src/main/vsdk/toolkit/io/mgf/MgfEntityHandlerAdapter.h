@@ -5,17 +5,17 @@
 #include "vsdk/toolkit/io/context/EntityDispatchContext.h"
 
 class MgfEntityHandlerAdapter final : public EntityDispatchContext {
-  public:
+  private:
     using HandlerFunction = int (*)(const java::ArrayList<java::String> &arguments, ParseRuntimeContext *context);
+    HandlerRoleContext handlerType;
+    HandlerFunction handlerFunction;
+
+  public:
 
     MgfEntityHandlerAdapter(HandlerRoleContext handlerType, HandlerFunction handlerFunction);
 
     int handle(const java::ArrayList<java::String> &arguments, ParseContext *context) const override;
     HandlerRoleContext type() const override;
-
-  private:
-    HandlerRoleContext handlerType;
-    HandlerFunction handlerFunction;
 };
 
 #endif

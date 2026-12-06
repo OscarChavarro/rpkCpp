@@ -7,7 +7,14 @@ Orthonormal basis for the standard triangle (0, 0), (1, 0), (0, 1)
 
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/GalerkinBasis.h"
 
-class Basistrimcrad{ public:
+class Basistrimcrad{
+  private:
+    typedef double (*BasisFunction)(double, double);
+    static BasisFunction f[GALERKIN_MAX_BASIS_SIZE];
+    static GalerkinBasis::FILTER_TABLE h;
+    static GalerkinBasis stchsRadCreateTriBasis();
+
+  public:
     static GalerkinBasis createBasis();
     static double tm0(double u, double v);
     static double tm1(double u, double v);
@@ -19,12 +26,6 @@ class Basistrimcrad{ public:
     static double tm7(double u, double v);
     static double tm8(double u, double v);
     static double tm9(double u, double v);
-
-  private:
-    typedef double (*BasisFunction)(double, double);
-    static BasisFunction f[GALERKIN_MAX_BASIS_SIZE];
-    static GalerkinBasis::FILTER_TABLE h;
-    static GalerkinBasis stchsRadCreateTriBasis();
 };
 
 #endif

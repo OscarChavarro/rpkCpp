@@ -14,15 +14,6 @@ face set from the result of a radiance computation is the caller's work
 #include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 
 class VrmlWriter {
-  public:
-    static void
-    write(
-        const Camera *camera,
-        java::OutputStream *outputStream,
-        const RendererConfiguration *renderOptions,
-        const VrmlFaceSet &faceSet,
-        double epsilon);
-
   private:
     static constexpr int MAXIMUM_CAMERA_STACK = 20;
     static const char *const RPK_HOME;
@@ -64,6 +55,15 @@ class VrmlWriter {
     static void writeTrailer(java::OutputStream *outputStream);
     static void writeFormatted(java::OutputStream *outputStream, const char *format, ...);
     static void recoverRotationParameters(const Matrix4x4d &rotation, double *angle, Vector3Dd *axis, double epsilon);
+
+  public:
+    static void
+    write(
+        const Camera *camera,
+        java::OutputStream *outputStream,
+        const RendererConfiguration *renderOptions,
+        const VrmlFaceSet &faceSet,
+        double epsilon);
 };
 
 #endif

@@ -17,7 +17,8 @@
 
 #define RAY_MATTER_NAME "Ray Matting"
 
-class RayMatter: public RayTracer{ private:
+class RayMatter: public RayTracer{
+  private:
     static RayMatter *rayMatter;
     ScreenBuffer *screenBuffer;
     PixelFilter *pixelFilter;

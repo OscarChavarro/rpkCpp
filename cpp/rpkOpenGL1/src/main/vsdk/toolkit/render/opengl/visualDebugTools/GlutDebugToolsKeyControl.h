@@ -5,6 +5,12 @@
 #include "vsdk/toolkit/scene/Scene.h"
 
 class GlutDebugToolsKeyControl final {
+  private:
+    static bool isHierarchyPatchIndex(const Scene *scene, int patchIndex);
+    static int selectedPatchMaxHierarchyLevel(const GlutDebugToolsModel &model);
+    static void clampHierarchyLevel(GlutDebugToolsModel &model);
+    static void stepSelectedPatchIndex(int *selectedPatchIndex, int delta, const Scene *scene);
+
   public:
     static bool handleKeypress(
         unsigned char keyChar,
@@ -13,12 +19,6 @@ class GlutDebugToolsKeyControl final {
         double epsilon);
 
     static bool handleExtendedKeypress(int keyCode, GlutDebugToolsModel &model);
-
-  private:
-    static bool isHierarchyPatchIndex(const Scene *scene, int patchIndex);
-    static int selectedPatchMaxHierarchyLevel(const GlutDebugToolsModel &model);
-    static void clampHierarchyLevel(GlutDebugToolsModel &model);
-    static void stepSelectedPatchIndex(int *selectedPatchIndex, int delta, const Scene *scene);
 };
 
 #endif

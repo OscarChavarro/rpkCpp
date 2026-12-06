@@ -4,7 +4,8 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 
-class Compound: public RpkGeometry{ public:
+class Compound: public RpkGeometry{
+  public:
     ArrayList<RpkGeometry *> *children;
 
     explicit Compound(ArrayList<RpkGeometry *> *geometryList, double epsilon);

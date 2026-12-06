@@ -27,24 +27,16 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     static void appendStatsText(char *buffer, int *offset, const char *format, ...);
 
     static inline ColorRgb
-    galerkinGetRadiance(Patch *patch) {
-        return galerkinState.topLevelElement(patch)->getRadiance()[0];
-    }
+    galerkinGetRadiance(Patch *patch);
 
     static inline void
-    galerkinSetRadiance(Patch *patch, const ColorRgb &value) {
-        galerkinState.topLevelElement(patch)->getRadiance()[0] = value;
-    }
+    galerkinSetRadiance(Patch *patch, const ColorRgb &value);
 
     static inline void
-    galerkinSetPotential(Patch *patch, double value) {
-        galerkinState.topLevelElement(patch)->setPotential(value);
-    }
+    galerkinSetPotential(Patch *patch, double value);
 
     static inline void
-    galerkinSetUnShotPotential(Patch *patch, double value) {
-        galerkinState.topLevelElement(patch)->setUnShotPotential(value);
-    }
+    galerkinSetUnShotPotential(Patch *patch, double value);
 
     static void galerkinDestroyClusterHierarchy(GalerkinElement *clusterElement);
 
@@ -68,5 +60,25 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     const RadianceHierarchyView *getHierarchyView() const final;
     void setStrategy();
 };
+
+inline ColorRgb
+GalerkinRadianceMethod::galerkinGetRadiance(Patch *patch) {
+    return galerkinState.topLevelElement(patch)->getRadiance()[0];
+}
+
+inline void
+GalerkinRadianceMethod::galerkinSetRadiance(Patch *patch, const ColorRgb &value) {
+    galerkinState.topLevelElement(patch)->getRadiance()[0] = value;
+}
+
+inline void
+GalerkinRadianceMethod::galerkinSetPotential(Patch *patch, double value) {
+    galerkinState.topLevelElement(patch)->setPotential(value);
+}
+
+inline void
+GalerkinRadianceMethod::galerkinSetUnShotPotential(Patch *patch, double value) {
+    galerkinState.topLevelElement(patch)->setUnShotPotential(value);
+}
 
 #endif

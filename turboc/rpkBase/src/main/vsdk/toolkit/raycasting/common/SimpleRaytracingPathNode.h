@@ -21,14 +21,19 @@ and contain necessary information for raytracing-like algorithms
 // -- path node and spear rate connections
 
 class SimpleRaytracingPathNode {
+  private:
+    SimpleRaytracingPathNode *m_next;
+    SimpleRaytracingPathNode *m_previous;
+
+  protected:
+    SimpleRaytracingPathNode *GetMatchingNode() const;
+
   public:
     /**
     Heuristic for multiple Importance sampling / weighting
     */
-    inline static double
-    multipleImportanceSampling(double a) {
-        return a * a;
-    }
+    static double
+    multipleImportanceSampling(double a);
 
     RpkRayHit m_hit;
     Vector3Dd m_inDirT; // towards the patch
@@ -58,12 +63,6 @@ class SimpleRaytracingPathNode {
     PhongBidirScattDistFunc *m_outBsdf; //Medium of a possible transmitted ray (other side of normal)
     PathRayType m_rayType;
     int m_depth; // First node in a path has depth 0
-
-  private:
-    SimpleRaytracingPathNode *m_next;
-    SimpleRaytracingPathNode *m_previous;
-
-  public:
     SimpleRaytracingPathNode();
     ~SimpleRaytracingPathNode();
 
@@ -81,10 +80,12 @@ class SimpleRaytracingPathNode {
     void print(PrintStream *out) const;
 
     bool ends() const;
-
-  protected:
-    SimpleRaytracingPathNode *GetMatchingNode() const;
 };
+
+inline double
+SimpleRaytracingPathNode::multipleImportanceSampling(double a) {
+    return a * a;
+}
 
 inline SimpleRaytracingPathNode *
 SimpleRaytracingPathNode::next() const {

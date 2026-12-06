@@ -14,8 +14,10 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingConfiguration.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 
-class BidirectionalPathRaytracer: public RayTracer{ private:
+class BidirectionalPathRaytracer: public RayTracer{
     #define STRINGS_SIZE 300
+
+  private:
     static char name[];
     BidirectionalPathTracingState &bidirectionalPathState;
     LightList *&lightList;
@@ -31,11 +33,6 @@ class BidirectionalPathRaytracer: public RayTracer{ private:
         Background *sceneBackground,
         BidirPathTraceConfig *config,
         double epsilon) const;
-
-  public:
-    static ColorRgb
-    bpCalcPixel( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, BidirPathTraceConfig *config);
-  private:
 
     static bool spikeCheck(ColorRgb color);
 
@@ -98,6 +95,8 @@ class BidirectionalPathRaytracer: public RayTracer{ private:
         double epsilon);
 
   public:
+    static ColorRgb
+    bpCalcPixel( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, BidirPathTraceConfig *config);
     BidirectionalPathRaytracer( BidirectionalPathTracingState &inBidirectionalPathState, LightList *&inLightList);
     ~BidirectionalPathRaytracer();
 

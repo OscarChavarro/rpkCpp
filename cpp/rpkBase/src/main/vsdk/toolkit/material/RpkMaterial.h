@@ -26,6 +26,10 @@ class RpkMaterial {
     PhongEmittanceDistributionFunction *edf; // Owned view, null when not emitting
     PhongBidirectionalScatteringDistributionFunction *bsdf; // Owned view, null without BSDF
 
+    // Not copyable: declared, not defined
+    RpkMaterial(const RpkMaterial &);
+    RpkMaterial &operator=(const RpkMaterial &);
+
   public:
     /**
     Adopts the lobes (nullptr for an absent one) and the texture. hasBsdf
@@ -44,8 +48,6 @@ class RpkMaterial {
         double refractionIndexImaginary,
         bool inSided);
     virtual ~RpkMaterial();
-    RpkMaterial(const RpkMaterial &) = delete;
-    RpkMaterial &operator=(const RpkMaterial &) = delete;
 
     PhongEmittanceDistributionFunction *getEdf() const;
     PhongBidirectionalScatteringDistributionFunction *getBsdf() const;

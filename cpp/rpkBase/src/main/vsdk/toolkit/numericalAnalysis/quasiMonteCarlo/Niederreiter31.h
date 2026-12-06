@@ -15,15 +15,21 @@ using NiederreiterIndex = unsigned;
 
 class Niederreiter31 {
   public:
-    // Number of samples to be skipped from the beginning of the series in order to
-    // deal with the "initial zeroes" phenomenon
-    static constexpr unsigned SKIP = 4096;
 
     // Dimension of the samples generated
     static constexpr unsigned DIMEN = 4;
 
     // Number of bits in an integer, excluding the sign bit
     static constexpr unsigned NBITS = 31;
+
+  private:
+    static const unsigned directionNumbers[DIMEN][NBITS];
+    static NiederreiterCore<unsigned, DIMEN, NBITS> core;
+
+  public:
+    // Number of samples to be skipped from the beginning of the series in order to
+    // deal with the "initial zeroes" phenomenon
+    static constexpr unsigned SKIP = 4096;
 
     // 1/2^NBITS
     static constexpr double RECIP = 1.0 / 2147483648.0;
@@ -36,12 +42,6 @@ class Niederreiter31 {
 
     // 2^(NBITS-1)
     static constexpr unsigned NBITS_POW1 = (1u << (NBITS - 1));
-
-  private:
-    static const unsigned directionNumbers[DIMEN][NBITS];
-    static NiederreiterCore<unsigned, DIMEN, NBITS> core;
-
-  public:
     static unsigned *niederreiter31(unsigned index);
 
     static unsigned *

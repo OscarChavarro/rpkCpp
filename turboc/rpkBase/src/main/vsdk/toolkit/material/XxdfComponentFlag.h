@@ -10,7 +10,8 @@
 enum XxdfComponentFlag{ DIFFUSE_COMPONENT = 1, GLOSSY_COMPONENT = 2, SPECULAR_COMPONENT = 4
 };
 
-class XxdfComponentFlagInfo{ public:
+class XxdfComponentFlagInfo{
+  public:
     enum{
         XXDF_COMPONENTS = 3,
         NO_COMPONENTS = 0,

@@ -2,15 +2,11 @@
 #define __MGF_PARSER_LOADER__
 
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
 #include "vsdk/toolkit/io/context/EntityDispatchContext.h"
 #include "vsdk/toolkit/io/context/HandlerRoleContext.h"
 
 class MgfParserLoader {
-  public:
-    static void readMgf(const char *filename, ParseRuntimeContext *context, MgfSceneBuilder *sceneBuilder);
-    static void mgfFreeMemory(ParseRuntimeContext *context);
-
   private:
     static int readInputLine(InputStream *inputStream, char *readBuffer, int maxLength);
     static int mgfReadNextLine(const ParseRuntimeContext *context);
@@ -30,6 +26,10 @@ class MgfParserLoader {
     static bool mgfHandlerMatches(const EntityDispatchContext *handler, HandlerRoleContext handlerType);
     static void mgfAlternativeInit(EntityDispatchContext *handleCallbacks[TOTAL_NUMBER_OF_ENTITIES], ParseRuntimeContext *context);
     static void initMgf(ParseRuntimeContext *context);
+
+  public:
+    static void readMgf(const char *filename, ParseRuntimeContext *context, MgfSceneBuilder *sceneBuilder);
+    static void mgfFreeMemory(ParseRuntimeContext *context);
 };
 
 #endif

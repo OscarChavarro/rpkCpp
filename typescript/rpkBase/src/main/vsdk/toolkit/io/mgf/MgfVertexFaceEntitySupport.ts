@@ -13,7 +13,7 @@ import { VertexContext } from "../context/VertexContext";
 import { MgfEntityControl } from "./MgfEntityControl";
 import { MgfMaterialEntitySupport } from "./MgfMaterialEntitySupport";
 import { MgfObjectNameSupport } from "./MgfObjectNameSupport";
-import { MgfSceneBuilder } from "./MgfSceneBuilder";
+import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 import { MgfTransformationSupport } from "./MgfTransformationSupport";
 import { MgfVitralPrimitiveTessellator } from "./MgfVitralPrimitiveTessellator";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";

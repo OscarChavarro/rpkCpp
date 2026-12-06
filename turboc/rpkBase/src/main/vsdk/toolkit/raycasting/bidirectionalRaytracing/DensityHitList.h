@@ -8,8 +8,9 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/DensityHitArray.h"
 
 class DensityHitList {
-  protected:
     #define DHL_ARRAY_SIZE 20
+
+  protected:
     DensityHitArray *first;
     DensityHitArray *last;
     int numHits;

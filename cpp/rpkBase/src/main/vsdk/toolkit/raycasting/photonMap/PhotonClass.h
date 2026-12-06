@@ -14,37 +14,61 @@ class Photon {
     Vector3Dd m_dir;  // Direction
 
   public:
-    Photon() {};
+    Photon();
 
-    Photon(Vector3Dd pos, const ColorRgb &power, const Vector3Dd &dir)
-            : m_pos(pos), m_power(power), m_dir(dir) {  }
+    Photon(Vector3Dd pos, const ColorRgb &power, const Vector3Dd &dir);
 
     inline Vector3Dd
-    pos() const {
-        return m_pos;
-    }
+    pos() const;
 
     inline ColorRgb
-    power() const {
-        return m_power;
-    }
+    power() const;
 
     inline void
-    addPower(const ColorRgb &col) {
-        m_power = m_power.add(col);
-    }
+    addPower(const ColorRgb &col);
 
     inline Vector3Dd
-    dir() const {
-        return m_dir;
-    }
+    dir() const;
 
-    const Vector3Dd &getKDPosition() const { return m_pos; }
+    const Vector3Dd &getKDPosition() const;
 
     // Importance sampling utility functions
 
     // Find the r,s values in a [0,1[^2 square corresponding to the photon
     void findRS(double *r, double *s, const CoordinateSystem *coord, int flag, double n, double epsilon) const;
 };
+
+inline
+Photon::Photon() {
+}
+
+inline
+Photon::Photon(Vector3Dd pos, const ColorRgb &power, const Vector3Dd &dir) : m_pos(pos), m_power(power), m_dir(dir) {
+}
+
+inline Vector3Dd
+Photon::pos() const {
+    return m_pos;
+}
+
+inline ColorRgb
+Photon::power() const {
+    return m_power;
+}
+
+inline void
+Photon::addPower(const ColorRgb &col) {
+    m_power = m_power.add(col);
+}
+
+inline Vector3Dd
+Photon::dir() const {
+    return m_dir;
+}
+
+inline const Vector3Dd &
+Photon::getKDPosition() const {
+    return m_pos;
+}
 
 #endif

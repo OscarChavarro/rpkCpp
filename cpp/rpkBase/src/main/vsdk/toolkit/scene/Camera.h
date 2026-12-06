@@ -8,6 +8,10 @@
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 class Camera {
+  private:
+    void computeClippingPlanes(double epsilon);
+    Camera *complete(double epsilon);
+
   public:
     static constexpr int NUMBER_OF_VIEW_PLANES = 4;
 
@@ -55,10 +59,6 @@ class Camera {
     static Matrix4x4d projectionMatrixFromBoundingBox(const AxisAlignedBoundingBox &boundingBox);
     static Matrix4x4d lookAtMatrix(const Vector3Dd &eye, const Vector3Dd &centre, const Vector3Dd &up, double epsilon);
     static Matrix4x4d perspectiveMatrix(double fieldOfViewInRadians, double aspect, double near, double far);
-
-  private:
-    void computeClippingPlanes(double epsilon);
-    Camera *complete(double epsilon);
 };
 
 #endif

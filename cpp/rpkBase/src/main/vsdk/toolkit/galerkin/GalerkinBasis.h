@@ -16,6 +16,35 @@ class GalerkinBasis {
   public:
     static constexpr int MAX_BASIS_SIZE = 10;
 
+  private:
+    static void
+    pull(
+        const GalerkinElement *parent,
+        ColorRgb *parentCoefficients,
+        const GalerkinElement *child,
+        const ColorRgb *childCoefficients,
+        double epsilon);
+
+    static void
+    pushPullRadianceRecursive(
+        GalerkinElement *element,
+        ColorRgb *Bdown,
+        ColorRgb *Bup,
+        GalerkinState *galerkinState,
+        double epsilon);
+
+    static void
+    computeFilterCoefficients(
+        const GalerkinBasis *parentBasis,
+        int parentSize,
+        const GalerkinBasis *childBasis,
+        int childSize,
+        const Matrix2x2 *upTransform,
+        const CubatureRule *cubatureRule,
+        double filter[MAX_BASIS_SIZE][MAX_BASIS_SIZE]);
+
+  public:
+
     const char *description; // For debugging
     int size; // Number of basis functions
 
@@ -54,33 +83,6 @@ class GalerkinBasis {
 
     static const GalerkinBasis *basisForVertexCount(int numberOfVertices);
     static GalerkinBasis *mutableBasisForVertexCount(int numberOfVertices);
-
-  private:
-    static void
-    pull(
-        const GalerkinElement *parent,
-        ColorRgb *parentCoefficients,
-        const GalerkinElement *child,
-        const ColorRgb *childCoefficients,
-        double epsilon);
-
-    static void
-    pushPullRadianceRecursive(
-        GalerkinElement *element,
-        ColorRgb *Bdown,
-        ColorRgb *Bup,
-        GalerkinState *galerkinState,
-        double epsilon);
-
-    static void
-    computeFilterCoefficients(
-        const GalerkinBasis *parentBasis,
-        int parentSize,
-        const GalerkinBasis *childBasis,
-        int childSize,
-        const Matrix2x2 *upTransform,
-        const CubatureRule *cubatureRule,
-        double filter[MAX_BASIS_SIZE][MAX_BASIS_SIZE]);
 };
 
 #endif

@@ -9,6 +9,12 @@ each context owns its arguments and its array, and prev links the
 enclosing ones.
 */
 class TransformScopeContext {
+  private:
+
+    // Not copyable: declared, not defined
+    TransformScopeContext(const TransformScopeContext &);
+    TransformScopeContext &operator=(const TransformScopeContext &);
+
   public:
     TransformStackContext *transformContext;
 
@@ -17,9 +23,6 @@ class TransformScopeContext {
     // Cumulative argument count of a context and the enclosing ones
     int argumentCountFor(const TransformStackContext *context) const;
     void freeTransformContext(TransformStackContext *context) const;
-
-    TransformScopeContext(const TransformScopeContext &) = delete;
-    TransformScopeContext &operator=(const TransformScopeContext &) = delete;
 };
 
 #endif

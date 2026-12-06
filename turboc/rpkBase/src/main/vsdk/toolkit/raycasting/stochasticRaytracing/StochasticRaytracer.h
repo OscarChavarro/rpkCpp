@@ -15,22 +15,21 @@
 
 class StochasticRaytracerCallbackData;
 
-class StochasticRaytracer: public RayTracer{ private:
+class StochasticRaytracer: public RayTracer{
     #define PHOTON_MAP_MIN_DIST ((double)0.02)
     #define PHOTON_MAP_MIN_DIST2 PHOTON_MAP_MIN_DIST * PHOTON_MAP_MIN_DIST
+
+  private:
     static char name[];
     LightList *&lightList;
     StochasticRayTracingState &rayTracingState;
-
-  public:
-    static ColorRgb
-    calcPixel( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, StochasticRaytracerCallbackData *data);
-  private:
     static ColorRgb stchsRaytrcGetScttrRadn( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, RadianceMethod *radianceMethod, RenderOptions *renderOptions, double epsilon);
     static ColorRgb srGetDirectRadiance( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, StochRaytrConfig *config, StorageReadout readout, double epsilon);
     static ColorRgb stochasticRaytracerGetRadiance( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, int usedScatterSamples, RadianceMethod *radianceMethod, RenderOptions *renderOptions, double epsilon);
 
   public:
+    static ColorRgb
+    calcPixel( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, StochasticRaytracerCallbackData *data);
     StochasticRaytracer( LightList *&inLightList, StochasticRayTracingState &inRayTracingState);
     ~StochasticRaytracer();
 

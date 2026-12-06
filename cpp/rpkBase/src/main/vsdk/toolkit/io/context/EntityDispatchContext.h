@@ -14,7 +14,11 @@ class EntityDispatchContext {
   public:
     virtual int handle(const java::ArrayList<java::String> &arguments, ParseContext *context) const = 0;
     virtual HandlerRoleContext type() const = 0;
-    virtual ~EntityDispatchContext() {}
+    virtual ~EntityDispatchContext();
 };
+
+inline
+EntityDispatchContext::~EntityDispatchContext() {
+}
 
 #endif

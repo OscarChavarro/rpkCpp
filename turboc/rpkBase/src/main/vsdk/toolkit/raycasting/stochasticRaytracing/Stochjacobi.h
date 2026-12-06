@@ -32,23 +32,11 @@ This routine updates global ray counts and total/un-shot power/importance statis
 CAVEAT: propagate either radiance or importance alone. Simultaneous
 propagation of importance and radiance does not work yet.
 */
-class StochasticJacobi{ public:
+class StochasticJacobi{
+  private:
     typedef ColorRgbMutable *(*GetRadianceCallback)(const StochasticRadiosityElement *);
     typedef double (*GetImportanceCallback)(const StochasticRadiosityElement *);
     typedef void (*UpdateCallback)(StochasticRadiosityElement *elem, double w);
-
-    static void doStochasticJacobiIteration(
-        const SceneQuery *sceneQuery,
-        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        long numberOfRays,
-        GetRadianceCallback getRadianceCallBack,
-        GetImportanceCallback getImportanceCallBack,
-        UpdateCallback updateCallBack,
-        const ArrayList<Patch *> *scenePatches,
-        RenderOptions *renderOptions,
-        double epsilon);
-
-  private:
     static GetRadianceCallback getRadianceCallback;
     static GetImportanceCallback getImportanceCallback;
     static UpdateCallback reflectCallback;
@@ -90,6 +78,19 @@ class StochasticJacobi{ public:
     static void stochasticJacobiPullRdEd(StochasticRadiosityElement *element);
     static void stchsJacPushUpdPullSwp();
     static void stchsJacInitPushRayIndx(Element *element);
+
+  public:
+
+    static void doStochasticJacobiIteration(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        long numberOfRays,
+        GetRadianceCallback getRadianceCallBack,
+        GetImportanceCallback getImportanceCallBack,
+        UpdateCallback updateCallBack,
+        const ArrayList<Patch *> *scenePatches,
+        RenderOptions *renderOptions,
+        double epsilon);
 };
 
 #endif

@@ -3,8 +3,8 @@
 
 #include "java/io/InputStream.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/io/mgf/MgfMaterialLobe.h"
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialLobe.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
 
 /**
 Reads a scene build file (MgfSceneBuildFormat) and makes its calls, in
@@ -15,14 +15,6 @@ vertices per face), so a damaged file stops the reading with a message
 instead of reaching the builder.
 */
 class MgfSceneBuildReader {
-  public:
-    // True when the file starts with the header of a build file
-    static bool isBuildFile(const char *fileName);
-
-    // False, with a message, when the file can not be read or is not a
-    // valid build file; the builder may then hold part of the scene
-    static bool read(const char *fileName, MgfSceneBuilder *builder);
-
   private:
     InputStream *input;
     const char *fileName;
@@ -47,6 +39,14 @@ class MgfSceneBuildReader {
     bool readFace();
     bool fail(const char *problem) const;
     static bool readHeader(InputStream &input, const char *fileName, bool reportProblems);
+
+  public:
+    // True when the file starts with the header of a build file
+    static bool isBuildFile(const char *fileName);
+
+    // False, with a message, when the file can not be read or is not a
+    // valid build file; the builder may then hold part of the scene
+    static bool read(const char *fileName, MgfSceneBuilder *builder);
 };
 
 #endif

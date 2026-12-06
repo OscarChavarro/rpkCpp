@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/io/mgf/MgfMaterialDefinition.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialDefinition.h"
 
 MgfMaterialDefinition::MgfMaterialDefinition(
     const java::String &inName,

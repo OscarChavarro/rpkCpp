@@ -18,10 +18,12 @@ class GalerkinHierarchyView final : public RadianceHierarchyView {
     static const GalerkinElement *galerkinElement(const Element *element);
     const Element *topLevelElementOf(const GalerkinElement *element) const;
 
+    // Not copyable: declared, not defined
+    GalerkinHierarchyView(const GalerkinHierarchyView &);
+    GalerkinHierarchyView &operator=(const GalerkinHierarchyView &);
+
   public:
     explicit GalerkinHierarchyView(const GalerkinState *inGalerkinState);
-    GalerkinHierarchyView(const GalerkinHierarchyView &) = delete;
-    GalerkinHierarchyView &operator=(const GalerkinHierarchyView &) = delete;
 
     const ToneMappingContext *getToneMapping() const final;
     const Patch *getPatch(const Element *element) const final;

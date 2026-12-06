@@ -14,6 +14,13 @@
 #include "vsdk/toolkit/raycasting/photonMap/SampleGrid2D.h"
 
 class PhotonMap {
+  private:
+    static double getFalseMonochrome(double val, const PhotonMapState &photonMapState);
+    static double computeAcceptProb(
+        double currentD,
+        double requiredD,
+        const PhotonMapState &photonMapState);
+
   protected:
     PhotonMapState &photonMapState;
     bool m_balanced;
@@ -55,40 +62,18 @@ class PhotonMap {
         Vector3Dd *position,
         int numberOfPhotons,
         double maximumRadius,
-        short excludeFlags = 0) {
-        m_cosinesOk = false;
-        return m_kdtree->query(
-            *position,
-            numberOfPhotons,
-            m_photons,
-            m_distances,
-            maximumRadius,
-            excludeFlags);
-    }
+        short excludeFlags = 0);
 
-    int doQuery(Vector3Dd *pos) {
-        m_cosinesOk = false;
-        return m_kdtree->query(*pos, *m_estimate_nrp /*pmapstate.reconPhotons*/,
-                               m_photons, m_distances, static_cast<double>(GetMaxR2()));
-    }
+    int doQuery(Vector3Dd *pos);
 
     IrrPhoton *
-    DoIrradianceQuery(Vector3Dd *position, const Vector3Dd *normal, double maxR2 = java::Double::MAX_VALUE) {
-        return m_kdtree->normalPhotonQuery(position, normal, 0.8, maxR2);
-    }
+    DoIrradianceQuery(Vector3Dd *position, const Vector3Dd *normal, double maxR2 = java::Double::MAX_VALUE);
 
     // Compute cosines of photons with a supplied normal
     void computeCosines(Vector3Dd normal);
 
     // Add a photon taking possible irrPhoton into account
     void doAddPhoton(Photon &photon, Vector3Dd normal, short flags);
-
-  private:
-    static double getFalseMonochrome(double val, const PhotonMapState &photonMapState);
-    static double computeAcceptProb(
-        double currentD,
-        double requiredD,
-        const PhotonMapState &photonMapState);
 
   public:
     static bool
@@ -100,7 +85,7 @@ class PhotonMap {
     explicit PhotonMap(PhotonMapState &photonMapState, int *estimate_nrp, bool doPrecomputeIrradiance = false);
     virtual ~PhotonMap();
 
-    void setTotalPaths(long totalPaths) { m_totalPaths = totalPaths; }
+    void setTotalPaths(long totalPaths);
 
     virtual bool addPhoton(Photon &photon, Vector3Dd normal, short flags);
 
@@ -153,19 +138,61 @@ class PhotonMap {
 
     void getStats(char *p, int n) const;
 
-    void Balance() {
-        m_kdtree->balance();
-    }
+    void Balance();
 
-    void checkNBalance() {
-        if ((!m_balanced) && (m_doBalancing || m_precomputeIrradiance) ) {
-            Balance();
-        }
-    }
+    void checkNBalance();
 
-    void doBalancing(bool state) {
-        m_doBalancing = state;
-    }
+    void doBalancing(bool state);
 };
+
+inline int
+PhotonMap::doQuery(
+    Vector3Dd *position,
+    int numberOfPhotons,
+    double maximumRadius,
+    short excludeFlags) {
+    m_cosinesOk = false;
+    return m_kdtree->query(
+        *position,
+        numberOfPhotons,
+        m_photons,
+        m_distances,
+        maximumRadius,
+        excludeFlags);
+}
+
+inline int
+PhotonMap::doQuery(Vector3Dd *pos) {
+    m_cosinesOk = false;
+    return m_kdtree->query(*pos, *m_estimate_nrp /*pmapstate.reconPhotons*/,
+                           m_photons, m_distances, static_cast<double>(GetMaxR2()));
+}
+
+inline IrrPhoton *
+PhotonMap::DoIrradianceQuery(Vector3Dd *position, const Vector3Dd *normal, double maxR2) {
+    return m_kdtree->normalPhotonQuery(position, normal, 0.8, maxR2);
+}
+
+inline void
+PhotonMap::setTotalPaths(long totalPaths) {
+    m_totalPaths = totalPaths;
+}
+
+inline void
+PhotonMap::Balance() {
+    m_kdtree->balance();
+}
+
+inline void
+PhotonMap::checkNBalance() {
+    if ((!m_balanced) && (m_doBalancing || m_precomputeIrradiance) ) {
+        Balance();
+    }
+}
+
+inline void
+PhotonMap::doBalancing(bool state) {
+    m_doBalancing = state;
+}
 
 #endif

@@ -17,7 +17,7 @@ class PhongEmitDistFunc {
 
     bool isSpecular() const;
 
-public:
+  public:
     explicit PhongEmitDistFunc(const ColorRgb *KdParameter, const ColorRgb *KsParameter, double NsParameter);
     virtual ~PhongEmitDistFunc();
 

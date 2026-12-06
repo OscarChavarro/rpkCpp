@@ -3,7 +3,7 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/io/mgf/MgfMaterialDefinition.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialDefinition.h"
 
 /**
 Receiver of the scene that the MGF reader parses. The reader keeps the MGF
@@ -25,7 +25,7 @@ class MgfSceneBuilder {
     static constexpr int OBJECT_CLOSED_EMPTY = 1;
     static constexpr int OBJECT_STACK_UNDERFLOW = 2;
 
-    virtual ~MgfSceneBuilder() {}
+    virtual ~MgfSceneBuilder();
 
     // Materials: the handle of a definition is its position in definition
     // order, from 0; handle -1 is the builder's initial material, used until
@@ -58,5 +58,9 @@ class MgfSceneBuilder {
     // mirrors. withBackFace adds the twin face over the back vertices
     virtual void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) = 0;
 };
+
+inline
+MgfSceneBuilder::~MgfSceneBuilder() {
+}
 
 #endif

@@ -18,6 +18,11 @@ class VertexRegistryContext {
     java::ArrayList<VertexContext *> ownedVertices;
 
     void deleteNamedVertices();
+    static const Vector3Dd ZERO_VECTOR;
+
+    // Not copyable: declared, not defined
+    VertexRegistryContext(const VertexRegistryContext &);
+    VertexRegistryContext &operator=(const VertexRegistryContext &);
 
   public:
     VertexContext defaultVertexContext;
@@ -34,12 +39,6 @@ class VertexRegistryContext {
     VertexContext *create(const java::String &name);
 
     void reset();
-
-    VertexRegistryContext(const VertexRegistryContext &) = delete;
-    VertexRegistryContext &operator=(const VertexRegistryContext &) = delete;
-
-  private:
-    static const Vector3Dd ZERO_VECTOR;
 };
 
 #endif

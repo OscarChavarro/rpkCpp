@@ -34,7 +34,6 @@ with RECIP in order to obtain floating point numbers between 0 and 1.
 k * Do not modify the returned ints
 */
 class Niederreiter {
-  public:
     #define DIMEN Niederreiter31::DIMEN
     #define NBITS Niederreiter31::NBITS
     #define SKIP Niederreiter31::SKIP
@@ -43,10 +42,10 @@ class Niederreiter {
     #define RECIP Niederreiter31::RECIP
     #define RECIP1 Niederreiter31::RECIP1
 
-    static inline NiederreiterIndex *
-    Nied(NiederreiterIndex n) {
-        return Niederreiter31::niederreiter31(n);
-    }
+  public:
+
+    static NiederreiterIndex *
+    Nied(NiederreiterIndex n);
 
 /**
 Finds the next Niederreiter sample following or preceeding the
@@ -66,31 +65,50 @@ with msb1 and msb2. This is so because of efficiency reasons (which are
 very important for this routine!).
 Upon exit, *idx will contain the index of the sample that is returned
 */
-    static inline NiederreiterIndex *
+    static NiederreiterIndex *
     NextNiedInRange(
             NiederreiterIndex *idx,
             int dir,
             int nmsb,
             NiederreiterIndex msb1,
-            NiederreiterIndex rmsb2) {
-        return Niederreiter31::NextNiedInRange31(idx, dir, nmsb, msb1, rmsb2);
-    }
+            NiederreiterIndex rmsb2);
 
 /**
 Computes the (NBITS-bits) base-2 radical inverse of the given number
 */
-    static inline NiederreiterIndex
-    radicalInverse(NiederreiterIndex n) {
-        return Niederreiter31::radicalInverse31(n);
-    }
+    static NiederreiterIndex
+    radicalInverse(NiederreiterIndex n);
 
 /**
 "folds" a sample in the unit square to the standard triangle (0, 0), (1, 0), (0, 1)
 */
-    static inline void
-    foldSample(NiederreiterIndex *xi1, NiederreiterIndex *xi2) {
-        Niederreiter31::foldSample31(xi1, xi2);
-    }
+    static void
+    foldSample(NiederreiterIndex *xi1, NiederreiterIndex *xi2);
 };
+
+inline NiederreiterIndex *
+Niederreiter::Nied(NiederreiterIndex n) {
+    return Niederreiter31::niederreiter31(n);
+}
+
+inline NiederreiterIndex *
+Niederreiter::NextNiedInRange(
+            NiederreiterIndex *idx,
+            int dir,
+            int nmsb,
+            NiederreiterIndex msb1,
+            NiederreiterIndex rmsb2) {
+    return Niederreiter31::NextNiedInRange31(idx, dir, nmsb, msb1, rmsb2);
+}
+
+inline NiederreiterIndex
+Niederreiter::radicalInverse(NiederreiterIndex n) {
+    return Niederreiter31::radicalInverse31(n);
+}
+
+inline void
+Niederreiter::foldSample(NiederreiterIndex *xi1, NiederreiterIndex *xi2) {
+    Niederreiter31::foldSample31(xi1, xi2);
+}
 
 #endif

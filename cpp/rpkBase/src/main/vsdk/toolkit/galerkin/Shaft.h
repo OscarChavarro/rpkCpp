@@ -98,7 +98,7 @@ class Shaft {
     bool patchIsOnOmitSet(unsigned id) const;
     void shaftCullOpen(RpkGeometry *geometry, java::ArrayList<RpkGeometry *> *candidateList, ShaftCullStrategy strategy, double epsilon);
 
-public:
+  public:
     explicit Shaft(const FaceBoundsTable *inFaceBounds);
 
     static void freeCandidateList(java::ArrayList<RpkGeometry *> *candidateList);

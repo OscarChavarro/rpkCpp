@@ -15,6 +15,10 @@
 Used for stochastic relaxation and for random walk radiosity
 */
 class StochasticRelaxation {
+  private:
+    const SceneRadiometry *sceneRadiometry; // Not owned
+    static StochasticRelaxation *&activeStatePtr();
+
   public:
     StochasticRaytracingMethod method; // Stochastic relaxation or random walks
     WhatToShow show; // What to show and how to display the result
@@ -66,12 +70,18 @@ class StochasticRelaxation {
     static StochasticRelaxation &activeState();
 
     /** The radiometric summary of the scene being solved, bound when the method initializes */
-    const SceneRadiometry &getSceneRadiometry() const { return *sceneRadiometry; }
-    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) { sceneRadiometry = inSceneRadiometry; }
-
-  private:
-    const SceneRadiometry *sceneRadiometry; // Not owned
-    static StochasticRelaxation *&activeStatePtr();
+    const SceneRadiometry &getSceneRadiometry() const;
+    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry);
 };
+
+inline const SceneRadiometry &
+StochasticRelaxation::getSceneRadiometry() const {
+    return *sceneRadiometry;
+}
+
+inline void
+StochasticRelaxation::setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) {
+    sceneRadiometry = inSceneRadiometry;
+}
 
 #endif

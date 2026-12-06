@@ -8,7 +8,6 @@
 #include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
 
 class QuadCubatureRule {
-  private:
     #define D_2_3_W 4.0 / 3.0
     #define D_2_3_U 0.81649658092772603272
     #define D_2_3_C -0.5
@@ -58,6 +57,8 @@ class QuadCubatureRule {
     #define D_1_9_U 1.0
     #define D_1_9_W 8.0 / 9.0
     #define D_3_8_U 0.57735026918962576450
+
+  private:
 
     static CubatureRule crq1;
     static CubatureRule crq2;

@@ -24,8 +24,9 @@ functions that relate to brdf or btdf like reflectance etc.
 #endif
 
 class PhongBidirScattDistFunc {
-  private:
     #define TEXTURED_COMPONENT BRDF_DIFFUSE_COMPONENT
+
+  private:
     PhongBidirReflDistFunc *brdf;
     PhongBidirTransDistFunc *btdf;
     Texture *texture;
@@ -72,7 +73,7 @@ class PhongBidirScattDistFunc {
         const Vector3Dd * /*normal*/);
 #endif
 
-public:
+  public:
     explicit PhongBidirScattDistFunc(PhongBidirReflDistFunc *brdf, PhongBidirTransDistFunc *btdf, Texture *texture);
     virtual ~PhongBidirScattDistFunc();
 
@@ -135,7 +136,6 @@ public:
         ColorRgb *colArray) const;
 
 #endif
-
 };
 
 inline const PhongBidirReflDistFunc *

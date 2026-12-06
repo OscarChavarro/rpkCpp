@@ -16,7 +16,7 @@ ray-tracers: RayMatter, RayCaster, BidirectionalPathRaytracer and StochasticRayt
 
 class RayTracer {
   public:
-    virtual ~RayTracer() {}
+    virtual ~RayTracer();
 
     virtual void defaults() = 0;
     virtual const char *getName() const = 0;
@@ -56,5 +56,9 @@ class RayTracer {
         const RendererConfiguration *renderOptions,
         double epsilon);
 };
+
+inline
+RayTracer::~RayTracer() {
+}
 
 #endif

@@ -18,6 +18,11 @@ class MaterialRegistryContext {
     java::ArrayList<MaterialContext *> ownedMaterials;
 
     void deleteNamedMaterials();
+    static MaterialContext createDefaultMgfMaterialContext();
+
+    // Not copyable: declared, not defined
+    MaterialRegistryContext(const MaterialRegistryContext &);
+    MaterialRegistryContext &operator=(const MaterialRegistryContext &);
 
   public:
     MaterialContext defaultMaterialContext;
@@ -34,12 +39,6 @@ class MaterialRegistryContext {
     MaterialContext *create(const java::String &name);
 
     void reset();
-
-    MaterialRegistryContext(const MaterialRegistryContext &) = delete;
-    MaterialRegistryContext &operator=(const MaterialRegistryContext &) = delete;
-
-  private:
-    static MaterialContext createDefaultMgfMaterialContext();
 };
 
 #endif

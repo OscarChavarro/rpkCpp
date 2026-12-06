@@ -26,9 +26,12 @@ class PhotonKDTree {
               double maximumDistance, short excludeFlags = 0);
     IrrPhoton *normalPhotonQuery(const Vector3Dd *position, const Vector3Dd *normal,
                                  double threshold, double maxR2);
-    void iterateIrradiance(KDTreeVisitor<IrrPhoton> &visitor) {
-        irradiancePhotons->iterateNodes(visitor);
-    }
+    void iterateIrradiance(KDTreeVisitor<IrrPhoton> &visitor);
 };
+
+inline void
+PhotonKDTree::iterateIrradiance(KDTreeVisitor<IrrPhoton> &visitor) {
+    irradiancePhotons->iterateNodes(visitor);
+}
 
 #endif

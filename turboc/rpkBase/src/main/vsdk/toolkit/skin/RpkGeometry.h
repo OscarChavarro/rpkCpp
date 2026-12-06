@@ -34,7 +34,12 @@ class RpkGeometry {
     static ArrayList<RpkGeometry *> *
     cloneGeometryList(const ArrayList<RpkGeometry *> *input);
 
-  public: // Will become protected
+  protected:
+    static AxisAlignedBoundingBox *
+    patchListBounds(const ArrayList<Patch *> *patchList, AxisAlignedBoundingBox *boundingBox);
+
+  public:
+ // Will become protected
     static int nextGeometryId;
 
     explicit RpkGeometry(GeometryClassId inClassName);
@@ -105,10 +110,6 @@ class RpkGeometry {
         RpkRayHit *hitStore,
         const RayExclusionSet &exclusions,
         double epsilon);
-
-  protected:
-    static AxisAlignedBoundingBox *
-    patchListBounds(const ArrayList<Patch *> *patchList, AxisAlignedBoundingBox *boundingBox);
 };
 
 #endif

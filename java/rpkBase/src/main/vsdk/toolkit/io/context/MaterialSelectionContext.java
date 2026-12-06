@@ -1,7 +1,7 @@
 package vsdk.toolkit.io.context;
 
 import java.util.ArrayList;
-import vsdk.toolkit.io.mgf.MgfMaterialDefinition;
+import vsdk.toolkit.io.mgfBuilder.MgfMaterialDefinition;
 
 public class MaterialSelectionContext {
     // Material of the faces being read: the initial material or one of the

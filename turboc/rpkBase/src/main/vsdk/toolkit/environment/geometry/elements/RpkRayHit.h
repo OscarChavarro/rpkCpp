@@ -35,7 +35,7 @@ class RpkRayHit {
     bool hitInitialised() const;
     bool pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ, double epsilon);
 
-public:
+  public:
     RpkRayHit();
 
     bool
@@ -67,7 +67,6 @@ public:
     CoordinateSystem getShadingFrame() const;
     const RpkMaterial * getMaterial() const;
     void setShadingFrame(const Vector3Dd *inX, const Vector3Dd *inY, const Vector3Dd *inZ);
-
 };
 
 inline const Patch *

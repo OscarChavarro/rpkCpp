@@ -9,25 +9,50 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
 
-class McradP{ public:
-    static inline int numberOfVertices(const StochasticRadiosityElement *elem){ return elem->patch->numberOfVertices;
-    }
+class McradP{
+  public:
+    static int numberOfVertices(const StochasticRadiosityElement *elem);
 
-    static inline StochasticRadiosityElement *topLvlStochRadElem(const Patch *patch){ return ((StochasticRadiosityElement *)(
-            ElementHierarchyState::activeState().getRadianceElements()->get(patch->getFaceIndex())));
-    }
+    static StochasticRadiosityElement *topLvlStochRadElem(const Patch *patch);
 
-    static inline ColorRgbMutable *getTopLevelPatchRad(const Patch *patch){ return topLvlStochRadElem(patch)->getRadiance();
-    }
+    static ColorRgbMutable *getTopLevelPatchRad(const Patch *patch);
 
-    static inline ColorRgbMutable *getTopLevelPatchUnShotRad(const Patch *patch){ return topLvlStochRadElem(patch)->getUnShotRadiance();
-    }
+    static ColorRgbMutable *getTopLevelPatchUnShotRad(const Patch *patch);
 
-    static inline ColorRgbMutable *getTopLevelPatchReceivedRad(const Patch *patch){ return topLvlStochRadElem(patch)->getReceivedRadiance();
-    }
+    static ColorRgbMutable *getTopLevelPatchReceivedRad(const Patch *patch);
 
-    static inline GalerkinBasis *getTopLevelPatchBasis(const Patch *patch){ return topLvlStochRadElem(patch)->basis;
-    }
+    static GalerkinBasis *getTopLevelPatchBasis(const Patch *patch);
 };
+
+inline int
+McradP::numberOfVertices(const StochasticRadiosityElement *elem) {
+    return elem->patch->numberOfVertices;
+}
+
+inline StochasticRadiosityElement *
+McradP::topLvlStochRadElem(const Patch *patch) {
+    return ((StochasticRadiosityElement *)(
+    ElementHierarchyState::activeState().getRadianceElements()->get(patch->getFaceIndex())));
+}
+
+inline ColorRgbMutable *
+McradP::getTopLevelPatchRad(const Patch *patch) {
+    return topLvlStochRadElem(patch)->getRadiance();
+}
+
+inline ColorRgbMutable *
+McradP::getTopLevelPatchUnShotRad(const Patch *patch) {
+    return topLvlStochRadElem(patch)->getUnShotRadiance();
+}
+
+inline ColorRgbMutable *
+McradP::getTopLevelPatchReceivedRad(const Patch *patch) {
+    return topLvlStochRadElem(patch)->getReceivedRadiance();
+}
+
+inline GalerkinBasis *
+McradP::getTopLevelPatchBasis(const Patch *patch) {
+    return topLvlStochRadElem(patch)->basis;
+}
 
 #endif

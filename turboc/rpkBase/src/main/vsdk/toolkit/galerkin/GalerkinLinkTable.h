@@ -39,6 +39,44 @@ number fits in an `int`; the other builds take the cpp port's sizes. Rows
 are given in the same order with any chunk size.
 */
 class GalerkinLinkTable {
+  private:
+    class Chunk {
+  public:
+        ArrayList<int> receiver;
+        ArrayList<int> source;
+        ArrayList<double> coefficients;
+        ArrayList<double> deltaK;
+        ArrayList<char> visibility;
+        ArrayList<char> receiverBasisSize;
+        ArrayList<char> sourceBasisSize;
+        ArrayList<char> receiverCubatureSize;
+        // The cells of the columns (data() of the lists, which never grow)
+        int *receiverCells;
+        int *sourceCells;
+        double *coefficientCells;
+        double *deltaKCells;
+        char *visibilityCells;
+        char *receiverBasisSizeCells;
+        char *sourceBasisSizeCells;
+        char *receiverCubatureSizeCells;
+        Interaction *links;
+};
+
+    GalerkinLinkTable(const GalerkinLinkTable &other);
+    GalerkinLinkTable &operator=(const GalerkinLinkTable &other);
+
+    Chunk *chunk(int row) const;
+
+    void clearRow(int row);
+
+    const int coefficientsPerLink;
+    const GalerkinElementTable *elements;
+    ArrayAllocator *allocator;
+    Chunk **chunks;
+    int rowCount;
+    ArrayList<int> freeRows;
+    ReentrantLock lock;
+
   public:
 #ifdef __TURBOC__
     static const int CHUNK_BITS = 6;
@@ -68,71 +106,115 @@ class GalerkinLinkTable {
     Interaction *getLink(int row) const;
 
     /** @return the number of coefficients of every row */
-    int getCoefficientsPerLink() const {
-        return coefficientsPerLink;
-    }
+    int getCoefficientsPerLink() const;
 
-    const GalerkinElementTable *getElements() const {
-        return elements;
-    }
+    const GalerkinElementTable *getElements() const;
 
-    int getReceiver(int row) const { return chunk(row)->receiverCells[row & CHUNK_MASK]; }
-    void setReceiver(int row, int element) { chunk(row)->receiverCells[row & CHUNK_MASK] = element; }
-    int getSource(int row) const { return chunk(row)->sourceCells[row & CHUNK_MASK]; }
-    void setSource(int row, int element) { chunk(row)->sourceCells[row & CHUNK_MASK] = element; }
-    double *getCoefficients(int row) const {
-        return chunk(row)->coefficientCells + ((long int)(row & CHUNK_MASK)) * coefficientsPerLink;
-    }
-    double getDeltaK(int row) const { return chunk(row)->deltaKCells[row & CHUNK_MASK]; }
-    void setDeltaK(int row, double value) { chunk(row)->deltaKCells[row & CHUNK_MASK] = value; }
-    unsigned char getVisibility(int row) const { return (unsigned char)(chunk(row)->visibilityCells[row & CHUNK_MASK]); }
-    void setVisibility(int row, unsigned char value) { chunk(row)->visibilityCells[row & CHUNK_MASK] = (char)(value); }
-    unsigned char getReceiverBasisSize(int row) const { return (unsigned char)(chunk(row)->receiverBasisSizeCells[row & CHUNK_MASK]); }
-    void setReceiverBasisSize(int row, unsigned char value) { chunk(row)->receiverBasisSizeCells[row & CHUNK_MASK] = (char)(value); }
-    unsigned char getSourceBasisSize(int row) const { return (unsigned char)(chunk(row)->sourceBasisSizeCells[row & CHUNK_MASK]); }
-    void setSourceBasisSize(int row, unsigned char value) { chunk(row)->sourceBasisSizeCells[row & CHUNK_MASK] = (char)(value); }
-    unsigned char getReceiverCubatureSize(int row) const { return (unsigned char)(chunk(row)->receiverCubatureSizeCells[row & CHUNK_MASK]); }
-    void setReceiverCubatureSize(int row, unsigned char value) { chunk(row)->receiverCubatureSizeCells[row & CHUNK_MASK] = (char)(value); }
-
-  private:
-    class Chunk {
-      public:
-        ArrayList<int> receiver;
-        ArrayList<int> source;
-        ArrayList<double> coefficients;
-        ArrayList<double> deltaK;
-        ArrayList<char> visibility;
-        ArrayList<char> receiverBasisSize;
-        ArrayList<char> sourceBasisSize;
-        ArrayList<char> receiverCubatureSize;
-        // The cells of the columns (data() of the lists, which never grow)
-        int *receiverCells;
-        int *sourceCells;
-        double *coefficientCells;
-        double *deltaKCells;
-        char *visibilityCells;
-        char *receiverBasisSizeCells;
-        char *sourceBasisSizeCells;
-        char *receiverCubatureSizeCells;
-        Interaction *links;
-    };
-
-    GalerkinLinkTable(const GalerkinLinkTable &other);
-    GalerkinLinkTable &operator=(const GalerkinLinkTable &other);
-
-    Chunk *chunk(int row) const {
-        return chunks[row >> CHUNK_BITS];
-    }
-
-    void clearRow(int row);
-
-    const int coefficientsPerLink;
-    const GalerkinElementTable *elements;
-    ArrayAllocator *allocator;
-    Chunk **chunks;
-    int rowCount;
-    ArrayList<int> freeRows;
-    ReentrantLock lock;
+    int getReceiver(int row) const;
+    void setReceiver(int row, int element);
+    int getSource(int row) const;
+    void setSource(int row, int element);
+    double *getCoefficients(int row) const;
+    double getDeltaK(int row) const;
+    void setDeltaK(int row, double value);
+    unsigned char getVisibility(int row) const;
+    void setVisibility(int row, unsigned char value);
+    unsigned char getReceiverBasisSize(int row) const;
+    void setReceiverBasisSize(int row, unsigned char value);
+    unsigned char getSourceBasisSize(int row) const;
+    void setSourceBasisSize(int row, unsigned char value);
+    unsigned char getReceiverCubatureSize(int row) const;
+    void setReceiverCubatureSize(int row, unsigned char value);
 };
+
+inline int
+GalerkinLinkTable::getCoefficientsPerLink() const {
+    return coefficientsPerLink;
+}
+
+inline const GalerkinElementTable *
+GalerkinLinkTable::getElements() const {
+    return elements;
+}
+
+inline int
+GalerkinLinkTable::getReceiver(int row) const {
+    return chunk(row)->receiverCells[row & CHUNK_MASK];
+}
+
+inline void
+GalerkinLinkTable::setReceiver(int row, int element) {
+    chunk(row)->receiverCells[row & CHUNK_MASK] = element;
+}
+
+inline int
+GalerkinLinkTable::getSource(int row) const {
+    return chunk(row)->sourceCells[row & CHUNK_MASK];
+}
+
+inline void
+GalerkinLinkTable::setSource(int row, int element) {
+    chunk(row)->sourceCells[row & CHUNK_MASK] = element;
+}
+
+inline double *
+GalerkinLinkTable::getCoefficients(int row) const {
+    return chunk(row)->coefficientCells + ((long int)(row & CHUNK_MASK)) * coefficientsPerLink;
+}
+
+inline double
+GalerkinLinkTable::getDeltaK(int row) const {
+    return chunk(row)->deltaKCells[row & CHUNK_MASK];
+}
+
+inline void
+GalerkinLinkTable::setDeltaK(int row, double value) {
+    chunk(row)->deltaKCells[row & CHUNK_MASK] = value;
+}
+
+inline unsigned char
+GalerkinLinkTable::getVisibility(int row) const {
+    return (unsigned char)(chunk(row)->visibilityCells[row & CHUNK_MASK]);
+}
+
+inline void
+GalerkinLinkTable::setVisibility(int row, unsigned char value) {
+    chunk(row)->visibilityCells[row & CHUNK_MASK] = (char)(value);
+}
+
+inline unsigned char
+GalerkinLinkTable::getReceiverBasisSize(int row) const {
+    return (unsigned char)(chunk(row)->receiverBasisSizeCells[row & CHUNK_MASK]);
+}
+
+inline void
+GalerkinLinkTable::setReceiverBasisSize(int row, unsigned char value) {
+    chunk(row)->receiverBasisSizeCells[row & CHUNK_MASK] = (char)(value);
+}
+
+inline unsigned char
+GalerkinLinkTable::getSourceBasisSize(int row) const {
+    return (unsigned char)(chunk(row)->sourceBasisSizeCells[row & CHUNK_MASK]);
+}
+
+inline void
+GalerkinLinkTable::setSourceBasisSize(int row, unsigned char value) {
+    chunk(row)->sourceBasisSizeCells[row & CHUNK_MASK] = (char)(value);
+}
+
+inline unsigned char
+GalerkinLinkTable::getReceiverCubatureSize(int row) const {
+    return (unsigned char)(chunk(row)->receiverCubatureSizeCells[row & CHUNK_MASK]);
+}
+
+inline void
+GalerkinLinkTable::setReceiverCubatureSize(int row, unsigned char value) {
+    chunk(row)->receiverCubatureSizeCells[row & CHUNK_MASK] = (char)(value);
+}
+
+inline GalerkinLinkTable::Chunk *
+GalerkinLinkTable::chunk(int row) const {
+    return chunks[row >> CHUNK_BITS];
+}
 
 #endif

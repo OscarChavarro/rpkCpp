@@ -14,19 +14,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
-class RandomWalkRadianceMethod: public RadianceMethod{ public:
-    explicit RandomWalkRadianceMethod( StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState, StochasticRadiosityBasisState &stochasticRadiosityBasisState);
-    ~RandomWalkRadianceMethod();
-    const char *getRadianceMethodName() const;
-    void parseOptions(int *argc, char **argv);
-    void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
-    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
-    void terminate(ArrayList<Patch *> *scenePatches);
-    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const;
-    Element *createPatchData(Patch *patch);
-    void destroyPatchData(Patch *patch);
-    char *getStats() const;
-
+class RandomWalkRadianceMethod: public RadianceMethod{
   private:
     static const int RANDOM_WALK_STRING_LENGTH = 2000;
     StochasticRelaxation &stochasticRelaxationState;
@@ -63,6 +51,19 @@ class RandomWalkRadianceMethod: public RadianceMethod{ public:
         const ArrayList<Patch *> *scenePatches,
         RenderOptions *renderOptions,
         double epsilon);
+
+  public:
+    explicit RandomWalkRadianceMethod( StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState, StochasticRadiosityBasisState &stochasticRadiosityBasisState);
+    ~RandomWalkRadianceMethod();
+    const char *getRadianceMethodName() const;
+    void parseOptions(int *argc, char **argv);
+    void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
+    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
+    void terminate(ArrayList<Patch *> *scenePatches);
+    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const;
+    Element *createPatchData(Patch *patch);
+    void destroyPatchData(Patch *patch);
+    char *getStats() const;
 };
 
 #endif

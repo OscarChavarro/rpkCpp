@@ -8,9 +8,9 @@ import { PersistenceStatus } from "vitral/dist/vsdk/toolkit/io/PersistenceStatus
 import { File } from "../../../../java/io/File";
 import { FileInputStream } from "../../../../java/io/FileInputStream";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { MgfMaterialDefinition } from "../mgf/MgfMaterialDefinition";
-import { MgfMaterialLobe } from "../mgf/MgfMaterialLobe";
-import type { MgfSceneBuilder } from "../mgf/MgfSceneBuilder";
+import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
+import { MgfMaterialLobe } from "../mgfBuilder/MgfMaterialLobe";
+import type { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 import { MgfSceneBuildFormat } from "./MgfSceneBuildFormat";
 
 /**

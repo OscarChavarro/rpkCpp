@@ -1,6 +1,6 @@
 package vsdk.toolkit.io.context;
 
-import vsdk.toolkit.io.mgf.MgfSceneBuilder;
+import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilder;
 
 public class GeometryAssemblyContext {
     public String currentVertexName; // Empty when the current vertex is unnamed

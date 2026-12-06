@@ -6,13 +6,6 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
 
 class OptionsGroupStochasticRelaxationRadiosity final {
-  public:
-    static void parse(
-        int *argc,
-        char **argv,
-        StochasticRelaxation &stochasticRelaxationState,
-        ElementHierarchyState &elementHierarchyState);
-
   private:
     template<typename T>
     class EnumBinding {
@@ -29,6 +22,13 @@ class OptionsGroupStochasticRelaxationRadiosity final {
     template<typename T>
     static bool parseEnumBinding(int argc, char **argv, EnumBinding<T> &binding);
     static bool parseBoolInt(int argc, char **argv, int &value);
+
+  public:
+    static void parse(
+        int *argc,
+        char **argv,
+        StochasticRelaxation &stochasticRelaxationState,
+        ElementHierarchyState &elementHierarchyState);
 };
 
 #endif

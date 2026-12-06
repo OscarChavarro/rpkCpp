@@ -19,26 +19,6 @@ Monte Carlo radiosity
 class StochasticRadiosityElement;
 
 class Mcrad final {
-  public:
-    static double monteCarloRadiosityScalarReflectance(const Patch *patch, double epsilon);
-    static void monteCarloRadiosityDefaults();
-    static void monteCarloRadiosityUpdateCpuSecs();
-    static Element *monteCarloRadiosityCreatePatchData(Patch *patch);
-    static void monteCarloRadiosityDestroyPatchData(Patch *patch);
-    static void monteCarloRadiosityPatchComputeNewColor(const Patch *patch, FaceColorTable *faceColors);
-    static void monteCarloRadiosityInit();
-    static void monteCarloRadiosityUpdateViewImportance(Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
-    static void monteCarloRadiosityReInit(Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
-    static void monteCarloRadiosityPreStep(Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
-    static void monteCarloRadiosityTerminate(const java::ArrayList<Patch *> *scenePatches);
-    static ColorRgb monteCarloRadiosityGetRadiance(
-        const Patch *patch,
-        double u,
-        double v,
-        Vector3Dd dir,
-        const RendererConfiguration *renderOptions,
-        double epsilon);
-
   private:
     static void monteCarloRadiosityInitPatch(const Patch *patch);
     static void monteCarloRadiosityPullImportances(Element *element);
@@ -61,6 +41,26 @@ class Mcrad final {
         const StochasticRadiosityElement *leaf,
         double u,
         double v);
+
+  public:
+    static double monteCarloRadiosityScalarReflectance(const Patch *patch, double epsilon);
+    static void monteCarloRadiosityDefaults();
+    static void monteCarloRadiosityUpdateCpuSecs();
+    static Element *monteCarloRadiosityCreatePatchData(Patch *patch);
+    static void monteCarloRadiosityDestroyPatchData(Patch *patch);
+    static void monteCarloRadiosityPatchComputeNewColor(const Patch *patch, FaceColorTable *faceColors);
+    static void monteCarloRadiosityInit();
+    static void monteCarloRadiosityUpdateViewImportance(Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
+    static void monteCarloRadiosityReInit(Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
+    static void monteCarloRadiosityPreStep(Scene *scene, const RendererConfiguration *renderOptions, double epsilon);
+    static void monteCarloRadiosityTerminate(const java::ArrayList<Patch *> *scenePatches);
+    static ColorRgb monteCarloRadiosityGetRadiance(
+        const Patch *patch,
+        double u,
+        double v,
+        Vector3Dd dir,
+        const RendererConfiguration *renderOptions,
+        double epsilon);
 };
 
 #endif

@@ -4,9 +4,9 @@ import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import type { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { FilePersistenceElement } from "vitral/dist/vsdk/toolkit/io/FilePersistenceElement";
 import { FileOutputStream } from "../../../../java/io/FileOutputStream";
-import type { MgfMaterialDefinition } from "../mgf/MgfMaterialDefinition";
-import type { MgfMaterialLobe } from "../mgf/MgfMaterialLobe";
-import { MgfSceneBuilder } from "../mgf/MgfSceneBuilder";
+import type { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
+import type { MgfMaterialLobe } from "../mgfBuilder/MgfMaterialLobe";
+import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 import { MgfSceneBuildFormat } from "./MgfSceneBuildFormat";
 
 /**

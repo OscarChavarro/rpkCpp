@@ -1,4 +1,4 @@
-import { MgfMaterialDefinition } from "../mgf/MgfMaterialDefinition";
+import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
 import { ColorContext } from "./ColorContext";
 import { ColorRegistryContext } from "./ColorRegistryContext";
 import { GeometryAssemblyContext } from "./GeometryAssemblyContext";

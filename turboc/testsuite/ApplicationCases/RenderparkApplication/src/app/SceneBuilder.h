@@ -8,17 +8,6 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class SceneBuilder {
-  public:
-    static void sceneBuilderCreateModel(
-        const int *argc,
-        char *const *argv,
-        ParseRuntimeContext *mgfContext,
-        MgfRpkSceneBuilder *mgfSceneBuilder,
-        RadianceMethod *radianceMethod,
-        Scene *scene,
-        ToneMappingContext &toneMapOptions,
-        double epsilon);
-
   private:
     static void sceneBldPtchAccumStats(Patch *patch);
     static void sceneBuilderComputeStats(Scene *scene);
@@ -34,6 +23,17 @@ class SceneBuilder {
     static bool sceneBldValReadFile(const char *fileName, const char *fileRole);
     static bool sceneBuilderReadFile(
         const char *fileName,
+        ParseRuntimeContext *mgfContext,
+        MgfRpkSceneBuilder *mgfSceneBuilder,
+        RadianceMethod *radianceMethod,
+        Scene *scene,
+        ToneMappingContext &toneMapOptions,
+        double epsilon);
+
+  public:
+    static void sceneBuilderCreateModel(
+        const int *argc,
+        char *const *argv,
         ParseRuntimeContext *mgfContext,
         MgfRpkSceneBuilder *mgfSceneBuilder,
         RadianceMethod *radianceMethod,

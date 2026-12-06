@@ -12,6 +12,8 @@ import vsdk.toolkit.io.context.ParseErrorContext;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.ReaderContext;
 import vsdk.toolkit.io.context.TransformStackContext;
+import vsdk.toolkit.io.mgfBuilder.MgfMaterialDefinition;
+import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilder;
 
 public class MgfParserLoader {
     /**

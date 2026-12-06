@@ -9,8 +9,9 @@
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 class Canvas {
-  private:
     #define CANVAS_MODE_STACK_SIZE 5
+
+  private:
     static int modeStackIndex;
 
   public:

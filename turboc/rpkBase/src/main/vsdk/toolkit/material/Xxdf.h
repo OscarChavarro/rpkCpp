@@ -16,8 +16,9 @@ General definitions for edf, brdf, btdf, etc.
 #include "vsdk/toolkit/material/RefractionIndex.h"
 
 class Xxdf {
-  public:
     #define PHONG_LOWEST_SPECULAR_EXP ((double)250.0)
+
+  public:
 
     static Vector3Dd
     idealReflectedDirection(const Vector3Dd *in, const Vector3Dd *normal);

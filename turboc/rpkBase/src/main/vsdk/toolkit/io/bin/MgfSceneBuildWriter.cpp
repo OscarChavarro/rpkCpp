@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/bin/MgfSceneBuildFormat.h"
 #include "vsdk/toolkit/io/bin/MgfSceneBuildWriter.h"
-#include "vsdk/toolkit/io/mgf/MgfMaterialDefinition.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialDefinition.h"
 
 MgfSceneBuildWriter::MgfSceneBuildWriter():
     bytes(),

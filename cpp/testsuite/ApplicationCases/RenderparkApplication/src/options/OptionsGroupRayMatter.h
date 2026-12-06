@@ -6,12 +6,6 @@
 #include "options/EnumDesc.h"
 
 class OptionsGroupRayMatter final {
-  public:
-    static void rayMattingParseOptions(
-            int *argc,
-            char **argv,
-            RayMatterState &rayMatterState);
-
   private:
     template<typename T>
     class EnumBinding {
@@ -24,6 +18,12 @@ class OptionsGroupRayMatter final {
 
     template<typename T>
     static bool parseEnumBinding(int argc, char **argv, EnumBinding<T> &binding);
+
+  public:
+    static void rayMattingParseOptions(
+            int *argc,
+            char **argv,
+            RayMatterState &rayMatterState);
 };
 
 #endif

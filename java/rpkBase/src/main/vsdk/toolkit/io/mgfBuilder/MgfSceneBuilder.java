@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.mgf;
+package vsdk.toolkit.io.mgfBuilder;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 

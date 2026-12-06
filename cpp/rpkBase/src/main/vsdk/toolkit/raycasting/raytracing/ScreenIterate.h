@@ -21,6 +21,23 @@ template<typename T>
 using ScreenIterateCallback = ColorRgb (*)(Camera *, const SceneQuery *, SceneQueryWorkspace *, Background *, int, int, T *);
 
 class ScreenIterate {
+  private:
+    static ScreenIterateState state;
+
+    static unsigned char wakeUpRender();
+    static void init();
+    static void finish();
+    static void updateCpuSecs();
+    static void
+    fillRect(
+        const Camera *camera,
+        int x0,
+        int y0,
+        int x1,
+        int y1,
+        ColorRgb col,
+        ColorRgb *rgb);
+
   public:
     template<typename T>
     static void
@@ -43,23 +60,6 @@ class ScreenIterate {
         ScreenIterateCallback<T> callback,
         T *data,
         const ToneMappingContext &toneMapOptions);
-
-  private:
-    static ScreenIterateState state;
-
-    static unsigned char wakeUpRender();
-    static void init();
-    static void finish();
-    static void updateCpuSecs();
-    static void
-    fillRect(
-        const Camera *camera,
-        int x0,
-        int y0,
-        int x1,
-        int y1,
-        ColorRgb col,
-        ColorRgb *rgb);
 };
 
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.txx"

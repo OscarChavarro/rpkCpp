@@ -13,7 +13,8 @@
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 
-class PhotonMapRadianceMethod: public RadianceMethod{ private:
+class PhotonMapRadianceMethod: public RadianceMethod{
+  private:
     static const int PHOTON_MAP_STRING_LENGTH = 1000;
     static bool doingLocalRayCasting;
 

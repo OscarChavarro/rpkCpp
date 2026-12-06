@@ -11,12 +11,7 @@
 
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sampler4DSequence.h"
 
-class Sample4d{ public:
-    static void setSequence4D(Sampler4DSequence sequence);
-    static double *sample4D(unsigned index);
-    static void foldSampleU(unsigned *xi1, unsigned *xi2);
-    static void foldSampleF(double *xi1, double *xi2);
-
+class Sample4d{
   private:
     static Sampler4DSequence seq;
     static const char *RANDOM_NAME;
@@ -29,6 +24,12 @@ class Sample4d{ public:
     static const char *UNKNOWN_NAME;
 
     static const char *sequenceName(Sampler4DSequence sequence);
+
+  public:
+    static void setSequence4D(Sampler4DSequence sequence);
+    static double *sample4D(unsigned index);
+    static void foldSampleU(unsigned *xi1, unsigned *xi2);
+    static void foldSampleF(double *xi1, double *xi2);
 };
 
 #endif

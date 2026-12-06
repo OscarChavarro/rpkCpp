@@ -4,9 +4,7 @@
 #include "app/options/EnumDesc.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState.h"
 
-class OptsGrpStochRaytr{ public:
-    static void parse( int *argc, char **argv, StochasticRayTracingState &stochasticRayTracingState);
-
+class OptsGrpStochRaytr{
   private:
     template<typename T>
     class EnumBinding{ public:
@@ -25,6 +23,9 @@ class OptsGrpStochRaytr{ public:
     static bool parseEnumBinding(int argc, char **argv, EnumBinding<T> &binding);
     static void setIntTrue(int &value);
     static void setIntFalse(int &value);
+
+  public:
+    static void parse( int *argc, char **argv, StochasticRayTracingState &stochasticRayTracingState);
 };
 
 #endif

@@ -4,11 +4,7 @@
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 
 class BasisQuadGalerkin final {
-  public:
-    static GalerkinBasis &instance();
-
   private:
-    BasisQuadGalerkin() = delete;
 
     static double qg0(double u, double v);
     static double qg1(double u, double v);
@@ -20,6 +16,12 @@ class BasisQuadGalerkin final {
     static double qg7(double u, double v);
     static double qg8(double u, double v);
     static double qg9(double u, double v);
+
+    // Not instantiable: declared, not defined
+    BasisQuadGalerkin();
+
+  public:
+    static GalerkinBasis &instance();
 };
 
 #endif

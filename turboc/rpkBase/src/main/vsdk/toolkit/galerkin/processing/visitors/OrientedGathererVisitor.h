@@ -2,7 +2,8 @@
 #define __ORIENTED_GATHERER_VISITOR__
 
 #include "vsdk/toolkit/galerkin/processing/visitors/ClusterLeafVisitor.h"
-class OrientedGathererVisitor: public ClusterLeafVisitor{ private:
+class OrientedGathererVisitor: public ClusterLeafVisitor{
+  private:
     Interaction *link;
     ColorRgbMutable *sourceRadiance;
 

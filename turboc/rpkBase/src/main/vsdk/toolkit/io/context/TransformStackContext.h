@@ -19,15 +19,11 @@ class TransformStackContext {
     ArrayList<String> arguments;
     TransformStackContext *prev; // Previous transformation context
 
-    TransformStackContext() :
-        xid(),
-        xac(),
-        rev(),
-        xf(),
-        transformationArray(),
-        arguments(),
-        prev()
-    {};
+    TransformStackContext();
 };
+
+inline
+TransformStackContext::TransformStackContext() : xid(), xac(), rev(), xf(), transformationArray(), arguments(), prev() {
+}
 
 #endif

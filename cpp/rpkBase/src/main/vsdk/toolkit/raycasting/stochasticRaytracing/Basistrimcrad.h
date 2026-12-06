@@ -8,6 +8,12 @@ Orthonormal basis for the standard triangle (0, 0), (1, 0), (0, 1)
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityBasis.h"
 
 class Basistrimcrad final {
+  private:
+    using BasisFunction = double (*)(double, double);
+    static BasisFunction f[StochasticRadiosityBasis::MAX_BASIS_SIZE];
+    static StochasticRadiosityBasis::FILTER_TABLE h;
+    static StochasticRadiosityBasis stochasticRadiosityCreateTriBasis();
+
   public:
     static StochasticRadiosityBasis createBasis();
     static double tm0(double u, double v);
@@ -20,12 +26,6 @@ class Basistrimcrad final {
     static double tm7(double u, double v);
     static double tm8(double u, double v);
     static double tm9(double u, double v);
-
-  private:
-    using BasisFunction = double (*)(double, double);
-    static BasisFunction f[StochasticRadiosityBasis::MAX_BASIS_SIZE];
-    static StochasticRadiosityBasis::FILTER_TABLE h;
-    static StochasticRadiosityBasis stochasticRadiosityCreateTriBasis();
 };
 
 #endif

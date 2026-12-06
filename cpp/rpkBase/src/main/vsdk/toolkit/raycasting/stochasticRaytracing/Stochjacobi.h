@@ -33,23 +33,10 @@ CAVEAT: propagate either radiance or importance alone. Simultaneous
 propagation of importance and radiance does not work yet.
 */
 class StochasticJacobi final {
-  public:
+  private:
     using GetRadianceCallback = ColorRgb *(*)(const StochasticRadiosityElement *);
     using GetImportanceCallback = double (*)(const StochasticRadiosityElement *);
     using UpdateCallback = void (*)(StochasticRadiosityElement *elem, double w);
-
-    static void doStochasticJacobiIteration(
-        const SceneQuery *sceneQuery,
-        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        long numberOfRays,
-        GetRadianceCallback getRadianceCallBack,
-        GetImportanceCallback getImportanceCallBack,
-        UpdateCallback updateCallBack,
-        const java::ArrayList<Patch *> *scenePatches,
-        RendererConfiguration *renderOptions,
-        double epsilon);
-
-  private:
     static GetRadianceCallback getRadianceCallback;
     static GetImportanceCallback getImportanceCallback;
     static UpdateCallback reflectCallback;
@@ -217,6 +204,19 @@ class StochasticJacobi final {
     static void stochasticJacobiPullRdEd(StochasticRadiosityElement *element);
     static void stochasticJacobiPushUpdatePullSweep();
     static void stochasticJacobiInitPushRayIndex(Element *element);
+
+  public:
+
+    static void doStochasticJacobiIteration(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        long numberOfRays,
+        GetRadianceCallback getRadianceCallBack,
+        GetImportanceCallback getImportanceCallBack,
+        UpdateCallback updateCallBack,
+        const java::ArrayList<Patch *> *scenePatches,
+        RendererConfiguration *renderOptions,
+        double epsilon);
 };
 
 #endif

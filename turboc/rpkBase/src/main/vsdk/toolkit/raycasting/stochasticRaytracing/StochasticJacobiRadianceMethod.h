@@ -13,19 +13,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
-class StochasticJacobiRadianceMethod: public RadianceMethod{ public:
-    explicit StochasticJacobiRadianceMethod( StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState, StochasticRadiosityBasisState &stochasticRadiosityBasisState);
-    ~StochasticJacobiRadianceMethod();
-    const char *getRadianceMethodName() const;
-    void parseOptions(int *argc, char **argv);
-    void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
-    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
-    void terminate(ArrayList<Patch *> *scenePatches);
-    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const;
-    Element *createPatchData(Patch *patch);
-    void destroyPatchData(Patch *patch);
-    char *getStats() const;
-
+class StochasticJacobiRadianceMethod: public RadianceMethod{
   private:
     static const int STOCHASTIC_JACOBI_STRING_LENGTH = 2000;
     StochasticRelaxation &stochasticRelaxationState;
@@ -67,6 +55,19 @@ class StochasticJacobiRadianceMethod: public RadianceMethod{ public:
         double epsilon);
     static void stchsRelaxRadElemDscrdIncrm(Element *element);
     static void stchsRelaxRadDscrdIncrm();
+
+  public:
+    explicit StochasticJacobiRadianceMethod( StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState, StochasticRadiosityBasisState &stochasticRadiosityBasisState);
+    ~StochasticJacobiRadianceMethod();
+    const char *getRadianceMethodName() const;
+    void parseOptions(int *argc, char **argv);
+    void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
+    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
+    void terminate(ArrayList<Patch *> *scenePatches);
+    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const;
+    Element *createPatchData(Patch *patch);
+    void destroyPatchData(Patch *patch);
+    char *getStats() const;
 };
 
 #endif

@@ -15,6 +15,22 @@
 #endif
 
 class OptionsGroupRadiance final {
+  private:
+    static constexpr int RADIANCE_METHODS_STRING_LENGTH = 1000;
+
+    static void selectRadianceMethod(
+        const char *name,
+        RadianceMethod **newRadianceMethod
+#ifdef RAYTRACING_ENABLED
+        ,
+        StochasticRelaxation &stochasticRelaxationState,
+        ElementHierarchyState &elementHierarchyState,
+        StochasticRadiosityBasisState &stochasticRadiosityBasisState,
+        PhotonMapState &photonMapState,
+        PhotonMapConfig &photonMapConfig
+#endif
+        );
+
   public:
     static void parse(
         int *argc,
@@ -30,22 +46,6 @@ class OptionsGroupRadiance final {
         RayMatterState &rayMatterState,
         BidirectionalPathTracingState &bidirectionalPathState,
         StochasticRayTracingState &stochasticRayTracingState
-#endif
-        );
-
-  private:
-    static constexpr int RADIANCE_METHODS_STRING_LENGTH = 1000;
-
-    static void selectRadianceMethod(
-        const char *name,
-        RadianceMethod **newRadianceMethod
-#ifdef RAYTRACING_ENABLED
-        ,
-        StochasticRelaxation &stochasticRelaxationState,
-        ElementHierarchyState &elementHierarchyState,
-        StochasticRadiosityBasisState &stochasticRadiosityBasisState,
-        PhotonMapState &photonMapState,
-        PhotonMapConfig &photonMapConfig
 #endif
         );
 };

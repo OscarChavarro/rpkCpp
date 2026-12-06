@@ -16,14 +16,12 @@ Constant Control Radiosity
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
-class Ccr{ public:
-    typedef ColorRgbMutable *(*GetRadianceCallback)(const StochasticRadiosityElement *);
-    typedef ColorRgb (*GetScalingCallback)(StochasticRadiosityElement *);
-
-    static ColorRgb determineControlRadiosity( GetRadianceCallback getRadiance, GetScalingCallback getScaling, const ArrayList<Patch *> *scenePatches, const Cie &colorSpace);
+class Ccr{
+    #define NUMBER_OF_INTERVALS 10
 
   private:
-    #define NUMBER_OF_INTERVALS 10
+    typedef ColorRgbMutable *(*GetRadianceCallback)(const StochasticRadiosityElement *);
+    typedef ColorRgb (*GetScalingCallback)(StochasticRadiosityElement *);
     static GetRadianceCallback getRadianceCallback;
     static GetScalingCallback getScalingCallback;
 
@@ -32,6 +30,10 @@ class Ccr{ public:
     static void refineComponent( double *minRad, double *maxRad, double *fMin, double *fMax, const double *f, const double *rad);
     static void refineControlRadiosityRecursive( StochasticRadiosityElement *element, ColorRgb *colorOne, ColorRgb rad[NUMBER_OF_INTERVALS + 1], ColorRgb f[NUMBER_OF_INTERVALS + 1]);
     static void refineControlRadiosity( ColorRgb *minRad, ColorRgb *maxRad, ColorRgb *fMin, ColorRgb *fMax, const ArrayList<Patch *> *scenePatches);
+
+  public:
+
+    static ColorRgb determineControlRadiosity( GetRadianceCallback getRadiance, GetScalingCallback getScaling, const ArrayList<Patch *> *scenePatches, const Cie &colorSpace);
 };
 
 #endif

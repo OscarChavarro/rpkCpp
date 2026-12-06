@@ -3,7 +3,8 @@
 
 #include "vsdk/toolkit/raycasting/common/PixelFilter.h"
 
-class NormalFilter: public PixelFilter{ public:
+class NormalFilter: public PixelFilter{
+  public:
     double sigma;
     double dist;
 

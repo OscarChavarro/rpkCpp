@@ -19,15 +19,21 @@ using NiederreiterIndex = unsigned long long;
 
 class Niederreiter63 {
   public:
-    // Number of samples to be skipped from the beginning of the
-    // series in order to deal with the "initial zeroes" phenomenon
-    static constexpr unsigned SKIP = 4096;
 
     // Dimension of the samples generated
     static constexpr unsigned DIMEN = 4;
 
     // Number of bits in an integer, excluding the sign bit
     static constexpr unsigned NBITS = 63;
+
+  private:
+    static const unsigned long long directionNumbers[DIMEN][NBITS];
+    static NiederreiterCore<unsigned long long, DIMEN, NBITS> core;
+
+  public:
+    // Number of samples to be skipped from the beginning of the
+    // series in order to deal with the "initial zeroes" phenomenon
+    static constexpr unsigned SKIP = 4096;
 
     // 2 ^ NBITS
     static constexpr unsigned long long NBITS_POW = (1uLL << NBITS);
@@ -40,12 +46,6 @@ class Niederreiter63 {
 
     // 2 ^ NBITS
     static constexpr double RECIP1 = 9223372036854775808.0;
-
-  private:
-    static const unsigned long long directionNumbers[DIMEN][NBITS];
-    static NiederreiterCore<unsigned long long, DIMEN, NBITS> core;
-
-  public:
     static unsigned long long *
     Nied63(unsigned long long index);
 

@@ -13,6 +13,55 @@ Monte Carlo radiosity element type
 class Coefficientsmcrad;
 
 class StochasticRadiosityElement final : public Element {
+  private:
+    static int coefficientPoolsInitialized;
+
+    static void vertexAttachElement(RpkVertex *vertex, StochasticRadiosityElement *elem);
+    static StochasticRadiosityElement *createElement();
+    static StochasticRadiosityElement *monteCarloRadiosityCreateCluster(RpkGeometry *geometry);
+    static void monteCarloRadiosityCreateSurfaceElementChild(Patch *patch, StochasticRadiosityElement *parent);
+    static void monteCarloRadiosityCreateClusterChild(RpkGeometry *geometry, StochasticRadiosityElement *parent);
+    static void monteCarloRadiosityInitClusterPull(StochasticRadiosityElement *parent, const StochasticRadiosityElement *child);
+    static void monteCarloRadiosityCreateClusterChildren(StochasticRadiosityElement *parent);
+    static StochasticRadiosityElement *monteCarloRadiosityCreateClusterHierarchyRecursive(RpkGeometry *world);
+    static Vector3Dd galerkinElementMidpoint(StochasticRadiosityElement *elem, double epsilon);
+    static Vector3Dd *monteCarloRadiosityInstallCoordinate(const Vector3Dd *coord);
+    static Vector3Dd *monteCarloRadiosityInstallNormal(const Vector3Dd *normal);
+    static Vector3Dd *monteCarloRadiosityInstallTexCoord(const Vector3Dd *texCoord);
+    static RpkVertex *monteCarloRadiosityInstallVertex(Vector3Dd *coord, Vector3Dd *normal, Vector3Dd *texCoord);
+    static RpkVertex *monteCarloRadiosityNewMidpointVertex(
+        StochasticRadiosityElement *elem,
+        const RpkVertex *vertex1,
+        const RpkVertex *vertex2);
+    static StochasticRadiosityElement *monteCarloRadiosityElementNeighbour(
+        const StochasticRadiosityElement *elem,
+        int edgeNumber);
+    static RpkVertex *monteCarloRadiosityNewEdgeMidpointVertex(StochasticRadiosityElement *elem, int edgeNumber);
+    static void monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(StochasticRadiosityElement *elem, double epsilon);
+    static void monteCarloRadiosityInitSurfacePush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child, double epsilon);
+    static StochasticRadiosityElement *monteCarloRadiosityCreateSurfaceSubElement(
+        StochasticRadiosityElement *parent,
+        int childNumber,
+        RpkVertex *v0,
+        RpkVertex *v1,
+        RpkVertex *v2,
+        RpkVertex *v3,
+        double epsilon);
+    static StochasticRadiosityElement **monteCarloRadiosityRegularSubdivideTriangle(
+        StochasticRadiosityElement *element,
+        const RendererConfiguration *renderOptions,
+        double epsilon);
+    static StochasticRadiosityElement **monteCarloRadiosityRegularSubdivideQuad(
+        StochasticRadiosityElement *element,
+        const RendererConfiguration *renderOptions,
+        double epsilon);
+    static void monteCarloRadiosityDestroyElement(StochasticRadiosityElement *elem);
+    static void monteCarloRadiosityDestroySurfaceElement(StochasticRadiosityElement *elem);
+    static bool regularChild(const StochasticRadiosityElement *child);
+    static ColorRgb vertexRadiance(const RpkVertex *vertex);
+    static double vertexImportance(const RpkVertex *vertex);
+    static ColorRgb vertexColor(RpkVertex *vertex);
+
   public:
     Patch *patch;
     RpkGeometry *geometry;
@@ -95,70 +144,33 @@ class StochasticRadiosityElement final : public Element {
     StochasticRadiosityElement();
     ~StochasticRadiosityElement() final;
 
-    Patch *getPatch() const {
-        return patch;
-    }
+    Patch *getPatch() const;
 
-    void setPatch(Patch *inPatch) {
-        patch = inPatch;
-    }
+    void setPatch(Patch *inPatch);
 
-    RpkGeometry *getGeometry() const {
-        return geometry;
-    }
+    RpkGeometry *getGeometry() const;
 
-    void setGeometry(RpkGeometry *inGeometry) {
-        geometry = inGeometry;
-    }
-
-  private:
-    static int coefficientPoolsInitialized;
-
-    static void vertexAttachElement(RpkVertex *vertex, StochasticRadiosityElement *elem);
-    static StochasticRadiosityElement *createElement();
-    static StochasticRadiosityElement *monteCarloRadiosityCreateCluster(RpkGeometry *geometry);
-    static void monteCarloRadiosityCreateSurfaceElementChild(Patch *patch, StochasticRadiosityElement *parent);
-    static void monteCarloRadiosityCreateClusterChild(RpkGeometry *geometry, StochasticRadiosityElement *parent);
-    static void monteCarloRadiosityInitClusterPull(StochasticRadiosityElement *parent, const StochasticRadiosityElement *child);
-    static void monteCarloRadiosityCreateClusterChildren(StochasticRadiosityElement *parent);
-    static StochasticRadiosityElement *monteCarloRadiosityCreateClusterHierarchyRecursive(RpkGeometry *world);
-    static Vector3Dd galerkinElementMidpoint(StochasticRadiosityElement *elem, double epsilon);
-    static Vector3Dd *monteCarloRadiosityInstallCoordinate(const Vector3Dd *coord);
-    static Vector3Dd *monteCarloRadiosityInstallNormal(const Vector3Dd *normal);
-    static Vector3Dd *monteCarloRadiosityInstallTexCoord(const Vector3Dd *texCoord);
-    static RpkVertex *monteCarloRadiosityInstallVertex(Vector3Dd *coord, Vector3Dd *normal, Vector3Dd *texCoord);
-    static RpkVertex *monteCarloRadiosityNewMidpointVertex(
-        StochasticRadiosityElement *elem,
-        const RpkVertex *vertex1,
-        const RpkVertex *vertex2);
-    static StochasticRadiosityElement *monteCarloRadiosityElementNeighbour(
-        const StochasticRadiosityElement *elem,
-        int edgeNumber);
-    static RpkVertex *monteCarloRadiosityNewEdgeMidpointVertex(StochasticRadiosityElement *elem, int edgeNumber);
-    static void monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(StochasticRadiosityElement *elem, double epsilon);
-    static void monteCarloRadiosityInitSurfacePush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child, double epsilon);
-    static StochasticRadiosityElement *monteCarloRadiosityCreateSurfaceSubElement(
-        StochasticRadiosityElement *parent,
-        int childNumber,
-        RpkVertex *v0,
-        RpkVertex *v1,
-        RpkVertex *v2,
-        RpkVertex *v3,
-        double epsilon);
-    static StochasticRadiosityElement **monteCarloRadiosityRegularSubdivideTriangle(
-        StochasticRadiosityElement *element,
-        const RendererConfiguration *renderOptions,
-        double epsilon);
-    static StochasticRadiosityElement **monteCarloRadiosityRegularSubdivideQuad(
-        StochasticRadiosityElement *element,
-        const RendererConfiguration *renderOptions,
-        double epsilon);
-    static void monteCarloRadiosityDestroyElement(StochasticRadiosityElement *elem);
-    static void monteCarloRadiosityDestroySurfaceElement(StochasticRadiosityElement *elem);
-    static bool regularChild(const StochasticRadiosityElement *child);
-    static ColorRgb vertexRadiance(const RpkVertex *vertex);
-    static double vertexImportance(const RpkVertex *vertex);
-    static ColorRgb vertexColor(RpkVertex *vertex);
+    void setGeometry(RpkGeometry *inGeometry);
 };
+
+inline Patch *
+StochasticRadiosityElement::getPatch() const {
+    return patch;
+}
+
+inline void
+StochasticRadiosityElement::setPatch(Patch *inPatch) {
+    patch = inPatch;
+}
+
+inline RpkGeometry *
+StochasticRadiosityElement::getGeometry() const {
+    return geometry;
+}
+
+inline void
+StochasticRadiosityElement::setGeometry(RpkGeometry *inGeometry) {
+    geometry = inGeometry;
+}
 
 #endif

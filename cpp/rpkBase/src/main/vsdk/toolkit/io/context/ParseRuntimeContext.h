@@ -19,6 +19,12 @@
 #include "vsdk/toolkit/io/context/TransformScopeContext.h"
 
 class ParseRuntimeContext final : public ParseContext {
+  private:
+
+    // Not copyable: declared, not defined
+    ParseRuntimeContext(const ParseRuntimeContext &);
+    ParseRuntimeContext &operator=(const ParseRuntimeContext &);
+
   public:
     ParseOptionsContext parserConfig;
     ReaderDispatchContext readerStackState;
@@ -54,9 +60,6 @@ class ParseRuntimeContext final : public ParseContext {
     java::ArrayList<MgfMaterialDefinition *> *&materials;
 
     ParseRuntimeContext();
-
-    ParseRuntimeContext(const ParseRuntimeContext &) = delete;
-    ParseRuntimeContext &operator=(const ParseRuntimeContext &) = delete;
 };
 
 #endif

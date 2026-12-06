@@ -17,12 +17,13 @@ class FlagChainList final {
     int length;
     int count;
 
+    // Not copyable: declared, not defined
+    FlagChainList(const FlagChainList &);
+    FlagChainList &operator=(const FlagChainList &);
+
   public:
     FlagChainList();
     ~FlagChainList();
-
-    FlagChainList(const FlagChainList &) = delete;
-    FlagChainList &operator=(const FlagChainList &) = delete;
 
     int getLength() const;
     int getCount() const;

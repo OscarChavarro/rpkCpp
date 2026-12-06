@@ -9,37 +9,6 @@
 #include "vsdk/toolkit/scene/Scene.h"
 
 class GlutDebugPatchHierarchy final {
-  public:
-    static int maxLevelForSelectedPatch(const Scene *scene, int patchIndex);
-    static int maxLevelAcrossScene(const Scene *scene);
-    static int maxLevelFromElement(const Element *element);
-
-    static void renderSelectedPatchAtLevel(
-        const Scene *scene,
-        const RendererConfiguration *renderOptions,
-        int primaryPatchIndex,
-        int secondaryPatchIndex,
-        int hierarchyLevel,
-        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender,
-        double epsilon);
-    static void renderInteractionBetweenSelected(
-        const Scene *scene,
-        int primaryPatchIndex,
-        int secondaryPatchIndex,
-        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
-    static void renderInteractingPatchesAtLevelIfNoSecondary(
-        const Scene *scene,
-        const RendererConfiguration *renderOptions,
-        int primaryPatchIndex,
-        int secondaryPatchIndex,
-        int hierarchyLevel,
-        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
-    static void renderSecondarySelectedPatchMarker(
-        const Scene *scene,
-        const RendererConfiguration *renderOptions,
-        int secondaryPatchIndex,
-        int hierarchyLevel);
-
   private:
     static constexpr double GRAY_DARKEN_FACTOR = 0.42;
     static constexpr double GRAY_CONTRAST_GAMMA = 1.20;
@@ -78,6 +47,37 @@ class GlutDebugPatchHierarchy final {
         const RadianceHierarchyView *view,
         const Element *topLevelElement,
         const RendererConfiguration *renderOptions,
+        int hierarchyLevel);
+
+  public:
+    static int maxLevelForSelectedPatch(const Scene *scene, int patchIndex);
+    static int maxLevelAcrossScene(const Scene *scene);
+    static int maxLevelFromElement(const Element *element);
+
+    static void renderSelectedPatchAtLevel(
+        const Scene *scene,
+        const RendererConfiguration *renderOptions,
+        int primaryPatchIndex,
+        int secondaryPatchIndex,
+        int hierarchyLevel,
+        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender,
+        double epsilon);
+    static void renderInteractionBetweenSelected(
+        const Scene *scene,
+        int primaryPatchIndex,
+        int secondaryPatchIndex,
+        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
+    static void renderInteractingPatchesAtLevelIfNoSecondary(
+        const Scene *scene,
+        const RendererConfiguration *renderOptions,
+        int primaryPatchIndex,
+        int secondaryPatchIndex,
+        int hierarchyLevel,
+        const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
+    static void renderSecondarySelectedPatchMarker(
+        const Scene *scene,
+        const RendererConfiguration *renderOptions,
+        int secondaryPatchIndex,
         int hierarchyLevel);
 };
 

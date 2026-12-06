@@ -3,7 +3,8 @@
 
 #include "vsdk/toolkit/galerkin/processing/visitors/ClusterLeafVisitor.h"
 
-class ProjectedAreaAccumulatorVisitor: public ClusterLeafVisitor{ private:
+class ProjectedAreaAccumulatorVisitor: public ClusterLeafVisitor{
+  private:
     double totalProjectedArea;
 
   public:

@@ -21,7 +21,8 @@ I currently use it only in classical raytracing
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
-class SpecularSampler: public SurfaceSampler{ public:
+class SpecularSampler: public SurfaceSampler{
+  public:
     // Sample: newNode gets filled, others may change
     //   Return true if the node was filled in, false if path Ends
     //   When path ends (absorption) the type of thisNode is adjusted to 'Ends'

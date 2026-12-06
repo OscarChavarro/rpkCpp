@@ -21,12 +21,6 @@ puts the result into the first.
 */
 
 class MgfTransformationSupport {
-  public:
-    static int handleTransformationEntity(const ArrayList<String> &av, ParseRuntimeContext *context);
-    static void mgfTransformPoint(Vector3Dd *v1, const Vector3Dd *v2, const ParseRuntimeContext *context); // Transform point
-    static void mgfTransformVector(Vector3Dd *v1, const Vector3Dd *v2, const ParseRuntimeContext *context); // Transform vector
-    static void mgfTransformFreeMemory(ParseRuntimeContext *context);
-
   private:
     static long computeUniqueId(const Matrix4x4d *xfm);
     static double d2r(double a);
@@ -38,6 +32,12 @@ class MgfTransformationSupport {
     static ArrayList<String> appliedArguments(const TransformStackContext *spec);
     static void finish(int count, TransformContext *ret, const Matrix4x4d *transformMatrix, double scaTransform);
     static int xf(TransformContext *ret, const ArrayList<String> &av);
+
+  public:
+    static int handleTransformationEntity(const ArrayList<String> &av, ParseRuntimeContext *context);
+    static void mgfTransformPoint(Vector3Dd *v1, const Vector3Dd *v2, const ParseRuntimeContext *context); // Transform point
+    static void mgfTransformVector(Vector3Dd *v1, const Vector3Dd *v2, const ParseRuntimeContext *context); // Transform vector
+    static void mgfTransformFreeMemory(ParseRuntimeContext *context);
 };
 
 #endif

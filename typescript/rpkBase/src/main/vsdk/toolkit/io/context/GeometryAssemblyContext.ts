@@ -1,4 +1,4 @@
-import type { MgfSceneBuilder } from "../mgf/MgfSceneBuilder";
+import type { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 
 export class GeometryAssemblyContext {
   public currentVertexName: string; // Empty when there is none

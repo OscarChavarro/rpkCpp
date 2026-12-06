@@ -15,7 +15,7 @@ import { MgfEntityHandlerAdapter } from "./MgfEntityHandlerAdapter";
 import { MgfFaceWithHolesEntityExpander } from "./MgfFaceWithHolesEntityExpander";
 import { MgfMaterialEntitySupport } from "./MgfMaterialEntitySupport";
 import { MgfObjectNameSupport } from "./MgfObjectNameSupport";
-import type { MgfSceneBuilder } from "./MgfSceneBuilder";
+import type { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 import { MgfTransformationSupport } from "./MgfTransformationSupport";
 import { MgfVertexFaceEntitySupport } from "./MgfVertexFaceEntitySupport";
 import { MgfVitralPrimitiveTessellator } from "./MgfVitralPrimitiveTessellator";

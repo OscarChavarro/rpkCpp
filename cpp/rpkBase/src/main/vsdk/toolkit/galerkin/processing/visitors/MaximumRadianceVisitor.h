@@ -6,6 +6,7 @@
 class MaximumRadianceVisitor final : public ClusterLeafVisitor {
   private:
     double accumulatedRadiance[3];
+
   public:
     MaximumRadianceVisitor();
     ~MaximumRadianceVisitor() final;

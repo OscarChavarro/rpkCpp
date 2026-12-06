@@ -5,8 +5,12 @@
 
 class ParseContext {
   public:
-    virtual ~ParseContext() {
-    }
+    virtual ~ParseContext();
 };
+
+inline
+ParseContext::~ParseContext() {
+
+}
 
 #endif

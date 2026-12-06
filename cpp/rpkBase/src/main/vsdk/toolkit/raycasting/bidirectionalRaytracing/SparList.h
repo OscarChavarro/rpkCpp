@@ -21,12 +21,13 @@ class SparList final {
   private:
     java::ArrayList<Spar *> spars;
 
+    // Not copyable: declared, not defined
+    SparList(const SparList &);
+    SparList &operator=(const SparList &);
+
   public:
     SparList();
     ~SparList();
-
-    SparList(const SparList &) = delete;
-    SparList &operator=(const SparList &) = delete;
 
     // Inserts spar before the current first one (as Java's List.addFirst)
     void addFirst(Spar *spar);

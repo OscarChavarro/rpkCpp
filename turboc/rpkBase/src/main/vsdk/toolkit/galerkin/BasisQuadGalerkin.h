@@ -3,9 +3,7 @@
 
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 
-class BasisQuadGalerkin{ public:
-    static GalerkinBasis &instance();
-
+class BasisQuadGalerkin{
   private:
     BasisQuadGalerkin();
 
@@ -19,6 +17,9 @@ class BasisQuadGalerkin{ public:
     static double qg7(double u, double v);
     static double qg8(double u, double v);
     static double qg9(double u, double v);
+
+  public:
+    static GalerkinBasis &instance();
 };
 
 #endif

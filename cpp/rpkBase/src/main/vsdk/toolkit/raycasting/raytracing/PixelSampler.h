@@ -12,6 +12,7 @@ class PixelSampler : public Sampler {
   private:
     double m_px;
     double m_py;
+
   public:
     // Sample : newNode gets filled, others may change
     virtual bool

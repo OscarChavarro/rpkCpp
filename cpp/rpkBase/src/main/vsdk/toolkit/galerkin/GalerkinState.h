@@ -25,6 +25,40 @@
 class ScratchVisibilityWorkspace;
 
 class GalerkinState {
+  private:
+    // The scene's table of top-level elements, bound when the method is initialized
+    const RadianceElementTable *radianceElements;
+    GalerkinElementTable *elements;
+    GalerkinLinkListTable *linkLists;
+    GalerkinLinkTable *links;
+    const SceneRadiometry *sceneRadiometry; // Not owned
+    const DirectPotentialTable *directPotentials; // Not owned
+    RenderRayStatistics shadowStatistics;
+    static constexpr bool DEFAULT_GAL_HIERARCHICAL = true;
+    static constexpr GalerkinIterationMethod DEFAULT_GAL_ITERATION_METHOD = GalerkinIterationMethod::JACOBI;
+    static constexpr double DEFAULT_GAL_REL_MIN_ELEM_AREA = 1e-6;
+    static constexpr double DEFAULT_GAL_REL_LINK_ERROR_THRESHOLD = 1e-5;
+    static constexpr bool DEFAULT_GAL_IMPORTANCE_DRIVEN = false;
+    static constexpr bool DEFAULT_GAL_CLUSTERED = true;
+    static constexpr bool DEFAULT_GAL_LAZY_LINKING = true;
+    static constexpr bool DEFAULT_GAL_AMBIENT_RADIANCE = false;
+    static constexpr CubatureDegree DEFAULT_GAL_RCV_CUBATURE_DEGREE = CubatureDegree::DEGREE_5;
+    static constexpr CubatureDegree DEFAULT_GAL_SRC_CUBATURE_DEGREE = CubatureDegree::DEGREE_4;
+    static constexpr GalerkinClusteringStrategy DEFAULT_GAL_CLUSTERING_STRATEGY = GalerkinClusteringStrategy::ISOTROPIC;
+    static constexpr GalerkinShaftCullMode DEFAULT_GAL_SHAFT_CULL_MODE = GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING;
+    static constexpr GalerkinErrorNorm DEFAULT_GAL_ERROR_NORM = GalerkinErrorNorm::POWER_ERROR;
+    static constexpr GalerkinBasisType DEFAULT_GAL_BASIS_TYPE = GalerkinBasisType::GALERKIN_LINEAR;
+    static constexpr bool DEFAULT_GAL_CONSTANT_RADIANCE = false;
+    static constexpr bool DEFAULT_GAL_EXACT_VISIBILITY = true;
+    static constexpr bool DEFAULT_GAL_MULTI_RESOLUTION_VISIBILITY = false;
+    static constexpr int DEFAULT_GAL_SCRATCH_FRAME_BUFFER_SIDE_SIZE_IN_PIXELS = 200;
+    static constexpr ShaftCullStrategy DEFAULT_GAL_SHAFT_CULL_STRATEGY = ShaftCullStrategy::OVERLAP_OPEN;
+    static constexpr int DEFAULT_GAL_ITERATION_NOT_INITIALIZED = -1;
+
+    // Not copyable: declared, not defined
+    GalerkinState(const GalerkinState &);
+    GalerkinState &operator=(const GalerkinState &);
+
   public:
     int iterationNumber;
     bool hierarchical; // Set true for hierarchical refinement
@@ -86,8 +120,6 @@ class GalerkinState {
 
     GalerkinState();
     ~GalerkinState();
-    GalerkinState(const GalerkinState &) = delete;
-    GalerkinState &operator=(const GalerkinState &) = delete;
 
     /** Jacobi iterations, serial or parallel: both gather with the radiance of the previous iteration */
     bool isJacobi() const;
@@ -102,14 +134,14 @@ class GalerkinState {
     method is initialized (null before): the refinement takes its thresholds
     and its potential error references from them
     */
-    const SceneRadiometry *getSceneRadiometry() const { return sceneRadiometry; }
-    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) { sceneRadiometry = inSceneRadiometry; }
-    const DirectPotentialTable *getDirectPotentials() const { return directPotentials; }
-    void setDirectPotentials(const DirectPotentialTable *inDirectPotentials) { directPotentials = inDirectPotentials; }
+    const SceneRadiometry *getSceneRadiometry() const;
+    void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry);
+    const DirectPotentialTable *getDirectPotentials() const;
+    void setDirectPotentials(const DirectPotentialTable *inDirectPotentials);
 
     /** Shadow rays of the solve, with the ones the shadow cache answered */
-    RenderRayStatistics *getShadowStatistics() { return &shadowStatistics; }
-    const RenderRayStatistics *getShadowStatistics() const { return &shadowStatistics; }
+    RenderRayStatistics *getShadowStatistics();
+    const RenderRayStatistics *getShadowStatistics() const;
 
     /**
     Creates the element table of the solve, with the radiance coefficients
@@ -121,10 +153,10 @@ class GalerkinState {
     GalerkinElementTable *prepareElements();
 
     /** The element table of the solve (see prepareElements) */
-    GalerkinElementTable *getElements() const { return elements; }
+    GalerkinElementTable *getElements() const;
 
     /** The link lists of the elements of the solve, created with the element table (see prepareElements) */
-    GalerkinLinkListTable *getLinkLists() const { return linkLists; }
+    GalerkinLinkListTable *getLinkLists() const;
 
     /**
     Creates the link table of the solve, with the coefficients per link of
@@ -135,44 +167,59 @@ class GalerkinState {
     void prepareLinks();
 
     /** The link table of the solve (see prepareLinks) */
-    GalerkinLinkTable *getLinks() const { return links; }
+    GalerkinLinkTable *getLinks() const;
 
     /** Coefficients of the largest basis of the type */
     static int basisSizeOf(GalerkinBasisType type);
 
     /** Coefficients of a link between two elements of the largest basis of the type */
     static int coefficientsPerLink(GalerkinBasisType type);
-
-  private:
-    // The scene's table of top-level elements, bound when the method is initialized
-    const RadianceElementTable *radianceElements;
-    GalerkinElementTable *elements;
-    GalerkinLinkListTable *linkLists;
-    GalerkinLinkTable *links;
-    const SceneRadiometry *sceneRadiometry; // Not owned
-    const DirectPotentialTable *directPotentials; // Not owned
-    RenderRayStatistics shadowStatistics;
-    static constexpr bool DEFAULT_GAL_HIERARCHICAL = true;
-    static constexpr GalerkinIterationMethod DEFAULT_GAL_ITERATION_METHOD = GalerkinIterationMethod::JACOBI;
-    static constexpr double DEFAULT_GAL_REL_MIN_ELEM_AREA = 1e-6;
-    static constexpr double DEFAULT_GAL_REL_LINK_ERROR_THRESHOLD = 1e-5;
-    static constexpr bool DEFAULT_GAL_IMPORTANCE_DRIVEN = false;
-    static constexpr bool DEFAULT_GAL_CLUSTERED = true;
-    static constexpr bool DEFAULT_GAL_LAZY_LINKING = true;
-    static constexpr bool DEFAULT_GAL_AMBIENT_RADIANCE = false;
-    static constexpr CubatureDegree DEFAULT_GAL_RCV_CUBATURE_DEGREE = CubatureDegree::DEGREE_5;
-    static constexpr CubatureDegree DEFAULT_GAL_SRC_CUBATURE_DEGREE = CubatureDegree::DEGREE_4;
-    static constexpr GalerkinClusteringStrategy DEFAULT_GAL_CLUSTERING_STRATEGY = GalerkinClusteringStrategy::ISOTROPIC;
-    static constexpr GalerkinShaftCullMode DEFAULT_GAL_SHAFT_CULL_MODE = GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING;
-    static constexpr GalerkinErrorNorm DEFAULT_GAL_ERROR_NORM = GalerkinErrorNorm::POWER_ERROR;
-    static constexpr GalerkinBasisType DEFAULT_GAL_BASIS_TYPE = GalerkinBasisType::GALERKIN_LINEAR;
-    static constexpr bool DEFAULT_GAL_CONSTANT_RADIANCE = false;
-    static constexpr bool DEFAULT_GAL_EXACT_VISIBILITY = true;
-    static constexpr bool DEFAULT_GAL_MULTI_RESOLUTION_VISIBILITY = false;
-    static constexpr int DEFAULT_GAL_SCRATCH_FRAME_BUFFER_SIDE_SIZE_IN_PIXELS = 200;
-    static constexpr ShaftCullStrategy DEFAULT_GAL_SHAFT_CULL_STRATEGY = ShaftCullStrategy::OVERLAP_OPEN;
-    static constexpr int DEFAULT_GAL_ITERATION_NOT_INITIALIZED = -1;
 };
+
+inline const SceneRadiometry *
+GalerkinState::getSceneRadiometry() const {
+    return sceneRadiometry;
+}
+
+inline void
+GalerkinState::setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) {
+    sceneRadiometry = inSceneRadiometry;
+}
+
+inline const DirectPotentialTable *
+GalerkinState::getDirectPotentials() const {
+    return directPotentials;
+}
+
+inline void
+GalerkinState::setDirectPotentials(const DirectPotentialTable *inDirectPotentials) {
+    directPotentials = inDirectPotentials;
+}
+
+inline RenderRayStatistics *
+GalerkinState::getShadowStatistics() {
+    return &shadowStatistics;
+}
+
+inline const RenderRayStatistics *
+GalerkinState::getShadowStatistics() const {
+    return &shadowStatistics;
+}
+
+inline GalerkinElementTable *
+GalerkinState::getElements() const {
+    return elements;
+}
+
+inline GalerkinLinkListTable *
+GalerkinState::getLinkLists() const {
+    return linkLists;
+}
+
+inline GalerkinLinkTable *
+GalerkinState::getLinks() const {
+    return links;
+}
 
 inline const RadianceElementTable *
 GalerkinState::getRadianceElements() const {

@@ -14,6 +14,11 @@
 
 #ifdef RAYTRACING_ENABLED
 class Raytrace {
+  private:
+    static void
+    rayTraceSetMethod( const RayTracer *rayTracer, const ArrayList<Patch *> *lightSourcePatches, LightList *&lightList);
+    static RayTracer *rayTraceCreateRayTracerFromName( const char *rayTracerName, const Scene *scene, ToneMappingContext *toneMapOptions, RayMatterState &rayMatterState, BidirectionalPathTracingState &bidirectionalPathState, StochasticRayTracingState &stochasticRayTracingState, LightList *&lightList);
+
   public:
     static RayTracer *rayTraceCreate(
         const Scene *scene,
@@ -43,11 +48,6 @@ class Raytrace {
             int *argc,
             char **argv,
             char *rayTracerName);
-
-  private:
-    static void
-    rayTraceSetMethod( const RayTracer *rayTracer, const ArrayList<Patch *> *lightSourcePatches, LightList *&lightList);
-    static RayTracer *rayTraceCreateRayTracerFromName( const char *rayTracerName, const Scene *scene, ToneMappingContext *toneMapOptions, RayMatterState &rayMatterState, BidirectionalPathTracingState &bidirectionalPathState, StochasticRayTracingState &stochasticRayTracingState, LightList *&lightList);
 };
 #endif
 

@@ -1,7 +1,6 @@
 #ifndef __UNIFORM_LIGHT_SAMPLER__
 #define __UNIFORM_LIGHT_SAMPLER__
 
-
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
@@ -13,6 +12,7 @@ class UniformLightSampler final : public NextEventSampler {
     LightListIterator *iterator;
     Patch *currentPatch;
     bool unitsActive;
+
   public:
     explicit UniformLightSampler(LightList *inLightList);
     ~UniformLightSampler() final;

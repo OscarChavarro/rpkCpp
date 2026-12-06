@@ -95,7 +95,6 @@ class SamplerConfig {
         int bsdfFlagsE = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         int bsdfFlagsL = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
         Vector3Dd *pDirEl = nullptr);
-
 };
 
 inline void

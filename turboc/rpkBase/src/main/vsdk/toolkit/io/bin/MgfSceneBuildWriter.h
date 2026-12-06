@@ -3,8 +3,8 @@
 
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/io/mgf/MgfMaterialLobe.h"
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfMaterialLobe.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
 
 /**
 A scene builder that builds the scene build file (MgfSceneBuildFormat) of
@@ -13,25 +13,6 @@ MgfSceneBuilder contract for a builder without a nesting limit, so it can
 also be the only builder of a reader.
 */
 class MgfSceneBuildWriter : public MgfSceneBuilder {
-  public:
-    MgfSceneBuildWriter();
-    ~MgfSceneBuildWriter();
-
-    // Writes the file; false, with a message, when it can not
-    bool save(const char *fileName) const;
-
-    int defineMaterial(const MgfMaterialDefinition *definition);
-    void selectMaterial(int materialHandle);
-    void beginSurface();
-    bool endSurface(const String &objectName);
-    bool beginObject();
-    int endObject();
-    void beginScene();
-    void endScene();
-    int addVertex(const Vector3Dd &point, const Vector3Dd *normal);
-    void addBackVertex(int vertexHandle);
-    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace);
-
   private:
     // Not copyable: declared, not defined
     MgfSceneBuildWriter(const MgfSceneBuildWriter &);
@@ -51,6 +32,25 @@ class MgfSceneBuildWriter : public MgfSceneBuilder {
     void writeDouble(double value);
     void writeString(const String &text);
     void writeLobe(const MgfMaterialLobe *lobe);
+
+  public:
+    MgfSceneBuildWriter();
+    ~MgfSceneBuildWriter();
+
+    // Writes the file; false, with a message, when it can not
+    bool save(const char *fileName) const;
+
+    int defineMaterial(const MgfMaterialDefinition *definition);
+    void selectMaterial(int materialHandle);
+    void beginSurface();
+    bool endSurface(const String &objectName);
+    bool beginObject();
+    int endObject();
+    void beginScene();
+    void endScene();
+    int addVertex(const Vector3Dd &point, const Vector3Dd *normal);
+    void addBackVertex(int vertexHandle);
+    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace);
 };
 
 #endif

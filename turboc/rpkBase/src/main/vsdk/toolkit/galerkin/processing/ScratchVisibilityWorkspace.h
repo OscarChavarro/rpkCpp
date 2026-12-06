@@ -54,23 +54,18 @@ class ScratchVisibilityWorkspace {
   public:
     explicit ScratchVisibilityWorkspace(int frameBufferSize);
 
-    ScratchVisibilityBuffer &getBuffer() { return buffer; }
-    const ScratchVisibilityBuffer &getBuffer() const { return buffer; }
+    ScratchVisibilityBuffer &getBuffer();
+    const ScratchVisibilityBuffer &getBuffer() const;
 
     /** True when the buffer holds the rendering of this cluster seen from exactly this eye */
     bool
-    holdsRendering(const GalerkinElement *cluster, const Vector3Dd &eye) const {
-        return cluster == lastCluster && eye.x() == lastEye.x() && eye.y() == lastEye.y() && eye.z() == lastEye.z();
-    }
+    holdsRendering(const GalerkinElement *cluster, const Vector3Dd &eye) const;
 
     void
-    setRendering(const GalerkinElement *cluster, const Vector3Dd &eye) {
-        lastCluster = cluster;
-        lastEye = eye;
-    }
+    setRendering(const GalerkinElement *cluster, const Vector3Dd &eye);
 
     /** Virtual screen of the last rendering, in the coordinates of its eye */
-    AxisAlignedBoundingBox &getBounds() { return bounds; }
+    AxisAlignedBoundingBox &getBounds();
 
     /** Starts a new counting: no element is visible */
     void startCounting();
@@ -79,7 +74,38 @@ class ScratchVisibilityWorkspace {
     void addSamples(GalerkinElement *element, int elementId, int samples);
 
     /** The elements of the last counting, each with its samples */
-    const ArrayList<ElementSamples> &getVisibleElements() const { return visibleElements; }
+    const ArrayList<ElementSamples> &getVisibleElements() const;
 };
+
+inline ScratchVisibilityBuffer &
+ScratchVisibilityWorkspace::getBuffer() {
+    return buffer;
+}
+
+inline const ScratchVisibilityBuffer &
+ScratchVisibilityWorkspace::getBuffer() const {
+    return buffer;
+}
+
+inline bool
+ScratchVisibilityWorkspace::holdsRendering(const GalerkinElement *cluster, const Vector3Dd &eye) const {
+    return cluster == lastCluster && eye.x() == lastEye.x() && eye.y() == lastEye.y() && eye.z() == lastEye.z();
+}
+
+inline void
+ScratchVisibilityWorkspace::setRendering(const GalerkinElement *cluster, const Vector3Dd &eye) {
+    lastCluster = cluster;
+    lastEye = eye;
+}
+
+inline AxisAlignedBoundingBox &
+ScratchVisibilityWorkspace::getBounds() {
+    return bounds;
+}
+
+inline const ArrayList<ElementSamples> &
+ScratchVisibilityWorkspace::getVisibleElements() const {
+    return visibleElements;
+}
 
 #endif

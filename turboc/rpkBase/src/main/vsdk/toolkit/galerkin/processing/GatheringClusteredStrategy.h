@@ -3,9 +3,11 @@
 
 #include "vsdk/toolkit/galerkin/processing/GatheringStrategy.h"
 
-class GatheringClusteredStrategy: public GatheringStrategy{ private:
+class GatheringClusteredStrategy: public GatheringStrategy{
+  private:
     static double updatePotential(GalerkinElement *cluster);
     static void updateClusterDirectPotential(GalerkinElement *element, double potential_increment);
+
   public:
     GatheringClusteredStrategy();
     ~GatheringClusteredStrategy();

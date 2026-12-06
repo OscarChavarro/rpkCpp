@@ -12,18 +12,23 @@ class VertexContext {
     int vertexHandle; // Scene builder vertex last made from this one, -1 when none
     Vector3Dd vertexPoint; // Transformed point of that vertex
 
-    VertexContext():
-        p(), n(), xid(), clock(), vertexHandle(-1), vertexPoint() {
-    }
+    VertexContext();
 
-    VertexContext(const Vector3Dd &inP, const Vector3Dd &inN, long inXid, int inClock, int inVertexHandle):
-        p(), n(), xid(), clock(), vertexHandle(), vertexPoint() {
-        p = inP;
-        n = inN;
-        xid = inXid;
-        clock = inClock;
-        vertexHandle = inVertexHandle;
-    };
+    VertexContext(const Vector3Dd &inP, const Vector3Dd &inN, long inXid, int inClock, int inVertexHandle);
 };
+
+inline
+VertexContext::VertexContext() : p(), n(), xid(), clock(), vertexHandle(-1), vertexPoint() {
+
+}
+
+inline
+VertexContext::VertexContext(const Vector3Dd &inP, const Vector3Dd &inN, long inXid, int inClock, int inVertexHandle) : p(), n(), xid(), clock(), vertexHandle(), vertexPoint() {
+    p = inP;
+    n = inN;
+    xid = inXid;
+    clock = inClock;
+    vertexHandle = inVertexHandle;
+}
 
 #endif

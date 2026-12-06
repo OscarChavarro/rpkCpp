@@ -24,7 +24,7 @@ the method that gave it.
 */
 class RadianceHierarchyView {
   public:
-    virtual ~RadianceHierarchyView() {}
+    virtual ~RadianceHierarchyView();
 
     /** Tone mapping the method displays its radiance with, or nullptr before it is initialized */
     virtual const ToneMappingContext *getToneMapping() const = 0;
@@ -56,5 +56,9 @@ class RadianceHierarchyView {
     /** Link at the index of the links kept with the element */
     virtual RadianceHierarchyLink getLink(const Element *element, int index) const = 0;
 };
+
+inline
+RadianceHierarchyView::~RadianceHierarchyView() {
+}
 
 #endif

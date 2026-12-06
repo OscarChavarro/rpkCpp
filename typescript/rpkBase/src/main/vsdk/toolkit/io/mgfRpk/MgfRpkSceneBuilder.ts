@@ -1,8 +1,8 @@
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { Vertex } from "../../environment/geometry/elements/Vertex";
-import { MgfMaterialDefinition } from "../mgf/MgfMaterialDefinition";
-import { MgfSceneBuilder } from "../mgf/MgfSceneBuilder";
+import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
+import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 import { Material } from "../../material/Material";
 import { MaterialColorFlags } from "../../material/MaterialColorFlags";
 import { PhongBidirectionalReflectanceDistributionFunction } from "../../material/PhongBidirectionalReflectanceDistributionFunction";

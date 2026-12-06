@@ -9,11 +9,25 @@ class FaceIndexSample {
     int index;
 
   public:
-    explicit FaceIndexSample(int faceIndex = -1) : index(faceIndex) {}
+    explicit FaceIndexSample(int faceIndex = -1);
 
-    bool isBackground() const { return index < 0; }
-    int getIndex() const { return index; }
+    bool isBackground() const;
+    int getIndex() const;
 };
+
+inline
+FaceIndexSample::FaceIndexSample(int faceIndex) : index(faceIndex) {
+}
+
+inline bool
+FaceIndexSample::isBackground() const {
+    return index < 0;
+}
+
+inline int
+FaceIndexSample::getIndex() const {
+    return index;
+}
 
 /**
 Instantiated once, in FaceVisibilityBuffer.cpp. C++98 has no extern template

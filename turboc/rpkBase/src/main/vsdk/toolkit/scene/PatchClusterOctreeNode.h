@@ -10,10 +10,11 @@
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 
 class PatchClusterOctreeNode {
-  private:
     #define XYZ_EQUAL_MASK 0x08
     // No clusters are created with less than this number of patches.
     #define MIN_NUM_O_PTCH_PER_CLST 3
+
+  private:
 
     ArrayList<Patch *> *patches;
     PatchClusterOctreeNode *children[8]; // Clusters form an octree

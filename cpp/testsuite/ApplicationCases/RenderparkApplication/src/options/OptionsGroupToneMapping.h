@@ -6,14 +6,6 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class OptionsGroupToneMapping final {
-  public:
-    static void toneMapParseOptions(
-        int *argc,
-        char **argv,
-        char *toneMapNameOut,
-        ToneMappingContext &toneMapOptionsContext,
-        double epsilon);
-
   private:
     static constexpr int TONE_MAPPING_METHODS_STRING_LENGTH = 1000;
 
@@ -32,6 +24,14 @@ class OptionsGroupToneMapping final {
     static void gammaOption(double &value);
     static bool parseColor3(int argc, char **argv, ColorRgb &value);
     static bool parseCieXy(int argc, char **argv, Vector3Dd &value);
+
+  public:
+    static void toneMapParseOptions(
+        int *argc,
+        char **argv,
+        char *toneMapNameOut,
+        ToneMappingContext &toneMapOptionsContext,
+        double epsilon);
 };
 
 #endif

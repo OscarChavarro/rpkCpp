@@ -39,7 +39,12 @@ class RpkGeometry {
     // decremented when it is destroyed. A clone takes it as its id
     static int numberOfGeometries;
 
-  public: // Will become protected
+  protected:
+    static AxisAlignedBoundingBox *
+    patchListBounds(const java::ArrayList<Patch *> *patchList, AxisAlignedBoundingBox *boundingBox);
+
+  public:
+ // Will become protected
     static int nextGeometryId;
 
     /**
@@ -116,10 +121,6 @@ class RpkGeometry {
         RpkRayHit *hitStore,
         const RayExclusionSet &exclusions,
         double epsilon);
-
-  protected:
-    static AxisAlignedBoundingBox *
-    patchListBounds(const java::ArrayList<Patch *> *patchList, AxisAlignedBoundingBox *boundingBox);
 };
 
 #endif

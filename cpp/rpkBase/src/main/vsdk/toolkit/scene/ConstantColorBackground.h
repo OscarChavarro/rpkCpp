@@ -4,6 +4,12 @@
 #include "vsdk/toolkit/scene/Background.h"
 
 class ConstantColorBackground : public Background {
+  private:
+    static constexpr double FOUR_PI = 12.56637061435917295385;
+    static constexpr double INV_FOUR_PI = 0.07957747154594766788;
+
+    ColorRgb color;
+
   public:
     ConstantColorBackground();
     explicit ConstantColorBackground(const ColorRgb &backgroundColor);
@@ -21,12 +27,6 @@ class ConstantColorBackground : public Background {
 
     ColorRgb
     power(Vector3Dd *position) const override;
-
-  private:
-    static constexpr double FOUR_PI = 12.56637061435917295385;
-    static constexpr double INV_FOUR_PI = 0.07957747154594766788;
-
-    ColorRgb color;
 };
 
 #endif

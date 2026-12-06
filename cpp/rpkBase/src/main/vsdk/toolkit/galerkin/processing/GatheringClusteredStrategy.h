@@ -7,6 +7,7 @@ class GatheringClusteredStrategy final : public GatheringStrategy {
   private:
     static double updatePotential(GalerkinElement *cluster);
     static void updateClusterDirectPotential(GalerkinElement *element, double potential_increment);
+
   public:
     GatheringClusteredStrategy();
     ~GatheringClusteredStrategy() final;

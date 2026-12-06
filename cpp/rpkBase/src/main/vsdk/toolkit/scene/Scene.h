@@ -48,7 +48,7 @@ class Scene {
     SceneRadiometry radiometry; // Radiometric summary of patchList; set while the scene is being built
     static void collectFaces(RpkGeometry *geometry, Patch **table, int capacity, int *count, int *conflicts);
 
-public:
+  public:
     Background *background;
     Camera *camera;
     java::ArrayList<RpkGeometry *> *geometryList;
@@ -100,9 +100,19 @@ public:
     RadianceElementTable *getRadianceElements() const;
 
     /** The radiometric summary of the patches; all zero until the scene builder sets it */
-    const SceneRadiometry &getRadiometry() const { return radiometry; }
-    void setRadiometry(const SceneRadiometry &inRadiometry) { radiometry = inRadiometry; }
+    const SceneRadiometry &getRadiometry() const;
+    void setRadiometry(const SceneRadiometry &inRadiometry);
 };
+
+inline const SceneRadiometry &
+Scene::getRadiometry() const {
+    return radiometry;
+}
+
+inline void
+Scene::setRadiometry(const SceneRadiometry &inRadiometry) {
+    radiometry = inRadiometry;
+}
 
 inline RadianceElementTable *
 Scene::getRadianceElements() const {

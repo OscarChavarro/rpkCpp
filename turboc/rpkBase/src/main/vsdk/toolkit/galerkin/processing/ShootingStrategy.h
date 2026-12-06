@@ -16,15 +16,11 @@ See [COHE1993].5.3.3. section
 */
 class ShootingStrategy {
   private:
-    static inline double
-    galerkinGetPotential(const GalerkinState *galerkinState, const Patch *patch) {
-        return galerkinState->topLevelElement(patch)->getPotential();
-    }
+    static double
+    galerkinGetPotential(const GalerkinState *galerkinState, const Patch *patch);
 
-    static inline double
-    galerkinGetUnShotPotential(const GalerkinState *galerkinState, const Patch *patch) {
-        return galerkinState->topLevelElement(patch)->getUnShotPotential();
-    }
+    static double
+    galerkinGetUnShotPotential(const GalerkinState *galerkinState, const Patch *patch);
 
     static Patch *
     chooseRadianceShootingPatch(const ArrayList<Patch *> *scenePatches, const DirectPotentialTable *directPotentials, const GalerkinState *galerkinState);
@@ -65,5 +61,15 @@ class ShootingStrategy {
   public:
     static bool doShootingStep(Scene *scene, GalerkinState *galerkinState, const RenderOptions *renderOptions, double epsilon);
 };
+
+inline double
+ShootingStrategy::galerkinGetPotential(const GalerkinState *galerkinState, const Patch *patch) {
+    return galerkinState->topLevelElement(patch)->getPotential();
+}
+
+inline double
+ShootingStrategy::galerkinGetUnShotPotential(const GalerkinState *galerkinState, const Patch *patch) {
+    return galerkinState->topLevelElement(patch)->getUnShotPotential();
+}
 
 #endif

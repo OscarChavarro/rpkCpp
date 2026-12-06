@@ -26,14 +26,14 @@ class Niederreiter31 {
         NBITS_POW = (1u << NBITS),
         NBITS_POW1 = (1u << (NBITS - 1))
     };
-    static const double RECIP;
-    static const double RECIP1;
 
   private:
     static const unsigned directionNumbers[DIMEN][NBITS];
     static NiederreiterCore<unsigned, DIMEN, NBITS> core;
 
   public:
+    static const double RECIP;
+    static const double RECIP1;
     static unsigned *niederreiter31(unsigned index);
 
     static unsigned *

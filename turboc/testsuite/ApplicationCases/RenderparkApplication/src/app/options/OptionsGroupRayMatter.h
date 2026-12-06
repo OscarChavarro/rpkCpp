@@ -5,9 +5,7 @@
 #include "vsdk/toolkit/raycasting/simple/RayMatterState.h"
 #include "app/options/EnumDesc.h"
 
-class OptionsGroupRayMatter{ public:
-    static void rayMattingParseOptions( int *argc, char **argv, RayMatterState &rayMatterState);
-
+class OptionsGroupRayMatter{
   private:
     template<typename T>
     class EnumBinding{ public:
@@ -20,6 +18,9 @@ class OptionsGroupRayMatter{ public:
 
     template<typename T>
     static bool parseEnumBinding(int argc, char **argv, EnumBinding<T> &binding);
+
+  public:
+    static void rayMattingParseOptions( int *argc, char **argv, RayMatterState &rayMatterState);
 };
 
 #endif

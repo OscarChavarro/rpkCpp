@@ -16,6 +16,13 @@ Build-time feature flags are configured from CMake.
 */
 
 class RenderOptions {
+    #define DEFAULT_SMOOTH_SHADING true
+    #define DEFAULT_BACKFACE_CULLING true
+    #define DEFAULT_OUTLINE_DRAWING false
+    #define DEFAULT_SURFACE_DRAWING true
+    #define DEFAULT_BOUNDING_BOX_DRAWING false
+    #define DEFAULT_CLUSTER_DRAWING false
+
   private:
     ColorRgb outlineColor; // Color in which to draw outlines
     ColorRgb boundingBoxColor; // Color in which to draw bounding boxes
@@ -31,13 +38,6 @@ class RenderOptions {
     char frustumCulling; // Frustum culling accelerates rendering of large scenes.
     char renderRayTracedImage; // For freezing ray-traced image on the screen when appropriate
     char trace; // High-dynamic range ray-traced tiff
-
-    #define DEFAULT_SMOOTH_SHADING true
-    #define DEFAULT_BACKFACE_CULLING true
-    #define DEFAULT_OUTLINE_DRAWING false
-    #define DEFAULT_SURFACE_DRAWING true
-    #define DEFAULT_BOUNDING_BOX_DRAWING false
-    #define DEFAULT_CLUSTER_DRAWING false
     static const ColorRgb DEFAULT_OUTLINE_COLOR;
     static const ColorRgb DEFAULT_BOUNDING_BOX_COLOR;
     static const ColorRgb DEFAULT_CLUSTER_COLOR;

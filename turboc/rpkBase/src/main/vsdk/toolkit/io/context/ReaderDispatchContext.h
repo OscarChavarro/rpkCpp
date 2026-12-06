@@ -32,9 +32,7 @@ class ReaderDispatchContext {
     EntityDispatchContext *supportCallbacks[TOTAL_NUMBER_OF_ENTITIES];
     EntityDispatchContext *handlerByType[TOTAL_MGF_HANDLER_TYPES];
 
-    static int handlerTypeCount() {
-        return TOTAL_MGF_HANDLER_TYPES;
-    }
+    static int handlerTypeCount();
 
     ReaderDispatchContext();
     ~ReaderDispatchContext();
@@ -45,5 +43,10 @@ class ReaderDispatchContext {
     ReaderDispatchContext(const ReaderDispatchContext &);
     ReaderDispatchContext &operator=(const ReaderDispatchContext &);
 };
+
+inline int
+ReaderDispatchContext::handlerTypeCount() {
+    return TOTAL_MGF_HANDLER_TYPES;
+}
 
 #endif

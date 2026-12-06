@@ -17,15 +17,42 @@ class RadianceHierarchyLink final {
     const Element *receiver;
 
   public:
-    RadianceHierarchyLink(): id(-1), source(nullptr), receiver(nullptr) {}
+    RadianceHierarchyLink();
 
-    RadianceHierarchyLink(int inId, const Element *inSource, const Element *inReceiver):
-        id(inId), source(inSource), receiver(inReceiver) {}
+    RadianceHierarchyLink(int inId, const Element *inSource, const Element *inReceiver);
 
-    int getId() const { return id; }
-    const Element *getSource() const { return source; }
-    const Element *getReceiver() const { return receiver; }
-    bool isEmpty() const { return source == nullptr || receiver == nullptr; }
+    int getId() const;
+    const Element *getSource() const;
+    const Element *getReceiver() const;
+    bool isEmpty() const;
 };
+
+inline
+RadianceHierarchyLink::RadianceHierarchyLink() : id(-1), source(nullptr), receiver(nullptr) {
+}
+
+inline
+RadianceHierarchyLink::RadianceHierarchyLink(int inId, const Element *inSource, const Element *inReceiver) : id(inId), source(inSource), receiver(inReceiver) {
+}
+
+inline int
+RadianceHierarchyLink::getId() const {
+    return id;
+}
+
+inline const Element *
+RadianceHierarchyLink::getSource() const {
+    return source;
+}
+
+inline const Element *
+RadianceHierarchyLink::getReceiver() const {
+    return receiver;
+}
+
+inline bool
+RadianceHierarchyLink::isEmpty() const {
+    return source == nullptr || receiver == nullptr;
+}
 
 #endif

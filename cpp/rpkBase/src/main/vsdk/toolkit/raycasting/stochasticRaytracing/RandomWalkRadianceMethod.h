@@ -11,22 +11,6 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 
 class RandomWalkRadianceMethod final : public RadianceMethod {
-  public:
-    explicit RandomWalkRadianceMethod(
-        StochasticRelaxation &stochasticRelaxationState,
-        ElementHierarchyState &elementHierarchyState,
-        StochasticRadiosityBasisState &stochasticRadiosityBasisState);
-    ~RandomWalkRadianceMethod() final;
-    const char *getRadianceMethodName() const final;
-    void parseOptions(int *argc, char **argv) final;
-    void initialize(Scene *scene, ToneMappingContext *toneMapOptions) final;
-    bool doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) final;
-    void terminate(java::ArrayList<Patch *> *scenePatches) final;
-    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const final;
-    Element *createPatchData(Patch *patch) final;
-    void destroyPatchData(Patch *patch) final;
-    char *getStats() const final;
-
   private:
     static constexpr int STRING_LENGTH = 2000;
     StochasticRelaxation &stochasticRelaxationState;
@@ -69,6 +53,22 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
         const java::ArrayList<Patch *> *scenePatches,
         RendererConfiguration *renderOptions,
         double epsilon);
+
+  public:
+    explicit RandomWalkRadianceMethod(
+        StochasticRelaxation &stochasticRelaxationState,
+        ElementHierarchyState &elementHierarchyState,
+        StochasticRadiosityBasisState &stochasticRadiosityBasisState);
+    ~RandomWalkRadianceMethod() final;
+    const char *getRadianceMethodName() const final;
+    void parseOptions(int *argc, char **argv) final;
+    void initialize(Scene *scene, ToneMappingContext *toneMapOptions) final;
+    bool doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) final;
+    void terminate(java::ArrayList<Patch *> *scenePatches) final;
+    ColorRgb getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const final;
+    Element *createPatchData(Patch *patch) final;
+    void destroyPatchData(Patch *patch) final;
+    char *getStats() const final;
 };
 
 #endif

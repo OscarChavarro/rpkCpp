@@ -5,7 +5,11 @@
 class ClusterLeafVisitor {
   public:
     virtual void visit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon) = 0;
-    virtual ~ClusterLeafVisitor() {}
+    virtual ~ClusterLeafVisitor();
 };
+
+inline
+ClusterLeafVisitor::~ClusterLeafVisitor() {
+}
 
 #endif

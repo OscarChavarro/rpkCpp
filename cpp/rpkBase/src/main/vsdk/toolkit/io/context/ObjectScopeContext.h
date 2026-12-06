@@ -9,6 +9,10 @@ class ObjectScopeContext {
   private:
     java::ArrayList<java::String> objectNamesList; // Innermost object last
 
+    // Not copyable: declared, not defined
+    ObjectScopeContext(const ObjectScopeContext &);
+    ObjectScopeContext &operator=(const ObjectScopeContext &);
+
   public:
     ObjectScopeContext();
     ~ObjectScopeContext();
@@ -20,9 +24,6 @@ class ObjectScopeContext {
     int getNumberOfOpenObjects() const;
     // Name of the innermost open object; there must be one
     const java::String &getInnermostName() const;
-
-    ObjectScopeContext(const ObjectScopeContext &) = delete;
-    ObjectScopeContext &operator=(const ObjectScopeContext &) = delete;
 };
 
 #endif

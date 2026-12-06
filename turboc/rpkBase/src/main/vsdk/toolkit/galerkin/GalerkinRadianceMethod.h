@@ -17,8 +17,10 @@
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
 #include "vsdk/toolkit/galerkin/processing/GatheringStrategy.h"
 
-class GalerkinRadianceMethod: public RadianceMethod{ private:
+class GalerkinRadianceMethod: public RadianceMethod{
     #define STRING_LENGTH 2000
+
+  private:
     GatheringStrategy *gatheringStrategy;
     ColorRgbMutable computePatchRadiance(const Patch *patch, double u, double v) const;
 
@@ -27,21 +29,17 @@ class GalerkinRadianceMethod: public RadianceMethod{ private:
     static String formatToString(const char *format, va_list arguments);
     static void appendStatsText(char *buffer, int *offset, const char *format, ...);
 
-    static inline ColorRgbMutable
-    galerkinGetRadiance(Patch *patch){ return galerkinState.topLevelElement(patch)->getRadiance()[0];
-    }
+    static ColorRgbMutable
+    galerkinGetRadiance(Patch *patch);
 
-    static inline void
-    galerkinSetRadiance(Patch *patch, ColorRgbMutable value){ galerkinState.topLevelElement(patch)->getRadiance()[0] = value;
-    }
+    static void
+    galerkinSetRadiance(Patch *patch, ColorRgbMutable value);
 
-    static inline void
-    galerkinSetPotential(Patch *patch, double value){ galerkinState.topLevelElement(patch)->setPotential(value);
-    }
+    static void
+    galerkinSetPotential(Patch *patch, double value);
 
-    static inline void
-    galerkinSetUnShotPotential(Patch *patch, double value){ galerkinState.topLevelElement(patch)->setUnShotPotential(value);
-    }
+    static void
+    galerkinSetUnShotPotential(Patch *patch, double value);
 
     static void galerkinDestroyClusterHierarchy(GalerkinElement *clusterElement);
 
@@ -64,5 +62,25 @@ class GalerkinRadianceMethod: public RadianceMethod{ private:
     char *getStats() const;
     void setStrategy();
 };
+
+inline ColorRgbMutable
+GalerkinRadianceMethod::galerkinGetRadiance(Patch *patch) {
+    return galerkinState.topLevelElement(patch)->getRadiance()[0];
+}
+
+inline void
+GalerkinRadianceMethod::galerkinSetRadiance(Patch *patch, ColorRgbMutable value) {
+    galerkinState.topLevelElement(patch)->getRadiance()[0] = value;
+}
+
+inline void
+GalerkinRadianceMethod::galerkinSetPotential(Patch *patch, double value) {
+    galerkinState.topLevelElement(patch)->setPotential(value);
+}
+
+inline void
+GalerkinRadianceMethod::galerkinSetUnShotPotential(Patch *patch, double value) {
+    galerkinState.topLevelElement(patch)->setUnShotPotential(value);
+}
 
 #endif

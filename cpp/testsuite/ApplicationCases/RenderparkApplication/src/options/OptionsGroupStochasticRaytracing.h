@@ -5,12 +5,6 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState.h"
 
 class OptionsGroupStochasticRaytracing final {
-  public:
-    static void parse(
-        int *argc,
-        char **argv,
-        StochasticRayTracingState &stochasticRayTracingState);
-
   private:
     template<typename T>
     class EnumBinding {
@@ -27,6 +21,12 @@ class OptionsGroupStochasticRaytracing final {
     static bool parseEnumBinding(int argc, char **argv, EnumBinding<T> &binding);
     static void setIntTrue(int &value);
     static void setIntFalse(int &value);
+
+  public:
+    static void parse(
+        int *argc,
+        char **argv,
+        StochasticRayTracingState &stochasticRayTracingState);
 };
 
 #endif

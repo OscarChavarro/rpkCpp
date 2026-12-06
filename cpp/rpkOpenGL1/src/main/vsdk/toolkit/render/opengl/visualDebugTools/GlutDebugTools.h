@@ -60,7 +60,7 @@ class GlutDebugTools final {
     void syncCameraToViewport(double epsilon) const;
     static void printElementHierarchy(const RadianceHierarchyView *view, const Element *element, int level);
 
-public:
+  public:
     explicit GlutDebugTools(const GlutDebugToolsModel &initialModel);
     ~GlutDebugTools();
 

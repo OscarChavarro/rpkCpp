@@ -3,11 +3,12 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 
-class OptionsGroupRaytracing{ public:
-    static void parse( int *argc, char **argv, char *rayTracerName);
-
+class OptionsGroupRaytracing{
   private:
     static void makeMethodsHelpMessage(char *buffer);
+
+  public:
+    static void parse( int *argc, char **argv, char *rayTracerName);
 };
 
 #endif

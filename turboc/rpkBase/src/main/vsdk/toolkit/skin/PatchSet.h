@@ -4,7 +4,8 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 
-class PatchSet: public RpkGeometry{ private:
+class PatchSet: public RpkGeometry{
+  private:
     ArrayList<Patch *> *patchList;
     bool memoryPoolManaged;
 

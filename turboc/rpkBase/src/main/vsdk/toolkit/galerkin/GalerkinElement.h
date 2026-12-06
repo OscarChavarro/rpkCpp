@@ -69,13 +69,10 @@ class GalerkinElement: public Element {
     GalerkinElementTable *table; // The element table of galerkinState, where the row lives
     int number; // The row of the element in the table
     GalerkinLinkListTable *linkLists; // The link list table of galerkinState, where the list of
-        // the links of the element lives (rows of the link table of the state): when using a
-        // shooting algorithm, the links are kept with the source element. When doing gathering,
-        // the links are kept with the receiver element
 
   public:
     /** Number (row) of the element in the GalerkinElementTable of its state */
-    int getNumber() const { return number; }
+    int getNumber() const;
 
     explicit GalerkinElement(Patch *patch, GalerkinState *inGalerkinState);
     explicit GalerkinElement(RpkGeometry *inGeometry, GalerkinState *inGalerkinState);
@@ -98,94 +95,302 @@ class GalerkinElement: public Element {
     void reAllocCoefficients();
 
     // Element data kept in the table
-    const ColorRgbMutable &getEd() const { return table->getEd(number); }
-    void setEd(const ColorRgbMutable &value) { table->setEd(number, value); }
-    const ColorRgbMutable &getRd() const { return table->getRd(number); }
-    void setRd(const ColorRgbMutable &value) { table->setRd(number, value); }
+    const ColorRgbMutable &getEd() const;
+    void setEd(const ColorRgbMutable &value);
+    const ColorRgbMutable &getRd() const;
+    void setRd(const ColorRgbMutable &value);
     /** Radiance coefficients (basis size of the element), in the table */
-    ColorRgbMutable *getRadiance() const { return table->getRadiance(number); }
-    ColorRgbMutable *getReceivedRadiance() const { return table->getReceivedRadiance(number); }
+    ColorRgbMutable *getRadiance() const;
+    ColorRgbMutable *getReceivedRadiance() const;
     /** Un-shot radiance coefficients, or NULL when the iteration method has none */
-    ColorRgbMutable *getUnShotRadiance() const { return table->getUnShotRadiance(number); }
+    ColorRgbMutable *getUnShotRadiance() const;
     /** The coefficients live in the table: these setters are an error */
     void setRadiance(ColorRgbMutable *value);
     void setReceivedRadiance(ColorRgbMutable *value);
     void setUnShotRadiance(ColorRgbMutable *value);
-    double getArea() const { return table->getArea(number); }
-    void setArea(double value) { table->setArea(number, value); }
-    unsigned char getFlags() const { return table->getFlags(number); }
-    void setFlags(unsigned char value) { table->setFlags(number, value); }
+    double getArea() const;
+    void setArea(double value);
+    unsigned char getFlags() const;
+    void setFlags(unsigned char value);
     /** Same as Element::isCluster, without the virtual call */
-    bool isCluster() const { return (table->getFlags(number) & IS_CLUSTER_MASK) != 0; }
+    bool isCluster() const;
     /** Sets the parent pointer and the parent number column */
     void setParent(Element *value);
     /** Sets the children pointers and the first regular child number column */
     void setRegularSubElements(Element **value);
     /** Number of the parent, or -1 */
-    int getParentNumber() const { return table->getParent(number); }
+    int getParentNumber() const;
     /** Number of the first of the four (consecutive) regular children, or -1 */
-    int getFirstRegularChildNumber() const { return table->getFirstRegularChild(number); }
+    int getFirstRegularChildNumber() const;
 
     // Galerkin data kept in the table
-    double getPotential() const { return table->getPotential(number); }
-    void setPotential(double value) { table->setPotential(number, value); }
-    double getReceivedPotential() const { return table->getReceivedPotential(number); }
-    void setReceivedPotential(double value) { table->setReceivedPotential(number, value); }
-    double getUnShotPotential() const { return table->getUnShotPotential(number); }
-    void setUnShotPotential(double value) { table->setUnShotPotential(number, value); }
-    double getDirectPotential() const { return table->getDirectPotential(number); }
-    void setDirectPotential(double value) { table->setDirectPotential(number, value); }
+    double getPotential() const;
+    void setPotential(double value);
+    double getReceivedPotential() const;
+    void setReceivedPotential(double value);
+    double getUnShotPotential() const;
+    void setUnShotPotential(double value);
+    double getDirectPotential() const;
+    void setDirectPotential(double value);
     /** Equal to area for a surface element or the area of the smallest surface element in a cluster */
-    double getMinimumArea() const { return table->getMinimumArea(number); }
-    void setMinimumArea(double value) { table->setMinimumArea(number, value); }
+    double getMinimumArea() const;
+    void setMinimumArea(double value);
     /** Equivalent blocker size for multi-resolution visibility */
-    double getBlockerSize() const { return table->getBlockerSize(number); }
-    void setBlockerSize(double value) { table->setBlockerSize(number, value); }
+    double getBlockerSize() const;
+    void setBlockerSize(double value);
     /** Number of patches in a cluster */
-    int getNumberOfPatches() const { return table->getNumberOfPatches(number); }
-    void setNumberOfPatches(int value) { table->setNumberOfPatches(number, value); }
+    int getNumberOfPatches() const;
+    void setNumberOfPatches(int value);
     /** Rang nr of regular sub-element in parent */
-    GalerkinElementRenderMode getChildNumber() const { return (GalerkinElementRenderMode)(table->getChildNumber(number)); }
-    void setChildNumber(GalerkinElementRenderMode value) { table->setChildNumber(number, value); }
+    GalerkinElementRenderMode getChildNumber() const;
+    void setChildNumber(GalerkinElementRenderMode value);
     /** Number of coefficients to represent radiance */
-    char getBasisSize() const { return table->getBasisSize(number); }
-    void setBasisSize(char value) { table->setBasisSize(number, value); }
+    char getBasisSize() const;
+    void setBasisSize(char value);
     /** Number of coefficients effectively used (<=basis_size) */
-    char getBasisUsed() const { return table->getBasisUsed(number); }
-    void setBasisUsed(char value) { table->setBasisUsed(number, value); }
+    char getBasisUsed() const;
+    void setBasisUsed(char value);
 
     // The links of the element: its list in the GalerkinLinkListTable of the
     // state, of rows of the link table of the state. The list is not data of
     // the handle: like the former getInteractions(), it can be changed through
     // a const element
-    int getNumberOfInteractions() const {
-        return linkLists->getSize(number);
-    }
+    int getNumberOfInteractions() const;
     Interaction *getInteraction(int index) const;
     /** Appends the link to the list */
-    void addInteraction(const Interaction *link) const {
-        linkLists->add(number, link->getRow());
-    }
+    void addInteraction(const Interaction *link) const;
     /** Replaces the link at the index */
-    void setInteraction(int index, const Interaction *link) const {
-        linkLists->set(number, index, link->getRow());
-    }
+    void setInteraction(int index, const Interaction *link) const;
     /** Removes the links from the index on */
-    void truncateInteractions(int size) const {
-        linkLists->truncate(number, size);
-    }
+    void truncateInteractions(int size) const;
 
-    RpkGeometry *getGeometry() const { return geometry; }
-    void setGeometry(RpkGeometry *value) { geometry = value; }
-    GalerkinState *getGalerkinState() const { return galerkinState; }
-    Patch *getPatch() const {
-        return patch;
-    }
+    RpkGeometry *getGeometry() const;
+    void setGeometry(RpkGeometry *value);
+    GalerkinState *getGalerkinState() const;
+    Patch *getPatch() const;
 
-    void setPatch(Patch *inPatch) {
-        patch = inPatch;
-    }
+    void setPatch(Patch *inPatch);
 };
+
+inline int
+GalerkinElement::getNumber() const {
+    return number;
+}
+
+inline const ColorRgbMutable &
+GalerkinElement::getEd() const {
+    return table->getEd(number);
+}
+
+inline void
+GalerkinElement::setEd(const ColorRgbMutable &value) {
+    table->setEd(number, value);
+}
+
+inline const ColorRgbMutable &
+GalerkinElement::getRd() const {
+    return table->getRd(number);
+}
+
+inline void
+GalerkinElement::setRd(const ColorRgbMutable &value) {
+    table->setRd(number, value);
+}
+
+inline ColorRgbMutable *
+GalerkinElement::getRadiance() const {
+    return table->getRadiance(number);
+}
+
+inline ColorRgbMutable *
+GalerkinElement::getReceivedRadiance() const {
+    return table->getReceivedRadiance(number);
+}
+
+inline ColorRgbMutable *
+GalerkinElement::getUnShotRadiance() const {
+    return table->getUnShotRadiance(number);
+}
+
+inline double
+GalerkinElement::getArea() const {
+    return table->getArea(number);
+}
+
+inline void
+GalerkinElement::setArea(double value) {
+    table->setArea(number, value);
+}
+
+inline unsigned char
+GalerkinElement::getFlags() const {
+    return table->getFlags(number);
+}
+
+inline void
+GalerkinElement::setFlags(unsigned char value) {
+    table->setFlags(number, value);
+}
+
+inline bool
+GalerkinElement::isCluster() const {
+    return (table->getFlags(number) & IS_CLUSTER_MASK) != 0;
+}
+
+inline int
+GalerkinElement::getParentNumber() const {
+    return table->getParent(number);
+}
+
+inline int
+GalerkinElement::getFirstRegularChildNumber() const {
+    return table->getFirstRegularChild(number);
+}
+
+inline double
+GalerkinElement::getPotential() const {
+    return table->getPotential(number);
+}
+
+inline void
+GalerkinElement::setPotential(double value) {
+    table->setPotential(number, value);
+}
+
+inline double
+GalerkinElement::getReceivedPotential() const {
+    return table->getReceivedPotential(number);
+}
+
+inline void
+GalerkinElement::setReceivedPotential(double value) {
+    table->setReceivedPotential(number, value);
+}
+
+inline double
+GalerkinElement::getUnShotPotential() const {
+    return table->getUnShotPotential(number);
+}
+
+inline void
+GalerkinElement::setUnShotPotential(double value) {
+    table->setUnShotPotential(number, value);
+}
+
+inline double
+GalerkinElement::getDirectPotential() const {
+    return table->getDirectPotential(number);
+}
+
+inline void
+GalerkinElement::setDirectPotential(double value) {
+    table->setDirectPotential(number, value);
+}
+
+inline double
+GalerkinElement::getMinimumArea() const {
+    return table->getMinimumArea(number);
+}
+
+inline void
+GalerkinElement::setMinimumArea(double value) {
+    table->setMinimumArea(number, value);
+}
+
+inline double
+GalerkinElement::getBlockerSize() const {
+    return table->getBlockerSize(number);
+}
+
+inline void
+GalerkinElement::setBlockerSize(double value) {
+    table->setBlockerSize(number, value);
+}
+
+inline int
+GalerkinElement::getNumberOfPatches() const {
+    return table->getNumberOfPatches(number);
+}
+
+inline void
+GalerkinElement::setNumberOfPatches(int value) {
+    table->setNumberOfPatches(number, value);
+}
+
+inline GalerkinElementRenderMode
+GalerkinElement::getChildNumber() const {
+    return (GalerkinElementRenderMode)(table->getChildNumber(number));
+}
+
+inline void
+GalerkinElement::setChildNumber(GalerkinElementRenderMode value) {
+    table->setChildNumber(number, value);
+}
+
+inline char
+GalerkinElement::getBasisSize() const {
+    return table->getBasisSize(number);
+}
+
+inline void
+GalerkinElement::setBasisSize(char value) {
+    table->setBasisSize(number, value);
+}
+
+inline char
+GalerkinElement::getBasisUsed() const {
+    return table->getBasisUsed(number);
+}
+
+inline void
+GalerkinElement::setBasisUsed(char value) {
+    table->setBasisUsed(number, value);
+}
+
+inline int
+GalerkinElement::getNumberOfInteractions() const {
+    return linkLists->getSize(number);
+}
+
+inline void
+GalerkinElement::addInteraction(const Interaction *link) const {
+    linkLists->add(number, link->getRow());
+}
+
+inline void
+GalerkinElement::setInteraction(int index, const Interaction *link) const {
+    linkLists->set(number, index, link->getRow());
+}
+
+inline void
+GalerkinElement::truncateInteractions(int size) const {
+    linkLists->truncate(number, size);
+}
+
+inline RpkGeometry *
+GalerkinElement::getGeometry() const {
+    return geometry;
+}
+
+inline void
+GalerkinElement::setGeometry(RpkGeometry *value) {
+    geometry = value;
+}
+
+inline GalerkinState *
+GalerkinElement::getGalerkinState() const {
+    return galerkinState;
+}
+
+inline Patch *
+GalerkinElement::getPatch() const {
+    return patch;
+}
+
+inline void
+GalerkinElement::setPatch(Patch *inPatch) {
+    patch = inPatch;
+}
 
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
 

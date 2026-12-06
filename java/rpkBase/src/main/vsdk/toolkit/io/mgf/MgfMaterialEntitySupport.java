@@ -2,9 +2,10 @@ package vsdk.toolkit.io.mgf;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.environment.material.PhongLobe;
 import vsdk.toolkit.io.context.ColorContext;
 import vsdk.toolkit.io.context.EntityTypeContext;
 import vsdk.toolkit.io.context.MaterialContext;
@@ -12,7 +13,7 @@ import vsdk.toolkit.io.context.MaterialRegistryContext;
 import vsdk.toolkit.io.context.ParseErrorContext;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.context.TokenValidationContext;
-import vsdk.toolkit.environment.material.PhongLobe;
+import vsdk.toolkit.io.mgfBuilder.MgfMaterialDefinition;
 
 public class MgfMaterialEntitySupport {
     private static final int NUMBER_OF_SAMPLES = 3;

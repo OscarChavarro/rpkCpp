@@ -78,7 +78,6 @@ class ScreenBuffer {
     void writeFile(const char *fileName, OutputStream *outputStream, int isPipe);
     void writeFile(const char *fileName);
 #endif
-
 };
 
 #endif

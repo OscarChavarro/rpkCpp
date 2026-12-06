@@ -50,55 +50,10 @@ follows (checked 2026-11-29):
   that follows (applyLightTransports) does not touch the lists.
 */
 class GalerkinLinkListTable {
-  public:
-    static constexpr int CHUNK_BITS = 14;
-    static constexpr int CHUNK_SIZE = 1 << CHUNK_BITS;
-    static constexpr int CHUNK_MASK = CHUNK_SIZE - 1;
-    static constexpr int MAXIMUM_CHUNKS = 1 << 16;
-    static constexpr int NO_SEGMENT = 255;
-    static constexpr int MINIMUM_CLASS = 2;
-    static constexpr int MAXIMUM_CLASS = 30;
-    static constexpr int SEGMENT_CHUNK_CELLS = 1 << 16;
-    static constexpr int MAXIMUM_SEGMENT_CHUNKS = 1 << 14;
-
-    explicit GalerkinLinkListTable(ArrayAllocator *inAllocator);
-    ~GalerkinLinkListTable();
-    GalerkinLinkListTable(const GalerkinLinkListTable &) = delete;
-    GalerkinLinkListTable &operator=(const GalerkinLinkListTable &) = delete;
-
-    /**
-    Makes the list of a reserved element row empty, without segment; called
-    when the element is created
-    */
-    void prepare(int element);
-
-    /** @return the number of links of the list of the element */
-    int getSize(int element) const {
-        return chunk(element)->sizeCells[element & CHUNK_MASK];
-    }
-
-    /** @return the link row at the index of the list of the element */
-    int get(int element, int index) const {
-        return segmentCells(element)[index];
-    }
-
-    /** Replaces the link row at the index of the list of the element */
-    void set(int element, int index, int linkRow) {
-        segmentCells(element)[index] = linkRow;
-    }
-
-    /** Appends the link row to the list of the element */
-    void add(int element, int linkRow);
-
-    /** Removes the links from the index size on, keeping the segment */
-    void truncate(int element, int size);
-
-    /** Empties the list of the element and frees its segment */
-    void release(int element);
-
   private:
+    static constexpr int MAXIMUM_CLASS = 30;
     class Chunk {
-      public:
+  public:
         java::ArrayList<char> segmentClass;
         java::ArrayList<int> segment;
         java::ArrayList<int> size;
@@ -106,36 +61,23 @@ class GalerkinLinkListTable {
         char *segmentClassCells;
         int *segmentCells;
         int *sizeCells;
-    };
+};
 
     class SegmentChunk {
-      public:
+  public:
         java::ArrayList<int> rows;
         int *rowCells;
-    };
+};
 
     static constexpr int NUMBER_OF_CLASSES = MAXIMUM_CLASS + 1;
 
-    Chunk *chunk(int element) const {
-        return chunks[element >> CHUNK_BITS];
-    }
+    Chunk *chunk(int element) const;
 
-    static int segmentsPerChunk(int segmentClass) {
-        const int segments = SEGMENT_CHUNK_CELLS >> segmentClass;
-        return segments < 1 ? 1 : segments;
-    }
+    static int segmentsPerChunk(int segmentClass);
 
-    int *cellsOf(int segmentClass, int segment) const {
-        const int perChunk = segmentsPerChunk(segmentClass);
-        return segmentChunks[segmentClass][segment / perChunk]->rowCells
-            + (static_cast<long int>(segment % perChunk) << segmentClass);
-    }
+    int *cellsOf(int segmentClass, int segment) const;
 
-    int *segmentCells(int element) const {
-        const Chunk *elementChunk = chunk(element);
-        const int index = element & CHUNK_MASK;
-        return cellsOf(static_cast<unsigned char>(elementChunk->segmentClassCells[index]), elementChunk->segmentCells[index]);
-    }
+    int *segmentCells(int element) const;
 
     int allocateSegment(int segmentClass);
     void freeSegment(int segmentClass, int segment);
@@ -146,6 +88,87 @@ class GalerkinLinkListTable {
     int segmentCount[NUMBER_OF_CLASSES]; // Segments given per class
     java::ArrayList<int> freeSegments[NUMBER_OF_CLASSES];
     java::ReentrantLock lock;
+
+    // Not copyable: declared, not defined
+    GalerkinLinkListTable(const GalerkinLinkListTable &);
+    GalerkinLinkListTable &operator=(const GalerkinLinkListTable &);
+
+  public:
+    static constexpr int CHUNK_BITS = 14;
+    static constexpr int CHUNK_SIZE = 1 << CHUNK_BITS;
+    static constexpr int CHUNK_MASK = CHUNK_SIZE - 1;
+    static constexpr int MAXIMUM_CHUNKS = 1 << 16;
+    static constexpr int NO_SEGMENT = 255;
+    static constexpr int MINIMUM_CLASS = 2;
+    static constexpr int SEGMENT_CHUNK_CELLS = 1 << 16;
+    static constexpr int MAXIMUM_SEGMENT_CHUNKS = 1 << 14;
+
+    explicit GalerkinLinkListTable(ArrayAllocator *inAllocator);
+    ~GalerkinLinkListTable();
+
+    /**
+    Makes the list of a reserved element row empty, without segment; called
+    when the element is created
+    */
+    void prepare(int element);
+
+    /** @return the number of links of the list of the element */
+    int getSize(int element) const;
+
+    /** @return the link row at the index of the list of the element */
+    int get(int element, int index) const;
+
+    /** Replaces the link row at the index of the list of the element */
+    void set(int element, int index, int linkRow);
+
+    /** Appends the link row to the list of the element */
+    void add(int element, int linkRow);
+
+    /** Removes the links from the index size on, keeping the segment */
+    void truncate(int element, int size);
+
+    /** Empties the list of the element and frees its segment */
+    void release(int element);
 };
+
+inline int
+GalerkinLinkListTable::getSize(int element) const {
+    return chunk(element)->sizeCells[element & CHUNK_MASK];
+}
+
+inline int
+GalerkinLinkListTable::get(int element, int index) const {
+    return segmentCells(element)[index];
+}
+
+inline void
+GalerkinLinkListTable::set(int element, int index, int linkRow) {
+    segmentCells(element)[index] = linkRow;
+}
+
+inline GalerkinLinkListTable::Chunk *
+GalerkinLinkListTable::chunk(int element) const {
+    return chunks[element >> CHUNK_BITS];
+}
+
+inline int
+GalerkinLinkListTable::segmentsPerChunk(int segmentClass) {
+    const int segments = SEGMENT_CHUNK_CELLS >> segmentClass;
+    return segments < 1 ? 1 : segments;
+}
+
+inline int *
+GalerkinLinkListTable::cellsOf(int segmentClass, int segment) const {
+    const int perChunk = segmentsPerChunk(segmentClass);
+    return segmentChunks[segmentClass][segment / perChunk]->rowCells
+        + (static_cast<long int>(segment % perChunk) << segmentClass);
+}
+
+inline int *
+GalerkinLinkListTable::segmentCells(int element) const {
+    const Chunk *elementChunk = chunk(element);
+    const int index = element & CHUNK_MASK;
+    return cellsOf(static_cast<unsigned char>(elementChunk->segmentClassCells[index]), elementChunk->segmentCells[index]);
+}
 
 #endif

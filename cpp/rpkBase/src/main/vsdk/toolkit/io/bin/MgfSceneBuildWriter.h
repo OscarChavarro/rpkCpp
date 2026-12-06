@@ -4,7 +4,7 @@
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/material/PhongLobe.h"
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
 
 /**
 A scene builder that builds the scene build file (MgfSceneBuildFormat) of
@@ -13,27 +13,6 @@ MgfSceneBuilder contract for a builder without a nesting limit, so it can
 also be the only builder of a reader.
 */
 class MgfSceneBuildWriter final : public MgfSceneBuilder {
-  public:
-    MgfSceneBuildWriter();
-    ~MgfSceneBuildWriter() override;
-    MgfSceneBuildWriter(const MgfSceneBuildWriter &) = delete;
-    MgfSceneBuildWriter &operator=(const MgfSceneBuildWriter &) = delete;
-
-    // Writes the file; false, with a message, when it can not
-    bool save(const char *fileName) const;
-
-    int defineMaterial(const MgfMaterialDefinition *definition) override;
-    void selectMaterial(int materialHandle) override;
-    void beginSurface() override;
-    bool endSurface(const java::String &objectName) override;
-    bool beginObject() override;
-    int endObject() override;
-    void beginScene() override;
-    void endScene() override;
-    int addVertex(const Vector3Dd &point, const Vector3Dd *normal) override;
-    void addBackVertex(int vertexHandle) override;
-    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) override;
-
   private:
     java::ByteArrayOutputStream bytes;
     int numberOfMaterials;
@@ -49,6 +28,29 @@ class MgfSceneBuildWriter final : public MgfSceneBuilder {
     void writeDouble(double value);
     void writeString(const java::String &text);
     void writeLobe(const PhongLobe *lobe);
+
+    // Not copyable: declared, not defined
+    MgfSceneBuildWriter(const MgfSceneBuildWriter &);
+    MgfSceneBuildWriter &operator=(const MgfSceneBuildWriter &);
+
+  public:
+    MgfSceneBuildWriter();
+    ~MgfSceneBuildWriter() override;
+
+    // Writes the file; false, with a message, when it can not
+    bool save(const char *fileName) const;
+
+    int defineMaterial(const MgfMaterialDefinition *definition) override;
+    void selectMaterial(int materialHandle) override;
+    void beginSurface() override;
+    bool endSurface(const java::String &objectName) override;
+    bool beginObject() override;
+    int endObject() override;
+    void beginScene() override;
+    void endScene() override;
+    int addVertex(const Vector3Dd &point, const Vector3Dd *normal) override;
+    void addBackVertex(int vertexHandle) override;
+    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) override;
 };
 
 #endif

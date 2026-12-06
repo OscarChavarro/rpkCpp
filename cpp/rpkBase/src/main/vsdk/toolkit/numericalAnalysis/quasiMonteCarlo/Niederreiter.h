@@ -58,14 +58,8 @@ class Niederreiter {
     static constexpr double RECIP1 = Niederreiter31::RECIP1;
 #endif
 
-    static inline NiederreiterIndex *
-    Nied(NiederreiterIndex n) {
-#ifndef NOINT64
-        return Niederreiter63::Nied63(n);
-#else
-        return Niederreiter31::niederreiter31(n);
-#endif
-    }
+    static NiederreiterIndex *
+    Nied(NiederreiterIndex n);
 
 /**
 Finds the next Niederreiter sample following or preceeding the
@@ -85,43 +79,66 @@ with msb1 and msb2. This is so because of efficiency reasons (which are
 very important for this routine!).
 Upon exit, *idx will contain the index of the sample that is returned
 */
-    static inline NiederreiterIndex *
+    static NiederreiterIndex *
     NextNiedInRange(
             NiederreiterIndex *idx,
             int dir,
             int nmsb,
             NiederreiterIndex msb1,
-            NiederreiterIndex rmsb2) {
-#ifndef NOINT64
-        return Niederreiter63::NextNiedInRange63(idx, dir, nmsb, msb1, rmsb2);
-#else
-        return Niederreiter31::NextNiedInRange31(idx, dir, nmsb, msb1, rmsb2);
-#endif
-    }
+            NiederreiterIndex rmsb2);
 
 /**
 Computes the (NBITS-bits) base-2 radical inverse of the given number
 */
-    static inline NiederreiterIndex
-    radicalInverse(NiederreiterIndex n) {
-#ifndef NOINT64
-        return Niederreiter63::radicalInverse63(n);
-#else
-        return Niederreiter31::radicalInverse31(n);
-#endif
-    }
+    static NiederreiterIndex
+    radicalInverse(NiederreiterIndex n);
 
 /**
 "folds" a sample in the unit square to the standard triangle (0, 0), (1, 0), (0, 1)
 */
-    static inline void
-    foldSample(NiederreiterIndex *xi1, NiederreiterIndex *xi2) {
-#ifndef NOINT64
-        Niederreiter63::foldSample63(xi1, xi2);
-#else
-        Niederreiter31::foldSample31(xi1, xi2);
-#endif
-    }
+    static void
+    foldSample(NiederreiterIndex *xi1, NiederreiterIndex *xi2);
 };
+
+inline NiederreiterIndex *
+Niederreiter::Nied(NiederreiterIndex n) {
+#ifndef NOINT64
+    return Niederreiter63::Nied63(n);
+#else
+    return Niederreiter31::niederreiter31(n);
+#endif
+}
+
+inline NiederreiterIndex *
+Niederreiter::NextNiedInRange(
+        NiederreiterIndex *idx,
+        int dir,
+        int nmsb,
+        NiederreiterIndex msb1,
+        NiederreiterIndex rmsb2) {
+#ifndef NOINT64
+    return Niederreiter63::NextNiedInRange63(idx, dir, nmsb, msb1, rmsb2);
+#else
+    return Niederreiter31::NextNiedInRange31(idx, dir, nmsb, msb1, rmsb2);
+#endif
+}
+
+inline NiederreiterIndex
+Niederreiter::radicalInverse(NiederreiterIndex n) {
+#ifndef NOINT64
+    return Niederreiter63::radicalInverse63(n);
+#else
+    return Niederreiter31::radicalInverse31(n);
+#endif
+}
+
+inline void
+Niederreiter::foldSample(NiederreiterIndex *xi1, NiederreiterIndex *xi2) {
+#ifndef NOINT64
+    Niederreiter63::foldSample63(xi1, xi2);
+#else
+    Niederreiter31::foldSample31(xi1, xi2);
+#endif
+}
 
 #endif

@@ -5,7 +5,8 @@
 #include "vsdk/toolkit/galerkin/processing/visitors/ClusterLeafVisitor.h"
 #include "vsdk/toolkit/galerkin/processing/ScratchVisibilityWorkspace.h"
 
-class ScratchRendererVisitor: public ClusterLeafVisitor{ private:
+class ScratchRendererVisitor: public ClusterLeafVisitor{
+  private:
     Vector3Dd eyePoint;
     ScratchVisibilityBuffer &target;
 

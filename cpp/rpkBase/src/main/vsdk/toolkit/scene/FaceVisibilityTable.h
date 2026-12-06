@@ -13,11 +13,13 @@ class FaceVisibilityTable {
     bool *visible;
     const int numberOfFaces;
 
+    // Not copyable: declared, not defined
+    FaceVisibilityTable(const FaceVisibilityTable &);
+    FaceVisibilityTable &operator=(const FaceVisibilityTable &);
+
   public:
     explicit FaceVisibilityTable(int inNumberOfFaces);
     ~FaceVisibilityTable();
-    FaceVisibilityTable(const FaceVisibilityTable &) = delete;
-    FaceVisibilityTable &operator=(const FaceVisibilityTable &) = delete;
 
     int getNumberOfFaces() const;
     bool isVisible(int faceIndex) const;

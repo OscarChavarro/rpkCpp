@@ -2,9 +2,6 @@
 #define __OPTIONS_GROUP_GALERKIN__
 
 class OptionsGroupGalerkin final {
-  public:
-    static void galerkinParseOptions(int *argc, char **argv);
-
   private:
     static int trueValue;
     static int falseValue;
@@ -17,6 +14,9 @@ class OptionsGroupGalerkin final {
     static void clusteringOption(int &value);
     static void importanceOption(int &value);
     static void ambientOption(int &value);
+
+  public:
+    static void galerkinParseOptions(int *argc, char **argv);
 };
 
 #endif

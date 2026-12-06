@@ -26,33 +26,76 @@ class ClusterTransportPlan final {
     long int numberOfSamples;
 
   public:
-    ClusterTransportPlan():
-        sourceRadianceKnown(false), sourceRadiance(0.0, 0.0, 0.0),
-        receiverSamplesKnown(false), pixelArea(0.0), pool(-1), firstSample(0), numberOfSamples(0) {}
+    ClusterTransportPlan();
 
-    bool hasSourceRadiance() const { return sourceRadianceKnown; }
-    ColorRgb getSourceRadiance() const { return sourceRadiance; }
+    bool hasSourceRadiance() const;
+    ColorRgb getSourceRadiance() const;
 
     void
-    setSourceRadiance(ColorRgb radiance) {
-        sourceRadianceKnown = true;
-        sourceRadiance = radiance;
-    }
+    setSourceRadiance(ColorRgb radiance);
 
-    bool hasReceiverSamples() const { return receiverSamplesKnown; }
-    double getPixelArea() const { return pixelArea; }
-    int getPool() const { return pool; }
-    long int getFirstSample() const { return firstSample; }
-    long int getNumberOfSamples() const { return numberOfSamples; }
+    bool hasReceiverSamples() const;
+    double getPixelArea() const;
+    int getPool() const;
+    long int getFirstSample() const;
+    long int getNumberOfSamples() const;
 
     void
-    setReceiverSamples(double inPixelArea, int inPool, long int inFirstSample, long int inNumberOfSamples) {
-        receiverSamplesKnown = true;
-        pixelArea = inPixelArea;
-        pool = inPool;
-        firstSample = inFirstSample;
-        numberOfSamples = inNumberOfSamples;
-    }
+    setReceiverSamples(double inPixelArea, int inPool, long int inFirstSample, long int inNumberOfSamples);
 };
+
+inline
+ClusterTransportPlan::ClusterTransportPlan() : sourceRadianceKnown(false), sourceRadiance(0.0, 0.0, 0.0), receiverSamplesKnown(false), pixelArea(0.0), pool(-1), firstSample(0), numberOfSamples(0) {
+}
+
+inline bool
+ClusterTransportPlan::hasSourceRadiance() const {
+    return sourceRadianceKnown;
+}
+
+inline ColorRgb
+ClusterTransportPlan::getSourceRadiance() const {
+    return sourceRadiance;
+}
+
+inline void
+ClusterTransportPlan::setSourceRadiance(ColorRgb radiance) {
+    sourceRadianceKnown = true;
+    sourceRadiance = radiance;
+}
+
+inline bool
+ClusterTransportPlan::hasReceiverSamples() const {
+    return receiverSamplesKnown;
+}
+
+inline double
+ClusterTransportPlan::getPixelArea() const {
+    return pixelArea;
+}
+
+inline int
+ClusterTransportPlan::getPool() const {
+    return pool;
+}
+
+inline long int
+ClusterTransportPlan::getFirstSample() const {
+    return firstSample;
+}
+
+inline long int
+ClusterTransportPlan::getNumberOfSamples() const {
+    return numberOfSamples;
+}
+
+inline void
+ClusterTransportPlan::setReceiverSamples(double inPixelArea, int inPool, long int inFirstSample, long int inNumberOfSamples) {
+    receiverSamplesKnown = true;
+    pixelArea = inPixelArea;
+    pool = inPool;
+    firstSample = inFirstSample;
+    numberOfSamples = inNumberOfSamples;
+}
 
 #endif

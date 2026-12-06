@@ -14,6 +14,9 @@
 Used for stochastic relaxation and for random walk radiosity
 */
 class StochasticRelaxation {
+  private:
+    static StochasticRelaxation *&activeStatePtr();
+
   public:
     StochasticRaytracingMethod method; // Stochastic relaxation or random walks
     WhatToShow show; // What to show and how to display the result
@@ -63,9 +66,6 @@ class StochasticRelaxation {
     StochasticRelaxation();
     static void setActiveState(StochasticRelaxation &state);
     static StochasticRelaxation &activeState();
-
-  private:
-    static StochasticRelaxation *&activeStatePtr();
 };
 
 #endif

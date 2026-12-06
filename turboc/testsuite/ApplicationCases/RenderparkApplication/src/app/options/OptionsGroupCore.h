@@ -15,27 +15,10 @@
 class Background;
 
 class OptionsGroupCore {
-  public:
-    static void parse(
-        int *argc,
-        char **argv,
-        ParseRuntimeContext &parseSession,
-        Scene &scene,
-        RenderOptions &renderOptions,
-        ToneMappingContext &toneMapOptions,
-        int &imageOutputWidth,
-        int &imageOutputHeight,
-        bool &glutDebugEnabled,
-        char *toneMapNameOut,
-        double epsilon);
-    static Background *createBackground();
-
-    static Background *commandLineCreateBackground();
-    static void cmmndLineGenProgParseOpts( int *argc, char **argv, bool *oneSidedSurfaces, int *conicSubDivisions, int *imageOutputWidth, int *imageOutputHeight, bool *glutDebugEnabledOut);
-
-  private:
     #define DF_NUM_O_QRTC_DVSNS 4
     #define DEFAULT_FORCE_ONE_SIDED true
+
+  private:
     static const ColorRgb DEFAULT_BACKGROUND_COLOR;
 
     static int numberOfQuarterCircleDivisions;
@@ -54,6 +37,24 @@ class OptionsGroupCore {
     static void mainMonochromeOption(int &value);
     static void setIntTrue(int &value);
     static void sceneAccelerationOption(char *&name);
+
+  public:
+    static void parse(
+        int *argc,
+        char **argv,
+        ParseRuntimeContext &parseSession,
+        Scene &scene,
+        RenderOptions &renderOptions,
+        ToneMappingContext &toneMapOptions,
+        int &imageOutputWidth,
+        int &imageOutputHeight,
+        bool &glutDebugEnabled,
+        char *toneMapNameOut,
+        double epsilon);
+    static Background *createBackground();
+
+    static Background *commandLineCreateBackground();
+    static void cmmndLineGenProgParseOpts( int *argc, char **argv, bool *oneSidedSurfaces, int *conicSubDivisions, int *imageOutputWidth, int *imageOutputHeight, bool *glutDebugEnabledOut);
 };
 
 #endif

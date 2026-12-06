@@ -8,10 +8,12 @@
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 class ShadowCache {
-  private:
     #define MAX_CACHE 5
+
+  private:
     const Patch *patchCache[MAX_CACHE];
     int numberOfCachedPatches;
+
   public:
     ShadowCache();
     virtual ~ShadowCache();

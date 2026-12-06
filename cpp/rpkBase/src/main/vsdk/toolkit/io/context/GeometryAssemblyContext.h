@@ -2,7 +2,7 @@
 #define __GEOMETRY_ASSEMBLY_CONTEXT__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/io/mgf/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
 
 class GeometryAssemblyContext {
   public:

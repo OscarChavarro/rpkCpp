@@ -15,11 +15,13 @@ class FaceColorTable {
     ColorRgb *colors;
     const int numberOfFaces;
 
+    // Not copyable: declared, not defined
+    FaceColorTable(const FaceColorTable &);
+    FaceColorTable &operator=(const FaceColorTable &);
+
   public:
     explicit FaceColorTable(int inNumberOfFaces);
     ~FaceColorTable();
-    FaceColorTable(const FaceColorTable &) = delete;
-    FaceColorTable &operator=(const FaceColorTable &) = delete;
 
     int getNumberOfFaces() const;
     const ColorRgb &get(int faceIndex) const;

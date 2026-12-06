@@ -26,6 +26,38 @@
 class ScratchVisibilityWorkspace;
 
 class GalerkinState {
+    #define DEFAULT_GAL_HIERARCHICAL true
+    #define DEFAULT_GAL_ITERATION_METHOD JACOBI
+    #define DEFAULT_GAL_REL_MIN_ELEM_AREA ((double)1e-6)
+    #define DF_GAL_REL_LINK_ERRR_THRSH ((double)1e-5)
+    #define DEFAULT_GAL_IMPORTANCE_DRIVEN false
+    #define DEFAULT_GAL_CLUSTERED true
+    #define DEFAULT_GAL_LAZY_LINKING true
+    #define DEFAULT_GAL_AMBIENT_RADIANCE false
+    #define DEFAULT_GAL_RCV_CUBATURE_DEGREE DEGREE_5
+    #define DEFAULT_GAL_SRC_CUBATURE_DEGREE DEGREE_4
+    #define DEFAULT_GAL_CLUSTERING_STRATEGY ISOTROPIC
+    #define DEFAULT_GAL_SHAFT_CULL_MODE NEVER_DO_SHAFT_CULLING
+    #define DEFAULT_GAL_ERROR_NORM POWER_ERROR
+    #define DEFAULT_GAL_BASIS_TYPE GALERKIN_LINEAR
+    #define DEFAULT_GAL_CONSTANT_RADIANCE false
+    #define DEFAULT_GAL_EXACT_VISIBILITY true
+    #define DF_GAL_MLT_RSLTN_VSBLT false
+    #define DF_GAL_SCR_FRM_BUF_SID_SIZ_I_PX 200
+    #define DEFAULT_GAL_SHAFT_CULL_STRATEGY OVERLAP_OPEN
+    #define DF_GAL_ITRTN_NOT_INTLZ -1
+
+  private:
+    // Not copyable
+    GalerkinState(const GalerkinState &);
+    GalerkinState &operator=(const GalerkinState &);
+
+    // The scene's table of top-level elements, bound when the method is initialized
+    const RadianceElementTable *radianceElements;
+    GalerkinElementTable *elements;
+    GalerkinLinkListTable *linkLists;
+    GalerkinLinkTable *links;
+
   public:
     int iterationNumber;
     bool hierarchical; // Set true for hierarchical refinement
@@ -105,13 +137,13 @@ class GalerkinState {
     GalerkinElementTable *prepareElements();
 
     /** The element table of the solve (see prepareElements) */
-    GalerkinElementTable *getElements() const { return elements; }
+    GalerkinElementTable *getElements() const;
 
     /**
     The link lists of the elements of the solve, created by prepareElements
     together with the element table
     */
-    GalerkinLinkListTable *getLinkLists() const { return linkLists; }
+    GalerkinLinkListTable *getLinkLists() const;
 
     /**
     Creates the link table of the solve, with the coefficients per link of
@@ -122,46 +154,29 @@ class GalerkinState {
     void prepareLinks();
 
     /** The link table of the solve (see prepareLinks) */
-    GalerkinLinkTable *getLinks() const { return links; }
+    GalerkinLinkTable *getLinks() const;
 
     /** Coefficients of the largest basis of the type */
     static int basisSizeOf(GalerkinBasisType type);
 
     /** Coefficients of a link between two elements of the largest basis of the type */
     static int coefficientsPerLink(GalerkinBasisType type);
-
-  private:
-    // Not copyable
-    GalerkinState(const GalerkinState &);
-    GalerkinState &operator=(const GalerkinState &);
-
-    // The scene's table of top-level elements, bound when the method is initialized
-    const RadianceElementTable *radianceElements;
-    GalerkinElementTable *elements;
-    GalerkinLinkListTable *linkLists;
-    GalerkinLinkTable *links;
-
-    #define DEFAULT_GAL_HIERARCHICAL true
-    #define DEFAULT_GAL_ITERATION_METHOD JACOBI
-    #define DEFAULT_GAL_REL_MIN_ELEM_AREA ((double)1e-6)
-    #define DF_GAL_REL_LINK_ERRR_THRSH ((double)1e-5)
-    #define DEFAULT_GAL_IMPORTANCE_DRIVEN false
-    #define DEFAULT_GAL_CLUSTERED true
-    #define DEFAULT_GAL_LAZY_LINKING true
-    #define DEFAULT_GAL_AMBIENT_RADIANCE false
-    #define DEFAULT_GAL_RCV_CUBATURE_DEGREE DEGREE_5
-    #define DEFAULT_GAL_SRC_CUBATURE_DEGREE DEGREE_4
-    #define DEFAULT_GAL_CLUSTERING_STRATEGY ISOTROPIC
-    #define DEFAULT_GAL_SHAFT_CULL_MODE NEVER_DO_SHAFT_CULLING
-    #define DEFAULT_GAL_ERROR_NORM POWER_ERROR
-    #define DEFAULT_GAL_BASIS_TYPE GALERKIN_LINEAR
-    #define DEFAULT_GAL_CONSTANT_RADIANCE false
-    #define DEFAULT_GAL_EXACT_VISIBILITY true
-    #define DF_GAL_MLT_RSLTN_VSBLT false
-    #define DF_GAL_SCR_FRM_BUF_SID_SIZ_I_PX 200
-    #define DEFAULT_GAL_SHAFT_CULL_STRATEGY OVERLAP_OPEN
-    #define DF_GAL_ITRTN_NOT_INTLZ -1
 };
+
+inline GalerkinElementTable *
+GalerkinState::getElements() const {
+    return elements;
+}
+
+inline GalerkinLinkListTable *
+GalerkinState::getLinkLists() const {
+    return linkLists;
+}
+
+inline GalerkinLinkTable *
+GalerkinState::getLinks() const {
+    return links;
+}
 
 inline const RadianceElementTable *
 GalerkinState::getRadianceElements() const {

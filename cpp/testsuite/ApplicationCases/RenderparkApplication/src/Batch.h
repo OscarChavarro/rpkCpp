@@ -12,17 +12,6 @@
 #include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 
 class Batch final {
-  public:
-    static void batchExecuteRadianceSimulation(
-        Scene *scene,
-        RadianceMethod *radianceMethod,
-        const RayTracer *rayTracer,
-        ToneMappingContext *toneMapOptions,
-        RendererConfiguration *renderOptions,
-        double epsilon);
-    static void generalParseOptions(int *argc, char **argv);
-    static const BatchOptions *batchGetOptions();
-
   private:
     static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet);
     static BatchOptions batchOptions;
@@ -75,6 +64,17 @@ class Batch final {
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
         const RendererConfiguration *renderOptions);
+
+  public:
+    static void batchExecuteRadianceSimulation(
+        Scene *scene,
+        RadianceMethod *radianceMethod,
+        const RayTracer *rayTracer,
+        ToneMappingContext *toneMapOptions,
+        RendererConfiguration *renderOptions,
+        double epsilon);
+    static void generalParseOptions(int *argc, char **argv);
+    static const BatchOptions *batchGetOptions();
 };
 
 #endif

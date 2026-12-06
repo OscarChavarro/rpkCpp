@@ -18,6 +18,13 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class StochasticRaytracingConfiguration {
+  private:
+    void
+    initDependentVars(
+        const java::ArrayList<Patch *> *lightList,
+        const RadianceMethod *radianceMethod,
+        LightList *&rayTracingLightList);
+
   public:
     int samplesPerPixel;
 
@@ -60,8 +67,6 @@ class StochasticRaytracingConfiguration {
     int siOthersCount;
 
     StorageReadout initialReadout;
-
-public:
     void
     init(
         const Camera *defaultCamera,
@@ -80,44 +85,27 @@ public:
             RadianceMethod *radianceMethod,
             ToneMappingContext *inToneMapOptions,
             LightList *&rayTracingLightList,
-            bool createScreen = true):
-            samplesPerPixel(),
-            nextEventSamples(),
-            lightMode(),
-            radMode(),
-            scatterSamples(),
-            firstDGSamples(),
-            reflectionSampling(),
-            separateSpecular(),
-            backgroundIndirect(),
-            backgroundDirect(),
-            backgroundSampling(),
-            doFrameCoherent(),
-            doCorrelatedSampling(),
-            baseSeed(),
-            screen(),
-            toneMapOptions(),
-            samplerConfig(),
-            seedConfig(),
-            siStorage(),
-            siOthers(),
-            siOthersCount(),
-            initialReadout()
-        {
-        init(defaultCamera, state, lightList, radianceMethod, inToneMapOptions, rayTracingLightList, createScreen);
-    }
+            bool createScreen = true);
 
-    ~StochasticRaytracingConfiguration() {
-        samplerConfig.releaseVars();
-    };
-
-private:
-    void
-    initDependentVars(
-        const java::ArrayList<Patch *> *lightList,
-        const RadianceMethod *radianceMethod,
-        LightList *&rayTracingLightList);
+    ~StochasticRaytracingConfiguration();
 };
+
+inline
+StochasticRaytracingConfiguration::StochasticRaytracingConfiguration(
+        Camera *defaultCamera,
+        StochasticRayTracingState &state,
+        java::ArrayList<Patch *> *lightList,
+        RadianceMethod *radianceMethod,
+        ToneMappingContext *inToneMapOptions,
+        LightList *&rayTracingLightList,
+        bool createScreen) : samplesPerPixel(), nextEventSamples(), lightMode(), radMode(), scatterSamples(), firstDGSamples(), reflectionSampling(), separateSpecular(), backgroundIndirect(), backgroundDirect(), backgroundSampling(), doFrameCoherent(), doCorrelatedSampling(), baseSeed(), screen(), toneMapOptions(), samplerConfig(), seedConfig(), siStorage(), siOthers(), siOthersCount(), initialReadout() {
+    init(defaultCamera, state, lightList, radianceMethod, inToneMapOptions, rayTracingLightList, createScreen);
+}
+
+inline
+StochasticRaytracingConfiguration::~StochasticRaytracingConfiguration() {
+    samplerConfig.releaseVars();
+}
 
 #endif
 

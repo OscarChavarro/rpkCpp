@@ -12,7 +12,8 @@ It's kind of a dual of a pixel sampler.
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
-class LightDirSampler: public Sampler{ public:
+class LightDirSampler: public Sampler{
+  public:
     bool
     sample(
         Camera *camera,

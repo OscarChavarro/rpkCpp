@@ -7,23 +7,18 @@
 
 class OptionValue {
   public:
-    virtual ~OptionValue() {}
+    virtual ~OptionValue();
     virtual const char *getName() const = 0;
     virtual int getConsumesValue() const = 0;
     virtual bool apply(int argc, char **argv) = 0;
 };
 
+inline
+OptionValue::~OptionValue() {
+}
+
 template<typename T>
 class TypedOption : public OptionValue {
-  public:
-    TypedOption();
-    TypedOption(const char *name, T *target, int consumesValue, void (*onSet)(T &), bool (*parseArgs)(int, char **, T &));
-    TypedOption(const char *name, T *target, int consumesValue, void (*onSet)(T &), bool (*parseArgs)(int, char **, T &), bool (*validate)(T &), void (*transform)(T &));
-
-    const char *getName() const;
-    int getConsumesValue() const;
-    bool apply(int argc, char **argv);
-
   private:
     const char *name_;
     T *target_;
@@ -32,9 +27,22 @@ class TypedOption : public OptionValue {
     bool (*parseArgs_)(int, char **, T &);
     bool (*validate_)(T &);
     void (*transform_)(T &);
+
+  public:
+    TypedOption();
+    TypedOption(const char *name, T *target, int consumesValue, void (*onSet)(T &), bool (*parseArgs)(int, char **, T &));
+    TypedOption(const char *name, T *target, int consumesValue, void (*onSet)(T &), bool (*parseArgs)(int, char **, T &), bool (*validate)(T &), void (*transform)(T &));
+
+    const char *getName() const;
+    int getConsumesValue() const;
+    bool apply(int argc, char **argv);
 };
 
 class OptionBase {
+  private:
+    OptionValue *option_;
+    int abbreviationLength_;
+
   public:
     OptionBase();
     OptionBase(OptionValue *option, int abbreviationLength);
@@ -44,10 +52,6 @@ class OptionBase {
     int getAbbreviationLength() const;
     int consumesValue() const;
     bool apply(int argc, char **argv) const;
-
-  private:
-    OptionValue *option_;
-    int abbreviationLength_;
 };
 
 #define REGISTER_OPTION(type, optionInstance, abbr) \

@@ -20,15 +20,21 @@ class ScatterInfo {
 
     // Were 'flags' last used in the bounce in 'node'
     bool
-    DoneThisBounce(const SimpleRaytracingPathNode *node) const {
-        return (node->m_usedComponents == flags);
-    }
+    DoneThisBounce(const SimpleRaytracingPathNode *node) const;
 
     // Were 'flags' used at some previous point in the path
     bool
-    DoneSomePreviousBounce(const SimpleRaytracingPathNode *node) const {
-        return ((node->m_accUsedComponents & flags) == flags);
-    }
+    DoneSomePreviousBounce(const SimpleRaytracingPathNode *node) const;
 };
+
+inline bool
+ScatterInfo::DoneThisBounce(const SimpleRaytracingPathNode *node) const {
+    return (node->m_usedComponents == flags);
+}
+
+inline bool
+ScatterInfo::DoneSomePreviousBounce(const SimpleRaytracingPathNode *node) const {
+    return ((node->m_accUsedComponents & flags) == flags);
+}
 
 #endif

@@ -16,11 +16,13 @@ class FaceBoundsTable {
     AxisAlignedBoundingBox *bounds;
     const int numberOfFaces;
 
+    // Not copyable: declared, not defined
+    FaceBoundsTable(const FaceBoundsTable &);
+    FaceBoundsTable &operator=(const FaceBoundsTable &);
+
   public:
     FaceBoundsTable(Patch *const *faces, int inNumberOfFaces);
     ~FaceBoundsTable();
-    FaceBoundsTable(const FaceBoundsTable &) = delete;
-    FaceBoundsTable &operator=(const FaceBoundsTable &) = delete;
 
     int getNumberOfFaces() const;
     const AxisAlignedBoundingBox &get(int faceIndex) const;

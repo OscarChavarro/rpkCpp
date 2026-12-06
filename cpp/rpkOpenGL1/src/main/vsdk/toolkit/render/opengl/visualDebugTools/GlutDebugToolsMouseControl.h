@@ -7,10 +7,6 @@
 #include "vsdk/toolkit/scene/Scene.h"
 
 class GlutDebugToolsMouseControl final {
-  public:
-    static bool handleMouseButton(int button, int state, int x, int y, GlutDebugToolsModel &model, double epsilon);
-    static bool handleMouseMotion(int x, int y, GlutDebugToolsModel &model, double epsilon);
-
   private:
     static constexpr int DRAG_START_THRESHOLD_PIXELS = 3;
     static constexpr double DRAG_ROTATION_DEGREES_PER_PIXEL = 0.25;
@@ -38,6 +34,10 @@ class GlutDebugToolsMouseControl final {
     static bool dollyCameraAlongFront(GlutDebugToolsModel &model, int deltaY, double epsilon);
     static int clampCoord(int value, int maxExclusive);
     static void clampSelectedHierarchyLevel(GlutDebugToolsModel &model);
+
+  public:
+    static bool handleMouseButton(int button, int state, int x, int y, GlutDebugToolsModel &model, double epsilon);
+    static bool handleMouseMotion(int x, int y, GlutDebugToolsModel &model, double epsilon);
 };
 
 #endif

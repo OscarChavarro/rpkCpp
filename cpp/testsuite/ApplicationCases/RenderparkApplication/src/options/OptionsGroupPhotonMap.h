@@ -4,15 +4,15 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 
 class OptionsGroupPhotonMap final {
+  private:
+    static bool parseBoolInt(int argc, char **argv, int &value);
+    static void setIntTrue(int &value);
+
   public:
     static void parse(
         int *argc,
         char **argv,
         PhotonMapState &photonMapState);
-
-  private:
-    static bool parseBoolInt(int argc, char **argv, int &value);
-    static void setIntTrue(int &value);
 };
 
 #endif

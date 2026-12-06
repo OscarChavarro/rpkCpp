@@ -12,17 +12,9 @@ Constant Control Radiosity
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 class Ccr final {
-  public:
+  private:
     using GetRadianceCallback = ColorRgb *(*)(const StochasticRadiosityElement *);
     using GetScalingCallback = ColorRgb (*)(StochasticRadiosityElement *);
-
-    static ColorRgb determineControlRadiosity(
-        GetRadianceCallback getRadiance,
-        GetScalingCallback getScaling,
-        const java::ArrayList<Patch *> *scenePatches,
-        const Cie &colorSpace);
-
-  private:
     static constexpr int NUMBER_OF_INTERVALS = 10;
     static GetRadianceCallback getRadianceCallback;
     static GetScalingCallback getScalingCallback;
@@ -60,6 +52,14 @@ class Ccr final {
         ColorRgb *fMin,
         ColorRgb *fMax,
         const java::ArrayList<Patch *> *scenePatches);
+
+  public:
+
+    static ColorRgb determineControlRadiosity(
+        GetRadianceCallback getRadiance,
+        GetScalingCallback getScaling,
+        const java::ArrayList<Patch *> *scenePatches,
+        const Cie &colorSpace);
 };
 
 #endif

@@ -13,6 +13,21 @@ Some utility routines for ray intersections and for statistics
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 
 class RayTools {
+  private:
+    static int pathFrontHitFlags();
+    static void countRay(SceneQueryWorkspace *workspace);
+
+    static RpkRayHit *
+    traceWorld(
+        const SceneQuery *sceneQuery,
+        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
+        Ray *ray,
+        const Patch *patch,
+        unsigned int flags,
+        const Patch *extraPatch,
+        RpkRayHit *hitStore,
+        double epsilon);
+
   public:
     static RpkRayHit *
     findRayIntersection(
@@ -41,21 +56,6 @@ class RayTools {
         const SimpleRaytracingPathNode *node,
         double *pixX,
         double *pixY,
-        double epsilon);
-
-  private:
-    static int pathFrontHitFlags();
-    static void countRay(SceneQueryWorkspace *workspace);
-
-    static RpkRayHit *
-    traceWorld(
-        const SceneQuery *sceneQuery,
-        SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        Ray *ray,
-        const Patch *patch,
-        unsigned int flags,
-        const Patch *extraPatch,
-        RpkRayHit *hitStore,
         double epsilon);
 };
 

@@ -45,7 +45,7 @@ class Scene {
     SceneQueryWorkspace *sceneQueryWorkspace; // Owned; query scratch of the single-threaded callers
     static void collectFaces(RpkGeometry *geometry, Patch **table, int capacity, int *count, int *conflicts);
 
-public:
+  public:
     Background *background;
     Camera *camera;
     ArrayList<RpkGeometry *> *geometryList;

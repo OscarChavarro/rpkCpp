@@ -27,7 +27,6 @@ Note: the name "Shaft" can be misleading. From [HAIN1991] can be seen that this 
 a kind of convex envelope.
 */
 class Shaft {
-  private:
     #define MAX_SKIP_ELEMENTS 2
     // Maximum 16 numberOfPlanesInSet in plane-set: maximum 8 for a box-to-box shaft (see figure [HAIN1991].2),
     // maximum 2 times the total number of vertices for a patch-to-patch shaft
@@ -35,6 +34,8 @@ class Shaft {
     #define NUMBER_OF_AXES 3
     #define MIN_MAX_DIMENSIONS 6 // 2 * NUMBER_OF_AXES bounds of a box: minimum then maximum corner
     #define NONE -1
+
+  private:
 
     AxisAlignedBoundingBox *referenceItem1; // Bounding boxes of the reference items
     AxisAlignedBoundingBox *referenceItem2;
@@ -93,7 +94,7 @@ class Shaft {
     bool patchIsOnOmitSet(unsigned id) const;
     void shaftCullOpen(RpkGeometry *geometry, ArrayList<RpkGeometry *> *candidateList, ShaftCullStrategy strategy, double epsilon);
 
-public:
+  public:
     Shaft();
 
     static void freeCandidateList(ArrayList<RpkGeometry *> *candidateList);

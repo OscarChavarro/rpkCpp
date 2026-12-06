@@ -84,10 +84,13 @@ four have the dead `createPatchData` call and the `-obf` export.
 ```
 io/mgf, io/context            parser: MGF syntax, contexts, transforms, colors, primitive tessellation,
                               polygon validation and splitting. Depends on java::, VITRAL and the builder interface
-io/mgf/MgfSceneBuilder        builder interface (abstract class), VITRAL / java:: types only
-io/mgf/MgfMaterialDefinition  value object: name, emission / reflection / transmission PhongLobe, refraction index, sidedness
+io/mgfBuilder/                builder interface, VITRAL / java:: types only (own package since S10, see S11):
+  MgfSceneBuilder             the interface (abstract class)
+  MgfMaterialDefinition       value object: name, emission / reflection / transmission lobes, refraction index, sidedness
+  MgfSceneBuilderPair         forwards every call to two builders (S9)
 io/mgfRpk/                    RenderPark builder: RpkVertex, Patch and twins, MeshSurface, Compound, RpkMaterial,
-                              geometry stack, owned lists; ParseSnapshotContext assembly
+                              geometry stack, owned lists
+io/bin/                       scene build file: the builder calls, written and replayed (S8, S9)
 ```
 
 The C++ port uses `io/mgfRpk` (decision D1 still open: it could also be
@@ -105,7 +108,7 @@ rule that matters is that nothing under `io/mgf` or `io/context` includes:
 One call per decision the parser takes today, in the order it takes them.
 That order is what keeps the patch and vertex numbering, the list order and
 therefore the `-obf` bytes unchanged. As implemented in C++
-(`io/mgf/MgfSceneBuilder.h`):
+(`io/mgfBuilder/MgfSceneBuilder.h`, in `io/mgf` until S11):
 
 ```cpp
 class MgfSceneBuilder {

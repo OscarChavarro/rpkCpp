@@ -12,7 +12,8 @@ Samples a random point on the view screen and traces the viewing ray.
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
-class ScreenSampler: public Sampler{ public:
+class ScreenSampler: public Sampler{
+  public:
     bool
     sample(
         Camera *camera,

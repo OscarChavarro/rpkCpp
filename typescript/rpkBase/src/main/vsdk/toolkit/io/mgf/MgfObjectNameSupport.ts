@@ -2,7 +2,7 @@ import { ParseErrorContext } from "../context/ParseErrorContext";
 import { ParseRuntimeContext } from "../context/ParseRuntimeContext";
 import { TokenValidationContext } from "../context/TokenValidationContext";
 import { MgfEntityControl } from "./MgfEntityControl";
-import { MgfSceneBuilder } from "./MgfSceneBuilder";
+import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
 
 /**
 Hierarchical object names tracking.

@@ -9,14 +9,6 @@
 #include "vsdk/toolkit/io/context/VertexContext.h"
 
 class MgfVertexFaceEntitySupport {
-  public:
-    static int handleVertexEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
-    static int handleFaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
-    static int handleFaceWithHolesEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
-    static int handleSurfaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
-    static void initGeometryContextTables(ParseRuntimeContext *context);
-    static VertexContext *getNamedVertex(const java::String &name, ParseRuntimeContext *context);
-
   private:
     static constexpr int MAXIMUM_FACE_VERTICES = 100;
     static long transformXid(const TransformStackContext *xf);
@@ -29,6 +21,14 @@ class MgfVertexFaceEntitySupport {
     static bool pointInsideTriangle2D(const Vector2Dd *p, const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, double epsilon);
     static bool segmentsIntersect2D(const Vector2Dd *p1, const Vector2Dd *p2, const Vector2Dd *p3, const Vector2Dd *p4, double epsilon);
     static void doComplexFace(int n, const int *v, const Vector3Dd *points, Vector3Dd *normal, bool twoSided, ParseRuntimeContext *context, double epsilon);
+
+  public:
+    static int handleVertexEntity(const java::ArrayList<java::String> &av, ParseRuntimeContext *context);
+    static int handleFaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
+    static int handleFaceWithHolesEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
+    static int handleSurfaceEntity(const java::ArrayList<java::String> &argv, ParseRuntimeContext *context);
+    static void initGeometryContextTables(ParseRuntimeContext *context);
+    static VertexContext *getNamedVertex(const java::String &name, ParseRuntimeContext *context);
 };
 
 #endif

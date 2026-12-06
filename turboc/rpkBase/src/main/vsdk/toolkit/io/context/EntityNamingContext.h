@@ -7,7 +7,8 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 
-class EntityNamingContext{ public:
+class EntityNamingContext{
+  public:
     enum{
         MGF_MAXIMUM_ENTITY_NAME_LENGTH = 6
     };

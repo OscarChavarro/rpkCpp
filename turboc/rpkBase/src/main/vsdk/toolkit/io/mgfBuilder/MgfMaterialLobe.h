@@ -10,17 +10,32 @@ no VITRAL PhongLobe yet; this takes its place until the port moves to the
 VITRAL material model of the C++ port.
 */
 class MgfMaterialLobe {
-  public:
-    MgfMaterialLobe(const ColorRgb &inDiffuse, const ColorRgb &inSpecular, double inExponent);
-
-    const ColorRgb *getDiffuse() const { return &diffuse; }
-    const ColorRgb *getSpecular() const { return &specular; }
-    double getExponent() const { return exponent; }
-
   private:
     ColorRgb diffuse;
     ColorRgb specular;
     double exponent;
+
+  public:
+    MgfMaterialLobe(const ColorRgb &inDiffuse, const ColorRgb &inSpecular, double inExponent);
+
+    const ColorRgb *getDiffuse() const;
+    const ColorRgb *getSpecular() const;
+    double getExponent() const;
 };
+
+inline const ColorRgb *
+MgfMaterialLobe::getDiffuse() const {
+    return &diffuse;
+}
+
+inline const ColorRgb *
+MgfMaterialLobe::getSpecular() const {
+    return &specular;
+}
+
+inline double
+MgfMaterialLobe::getExponent() const {
+    return exponent;
+}
 
 #endif

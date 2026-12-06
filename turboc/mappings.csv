@@ -955,11 +955,11 @@ base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabR
 rpkBase/src/main/vsdk/toolkit/io/context/ReaderContext.cpp,rpkBase/src/main/vsdk/toolkit/io/context/RECOADER.CPP,ReaderContext.cpp,RECOADER.CPP
 rpkBase/src/main/vsdk/toolkit/io/wrl/VrmlFaceSet.h,rpkBase/src/main/vsdk/toolkit/io/wrl/VRFACSET.H,VrmlFaceSet.h,VRFACSET.H
 rpkBase/src/main/vsdk/toolkit/io/wrl/VrmlFaceSet.cpp,rpkBase/src/main/vsdk/toolkit/io/wrl/VRFACSET.CPP,VrmlFaceSet.cpp,VRFACSET.CPP
-rpkBase/src/main/vsdk/toolkit/io/mgf/MgfSceneBuilder.h,rpkBase/src/main/vsdk/toolkit/io/mgf/MGSCBUIL.H,MgfSceneBuilder.h,MGSCBUIL.H
-rpkBase/src/main/vsdk/toolkit/io/mgf/MgfMaterialDefinition.cpp,rpkBase/src/main/vsdk/toolkit/io/mgf/MGMADEFI.CPP,MgfMaterialDefinition.cpp,MGMADEFI.CPP
-rpkBase/src/main/vsdk/toolkit/io/mgf/MgfMaterialDefinition.h,rpkBase/src/main/vsdk/toolkit/io/mgf/MGMADEFI.H,MgfMaterialDefinition.h,MGMADEFI.H
-rpkBase/src/main/vsdk/toolkit/io/mgf/MgfMaterialLobe.cpp,rpkBase/src/main/vsdk/toolkit/io/mgf/MGMALOBE.CPP,MgfMaterialLobe.cpp,MGMALOBE.CPP
-rpkBase/src/main/vsdk/toolkit/io/mgf/MgfMaterialLobe.h,rpkBase/src/main/vsdk/toolkit/io/mgf/MGMALOBE.H,MgfMaterialLobe.h,MGMALOBE.H
+rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGSCBUIL.H,MgfSceneBuilder.h,MGSCBUIL.H
+rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfMaterialDefinition.cpp,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGMADEFI.CPP,MgfMaterialDefinition.cpp,MGMADEFI.CPP
+rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfMaterialDefinition.h,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGMADEFI.H,MgfMaterialDefinition.h,MGMADEFI.H
+rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfMaterialLobe.cpp,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGMALOBE.CPP,MgfMaterialLobe.cpp,MGMALOBE.CPP
+rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfMaterialLobe.h,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGMALOBE.H,MgfMaterialLobe.h,MGMALOBE.H
 rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.cpp,rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MGRPSCBU.CPP,MgfRpkSceneBuilder.cpp,MGRPSCBU.CPP
 rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h,rpkBase/src/main/vsdk/toolkit/io/mgfRpk/MGRPSCBU.H,MgfRpkSceneBuilder.h,MGRPSCBU.H
 rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildFormat.cpp,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBUFO.CPP,MgfSceneBuildFormat.cpp,MGSCBUFO.CPP
@@ -968,8 +968,8 @@ rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildWriter.cpp,rpkBase/src/main/vs
 rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildWriter.h,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBUWR.H,MgfSceneBuildWriter.h,MGSCBUWR.H
 rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildReader.cpp,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBURE.CPP,MgfSceneBuildReader.cpp,MGSCBURE.CPP
 rpkBase/src/main/vsdk/toolkit/io/bin/MgfSceneBuildReader.h,rpkBase/src/main/vsdk/toolkit/io/bin/MGSCBURE.H,MgfSceneBuildReader.h,MGSCBURE.H
-rpkBase/src/main/vsdk/toolkit/io/mgf/MgfSceneBuilderPair.cpp,rpkBase/src/main/vsdk/toolkit/io/mgf/MGSCBUPA.CPP,MgfSceneBuilderPair.cpp,MGSCBUPA.CPP
-rpkBase/src/main/vsdk/toolkit/io/mgf/MgfSceneBuilderPair.h,rpkBase/src/main/vsdk/toolkit/io/mgf/MGSCBUPA.H,MgfSceneBuilderPair.h,MGSCBUPA.H
+rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.cpp,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGSCBUPA.CPP,MgfSceneBuilderPair.cpp,MGSCBUPA.CPP
+rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MgfSceneBuilderPair.h,rpkBase/src/main/vsdk/toolkit/io/mgfBuilder/MGSCBUPA.H,MgfSceneBuilderPair.h,MGSCBUPA.H
 scripts/mgfOracle.sh,scripts/MGFORACL.SH,mgfOracle.sh,MGFORACL.SH
 base/src/main/vsdk/toolkit/io/FilePersistenceElement.cpp,base/src/main/vsdk/toolkit/io/FPERSELM.CPP,FilePersistenceElement.cpp,FPERSELM.CPP
 base/src/main/vsdk/toolkit/io/FilePersistenceElement.h,base/src/main/vsdk/toolkit/io/FPERSELM.H,FilePersistenceElement.h,FPERSELM.H

@@ -20,6 +20,27 @@ class LightList {
     double totalImp;
     bool includeVirtual;
     int lightCount;
+    Vector3Dd lastPoint;
+    Vector3Dd lastNormal;
+
+    long nextSampledIndex(long from) const;
+
+    void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal, double epsilon);
+
+    static double
+    computeOneLightImportance( const Patch *light, const Vector3Dd *point, const Vector3Dd *normal, double emittedFlux);
+
+    // Specialisations by patch type (normal or virtual) of ComputeOneLightImportance
+    static double
+    cmptOneLightImpVrtl( const Patch *light, const Vector3Dd *, const Vector3Dd *, double);
+
+    static double
+    computeOneLightImportanceReal( const Patch *light, const Vector3Dd *point, const Vector3Dd *normal, double emittedFlux);
+
+    // specialisations by patch type (normal or virtual) of EvalPDF
+    double evalPdfVirtual(const Patch *light, const Vector3Dd *) const;
+
+    double evalPdfReal(const Patch *light, const Vector3Dd *) const;
 
   public:
     // Iteration over lights, not multi-thread!
@@ -48,29 +69,6 @@ class LightList {
     Patch *sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon);
 
     double evalPdfImportant(const Patch *light, const Vector3Dd *, const Vector3Dd *litPoint, const Vector3Dd *normal, double epsilon);
-
-  private:
-    Vector3Dd lastPoint;
-    Vector3Dd lastNormal;
-
-    long nextSampledIndex(long from) const;
-
-    void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal, double epsilon);
-
-    static double
-    computeOneLightImportance( const Patch *light, const Vector3Dd *point, const Vector3Dd *normal, double emittedFlux);
-
-    // Specialisations by patch type (normal or virtual) of ComputeOneLightImportance
-    static double
-    cmptOneLightImpVrtl( const Patch *light, const Vector3Dd *, const Vector3Dd *, double);
-
-    static double
-    computeOneLightImportanceReal( const Patch *light, const Vector3Dd *point, const Vector3Dd *normal, double emittedFlux);
-
-    // specialisations by patch type (normal or virtual) of EvalPDF
-    double evalPdfVirtual(const Patch *light, const Vector3Dd *) const;
-
-    double evalPdfReal(const Patch *light, const Vector3Dd *) const;
 };
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightListIterator.h"

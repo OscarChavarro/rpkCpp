@@ -1,7 +1,6 @@
 #ifndef __IMPORTANT_LIGHT_SAMPLER__
 #define __IMPORTANT_LIGHT_SAMPLER__
 
-
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"

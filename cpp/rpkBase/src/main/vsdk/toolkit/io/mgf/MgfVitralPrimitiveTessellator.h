@@ -23,6 +23,10 @@ VITRAL primitives have positive sizes: an MGF primitive with negative radii
 faces are turned inside out.
 */
 class MgfVitralPrimitiveTessellator final {
+  private:
+    static int circleDivisions(const ParseRuntimeContext *context);
+    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, ParseRuntimeContext *context, double epsilon);
+
   public:
     static int handleSphere(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
     static int handleCylinder(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
@@ -30,10 +34,6 @@ class MgfVitralPrimitiveTessellator final {
     static int handleTorus(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
     static int handleRing(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
     static int handlePrism(const java::ArrayList<java::String> &argumentValues, ParseRuntimeContext *context);
-
-  private:
-    static int circleDivisions(const ParseRuntimeContext *context);
-    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, ParseRuntimeContext *context, double epsilon);
 };
 
 #endif

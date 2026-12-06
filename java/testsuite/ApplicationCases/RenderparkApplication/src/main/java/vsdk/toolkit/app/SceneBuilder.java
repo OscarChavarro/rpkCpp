@@ -15,7 +15,7 @@ import vsdk.toolkit.io.bin.MgfSceneBuildWriter;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
-import vsdk.toolkit.io.mgf.MgfSceneBuilderPair;
+import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilderPair;
 import vsdk.toolkit.material.BsdfComponent;
 import vsdk.toolkit.material.XxdfComponentFlag;
 import vsdk.toolkit.skin.MeshSurfaceVisitor;

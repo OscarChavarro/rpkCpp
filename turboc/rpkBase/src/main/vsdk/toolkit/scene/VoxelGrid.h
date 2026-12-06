@@ -20,9 +20,10 @@ to the caller's VoxelGridWorkspace and hit record. The root grid owns every
 item and sub grid of the hierarchy; the item indices are dense over it.
 */
 class VoxelGrid {
-  private:
     #define MINIMUM_ELEMENT_COUNT_PER_CELL 10
     #define DELTA_BOUND_FACTOR ((double)1e-4)
+
+  private:
 
     // Owned by the root grid only (NULL on sub grids)
     ArrayList<VoxelGrid *> *subGrids;

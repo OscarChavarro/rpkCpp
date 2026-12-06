@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 
 ElementHierarchyState::ElementHierarchyState():
+    radianceElements(),
     epsilon(),
     do_h_meshing(),
     minimumArea(),
@@ -18,8 +19,7 @@ ElementHierarchyState::ElementHierarchyState():
     coords(),
     normals(),
     texCoords(),
-    vertices(),
-    radianceElements()
+    vertices()
 {
 }
 

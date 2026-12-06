@@ -26,9 +26,6 @@ class Element {
         // array containing with sub-elements. Note both triangles and quads are subdivided in 4.
     ArrayList<Element *> *irregularSubElements; // Hierarchy of clusters
     const Matrix2x2 *transformToParent; // Relates surface element (u, v) coordinates to patch (u, v) coordinates,
-        // if non-null, transforms (u, v) coordinates on a sub-element to the (u, v) coordinates
-        // of the same point on the parent surface element. It is NULL if the element is a
-        // toplevel element for a patch or a cluster element. If non-null it is a sub-element on a patch
 
   public:
     /*
@@ -40,33 +37,32 @@ class Element {
     Element();
     virtual ~Element();
 
-    int getId() const { return id; }
-    void setId(int value) { id = value; }
-    virtual const ColorRgbMutable &getEd() const { return Ed; }
-    virtual void setEd(const ColorRgbMutable &value) { Ed = value; }
-    virtual const ColorRgbMutable &getRd() const { return Rd; }
-    virtual void setRd(const ColorRgbMutable &value) { Rd = value; }
-    virtual ColorRgbMutable *getRadiance() const { return radiance; }
-    virtual void setRadiance(ColorRgbMutable *value) { radiance = value; }
-    virtual ColorRgbMutable *getReceivedRadiance() const { return receivedRadiance; }
-    virtual void setReceivedRadiance(ColorRgbMutable *value) { receivedRadiance = value; }
-    virtual ColorRgbMutable *getUnShotRadiance() const { return unShotRadiance; }
-    virtual void setUnShotRadiance(ColorRgbMutable *value) { unShotRadiance = value; }
-    virtual double getArea() const { return area; }
-    virtual void setArea(double value) { area = value; }
-    ElementTypes getClassName() const { return className; }
-    void setClassName(ElementTypes value) { className = value; }
-    virtual unsigned char getFlags() const { return flags; }
-    virtual void setFlags(unsigned char value) { flags = value; }
-    Element *getParent() const { return parent; }
-    virtual void setParent(Element *value) { parent = value; }
-    Element **getRegularSubElements() const { return regularSubElements; }
-    virtual void setRegularSubElements(Element **value) { regularSubElements = value; }
-    ArrayList<Element *> *getIrregularSubElements() const { return irregularSubElements; }
-    void setIrregularSubElements(ArrayList<Element *> *value) { irregularSubElements = value; }
-    const Matrix2x2 *getTransformToParent() const { return transformToParent; }
-    void setTransformToParent(const Matrix2x2 *value) { transformToParent = value; }
-
+    int getId() const;
+    void setId(int value);
+    virtual const ColorRgbMutable &getEd() const;
+    virtual void setEd(const ColorRgbMutable &value);
+    virtual const ColorRgbMutable &getRd() const;
+    virtual void setRd(const ColorRgbMutable &value);
+    virtual ColorRgbMutable *getRadiance() const;
+    virtual void setRadiance(ColorRgbMutable *value);
+    virtual ColorRgbMutable *getReceivedRadiance() const;
+    virtual void setReceivedRadiance(ColorRgbMutable *value);
+    virtual ColorRgbMutable *getUnShotRadiance() const;
+    virtual void setUnShotRadiance(ColorRgbMutable *value);
+    virtual double getArea() const;
+    virtual void setArea(double value);
+    ElementTypes getClassName() const;
+    void setClassName(ElementTypes value);
+    virtual unsigned char getFlags() const;
+    virtual void setFlags(unsigned char value);
+    Element *getParent() const;
+    virtual void setParent(Element *value);
+    Element **getRegularSubElements() const;
+    virtual void setRegularSubElements(Element **value);
+    ArrayList<Element *> *getIrregularSubElements() const;
+    void setIrregularSubElements(ArrayList<Element *> *value);
+    const Matrix2x2 *getTransformToParent() const;
+    void setTransformToParent(const Matrix2x2 *value);
 
     bool isCluster() const;
     Matrix2x2 *topTransform(Matrix2x2 *transform) const;
@@ -80,6 +76,136 @@ class Element {
     bool traverseAllChildren(void (*traversalCallbackFunction)(Element *)) const;
 #endif
 };
+
+inline int
+Element::getId() const {
+    return id;
+}
+
+inline void
+Element::setId(int value) {
+    id = value;
+}
+
+inline const ColorRgbMutable &
+Element::getEd() const {
+    return Ed;
+}
+
+inline void
+Element::setEd(const ColorRgbMutable &value) {
+    Ed = value;
+}
+
+inline const ColorRgbMutable &
+Element::getRd() const {
+    return Rd;
+}
+
+inline void
+Element::setRd(const ColorRgbMutable &value) {
+    Rd = value;
+}
+
+inline ColorRgbMutable *
+Element::getRadiance() const {
+    return radiance;
+}
+
+inline void
+Element::setRadiance(ColorRgbMutable *value) {
+    radiance = value;
+}
+
+inline ColorRgbMutable *
+Element::getReceivedRadiance() const {
+    return receivedRadiance;
+}
+
+inline void
+Element::setReceivedRadiance(ColorRgbMutable *value) {
+    receivedRadiance = value;
+}
+
+inline ColorRgbMutable *
+Element::getUnShotRadiance() const {
+    return unShotRadiance;
+}
+
+inline void
+Element::setUnShotRadiance(ColorRgbMutable *value) {
+    unShotRadiance = value;
+}
+
+inline double
+Element::getArea() const {
+    return area;
+}
+
+inline void
+Element::setArea(double value) {
+    area = value;
+}
+
+inline ElementTypes
+Element::getClassName() const {
+    return className;
+}
+
+inline void
+Element::setClassName(ElementTypes value) {
+    className = value;
+}
+
+inline unsigned char
+Element::getFlags() const {
+    return flags;
+}
+
+inline void
+Element::setFlags(unsigned char value) {
+    flags = value;
+}
+
+inline Element *
+Element::getParent() const {
+    return parent;
+}
+
+inline void
+Element::setParent(Element *value) {
+    parent = value;
+}
+
+inline Element **
+Element::getRegularSubElements() const {
+    return regularSubElements;
+}
+
+inline void
+Element::setRegularSubElements(Element **value) {
+    regularSubElements = value;
+}
+
+inline ArrayList<Element *> *
+Element::getIrregularSubElements() const {
+    return irregularSubElements;
+}
+
+inline void
+Element::setIrregularSubElements(ArrayList<Element *> *value) {
+    irregularSubElements = value;
+}
+
+inline const Matrix2x2 *
+Element::getTransformToParent() const {
+    return transformToParent;
+}
+
+inline void
+Element::setTransformToParent(const Matrix2x2 *value) {
+    transformToParent = value;
+}
 
 inline
 Element::~Element() {

@@ -15,7 +15,8 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 #include "vsdk/toolkit/raycasting/raytracing/BsdfSampler.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 
-class PhotonMapSampler: public BsdfSampler{ private:
+class PhotonMapSampler: public BsdfSampler{
+  private:
     PhotonMap *m_photonMap; // To be used for importance sampling
 
     static RefractionIndex

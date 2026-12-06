@@ -18,25 +18,44 @@ for the cpp serial solver and are left out here, together with the code that
 uses them.
 */
 class RefinementWorkspace {
-  public:
-    RefinementWorkspace(
-        SceneQueryWorkspace *inSceneQueryWorkspace,
-        FormFactorWorkspace *inFormFactorWorkspace,
-        ScratchVisibilityWorkspace *inScratchVisibilityWorkspace):
-        sceneQueryWorkspace(inSceneQueryWorkspace),
-        formFactorWorkspace(inFormFactorWorkspace),
-        scratchVisibilityWorkspace(inScratchVisibilityWorkspace) {}
-
-    SceneQueryWorkspace *getSceneQueryWorkspace() const { return sceneQueryWorkspace; }
-    FormFactorWorkspace *getFormFactorWorkspace() const { return formFactorWorkspace; }
-
-    /** NULL unless the clustering strategy is Z-visibility */
-    ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const { return scratchVisibilityWorkspace; }
-
   private:
     SceneQueryWorkspace *sceneQueryWorkspace;
     FormFactorWorkspace *formFactorWorkspace;
     ScratchVisibilityWorkspace *scratchVisibilityWorkspace;
+
+  public:
+    RefinementWorkspace(
+        SceneQueryWorkspace *inSceneQueryWorkspace,
+        FormFactorWorkspace *inFormFactorWorkspace,
+        ScratchVisibilityWorkspace *inScratchVisibilityWorkspace);
+
+    SceneQueryWorkspace *getSceneQueryWorkspace() const;
+    FormFactorWorkspace *getFormFactorWorkspace() const;
+
+    /** NULL unless the clustering strategy is Z-visibility */
+    ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const;
 };
+
+inline
+RefinementWorkspace::RefinementWorkspace(
+        SceneQueryWorkspace *inSceneQueryWorkspace,
+        FormFactorWorkspace *inFormFactorWorkspace,
+        ScratchVisibilityWorkspace *inScratchVisibilityWorkspace) : sceneQueryWorkspace(inSceneQueryWorkspace), formFactorWorkspace(inFormFactorWorkspace), scratchVisibilityWorkspace(inScratchVisibilityWorkspace) {
+}
+
+inline SceneQueryWorkspace *
+RefinementWorkspace::getSceneQueryWorkspace() const {
+    return sceneQueryWorkspace;
+}
+
+inline FormFactorWorkspace *
+RefinementWorkspace::getFormFactorWorkspace() const {
+    return formFactorWorkspace;
+}
+
+inline ScratchVisibilityWorkspace *
+RefinementWorkspace::getScratchVisibilityWorkspace() const {
+    return scratchVisibilityWorkspace;
+}
 
 #endif
