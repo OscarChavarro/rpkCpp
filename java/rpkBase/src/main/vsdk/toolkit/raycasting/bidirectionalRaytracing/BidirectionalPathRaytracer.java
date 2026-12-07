@@ -12,7 +12,6 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.material.BsdfComponentInfo;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.raycasting.common.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
@@ -111,7 +110,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon)
     {
         // Install the samplers to be used in the state
@@ -186,7 +186,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             sc.ldSpar = ldSpar;
             sc.radianceMethod = radianceMethod;
             sc.camera = scene.camera;
-            sc.rendererConfiguration = renderOptions;
+            sc.smoothShading = smoothShading;
             sc.epsilon = epsilon;
 
             leSpar.init(sc, radianceMethod);

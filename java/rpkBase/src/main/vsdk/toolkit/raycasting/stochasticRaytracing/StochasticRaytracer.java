@@ -18,7 +18,6 @@ import vsdk.toolkit.raycasting.common.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.material.PhongEmittanceDistributionFunction;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
@@ -79,7 +78,7 @@ public final class StochasticRaytracer extends RayTracer {
         private final StochasticRaytracerCallbackData callback;
 
         FinalTraceWorker(Scene scene, RadianceMethod radianceMethod, ToneMappingContext toneMapOptions,
-                         RendererConfiguration renderOptions, StochasticRayTracingState state,
+                         boolean smoothShading, StochasticRayTracingState state,
                          ColorRgb[] pixels, int firstRow, int rowStride) {
             this.scene = scene;
             this.pixels = pixels;
@@ -87,7 +86,7 @@ public final class StochasticRaytracer extends RayTracer {
             this.rowStride = rowStride;
             callback = new StochasticRaytracerCallbackData(
                 new StochasticRaytracingConfiguration(scene.camera, state, scene.lightSourcePatchList,
-                    radianceMethod, toneMapOptions, null, false), radianceMethod, renderOptions);
+                    radianceMethod, toneMapOptions, null, false), radianceMethod, smoothShading);
         }
 
         @Override
@@ -117,7 +116,7 @@ public final class StochasticRaytracer extends RayTracer {
     }
 
     private void traceRandomWalkInParallel(Scene scene, RadianceMethod radianceMethod,
-                                           RendererConfiguration renderOptions, StochasticRaytracingConfiguration config) {
+                                           boolean smoothShading, StochasticRaytracingConfiguration config) {
         int width = scene.camera.xSize;
         int height = scene.camera.ySize;
         int workers = Math.min(rayTracingState.getRandomWalkFinalThreads(), height);
@@ -129,7 +128,7 @@ public final class StochasticRaytracer extends RayTracer {
         ArrayList<FinalTraceWorker> tasks = new ArrayList<>(workers);
         for ( int i = 0; i < workers; i++ ) {
             tasks.add(new FinalTraceWorker(scene, radianceMethod, config.toneMapOptions,
-                renderOptions, rayTracingState, pixels, i, workers));
+                smoothShading, rayTracingState, pixels, i, workers));
         }
         ExecutorService executor = Executors.newFixedThreadPool(workers);
         try {
@@ -163,7 +162,8 @@ pointed to by 'fp'
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon)
     {
         if ( toneMapOptions == null ) {
@@ -178,7 +178,7 @@ pointed to by 'fp'
             toneMapOptions,
             lightList); // config filled in by constructor
         StochasticRaytracerCallbackData callbackData =
-            new StochasticRaytracerCallbackData(config, radianceMethod, renderOptions);
+            new StochasticRaytracerCallbackData(config, radianceMethod, smoothShading);
 
         // Frame Coherent sampling : init fixed seed
         if ( rayTracingState.doFrameCoherent != 0 ) {
@@ -197,7 +197,7 @@ pointed to by 'fp'
         }
 
         if ( parallelRequested && parallelSupported ) {
-            traceRandomWalkInParallel(scene, radianceMethod, renderOptions, config);
+            traceRandomWalkInParallel(scene, radianceMethod, smoothShading, config);
         } else if ( rayTracingState.progressiveTracing == 0 ) {
             ScreenIterate.sequential(
                 scene.camera,
@@ -256,7 +256,7 @@ pointed to by 'fp'
         StochasticRaytracingConfiguration config,
         StorageReadout readout,
         RadianceMethod radianceMethod,
-        vsdk.toolkit.render.RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon)
     {
         int siCurrent; // What scatter block are we handling
@@ -363,7 +363,7 @@ pointed to by 'fp'
                                 StorageReadout.READ_NOW,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions, epsilon);
+                                smoothShading, epsilon);
                         } else {
                             radiance = stochasticRaytracerGetRadiance(
                                 camera,
@@ -375,7 +375,7 @@ pointed to by 'fp'
                                 readout,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions, epsilon);
+                                smoothShading, epsilon);
                         }
 
                         // Frame coherent & correlated sampling
@@ -573,7 +573,7 @@ pointed to by 'fp'
         StorageReadout readout,
         int usedScatterSamples,
         RadianceMethod radianceMethod,
-        vsdk.toolkit.render.RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon)
     {
         ColorRgb result = new ColorRgb();
@@ -651,7 +651,7 @@ pointed to by 'fp'
                     thisNode.m_hit.getPatch().uv(position, u, v);
 
                     radiance = radianceMethod.getRadiance(
-                        camera, thisNode.m_hit.getPatch(), u[0], v[0], thisNode.m_inDirF, renderOptions, epsilon);
+                        camera, thisNode.m_hit.getPatch(), u[0], v[0], thisNode.m_inDirF, smoothShading, epsilon);
 
                     // This includes Le diffuse, subtraction first and handle total emitted later (possibly weighted)
                     ColorRgb diffEmit;
@@ -697,7 +697,7 @@ pointed to by 'fp'
                 config,
                 readout,
                 radianceMethod,
-                renderOptions, epsilon);
+                smoothShading, epsilon);
             result = result.add(radiance);
 
             // Emitted Light
@@ -776,7 +776,7 @@ pointed to by 'fp'
     {
         StochasticRaytracingConfiguration config = callbackData.config;
         RadianceMethod radianceMethod = callbackData.radianceMethod;
-        vsdk.toolkit.render.RendererConfiguration renderOptions = callbackData.renderOptions;
+        boolean smoothShading = callbackData.smoothShading;
         SimpleRaytracingPathNode eyeNode = new SimpleRaytracingPathNode();
         SimpleRaytracingPathNode pixelNode = new SimpleRaytracingPathNode();
         double[] x1 = new double[1];
@@ -828,7 +828,7 @@ pointed to by 'fp'
                     config.initialReadout,
                     config.samplesPerPixel,
                     radianceMethod,
-                    renderOptions, Numeric.EPSILON);
+                    smoothShading, Numeric.EPSILON);
 
                 // Frame coherent & correlated sampling
                 if ( config.doFrameCoherent != 0 || config.doCorrelatedSampling != 0 ) {

@@ -10,7 +10,6 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
@@ -757,7 +756,7 @@ process of triangle subdivision.
     /**
 Create sub-elements: regular subdivision, see drawings above
 */
-    private static StochasticRadiosityElement[] monteCarloRadiosityRegularSubdivideTriangle(StochasticRadiosityElement element, RendererConfiguration renderOptions, double epsilon) {
+    private static StochasticRadiosityElement[] monteCarloRadiosityRegularSubdivideTriangle(StochasticRadiosityElement element, double epsilon) {
         RpkVertex v0 = element.vertices[0];
         RpkVertex v1 = element.vertices[1];
         RpkVertex v2 = element.vertices[2];
@@ -773,7 +772,7 @@ Create sub-elements: regular subdivision, see drawings above
         return castElementArray(element.getRegularSubElements());
     }
 
-    private static StochasticRadiosityElement[] monteCarloRadiosityRegularSubdivideQuad(StochasticRadiosityElement element, RendererConfiguration renderOptions, double epsilon) {
+    private static StochasticRadiosityElement[] monteCarloRadiosityRegularSubdivideQuad(StochasticRadiosityElement element, double epsilon) {
         RpkVertex v0 = element.vertices[0];
         RpkVertex v1 = element.vertices[1];
         RpkVertex v2 = element.vertices[2];
@@ -798,7 +797,6 @@ done so before. Returns the list of created sub-elements
 */
     public static StochasticRadiosityElement[] stochasticRadiosityElementRegularSubdivideElement(
         StochasticRadiosityElement element,
-        RendererConfiguration renderOptions,
         double epsilon)
     {
         if ( element.getRegularSubElements() != null ) {
@@ -818,10 +816,10 @@ done so before. Returns the list of created sub-elements
         element.setRegularSubElements(new Element[4]);
         switch ( element.numberOfVertices ) {
             case 3:
-                monteCarloRadiosityRegularSubdivideTriangle(element, renderOptions, epsilon);
+                monteCarloRadiosityRegularSubdivideTriangle(element, epsilon);
                 break;
             case 4:
-                monteCarloRadiosityRegularSubdivideQuad(element, renderOptions, epsilon);
+                monteCarloRadiosityRegularSubdivideQuad(element, epsilon);
                 break;
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");
@@ -1087,11 +1085,11 @@ Compute new vertex colors
         StochasticRadiosityElement elem,
         double u,
         double v,
-        RendererConfiguration renderOptions)
+        boolean smoothShading)
     {
         ColorRgb radiance = new ColorRgb();
         if ( elem.basis.size == 1 ) {
-            if ( renderOptions.isSmoothShading() ) {
+            if ( smoothShading ) {
                 // Do Gouraud interpolation if required
                 ColorRgb[] rad = new ColorRgb[4];
                 for ( int i = 0; i < elem.numberOfVertices; i++ ) {

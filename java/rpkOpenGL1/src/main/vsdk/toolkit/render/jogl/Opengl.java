@@ -8,7 +8,8 @@ import com.jogamp.opengl.glu.GLU;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
@@ -71,7 +72,7 @@ public final class Opengl {
         gl.glPolygonOffset(1.0f, 1.0f);
     }
 
-    public static void openGlRenderSetColor(ColorRgb rgb, RendererConfiguration renderOptions) {
+    public static void openGlRenderSetColor(ColorRgb rgb, RpkConfiguration renderOptions) {
         GL2 gl = gl();
         if ( gl == null || rgb == null ) {
             return;
@@ -100,7 +101,7 @@ public final class Opengl {
         gl.glEnd();
     }
 
-    public static void openGlRenderPolygonGouraud(int numberOfVertices, Vector3Dd[] vertices, ColorRgb[] verticesColors, RendererConfiguration renderOptions) {
+    public static void openGlRenderPolygonGouraud(int numberOfVertices, Vector3Dd[] vertices, ColorRgb[] verticesColors, RpkConfiguration renderOptions) {
         GL2 gl = gl();
         if ( gl == null || vertices == null || verticesColors == null || numberOfVertices <= 0 ) {
             return;
@@ -114,7 +115,7 @@ public final class Opengl {
         gl.glEnd();
     }
 
-    private static void openGlRenderPatchFlat(Patch patch, ColorRgb color, RendererConfiguration renderOptions) {
+    private static void openGlRenderPatchFlat(Patch patch, ColorRgb color, RpkConfiguration renderOptions) {
         if ( patch == null ) {
             return;
         }
@@ -134,7 +135,7 @@ public final class Opengl {
         gl.glEnd();
     }
 
-    private static void openGlRenderPatchSmooth(Patch patch, RendererConfiguration renderOptions) {
+    private static void openGlRenderPatchSmooth(Patch patch, RpkConfiguration renderOptions) {
         if ( patch == null ) {
             return;
         }
@@ -169,12 +170,12 @@ public final class Opengl {
     /**
     Renders the all the patches using default colors
     */
-    public static void openGlRenderPatchCallBack(Patch patch, Camera camera, RendererConfiguration renderOptions, FaceColorTable faceColors) {
+    public static void openGlRenderPatchCallBack(Patch patch, Camera camera, RpkConfiguration renderOptions, FaceColorTable faceColors) {
         if ( patch == null || camera == null || renderOptions == null ) {
             return;
         }
 
-        if ( !renderOptions.isNoShading() ) {
+        if ( renderOptions.getRendererConfiguration().getShadingType() != RendererConfiguration.SHADING_TYPE_NOLIGHT ) {
             if ( renderOptions.isSmoothShading() ) {
                 openGlRenderPatchSmooth(patch, renderOptions);
             }
@@ -183,9 +184,9 @@ public final class Opengl {
             }
         }
 
-        if ( renderOptions.isDrawOutlines()
+        if ( renderOptions.getRendererConfiguration().isWiresSet()
              && (patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() > VSDK.EPSILON) ) {
-            ColorRgb outlineColor = renderOptions.getOutlineColor();
+            ColorRgb outlineColor = renderOptions.getRendererConfiguration().getWireColor();
             openGlRenderSetColor(outlineColor, renderOptions);
             openGlRenderPatchOutline(patch);
         }
@@ -323,7 +324,7 @@ public final class Opengl {
         gl.glTranslated(-pivot.x(), -pivot.y(), -pivot.z());
     }
 
-    private static void openGlReallyRender(Scene scene, RadianceMethod radianceMethod, RendererConfiguration renderOptions, GlutDebugState debugState, double epsilon) {
+    private static void openGlReallyRender(Scene scene, RadianceMethod radianceMethod, RpkConfiguration renderOptions, GlutDebugState debugState, double epsilon) {
         GL2 gl = gl();
         if ( gl == null ) {
             return;
@@ -350,7 +351,7 @@ public final class Opengl {
         gl.glPopMatrix();
     }
 
-    private static void openGlRenderRadiance(Scene scene, RadianceMethod radianceMethod, RendererConfiguration renderOptions, GlutDebugState debugState, double epsilon) {
+    private static void openGlRenderRadiance(Scene scene, RadianceMethod radianceMethod, RpkConfiguration renderOptions, GlutDebugState debugState, double epsilon) {
         GL2 gl = gl();
         if ( gl == null ) {
             return;
@@ -374,7 +375,7 @@ public final class Opengl {
 
         openGlReallyRender(scene, radianceMethod, renderOptions, debugState, epsilon);
 
-        if ( renderOptions.isDrawBoundingBoxes() ) {
+        if ( renderOptions.getRendererConfiguration().isBoundingVolumeSet() ) {
             RenderOpenGL.renderBoundingBoxHierarchy(scene.camera, scene.geometryList, renderOptions);
         }
 
@@ -383,7 +384,7 @@ public final class Opengl {
         }
     }
 
-    public static void openGlRenderScene(Scene scene, RadianceMethod radianceMethod, ToneMappingContext toneMapOptions, RendererConfiguration renderOptions, double epsilon, GlutDebugState debugState) {
+    public static void openGlRenderScene(Scene scene, RadianceMethod radianceMethod, ToneMappingContext toneMapOptions, RpkConfiguration renderOptions, double epsilon, GlutDebugState debugState) {
         if ( scene == null ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "Opengl::openGlRenderScene", "Scene not provided");
         }

@@ -8,7 +8,6 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -91,7 +90,7 @@ public final class RandomWalkRadianceMethod extends RadianceMethod {
         double u,
         double v,
         Vector3Dd dir,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon)
     {
         StochasticRelaxation.setActiveState(stochasticRelaxationState);
@@ -100,7 +99,7 @@ public final class RandomWalkRadianceMethod extends RadianceMethod {
         if ( camera == null ) {
             // camera is intentionally unused in C++ implementation.
         }
-        return Mcrad.monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions, epsilon);
+        return Mcrad.monteCarloRadiosityGetRadiance(patch, u, v, dir, smoothShading, epsilon);
     }
 
     @Override
@@ -490,13 +489,12 @@ Determines control radiosity value for collision gathering estimator
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         ArrayList<Patch> scenePatches,
-        RendererConfiguration renderOptions,
         double epsilon)
     {
         long numberOfRays = StochasticRelaxation.activeState().initialNumberOfRays *
             StochasticRadiosityBasisState.activeState() .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size;
         System.err.printf("First shot (%d rays):\n", numberOfRays);
-        StochasticJacobi.doStochasticJacobiIteration( sceneQuery, sceneWorldSceneQueryWorkspace, numberOfRays, RandomWalkRadianceMethod::randomWalkRadiosityGetSelfEmittedRadiance, null, RandomWalkRadianceMethod::randomWalkRadiosityUpdateSourceIllumination, scenePatches, renderOptions, epsilon);
+        StochasticJacobi.doStochasticJacobiIteration( sceneQuery, sceneWorldSceneQueryWorkspace, numberOfRays, RandomWalkRadianceMethod::randomWalkRadiosityGetSelfEmittedRadiance, null, RandomWalkRadianceMethod::randomWalkRadiosityUpdateSourceIllumination, scenePatches, epsilon);
         randomWalkRadiosityPrintStats();
     }
 
@@ -509,15 +507,15 @@ Determines control radiosity value for collision gathering estimator
     }
 
     @Override
-    public boolean doStep(Scene scene, RendererConfiguration renderOptions, double epsilon) {
+    public boolean doStep(Scene scene, boolean backfaceCulling, double epsilon) {
         StochasticRelaxation.setActiveState(stochasticRelaxationState);
         ElementHierarchyState.setActiveState(elementHierarchyState);
         StochasticRadiosityBasisState.setActiveState(stochasticRadiosityBasisState);
-        Mcrad.monteCarloRadiosityPreStep(scene, renderOptions, epsilon);
+        Mcrad.monteCarloRadiosityPreStep(scene, backfaceCulling, epsilon);
 
         if ( StochasticRelaxation.activeState().currentIteration == 1
             && StochasticRelaxation.activeState().indirectOnly != 0 ) {
-            randomWalkRadiosityDoFirstShot(scene.getSceneQuery(), scene.getSceneQueryWorkspace(), scene.patchList, renderOptions, epsilon);
+            randomWalkRadiosityDoFirstShot(scene.getSceneQuery(), scene.getSceneQueryWorkspace(), scene.patchList, epsilon);
         }
 
         switch ( StochasticRelaxation.activeState().randomWalkEstimatorType ) {

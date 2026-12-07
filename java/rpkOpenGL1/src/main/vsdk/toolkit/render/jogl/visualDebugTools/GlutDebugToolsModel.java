@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.jogl.visualDebugTools;
 
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
@@ -16,7 +16,7 @@ public class GlutDebugToolsModel {
     public int windowedHeight;
     public Scene scene;
     public RadianceMethod radianceMethod;
-    public RendererConfiguration renderOptions;
+    public RpkConfiguration renderOptions;
     public ToneMappingContext toneMapOptions;
     public GlutDebugState debugState;
 

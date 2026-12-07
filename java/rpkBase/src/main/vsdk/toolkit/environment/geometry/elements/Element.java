@@ -2,7 +2,6 @@ package vsdk.toolkit.environment.geometry.elements;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 
 /**
@@ -18,10 +17,6 @@ GalerkinElement has its own of the same names.
 public class Element {
     public interface ElementTraversalCallback {
         void apply(Element element);
-    }
-
-    public interface ElementRenderTraversalCallback {
-        void apply(Element element, RendererConfiguration renderOptions);
     }
 
     private int id; // Unique ID number for the element
@@ -183,19 +178,6 @@ public class Element {
         }
         else {
             traversalCallbackFunction.apply(this);
-        }
-    }
-
-    public void traverseQuadTreeLeafs(ElementRenderTraversalCallback traversalCallbackFunction, RendererConfiguration renderOptions) {
-        if (regularSubElements == null) {
-            // Trivial case
-            traversalCallbackFunction.apply(this, renderOptions);
-        }
-        else {
-            // Recursive case
-            for (int i = 0; i < 4; i++) {
-                regularSubElements[i].traverseQuadTreeLeafs(traversalCallbackFunction, renderOptions);
-            }
         }
     }
 

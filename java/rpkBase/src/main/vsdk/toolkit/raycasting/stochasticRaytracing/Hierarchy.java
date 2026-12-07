@@ -11,7 +11,6 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -103,8 +102,7 @@ Special refinement action used to indicate that a link is admissible
         double[] vr,
         StochasticRadiosityElement srctop,
         double[] us,
-        double[] vs,
-        RendererConfiguration renderOptions)
+        double[] vs)
     {
         // Doesn't do anything
         return link;
@@ -120,15 +118,14 @@ Refinement action 2: subdivide the receiver using regular quadtree subdivision
         double[] vr,
         StochasticRadiosityElement srctop,
         double[] us,
-        double[] vs,
-        RendererConfiguration renderOptions)
+        double[] vs)
     {
         StochasticRadiosityElement rcv = link.rcv;
         if ( rcv.isCluster() ) {
             rcv = (StochasticRadiosityElement)rcv.childContainingElement(rcvtop);
         } else {
             if ( rcv.getRegularSubElements() == null ) {
-                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions, VSDK.EPSILON);
+                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, VSDK.EPSILON);
             }
             rcv = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr);
         }
@@ -146,15 +143,14 @@ Refinement action 3: subdivide the source using regular quadtree subdivision
         double[] vr,
         StochasticRadiosityElement srcTop,
         double[] us,
-        double[] vs,
-        RendererConfiguration renderOptions)
+        double[] vs)
     {
         StochasticRadiosityElement src = link.src;
         if ( src.isCluster() ) {
             src = (StochasticRadiosityElement)src.childContainingElement(srcTop);
         } else {
             if ( src.getRegularSubElements() == null ) {
-                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions, VSDK.EPSILON);
+                StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, VSDK.EPSILON);
             }
             src = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs);
         }
@@ -286,8 +282,7 @@ after refinement
         StochasticRadiosityElement srcTop,
         double[] us,
         double[] vs,
-        ORACLE evaluateLink,
-        RendererConfiguration renderOptions)
+        ORACLE evaluateLink)
     {
         if ( ElementHierarchyState.activeState().do_h_meshing == 0 ) {
             link.rcv = rcvTop;
@@ -295,7 +290,7 @@ after refinement
         } else {
             REFINE_ACTION action;
             while ( (action = evaluateLink.apply(link)) != DONT_REFINE_ACTION ) {
-                link = action.apply(link, rcvTop, ur, vr, srcTop, us, vs, renderOptions);
+                link = action.apply(link, rcvTop, ur, vr, srcTop, us, vs);
             }
         }
         return link;

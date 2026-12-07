@@ -2,7 +2,6 @@ package vsdk.toolkit.scene;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -25,21 +24,25 @@ public abstract class RadianceMethod {
 
     // Does one step or iteration of the radiance computation, typically a unit
     // of computations after which the scene is to be redrawn. Returns TRUE when
-    // done
-    public abstract boolean doStep(Scene scene, RendererConfiguration renderOptions, double epsilon);
+    // done. backfaceCulling tells the methods that compute view importance
+    // whether the patches seen from behind are visible
+    public abstract boolean doStep(Scene scene, boolean backfaceCulling, double epsilon);
 
     // Terminates radiance computations on the current scene
     public abstract void terminate(ArrayList<Patch> scenePatches);
 
     // Returns the radiance being emitted from the specified patch, at
-    // the point with given (u,v) parameters and into the given direction
+    // the point with given (u,v) parameters and into the given direction.
+    // smoothShading asks for the radiance interpolated over the element
+    // (Gouraud) instead of the element's constant value, in the methods
+    // that make that distinction
     public abstract ColorRgb getRadiance(
         Camera camera,
         Patch patch,
         double u,
         double v,
         Vector3Dd dir,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon);
 
     // Allocates memory for the radiance data for the given patch. Fills in the pointer in patch->radianceData

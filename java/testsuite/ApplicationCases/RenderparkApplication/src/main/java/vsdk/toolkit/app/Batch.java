@@ -15,7 +15,7 @@ import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.app.options.BatchOptions;
 import vsdk.toolkit.app.options.OptionsGroupBatch;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
 import vsdk.toolkit.raycasting.common.RayTracer;
@@ -37,7 +37,7 @@ public final class Batch {
             RadianceMethod radianceMethod,
             RayTracer rayTracer,
             ToneMappingContext toneMapOptions,
-            RendererConfiguration renderOptions);
+            RpkConfiguration renderOptions);
     }
 
     private static final BatchOptions batchOptions = new BatchOptions();
@@ -62,7 +62,7 @@ public final class Batch {
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         if ( radianceMethod != null || toneMapOptions != null || renderOptions != null ) {
             // Parameters intentionally unused in C++ implementation.
@@ -80,7 +80,7 @@ This routine was copied from uit.c, leaving out all interface related things
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         int[] isPipe = new int[] {0};
         OutputStream outputStream = FileUncompressWrapper.openOutputStreamCompressWrapper(fileName, isPipe);
@@ -107,7 +107,7 @@ This routine was copied from uit.c, leaving out all interface related things
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         if ( rayTracer != null ) {
             // Parameter intentionally unused in C++ implementation.
@@ -135,7 +135,8 @@ This routine was copied from uit.c, leaving out all interface related things
             scene,
             radianceMethod,
             toneMapOptions,
-            renderOptions,
+            renderOptions.isSmoothShading(),
+            renderOptions.isBackfaceCulling(),
             VSDK.EPSILON);
 
         System.out.printf(Locale.US, "%g secs.\n", (double)(System.nanoTime() - t) / 1000000000.0);
@@ -185,7 +186,7 @@ This routine was copied from uit.c, leaving out all interface related things
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         if ( isPipe != 0 || rayTracer != null ) {
             // Parameters intentionally unused in C++ implementation.
@@ -204,7 +205,7 @@ This routine was copied from uit.c, leaving out all interface related things
              && GalerkinRadianceMethod.galerkinState.topCluster != null ) {
             VrmlFaceSet faceSet = new VrmlFaceSet();
             addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, faceSet);
-            VrmlWriter.write(scene.camera, outputStream, renderOptions, faceSet, VSDK.EPSILON);
+            VrmlWriter.write(scene.camera, outputStream, renderOptions.isBackfaceCulling(), renderOptions.isSmoothShading(), faceSet, VSDK.EPSILON);
         }
 
         System.out.printf(Locale.US, "%g secs.\n", (double)(System.nanoTime() - t) / 1000000000.0);
@@ -241,7 +242,7 @@ This routine was copied from uit.c, leaving out all interface related things
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         double epsilon)
     {
         if ( scene == null || scene.geometryList == null || scene.geometryList.size() == 0 ) {
@@ -273,7 +274,7 @@ This routine was copied from uit.c, leaving out all interface related things
                     + "-----------------------------------\n\n",
                     iterationNumber);
 
-                done = radianceMethod.doStep(scene, renderOptions, epsilon);
+                done = radianceMethod.doStep(scene, renderOptions.isBackfaceCulling(), epsilon);
 
                 System.out.flush();
                 System.err.flush();

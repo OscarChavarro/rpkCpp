@@ -23,11 +23,11 @@ public class SoftIds {
     private static void drawPatch(
         Patch patch,
         Camera camera,
-        RendererConfiguration renderOptions,
+        boolean backfaceCulling,
         FaceVisibilityBuffer target,
         double epsilon)
     {
-        if ( renderOptions.isBackfaceCulling() &&
+        if ( backfaceCulling &&
              patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon ) {
             return;
         }
@@ -41,11 +41,7 @@ public class SoftIds {
     }
 
     /** Renders into a cleared target with the camera's dimensions and full viewport. */
-    public static void renderVisibleFaces(Scene scene, RendererConfiguration renderOptions, FaceVisibilityBuffer target, double epsilon) {
-        if ( renderOptions == null ) {
-            return;
-        }
-
+    public static void renderVisibleFaces(Scene scene, boolean backfaceCulling, FaceVisibilityBuffer target, double epsilon) {
         final Camera camera = scene.camera;
         final Matrix4x4d projection = Camera.perspectiveMatrix(
             camera.fieldOfVision * 2.0 * (double)Math.PI / 180.0,
@@ -58,7 +54,7 @@ public class SoftIds {
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
             final Patch patch = scene.patchList.get(i);
             if ( patch != null ) {
-                drawPatch(patch, camera, renderOptions, target, epsilon);
+                drawPatch(patch, camera, backfaceCulling, target, epsilon);
             }
         }
     }
@@ -66,9 +62,9 @@ public class SoftIds {
     /**
 Legacy patch ID export. Zero represents the background.
 */
-    public static long[] softRenderIds(long[] width, long[] height, Scene scene, RendererConfiguration renderOptions, double epsilon) {
+    public static long[] softRenderIds(long[] width, long[] height, Scene scene, boolean backfaceCulling, double epsilon) {
         FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
-        renderVisibleFaces(scene, renderOptions, target, epsilon);
+        renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
         width[0] = target.getWidth();
         height[0] = target.getHeight();

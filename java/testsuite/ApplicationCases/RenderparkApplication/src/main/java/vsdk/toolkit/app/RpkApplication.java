@@ -31,7 +31,7 @@ import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 import vsdk.toolkit.common.color.toneMapping.TumblinRushmeierToneMap;
 import vsdk.toolkit.common.color.toneMapping.WardToneMap;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
 
@@ -46,7 +46,7 @@ public class RpkApplication {
     private RadianceMethod selectedRadianceMethod;
     private ToneMap selectedToneMap;
     private ToneMappingContext toneMapOptions;
-    private RendererConfiguration renderOptions;
+    private RpkConfiguration renderOptions;
     private RayTracer rayTracer;
     private boolean glutDebugEnabled;
 
@@ -62,7 +62,7 @@ public class RpkApplication {
         scene = new Scene();
         mgfContext = new ParseRuntimeContext();
         mgfSceneBuilder = new MgfRpkSceneBuilder(defaultMaterial, epsilon);
-        renderOptions = new RendererConfiguration();
+        renderOptions = new RpkConfiguration();
     }
 
     /**

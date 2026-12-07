@@ -21,9 +21,9 @@ public class Potential {
     /**
 Updates directly received potential for all patches
 */
-    public static void updateDirectPotential(Scene scene, RendererConfiguration renderOptions, double epsilon) {
+    public static void updateDirectPotential(Scene scene, boolean backfaceCulling, double epsilon) {
         FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
-        SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
+        SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
         long[] x = {target.getWidth()};
         long[] y = {target.getHeight()};
 
@@ -107,10 +107,10 @@ Updates directly received potential for all patches
         directPotentials.setMaximums(maximumPotential, maximumImportance);
     }
 
-    private static void softUpdateDirectVisibility(Scene scene, RendererConfiguration renderOptions, double epsilon) {
+    private static void softUpdateDirectVisibility(Scene scene, boolean backfaceCulling, double epsilon) {
         long t = System.nanoTime();
         FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
-        SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
+        SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
         FaceVisibilityTable faceVisibility = scene.getFaceVisibility();
         for ( int i = 0; i < faceVisibility.getNumberOfFaces(); i++ ) {
@@ -132,7 +132,7 @@ Updates directly received potential for all patches
     /**
 Updates view visibility status of all patches
 */
-    public static void updateDirectVisibility(Scene scene, RendererConfiguration renderOptions, double epsilon) {
-        Potential.softUpdateDirectVisibility(scene, renderOptions, epsilon);
+    public static void updateDirectVisibility(Scene scene, boolean backfaceCulling, double epsilon) {
+        Potential.softUpdateDirectVisibility(scene, backfaceCulling, epsilon);
     }
 }

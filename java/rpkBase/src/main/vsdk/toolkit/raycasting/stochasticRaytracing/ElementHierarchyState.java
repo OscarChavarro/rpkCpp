@@ -4,7 +4,6 @@ import vsdk.toolkit.scene.RadianceElementTable;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 
@@ -17,8 +16,7 @@ interface REFINE_ACTION {
         double[] vr,
         StochasticRadiosityElement srctop,
         double[] us,
-        double[] vs,
-        RendererConfiguration renderOptions);
+        double[] vs);
 }
 
 @FunctionalInterface

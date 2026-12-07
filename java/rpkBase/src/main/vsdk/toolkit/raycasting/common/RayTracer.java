@@ -3,7 +3,6 @@ package vsdk.toolkit.raycasting.common;
 import java.io.OutputStream;
 import java.util.ArrayList;
 
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
@@ -25,14 +24,17 @@ public abstract class RayTracer {
 
     // Raytrace the current scene as seen with the current camera. If 'ip'
     // is not a nullptr pointer, write the ray-traced image using the image output
-    // handle pointed by 'ip'
+    // handle pointed by 'ip'. smoothShading is passed to
+    // RadianceMethod.getRadiance, backfaceCulling to the patch visibility
+    // rendering of the ray casters
     public abstract void
     execute(
         ImageOutputTarget ip,
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon);
 
     // Saves last ray-traced image in the file describe dby the image output handle
@@ -54,7 +56,8 @@ and performs raytracing
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon)
     {
         ImageOutputTarget img = null;
@@ -67,7 +70,7 @@ and performs raytracing
         }
 
         if (rayTracer != null) {
-            rayTracer.execute(img, scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
+            rayTracer.execute(img, scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
         }
     }
 }

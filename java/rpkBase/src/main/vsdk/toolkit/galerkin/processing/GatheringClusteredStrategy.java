@@ -2,7 +2,6 @@ package vsdk.toolkit.galerkin.processing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.galerkin.GalerkinBasis;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinIterationMethod;
@@ -41,10 +40,10 @@ public final class GatheringClusteredStrategy extends GatheringStrategy {
     }
 
     @Override
-    public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions, double epsilon) {
+    public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, boolean backfaceCulling, double epsilon) {
         if ( galerkinState.importanceDriven != 0
              && (galerkinState.iterationNumber <= 1 || scene.camera.changed != 0) ) {
-            Potential.updateDirectPotential(scene, renderOptions, epsilon);
+            Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                 Patch patch = scene.patchList.get(i);
                 GalerkinElement top = galerkinState.topLevelElement(patch);

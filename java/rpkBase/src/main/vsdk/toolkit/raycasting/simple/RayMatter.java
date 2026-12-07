@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.Random;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.common.BoxFilter;
@@ -77,7 +76,8 @@ public final class RayMatter extends RayTracer {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon)
     {
         if (rayMatter != null) {

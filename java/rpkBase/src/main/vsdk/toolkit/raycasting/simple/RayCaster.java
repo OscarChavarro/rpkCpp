@@ -8,7 +8,6 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
@@ -59,14 +58,15 @@ public final class RayCaster extends RayTracer {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon)
     {
         if (rayCaster != null) {
             rayCaster = null;
         }
         rayCaster = new RayCaster(null, scene.camera, toneMapOptions);
-        rayCaster.render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
+        rayCaster.render(scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
         if (rayCaster != null && ip != null) {
             rayCaster.save(ip);
         }
@@ -121,7 +121,7 @@ Determines the radiance of the nearest patch visible through the pixel
         int y,
         Patch patch,
         RadianceMethod radianceMethod,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon)
     {
         ColorRgb radiance = new ColorRgb();
@@ -152,7 +152,7 @@ Determines the radiance of the nearest patch visible through the pixel
 
             // Reverse ray direction and get radiance emitted at hit point towards the eye
             Vector3Dd dir = new Vector3Dd(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-            radiance = radianceMethod.getRadiance(camera, patch, u[0], v[0], dir, renderOptions, epsilon);
+            radiance = radianceMethod.getRadiance(camera, patch, u[0], v[0], dir, smoothShading, epsilon);
         }
         return radiance;
     }
@@ -162,12 +162,13 @@ Determines the radiance of the nearest patch visible through the pixel
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon)
     {
         screenBuffer.setToneMappingContext(toneMapOptions);
 
-        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
+        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, backfaceCulling, epsilon);
 
         long[] width = new long[1];
         long[] height = new long[1];
@@ -181,7 +182,7 @@ Determines the radiance of the nearest patch visible through the pixel
             for (int x = 0; x < width[0]; x++) {
                 Patch patch = idRenderer.getPatchAtPixel(x, y);
                 if (patch != null) {
-                    ColorRgb rad = getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, renderOptions, epsilon);
+                    ColorRgb rad = getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, smoothShading, epsilon);
                     screenBuffer.add(x, y, rad);
                 }
             }

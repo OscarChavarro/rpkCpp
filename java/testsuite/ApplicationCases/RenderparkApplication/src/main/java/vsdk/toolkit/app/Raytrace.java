@@ -4,7 +4,7 @@ import java.io.OutputStream;
 import java.util.Locale;
 import vsdk.toolkit.app.options.OptionsGroupRaytracing;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BidirectionalPathRaytracer;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BidirectionalPathTracingState;
@@ -147,7 +147,7 @@ This routine sets the current raytracing method to be used
         RadianceMethod radianceMethod,
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         double epsilon)
     {
         renderOptions.setRenderRayTracedImage(true);
@@ -161,6 +161,8 @@ This routine sets the current raytracing method to be used
             scene,
             radianceMethod,
             toneMapOptions,
-            renderOptions, epsilon);
+            renderOptions.isSmoothShading(),
+            renderOptions.isBackfaceCulling(),
+            epsilon);
     }
 }

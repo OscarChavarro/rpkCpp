@@ -2,7 +2,7 @@ package vsdk.toolkit.app.options;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.commandLineOptions.OptionBase;
 import vsdk.toolkit.common.commandLineOptions.OptionGroup;
 import vsdk.toolkit.common.commandLineOptions.OptionParser;
@@ -57,7 +57,7 @@ public final class OptionsGroupCore {
         String[] argv,
         ParseRuntimeContext parseSession,
         Scene scene,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         ToneMappingContext toneMapOptions,
         int[] imageOutputWidth,
         int[] imageOutputHeight,

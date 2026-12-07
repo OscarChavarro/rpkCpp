@@ -7,7 +7,6 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinIterationMethod;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.galerkin.GalerkinState;
 import vsdk.toolkit.galerkin.GalerkinRole;
 import vsdk.toolkit.render.Potential;
@@ -79,10 +78,10 @@ public final class GatheringSimpleStrategy extends GatheringStrategy {
     }
 
     @Override
-    public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions, double epsilon) {
+    public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, boolean backfaceCulling, double epsilon) {
         if ( galerkinState.importanceDriven != 0
              && (galerkinState.iterationNumber <= 1 || scene.camera.changed != 0) ) {
-            Potential.updateDirectPotential(scene, renderOptions, epsilon);
+            Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
             scene.camera.changed = 0;
         }
 

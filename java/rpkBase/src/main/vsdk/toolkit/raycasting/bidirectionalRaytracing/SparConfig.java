@@ -1,6 +1,5 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
 
@@ -15,6 +14,6 @@ public class SparConfig {
     // Needed to read out the radiance stored by the radiance method
     public RadianceMethod radianceMethod;
     public Camera camera;
-    public RendererConfiguration rendererConfiguration;
+    public boolean smoothShading;
     public double epsilon;
 }

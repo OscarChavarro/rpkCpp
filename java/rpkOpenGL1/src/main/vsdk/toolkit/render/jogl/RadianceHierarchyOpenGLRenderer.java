@@ -4,7 +4,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
 import vsdk.toolkit.scene.RadianceElementTable;
 import vsdk.toolkit.scene.RadianceHierarchyView;
@@ -48,13 +48,13 @@ public final class RadianceHierarchyOpenGLRenderer {
         return radianceElements.get(patch.getFaceIndex());
     }
 
-    public static int renderMode(RendererConfiguration renderOptions) {
+    public static int renderMode(RpkConfiguration renderOptions) {
         if ( renderOptions == null ) {
             return FLAT_MODE;
         }
 
         int renderCode = 0;
-        if ( renderOptions.isDrawOutlines() ) {
+        if ( renderOptions.getRendererConfiguration().isWiresSet() ) {
             renderCode |= OUTLINE_MODE;
         }
         if ( renderOptions.isSmoothShading() ) {
@@ -68,7 +68,7 @@ public final class RadianceHierarchyOpenGLRenderer {
 
     private static void renderPatch(
         Patch patch,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         RadianceElementTable radianceElements)
     {
         if ( patch == null ) {
@@ -83,7 +83,7 @@ public final class RadianceHierarchyOpenGLRenderer {
     public static void renderElementHierarchy(
         RadianceHierarchyView view,
         Element element,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         if ( view == null || element == null || renderOptions == null ) {
             return;
@@ -103,7 +103,7 @@ public final class RadianceHierarchyOpenGLRenderer {
         RadianceHierarchyView view,
         Element element,
         int mode,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         if ( view == null || element == null || renderOptions == null ) {
             return;
@@ -120,7 +120,7 @@ public final class RadianceHierarchyOpenGLRenderer {
         int numberOfVertices = view.getVertices(element, p);
 
         // Draw surfaces
-        if ( renderOptions.isDrawSurfaces() ) {
+        if ( renderOptions.getRendererConfiguration().isSurfacesSet() ) {
             ToneMappingContext toneMapOptions = view.getToneMapping();
             if ( toneMapOptions == null ) {
                 return;
@@ -157,7 +157,7 @@ public final class RadianceHierarchyOpenGLRenderer {
 
         // Draw outlines
         if ( (mode & OUTLINE_MODE) != 0 ) {
-            ColorRgb outlineColor = renderOptions.getOutlineColor();
+            ColorRgb outlineColor = renderOptions.getRendererConfiguration().getWireColor();
             Opengl.openGlRenderSetColor(outlineColor, renderOptions);
             if ( numberOfVertices == 3 ) {
                 Opengl.openGlRenderSetColor(outlineColor, renderOptions);
@@ -179,7 +179,7 @@ public final class RadianceHierarchyOpenGLRenderer {
 
     public static void renderScene(
         Scene scene,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         GlutDebugState debugState)
     {
         if ( scene == null || renderOptions == null ) {
@@ -195,22 +195,22 @@ public final class RadianceHierarchyOpenGLRenderer {
             return;
         }
 
-        RendererConfiguration modifiedRenderOptions = new RendererConfiguration(renderOptions);
+        RpkConfiguration modifiedRenderOptions = new RpkConfiguration(renderOptions);
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
             if ( debugState.showSelectedPathOnly ) {
                 if ( i == debugState.primarySelectedPatch ) {
-                    modifiedRenderOptions.setDrawOutlines(true);
-                    modifiedRenderOptions.setOutlineColor(new ColorRgb(1.0, 0.0, 0.0));
+                    modifiedRenderOptions.getRendererConfiguration().setWires(true);
+                    modifiedRenderOptions.getRendererConfiguration().setWireColor(new ColorRgb(1.0, 0.0, 0.0));
                 }
                 else {
-                    modifiedRenderOptions.setDrawOutlines(false);
+                    modifiedRenderOptions.getRendererConfiguration().setWires(false);
                 }
                 RadianceHierarchyOpenGLRenderer.renderPatch(scene.patchList.get(i), modifiedRenderOptions, radianceElements);
             }
             else {
-                modifiedRenderOptions.setOutlineColor(new ColorRgb(0.4, 0.1, 0.1));
+                modifiedRenderOptions.getRendererConfiguration().setWireColor(new ColorRgb(0.4, 0.1, 0.1));
                 if ( i == debugState.primarySelectedPatch ) {
-                    modifiedRenderOptions.setOutlineColor(new ColorRgb(0.0, 0.0, 1.0));
+                    modifiedRenderOptions.getRendererConfiguration().setWireColor(new ColorRgb(0.0, 0.0, 1.0));
                 }
                 RadianceHierarchyOpenGLRenderer.renderPatch(scene.patchList.get(i), modifiedRenderOptions, radianceElements);
             }

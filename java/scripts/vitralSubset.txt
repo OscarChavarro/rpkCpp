@@ -54,6 +54,9 @@
 # toneMapping/ToneMappingTest.java).
 # Synced with VITRAL a66c2ce1a (persistence tests, PolyhedralBoundedSolid
 # boolean rewrite), which added _PolyhedralBoundedSolidBooleanTopologyPredicates.
+# VITRAL's RendererConfiguration (environment/material, with ShadingType and
+# the TriangleMeshAccelerationMethodUtil it names) holds the display options
+# RenderPark shares with VITRAL inside its own options/RpkConfiguration.
 vsdk/toolkit/common/Entity.java
 vsdk/toolkit/common/EntityEvent.java
 vsdk/toolkit/common/EntityListener.java
@@ -121,6 +124,7 @@ vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.java
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodUtil.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBox.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBuildTask.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahInstanceAdapter.java
@@ -212,9 +216,11 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_Polyhedra
 vsdk/toolkit/environment/material/Material.java
 vsdk/toolkit/environment/material/PhongLobe.java
 vsdk/toolkit/environment/material/PhongMaterial.java
+vsdk/toolkit/environment/material/RendererConfiguration.java
 vsdk/toolkit/environment/material/ScatteringArithmetic.java
 vsdk/toolkit/environment/material/ScatteringComponent.java
 vsdk/toolkit/environment/material/ScatteringFrame.java
+vsdk/toolkit/environment/material/ShadingType.java
 vsdk/toolkit/environment/material/SimpleMaterial.java
 vsdk/toolkit/environment/material/SurfaceShadingPoint.java
 vsdk/toolkit/environment/material/Texture.java

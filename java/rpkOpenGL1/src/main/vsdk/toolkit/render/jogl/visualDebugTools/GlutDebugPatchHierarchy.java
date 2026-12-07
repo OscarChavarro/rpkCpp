@@ -7,7 +7,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.jogl.Opengl;
 import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
 import vsdk.toolkit.scene.RadianceHierarchyLink;
@@ -98,7 +98,7 @@ public final class GlutDebugPatchHierarchy {
     private static void renderElementGray(
         RadianceHierarchyView view,
         Element element,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         if ( view == null || element == null || renderOptions == null ) {
             return;
@@ -123,7 +123,7 @@ public final class GlutDebugPatchHierarchy {
 
         double grayValue = OUTLINE_MIN_GRAY;
 
-        if ( renderOptions.isDrawSurfaces() ) {
+        if ( renderOptions.getRendererConfiguration().isSurfacesSet() ) {
             final ColorRgb radianceSample = view.getDisplayRadiance(element);
 
             final ColorRgb rgbColor = ToneMap.radianceToRgb(radianceSample, toneMapOptions);
@@ -133,14 +133,14 @@ public final class GlutDebugPatchHierarchy {
         }
 
         double outlineGray = grayValue;
-        if ( renderOptions.isDrawSurfaces() ) {
+        if ( renderOptions.getRendererConfiguration().isSurfacesSet() ) {
             outlineGray *= OUTLINE_FROM_SURFACE_FACTOR;
         }
         else {
             outlineGray = toneMappedGrayAndDarkened(toneMapOptions.getColorSpace().spectrumLuminance(
-                renderOptions.getOutlineColor().getR(),
-                renderOptions.getOutlineColor().getG(),
-                renderOptions.getOutlineColor().getB()));
+                renderOptions.getRendererConfiguration().getWireColor().getR(),
+                renderOptions.getRendererConfiguration().getWireColor().getG(),
+                renderOptions.getRendererConfiguration().getWireColor().getB()));
         }
         outlineGray = clamp01(outlineGray);
         if ( outlineGray < OUTLINE_MIN_GRAY ) {
@@ -156,7 +156,7 @@ public final class GlutDebugPatchHierarchy {
 
     private static void renderNonSelectedPatchesGray(
         Scene scene,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
         ArrayList<RadianceHierarchyLink> interactionsToRender)
@@ -214,7 +214,7 @@ public final class GlutDebugPatchHierarchy {
         RadianceHierarchyView view,
         Element element,
         int hierarchyLevel,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         if ( view == null || element == null || renderOptions == null ) {
             return;
@@ -239,7 +239,7 @@ public final class GlutDebugPatchHierarchy {
         int sides,
         Vector3Dd axisU,
         Vector3Dd axisV,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         double epsilon)
     {
         if ( renderOptions == null || sides < 3 || radius < epsilon ) {
@@ -273,7 +273,7 @@ public final class GlutDebugPatchHierarchy {
     private static void drawSelectedPatchCenterMarker(
         RadianceHierarchyView view,
         Element topLevelElement,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         double epsilon)
     {
         if ( view == null || topLevelElement == null || renderOptions == null ) {
@@ -405,7 +405,7 @@ public final class GlutDebugPatchHierarchy {
 
     public static void renderInteractingPatchesAtLevelIfNoSecondary(
         Scene scene,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
         int hierarchyLevel,
@@ -451,10 +451,10 @@ public final class GlutDebugPatchHierarchy {
             return;
         }
 
-        RendererConfiguration interactingRenderOptions = new RendererConfiguration(renderOptions);
-        interactingRenderOptions.setDrawSurfaces(true);
-        interactingRenderOptions.setDrawOutlines(true);
-        interactingRenderOptions.setOutlineColor(new ColorRgb(1.0, 1.0, 0.0));
+        RpkConfiguration interactingRenderOptions = new RpkConfiguration(renderOptions);
+        interactingRenderOptions.getRendererConfiguration().setSurfaces(true);
+        interactingRenderOptions.getRendererConfiguration().setWires(true);
+        interactingRenderOptions.getRendererConfiguration().setWireColor(new ColorRgb(1.0, 1.0, 0.0));
 
         int[] previousDepthFunc = {GL.GL_LESS};
         gl.glGetIntegerv(GL.GL_DEPTH_FUNC, previousDepthFunc, 0);
@@ -481,7 +481,7 @@ public final class GlutDebugPatchHierarchy {
     private static void drawSecondarySelectedPatchMarker(
         RadianceHierarchyView view,
         Element topLevelElement,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         int hierarchyLevel)
     {
         if ( topLevelElement == null || renderOptions == null || topLevelElement.isCluster() ) {
@@ -495,10 +495,10 @@ public final class GlutDebugPatchHierarchy {
         final int maxLevel = maxLevelFromElement(topLevelElement);
         final int secondaryHierarchyLevel = clampLevel(hierarchyLevel, maxLevel);
 
-        RendererConfiguration secondaryRenderOptions = new RendererConfiguration(renderOptions);
-        secondaryRenderOptions.setDrawSurfaces(true);
-        secondaryRenderOptions.setDrawOutlines(true);
-        secondaryRenderOptions.setOutlineColor(new ColorRgb(1.0, 1.0, 0.0));
+        RpkConfiguration secondaryRenderOptions = new RpkConfiguration(renderOptions);
+        secondaryRenderOptions.getRendererConfiguration().setSurfaces(true);
+        secondaryRenderOptions.getRendererConfiguration().setWires(true);
+        secondaryRenderOptions.getRendererConfiguration().setWireColor(new ColorRgb(1.0, 1.0, 0.0));
 
         int[] previousDepthFunc = {GL.GL_LESS};
         gl.glGetIntegerv(GL.GL_DEPTH_FUNC, previousDepthFunc, 0);
@@ -536,7 +536,7 @@ public final class GlutDebugPatchHierarchy {
 
     public static void renderSelectedPatchAtLevel(
         Scene scene,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
         int hierarchyLevel,
@@ -560,9 +560,9 @@ public final class GlutDebugPatchHierarchy {
             final int maxLevel = maxLevelFromElement(primaryTopLevelElement);
             final int clampedLevel = clampLevel(hierarchyLevel, maxLevel);
 
-            RendererConfiguration selectedRenderOptions = new RendererConfiguration(renderOptions);
-            selectedRenderOptions.setDrawSurfaces(true);
-            selectedRenderOptions.setDrawOutlines(true);
+            RpkConfiguration selectedRenderOptions = new RpkConfiguration(renderOptions);
+            selectedRenderOptions.getRendererConfiguration().setSurfaces(true);
+            selectedRenderOptions.getRendererConfiguration().setWires(true);
 
             renderElementAtLevel(view, primaryTopLevelElement, clampedLevel, selectedRenderOptions);
             drawSelectedPatchCenterMarker(view, primaryTopLevelElement, renderOptions, epsilon);
@@ -571,7 +571,7 @@ public final class GlutDebugPatchHierarchy {
 
     public static void renderSecondarySelectedPatchMarker(
         Scene scene,
-        RendererConfiguration renderOptions,
+        RpkConfiguration renderOptions,
         int secondaryPatchIndex,
         int hierarchyLevel)
     {

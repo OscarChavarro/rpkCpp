@@ -7,10 +7,10 @@ public class SoftIdsWrapper {
     private final Scene scene;
     private final FaceVisibilityBuffer target;
 
-    public SoftIdsWrapper(Scene inScene, RendererConfiguration renderOptions, double epsilon) {
+    public SoftIdsWrapper(Scene inScene, boolean backfaceCulling, double epsilon) {
         scene = inScene;
         target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
-        SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
+        SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
     }
 
     public void getSize(long[] width, long[] height) {

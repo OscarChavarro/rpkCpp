@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
@@ -174,7 +173,7 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
     }
 
     @Override
-    public boolean doStep(Scene scene, RendererConfiguration renderOptions, double epsilon) {
+    public boolean doStep(Scene scene, boolean backfaceCulling, double epsilon) {
         if ( galerkinState.iterationNumber < 0 ) {
             Logger.reportMessage(this, Logger.ERROR, "doGalerkinOneStep", "method not initialized");
             return true; // Done, don't continue!
@@ -190,10 +189,10 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
             case JACOBI:
             case PARALLEL_JACOBI:
             case GAUSS_SEIDEL:
-                done = gatheringStrategy.doGatheringIteration(scene, galerkinState, renderOptions, epsilon);
+                done = gatheringStrategy.doGatheringIteration(scene, galerkinState, backfaceCulling, epsilon);
                 break;
             case SOUTH_WELL:
-                done = ShootingStrategy.doShootingStep(scene, galerkinState, renderOptions, epsilon);
+                done = ShootingStrategy.doShootingStep(scene, galerkinState, backfaceCulling, epsilon);
                 break;
             default:
                 Logger.reportMessage(this, Logger.FATAL_ERROR, "doGalerkinOneStep", String.format("Invalid iteration method %s\n", galerkinState.galerkinIterationMethod));
@@ -272,10 +271,10 @@ Disposes of the cluster hierarchy
         double u,
         double v,
         Vector3Dd dir,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon)
     {
-        if ( camera != null || dir != null || renderOptions != null ) {
+        if ( camera != null || dir != null || smoothShading ) {
             // Parameters intentionally unused in this method.
         }
         return computePatchRadiance(patch, u, v);

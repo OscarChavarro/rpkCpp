@@ -10,7 +10,6 @@ import java.io.OutputStream;
 import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.FilePersistenceElement;
@@ -202,7 +201,7 @@ Write VRML ViewPoint node for the given camera position
     private static void writeHeader(
         Camera camera,
         OutputStream outputStream,
-        RendererConfiguration renderOptions,
+        boolean backfaceCulling,
         double epsilon) {
         Vector3Dd[] modelRotationAxis = {new Vector3Dd()};
         double[] modelRotationAngle = new double[] {0.0};
@@ -228,7 +227,7 @@ Write VRML ViewPoint node for the given camera position
             modelRotationAxis[0].z(),
             modelRotationAngle[0]);
 
-        writeFormatted(outputStream, "\tsolid %s\n", renderOptions.isBackfaceCulling() ? "TRUE" : "FALSE");
+        writeFormatted(outputStream, "\tsolid %s\n", backfaceCulling ? "TRUE" : "FALSE");
     }
 
     private static void writeTrailer(OutputStream outputStream) {
@@ -257,8 +256,8 @@ Write VRML ViewPoint node for the given camera position
     /**
     Writes the color of each vertex, four per line
     */
-    private static void writeColors(OutputStream outputStream, RendererConfiguration renderOptions, VrmlFaceSet faceSet) {
-        if ( !renderOptions.isSmoothShading() ) {
+    private static void writeColors(OutputStream outputStream, boolean smoothShading, VrmlFaceSet faceSet) {
+        if ( !smoothShading ) {
             Logger.reportMessage(null, Logger.WARNING, "", "I assume you want a smooth shaded model ...");
         }
         writeFormatted(outputStream, "\tcolorPerVertex %s\n", "TRUE");
@@ -307,19 +306,26 @@ Write VRML ViewPoint node for the given camera position
         writeFormatted(outputStream, "%s", " ]\n");
     }
 
+    /**
+    @param backfaceCulling true to mark the face set as solid, so that viewers
+    may cull its back faces
+    @param smoothShading false only to warn that the vertex colors are
+    written anyway (the model is always smooth shaded)
+    */
     public static void write(
         Camera camera,
         OutputStream outputStream,
-        RendererConfiguration renderOptions,
+        boolean backfaceCulling,
+        boolean smoothShading,
         VrmlFaceSet faceSet,
         double epsilon)
     {
         if ( outputStream == null ) {
             return;
         }
-        writeHeader(camera, outputStream, renderOptions, epsilon);
+        writeHeader(camera, outputStream, backfaceCulling, epsilon);
         writeCoordinates(outputStream, faceSet);
-        writeColors(outputStream, renderOptions, faceSet);
+        writeColors(outputStream, smoothShading, faceSet);
         writeCoordinateIndices(outputStream, faceSet);
         writeTrailer(outputStream);
     }

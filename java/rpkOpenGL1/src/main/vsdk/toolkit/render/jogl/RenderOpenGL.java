@@ -3,7 +3,7 @@ package vsdk.toolkit.render.jogl;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.skin.RpkGeometry;
@@ -82,18 +82,18 @@ public final class RenderOpenGL {
         Opengl.openGlRenderLine(p[3], p[7]);
     }
 
-    public static void renderBoundingBoxHierarchy(Camera camera, ArrayList<RpkGeometry> sceneGeometries, RendererConfiguration renderOptions) {
+    public static void renderBoundingBoxHierarchy(Camera camera, ArrayList<RpkGeometry> sceneGeometries, RpkConfiguration renderOptions) {
         if ( renderOptions == null ) {
             return;
         }
-        ColorRgb boundingBoxColor = renderOptions.getBoundingBoxColor();
+        ColorRgb boundingBoxColor = renderOptions.getRendererConfiguration().getBoundingVolumeColor();
         Opengl.openGlRenderSetColor(boundingBoxColor, renderOptions);
         for ( int i = 0; sceneGeometries != null && i < sceneGeometries.size(); i++ ) {
             renderGeomBounds(camera, sceneGeometries.get(i));
         }
     }
 
-    public static void renderClusterHierarchy(Camera camera, ArrayList<RpkGeometry> clusteredGeometryList, RendererConfiguration renderOptions) {
+    public static void renderClusterHierarchy(Camera camera, ArrayList<RpkGeometry> clusteredGeometryList, RpkConfiguration renderOptions) {
         if ( renderOptions == null ) {
             return;
         }

@@ -1,7 +1,8 @@
 package vsdk.toolkit.app.options;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.render.RendererConfiguration;
+import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.commandLineOptions.OptionBase;
 import vsdk.toolkit.common.commandLineOptions.OptionGroup;
 import vsdk.toolkit.common.commandLineOptions.OptionParser;
@@ -9,11 +10,11 @@ import vsdk.toolkit.common.commandLineOptions.TypedOption;
 
 public final class OptionsGroupRender {
     private static int trueValue = 1;
-    private static RendererConfiguration renderOptionsState = new RendererConfiguration();
+    private static RpkConfiguration renderOptionsState = new RpkConfiguration();
     private static ColorRgb outlineColor = new ColorRgb();
 
     private static void flatOption(TypedOption.MutableValue<Integer> value) {
-        renderOptionsState.setSmoothShading(false);
+        renderOptionsState.getRendererConfiguration().setShadingType(RendererConfiguration.SHADING_TYPE_FLAT);
     }
 
     private static void noCullingOption(TypedOption.MutableValue<Integer> value) {
@@ -21,11 +22,14 @@ public final class OptionsGroupRender {
     }
 
     private static void outlinesOption(TypedOption.MutableValue<Integer> value) {
-        renderOptionsState.setDrawOutlines(true);
+        renderOptionsState.getRendererConfiguration().setWires(true);
     }
 
-    private static void traceOption(TypedOption.MutableValue<Integer> value) {
-        renderOptionsState.setTrace(true);
+    /**
+    -raycast is accepted for the existing scripts, and has no effect: it used to
+    set a "trace" display flag that nothing read.
+    */
+    private static void raycastOption(TypedOption.MutableValue<Integer> value) {
     }
 
     private static boolean parseColor3(
@@ -51,7 +55,7 @@ public final class OptionsGroupRender {
     public static void renderParseOptions(
         int[] argc,
         String[] argv,
-        RendererConfiguration renderOptions)
+        RpkConfiguration renderOptions)
     {
         TypedOption<Integer> flatOpt = new TypedOption<>(
             "-flat-shading",
@@ -63,7 +67,7 @@ public final class OptionsGroupRender {
             "-raycast",
             TypedOption.valueRef(trueValue),
             0,
-            OptionsGroupRender::traceOption,
+            OptionsGroupRender::raycastOption,
             null);
         TypedOption<Integer> noCullingOpt = new TypedOption<>(
             "-no-culling",
@@ -98,6 +102,6 @@ public final class OptionsGroupRender {
         OptionParser.parse(argc, argv, renderGroups, 1);
 
         renderOptions.copyFrom(renderOptionsState);
-        renderOptions.setOutlineColor(outlineColor);
+        renderOptions.getRendererConfiguration().setWireColor(outlineColor);
     }
 }

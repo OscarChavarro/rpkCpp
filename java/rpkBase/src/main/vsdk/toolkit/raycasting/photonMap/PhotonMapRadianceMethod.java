@@ -10,7 +10,6 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.material.BsdfComponentInfo;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BiPath;
@@ -646,7 +645,7 @@ colors are used for hardware rendering if the default hardware rendering
 method is not updated in this file
 */
     @Override
-    public boolean doStep(Scene scene, RendererConfiguration renderOptions, double epsilon) {
+    public boolean doStep(Scene scene, boolean backfaceCulling, double epsilon) {
         photonMapState.lastClock = System.nanoTime();
 
         // The rays of the iteration are counted in the method's statistics
@@ -708,7 +707,7 @@ Returns the radiance emitted in the node related direction
         double u,
         double v,
         Vector3Dd dir,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon)
     {
         RpkRayHit hit = new RpkRayHit();

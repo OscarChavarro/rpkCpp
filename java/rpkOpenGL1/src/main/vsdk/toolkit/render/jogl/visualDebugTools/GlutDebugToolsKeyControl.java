@@ -144,7 +144,7 @@ public final class GlutDebugToolsKeyControl {
                 break;
             case ' ':
                 if ( model.radianceMethod != null && model.scene != null && model.renderOptions != null ) {
-                    model.radianceMethod.doStep(model.scene, model.renderOptions, epsilon);
+                    model.radianceMethod.doStep(model.scene, model.renderOptions.isBackfaceCulling(), epsilon);
                     model.selectedHierarchyLevel = GlutDebugPatchHierarchy.maxLevelAcrossScene(model.scene);
                 }
                 break;
@@ -174,13 +174,13 @@ public final class GlutDebugToolsKeyControl {
 
         switch ( keyCode ) {
             case KeyEvent.VK_F2:
-                model.renderOptions.setDrawOutlines(!model.renderOptions.isDrawOutlines());
+                model.renderOptions.getRendererConfiguration().changeWires();
                 break;
             case KeyEvent.VK_F3:
-                model.renderOptions.setDrawSurfaces(!model.renderOptions.isDrawSurfaces());
+                model.renderOptions.getRendererConfiguration().changeSurfaces();
                 break;
             case KeyEvent.VK_F4:
-                model.renderOptions.setDrawBoundingBoxes(!model.renderOptions.isDrawBoundingBoxes());
+                model.renderOptions.getRendererConfiguration().changeBoundingVolume();
                 break;
             case KeyEvent.VK_F5:
                 model.renderOptions.setDrawClusters(!model.renderOptions.isDrawClusters());

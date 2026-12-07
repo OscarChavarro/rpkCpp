@@ -1,17 +1,16 @@
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.scene.RadianceMethod;
 
 public class StochasticRaytracerCallbackData {
     public final StochasticRaytracingConfiguration config;
     public final RadianceMethod radianceMethod;
-    public final RendererConfiguration renderOptions;
+    public final boolean smoothShading;
 
     public StochasticRaytracerCallbackData(StochasticRaytracingConfiguration config,
-                                           RadianceMethod radianceMethod, RendererConfiguration renderOptions) {
+                                           RadianceMethod radianceMethod, boolean smoothShading) {
         this.config = config;
         this.radianceMethod = radianceMethod;
-        this.renderOptions = renderOptions;
+        this.smoothShading = smoothShading;
     }
 }

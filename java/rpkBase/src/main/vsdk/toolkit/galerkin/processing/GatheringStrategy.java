@@ -1,7 +1,6 @@
 package vsdk.toolkit.galerkin.processing;
 
 import vsdk.toolkit.scene.DirectPotentialTable;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.GalerkinState;
 import vsdk.toolkit.scene.Scene;
@@ -50,5 +49,5 @@ public abstract class GatheringStrategy {
     public GatheringStrategy() {
     }
 
-    public abstract boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, RendererConfiguration renderOptions, double epsilon);
+    public abstract boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, boolean backfaceCulling, double epsilon);
 }

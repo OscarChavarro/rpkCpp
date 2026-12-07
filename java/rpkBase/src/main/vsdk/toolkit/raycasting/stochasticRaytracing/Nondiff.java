@@ -13,7 +13,6 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.render.RendererConfiguration;
 import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -174,7 +173,6 @@ Initial shooting pass handling non-diffuse light sources
     public static void doNonDiffuseFirstShot(
         Scene scene,
         RadianceMethod radianceMethod,
-        RendererConfiguration renderOptions,
         double epsilon)
     {
         makeLightSourceTable(scene.patchList, scene.lightSourcePatchList);

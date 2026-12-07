@@ -19,7 +19,8 @@ public final class RadianceImageExporter {
         Scene scene,
         RadianceMethod radianceMethod,
         ToneMappingContext toneMapOptions,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
+        boolean backfaceCulling,
         double epsilon)
     {
         if (outputStream == null || scene == null || scene.camera == null) {
@@ -32,7 +33,7 @@ public final class RadianceImageExporter {
         }
 
         ScreenBuffer screenBuffer = new ScreenBuffer(null, scene.camera, toneMapOptions);
-        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
+        SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, backfaceCulling, epsilon);
 
         long[] width = new long[1];
         long[] height = new long[1];
@@ -53,7 +54,7 @@ public final class RadianceImageExporter {
                         y,
                         patch,
                         radianceMethod,
-                        renderOptions, epsilon);
+                        smoothShading, epsilon);
                     screenBuffer.add(x, y, radiance);
                 }
             }
@@ -96,13 +97,13 @@ public final class RadianceImageExporter {
         int y,
         Patch patch,
         RadianceMethod radianceMethod,
-        RendererConfiguration renderOptions,
+        boolean smoothShading,
         double epsilon)
     {
         ColorRgb radiance = new ColorRgb();
         radiance = new ColorRgb(0.0, 0.0, 0.0);
 
-        if (screenBuffer == null || camera == null || patch == null || radianceMethod == null || renderOptions == null) {
+        if (screenBuffer == null || camera == null || patch == null || radianceMethod == null) {
             return radiance;
         }
 
@@ -125,6 +126,6 @@ public final class RadianceImageExporter {
         RadianceImageExporter.clipUv(patch.getNumberOfVertices(), u, v, epsilon);
 
         Vector3Dd eyeDirection = new Vector3Dd(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-        return radianceMethod.getRadiance(camera, patch, u[0], v[0], eyeDirection, renderOptions, epsilon);
+        return radianceMethod.getRadiance(camera, patch, u[0], v[0], eyeDirection, smoothShading, epsilon);
     }
 }
