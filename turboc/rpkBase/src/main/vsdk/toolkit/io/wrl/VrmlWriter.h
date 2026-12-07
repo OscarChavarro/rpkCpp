@@ -13,7 +13,6 @@ face set from the result of a radiance computation is the caller's work
 
 #include "java/io/OutputStream.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
 
@@ -51,11 +50,11 @@ class VrmlWriter {
     writeHeader(
         const Camera *camera,
         OutputStream *outputStream,
-        const RenderOptions *renderOptions,
+        bool backfaceCulling,
         double epsilon);
 
     static void writeCoordinates(OutputStream *outputStream, const VrmlFaceSet &faceSet);
-    static void writeColors(OutputStream *outputStream, const RenderOptions *renderOptions, const VrmlFaceSet &faceSet);
+    static void writeColors(OutputStream *outputStream, bool smoothShading, const VrmlFaceSet &faceSet);
     static void writeCoordinateIndex(OutputStream *outputStream, int index, int *numberOfWrites);
     static void writeCoordinateIndices(OutputStream *outputStream, const VrmlFaceSet &faceSet);
     static void writeTrailer(OutputStream *outputStream);
@@ -63,11 +62,18 @@ class VrmlWriter {
     static void recoverRotationParameters(const Matrix4x4d &rotation, double *angle, Vector3Dd *axis, double epsilon);
 
   public:
+    /**
+    @param backfaceCulling true to mark the face set as solid, so that viewers
+    may cull its back faces
+    @param smoothShading false only to warn that the vertex colors are
+    written anyway (the model is always smooth shaded)
+    */
     static void
     write(
         const Camera *camera,
         OutputStream *outputStream,
-        const RenderOptions *renderOptions,
+        bool backfaceCulling,
+        bool smoothShading,
         const VrmlFaceSet &faceSet,
         double epsilon);
 };

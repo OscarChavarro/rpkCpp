@@ -1,4 +1,3 @@
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Rendering elements
@@ -193,10 +192,10 @@ StochasticRadiosityElement::stchsRadElemDispRadn(const StochasticRadiosityElemen
 }
 
 ColorRgb
-StochasticRadiosityElement::stchsRadElemDispRadnAPnt(const StochasticRadiosityElement *elem, double u, double v, const RenderOptions *renderOptions) {
+StochasticRadiosityElement::stchsRadElemDispRadnAPnt(const StochasticRadiosityElement *elem, double u, double v, bool smoothShading) {
     ColorRgb radiance;
     if ( elem->basis->size == 1 ) {
-        if ( renderOptions->isSmoothShading() ) {
+        if ( smoothShading ) {
             // Do Gouraud interpolation if required
             ColorRgb rad[4];
             for ( int i = 0; i < elem->numberOfVertices; i++ ) {

@@ -4,7 +4,6 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
@@ -34,7 +33,6 @@ class Nondiff {
     static void doNonDiffuseFirstShot(
         const Scene *scene,
         const RadianceMethod *radianceMethod,
-        const RenderOptions *renderOptions,
         double epsilon);
 };
 

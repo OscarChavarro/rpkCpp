@@ -1,7 +1,6 @@
 #ifndef STCHS_RYTRC_CLLBC_DATA
 #define STCHS_RYTRC_CLLBC_DATA
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingConfiguration.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 
@@ -9,14 +8,14 @@ class StochasticRaytracerCallbackData {
   public:
     StochRaytrConfig *config;
     RadianceMethod *radianceMethod;
-    RenderOptions *renderOptions;
+    bool smoothShading;
     StochasticRaytracerCallbackData(StochRaytrConfig *inConfig, RadianceMethod *inRadianceMethod,
-                                    RenderOptions *inRenderOptions);
+                                    bool inSmoothShading);
 };
 
 inline
 StochasticRaytracerCallbackData::StochasticRaytracerCallbackData(StochRaytrConfig *inConfig, RadianceMethod *inRadianceMethod,
-                                    RenderOptions *inRenderOptions) : config(inConfig), radianceMethod(inRadianceMethod), renderOptions(inRenderOptions) {
+                                    bool inSmoothShading) : config(inConfig), radianceMethod(inRadianceMethod), smoothShading(inSmoothShading) {
 }
 
 #endif

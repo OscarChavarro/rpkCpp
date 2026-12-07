@@ -256,25 +256,6 @@ GalerkinElement::fromPatch(const GalerkinState *galerkinState, const Patch *patc
     return galerkinState->topLevelElement(patch);
 }
 
-int
-GalerkinElement::renderMode(const RenderOptions *renderOptions) {
-    if ( renderOptions == NULL ) {
-        return FLAT;
-    }
-
-    int renderCode = 0;
-    if ( renderOptions->isDrawOutlines() ) {
-        renderCode |= OUTLINE;
-    }
-    if ( renderOptions->isSmoothShading() ) {
-        renderCode |= GOURAUD;
-    } else {
-        renderCode |= FLAT;
-    }
-
-    return renderCode;
-}
-
 /**
 Re-allocates storage for the coefficients to represent radiance, received radiance
 and un-shot radiance on the element

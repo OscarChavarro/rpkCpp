@@ -7,7 +7,6 @@ Monte Carlo Radiosity: common code for stochastic relaxation and random walks
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Mcrad.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -234,10 +233,10 @@ Mcrad::mntCarloRadReInitImp(Element *element, const FaceVisibilityTable *faceVis
 }
 
 void
-Mcrad::mntCarloRadUpdViewImp(Scene *scene, const RenderOptions *renderOptions, double epsilon) {
+Mcrad::mntCarloRadUpdViewImp(Scene *scene, bool backfaceCulling, double epsilon) {
     System::err.printf("Updating direct visibility ... \n");
 
-    Potential::updateDirectVisibility(scene, renderOptions, epsilon);
+    Potential::updateDirectVisibility(scene, backfaceCulling, epsilon);
 
     StochasticRelaxation::activeState().sourceYmp = 0.0;
     StochasticRelaxation::activeState().unShotYmp = 0.0;
@@ -326,7 +325,7 @@ Mcrad::mntCarloRadDetInitNrRays(
 Really initialises: before the first iteration step
 */
 void
-Mcrad::monteCarloRadiosityReInit(Scene *scene, const RenderOptions *renderOptions, double epsilon) {
+Mcrad::monteCarloRadiosityReInit(Scene *scene, bool backfaceCulling, double epsilon) {
     StochasticRelaxation::activeState().setSceneRadiometry(&scene->getRadiometry());
     if ( StochasticRelaxation::activeState().inited ) {
         return;
@@ -381,18 +380,18 @@ Mcrad::monteCarloRadiosityReInit(Scene *scene, const RenderOptions *renderOption
     Hierarchy::elementHierarchyInit(scene->clusteredRootGeometry);
 
     if ( StochasticRelaxation::activeState().importanceDriven ) {
-        Mcrad::mntCarloRadUpdViewImp(scene, renderOptions, epsilon);
+        Mcrad::mntCarloRadUpdViewImp(scene, backfaceCulling, epsilon);
         StochasticRelaxation::activeState().importanceUpdatedFromScratch = true;
     }
 }
 
 void
-Mcrad::monteCarloRadiosityPreStep(Scene *scene, const RenderOptions *renderOptions, double epsilon) {
+Mcrad::monteCarloRadiosityPreStep(Scene *scene, bool backfaceCulling, double epsilon) {
     if ( !StochasticRelaxation::activeState().inited ) {
-        Mcrad::monteCarloRadiosityReInit(scene, renderOptions, epsilon);
+        Mcrad::monteCarloRadiosityReInit(scene, backfaceCulling, epsilon);
     }
     if ( StochasticRelaxation::activeState().importanceDriven && scene->camera->changed ) {
-        Mcrad::mntCarloRadUpdViewImp(scene, renderOptions, epsilon);
+        Mcrad::mntCarloRadUpdViewImp(scene, backfaceCulling, epsilon);
     }
 
     StochasticRelaxation::activeState().lastClock = System::nanoTime();
@@ -504,12 +503,12 @@ Returns the radiance emitted from the patch at the point with parameters
 (u,v) into the direction 'dir'
 */
 ColorRgb
-Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Vector3Dd /*dir*/, const RenderOptions *renderOptions, double epsilon) {
+Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Vector3Dd /*dir*/, bool smoothShading, double epsilon) {
     ColorRgb TrueRdAtPoint = mntCarloRadDffsReflAPnt(patch, u, v, epsilon);
     const StochasticRadiosityElement *leaf = StochasticRadiosityElement::stchsRadElemRegLeafElemAPnt(
         McradP::topLvlStochRadElem(patch), &u, &v);
-    ColorRgb UsedRdAtPoint = renderOptions->isSmoothShading() ? mntCarloRadInterpReflAPnt(leaf, u, v) : ColorRgb(leaf->getRd());
-    ColorRgb radianceAtPoint = StochasticRadiosityElement::stchsRadElemDispRadnAPnt(leaf, u, v, renderOptions);
+    ColorRgb UsedRdAtPoint = smoothShading ? mntCarloRadInterpReflAPnt(leaf, u, v) : ColorRgb(leaf->getRd());
+    ColorRgb radianceAtPoint = StochasticRadiosityElement::stchsRadElemDispRadnAPnt(leaf, u, v, smoothShading);
     ColorRgb sourceRad;
     sourceRad = ColorRgb(0.0, 0.0, 0.0);
 

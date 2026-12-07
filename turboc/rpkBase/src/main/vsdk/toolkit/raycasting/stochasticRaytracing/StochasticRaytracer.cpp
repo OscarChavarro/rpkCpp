@@ -1,9 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/common/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
@@ -65,7 +63,8 @@ StochasticRaytracer::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
+    bool /*backfaceCulling*/,
     double /*epsilon*/) const
 {
     if ( toneMapOptions == NULL ) {
@@ -79,7 +78,7 @@ StochasticRaytracer::execute(
         radianceMethod,
         toneMapOptions,
         lightList); // config filled in by constructor
-    StochasticRaytracerCallbackData callbackData(&config, radianceMethod, ((RenderOptions *)(renderOptions)));
+    StochasticRaytracerCallbackData callbackData(&config, radianceMethod, smoothShading);
 
     // Frame Coherent sampling : init fixed seed
     if ( rayTracingState.doFrameCoherent ) {
@@ -150,7 +149,7 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
     StochRaytrConfig *config,
     StorageReadout readout,
     RadianceMethod *radianceMethod,
-    RenderOptions *renderOptions,
+    bool smoothShading,
     double epsilon)
 {
     int siCurrent; // What scatter block are we handling
@@ -255,7 +254,7 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
                                 READ_NOW,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions, epsilon);
+                                smoothShading, epsilon);
                     } else {
                         radiance = stochasticRaytracerGetRadiance(
                                 camera,
@@ -267,7 +266,7 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
                                 readout,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions, epsilon);
+                                smoothShading, epsilon);
                     }
 
                     // Frame coherent & correlated sampling
@@ -478,7 +477,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
     StorageReadout readout,
     int usedScatterSamples,
     RadianceMethod *radianceMethod,
-    RenderOptions *renderOptions,
+    bool smoothShading,
     double epsilon)
 {
     ColorRgb result;
@@ -557,7 +556,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 thisNode->m_hit.getPatch()->uv(&position, &u, &v);
 
                 radiance = ColorRgb(radianceMethod->getRadiance(
-                    camera, thisNode->m_hit.getPatch(), u, v, thisNode->m_inDirF, renderOptions, epsilon));
+                    camera, thisNode->m_hit.getPatch(), u, v, thisNode->m_inDirF, smoothShading, epsilon));
 
                 // This includes Le diffuse, subtraction first and handle total emitted later (possibly weighted)
                 // -- Interface mechanism needed to determine what a
@@ -616,7 +615,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 config,
                 readout,
                 radianceMethod,
-                renderOptions, epsilon);
+                smoothShading, epsilon);
         result = ColorRgb(
             result.getR() + radiance.getR(),
             result.getG() + radiance.getG(),
@@ -702,7 +701,7 @@ StochasticRaytracer::calcPixel(
 {
     StochRaytrConfig *config = callbackData->config;
     RadianceMethod *radianceMethod = callbackData->radianceMethod;
-    RenderOptions *renderOptions = callbackData->renderOptions;
+    bool smoothShading = callbackData->smoothShading;
     SimpleRaytracingPathNode eyeNode;
     SimpleRaytracingPathNode pixelNode;
     double x1;
@@ -754,7 +753,7 @@ StochasticRaytracer::calcPixel(
                     config->initialReadout,
                     config->samplesPerPixel,
                     radianceMethod,
-                    renderOptions,
+                    smoothShading,
                     Numeric::EPSILON);
 
             // Frame coherent & correlated sampling

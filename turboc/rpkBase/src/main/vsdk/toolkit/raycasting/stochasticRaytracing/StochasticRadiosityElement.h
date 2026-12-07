@@ -44,11 +44,9 @@ class StochasticRadiosityElement: public Element{
         double epsilon);
     static StochasticRadiosityElement **mntCarloRadRegSbdvdTri(
         StochasticRadiosityElement *element,
-        const RenderOptions *renderOptions,
         double epsilon);
     static StochasticRadiosityElement **mntCarloRadRegSbdvdQuad(
         StochasticRadiosityElement *element,
-        const RenderOptions *renderOptions,
         double epsilon);
     static void mntCarloRadDestroyElem(StochasticRadiosityElement *elem);
     static void mntCarloRadDestroySurfElem(StochasticRadiosityElement *elem);
@@ -93,7 +91,6 @@ class StochasticRadiosityElement: public Element{
         NiederreiterIndex *mostSignificantBits2);
     static StochasticRadiosityElement **stchsRadElemRegSbdvdElem(
         StochasticRadiosityElement *element,
-        const RenderOptions *renderOptions,
         double epsilon);
     static StochasticRadiosityElement *stchsRadElemRegSubElemAPnt(
         const StochasticRadiosityElement *parent,
@@ -113,7 +110,7 @@ class StochasticRadiosityElement: public Element{
     static void stchsRadElemPullImp( const StochasticRadiosityElement *parent, const StochasticRadiosityElement *child, double *parentImportance, const double *childImportance);
 
     static ColorRgb stchsRadElemDispRadn(const StochasticRadiosityElement *elem);
-    static ColorRgb stchsRadElemDispRadnAPnt( const StochasticRadiosityElement *elem, double u, double v, const RenderOptions *renderOptions);
+    static ColorRgb stchsRadElemDispRadnAPnt( const StochasticRadiosityElement *elem, double u, double v, bool smoothShading);
     static void stchsRadElemCompNewVtxClrs(Element *element);
     static void stchsRadElemAdjTVtxClrs(Element *element);
     static ColorRgb stochasticRadiosityElementColor(const StochasticRadiosityElement *element);

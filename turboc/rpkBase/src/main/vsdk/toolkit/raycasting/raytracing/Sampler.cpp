@@ -1,7 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"

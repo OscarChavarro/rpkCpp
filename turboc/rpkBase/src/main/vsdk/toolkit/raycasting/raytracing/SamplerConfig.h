@@ -6,7 +6,6 @@ procedure of a monte carlo ray tracing like algorithm
 #ifndef __SAMPLER_CONFIG__
 #define __SAMPLER_CONFIG__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

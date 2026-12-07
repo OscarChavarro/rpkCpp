@@ -213,7 +213,7 @@ LDSpar::getStoredRadiance(const SparConfig *config, SimpleRaytracingPathNode *no
     patch->uv(&position, &u, &v);
 
     const ColorRgb radiance = config->radianceMethod->getRadiance(
-        config->camera, patch, u, v, node->m_inDirF, config->rendererConfiguration, config->epsilon);
+        config->camera, patch, u, v, node->m_inDirF, config->smoothShading, config->epsilon);
 
     node->m_bsdfComp.Fill(
         radiance.maximum(ColorRgb(0.0, 0.0, 0.0)),

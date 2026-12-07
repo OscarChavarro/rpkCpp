@@ -60,6 +60,9 @@
 # environment/material files PhongLobe, PhongMaterial, ScatteringComponent,
 # ScatteringFrame, SurfaceShadingPoint and Texture; RenderPark's materials are
 # views of VITRAL's PhongMaterial, as in C++.
+# VITRAL's RendererConfiguration (environment/material, with ShadingType)
+# holds the display options RenderPark shares with VITRAL inside its own
+# options/RpkConfiguration, as in C++.
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
@@ -387,9 +390,13 @@ vsdk/toolkit/environment/material/PhongLobe.cpp
 vsdk/toolkit/environment/material/PhongLobe.h
 vsdk/toolkit/environment/material/PhongMaterial.cpp
 vsdk/toolkit/environment/material/PhongMaterial.h
+vsdk/toolkit/environment/material/RendererConfiguration.cpp
+vsdk/toolkit/environment/material/RendererConfiguration.h
 vsdk/toolkit/environment/material/ScatteringComponent.h
 vsdk/toolkit/environment/material/ScatteringFrame.cpp
 vsdk/toolkit/environment/material/ScatteringFrame.h
+vsdk/toolkit/environment/material/ShadingType.cpp
+vsdk/toolkit/environment/material/ShadingType.h
 vsdk/toolkit/environment/material/SimpleMaterial.cpp
 vsdk/toolkit/environment/material/SimpleMaterial.h
 vsdk/toolkit/environment/material/SurfaceShadingPoint.h

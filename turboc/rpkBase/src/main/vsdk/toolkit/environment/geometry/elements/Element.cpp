@@ -1,6 +1,5 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 #endif
@@ -93,20 +92,6 @@ Element::traverseClusterLeafElements(void (*traversalCallbackFunction)(Element *
         }
     } else {
         traversalCallbackFunction(this);
-    }
-}
-
-void
-Element::traverseQuadTreeLeafs(void (*traversalCallbackFunction)(Element *, const RenderOptions *), const RenderOptions *renderOptions)
-{
-    if ( regularSubElements == NULL ) {
-        // Trivial case
-        traversalCallbackFunction(this, renderOptions);
-    } else {
-        // Recursive case
-        for ( int i = 0; i < 4; i++ ) {
-            regularSubElements[i]->traverseQuadTreeLeafs(traversalCallbackFunction, renderOptions);
-        }
     }
 }
 

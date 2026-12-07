@@ -5,7 +5,6 @@ Path node sampler using bsdf sampling
 #ifndef __BSDF_SAMPLER__
 #define __BSDF_SAMPLER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

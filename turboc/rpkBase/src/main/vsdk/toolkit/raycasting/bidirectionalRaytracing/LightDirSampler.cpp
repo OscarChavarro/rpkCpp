@@ -1,10 +1,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightDirSampler.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"

@@ -5,7 +5,6 @@
 #ifndef __STOCHASTIC_RAYTRACER__
 #define __STOCHASTIC_RAYTRACER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -23,9 +22,9 @@ class StochasticRaytracer: public RayTracer{
     static char name[];
     LightList *&lightList;
     StochasticRayTracingState &rayTracingState;
-    static ColorRgb stchsRaytrcGetScttrRadn( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, RadianceMethod *radianceMethod, RenderOptions *renderOptions, double epsilon);
+    static ColorRgb stchsRaytrcGetScttrRadn( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, RadianceMethod *radianceMethod, bool smoothShading, double epsilon);
     static ColorRgb srGetDirectRadiance( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, StochRaytrConfig *config, StorageReadout readout, double epsilon);
-    static ColorRgb stochasticRaytracerGetRadiance( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, int usedScatterSamples, RadianceMethod *radianceMethod, RenderOptions *renderOptions, double epsilon);
+    static ColorRgb stochasticRaytracerGetRadiance( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, int usedScatterSamples, RadianceMethod *radianceMethod, bool smoothShading, double epsilon);
 
   public:
     static ColorRgb
@@ -43,7 +42,8 @@ class StochasticRaytracer: public RayTracer{
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RenderOptions *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon) const;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const;

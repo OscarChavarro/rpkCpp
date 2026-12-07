@@ -7,7 +7,6 @@ Olivier Ceulemans.
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Kernel2D.h"
 
 #ifdef RAYTRACING_ENABLED

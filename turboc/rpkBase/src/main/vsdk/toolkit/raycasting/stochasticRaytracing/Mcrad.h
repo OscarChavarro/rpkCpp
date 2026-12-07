@@ -8,7 +8,6 @@ Monte Carlo radiosity
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -47,16 +46,16 @@ class Mcrad {
     static void mntCarloRadDestroyPtchData(Patch *patch);
     static void mntCarloRadPtchCompNewClr(const Patch *patch, FaceColorTable *faceColors);
     static void monteCarloRadiosityInit();
-    static void mntCarloRadUpdViewImp(Scene *scene, const RenderOptions *renderOptions, double epsilon);
-    static void monteCarloRadiosityReInit(Scene *scene, const RenderOptions *renderOptions, double epsilon);
-    static void monteCarloRadiosityPreStep(Scene *scene, const RenderOptions *renderOptions, double epsilon);
+    static void mntCarloRadUpdViewImp(Scene *scene, bool backfaceCulling, double epsilon);
+    static void monteCarloRadiosityReInit(Scene *scene, bool backfaceCulling, double epsilon);
+    static void monteCarloRadiosityPreStep(Scene *scene, bool backfaceCulling, double epsilon);
     static void monteCarloRadiosityTerminate(const ArrayList<Patch *> *scenePatches);
     static ColorRgb monteCarloRadiosityGetRadiance(
         const Patch *patch,
         double u,
         double v,
         Vector3Dd dir,
-        const RenderOptions *renderOptions,
+        bool smoothShading,
         double epsilon);
 };
 

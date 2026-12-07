@@ -1,7 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 This is a hack to get fresnel factors for perfect specular reflection and refraction
@@ -9,7 +8,6 @@ This is a hack to get fresnel factors for perfect specular reflection and refrac
 
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapSampler.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"

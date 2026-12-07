@@ -1,10 +1,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/DensityBuffer.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Kernel2D.h"

@@ -7,7 +7,6 @@ a software frame buffer directly.
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/render/SoftIdsWrapper.h"
 #include "vsdk/toolkit/raycasting/simple/RayCaster.h"
 
@@ -50,14 +49,15 @@ RayCaster::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
+    bool backfaceCulling,
     double epsilon) const
 {
     if ( rayCaster != NULL ) {
         delete rayCaster;
     }
     rayCaster = new RayCaster(NULL, scene->camera, toneMapOptions);
-    rayCaster->render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
+    rayCaster->render(scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
     if ( rayCaster != NULL && ip != NULL ) {
         rayCaster->save(ip);
     }
@@ -115,7 +115,7 @@ RayCaster::getRadianceAtPixel(
     int y,
     const Patch *patch,
     const RadianceMethod *radianceMethod,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
     double epsilon) const
 {
     ColorRgb radiance = ColorRgb();
@@ -146,7 +146,7 @@ RayCaster::getRadianceAtPixel(
 
         // Reverse ray direction and get radiance emitted at hit point towards the eye
         Vector3Dd dir(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-        radiance = ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, dir, renderOptions, epsilon));
+        radiance = ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, dir, smoothShading, epsilon));
     }
     return radiance;
 }
@@ -156,12 +156,13 @@ RayCaster::render(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
+    bool backfaceCulling,
     double epsilon)
 {
     screenBuffer->setToneMappingContext(toneMapOptions);
 
-    SoftIdsWrapper *idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
+    SoftIdsWrapper *idRenderer = new SoftIdsWrapper(scene, backfaceCulling, epsilon);
 
     long width;
     long height;
@@ -175,7 +176,7 @@ RayCaster::render(
         for ( int x = 0; x < width; x++ ) {
             const Patch *patch = idRenderer->getPatchAtPixel(x, y);
             if ( patch != NULL ) {
-                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, renderOptions, epsilon);
+                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, smoothShading, epsilon);
                 screenBuffer->add(x, y, rad);
             }
         }

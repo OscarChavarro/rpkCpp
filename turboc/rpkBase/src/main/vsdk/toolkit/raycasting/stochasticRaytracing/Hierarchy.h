@@ -25,9 +25,9 @@ class Hierarchy{
 
   private:
 
-    static Link *dontRefineCallBack( Link *link, StochasticRadiosityElement *rcvtop, double *ur, double *vr, StochasticRadiosityElement *srctop, double *us, double *vs, const RenderOptions *renderOptions);
-    static Link *subdivideReceiverCallBack( Link *link, StochasticRadiosityElement *rcvtop, double *ur, double *vr, StochasticRadiosityElement *srctop, double *us, double *vs, const RenderOptions *renderOptions);
-    static Link *subdivideSourceCallBack( Link *link, StochasticRadiosityElement *rcvtop, double *ur, double *vr, StochasticRadiosityElement *srctop, double *us, double *vs, const RenderOptions *renderOptions);
+    static Link *dontRefineCallBack( Link *link, StochasticRadiosityElement *rcvtop, double *ur, double *vr, StochasticRadiosityElement *srctop, double *us, double *vs);
+    static Link *subdivideReceiverCallBack( Link *link, StochasticRadiosityElement *rcvtop, double *ur, double *vr, StochasticRadiosityElement *srctop, double *us, double *vs);
+    static Link *subdivideSourceCallBack( Link *link, StochasticRadiosityElement *rcvtop, double *ur, double *vr, StochasticRadiosityElement *srctop, double *us, double *vs);
     static bool selfLink(const Link *link);
     static double formFactorEstimate(const StochasticRadiosityElement *rcv, const StochasticRadiosityElement *src);
     static bool lowPowerLink(const Link *link, const SceneRadiometry &radiometry, double epsilon);
@@ -36,7 +36,7 @@ class Hierarchy{
   public:
     static REFINE_ACTION powerOracle(const Link *link);
     static Link topLink(StochasticRadiosityElement *rcvTop, StochasticRadiosityElement *srcTop);
-    static Link *hierarchyRefine( Link *link, StochasticRadiosityElement *rcvTop, double *ur, double *vr, StochasticRadiosityElement *srcTop, double *us, double *vs, ORACLE evaluateLink, const RenderOptions *renderOptions);
+    static Link *hierarchyRefine( Link *link, StochasticRadiosityElement *rcvTop, double *ur, double *vr, StochasticRadiosityElement *srcTop, double *us, double *vs, ORACLE evaluateLink);
 
     static void elementHierarchyDefaults();
     static void elementHierarchyInit(RpkGeometry *clusteredWorldGeometry);

@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
@@ -74,13 +73,13 @@ RandomWalkRadianceMethod::getRadiance(
     double u,
     double v,
     Vector3Dd dir,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
     double epsilon) const
 {
     StochasticRelaxation::setActiveState(((StochasticRelaxation &)(stochasticRelaxationState)));
     ElementHierarchyState::setActiveState(((ElementHierarchyState &)(elementHierarchyState)));
     StochasticRadiosityBasisState::setActiveState(((StochasticRadiosityBasisState &)(stochasticRadiosityBasisState)));
-    return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions, epsilon);
+    return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, smoothShading, epsilon);
 }
 
 Element *
@@ -497,14 +496,13 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoFirstShot(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const ArrayList<Patch *> *scenePatches,
-    RenderOptions *renderOptions,
     double epsilon)
 {
     long numberOfRays = StochasticRelaxation::activeState().initialNumberOfRays *
         StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
     System::err.printf("First shot (%ld rays):\n", numberOfRays);
     StochasticJacobi::doStochasticJacobiIteration(sceneQuery, sceneWorldSceneQueryWorkspace, numberOfRays, rndmWalkRadGetSelfEmitRadn, NULL,
-                                rndmWalkRadUpdSrcIllum, scenePatches, renderOptions, epsilon);
+                                rndmWalkRadUpdSrcIllum, scenePatches, epsilon);
     randomWalkRadiosityPrintStats();
 }
 
@@ -517,15 +515,15 @@ RandomWalkRadianceMethod::terminate(ArrayList<Patch *> *scenePatches) {
 }
 
 bool
-RandomWalkRadianceMethod::doStep(Scene *scene, RenderOptions *renderOptions, double epsilon) {
+RandomWalkRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilon) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
     ElementHierarchyState::setActiveState(elementHierarchyState);
     StochasticRadiosityBasisState::setActiveState(stochasticRadiosityBasisState);
-    Mcrad::monteCarloRadiosityPreStep(scene, renderOptions, epsilon);
+    Mcrad::monteCarloRadiosityPreStep(scene, backfaceCulling, epsilon);
 
     if ( StochasticRelaxation::activeState().currentIteration == 1
         && StochasticRelaxation::activeState().indirectOnly ) {
-        randomWalkRadiosityDoFirstShot(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, renderOptions, epsilon);
+        randomWalkRadiosityDoFirstShot(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, epsilon);
     }
 
     switch ( StochasticRelaxation::activeState().randomWalkEstimatorType ) {

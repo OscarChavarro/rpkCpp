@@ -5,7 +5,6 @@
 #include <stdlib.h>
 
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
@@ -13,7 +12,6 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/common/BoxFilter.h"
@@ -72,7 +70,8 @@ RayMatter::execute(
     Scene *scene,
     RadianceMethod */*radianceMethod*/,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions * /*renderOptions*/,
+    bool /*smoothShading*/,
+    bool /*backfaceCulling*/,
     double epsilon) const
 {
     if ( rayMatter != NULL ) {

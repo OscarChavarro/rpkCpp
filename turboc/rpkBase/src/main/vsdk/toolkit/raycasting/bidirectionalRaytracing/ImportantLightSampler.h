@@ -1,7 +1,6 @@
 #ifndef __IMPORTANT_LIGHT_SAMPLER__
 #define __IMPORTANT_LIGHT_SAMPLER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

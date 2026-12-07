@@ -5,7 +5,6 @@ Samples a random point on the view screen and traces the viewing ray.
 #ifndef __SCREEN_SAMPLER__
 #define __SCREEN_SAMPLER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

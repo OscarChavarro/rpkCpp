@@ -12,7 +12,7 @@ class GatheringClusteredStrategy: public GatheringStrategy{
     GatheringClusteredStrategy();
     ~GatheringClusteredStrategy();
 
-    bool doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, RenderOptions *renderOptions, double epsilon);
+    bool doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon);
 };
 
 #endif

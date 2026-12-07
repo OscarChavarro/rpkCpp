@@ -1,5 +1,4 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Hierarchical element refinement.
@@ -11,7 +10,6 @@ References:
 
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
@@ -28,8 +26,7 @@ Hierarchy::dontRefineCallBack(
     double * /*vr*/,
     StochasticRadiosityElement * /*srctop*/,
     double * /*us*/,
-    double * /*vs*/,
-    const RenderOptions * /*renderOptions*/)
+    double * /*vs*/)
 {
     // Doesn't do anything
     return link;
@@ -46,15 +43,14 @@ Hierarchy::subdivideReceiverCallBack(
     double *vr,
     StochasticRadiosityElement * /*srctop*/,
     double * /*us*/,
-    double * /*vs*/,
-    const RenderOptions *renderOptions)
+    double * /*vs*/)
 {
     StochasticRadiosityElement *rcv = link->rcv;
     if ( rcv->isCluster() ) {
         rcv = ((StochasticRadiosityElement *)(rcv->childContainingElement(rcvtop)));
     } else {
         if ( !rcv->getRegularSubElements() ) {
-            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(rcv, renderOptions, VSDK::EPSILON);
+            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(rcv, VSDK::EPSILON);
         }
         rcv = StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(rcv, ur, vr);
     }
@@ -73,15 +69,14 @@ Hierarchy::subdivideSourceCallBack(
     double * /*vr*/,
     StochasticRadiosityElement *srcTop,
     double *us,
-    double *vs,
-    const RenderOptions *renderOptions)
+    double *vs)
 {
     StochasticRadiosityElement *src = link->src;
     if ( src->isCluster() ) {
         src = ((StochasticRadiosityElement *)(src->childContainingElement(srcTop)));
     } else {
         if ( !src->getRegularSubElements() ) {
-            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(src, renderOptions, VSDK::EPSILON);
+            StochasticRadiosityElement::stchsRadElemRegSbdvdElem(src, VSDK::EPSILON);
         }
         src = StochasticRadiosityElement::stchsRadElemRegSubElemAPnt(src, us, vs);
     }
@@ -234,8 +229,7 @@ Hierarchy::hierarchyRefine(
     StochasticRadiosityElement *srcTop,
     double *us,
     double *vs,
-    ORACLE evaluateLink,
-    const RenderOptions *renderOptions)
+    ORACLE evaluateLink)
 {
     if ( !ElementHierarchyState::activeState().do_h_meshing ) {
         link->rcv = rcvTop;
@@ -243,7 +237,7 @@ Hierarchy::hierarchyRefine(
     } else {
         REFINE_ACTION action;
         while ( (action = evaluateLink(link)) != ((REFINE_ACTION)(Hierarchy::dontRefineCallBack)) ) {
-            link = action(link, rcvTop, ur, vr, srcTop, us, vs, renderOptions);
+            link = action(link, rcvTop, ur, vr, srcTop, us, vs);
         }
     }
     return link;

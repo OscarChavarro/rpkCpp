@@ -28,14 +28,17 @@ class RayTracer {
 
     // Raytrace the current scene as seen with the current camera. If 'ip'
     // is not a NULL pointer, write the ray-traced image using the image output
-    // handle pointed by 'ip'
+    // handle pointed by 'ip'. smoothShading is passed to
+    // RadianceMethod::getRadiance, backfaceCulling to the patch visibility
+    // rendering of the ray casters
     virtual void
     execute(
         ImageOutputTarget *ip,
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RenderOptions *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon) const = 0;
 
     // Saves last ray-traced image in the file describe dby the image output handle
@@ -53,7 +56,8 @@ class RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RenderOptions *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon);
 };
 

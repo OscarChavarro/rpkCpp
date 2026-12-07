@@ -1,4 +1,3 @@
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Background.h"
 
 Background::Background():

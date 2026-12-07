@@ -7,7 +7,6 @@
 
 #include <stdarg.h>
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/scene/Background.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
@@ -54,9 +53,9 @@ class GalerkinRadianceMethod: public RadianceMethod{
     const char *getRadianceMethodName() const;
     void parseOptions(int *argc, char **argv);
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
-    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
+    bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
-    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *rendererConfiguration, double epsilon) const;
+    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const;
     Element *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;

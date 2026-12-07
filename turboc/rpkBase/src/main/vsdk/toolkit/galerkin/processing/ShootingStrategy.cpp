@@ -289,10 +289,10 @@ One step of the progressive refinement radiosity algorithm
 Returns true when converged and false if not
 */
 bool
-ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, const RenderOptions *renderOptions, double epsilon) {
+ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon) {
         if ( galerkinState->importanceDriven ) {
         if ( galerkinState->iterationNumber <= 1 || scene->camera->changed ) {
-            Potential::updateDirectPotential(scene, renderOptions, epsilon);
+            Potential::updateDirectPotential(scene, backfaceCulling, epsilon);
             for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
                 const Patch *patch = scene->patchList->get(i);
                 GalerkinElement *topLevelElement = GalerkinElement::fromPatch(galerkinState, patch);

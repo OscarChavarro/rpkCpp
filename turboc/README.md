@@ -246,6 +246,20 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      the Macbeth chart of `etc/macbeth.mgf`) and
      `scripts/24_tonemap_RevisedTumblinRushmeier.sh` join the corpus, without the
      cpp port's `-gr-iteration-method parallel-jacobi -gr-threads` (item 15)
+26. The display options are `options/RpkConfiguration`, as in the cpp port
+    (2e1ccfd0): RenderPark's `RenderOptions` (`render/RendererConfiguration`)
+    was removed, and `RpkConfiguration` holds VITRAL's turboc
+    `RendererConfiguration` (`environment/material`, with `ShadingType`) for the
+    shading type (`-flat-shading` is `SHADING_TYPE_FLAT`), surfaces, outlines
+    (wires) and bounding boxes (bounding volumes)
+   - The radiance methods, raytracers, `RadianceImageExporter`, `SoftIds` and
+     `VrmlWriter` take the smooth shading and backface culling values from their
+     caller instead of the options object; the parameters that were only passed
+     on were removed, and so were `Element::traverseQuadTreeLeafs` and the
+     `trace` flag (`-raycast` is still accepted and does nothing)
+   - Unlike the cpp port, which has an OpenGL viewer: this port's
+     `GalerkinElement::renderMode`, which nothing called (the cpp port has it in
+     its OpenGL renderer), and the never read `frustumCulling` flag were removed
 
 ## Library layout
 

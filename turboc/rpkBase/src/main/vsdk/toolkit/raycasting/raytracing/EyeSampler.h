@@ -5,7 +5,6 @@ Just fills in the eye point in the node
 #ifndef __EYE_SAMPLER__
 #define __EYE_SAMPLER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

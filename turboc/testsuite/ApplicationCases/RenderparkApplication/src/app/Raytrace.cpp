@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -139,7 +139,7 @@ Raytrace::rayTraceExecute(
     RadianceMethod *radianceMethod,
     const RayTracer *rayTracer,
     ToneMappingContext *toneMapOptions,
-    RenderOptions *renderOptions,
+    RpkConfiguration *renderOptions,
     double epsilon)
 {
     renderOptions->setRenderRayTracedImage(true);
@@ -154,7 +154,8 @@ Raytrace::rayTraceExecute(
         scene,
         radianceMethod,
         toneMapOptions,
-        renderOptions,
+        renderOptions->isSmoothShading(),
+        renderOptions->isBackfaceCulling(),
         epsilon);
     Canvas::canvasPullMode();
 }

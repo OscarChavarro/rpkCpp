@@ -6,7 +6,6 @@ importance sampling
 #ifndef __LIGHT_SAMPLER__
 #define __LIGHT_SAMPLER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

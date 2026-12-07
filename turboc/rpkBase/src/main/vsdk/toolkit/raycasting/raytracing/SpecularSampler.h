@@ -15,7 +15,6 @@ I currently use it only in classical raytracing
 #ifndef __SPECULAR_SAMPLER__
 #define __SPECULAR_SAMPLER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

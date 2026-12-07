@@ -7,7 +7,6 @@
 
 class Camera;
 class RadianceMethod;
-class RenderOptions;
 class Spar;
 
 // Spar Config stores handy config params
@@ -22,7 +21,7 @@ class SparConfig {
     // Needed to read out the radiance stored by the radiance method
     const RadianceMethod *radianceMethod;
     Camera *camera;
-    const RenderOptions *rendererConfiguration;
+    bool smoothShading;
     double epsilon;
 };
 

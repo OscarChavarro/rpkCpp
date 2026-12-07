@@ -4,7 +4,6 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
 #include "vsdk/toolkit/common/color/ColorRgbMutable.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/ElementFlags.h"
 #include "vsdk/toolkit/environment/geometry/elements/ElementTypes.h"
 
@@ -68,7 +67,6 @@ class Element {
     Matrix2x2 *topTransform(Matrix2x2 *transform) const;
     void traverseAllLeafElements(void (*traversalCallbackFunction)(Element *));
     void traverseClusterLeafElements(void (*traversalCallbackFunction)(Element *));
-    void traverseQuadTreeLeafs(void (*traversalCallbackFunction)(Element *, const RenderOptions *renderOptions), const RenderOptions *renderOptions);
 
 #ifdef RAYTRACING_ENABLED
     bool isLeaf() const;

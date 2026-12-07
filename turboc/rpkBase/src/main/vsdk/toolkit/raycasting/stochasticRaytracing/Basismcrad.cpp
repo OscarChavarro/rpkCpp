@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
 #include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"

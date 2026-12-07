@@ -3,7 +3,6 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgbMutable.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Link.h"
@@ -59,15 +58,15 @@ class StochasticJacobi{
     static void stchsJacPropImp( const StochasticRadiosityElement *src, double us, double vs, StochasticRadiosityElement *rcv, double ur, double vr, double src_prob, double rcv_prob, const Ray *ray, double dir, double epsilon);
     static double stchsJacRecvPrjctArea( const StochasticRadiosityElement *cluster, Ray *ray, double dir);
     static void stchsJacRecvPrjctAreaRec( const StochasticRadiosityElement *currentElement, Ray *ray, double dir, double *area);
-    static void stchsJacRfnAPropRadn( const StochasticRadiosityElement *src, double us, double vs, StochasticRadiosityElement *P, double up, double vp, StochasticRadiosityElement *Q, double uq, double vq, double src_prob, double rcv_prob, Ray *ray, double dir, const RenderOptions *renderOptions, double epsilon);
+    static void stchsJacRfnAPropRadn( const StochasticRadiosityElement *src, double us, double vs, StochasticRadiosityElement *P, double up, double vp, StochasticRadiosityElement *Q, double uq, double vq, double src_prob, double rcv_prob, Ray *ray, double dir, double epsilon);
     static void stchsJacRfnAPropImp( const StochasticRadiosityElement *P, double up, double vp, StochasticRadiosityElement *Q, double uq, double vq, double src_prob, double rcv_prob, const Ray *ray, double dir, double epsilon);
-    static void stchsJacRfnAProp( StochasticRadiosityElement *P, double up, double vp, StochasticRadiosityElement *Q, double uq, double vq, Ray *ray, const RenderOptions *renderOptions, double epsilon);
+    static void stchsJacRfnAProp( StochasticRadiosityElement *P, double up, double vp, StochasticRadiosityElement *Q, double uq, double vq, Ray *ray, double epsilon);
     static double *stochasticJacobiNextSample( StochasticRadiosityElement *elem, int nMostSignificantBit, NiederreiterIndex mostSignificantBit1, NiederreiterIndex rMostSignificantBit2, double *zeta);
     static void stchsJacUnfrmHitCrdnt(const RpkRayHit *hit, double *uHit, double *vHit, double epsilon);
-    static void stochasticJacobiElementShootRay( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, StochasticRadiosityElement *src, int nMostSignificantBit, NiederreiterIndex mostSignificantBit1, NiederreiterIndex rMostSignificantBit2, const RenderOptions *renderOptions, double epsilon);
-    static void stchsJacElemShtRays( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, StochasticRadiosityElement *element, int raysThisElem, const RenderOptions *renderOptions, double epsilon);
-    static void stchsJacShtRaysRec( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, StochasticRadiosityElement *element, double rnd, long *rayCount, double *cumulative, RenderOptions *renderOptions, double epsilon);
-    static void stochasticJacobiShootRays( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const ArrayList<Patch *> *scenePatches, RenderOptions *renderOptions, double epsilon);
+    static void stochasticJacobiElementShootRay( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, StochasticRadiosityElement *src, int nMostSignificantBit, NiederreiterIndex mostSignificantBit1, NiederreiterIndex rMostSignificantBit2, double epsilon);
+    static void stchsJacElemShtRays( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, StochasticRadiosityElement *element, int raysThisElem, double epsilon);
+    static void stchsJacShtRaysRec( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, StochasticRadiosityElement *element, double rnd, long *rayCount, double *cumulative, double epsilon);
+    static void stochasticJacobiShootRays( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const ArrayList<Patch *> *scenePatches, double epsilon);
     static void stochasticJacobiUpdateElement(StochasticRadiosityElement *elem);
     static void stochasticJacobiPush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child);
     static void stochasticJacobiPull(StochasticRadiosityElement *parent, const StochasticRadiosityElement *child);
@@ -89,7 +88,6 @@ class StochasticJacobi{
         GetImportanceCallback getImportanceCallBack,
         UpdateCallback updateCallBack,
         const ArrayList<Patch *> *scenePatches,
-        RenderOptions *renderOptions,
         double epsilon);
 };
 

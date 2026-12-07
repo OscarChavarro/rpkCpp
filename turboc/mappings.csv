@@ -85,8 +85,8 @@ base/src/main/vsdk/toolkit/common/color/ColorRgb.cpp,base/src/main/vsdk/toolkit/
 base/src/main/vsdk/toolkit/common/color/ColorRgb.h,base/src/main/vsdk/toolkit/common/CORGLORB.H,ColorRgb.h,CORGLORB.H
 base/src/main/vsdk/toolkit/common/logging/Logger.cpp,base/src/main/vsdk/toolkit/common/logging/LOGGERER.CPP,Logger.cpp,LOGGERER.CPP
 base/src/main/vsdk/toolkit/common/logging/Logger.h,base/src/main/vsdk/toolkit/common/logging/LOGGERER.H,Logger.h,LOGGERER.H
-rpkBase/src/main/vsdk/toolkit/render/RendererConfiguration.cpp,rpkBase/src/main/vsdk/toolkit/render/REOPNDER.CPP,RendererConfiguration.cpp,REOPNDER.CPP
-rpkBase/src/main/vsdk/toolkit/render/RendererConfiguration.h,rpkBase/src/main/vsdk/toolkit/render/REOPNDER.H,RendererConfiguration.h,REOPNDER.H
+rpkBase/src/main/vsdk/toolkit/options/RpkConfiguration.cpp,rpkBase/src/main/vsdk/toolkit/options/RPKCONFG.CPP,RpkConfiguration.cpp,RPKCONFG.CPP
+rpkBase/src/main/vsdk/toolkit/options/RpkConfiguration.h,rpkBase/src/main/vsdk/toolkit/options/RPKCONFG.H,RpkConfiguration.h,RPKCONFG.H
 rpkBase/src/main/vsdk/toolkit/raycasting/common/StratifiedSampling2D.cpp,rpkBase/src/main/vsdk/toolkit/common/STSA2DRA.CPP,StratifiedSampling2D.cpp,STSA2DRA.CPP
 rpkBase/src/main/vsdk/toolkit/raycasting/common/StratifiedSampling2D.h,rpkBase/src/main/vsdk/toolkit/common/STSA2DRA.H,StratifiedSampling2D.h,STSA2DRA.H
 rpkBase/src/main/vsdk/toolkit/common/commandLineOptions/DefaultParser.h,rpkBase/src/main/vsdk/toolkit/common/commandLineOptions/DEPAFAUL.H,DefaultParser.h,DEPAFAUL.H
@@ -833,9 +833,13 @@ base/src/main/vsdk/toolkit/environment/material/PhongLobe.cpp,base/src/main/vsdk
 base/src/main/vsdk/toolkit/environment/material/PhongLobe.h,base/src/main/vsdk/toolkit/environment/material/PHONLOBE.H,PhongLobe.h,PHONLOBE.H
 base/src/main/vsdk/toolkit/environment/material/PhongMaterial.cpp,base/src/main/vsdk/toolkit/environment/material/PHONMATE.CPP,PhongMaterial.cpp,PHONMATE.CPP
 base/src/main/vsdk/toolkit/environment/material/PhongMaterial.h,base/src/main/vsdk/toolkit/environment/material/PHONMATE.H,PhongMaterial.h,PHONMATE.H
+base/src/main/vsdk/toolkit/environment/material/RendererConfiguration.cpp,base/src/main/vsdk/toolkit/environment/material/RENDCONF.CPP,RendererConfiguration.cpp,RENDCONF.CPP
+base/src/main/vsdk/toolkit/environment/material/RendererConfiguration.h,base/src/main/vsdk/toolkit/environment/material/RENDCONF.H,RendererConfiguration.h,RENDCONF.H
 base/src/main/vsdk/toolkit/environment/material/ScatteringComponent.h,base/src/main/vsdk/toolkit/environment/material/SCATCOMP.H,ScatteringComponent.h,SCATCOMP.H
 base/src/main/vsdk/toolkit/environment/material/ScatteringFrame.cpp,base/src/main/vsdk/toolkit/environment/material/SCATFRAM.CPP,ScatteringFrame.cpp,SCATFRAM.CPP
 base/src/main/vsdk/toolkit/environment/material/ScatteringFrame.h,base/src/main/vsdk/toolkit/environment/material/SCATFRAM.H,ScatteringFrame.h,SCATFRAM.H
+base/src/main/vsdk/toolkit/environment/material/ShadingType.cpp,base/src/main/vsdk/toolkit/environment/material/SHADTYPE.CPP,ShadingType.cpp,SHADTYPE.CPP
+base/src/main/vsdk/toolkit/environment/material/ShadingType.h,base/src/main/vsdk/toolkit/environment/material/SHADTYPE.H,ShadingType.h,SHADTYPE.H
 base/src/main/vsdk/toolkit/environment/material/SurfaceShadingPoint.h,base/src/main/vsdk/toolkit/environment/material/SURSHAPO.H,SurfaceShadingPoint.h,SURSHAPO.H
 base/src/main/vsdk/toolkit/environment/material/Texture.cpp,base/src/main/vsdk/toolkit/environment/material/TEXTURE.CPP,Texture.cpp,TEXTURE.CPP
 base/src/main/vsdk/toolkit/environment/material/Texture.h,base/src/main/vsdk/toolkit/environment/material/TEXTURE.H,Texture.h,TEXTURE.H

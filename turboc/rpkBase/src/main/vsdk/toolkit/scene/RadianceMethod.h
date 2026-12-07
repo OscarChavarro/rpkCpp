@@ -2,7 +2,6 @@
 #define __RADIANCE_METHOD__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
@@ -29,16 +28,20 @@ class RadianceMethod {
 
     // Does one step or iteration of the radiance computation, typically a unit
     // of computations after which the scene is to be redrawn. Returns TRUE when
-    // done
+    // done. backfaceCulling tells the methods that compute view importance
+    // whether the patches seen from behind are visible
     virtual bool
-    doStep(Scene *scene, RenderOptions *renderOptions, double epsilon) = 0;
+    doStep(Scene *scene, bool backfaceCulling, double epsilon) = 0;
 
     // Terminates radiance computations on the current scene
     virtual void terminate(ArrayList<Patch *> *scenePatches) = 0;
 
     // Returns the radiance being emitted from the specified patch, at
-    // the point with given (u,v) parameters and into the given direction
-    virtual ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const = 0;
+    // the point with given (u,v) parameters and into the given direction.
+    // smoothShading asks for the radiance interpolated over the element
+    // (Gouraud) instead of the element's constant value, in the methods
+    // that make that distinction
+    virtual ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const = 0;
 
     // Creates the top-level radiance element of the given patch (NULL when the
     // method keeps no per-face data); the caller binds it in the scene's

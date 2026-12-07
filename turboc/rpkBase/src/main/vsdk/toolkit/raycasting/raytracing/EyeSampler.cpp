@@ -1,7 +1,5 @@
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"

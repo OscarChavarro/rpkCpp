@@ -1,6 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
@@ -742,8 +741,7 @@ StochasticRadiosityElement::mntCarloRadCreateSurfSubElem(
 Create sub-elements: regular subdivision, see drawings above
 */
 StochasticRadiosityElement **
-StochasticRadiosityElement::mntCarloRadRegSbdvdTri(StochasticRadiosityElement *element, const RenderOptions *renderOptions, double epsilon) {
-    (void)renderOptions;
+StochasticRadiosityElement::mntCarloRadRegSbdvdTri(StochasticRadiosityElement *element, double epsilon) {
 
     RpkVertex *v0 = element->vertices[0];
     RpkVertex *v1 = element->vertices[1];
@@ -761,8 +759,7 @@ StochasticRadiosityElement::mntCarloRadRegSbdvdTri(StochasticRadiosityElement *e
 }
 
 StochasticRadiosityElement **
-StochasticRadiosityElement::mntCarloRadRegSbdvdQuad(StochasticRadiosityElement *element, const RenderOptions *renderOptions, double epsilon) {
-    (void)renderOptions;
+StochasticRadiosityElement::mntCarloRadRegSbdvdQuad(StochasticRadiosityElement *element, double epsilon) {
 
     RpkVertex *v0 = element->vertices[0];
     RpkVertex *v1 = element->vertices[1];
@@ -789,7 +786,6 @@ done so before. Returns the list of created sub-elements
 StochasticRadiosityElement **
 StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
     StochasticRadiosityElement *element,
-    const RenderOptions *renderOptions,
     double epsilon)
 {
     if ( element->getRegularSubElements() ) {
@@ -813,10 +809,10 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
     element->setRegularSubElements(((Element **)(new StochasticRadiosityElement *[4])));
     switch ( element->numberOfVertices ) {
         case 3:
-            mntCarloRadRegSbdvdTri(element, renderOptions, epsilon);
+            mntCarloRadRegSbdvdTri(element, epsilon);
             break;
         case 4:
-            mntCarloRadRegSbdvdQuad(element, renderOptions, epsilon);
+            mntCarloRadRegSbdvdQuad(element, epsilon);
             break;
         default:
             Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");

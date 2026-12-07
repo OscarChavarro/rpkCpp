@@ -1,7 +1,6 @@
 #ifndef __RT_STOCHASTIC_PHOTON_MAP__
 #define __RT_STOCHASTIC_PHOTON_MAP__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

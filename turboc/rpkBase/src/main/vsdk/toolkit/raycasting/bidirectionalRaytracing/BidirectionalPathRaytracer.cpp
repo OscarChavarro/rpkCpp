@@ -2,7 +2,6 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include <stdio.h>
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -77,7 +76,8 @@ BidirectionalPathRaytracer::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
+    bool /*backfaceCulling*/,
     double epsilon) const
 {
     // Install the samplers to be used in the state
@@ -152,7 +152,7 @@ BidirectionalPathRaytracer::execute(
         sc->ldSpar = ldSpar;
         sc->radianceMethod = radianceMethod;
         sc->camera = scene->camera;
-        sc->rendererConfiguration = renderOptions;
+        sc->smoothShading = smoothShading;
         sc->epsilon = epsilon;
 
         leSpar->init(sc, radianceMethod);

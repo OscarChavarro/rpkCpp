@@ -69,7 +69,8 @@ RadianceImageExporter::exportImage(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
+    bool backfaceCulling,
     double epsilon)
 {
     if ( outputStream == NULL || scene == NULL || scene->camera == NULL ) {
@@ -86,7 +87,7 @@ RadianceImageExporter::exportImage(
     updateCameraNearFarForSoftIds(scene);
 
     ScreenBuffer screenBuffer(NULL, scene->camera, toneMapOptions);
-    SoftIdsWrapper idRenderer(scene, renderOptions, epsilon);
+    SoftIdsWrapper idRenderer(scene, backfaceCulling, epsilon);
 
     long width;
     long height;
@@ -107,7 +108,7 @@ RadianceImageExporter::exportImage(
                     y,
                     patch,
                     radianceMethod,
-                    renderOptions,
+                    smoothShading,
                     epsilon);
                 screenBuffer.add(x, y, radiance);
             }
@@ -154,12 +155,12 @@ RadianceImageExporter::getRadianceAtPixel(
     int y,
     const Patch *patch,
     const RadianceMethod *radianceMethod,
-    const RenderOptions *renderOptions,
+    bool smoothShading,
     double epsilon)
 {
     ColorRgb radiance = ColorRgb(0.0, 0.0, 0.0);
 
-    if ( screenBuffer == NULL || camera == NULL || patch == NULL || radianceMethod == NULL || renderOptions == NULL ) {
+    if ( screenBuffer == NULL || camera == NULL || patch == NULL || radianceMethod == NULL ) {
         return radiance;
     }
 
@@ -182,5 +183,5 @@ RadianceImageExporter::getRadianceAtPixel(
     RadianceImageExporter::clipUv(patch->numberOfVertices, &u, &v, epsilon);
 
     const Vector3Dd eyeDirection(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-    return ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, renderOptions, epsilon));
+    return ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, smoothShading, epsilon));
 }

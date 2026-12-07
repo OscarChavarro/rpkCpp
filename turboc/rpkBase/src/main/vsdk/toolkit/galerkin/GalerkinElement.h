@@ -7,7 +7,6 @@ Galerkin finite elements: one structure for both surface and cluster elements
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/Polygon.h"
 #include "vsdk/toolkit/galerkin/GalerkinElementRenderMode.h"
 #include "vsdk/toolkit/galerkin/Interaction.h"
@@ -83,7 +82,6 @@ class GalerkinElement: public Element {
     static int getNumberOfSurfaceElements();
     static GalerkinElement *fromPatch(const GalerkinState *galerkinState, const Patch *patch);
     static void initializeBasis();
-    static int renderMode(const RenderOptions *renderOptions);
 
     void regularSubDivide(double epsilon);
     GalerkinElement *regularLeafAtPoint(double *u, double *v);

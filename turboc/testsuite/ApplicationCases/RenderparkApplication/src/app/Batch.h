@@ -3,6 +3,7 @@
 
 #include "java/io/OutputStream.h"
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -18,11 +19,11 @@ class Batch {
     static const RayTracer *currentRayTracer;
 
 #ifdef RAYTRACING_ENABLED
-    static void batchRayTraceSaveImage( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions);
+    static void batchRayTraceSaveImage( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RpkConfiguration *renderOptions);
 #endif
-    static void batchProcessFile( const char *fileName, void (*processFileCallback)( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions), const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions);
-    static void batchSaveRadianceImage( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions);
-    static void batchSaveRadianceModel( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RenderOptions *renderOptions);
+    static void batchProcessFile( const char *fileName, void (*processFileCallback)( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RpkConfiguration *renderOptions), const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RpkConfiguration *renderOptions);
+    static void batchSaveRadianceImage( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RpkConfiguration *renderOptions);
+    static void batchSaveRadianceModel( const char *fileName, OutputStream *outputStream, int isPipe, const Scene *scene, const RadianceMethod *radianceMethod, const RayTracer *rayTracer, ToneMappingContext *toneMapOptions, const RpkConfiguration *renderOptions);
 
   public:
     static void batchExecuteRadianceSimulation(
@@ -30,7 +31,7 @@ class Batch {
         RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        RenderOptions *renderOptions,
+        RpkConfiguration *renderOptions,
         double epsilon);
     static void generalParseOptions(int *argc, char **argv);
     static const BatchOptions *batchGetOptions();

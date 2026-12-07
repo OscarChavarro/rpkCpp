@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h"
@@ -51,7 +51,7 @@ RpkApplication::RpkApplication(double epsilon):
     scene = new Scene();
     mgfContext = new ParseRuntimeContext();
     mgfSceneBuilder = new MgfRpkSceneBuilder(&defaultMaterial, epsilon);
-    renderOptions = new RenderOptions();
+    renderOptions = new RpkConfiguration();
 }
 
 RpkApplication::~RpkApplication() {

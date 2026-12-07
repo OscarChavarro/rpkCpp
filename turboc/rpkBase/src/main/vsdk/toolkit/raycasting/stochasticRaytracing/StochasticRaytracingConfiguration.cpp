@@ -1,5 +1,4 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/SpecularSampler.h"

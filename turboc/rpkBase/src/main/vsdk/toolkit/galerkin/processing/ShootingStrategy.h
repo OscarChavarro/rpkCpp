@@ -59,7 +59,7 @@ class ShootingStrategy {
     shootingUpdateDirectPotential(GalerkinElement *galerkinElement, double potentialIncrement);
 
   public:
-    static bool doShootingStep(Scene *scene, GalerkinState *galerkinState, const RenderOptions *renderOptions, double epsilon);
+    static bool doShootingStep(Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon);
 };
 
 inline double

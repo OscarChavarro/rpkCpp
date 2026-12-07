@@ -4,7 +4,6 @@
 Generate and trace a local line
 */
 #include "java/lang/System.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 

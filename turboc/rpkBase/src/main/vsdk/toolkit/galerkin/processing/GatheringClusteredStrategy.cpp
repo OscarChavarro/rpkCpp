@@ -48,10 +48,10 @@ GatheringClusteredStrategy::updatePotential(GalerkinElement *cluster) {
 Note: clustering should not be turned off during the calculations
 */
 bool
-GatheringClusteredStrategy::doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, RenderOptions *renderOptions, double epsilon) {
+GatheringClusteredStrategy::doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon) {
     if ( galerkinState->importanceDriven &&
         ( galerkinState->iterationNumber <= 1 || scene->camera->changed ) ) {
-        Potential::updateDirectPotential(scene, renderOptions, epsilon);
+        Potential::updateDirectPotential(scene, backfaceCulling, epsilon);
         for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
             Patch *patch = scene->patchList->get(i);
             GalerkinElement *top = galerkinState->topLevelElement(patch);

@@ -7,7 +7,6 @@ due to frame buffer formats, etc.
 #define __SOFTIDS__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/scene/Scene.h"
@@ -17,12 +16,12 @@ due to frame buffer formats, etc.
 class SoftIds {
   private:
     static void drawPatch(const Patch &patch, const Camera &camera,
-                          const RenderOptions &renderOptions, FaceVisibilityBuffer &target, double epsilon);
+                          bool backfaceCulling, FaceVisibilityBuffer &target, double epsilon);
 
   public:
     /** Renders into a cleared target with the camera's dimensions and full viewport. */
-    static void renderVisibleFaces(const Scene &scene, const RenderOptions *renderOptions, FaceVisibilityBuffer &target, double epsilon);
-    static unsigned long *softRenderIds(long *x, long *y, const Scene *scene, const RenderOptions *renderOptions, double epsilon);
+    static void renderVisibleFaces(const Scene &scene, bool backfaceCulling, FaceVisibilityBuffer &target, double epsilon);
+    static unsigned long *softRenderIds(long *x, long *y, const Scene *scene, bool backfaceCulling, double epsilon);
     static void softRenderPixels(int width, int height, const ColorRgb *rgb, const ToneMappingContext &toneMapOptions);
 };
 

@@ -65,7 +65,7 @@ OptionsGroupCore::parse(
     char **argv,
     ParseRuntimeContext &parseSession,
     Scene &scene,
-    RenderOptions &renderOptions,
+    RpkConfiguration &renderOptions,
     ToneMappingContext &toneMapOptions,
     int &imageOutputWidth,
     int &imageOutputHeight,

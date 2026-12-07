@@ -30,12 +30,11 @@ class StochasticJacobiRadianceMethod: public RadianceMethod{
     static void stchsRelaxRadDIncrmRadnItrtn(
         Scene *scene,
         const RadianceMethod *radianceMethod,
-        RenderOptions *renderOptions,
         double epsilon);
     static double stchsRelaxRadElemUnShotImp(const StochasticRadiosityElement *elem);
     static void stchsRelaxRadElemIncrImp(StochasticRadiosityElement *elem, double w);
     static void stchsRelaxRadPrintIncrmImpStats();
-    static void stchsRelaxRadDIncrmImpItrtn( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const ArrayList<Patch *> *scenePatches, RenderOptions *renderOptions, double epsilon);
+    static void stchsRelaxRadDIncrmImpItrtn( const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, const ArrayList<Patch *> *scenePatches, double epsilon);
     static ColorRgbMutable *stchsRelaxRadElemRadn(const StochasticRadiosityElement *elem);
     static void stchsRelaxRadElemUpdRadn(StochasticRadiosityElement *elem, double w);
     static void stchsRelaxRadPrintRegStats();
@@ -43,7 +42,6 @@ class StochasticJacobiRadianceMethod: public RadianceMethod{
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const ArrayList<Patch *> *scenePatches,
-        RenderOptions *renderOptions,
         double epsilon);
     static double stchsRelaxRadElemImp(const StochasticRadiosityElement *elem);
     static void stchsRelaxRadElemUpdImp(StochasticRadiosityElement *elem, double w);
@@ -51,7 +49,6 @@ class StochasticJacobiRadianceMethod: public RadianceMethod{
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const ArrayList<Patch *> *scenePatches,
-        RenderOptions *renderOptions,
         double epsilon);
     static void stchsRelaxRadElemDscrdIncrm(Element *element);
     static void stchsRelaxRadDscrdIncrm();
@@ -62,9 +59,9 @@ class StochasticJacobiRadianceMethod: public RadianceMethod{
     const char *getRadianceMethodName() const;
     void parseOptions(int *argc, char **argv);
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
-    bool doStep(Scene *scene, RenderOptions *renderOptions, double epsilon);
+    bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
-    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RenderOptions *renderOptions, double epsilon) const;
+    ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const;
     Element *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;
