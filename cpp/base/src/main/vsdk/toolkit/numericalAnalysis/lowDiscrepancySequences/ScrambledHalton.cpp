@@ -6,7 +6,6 @@ Scrambled Halton quasi-Monte Carlo sample sequence
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.h"
 
-// Definition of the constant, needed when it is bound to a reference (C++11)
 constexpr int ScrambledHalton::MAXIMUM_DIMENSION;
 
 const unsigned ScrambledHalton::PRIMES[ScrambledHalton::MAXIMUM_DIMENSION] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29};

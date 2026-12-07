@@ -2,7 +2,6 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.h"
 
-// Definitions of the constants, needed when they are bound to a reference (C++11)
 constexpr int Sobol::MAXIMUM_DIMENSION;
 constexpr int Sobol::NUMBER_OF_BITS;
 constexpr int Sobol::SKIP;

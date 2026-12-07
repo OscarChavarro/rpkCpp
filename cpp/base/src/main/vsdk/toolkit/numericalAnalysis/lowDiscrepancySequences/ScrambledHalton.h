@@ -18,7 +18,7 @@ Scrambled (folded) Halton sequence: a generalized Halton sequence [HALT1960],
 folding is applied to a fixed number K of digits, those of the largest index
 2^32 - 1 in base b, leading zeros of the index included: for each position
 it is a permutation of the digits, so the first b^k points still fall one in
-each interval [c b^-k, (c + 1) b^-k) of each coordinate (finding C21: the
+each interval [c b^-k, (c + 1) b^-k) of each coordinate (the
 folding used to stop at the last nonzero digit of the index, so indices like
 0 and 2 in base 2 gave the same point). The comment of the original code
 attributes the folding to Warnock. Coordinate i uses the i-th prime base.

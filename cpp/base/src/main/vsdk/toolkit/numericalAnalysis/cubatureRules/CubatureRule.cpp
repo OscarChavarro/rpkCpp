@@ -5,7 +5,7 @@
 // Definitions of the constants, needed when they are bound to a reference (C++11)
 constexpr int CubatureRule::MAXIMUM_NODES;
 
-CubatureRule::CubatureRule(): description(""), degree(0), numberOfNodes(0), u(), v(), t(), w() {
+CubatureRule::CubatureRule(): description(""), degree(0), numberOfNodes(0), nodeU(), nodeV(), nodeT(), weights() {
 }
 
 /**
@@ -16,18 +16,18 @@ CubatureRule::CubatureRule(
     const char *description,
     int degree,
     int numberOfNodes,
-    const double nodeU[],
-    const double nodeV[],
-    const double nodeT[],
-    const double weights[]):
-    description(description), degree(degree), numberOfNodes(0), u(), v(), t(), w()
+    const double inNodeU[],
+    const double inNodeV[],
+    const double inNodeT[],
+    const double inWeights[]):
+    description(description), degree(degree), numberOfNodes(0), nodeU(), nodeV(), nodeT(), weights()
 {
-    copyNodes(description, degree, numberOfNodes, nodeU, nodeV, nodeT, weights);
+    copyNodes(description, degree, numberOfNodes, inNodeU, inNodeV, inNodeT, inWeights);
 }
 
 void
 CubatureRule::setNodes(const RuleTable &rule) {
-    copyNodes(rule.description, rule.degree, rule.numberOfNodes, rule.u, rule.v, rule.t, rule.w);
+    copyNodes(rule.description, rule.degree, rule.numberOfNodes, rule.nodeU, rule.nodeV, rule.nodeT, rule.weights);
 }
 
 void
@@ -35,10 +35,10 @@ CubatureRule::copyNodes(
     const char *inDescription,
     int inDegree,
     int inNumberOfNodes,
-    const double nodeU[],
-    const double nodeV[],
-    const double nodeT[],
-    const double weights[])
+    const double inNodeU[],
+    const double inNodeV[],
+    const double inNodeT[],
+    const double inWeights[])
 {
     description = inDescription;
     degree = inDegree;
@@ -50,9 +50,9 @@ CubatureRule::copyNodes(
     }
     numberOfNodes = inNumberOfNodes;
     for ( int k = 0; k < numberOfNodes; k++ ) {
-        u[k] = nodeU[k];
-        v[k] = nodeV[k];
-        t[k] = nodeT[k];
-        w[k] = weights[k];
+        nodeU[k] = inNodeU[k];
+        nodeV[k] = inNodeV[k];
+        nodeT[k] = inNodeT[k];
+        weights[k] = inWeights[k];
     }
 }

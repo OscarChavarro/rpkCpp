@@ -34,10 +34,10 @@ class CubatureRule {
         const char *description;
         int degree;
         int numberOfNodes;
-        double u[MAXIMUM_NODES];
-        double v[MAXIMUM_NODES];
-        double t[MAXIMUM_NODES];
-        double w[MAXIMUM_NODES];
+        double nodeU[MAXIMUM_NODES];
+        double nodeV[MAXIMUM_NODES];
+        double nodeT[MAXIMUM_NODES];
+        double weights[MAXIMUM_NODES];
     };
 
     /** Rule with no nodes, for subclasses that call setNodes in their constructor */
@@ -51,10 +51,10 @@ class CubatureRule {
         const char *description,
         int degree,
         int numberOfNodes,
-        const double nodeU[],
-        const double nodeV[],
-        const double nodeT[],
-        const double weights[]);
+        const double inNodeU[],
+        const double inNodeV[],
+        const double inNodeT[],
+        const double inWeights[]);
 
     const char *getDescription() const;
     int getDegree() const;
@@ -71,19 +71,19 @@ class CubatureRule {
     const char *description;
     int degree;
     int numberOfNodes;
-    double u[MAXIMUM_NODES];
-    double v[MAXIMUM_NODES];
-    double t[MAXIMUM_NODES];
-    double w[MAXIMUM_NODES];
+    double nodeU[MAXIMUM_NODES];
+    double nodeV[MAXIMUM_NODES];
+    double nodeT[MAXIMUM_NODES];
+    double weights[MAXIMUM_NODES];
 
     void copyNodes(
         const char *inDescription,
         int inDegree,
         int inNumberOfNodes,
-        const double nodeU[],
-        const double nodeV[],
-        const double nodeT[],
-        const double weights[]);
+        const double inNodeU[],
+        const double inNodeV[],
+        const double inNodeT[],
+        const double inWeights[]);
 };
 
 inline const char *
@@ -103,22 +103,22 @@ CubatureRule::getNumberOfNodes() const {
 
 inline double
 CubatureRule::getU(int k) const {
-    return u[k];
+    return nodeU[k];
 }
 
 inline double
 CubatureRule::getV(int k) const {
-    return v[k];
+    return nodeV[k];
 }
 
 inline double
 CubatureRule::getT(int k) const {
-    return t[k];
+    return nodeT[k];
 }
 
 inline double
 CubatureRule::getWeight(int k) const {
-    return w[k];
+    return weights[k];
 }
 
 inline int

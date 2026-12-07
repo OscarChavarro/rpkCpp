@@ -6,7 +6,6 @@ Halton quasi Monte Carlo sample generator
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.h"
 
-// Definitions of the constants, needed when they are bound to a reference (C++11)
 constexpr int Halton::MAXIMUM_DIMENSION;
 
 const unsigned Halton::PRIMES[Halton::MAXIMUM_DIMENSION] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29};

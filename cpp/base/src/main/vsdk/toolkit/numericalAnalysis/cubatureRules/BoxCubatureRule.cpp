@@ -47,10 +47,10 @@ and the weights divided by the volume ratio 8
 BoxCubatureRule::BoxCubatureRule(CubatureDegree degree, CubatureFamily family): CubatureRule() {
     RuleTable rule = selectTable(degree, family);
     for ( int k = 0; k < rule.numberOfNodes; k++ ) {
-        rule.u[k] = (rule.u[k] + 1.0) / 2.0;
-        rule.v[k] = (rule.v[k] + 1.0) / 2.0;
-        rule.t[k] = (rule.t[k] + 1.0) / 2.0;
-        rule.w[k] = rule.w[k] / 8.0;
+        rule.nodeU[k] = (rule.nodeU[k] + 1.0) / 2.0;
+        rule.nodeV[k] = (rule.nodeV[k] + 1.0) / 2.0;
+        rule.nodeT[k] = (rule.nodeT[k] + 1.0) / 2.0;
+        rule.weights[k] = rule.weights[k] / 8.0;
     }
     setNodes(rule);
 }

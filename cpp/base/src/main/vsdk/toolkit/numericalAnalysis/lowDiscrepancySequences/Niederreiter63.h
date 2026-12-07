@@ -74,7 +74,7 @@ class Niederreiter63 {
 
     /**
     Coordinate of a component: component / 2^NBITS, in [0, 1]. A double has 53
-    significant bits, so the components from 2^63 - 512 up give 1.0 (finding C23)
+    significant bits, so the components from 2^63 - 512 up give 1.0
     */
     double toUnitInterval(Index component) const;
 

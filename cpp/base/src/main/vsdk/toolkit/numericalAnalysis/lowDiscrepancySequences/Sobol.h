@@ -33,7 +33,7 @@ class Sobol {
     static constexpr int NUMBER_OF_BITS = 30;
     static constexpr int SKIP = 64;
     // Largest seed: the index seed + SKIP + 1, and so its Gray code, must fit
-    // in NUMBER_OF_BITS bits, one direction number per bit (finding C20)
+    // in NUMBER_OF_BITS bits, one direction number per bit
     static constexpr int MAXIMUM_SEED = (1 << NUMBER_OF_BITS) - 1 - SKIP - 1;
     // Number of sets of direction numbers in SobolDirectionNumbers
     static constexpr int NUMBER_OF_SETS = 2;

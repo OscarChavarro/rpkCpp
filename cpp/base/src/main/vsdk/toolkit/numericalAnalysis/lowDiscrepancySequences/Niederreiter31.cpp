@@ -1,6 +1,5 @@
 #include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
 
-// Definitions of the constants, needed when they are bound to a reference (C++11)
 constexpr unsigned Niederreiter31::DIMEN;
 constexpr unsigned Niederreiter31::NBITS;
 constexpr Niederreiter31::Index Niederreiter31::SKIP;
