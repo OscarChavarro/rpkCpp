@@ -6,7 +6,7 @@ import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
+import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import type { FaceColorTable } from "../../environment/geometry/elements/FaceColorTable";
@@ -19,7 +19,6 @@ import { LightSourceTable } from "./LightSourceTable";
 import { Localline } from "./Localline";
 import { Mcrad } from "./Mcrad";
 import { McradP } from "./McradP";
-import { Sample4d } from "./Sample4d";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
@@ -29,6 +28,11 @@ export class Nondiff {
   private static numberOfLights = 0;
   private static numberOfSamples = 0;
   private static totalFlux = 0.0;
+
+  // Scratch of nextLightSample: the sample and folding cells C++ keeps on the stack
+  private static readonly xi: number[] = [0.0, 0.0, 0.0, 0.0];
+  private static readonly u: number[] = [0.0];
+  private static readonly v: number[] = [0.0];
 
   private constructor() {
   }
@@ -59,12 +63,16 @@ export class Nondiff {
   }
 
   public static nextLightSample(patch: Patch, zeta: number[]): void {
-    const xi = Sample4d.sample4D(McradP.topLevelStochasticRadiosityElement(patch).rayIndex | 0);
+    const xi = Nondiff.xi;
+    const sampler4D = StochasticRelaxation.activeState().getSampler4D();
+    sampler4D.sample4D(Number(BigInt.asUintN(32, McradP.topLevelStochasticRadiosityElement(patch).rayIndex)), xi);
     McradP.topLevelStochasticRadiosityElement(patch).rayIndex++;
     if (patch.numberOfVertices === 3) {
-      const u = [xi[0]!];
-      const v = [xi[1]!];
-      Sample4d.foldSampleF(u, v);
+      const u = Nondiff.u;
+      const v = Nondiff.v;
+      u[0] = xi[0]!;
+      v[0] = xi[1]!;
+      sampler4D.foldSample(u, v);
       zeta[0] = u[0]!;
       zeta[1] = v[0]!;
     }

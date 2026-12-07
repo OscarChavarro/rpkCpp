@@ -10,7 +10,7 @@ import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkS
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
 import { RpkMaterial } from "rpk-base/dist/vsdk/toolkit/material/RpkMaterial";
 import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurfaceVisitor";
-import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/numericalAnalysis/PatchVisitor";
+import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchVisitor";
 import { RenderHookList } from "rpk-base/dist/vsdk/toolkit/render/RenderHookList";
 import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
 import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/PatchClusterOctreeNode";

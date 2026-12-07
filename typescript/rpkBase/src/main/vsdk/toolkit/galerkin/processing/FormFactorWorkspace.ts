@@ -2,7 +2,7 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import type { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import type { GalerkinElement } from "../GalerkinElement";
-import { CubatureRule } from "../../numericalAnalysis/CubatureRule";
+import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
 
 /**
 Scratch of the area to area form factor computation. Very often the source or
@@ -19,6 +19,10 @@ TypeScript adaptation: the ray, hit record and distance cells that the C++
 port keeps on the stack live here too, so the computation allocates nothing.
 */
 export class FormFactorWorkspace {
+  // Capacity of the per-node arrays: the largest number of nodes of a
+  // cubature rule the solver may use (GalerkinState checks its rules)
+  public static readonly MAXIMUM_CUBATURE_NODES = 20;
+
   private lastReceiver: GalerkinElement | null = null;
   private lastSource: GalerkinElement | null = null;
   private receiverCubatureRule: CubatureRule | null = null;
@@ -39,10 +43,10 @@ export class FormFactorWorkspace {
     this.receiverNodes = [];
     this.sourceNodes = [];
     this.kernel = [];
-    for (let i = 0; i < CubatureRule.MAXIMUM_NODES; i++) {
+    for (let i = 0; i < FormFactorWorkspace.MAXIMUM_CUBATURE_NODES; i++) {
       this.receiverNodes.push(new Vector3Dd());
       this.sourceNodes.push(new Vector3Dd());
-      this.kernel.push(new Array<number>(CubatureRule.MAXIMUM_NODES).fill(0.0));
+      this.kernel.push(new Array<number>(FormFactorWorkspace.MAXIMUM_CUBATURE_NODES).fill(0.0));
     }
   }
 

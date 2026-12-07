@@ -5,7 +5,7 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PatchVisitor } from "../numericalAnalysis/PatchVisitor";
+import { PatchVisitor } from "../environment/geometry/elements/PatchVisitor";
 import { ClusterCreationStrategy } from "./processing/ClusterCreationStrategy";
 import { GatheringClusteredStrategy } from "./processing/GatheringClusteredStrategy";
 import { GatheringSimpleStrategy } from "./processing/GatheringSimpleStrategy";

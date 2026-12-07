@@ -3,7 +3,7 @@ import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { GalerkinElement } from "../GalerkinElement";
 import { Interaction } from "../Interaction";
 import { ShadowCache } from "../ShadowCache";
-import { CubatureRule } from "../../numericalAnalysis/CubatureRule";
+import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import type { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
 
@@ -21,14 +21,14 @@ export class FormFactorClusteredStrategy {
     let gMin = Numeric.HUGE_DOUBLE_VALUE;
     let gMax = -Numeric.HUGE_DOUBLE_VALUE;
 
-    for (let k = 0; k < cubatureRuleRcv.numberOfNodes; k++) {
+    for (let k = 0; k < cubatureRuleRcv.getNumberOfNodes(); k++) {
       let Gx = 0.0;
-      for (let l = 0; l < cubatureRuleSrc.numberOfNodes; l++) {
-        Gx += cubatureRuleSrc.w[l]! * Gxy[k]![l]!;
+      for (let l = 0; l < cubatureRuleSrc.getNumberOfNodes(); l++) {
+        Gx += cubatureRuleSrc.getWeight(l) * Gxy[k]![l]!;
       }
       Gx *= sourceElement.getArea();
 
-      G += cubatureRuleRcv.w[k]! * Gx;
+      G += cubatureRuleRcv.getWeight(k) * Gx;
 
       if (Gx > gMax) {
         gMax = Gx;

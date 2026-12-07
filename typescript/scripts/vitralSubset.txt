@@ -60,6 +60,10 @@
 # the TriangleMeshAccelerationMethodUtil it names its mesh acceleration
 # method with) holds the display options RenderPark shares with VITRAL inside
 # its own options/RpkConfiguration.
+# RenderPark's cubature rules and low-discrepancy sequences moved into
+# VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
+# packages, immutable and re-entrant, with their unit tests (VITRAL
+# base/src/test/vsdk/toolkit/numericalAnalysis), as in C++.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -331,6 +335,21 @@ vsdk/toolkit/media/RGBImageUncompressed.ts
 vsdk/toolkit/media/RGBPixel.ts
 vsdk/toolkit/media/RGBProceduralColorPalette.ts
 vsdk/toolkit/media/_pixel.ts
+vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.ts
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree.ts
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily.ts
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.ts
+vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.ts
+vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureVariant.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/NiederreiterCore.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.ts
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers.ts
 vsdk/toolkit/processing/ComputationalGeometry.ts
 vsdk/toolkit/processing/Containment.ts
 vsdk/toolkit/processing/ProcessingElement.ts

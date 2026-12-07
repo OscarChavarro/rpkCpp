@@ -2,7 +2,7 @@ import { Random48 } from "../../common/Random48";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Niederreiter31 } from "../../numericalAnalysis/quasiMonteCarlo/Niederreiter31";
+import { Niederreiter31 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
 import { Background } from "../../scene/Background";
 import { Camera } from "../../scene/Camera";
 import { SceneQuery } from "../../scene/SceneQuery";
@@ -94,9 +94,11 @@ export class SamplerConfig {
         x2[0] = Random48.drand48();
       }
       else if (depth === 1) {
-        const nrs = Niederreiter31.niederreiter31(this.m_qmcSeed[1]!++);
-        x1[0] = nrs[0]! * Niederreiter31.RECIP;
-        x2[0] = nrs[1]! * Niederreiter31.RECIP;
+        const niederreiter = new Niederreiter31();
+        const nrs: Niederreiter31.Point = [0, 0, 0, 0];
+        niederreiter.getPoint(this.m_qmcSeed[1]!++, nrs);
+        x1[0] = niederreiter.toUnitInterval(nrs[0]);
+        x2[0] = niederreiter.toUnitInterval(nrs[1]);
       }
       else {
         process.stdout.write(`Hmmmm MD ${this.m_qmcDepth} D${depth}\n`);

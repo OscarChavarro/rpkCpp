@@ -8,7 +8,7 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
+import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
 import { Potential } from "../../render/Potential";
 import { Scene } from "../../scene/Scene";
 import type { FaceColorTable } from "../../environment/geometry/elements/FaceColorTable";
@@ -130,7 +130,7 @@ Initialises patch data
     McradP.topLevelStochasticRadiosityElement(patch).sourceRad = new ColorRgbMutable(Ed.r, Ed.g, Ed.b);
     patchReceivedRad![0]!.clear();
 
-    McradP.topLevelStochasticRadiosityElement(patch).rayIndex = patch.id * 11;
+    McradP.topLevelStochasticRadiosityElement(patch).rayIndex = BigInt(patch.id * 11);
     McradP.topLevelStochasticRadiosityElement(patch).quality = 0.0;
     McradP.topLevelStochasticRadiosityElement(patch).ng = 0;
     McradP.topLevelStochasticRadiosityElement(patch).importance = 0.0;
@@ -326,9 +326,9 @@ Really initialises: before the first iteration step
 
     process.stderr.write("Initialising Monte Carlo radiosity ...\n");
 
-    Sample4d.setSequence4D(
+    StochasticRelaxation.activeState().setSampler4D(new Sample4d(
       StochasticRelaxation.activeState().sequence ?? Sampler4DSequence.NIEDERREITER
-    );
+    ));
 
     StochasticRelaxation.activeState().inited = 1;
     StochasticRelaxation.activeState().cpuSeconds = 0.0;

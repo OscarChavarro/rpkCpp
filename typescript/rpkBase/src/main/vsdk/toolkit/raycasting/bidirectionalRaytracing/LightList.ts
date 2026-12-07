@@ -3,7 +3,7 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
+import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { LightInfo } from "./LightInfo";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";

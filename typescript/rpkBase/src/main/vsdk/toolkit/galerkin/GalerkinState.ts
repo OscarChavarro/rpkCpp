@@ -1,10 +1,12 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
-import { CubatureDegree } from "../numericalAnalysis/CubatureDegree";
-import { CubatureRule } from "../numericalAnalysis/CubatureRule";
-import { QuadCubatureRule } from "../numericalAnalysis/QuadCubatureRule";
-import { TriangleCubatureRule } from "../numericalAnalysis/TriangleCubatureRule";
+import { BoxCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule";
+import { CubatureDegree } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
+import { CubatureFamily } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
+import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
+import { QuadrilateralCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
+import { TriangleCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import type { Element } from "../environment/geometry/elements/Element";
 import type { Patch } from "../environment/geometry/elements/Patch";
@@ -41,14 +43,6 @@ export class GalerkinState {
   public constantRadiance: ColorRgbMutable;
   public ambientRadiance: ColorRgbMutable;
   public shaftCullMode: GalerkinShaftCullMode;
-
-  public receiverDegree: CubatureDegree;
-  public sourceDegree: CubatureDegree;
-  public receiverTriangleCubatureRule: CubatureRule | null;
-  public receiverQuadCubatureRule: CubatureRule | null;
-  public sourceTriangleCubatureRule: CubatureRule | null;
-  public sourceQuadCubatureRule: CubatureRule | null;
-  public clusterRule!: CubatureRule; // Set by selectCubatureRules
 
   public topCluster: GalerkinElement | null;
 
@@ -94,7 +88,9 @@ export class GalerkinState {
   private static readonly DEFAULT_GAL_LAZY_LINKING = true;
   private static readonly DEFAULT_GAL_AMBIENT_RADIANCE = false;
   private static readonly DEFAULT_GAL_RCV_CUBATURE_DEGREE = CubatureDegree.DEGREE_5;
+  private static readonly DEFAULT_GAL_RCV_CUBATURE_FAMILY = CubatureFamily.NON_PRODUCT;
   private static readonly DEFAULT_GAL_SRC_CUBATURE_DEGREE = CubatureDegree.DEGREE_4;
+  private static readonly DEFAULT_GAL_SRC_CUBATURE_FAMILY = CubatureFamily.NON_PRODUCT;
   private static readonly DEFAULT_GAL_CLUSTERING_STRATEGY = GalerkinClusteringStrategy.ISOTROPIC;
   private static readonly DEFAULT_GAL_SHAFT_CULL_MODE = GalerkinShaftCullMode.NEVER_DO_SHAFT_CULLING;
   private static readonly DEFAULT_GAL_ERROR_NORM = GalerkinErrorNorm.POWER_ERROR;
@@ -105,6 +101,14 @@ export class GalerkinState {
   private static readonly DEFAULT_GAL_SCRATCH_FRAME_BUFFER_SIDE_SIZE_IN_PIXELS = 200;
   private static readonly DEFAULT_GAL_SHAFT_CULL_STRATEGY = ShaftCullStrategy.OVERLAP_OPEN;
   private static readonly DEFAULT_GAL_ITERATION_NOT_INITIALIZED = -1;
+
+  // Cubature rules for computing form factors: receiver and source rules
+  // per patch shape, and the rule over the bounding box of a cluster
+  private readonly receiverTriangleCubatureRule: TriangleCubatureRule;
+  private readonly receiverQuadCubatureRule: QuadrilateralCubatureRule;
+  private readonly sourceTriangleCubatureRule: TriangleCubatureRule;
+  private readonly sourceQuadCubatureRule: QuadrilateralCubatureRule;
+  private readonly clusterRule: BoxCubatureRule;
 
   // The scene's table of top-level elements, bound when the method is initialized
   private radianceElements: RadianceElementTable | null = null;
@@ -226,6 +230,26 @@ export class GalerkinState {
     return basisSize * basisSize;
   }
 
+  public getReceiverTriangleCubatureRule(): CubatureRule {
+    return this.receiverTriangleCubatureRule;
+  }
+
+  public getReceiverQuadCubatureRule(): CubatureRule {
+    return this.receiverQuadCubatureRule;
+  }
+
+  public getSourceTriangleCubatureRule(): CubatureRule {
+    return this.sourceTriangleCubatureRule;
+  }
+
+  public getSourceQuadCubatureRule(): CubatureRule {
+    return this.sourceQuadCubatureRule;
+  }
+
+  public getClusterRule(): CubatureRule {
+    return this.clusterRule;
+  }
+
   /** Jacobi iterations, serial or parallel: both gather with the radiance of the previous iteration */
   public isJacobi(): boolean {
     return this.galerkinIterationMethod === GalerkinIterationMethod.JACOBI
@@ -286,12 +310,13 @@ export class GalerkinState {
   }
 
   public constructor() {
+    this.receiverTriangleCubatureRule = new TriangleCubatureRule(GalerkinState.DEFAULT_GAL_RCV_CUBATURE_DEGREE, GalerkinState.DEFAULT_GAL_RCV_CUBATURE_FAMILY);
+    this.receiverQuadCubatureRule = new QuadrilateralCubatureRule(GalerkinState.DEFAULT_GAL_RCV_CUBATURE_DEGREE, GalerkinState.DEFAULT_GAL_RCV_CUBATURE_FAMILY);
+    this.sourceTriangleCubatureRule = new TriangleCubatureRule(GalerkinState.DEFAULT_GAL_SRC_CUBATURE_DEGREE, GalerkinState.DEFAULT_GAL_SRC_CUBATURE_FAMILY);
+    this.sourceQuadCubatureRule = new QuadrilateralCubatureRule(GalerkinState.DEFAULT_GAL_SRC_CUBATURE_DEGREE, GalerkinState.DEFAULT_GAL_SRC_CUBATURE_FAMILY);
+    this.clusterRule = new BoxCubatureRule(CubatureDegree.DEGREE_1, CubatureFamily.NON_PRODUCT);
     this.constantRadiance = new ColorRgbMutable();
     this.ambientRadiance = new ColorRgbMutable();
-    this.receiverTriangleCubatureRule = null;
-    this.receiverQuadCubatureRule = null;
-    this.sourceTriangleCubatureRule = null;
-    this.sourceQuadCubatureRule = null;
     this.topCluster = null;
     this.lastClock = 0n;
     this.cpuSeconds = 0.0;
@@ -311,8 +336,6 @@ export class GalerkinState {
     this.lazyLinking = GalerkinState.DEFAULT_GAL_LAZY_LINKING ? 1 : 0;
     this.useAmbientRadiance = GalerkinState.DEFAULT_GAL_AMBIENT_RADIANCE ? 1 : 0;
 
-    this.receiverDegree = GalerkinState.DEFAULT_GAL_RCV_CUBATURE_DEGREE;
-    this.sourceDegree = GalerkinState.DEFAULT_GAL_SRC_CUBATURE_DEGREE;
     this.clusteringStrategy = GalerkinState.DEFAULT_GAL_CLUSTERING_STRATEGY;
     this.shaftCullMode = GalerkinState.DEFAULT_GAL_SHAFT_CULL_MODE;
     this.errorNorm = GalerkinState.DEFAULT_GAL_ERROR_NORM;
@@ -326,23 +349,21 @@ export class GalerkinState {
     this.shaftCullStrategy = GalerkinState.DEFAULT_GAL_SHAFT_CULL_STRATEGY;
     this.toneMapOptions = null;
 
-    this.selectCubatureRules();
-  }
-
-  /** The cubature rules of the receiver and source degrees, and of clusters */
-  private selectCubatureRules(): void {
-    const triRuleRef: Array<CubatureRule | null> = [null];
-    const quadRuleRef: Array<CubatureRule | null> = [null];
-
-    TriangleCubatureRule.setTriangleCubatureRules(triRuleRef, this.receiverDegree);
-    this.receiverTriangleCubatureRule = triRuleRef[0] ?? null;
-    TriangleCubatureRule.setTriangleCubatureRules(triRuleRef, this.sourceDegree);
-    this.sourceTriangleCubatureRule = triRuleRef[0] ?? null;
-    QuadCubatureRule.setQuadCubatureRules(quadRuleRef, this.receiverDegree);
-    this.receiverQuadCubatureRule = quadRuleRef[0] ?? null;
-    QuadCubatureRule.setQuadCubatureRules(quadRuleRef, this.sourceDegree);
-    this.sourceQuadCubatureRule = quadRuleRef[0] ?? null;
-    this.clusterRule = QuadCubatureRule.degree1BoxRule();
+    // The form factor workspace sizes its per-node arrays for at most
+    // MAXIMUM_CUBATURE_NODES nodes per rule
+    const rules: CubatureRule[] = [
+      this.receiverTriangleCubatureRule,
+      this.receiverQuadCubatureRule,
+      this.sourceTriangleCubatureRule,
+      this.sourceQuadCubatureRule,
+      this.clusterRule,
+    ];
+    for (const rule of rules) {
+      if (rule.getNumberOfNodes() > FormFactorWorkspace.MAXIMUM_CUBATURE_NODES) {
+        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "GalerkinState",
+          "A cubature rule has more nodes than the form factor workspace holds");
+      }
+    }
   }
 
   /**
@@ -365,7 +386,7 @@ export class GalerkinState {
     return values;
   }
 
-  /** The inverse of describeOptions, on a new state; the cubature rules follow the degrees */
+  /** The inverse of describeOptions, on a new state (its cubature rules are the constructor's) */
   public restoreOptions(values: { readonly [key: string]: unknown }): void {
     const fields = this as unknown as { [key: string]: unknown };
     for (const key of Object.keys(values)) {
@@ -379,6 +400,5 @@ export class GalerkinState {
     const ambient = values["ambientRadiance"] as number[];
     this.constantRadiance.set(constant[0]!, constant[1]!, constant[2]!);
     this.ambientRadiance.set(ambient[0]!, ambient[1]!, ambient[2]!);
-    this.selectCubatureRules();
   }
 }

@@ -3,18 +3,28 @@
 */
 
 import { String as JavaString } from "vitral/dist/java/lang/String";
-import { Random48 } from "../../common/Random48";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Faure } from "../../numericalAnalysis/quasiMonteCarlo/Faure";
-import { Halton } from "../../numericalAnalysis/quasiMonteCarlo/Halton";
-import { Niederreiter31 } from "../../numericalAnalysis/quasiMonteCarlo/Niederreiter31";
-import { ScrambledHalton } from "../../numericalAnalysis/quasiMonteCarlo/ScrambledHalton";
-import { Sobol } from "../../numericalAnalysis/quasiMonteCarlo/Sobol";
+import { Faure } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure";
+import { FaureVariant } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureVariant";
+import { Halton } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton";
+import { Niederreiter31 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
+import { ScrambledHalton } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton";
+import { Sobol } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol";
+import { SobolDirectionNumbers } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers";
+import { Random48 } from "../../common/Random48";
 import { Sampler4DSequence } from "./Sampler4DSequence";
 
-export class Sample4d {
-  private static seq = Sampler4DSequence.RANDOM;
+/**
+4D samples from the sequence chosen for stochastic relaxation and random walk
+radiosity. Immutable: the stochastic relaxation state holds one, and replaces
+it when the sequence changes
 
+TypeScript adaptation: the Niederreiter point and the one-element folding
+cells that C++ keeps on the stack are scratch arrays here, so sampling
+allocates nothing; they hold no state between calls.
+*/
+export class Sample4d {
+  private static readonly DIMENSION = 4;
   private static readonly RANDOM_NAME = "drand48";
   private static readonly HALTON_NAME = "Halton";
   private static readonly SCRAMBLED_HALTON_NAME = "ScramHalton";
@@ -24,8 +34,36 @@ export class Sample4d {
   private static readonly NIEDERREITER_NAME = "Nied";
   private static readonly UNKNOWN_NAME = "Unknown";
 
-  private static sequenceName(sequence: Sampler4DSequence): string {
-    switch (sequence) {
+  private readonly sequence: Sampler4DSequence;
+  private readonly halton: Halton;
+  private readonly scrambledHalton: ScrambledHalton;
+  private readonly sobol: Sobol;
+  private readonly faure: Faure;
+  private readonly niederreiter: Niederreiter31;
+
+  // Scratch: the C++ stack point of sample4D and cells of foldSample
+  private readonly zeta: Niederreiter31.Point = [0, 0, 0, 0];
+  private readonly zeta1: Niederreiter31.Index[] = [0];
+  private readonly zeta2: Niederreiter31.Index[] = [0];
+
+  public constructor(sequence: Sampler4DSequence) {
+    this.sequence = sequence;
+    this.halton = new Halton(Sample4d.DIMENSION);
+    this.scrambledHalton = new ScrambledHalton(Sample4d.DIMENSION);
+    this.sobol = new Sobol(Sample4d.DIMENSION, SobolDirectionNumbers.RENDERPARK);
+    this.faure = new Faure(
+      Sample4d.DIMENSION,
+      sequence === Sampler4DSequence.GENERALIZED_FAURE ? FaureVariant.GENERALIZED : FaureVariant.ORIGINAL,
+    );
+    this.niederreiter = new Niederreiter31();
+  }
+
+  public getSequence(): Sampler4DSequence {
+    return this.sequence;
+  }
+
+  private sequenceName(): string {
+    switch (this.sequence) {
       case Sampler4DSequence.RANDOM:
         return Sample4d.RANDOM_NAME;
       case Sampler4DSequence.HALTON:
@@ -46,35 +84,14 @@ export class Sample4d {
   }
 
   /**
-Also initialises the sequence
-*/
-  public static setSequence4D(sequence: Sampler4DSequence): void {
-    Sample4d.seq = sequence;
-    switch (Sample4d.seq) {
-      case Sampler4DSequence.SOBOL:
-        Sobol.initSobol(4);
-        break;
-      case Sampler4DSequence.ORIGINAL_FAURE:
-        Faure.initOriginalFaureSequence(4);
-        break;
-      case Sampler4DSequence.GENERALIZED_FAURE:
-        Faure.initGeneralizedFaureSequence(4);
-        break;
-      default:
-        break;
-    }
-  }
+  Writes the 4D sample with the given index of the sequence to xi. When the
+  sequence is 'random', the index is not used. The index is the C++
+  `unsigned`, a number in [0, 2^32); `| 0` is its `static_cast<int>`
+  */
+  public sample4D(index: number, xi: number[]): void {
+    const zeta = this.zeta;
 
-  /**
-Returns 4D sample with given index from current sequence. When the
-current sequence is 'random', the index is not used
-*/
-  public static sample4D(seed: number): number[] {
-    const xi = [0.0, 0.0, 0.0, 0.0];
-    let zeta: number[];
-    let xx: number[];
-
-    switch (Sample4d.seq) {
+    switch (this.sequence) {
       case Sampler4DSequence.RANDOM:
         xi[0] = Random48.drand48();
         xi[1] = Random48.drand48();
@@ -82,66 +99,45 @@ current sequence is 'random', the index is not used
         xi[3] = Random48.drand48();
         break;
       case Sampler4DSequence.HALTON:
-        xi[0] = Halton.Halton2(seed);
-        xi[1] = Halton.Halton3(seed);
-        xi[2] = Halton.Halton5(seed);
-        xi[3] = Halton.Halton7(seed);
+        this.halton.getPoint(index, xi);
         break;
       case Sampler4DSequence.SCRAMBLED_HALTON:
-        xx = ScrambledHalton.scrambledHalton(seed, 4);
-        xi[0] = xx[0]!;
-        xi[1] = xx[1]!;
-        xi[2] = xx[2]!;
-        xi[3] = xx[3]!;
+        this.scrambledHalton.getPoint(index, xi);
         break;
       case Sampler4DSequence.SOBOL:
-        xx = Sobol.sobol(seed);
-        xi[0] = xx[0]!;
-        xi[1] = xx[1]!;
-        xi[2] = xx[2]!;
-        xi[3] = xx[3]!;
+        this.sobol.getPoint(index | 0, xi);
         break;
       case Sampler4DSequence.ORIGINAL_FAURE:
       case Sampler4DSequence.GENERALIZED_FAURE:
-        xx = Faure.faure(seed);
-        xi[0] = xx[0]!;
-        xi[1] = xx[1]!;
-        xi[2] = xx[2]!;
-        xi[3] = xx[3]!;
+        this.faure.getPoint(index | 0, xi);
         break;
       case Sampler4DSequence.NIEDERREITER:
-        zeta = Niederreiter31.niederreiter31(seed);
-        xi[0] = zeta[0]! * Niederreiter31.RECIP;
-        xi[1] = zeta[1]! * Niederreiter31.RECIP;
-        xi[2] = zeta[2]! * Niederreiter31.RECIP;
-        xi[3] = zeta[3]! * Niederreiter31.RECIP;
+        this.niederreiter.getPoint(index, zeta);
+        xi[0] = this.niederreiter.toUnitInterval(zeta[0]);
+        xi[1] = this.niederreiter.toUnitInterval(zeta[1]);
+        xi[2] = this.niederreiter.toUnitInterval(zeta[2]);
+        xi[3] = this.niederreiter.toUnitInterval(zeta[3]);
         break;
       default:
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Sample4d::sample4D", JavaString.format("QMC Sequence %s not yet implemented", Sample4d.sequenceName(Sample4d.seq)).toString());
+        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "Sample4d::sample4D", JavaString.format("QMC Sequence %s not yet implemented", this.sequenceName()).toString());
         break;
     }
-
-    return xi;
   }
 
   /**
-The following routines are safe with Sample4D(), which calls only
-31-bit sequences (including 31-bit Niederreiter sequence). If
-you are looking for such a routine to use directly in conjunction
-with the routine Niederreiter::Nied() or Niederreiter::NextNiedInRange(), you should use
-the Niederreiter::foldSample() routine in Niederreiter.h instead.
-Niederreiter::Nied() and Niederreiter::NextNiedInRange() are 63-bit unless compiled without
-'unsigned long long' support
-*/
-  public static foldSampleU(xi1: number[], xi2: number[]): void {
-    Niederreiter31.foldSample31(xi1, xi2);
-  }
-
-  public static foldSampleF(xi1: number[], xi2: number[]): void {
-    const zeta1 = globalThis.Math.trunc(xi1[0]! * Niederreiter31.RECIP1);
-    const zeta2 = globalThis.Math.trunc(xi2[0]! * Niederreiter31.RECIP1);
-    Sample4d.foldSampleU([zeta1], [zeta2]);
-    xi1[0] = zeta1 * Niederreiter31.RECIP;
-    xi2[0] = zeta2 * Niederreiter31.RECIP;
+  Folds a sample in [0, 1)^2 to the standard triangle with the 31-bit
+  Niederreiter folding, which keeps the dyadic stratification of the 31-bit
+  sequences sample4D uses. For the 63-bit points of
+  Niederreiter63::getNextPointInRange use Niederreiter63::foldSample instead.
+  xi1 and xi2 are the C++ `double *` out-parameters (element 0)
+  */
+  public foldSample(xi1: number[], xi2: number[]): void {
+    const zeta1 = this.zeta1;
+    const zeta2 = this.zeta2;
+    zeta1[0] = this.niederreiter.fromUnitInterval(xi1[0]!);
+    zeta2[0] = this.niederreiter.fromUnitInterval(xi2[0]!);
+    this.niederreiter.foldSample(zeta1, zeta2);
+    xi1[0] = this.niederreiter.toUnitInterval(zeta1[0]!);
+    xi2[0] = this.niederreiter.toUnitInterval(zeta2[0]!);
   }
 }

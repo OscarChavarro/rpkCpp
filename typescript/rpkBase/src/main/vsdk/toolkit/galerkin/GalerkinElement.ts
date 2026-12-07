@@ -3,9 +3,11 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PatchVisitor } from "../numericalAnalysis/PatchVisitor";
-import { QuadCubatureRule } from "../numericalAnalysis/QuadCubatureRule";
-import { TriangleCubatureRule } from "../numericalAnalysis/TriangleCubatureRule";
+import { PatchVisitor } from "../environment/geometry/elements/PatchVisitor";
+import { CubatureDegree } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
+import { CubatureFamily } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
+import { QuadrilateralCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
+import { TriangleCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
 import { ConvexPolygon } from "../scene/ConvexPolygon";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { Element } from "../environment/geometry/elements/Element";
@@ -352,15 +354,17 @@ export class GalerkinElement extends Element {
   }
 
   public static initializeBasis(): void {
+    const quadrilateralRule = new QuadrilateralCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
+    const triangleRule = new TriangleCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
     GalerkinBasis.computeRegularFilterCoefficients(
       GalerkinBasis.mutableBasisForVertexCount(4),
       GalerkinElement.quadToParentTransformMatrix,
-      QuadCubatureRule.degree8QuadrilateralRule(),
+      quadrilateralRule,
     );
     GalerkinBasis.computeRegularFilterCoefficients(
       GalerkinBasis.mutableBasisForVertexCount(3),
       GalerkinElement.triangleToParentTransformMatrix,
-      TriangleCubatureRule.degree8Rule(),
+      triangleRule,
     );
   }
 

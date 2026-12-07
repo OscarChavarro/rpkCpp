@@ -3,7 +3,7 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { CubatureRule } from "../numericalAnalysis/CubatureRule";
+import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
 import { BasisQuadGalerkin } from "./BasisQuadGalerkin";
 import { BasisTriGalerkin } from "./BasisTriGalerkin";
 import { GalerkinElement } from "./GalerkinElement";
@@ -272,12 +272,12 @@ export class GalerkinBasis {
     for (let alpha = 0; alpha < parentSize; alpha++) {
       for (let beta = 0; beta < childSize; beta++) {
         let x = 0.0;
-        for (let k = 0; k < cubatureRule.numberOfNodes; k++) {
-          let up = new Vector2Dd(cubatureRule.u[k]!, cubatureRule.v[k]!);
+        for (let k = 0; k < cubatureRule.getNumberOfNodes(); k++) {
+          let up = new Vector2Dd(cubatureRule.getU(k), cubatureRule.getV(k));
           up = upTransform.transformPoint(up);
-          x += cubatureRule.w[k]!
+          x += cubatureRule.getWeight(k)
             * parentBasis.function[alpha]!(up.x, up.y)
-            * childBasis.function[beta]!(cubatureRule.u[k]!, cubatureRule.v[k]!);
+            * childBasis.function[beta]!(cubatureRule.getU(k), cubatureRule.getV(k));
         }
         filter[alpha]![beta] = x;
       }

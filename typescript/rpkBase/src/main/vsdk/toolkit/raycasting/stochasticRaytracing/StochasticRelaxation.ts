@@ -4,6 +4,7 @@ import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMa
 import type { SceneRadiometry } from "../../scene/SceneRadiometry";
 import { RandomWalkEstimatorKind } from "./RandomWalkEstimatorKind";
 import { RandomWalkEstimatorType } from "./RandomWalkEstimatorType";
+import { Sample4d } from "./Sample4d";
 import { Sampler4DSequence } from "./Sampler4DSequence";
 import { StochasticRaytracingApproximation } from "./StochasticRaytracingApproximation";
 import { StochasticRaytracingMethod } from "./StochasticRaytracingMethod";
@@ -58,6 +59,7 @@ export class StochasticRelaxation {
   public cpuSeconds: number;
   public toneMapOptions: ToneMappingContext | null;
   private sceneRadiometry: SceneRadiometry | null; // Not owned
+  private sampler4D: Sample4d; // Samples of the sequence of the last initialization
 
   public constructor() {
     this.method = null;
@@ -105,6 +107,7 @@ export class StochasticRelaxation {
     this.cpuSeconds = 0.0;
     this.toneMapOptions = null;
     this.sceneRadiometry = null;
+    this.sampler4D = new Sample4d(Sampler4DSequence.RANDOM);
   }
 
   /** The radiometric summary of the scene being solved, bound when the method initializes */
@@ -114,6 +117,15 @@ export class StochasticRelaxation {
 
   public setSceneRadiometry(inSceneRadiometry: SceneRadiometry): void {
     this.sceneRadiometry = inSceneRadiometry;
+  }
+
+  /** The 4D sampler of the sequence chosen at initialization ('random' before) */
+  public getSampler4D(): Sample4d {
+    return this.sampler4D;
+  }
+
+  public setSampler4D(inSampler4D: Sample4d): void {
+    this.sampler4D = inSampler4D;
   }
 
   public static setActiveState(state: StochasticRelaxation): void {

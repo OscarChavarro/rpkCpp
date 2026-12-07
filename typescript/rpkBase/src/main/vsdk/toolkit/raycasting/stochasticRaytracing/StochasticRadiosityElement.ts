@@ -9,8 +9,8 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
-import { Niederreiter } from "../../numericalAnalysis/quasiMonteCarlo/Niederreiter";
+import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
+import { Niederreiter63 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Element } from "../../environment/geometry/elements/Element";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
@@ -33,7 +33,7 @@ import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/materi
 export class StochasticRadiosityElement extends Element {
   public patch: Patch | null;
   public geometry: RpkGeometry | null;
-  public rayIndex: number;
+  public rayIndex: Niederreiter63.Index; // Incremented each time a ray is shot from the element
   public quality: number;
   public samplingProbability: number;
   public ng: number;
@@ -45,7 +45,7 @@ export class StochasticRadiosityElement extends Element {
   public unShotImportance: number;
   public receivedImportance: number;
   public sourceImportance: number;
-  public importanceRayIndex: number;
+  public importanceRayIndex: Niederreiter63.Index; // Ray index for importance propagation
 
   public midPoint: Vector3Dd;
   public vertices: Array<RpkVertex | null>;
@@ -59,7 +59,7 @@ export class StochasticRadiosityElement extends Element {
     super();
     this.patch = null;
     this.geometry = null;
-    this.rayIndex = 0;
+    this.rayIndex = 0n;
     this.quality = 0.0;
     this.samplingProbability = 0.0;
     this.ng = 0.0;
@@ -69,7 +69,7 @@ export class StochasticRadiosityElement extends Element {
     this.unShotImportance = 0.0;
     this.receivedImportance = 0.0;
     this.sourceImportance = 0.0;
-    this.importanceRayIndex = 0;
+    this.importanceRayIndex = 0n;
     this.midPoint = new Vector3Dd();
     this.vertices = [null, null, null, null];
     this.childNumber = -1;
@@ -109,14 +109,14 @@ export class StochasticRadiosityElement extends Element {
     elem.getEd().clear();
     elem.getRd().clear();
 
-    elem.rayIndex = 0;
+    elem.rayIndex = 0n;
     elem.quality = 0;
     elem.ng = 0.0;
 
     elem.importance = 0.0;
     elem.unShotImportance = 0.0;
     elem.sourceImportance = 0.0;
-    elem.importanceRayIndex = 0;
+    elem.importanceRayIndex = 0n;
 
     elem.midPoint = new Vector3Dd(0.0, 0.0, 0.0);
     elem.vertices[0] = null;
@@ -256,22 +256,23 @@ export class StochasticRadiosityElement extends Element {
   /**
 Determine the (u, v) coordinate range of the element w.r.t. the patch to
 which it belongs when using regular quadtree subdivision in
-order to efficiently generate samples with Niederreiter::NextNiedInRange()
-in the Niederreiter core implementation. Niederreiter::NextNiedInRange() creates a sample on a quadrilateral
+order to efficiently generate samples with Niederreiter63::getNextPointInRange(),
+which creates a sample on a quadrilateral
 subdomain, called a "dyadic box" in QMC literature. All samples in
 such a dyadic box have the same most significant bits. This routine
 basically computes what these most significant bits are. The computation
 is based on the regular quadtree subdivision of a quadrilateral, as
 shown above. If a triangular element is to be sampled, the quadrilateral
-sample needs to be "folded" into the triangle. FoldSample() in sample4d.c
+sample needs to be "folded" into the triangle: Niederreiter63::foldSample()
 does this
 */
   public static stochasticRadiosityElementRange(
     elem: StochasticRadiosityElement,
     numberOfBits: number[],
-    mostSignificantBits1: bigint[],
-    rMostSignificantBits2: bigint[]
+    mostSignificantBits1: Niederreiter63.Index[],
+    rMostSignificantBits2: Niederreiter63.Index[]
   ): void {
+    const niederreiter = new Niederreiter63();
     let nb = 0;
     let b1 = 0n;
     let b2 = 0n;
@@ -279,7 +280,7 @@ does this
     while (current.childNumber >= 0) {
       nb++;
       b1 = (b1 << 1n) | BigInt(current.childNumber & 1);
-      b2 = (b2 >> 1n) | (BigInt(current.childNumber & 2) << BigInt(Niederreiter.NBITS - 2));
+      b2 = (b2 >> 1n) | (BigInt(current.childNumber & 2) << BigInt(niederreiter.getNumberOfBits() - 2));
       current = current.getParent() as StochasticRadiosityElement;
     }
 
@@ -603,9 +604,9 @@ Computes average reflectance and emittance of a surface sub-element
   private static monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(elem: StochasticRadiosityElement, epsilon: number): void {
     const patch = elem.patch!;
     const nbits = [0];
-    const msb1 = [0n];
-    const rMostSignificantBit2 = [0n];
-    const n = [1n];
+    const msb1: Niederreiter63.Index[] = [0n];
+    const rMostSignificantBit2: Niederreiter63.Index[] = [0n];
+    const n: Niederreiter63.Index[] = [1n];
     const albedo = new ColorRgbMutable();
     const emittance = new ColorRgbMutable();
     const hit = new RpkRayHit();
@@ -617,13 +618,17 @@ Computes average reflectance and emittance of a surface sub-element
     emittance.clear();
     StochasticRadiosityElement.stochasticRadiosityElementRange(elem, nbits, msb1, rMostSignificantBit2);
 
+    const niederreiter = new Niederreiter63();
+    const xi: Niederreiter63.Point = [0n, 0n, 0n, 0n];
+    n[0] = 1n;
     for (let i = 0; i < numberOfSamples; i++, n[0] = n[0]! + 1n) {
       let sample: ColorRgbMutable;
-      const xi = Niederreiter.NextNiedInRange(n, +1, nbits[0]!, msb1[0]!, rMostSignificantBit2[0]!);
-      if (xi === null) {
-        continue;
+      if (!niederreiter.getNextPointInRange(n, +1, nbits[0]!, msb1[0]!, rMostSignificantBit2[0]!, xi)) {
+        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "monteCarloRadiosityElementComputeAverageReflectanceAndEmittance",
+          "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
+        return;
       }
-      hit.setUv(Number(xi[0]!) * Niederreiter.RECIP, Number(xi[1]!) * Niederreiter.RECIP);
+      hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
       const position = patch.uniformPoint(hit.getUv().x, hit.getUv().y) ?? hit.getPoint();
       hit.setPoint(position);
       if (patch.material !== null && patch.material.getBsdf() !== null) {

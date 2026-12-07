@@ -15,7 +15,6 @@ import { Coefficientsmcrad } from "./Coefficientsmcrad";
 import { Localline } from "./Localline";
 import { McradP } from "./McradP";
 import { StochasticRaytracingPath } from "./StochasticRaytracingPath";
-import { Sample4d } from "./Sample4d";
 import { StochasticRaytracingPathNode } from "./StochasticRaytracingPathNode";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
@@ -23,6 +22,9 @@ import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 export class Tracepath {
   private static birthProbability: ((patch: Patch) => number) | null = null;
   private static sumProbabilities = 0.0;
+
+  // Scratch of tracePath: the sample C++ keeps on the stack
+  private static readonly xi: number[] = [0.0, 0.0, 0.0, 0.0];
 
   private constructor() {
   }
@@ -117,8 +119,10 @@ when no longer needed
     Tracepath.pathAddNode(path, origin, birthProb, inPoint, outpoint);
     do {
       StochasticRelaxation.activeState().tracedRays++;
-      ray = Localline.mcrGenerateLocalLine(P, Sample4d.sample4D((McradP.topLevelStochasticRadiosityElement(P) as any).rayIndex), epsilon);
-      (McradP.topLevelStochasticRadiosityElement(P) as any).rayIndex++;
+      const xi = Tracepath.xi;
+      StochasticRelaxation.activeState().getSampler4D().sample4D(Number(BigInt.asUintN(32, McradP.topLevelStochasticRadiosityElement(P).rayIndex)), xi);
+      ray = Localline.mcrGenerateLocalLine(P, xi, epsilon);
+      McradP.topLevelStochasticRadiosityElement(P).rayIndex++;
       if (path.numberOfNodes > 1 && StochasticRelaxation.activeState().continuousRandomWalk !== 0) {
         ray = ray.withOrigin(path.nodes![path.numberOfNodes - 1]!.inPoint);
       }

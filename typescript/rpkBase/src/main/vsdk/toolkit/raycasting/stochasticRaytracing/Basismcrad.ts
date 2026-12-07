@@ -7,9 +7,11 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { CubatureRule } from "../../numericalAnalysis/CubatureRule";
-import { QuadCubatureRule } from "../../numericalAnalysis/QuadCubatureRule";
-import { TriangleCubatureRule } from "../../numericalAnalysis/TriangleCubatureRule";
+import { CubatureDegree } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
+import { CubatureFamily } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
+import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
+import { QuadrilateralCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
+import { TriangleCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
 import { StochasticRadiosityBasis } from "./StochasticRadiosityBasis";
 import { StochasticRadiosityBasisState } from "./StochasticRadiosityBasisState";
 import { StochasticRadiosityElementType } from "./StochasticRadiosityElementType";
@@ -78,10 +80,10 @@ standard triangle), and (u',v') the result of "up-transforming" (u,v).
     for (let a = 0; a < parentSize; a++) {
       for (let b = 0; b < childSize; b++) {
         let x = 0.0;
-        for (let k = 0; k < cr.numberOfNodes; k++) {
-          let up = new Vector2Dd(cr.u[k]!, cr.v[k]!);
+        for (let k = 0; k < cr.getNumberOfNodes(); k++) {
+          let up = new Vector2Dd(cr.getU(k), cr.getV(k));
           up = upxfm.transformPoint(up);
-          x += cr.w[k]! * parentBasis.function![a]!(up.x, up.y) * childBasis.function![b]!(cr.u[k]!, cr.v[k]!);
+          x += cr.getWeight(k) * parentBasis.function![a]!(up.x, up.y) * childBasis.function![b]!(cr.getU(k), cr.getV(k));
         }
         filter[a]![b] = x;
       }
@@ -121,15 +123,17 @@ Initialises table of bases
       return;
     }
 
+    const triangleRule = new TriangleCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
+    const quadrilateralRule = new QuadrilateralCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
     Basismcrad.basisGalerkinComputeRegularFilterCoefficients(
       basisState.triBasis,
       basisState.triangleUpTransform,
-      TriangleCubatureRule.degree8Rule()
+      triangleRule
     );
     Basismcrad.basisGalerkinComputeRegularFilterCoefficients(
       basisState.quadBasis,
       basisState.quadUpTransform,
-      QuadCubatureRule.degree8QuadrilateralRule()
+      quadrilateralRule
     );
 
     for (let et = 0; et < StochasticRadiosityElementTypeInfo.NUMBER_OF_ELEMENT_TYPES; et++) {

@@ -16,7 +16,7 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { Niederreiter } from "../../numericalAnalysis/quasiMonteCarlo/Niederreiter";
+import { Niederreiter63 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Element } from "../../environment/geometry/elements/Element";
@@ -48,6 +48,14 @@ export class StochasticJacobi {
   private static useControlVariate = 0;
   private static numberOfRaysToShoot = 0;
   private static sumOfProbabilities = 0.0;
+
+  // Scratch of stochasticJacobiNextSample: the 63-bit sequence (immutable)
+  // and the point, ray index and folding cells C++ keeps on the stack
+  private static readonly niederreiter = new Niederreiter63();
+  private static readonly nextSamplePoint: Niederreiter63.Point = [0n, 0n, 0n, 0n];
+  private static readonly nextSampleRayIndex: Niederreiter63.Index[] = [0n];
+  private static readonly nextSampleU: Niederreiter63.Index[] = [0n];
+  private static readonly nextSampleV: Niederreiter63.Index[] = [0n];
 
   private static stochasticJacobiInitGlobals(
     numberOfRays: number,
@@ -531,40 +539,42 @@ Ray is a ray connecting the positions with given (u,v) parameters
   private static stochasticJacobiNextSample(
     elem: StochasticRadiosityElement,
     nMostSignificantBit: number,
-    mostSignificantBit1: bigint,
-    rMostSignificantBit2: bigint,
+    mostSignificantBit1: Niederreiter63.Index,
+    rMostSignificantBit2: Niederreiter63.Index,
     zeta: number[]
   ): number[] {
-    const rayIndex = [BigInt(StochasticJacobi.getRadianceCallback !== null ? elem.rayIndex : elem.importanceRayIndex)];
-    const xi = Niederreiter.NextNiedInRange(
-      rayIndex,
-      +1,
-      nMostSignificantBit,
-      mostSignificantBit1,
-      rMostSignificantBit2
-    ) ?? [0n, 0n, 0n, 0n];
+    const niederreiter = StochasticJacobi.niederreiter;
+    const xi = StochasticJacobi.nextSamplePoint;
+    const u = StochasticJacobi.nextSampleU;
+    const v = StochasticJacobi.nextSampleV;
+    // Use different ray index for propagating importance and radiance: the
+    // cell stands for the C++ pointer to the element's index
+    const rayIndex = StochasticJacobi.nextSampleRayIndex;
+    const radiance = StochasticJacobi.getRadianceCallback !== null;
+    rayIndex[0] = radiance ? elem.rayIndex : elem.importanceRayIndex;
+
+    if (!niederreiter.getNextPointInRange(rayIndex, +1, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, xi)) {
+      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "stochasticJacobiNextSample",
+        "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
+      return zeta;
+    }
 
     rayIndex[0] = rayIndex[0]! + 1n;
-    if (StochasticJacobi.getRadianceCallback !== null) {
-      elem.rayIndex = Number(rayIndex[0]);
+    if (radiance) {
+      elem.rayIndex = rayIndex[0];
     }
     else {
-      elem.importanceRayIndex = Number(rayIndex[0]);
+      elem.importanceRayIndex = rayIndex[0];
     }
-
-    let u = (xi[0]! & ~3n) | 1n;
-    let v = (xi[1]! & ~3n) | 1n;
+    u[0] = (xi[0] & ~3n) | 1n; // Avoid positions on sub-element boundaries
+    v[0] = (xi[1] & ~3n) | 1n;
     if (elem.numberOfVertices === 3) {
-      const uu = [u];
-      const vv = [v];
-      Niederreiter.foldSample(uu, vv);
-      u = uu[0]!;
-      v = vv[0]!;
+      niederreiter.foldSample(u, v);
     }
-    zeta[0] = Number(u) * Niederreiter.RECIP;
-    zeta[1] = Number(v) * Niederreiter.RECIP;
-    zeta[2] = Number(xi[2]) * Niederreiter.RECIP;
-    zeta[3] = Number(xi[3]) * Niederreiter.RECIP;
+    zeta[0] = niederreiter.toUnitInterval(u[0]!);
+    zeta[1] = niederreiter.toUnitInterval(v[0]!);
+    zeta[2] = niederreiter.toUnitInterval(xi[2]);
+    zeta[3] = niederreiter.toUnitInterval(xi[3]);
     return zeta;
   }
 
@@ -607,8 +617,8 @@ hit patch (and back for bidirectional transfers)
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     src: StochasticRadiosityElement,
     nMostSignificantBit: number,
-    mostSignificantBit1: bigint,
-    rMostSignificantBit2: bigint,
+    mostSignificantBit1: Niederreiter63.Index,
+    rMostSignificantBit2: Niederreiter63.Index,
     epsilon: number
   ): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
@@ -671,8 +681,8 @@ Determines nr of rays to shoot from element and shoots this number of rays
     epsilon: number
   ): void {
     const sampleRange = [0];
-    const mostSignificantBit1 = [0n];
-    const rMostSignificantBit2 = [0n];
+    const mostSignificantBit1: Niederreiter63.Index[] = [0n]; // See monteCarloRadiosityElementRange() and NextSample()
+    const rMostSignificantBit2: Niederreiter63.Index[] = [0n];
 
     StochasticRadiosityElement.stochasticRadiosityElementRange(
       element,

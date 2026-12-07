@@ -1,8 +1,8 @@
-import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Patch } from "../environment/geometry/elements/Patch";
-import { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
-import { Niederreiter31 } from "./quasiMonteCarlo/Niederreiter31";
+import { Niederreiter31 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
+import { Patch } from "./Patch";
+import { RpkRayHit } from "./RpkRayHit";
 
 /**
 Use next function (with PatchListIterate) to close any open files of the patch use for recording
@@ -37,12 +37,14 @@ export class PatchVisitor {
 
     hit.init(patch, patch.midPoint(), patch.getNormal(), patch.material);
 
+    const niederreiter = new Niederreiter31();
     const numberOfSamples = PatchVisitor.getNumberOfSamples(patch);
+    const xi: Niederreiter31.Point = [0, 0, 0, 0];
     albedo.clear();
     for (let i = 0; i < numberOfSamples; i++) {
       let sample: ColorRgbMutable;
-      const xi = Niederreiter31.niederreiter31(i);
-      hit.setUv(xi[0]! * Niederreiter31.RECIP, xi[1]! * Niederreiter31.RECIP);
+      niederreiter.getPoint(i, xi);
+      hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
       if (material.isTextured()) {
         const texCoord = [new Vector3Dd()];
         if (hit.getTexCoord(texCoord)) {
