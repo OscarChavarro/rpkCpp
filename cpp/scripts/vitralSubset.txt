@@ -49,6 +49,9 @@
 # VITRAL's Camera (environment/camera, with CameraSnapshot and the
 # CameraRaySampler that generates its rays) joined the list and replaced
 # RenderPark's own camera; its unused clipping Plane went away.
+# VITRAL's RendererConfiguration (environment/material, with ShadingType)
+# holds the display options RenderPark shares with VITRAL inside its own
+# options/RpkConfiguration.
 java/io/_FileDescriptorImpl.h
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
@@ -380,9 +383,13 @@ vsdk/toolkit/environment/material/PhongLobe.cpp
 vsdk/toolkit/environment/material/PhongLobe.h
 vsdk/toolkit/environment/material/PhongMaterial.cpp
 vsdk/toolkit/environment/material/PhongMaterial.h
+vsdk/toolkit/environment/material/RendererConfiguration.cpp
+vsdk/toolkit/environment/material/RendererConfiguration.h
 vsdk/toolkit/environment/material/ScatteringComponent.h
 vsdk/toolkit/environment/material/ScatteringFrame.cpp
 vsdk/toolkit/environment/material/ScatteringFrame.h
+vsdk/toolkit/environment/material/ShadingType.cpp
+vsdk/toolkit/environment/material/ShadingType.h
 vsdk/toolkit/environment/material/SimpleMaterial.cpp
 vsdk/toolkit/environment/material/SimpleMaterial.h
 vsdk/toolkit/environment/material/SurfaceShadingPoint.h

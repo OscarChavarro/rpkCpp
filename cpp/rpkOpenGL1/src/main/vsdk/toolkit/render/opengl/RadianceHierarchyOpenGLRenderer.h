@@ -1,7 +1,7 @@
 #ifndef __RADIANCE_HIERARCHY_OPEN_GL_RENDERER__
 #define __RADIANCE_HIERARCHY_OPEN_GL_RENDERER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #include "vsdk/toolkit/scene/RadianceElementTable.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyView.h"
@@ -23,7 +23,7 @@ class RadianceHierarchyOpenGLRenderer {
     static void
     renderPatch(
         const Patch *patch,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         const RadianceElementTable *radianceElements);
 
   public:
@@ -35,10 +35,10 @@ class RadianceHierarchyOpenGLRenderer {
     static const Element *topLevelElement(const Scene *scene, const Patch *patch);
     static const Element *topLevelElement(const RadianceElementTable *radianceElements, const Patch *patch);
 
-    static int renderMode(const RendererConfiguration *renderOptions);
-    static void renderElementHierarchy(const RadianceHierarchyView *view, const Element *element, const RendererConfiguration *renderOptions);
-    static void drawElement(const RadianceHierarchyView *view, const Element *element, int mode, const RendererConfiguration *renderOptions);
-    static void renderScene(const Scene *scene, const RendererConfiguration *renderOptions, const GlutDebugState *debugState = nullptr);
+    static int renderMode(const RpkConfiguration *renderOptions);
+    static void renderElementHierarchy(const RadianceHierarchyView *view, const Element *element, const RpkConfiguration *renderOptions);
+    static void drawElement(const RadianceHierarchyView *view, const Element *element, int mode, const RpkConfiguration *renderOptions);
+    static void renderScene(const Scene *scene, const RpkConfiguration *renderOptions, const GlutDebugState *debugState = nullptr);
 };
 
 #endif

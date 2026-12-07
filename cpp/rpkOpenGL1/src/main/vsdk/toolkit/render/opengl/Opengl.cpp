@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 
 #ifdef OPEN_GL_ENABLED
@@ -68,7 +68,7 @@ Opengl::openGlRenderLine(Vector3Dd *x, Vector3Dd *y) {
 Sets the current color for line or outline drawing
 */
 void
-Opengl::openGlRenderSetColor(const ColorRgb *rgb, const RendererConfiguration *renderOptions) {
+Opengl::openGlRenderSetColor(const ColorRgb *rgb, const RpkConfiguration *renderOptions) {
     (void) renderOptions;
     ColorRgb correctedRgb = *rgb;
     if ( Opengl::activeToneMapOptions != nullptr ) {
@@ -104,7 +104,7 @@ Opengl::openGlRenderPolygonGouraud(
     int numberOfVertices,
     Vector3Dd *vertices,
     const ColorRgb *verticesColors,
-    const RendererConfiguration *renderOptions)
+    const RpkConfiguration *renderOptions)
 {
 #ifdef OPEN_GL_ENABLED
     glBegin(GL_POLYGON);
@@ -156,7 +156,7 @@ Opengl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axi
 }
 
 void
-Opengl::openGlRenderPatchFlat(const Patch *patch, const ColorRgb &color, const RendererConfiguration *renderOptions) {
+Opengl::openGlRenderPatchFlat(const Patch *patch, const ColorRgb &color, const RpkConfiguration *renderOptions) {
     Opengl::openGlRenderSetColor(&color, renderOptions);
     switch ( patch->getNumberOfVertices() ) {
         case 3:
@@ -184,7 +184,7 @@ Opengl::openGlRenderPatchFlat(const Patch *patch, const ColorRgb &color, const R
 }
 
 void
-Opengl::openGlRenderPatchSmooth(const Patch *patch, const RendererConfiguration *renderOptions) {
+Opengl::openGlRenderPatchSmooth(const Patch *patch, const RpkConfiguration *renderOptions) {
     switch ( patch->getNumberOfVertices() ) {
         case 3:
             glBegin(GL_TRIANGLES);
@@ -237,9 +237,9 @@ Opengl::openGlRenderPatchOutline(const Patch *patch) {
 Renders the all the patches using default colors
 */
 void
-Opengl::openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, const RendererConfiguration *renderOptions, const FaceColorTable *faceColors) {
+Opengl::openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, const RpkConfiguration *renderOptions, const FaceColorTable *faceColors) {
 #ifdef OPEN_GL_ENABLED
-    if ( !renderOptions->isNoShading() ) {
+    if ( renderOptions->getRendererConfiguration()->getShadingType() != RendererConfiguration::SHADING_TYPE_NOLIGHT ) {
         if ( renderOptions->isSmoothShading() ) {
             Opengl::openGlRenderPatchSmooth(patch, renderOptions);
         } else {
@@ -247,9 +247,9 @@ Opengl::openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, cons
         }
     }
 
-    if ( renderOptions->isDrawOutlines() &&
+    if ( renderOptions->getRendererConfiguration()->isWiresSet() &&
          (patch->getNormal().dotProduct(camera->getPosition()) + patch->getPlaneConstant() > VSDK::EPSILON) ) {
-        const ColorRgb &outlineColor = renderOptions->getOutlineColor();
+        const ColorRgb &outlineColor = renderOptions->getRendererConfiguration()->getWireColor();
         Opengl::openGlRenderSetColor(&outlineColor, renderOptions);
         Opengl::openGlRenderPatchOutline(patch);
     }
@@ -318,7 +318,7 @@ void
 Opengl::openGlReallyRender(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
-    const RendererConfiguration *renderOptions,
+    const RpkConfiguration *renderOptions,
     const GlutDebugState *debugState,
     double epsilon)
 {
@@ -343,7 +343,7 @@ void
 Opengl::openGlRenderRadiance(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
-    const RendererConfiguration *renderOptions,
+    const RpkConfiguration *renderOptions,
     const GlutDebugState *debugState,
     double epsilon)
 {
@@ -363,7 +363,7 @@ Opengl::openGlRenderRadiance(
 
     Opengl::openGlReallyRender(scene, radianceMethod, renderOptions, debugState, epsilon);
 
-    if ( renderOptions->isDrawBoundingBoxes() ) {
+    if ( renderOptions->getRendererConfiguration()->isBoundingVolumeSet() ) {
         RenderOpenGL::renderBoundingBoxHierarchy(scene->camera, scene->geometryList, renderOptions);
     }
 
@@ -381,7 +381,7 @@ Opengl::openGlRenderScene(
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     const ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions,
+    const RpkConfiguration *renderOptions,
     double epsilon,
     const GlutDebugState *debugState)
 {

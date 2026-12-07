@@ -49,11 +49,9 @@ class StochasticRadiosityElement final : public Element {
         double epsilon);
     static StochasticRadiosityElement **monteCarloRadiosityRegularSubdivideTriangle(
         StochasticRadiosityElement *element,
-        const RendererConfiguration *renderOptions,
         double epsilon);
     static StochasticRadiosityElement **monteCarloRadiosityRegularSubdivideQuad(
         StochasticRadiosityElement *element,
-        const RendererConfiguration *renderOptions,
         double epsilon);
     static void monteCarloRadiosityDestroyElement(StochasticRadiosityElement *elem);
     static void monteCarloRadiosityDestroySurfaceElement(StochasticRadiosityElement *elem);
@@ -98,7 +96,6 @@ class StochasticRadiosityElement final : public Element {
         NiederreiterIndex *mostSignificantBits2);
     static StochasticRadiosityElement **stochasticRadiosityElementRegularSubdivideElement(
         StochasticRadiosityElement *element,
-        const RendererConfiguration *renderOptions,
         double epsilon);
     static StochasticRadiosityElement *stochasticRadiosityElementRegularSubElementAtPoint(
         const StochasticRadiosityElement *parent,
@@ -134,7 +131,7 @@ class StochasticRadiosityElement final : public Element {
         const StochasticRadiosityElement *elem,
         double u,
         double v,
-        const RendererConfiguration *renderOptions);
+        bool smoothShading);
     static void stochasticRadiosityElementComputeNewVertexColors(Element *element);
     static void stochasticRadiosityElementAdjustTVertexColors(Element *element);
     static ColorRgb stochasticRadiosityElementColor(const StochasticRadiosityElement *element);

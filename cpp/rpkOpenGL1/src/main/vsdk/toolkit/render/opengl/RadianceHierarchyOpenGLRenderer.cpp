@@ -30,13 +30,13 @@ RadianceHierarchyOpenGLRenderer::topLevelElement(const Scene *scene, const Patch
 }
 
 int
-RadianceHierarchyOpenGLRenderer::renderMode(const RendererConfiguration *renderOptions) {
+RadianceHierarchyOpenGLRenderer::renderMode(const RpkConfiguration *renderOptions) {
     if ( renderOptions == nullptr ) {
         return FLAT_MODE;
     }
 
     int renderCode = 0;
-    if ( renderOptions->isDrawOutlines() ) {
+    if ( renderOptions->getRendererConfiguration()->isWiresSet() ) {
         renderCode |= OUTLINE_MODE;
     }
     if ( renderOptions->isSmoothShading() ) {
@@ -50,7 +50,7 @@ RadianceHierarchyOpenGLRenderer::renderMode(const RendererConfiguration *renderO
 void
 RadianceHierarchyOpenGLRenderer::renderPatch(
     const Patch *patch,
-    const RendererConfiguration *renderOptions,
+    const RpkConfiguration *renderOptions,
     const RadianceElementTable *radianceElements)
 {
     if ( patch == nullptr ) {
@@ -66,7 +66,7 @@ void
 RadianceHierarchyOpenGLRenderer::renderElementHierarchy(
     const RadianceHierarchyView *view,
     const Element *element,
-    const RendererConfiguration *renderOptions)
+    const RpkConfiguration *renderOptions)
 {
     if ( view == nullptr || element == nullptr || renderOptions == nullptr ) {
         return;
@@ -86,7 +86,7 @@ RadianceHierarchyOpenGLRenderer::drawElement(
     const RadianceHierarchyView *view,
     const Element *element,
     int mode,
-    const RendererConfiguration *renderOptions)
+    const RpkConfiguration *renderOptions)
 {
     if ( view == nullptr || element == nullptr || renderOptions == nullptr ) {
         return;
@@ -103,7 +103,7 @@ RadianceHierarchyOpenGLRenderer::drawElement(
     int numberOfVertices = view->getVertices(element, p);
 
     // Draw surfaces
-    if ( renderOptions->isDrawSurfaces() ) {
+    if ( renderOptions->getRendererConfiguration()->isSurfacesSet() ) {
         const ToneMappingContext *toneMapOptions = view->getToneMapping();
         if ( toneMapOptions == nullptr ) {
             return;
@@ -138,7 +138,7 @@ RadianceHierarchyOpenGLRenderer::drawElement(
 
     // Draw outlines
     if ( mode & OUTLINE_MODE ) {
-        const ColorRgb &outlineColor = renderOptions->getOutlineColor();
+        const ColorRgb &outlineColor = renderOptions->getRendererConfiguration()->getWireColor();
         Opengl::openGlRenderSetColor(&outlineColor, renderOptions);
         if ( numberOfVertices == 3 ) {
             Opengl::openGlRenderSetColor(&outlineColor, renderOptions);
@@ -160,7 +160,7 @@ RadianceHierarchyOpenGLRenderer::drawElement(
 void
 RadianceHierarchyOpenGLRenderer::renderScene(
     const Scene *scene,
-    const RendererConfiguration *renderOptions,
+    const RpkConfiguration *renderOptions,
     const GlutDebugState *debugState)
 {
     if ( scene == nullptr || renderOptions == nullptr ) {
@@ -176,20 +176,20 @@ RadianceHierarchyOpenGLRenderer::renderScene(
         return;
     }
 
-    RendererConfiguration modifiedRenderOptions = *renderOptions;
+    RpkConfiguration modifiedRenderOptions = *renderOptions;
     for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
         if ( debugState->showSelectedPathOnly ) {
             if ( i == debugState->primarySelectedPatch ) {
-                modifiedRenderOptions.setDrawOutlines(true);
-                modifiedRenderOptions.setOutlineColor({1.0, 0.0, 0.0});
+                modifiedRenderOptions.getRendererConfiguration()->setWires(true);
+                modifiedRenderOptions.getRendererConfiguration()->setWireColor({1.0, 0.0, 0.0});
             } else {
-                modifiedRenderOptions.setDrawOutlines(false);
+                modifiedRenderOptions.getRendererConfiguration()->setWires(false);
             }
             RadianceHierarchyOpenGLRenderer::renderPatch(scene->patchList->get(i), &modifiedRenderOptions, radianceElements);
         } else {
-            modifiedRenderOptions.setOutlineColor({0.4, 0.1, 0.1});
+            modifiedRenderOptions.getRendererConfiguration()->setWireColor({0.4, 0.1, 0.1});
             if ( i == debugState->primarySelectedPatch ) {
-                modifiedRenderOptions.setOutlineColor({0.0, 0.0, 1.0});
+                modifiedRenderOptions.getRendererConfiguration()->setWireColor({0.0, 0.0, 1.0});
             }
             RadianceHierarchyOpenGLRenderer::renderPatch(scene->patchList->get(i), &modifiedRenderOptions, radianceElements);
         }

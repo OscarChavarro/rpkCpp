@@ -2,25 +2,25 @@
 #define __OPTIONS_GROUP_RENDER__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 
 class OptionsGroupRender final {
   private:
     static int trueValue;
-    static RendererConfiguration renderOptionsState;
+    static RpkConfiguration renderOptionsState;
     static ColorRgb outlineColor;
 
     static void flatOption(int &value);
     static void noCullingOption(int &value);
     static void outlinesOption(int &value);
-    static void traceOption(int &value);
+    static void raycastOption(int &value);
     static bool parseColor3(int argc, char **argv, ColorRgb &value);
 
   public:
     static void renderParseOptions(
         int *argc,
         char **argv,
-        RendererConfiguration *renderOptions);
+        RpkConfiguration *renderOptions);
 };
 
 #endif

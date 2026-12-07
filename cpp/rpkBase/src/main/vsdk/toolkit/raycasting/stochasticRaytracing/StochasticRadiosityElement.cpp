@@ -2,7 +2,6 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
@@ -732,8 +731,7 @@ StochasticRadiosityElement::monteCarloRadiosityCreateSurfaceSubElement(
 Create sub-elements: regular subdivision, see drawings above
 */
 StochasticRadiosityElement **
-StochasticRadiosityElement::monteCarloRadiosityRegularSubdivideTriangle(StochasticRadiosityElement *element, const RendererConfiguration *renderOptions, double epsilon) {
-    (void)renderOptions;
+StochasticRadiosityElement::monteCarloRadiosityRegularSubdivideTriangle(StochasticRadiosityElement *element, double epsilon) {
 
     RpkVertex *v0 = element->vertices[0];
     RpkVertex *v1 = element->vertices[1];
@@ -751,8 +749,7 @@ StochasticRadiosityElement::monteCarloRadiosityRegularSubdivideTriangle(Stochast
 }
 
 StochasticRadiosityElement **
-StochasticRadiosityElement::monteCarloRadiosityRegularSubdivideQuad(StochasticRadiosityElement *element, const RendererConfiguration *renderOptions, double epsilon) {
-    (void)renderOptions;
+StochasticRadiosityElement::monteCarloRadiosityRegularSubdivideQuad(StochasticRadiosityElement *element, double epsilon) {
 
     RpkVertex *v0 = element->vertices[0];
     RpkVertex *v1 = element->vertices[1];
@@ -779,7 +776,6 @@ done so before. Returns the list of created sub-elements
 StochasticRadiosityElement **
 StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(
     StochasticRadiosityElement *element,
-    const RendererConfiguration *renderOptions,
     double epsilon)
 {
     if ( element->getRegularSubElements() ) {
@@ -803,10 +799,10 @@ StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(
     element->setRegularSubElements(reinterpret_cast<Element **>(new StochasticRadiosityElement *[4]));
     switch ( element->numberOfVertices ) {
         case 3:
-            monteCarloRadiosityRegularSubdivideTriangle(element, renderOptions, epsilon);
+            monteCarloRadiosityRegularSubdivideTriangle(element, epsilon);
             break;
         case 4:
-            monteCarloRadiosityRegularSubdivideQuad(element, renderOptions, epsilon);
+            monteCarloRadiosityRegularSubdivideQuad(element, epsilon);
             break;
         default:
             Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");

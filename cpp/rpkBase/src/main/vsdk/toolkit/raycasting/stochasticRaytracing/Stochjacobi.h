@@ -3,7 +3,6 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Link.h"
@@ -132,7 +131,6 @@ class StochasticJacobi final {
         double rcv_prob,
         Ray *ray,
         double dir,
-        const RendererConfiguration *renderOptions,
         double epsilon);
     static void stochasticJacobiRefineAndPropagateImportance(
         const StochasticRadiosityElement *P,
@@ -154,7 +152,6 @@ class StochasticJacobi final {
         double uq,
         double vq,
         Ray *ray,
-        const RendererConfiguration *renderOptions,
         double epsilon);
     static double *stochasticJacobiNextSample(
         StochasticRadiosityElement *elem,
@@ -170,14 +167,12 @@ class StochasticJacobi final {
         int nMostSignificantBit,
         NiederreiterIndex mostSignificantBit1,
         NiederreiterIndex rMostSignificantBit2,
-        const RendererConfiguration *renderOptions,
         double epsilon);
     static void stochasticJacobiElementShootRays(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         StochasticRadiosityElement *element,
         int raysThisElem,
-        const RendererConfiguration *renderOptions,
         double epsilon);
     static void stochasticJacobiShootRaysRecursive(
         const SceneQuery *sceneQuery,
@@ -186,13 +181,11 @@ class StochasticJacobi final {
         double rnd,
         long *rayCount,
         double *cumulative,
-        RendererConfiguration *renderOptions,
         double epsilon);
     static void stochasticJacobiShootRays(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const java::ArrayList<Patch *> *scenePatches,
-        RendererConfiguration *renderOptions,
         double epsilon);
     static void stochasticJacobiUpdateElement(StochasticRadiosityElement *elem);
     static void stochasticJacobiPush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child);
@@ -215,7 +208,6 @@ class StochasticJacobi final {
         GetImportanceCallback getImportanceCallBack,
         UpdateCallback updateCallBack,
         const java::ArrayList<Patch *> *scenePatches,
-        RendererConfiguration *renderOptions,
         double epsilon);
 };
 

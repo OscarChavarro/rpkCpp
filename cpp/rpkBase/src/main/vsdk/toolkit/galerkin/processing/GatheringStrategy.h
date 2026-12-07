@@ -22,7 +22,7 @@ class GatheringStrategy {
     GatheringStrategy();
     virtual ~GatheringStrategy();
 
-    virtual bool doGatheringIteration(Scene *scene, GalerkinState *galerkinState, RendererConfiguration *renderOptions, double epsilon) = 0;
+    virtual bool doGatheringIteration(Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon) = 0;
 };
 
 #endif

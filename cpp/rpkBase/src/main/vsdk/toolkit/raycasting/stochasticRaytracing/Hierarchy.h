@@ -27,8 +27,7 @@ class Hierarchy final {
         double *vr,
         StochasticRadiosityElement *srctop,
         double *us,
-        double *vs,
-        const RendererConfiguration *renderOptions);
+        double *vs);
     static Link *subdivideReceiverCallBack(
         Link *link,
         StochasticRadiosityElement *rcvtop,
@@ -36,8 +35,7 @@ class Hierarchy final {
         double *vr,
         StochasticRadiosityElement *srctop,
         double *us,
-        double *vs,
-        const RendererConfiguration *renderOptions);
+        double *vs);
     static Link *subdivideSourceCallBack(
         Link *link,
         StochasticRadiosityElement *rcvtop,
@@ -45,8 +43,7 @@ class Hierarchy final {
         double *vr,
         StochasticRadiosityElement *srctop,
         double *us,
-        double *vs,
-        const RendererConfiguration *renderOptions);
+        double *vs);
     static bool selfLink(const Link *link);
     static double formFactorEstimate(const StochasticRadiosityElement *rcv, const StochasticRadiosityElement *src);
     static bool lowPowerLink(const Link *link, const SceneRadiometry &radiometry, double epsilon);
@@ -63,8 +60,7 @@ class Hierarchy final {
         StochasticRadiosityElement *srcTop,
         double *us,
         double *vs,
-        ORACLE evaluateLink,
-        const RendererConfiguration *renderOptions);
+        ORACLE evaluateLink);
 
     static void elementHierarchyDefaults();
     static void elementHierarchyInit(RpkGeometry *clusteredWorldGeometry);

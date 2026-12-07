@@ -11,7 +11,6 @@
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
-class RendererConfiguration;
 
 class RadianceMethod {
   public:
@@ -31,16 +30,20 @@ class RadianceMethod {
 
     // Does one step or iteration of the radiance computation, typically a unit
     // of computations after which the scene is to be redrawn. Returns TRUE when
-    // done
+    // done. backfaceCulling tells the methods that compute view importance
+    // whether the patches seen from behind are visible
     virtual bool
-    doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) = 0;
+    doStep(Scene *scene, bool backfaceCulling, double epsilon) = 0;
 
     // Terminates radiance computations on the current scene
     virtual void terminate(java::ArrayList<Patch *> *scenePatches) = 0;
 
     // Returns the radiance being emitted from the specified patch, at
-    // the point with given (u,v) parameters and into the given direction
-    virtual ColorRgb getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const = 0;
+    // the point with given (u,v) parameters and into the given direction.
+    // smoothShading asks for the radiance interpolated over the element
+    // (Gouraud) instead of the element's constant value, in the methods
+    // that make that distinction
+    virtual ColorRgb getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const = 0;
 
     // Creates the top-level radiance element of the given patch (nullptr when the
     // method keeps no per-face data); the caller binds it in the scene's

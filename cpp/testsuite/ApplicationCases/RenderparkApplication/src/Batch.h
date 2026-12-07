@@ -27,7 +27,7 @@ class Batch final {
         const RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions);
+        const RpkConfiguration *renderOptions);
 #endif
     static void batchProcessFile(
         const char *fileName,
@@ -39,12 +39,12 @@ class Batch final {
             const RadianceMethod *radianceMethod,
             const RayTracer *rayTracer,
             ToneMappingContext *toneMapOptions,
-            const RendererConfiguration *renderOptions),
+            const RpkConfiguration *renderOptions),
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions);
+        const RpkConfiguration *renderOptions);
     static void batchSaveRadianceImage(
         const char *fileName,
         java::OutputStream *outputStream,
@@ -53,7 +53,7 @@ class Batch final {
         const RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions);
+        const RpkConfiguration *renderOptions);
     static void batchSaveRadianceModel(
         const char *fileName,
         java::OutputStream *outputStream,
@@ -62,7 +62,7 @@ class Batch final {
         const RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions);
+        const RpkConfiguration *renderOptions);
 
   public:
     static void batchExecuteRadianceSimulation(
@@ -70,7 +70,7 @@ class Batch final {
         RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        RendererConfiguration *renderOptions,
+        RpkConfiguration *renderOptions,
         double epsilon);
     static void generalParseOptions(int *argc, char **argv);
     static const BatchOptions *batchGetOptions();

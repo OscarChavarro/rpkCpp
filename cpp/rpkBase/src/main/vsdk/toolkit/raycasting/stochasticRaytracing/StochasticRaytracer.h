@@ -1,7 +1,6 @@
 #ifndef __STOCHASTIC_RAYTRACER__
 #define __STOCHASTIC_RAYTRACER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -17,7 +16,7 @@ class StochasticRaytracer final : public RayTracer {
     class FinalTraceWorker;
 
     void traceRandomWalkInParallel(Scene *scene, RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions, StochasticRaytracingConfiguration &config) const;
+        bool smoothShading, StochasticRaytracingConfiguration &config) const;
 
     static constexpr double PHOTON_MAP_MIN_DIST = 0.02;
     static constexpr double PHOTON_MAP_MIN_DIST2 = PHOTON_MAP_MIN_DIST * PHOTON_MAP_MIN_DIST;
@@ -43,7 +42,7 @@ class StochasticRaytracer final : public RayTracer {
         StochasticRaytracingConfiguration *config,
         StorageReadout readout,
         RadianceMethod *radianceMethod,
-        RendererConfiguration *renderOptions,
+        bool smoothShading,
         double epsilon);
     static ColorRgb srGetDirectRadiance(
         const CameraRaySampler *camera,
@@ -64,7 +63,7 @@ class StochasticRaytracer final : public RayTracer {
         StorageReadout readout,
         int usedScatterSamples,
         RadianceMethod *radianceMethod,
-        RendererConfiguration *renderOptions,
+        bool smoothShading,
         double epsilon);
 
   public:
@@ -83,7 +82,8 @@ class StochasticRaytracer final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;

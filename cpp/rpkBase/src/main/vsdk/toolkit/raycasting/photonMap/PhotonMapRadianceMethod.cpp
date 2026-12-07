@@ -3,7 +3,6 @@
 #include <cstdlib>
 
 #include "vsdk/toolkit/material/BsdfComponentInfo.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -632,7 +631,7 @@ colors are used for hardware rendering if the default hardware rendering
 method is not updated in this file
 */
 bool
-PhotonMapRadianceMethod::doStep(Scene *scene, RendererConfiguration */*renderOptions*/, double epsilon) {
+PhotonMapRadianceMethod::doStep(Scene *scene, bool /*backfaceCulling*/, double epsilon) {
     photonMapState.lastClock = java::System::nanoTime();
 
     // The rays of the iteration are counted in the method's statistics
@@ -715,7 +714,7 @@ PhotonMapRadianceMethod::getRadiance(
     double u,
     double v,
     Vector3Dd dir,
-    const RendererConfiguration */*renderOptions*/,
+    bool /*smoothShading*/,
     double epsilon) const
 {
     RpkRayHit hit;

@@ -1,7 +1,7 @@
 #ifndef __GLUT_DEBUG_TOOLS_MODEL__
 #define __GLUT_DEBUG_TOOLS_MODEL__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugMode.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
@@ -20,7 +20,7 @@ class GlutDebugToolsModel {
     int windowedHeight;
     Scene *scene;
     RadianceMethod *radianceMethod;
-    RendererConfiguration *renderOptions;
+    RpkConfiguration *renderOptions;
     ToneMappingContext *toneMapOptions;
     GlutDebugState *debugState;
 

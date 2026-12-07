@@ -26,7 +26,7 @@ class GatheringSimpleStrategy final: public GatheringStrategy {
     GatheringSimpleStrategy();
     ~GatheringSimpleStrategy() final;
 
-    bool doGatheringIteration(Scene *scene, GalerkinState *galerkinState, RendererConfiguration *renderOptions, double epsilon) final;
+    bool doGatheringIteration(Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon) final;
 };
 
 #endif

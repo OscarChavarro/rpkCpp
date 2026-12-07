@@ -226,7 +226,7 @@ GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpti
 }
 
 bool
-GalerkinRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) {
+GalerkinRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilon) {
     if ( galerkinState.iterationNumber < 0 ) {
         Logger::reportMessage("GalerkinRadianceMethod", Logger::ERROR, "doGalerkinOneStep", "method not initialized");
         return true; // Done, don't continue!
@@ -242,10 +242,10 @@ GalerkinRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOption
         case GalerkinIterationMethod::JACOBI:
         case GalerkinIterationMethod::PARALLEL_JACOBI:
         case GalerkinIterationMethod::GAUSS_SEIDEL:
-            done = gatheringStrategy->doGatheringIteration(scene, &galerkinState, renderOptions, epsilon);
+            done = gatheringStrategy->doGatheringIteration(scene, &galerkinState, backfaceCulling, epsilon);
             break;
         case GalerkinIterationMethod::SOUTH_WELL:
-            done = ShootingStrategy::doShootingStep(scene, &galerkinState, renderOptions, epsilon);
+            done = ShootingStrategy::doShootingStep(scene, &galerkinState, backfaceCulling, epsilon);
             break;
         default:
             Logger::reportMessage("GalerkinRadianceMethod", Logger::FATAL_ERROR, "doGalerkinOneStep", java::String::format("Invalid iteration method %d\n", galerkinState.galerkinIterationMethod));
@@ -316,7 +316,7 @@ GalerkinRadianceMethod::getRadiance(
     double u,
     double v,
     Vector3Dd /*dir*/,
-    const RendererConfiguration * /*renderOptions*/,
+    bool /*smoothShading*/,
     double /*epsilon*/) const
 {
     return computePatchRadiance(patch, u, v);

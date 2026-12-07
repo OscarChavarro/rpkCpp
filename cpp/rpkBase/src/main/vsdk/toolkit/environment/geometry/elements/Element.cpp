@@ -93,20 +93,6 @@ Element::traverseClusterLeafElements(void (*traversalCallbackFunction)(Element *
     }
 }
 
-void
-Element::traverseQuadTreeLeafs(void (*traversalCallbackFunction)(Element *, const RendererConfiguration *), const RendererConfiguration *renderOptions)
-{
-    if ( regularSubElements == nullptr ) {
-        // Trivial case
-        traversalCallbackFunction(this, renderOptions);
-    } else {
-        // Recursive case
-        for ( int i = 0; i < 4; i++ ) {
-            regularSubElements[i]->traverseQuadTreeLeafs(traversalCallbackFunction, renderOptions);
-        }
-    }
-}
-
 #ifdef RAYTRACING_ENABLED
 
 /**

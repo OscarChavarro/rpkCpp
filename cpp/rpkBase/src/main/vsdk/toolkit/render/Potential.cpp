@@ -19,10 +19,10 @@ call the integral of potential over surface area "importance"
 Updates directly received potential for all patches
 */
 void
-Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
+Potential::updateDirectPotential(const Scene *scene, bool backfaceCulling, double epsilon) {
     const CameraRaySampler raySampler(*scene->camera);
     FaceVisibilityBuffer target(static_cast<int>(scene->camera->getViewportXSize()), static_cast<int>(scene->camera->getViewportYSize()), FaceIndexSample());
-    SoftIds::renderVisibleFaces(*scene, renderOptions, target, epsilon);
+    SoftIds::renderVisibleFaces(*scene, backfaceCulling, target, epsilon);
     const long x = target.getWidth();
     const long y = target.getHeight();
 
@@ -106,11 +106,11 @@ Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration
 }
 
 void
-Potential::softUpdateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
+Potential::softUpdateDirectVisibility(const Scene *scene, bool backfaceCulling, double epsilon) {
     const long long t = java::System::nanoTime();
 
     FaceVisibilityBuffer target(static_cast<int>(scene->camera->getViewportXSize()), static_cast<int>(scene->camera->getViewportYSize()), FaceIndexSample());
-    SoftIds::renderVisibleFaces(*scene, renderOptions, target, epsilon);
+    SoftIds::renderVisibleFaces(*scene, backfaceCulling, target, epsilon);
 
     FaceVisibilityTable *const faceVisibility = scene->getFaceVisibility();
     for ( int i = 0; i < faceVisibility->getNumberOfFaces(); i++ ) {
@@ -133,6 +133,6 @@ Potential::softUpdateDirectVisibility(const Scene *scene, const RendererConfigur
 Updates view visibility status of all patches
 */
 void
-Potential::updateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
-    Potential::softUpdateDirectVisibility(scene, renderOptions, epsilon);
+Potential::updateDirectVisibility(const Scene *scene, bool backfaceCulling, double epsilon) {
+    Potential::softUpdateDirectVisibility(scene, backfaceCulling, epsilon);
 }

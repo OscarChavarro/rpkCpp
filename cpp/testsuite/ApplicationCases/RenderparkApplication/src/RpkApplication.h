@@ -1,7 +1,7 @@
 #ifndef __RPK_APPLICATION__
 #define __RPK_APPLICATION__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
 #include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
@@ -32,7 +32,7 @@ class RpkApplication {
     RadianceMethod *selectedRadianceMethod;
     ToneMap *selectedToneMap;
     ToneMappingContext toneMapOptions;
-    RendererConfiguration *renderOptions;
+    RpkConfiguration *renderOptions;
     RayTracer *rayTracer;
     bool glutDebugEnabled;
 

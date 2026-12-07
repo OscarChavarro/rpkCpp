@@ -1,7 +1,7 @@
 #ifndef __GLUT_DEBUG_PATCH_HIERARCHY__
 #define __GLUT_DEBUG_PATCH_HIERARCHY__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyLink.h"
@@ -20,25 +20,25 @@ class GlutDebugPatchHierarchy final {
     static int clampLevel(int level, int maxLevel);
     static void renderNonSelectedPatchesGray(
         const Scene *scene,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
         const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
-    static void renderElementGray(const RadianceHierarchyView *view, const Element *element, const RendererConfiguration *renderOptions);
+    static void renderElementGray(const RadianceHierarchyView *view, const Element *element, const RpkConfiguration *renderOptions);
     static const Element *selectedPatchRoot(const Scene *scene, int patchIndex);
-    static void renderElementAtLevel(const RadianceHierarchyView *view, const Element *element, int hierarchyLevel, const RendererConfiguration *renderOptions);
+    static void renderElementAtLevel(const RadianceHierarchyView *view, const Element *element, int hierarchyLevel, const RpkConfiguration *renderOptions);
     static void drawCenterMark(
         const Vector3Dd &center,
         double radius,
         int sides,
         const Vector3Dd &axisU,
         const Vector3Dd &axisV,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         double epsilon);
     static void drawGradientLine(
         const Vector3Dd &start,
         const Vector3Dd &end);
-    static void drawSelectedPatchCenterMarker(const RadianceHierarchyView *view, const Element *topLevelElement, const RendererConfiguration *renderOptions, double epsilon);
+    static void drawSelectedPatchCenterMarker(const RadianceHierarchyView *view, const Element *topLevelElement, const RpkConfiguration *renderOptions, double epsilon);
     static void drawInteractions(const RadianceHierarchyView *view, const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
     static void addPatchIfNotPresent(
         java::ArrayList<const Patch *> *patches,
@@ -46,7 +46,7 @@ class GlutDebugPatchHierarchy final {
     static void drawSecondarySelectedPatchMarker(
         const RadianceHierarchyView *view,
         const Element *topLevelElement,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         int hierarchyLevel);
 
   public:
@@ -56,7 +56,7 @@ class GlutDebugPatchHierarchy final {
 
     static void renderSelectedPatchAtLevel(
         const Scene *scene,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
         int hierarchyLevel,
@@ -69,14 +69,14 @@ class GlutDebugPatchHierarchy final {
         const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
     static void renderInteractingPatchesAtLevelIfNoSecondary(
         const Scene *scene,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         int primaryPatchIndex,
         int secondaryPatchIndex,
         int hierarchyLevel,
         const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
     static void renderSecondarySelectedPatchMarker(
         const Scene *scene,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         int secondaryPatchIndex,
         int hierarchyLevel);
 };

@@ -4,7 +4,7 @@
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
@@ -45,7 +45,7 @@ Batch::batchRayTraceSaveImage(
     const RadianceMethod * /*radianceMethod*/,
     const RayTracer *rayTracer,
     ToneMappingContext * /*toneMapOptions*/,
-    const RendererConfiguration * /*renderOptions*/)
+    const RpkConfiguration * /*renderOptions*/)
 {
     Raytrace::rayTraceSaveImage(
         fileName,
@@ -70,12 +70,12 @@ Batch::batchProcessFile(
         const RadianceMethod *radianceMethod,
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions),
+        const RpkConfiguration *renderOptions),
     const Scene *scene,
     const RadianceMethod *radianceMethod,
     const RayTracer *rayTracer,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions)
+    const RpkConfiguration *renderOptions)
 {
     int isPipe;
     java::OutputStream * const outputStream = FileUncompressWrapper::openOutputStreamCompressWrapper(fileName, &isPipe);
@@ -95,7 +95,7 @@ Batch::batchSaveRadianceImage(
     const RadianceMethod *radianceMethod,
     const RayTracer * /*rayTracer*/,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions)
+    const RpkConfiguration *renderOptions)
 {
     long long t;
     const char *extension;
@@ -114,7 +114,7 @@ Batch::batchSaveRadianceImage(
 
     t = java::System::nanoTime();
 
-    RadianceImageExporter::exportImage(fileName, outputStream, isPipe, scene, radianceMethod, toneMapOptions, renderOptions, VSDK::EPSILON);
+    RadianceImageExporter::exportImage(fileName, outputStream, isPipe, scene, radianceMethod, toneMapOptions, renderOptions->isSmoothShading(), renderOptions->isBackfaceCulling(), VSDK::EPSILON);
 
     java::System::out.printf(
         "%g secs.\n",
@@ -168,7 +168,7 @@ Batch::batchSaveRadianceModel(
     const RadianceMethod *radianceMethod,
     const RayTracer */*rayTracer*/,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions)
+    const RpkConfiguration *renderOptions)
 {
     long long t;
 
@@ -185,7 +185,7 @@ Batch::batchSaveRadianceModel(
          && GalerkinRadianceMethod::galerkinState.topCluster != nullptr ) {
         VrmlFaceSet faceSet;
         addGalerkinLeafFaces(GalerkinRadianceMethod::galerkinState.topCluster, *toneMapOptions, &faceSet);
-        VrmlWriter::write(scene->camera, outputStream, renderOptions, faceSet, VSDK::EPSILON);
+        VrmlWriter::write(scene->camera, outputStream, renderOptions->isBackfaceCulling(), renderOptions->isSmoothShading(), faceSet, VSDK::EPSILON);
     }
 
     java::System::out.printf(
@@ -199,7 +199,7 @@ Batch::batchExecuteRadianceSimulation(
     RadianceMethod *radianceMethod,
     const RayTracer *rayTracer,
     ToneMappingContext *toneMapOptions,
-    RendererConfiguration *renderOptions,
+    RpkConfiguration *renderOptions,
     double epsilon)
 {
     long long startTime;
@@ -233,7 +233,7 @@ Batch::batchExecuteRadianceSimulation(
                "radiance iteration %04d\n"
                "-----------------------------------\n\n", iterationNumber);
 
-            done = radianceMethod->doStep(scene, renderOptions, epsilon);
+            done = radianceMethod->doStep(scene, renderOptions->isBackfaceCulling(), epsilon);
 
             java::System::out.flush();
             java::System::err.flush();

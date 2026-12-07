@@ -5,7 +5,6 @@
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class RadianceMethod;
-class RendererConfiguration;
 class Spar;
 
 // Spar Config stores handy config params
@@ -20,7 +19,7 @@ class SparConfig {
     // Needed to read out the radiance stored by the radiance method
     const RadianceMethod *radianceMethod;
     const CameraRaySampler *camera;
-    const RendererConfiguration *rendererConfiguration;
+    bool smoothShading;
     double epsilon;
 };
 

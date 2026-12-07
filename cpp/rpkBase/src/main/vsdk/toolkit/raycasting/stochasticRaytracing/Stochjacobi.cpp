@@ -16,7 +16,6 @@ TODO: lines and line bundles.
 #include <cstdlib>
 
 #include "java/lang/System.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Stochjacobi.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -421,12 +420,11 @@ StochasticJacobi::stochasticJacobiRefineAndPropagateRadiance(
     double rcv_prob,
     Ray *ray,
     double dir,
-    const RendererConfiguration *renderOptions,
     double epsilon)
 {
     Link link{};
     link = Hierarchy::topLink(Q, P);
-    Hierarchy::hierarchyRefine(&link, Q, &uq, &vq, P, &up, &vp, ElementHierarchyState::activeState().oracle, renderOptions);
+    Hierarchy::hierarchyRefine(&link, Q, &uq, &vq, P, &up, &vp, ElementHierarchyState::activeState().oracle);
     // Propagate from the leaf element src to the admissible receiver element containing/contained by Q
     stochasticJacobiPropagateRadiance(src, us, vs, link.rcv, uq, vq, src_prob, rcv_prob, ray, dir, epsilon);
 }
@@ -465,7 +463,6 @@ StochasticJacobi::stochasticJacobiRefineAndPropagate(
     double uq,
     double vq,
     Ray *ray,
-    const RendererConfiguration *renderOptions,
     double epsilon)
 {
     double src_prob;
@@ -481,8 +478,8 @@ StochasticJacobi::stochasticJacobiRefineAndPropagate(
         rcv_prob = static_cast<double>(rcv->samplingProbability) / static_cast<double>(rcv->getArea());
 
         if ( getRadianceCallback ) {
-            stochasticJacobiRefineAndPropagateRadiance(src, us, vs, P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, +1, renderOptions, epsilon);
-            stochasticJacobiRefineAndPropagateRadiance(rcv, ur, vr, Q, uq, vq, P, up, vp, rcv_prob, src_prob, ray, -1, renderOptions, epsilon);
+            stochasticJacobiRefineAndPropagateRadiance(src, us, vs, P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, +1, epsilon);
+            stochasticJacobiRefineAndPropagateRadiance(rcv, ur, vr, Q, uq, vq, P, up, vp, rcv_prob, src_prob, ray, -1, epsilon);
         }
         if ( getImportanceCallback ) {
             stochasticJacobiRefineAndPropagateImportance(P, up, vp, Q, uq, vq, src_prob, rcv_prob, ray, +1, epsilon);
@@ -490,7 +487,7 @@ StochasticJacobi::stochasticJacobiRefineAndPropagate(
         }
     } else {
         if ( getRadianceCallback ) {
-            stochasticJacobiRefineAndPropagateRadiance(src, us, vs, P, up, vp, Q, uq, vq, src_prob, 0.0, ray, +1, renderOptions, epsilon);
+            stochasticJacobiRefineAndPropagateRadiance(src, us, vs, P, up, vp, Q, uq, vq, src_prob, 0.0, ray, +1, epsilon);
         }
         if ( getImportanceCallback ) {
             stochasticJacobiRefineAndPropagateImportance(P, up, vp, Q, uq, vq, src_prob, 0.0, ray, +1, epsilon);
@@ -571,7 +568,6 @@ StochasticJacobi::stochasticJacobiElementShootRay(
     int nMostSignificantBit,
     NiederreiterIndex mostSignificantBit1,
     NiederreiterIndex rMostSignificantBit2,
-    const RendererConfiguration *renderOptions,
     double epsilon)
 {
     if ( getRadianceCallback != nullptr ) {
@@ -595,7 +591,7 @@ StochasticJacobi::stochasticJacobiElementShootRay(
         double vHit = 0.0;
         stochasticJacobiUniformHitCoordinates(hit, &uHit, &vHit, epsilon);
         stochasticJacobiRefineAndPropagate(McradP::topLevelStochasticRadiosityElement(src->patch), zeta[0], zeta[1],
-                                           McradP::topLevelStochasticRadiosityElement(hit->getPatch()), uHit, vHit, &ray, renderOptions, epsilon);
+                                           McradP::topLevelStochasticRadiosityElement(hit->getPatch()), uHit, vHit, &ray, epsilon);
     } else {
         StochasticRelaxation::activeState().numberOfMisses++;
     }
@@ -622,7 +618,6 @@ StochasticJacobi::stochasticJacobiElementShootRays(
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     StochasticRadiosityElement *element,
     int raysThisElem,
-    const RendererConfiguration *renderOptions,
     double epsilon)
 {
     int sampleRange; // Determines a range in which to generate a sample
@@ -634,7 +629,7 @@ StochasticJacobi::stochasticJacobiElementShootRays(
 
     // Shoot the rays
     for ( int i = 0; i < raysThisElem; i++ ) {
-        stochasticJacobiElementShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange, mostSignificantBit1, rMostSignificantBit2, renderOptions, epsilon);
+        stochasticJacobiElementShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange, mostSignificantBit1, rMostSignificantBit2, epsilon);
     }
 
     if ( element != nullptr && !element->isLeaf() ) {
@@ -651,7 +646,6 @@ StochasticJacobi::stochasticJacobiShootRaysRecursive(
     double rnd,
     long *rayCount,
     double *cumulative,
-    RendererConfiguration *renderOptions,
     double epsilon) {
     if ( element->getRegularSubElements() == nullptr ) {
         // Trivial case
@@ -660,7 +654,7 @@ StochasticJacobi::stochasticJacobiShootRaysRecursive(
                 static_cast<long>(java::Math::floor((*cumulative + p) * static_cast<double>(numberOfRaysToShoot) + rnd)) - *rayCount;
 
         if ( rays_this_leaf > 0 ) {
-            stochasticJacobiElementShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, static_cast<int>(rays_this_leaf), renderOptions, epsilon);
+            stochasticJacobiElementShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, static_cast<int>(rays_this_leaf), epsilon);
         }
 
         *cumulative += p;
@@ -675,7 +669,6 @@ StochasticJacobi::stochasticJacobiShootRaysRecursive(
                 rnd,
                 rayCount,
                 cumulative,
-                renderOptions,
                 epsilon);
         }
     }
@@ -689,7 +682,6 @@ StochasticJacobi::stochasticJacobiShootRays(
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const java::ArrayList<Patch *> *scenePatches,
-    RendererConfiguration *renderOptions,
     double epsilon)
 {
     double rnd = drand48();
@@ -705,7 +697,6 @@ StochasticJacobi::stochasticJacobiShootRays(
             rnd,
             &rayCount,
             &cumulative,
-            renderOptions,
             epsilon);
     }
 
@@ -876,7 +867,6 @@ StochasticJacobi::doStochasticJacobiIteration(
     GetImportanceCallback getImportanceCallBack,
     UpdateCallback updateCallBack,
     const java::ArrayList<Patch *> *scenePatches,
-    RendererConfiguration *renderOptions,
     double epsilon)
 {
     stochasticJacobiInitGlobals(static_cast<int>(numberOfRays), getRadianceCallBack, getImportanceCallBack, updateCallBack);
@@ -884,7 +874,7 @@ StochasticJacobi::doStochasticJacobiIteration(
     if ( !stochasticJacobiSetup(scenePatches, epsilon) ) {
         return;
     }
-    stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, renderOptions, epsilon);
+    stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, epsilon);
     stochasticJacobiPushUpdatePullSweep();
 }
 

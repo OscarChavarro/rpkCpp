@@ -51,7 +51,6 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const java::ArrayList<Patch *> *scenePatches,
-        RendererConfiguration *renderOptions,
         double epsilon);
 
   public:
@@ -63,9 +62,9 @@ class RandomWalkRadianceMethod final : public RadianceMethod {
     const char *getRadianceMethodName() const final;
     void parseOptions(int *argc, char **argv) final;
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions) final;
-    bool doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) final;
+    bool doStep(Scene *scene, bool backfaceCulling, double epsilon) final;
     void terminate(java::ArrayList<Patch *> *scenePatches) final;
-    ColorRgb getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const final;
+    ColorRgb getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const final;
     Element *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;

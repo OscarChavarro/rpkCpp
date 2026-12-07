@@ -13,11 +13,11 @@ void
 SoftIds::drawPatch(
     const Patch &patch,
     const Camera &camera,
-    const RendererConfiguration &renderOptions,
+    bool backfaceCulling,
     FaceVisibilityBuffer &target,
     double epsilon)
 {
-    if ( renderOptions.isBackfaceCulling() &&
+    if ( backfaceCulling &&
          patch.getNormal().dotProduct(camera.getPosition()) + patch.getPlaneConstant() < epsilon ) {
         return;
     }
@@ -31,18 +31,14 @@ SoftIds::drawPatch(
 }
 
 void
-SoftIds::renderVisibleFaces(const Scene &scene, const RendererConfiguration *renderOptions, FaceVisibilityBuffer &target, double epsilon) {
-    if ( renderOptions == nullptr ) {
-        return;
-    }
-
+SoftIds::renderVisibleFaces(const Scene &scene, bool backfaceCulling, FaceVisibilityBuffer &target, double epsilon) {
     const Camera &camera = *scene.camera;
     target.setTransform(camera.calculateProjectionMatrix());
 
     for ( int i = 0; scene.patchList != nullptr && i < scene.patchList->size(); i++ ) {
         const Patch *patch = scene.patchList->get(i);
         if ( patch != nullptr ) {
-            drawPatch(*patch, camera, *renderOptions, target, epsilon);
+            drawPatch(*patch, camera, backfaceCulling, target, epsilon);
         }
     }
 }
@@ -51,9 +47,9 @@ SoftIds::renderVisibleFaces(const Scene &scene, const RendererConfiguration *ren
 Legacy patch ID export. Zero represents the background.
 */
 unsigned long *
-SoftIds::softRenderIds(long *width, long *height, const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
+SoftIds::softRenderIds(long *width, long *height, const Scene *scene, bool backfaceCulling, double epsilon) {
     FaceVisibilityBuffer target(static_cast<int>(scene->camera->getViewportXSize()), static_cast<int>(scene->camera->getViewportYSize()), FaceIndexSample());
-    renderVisibleFaces(*scene, renderOptions, target, epsilon);
+    renderVisibleFaces(*scene, backfaceCulling, target, epsilon);
 
     *width = target.getWidth();
     *height = target.getHeight();

@@ -3,7 +3,6 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/material/BsdfComponentInfo.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 #include "java/lang/System.h"
@@ -63,12 +62,12 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
 
   public:
     FinalTraceWorker(Scene *inScene, RadianceMethod *radianceMethod, ToneMappingContext *toneMapOptions,
-        RendererConfiguration *renderOptions, StochasticRayTracingState &state,
+        bool smoothShading, StochasticRayTracingState &state,
         ColorRgb *inPixels, int inFirstRow, int inRowStride):
         scene(inScene), pixels(inPixels), firstRow(inFirstRow), rowStride(inRowStride),
         raySampler(*inScene->camera),
         config(&raySampler, state, scene->lightSourcePatchList, radianceMethod, toneMapOptions, lights, false),
-        callback{&config, radianceMethod, renderOptions} {
+        callback{&config, radianceMethod, smoothShading} {
     }
 
     ~FinalTraceWorker() {
@@ -99,7 +98,7 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
 
 void
 StochasticRaytracer::traceRandomWalkInParallel(Scene *scene, RadianceMethod *radianceMethod,
-    const RendererConfiguration *renderOptions, StochasticRaytracingConfiguration &config) const {
+    bool smoothShading, StochasticRaytracingConfiguration &config) const {
     const int width = static_cast<int>(scene->camera->getViewportXSize());
     const int height = static_cast<int>(scene->camera->getViewportYSize());
     const int workers = rayTracingState.randomWalkFinalThreads < height
@@ -116,7 +115,7 @@ StochasticRaytracer::traceRandomWalkInParallel(Scene *scene, RadianceMethod *rad
     java::Thread **threads = new java::Thread *[workers];
     for ( int i = 0; i < workers; ++i ) {
         tasks[i] = new FinalTraceWorker(scene, radianceMethod, config.toneMapOptions,
-            const_cast<RendererConfiguration *>(renderOptions), rayTracingState, pixels, i, workers);
+            smoothShading, rayTracingState, pixels, i, workers);
         threads[i] = new java::Thread(tasks[i]);
     }
     for ( int i = 0; i < workers; ++i ) {
@@ -154,7 +153,8 @@ StochasticRaytracer::execute(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions,
+    bool smoothShading,
+    bool /*backfaceCulling*/,
     double /*epsilon*/) const
 {
     if ( toneMapOptions == nullptr ) {
@@ -172,7 +172,7 @@ StochasticRaytracer::execute(
     StochasticRaytracerCallbackData callbackData = {
         &config,
         radianceMethod,
-        const_cast<RendererConfiguration *>(renderOptions)
+        smoothShading
     };
 
     // Frame Coherent sampling : init fixed seed
@@ -192,7 +192,7 @@ StochasticRaytracer::execute(
     }
 
     if ( parallelRequested && parallelSupported ) {
-        traceRandomWalkInParallel(scene, radianceMethod, renderOptions, config);
+        traceRandomWalkInParallel(scene, radianceMethod, smoothShading, config);
     } else if ( !rayTracingState.progressiveTracing ) {
         ScreenIterate::sequential(
                 &raySampler,
@@ -259,7 +259,7 @@ StochasticRaytracer::stochasticRaytracerGetScatteredRadiance(
     StochasticRaytracingConfiguration *config,
     StorageReadout readout,
     RadianceMethod *radianceMethod,
-    RendererConfiguration *renderOptions,
+    bool smoothShading,
     double epsilon)
 {
     int siCurrent; // What scatter block are we handling
@@ -368,7 +368,7 @@ StochasticRaytracer::stochasticRaytracerGetScatteredRadiance(
                                 StorageReadout::READ_NOW,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions,
+                                smoothShading,
                                 epsilon);
                         radianceR = radiance.getR();
                         radianceG = radiance.getG();
@@ -384,7 +384,7 @@ StochasticRaytracer::stochasticRaytracerGetScatteredRadiance(
                                 readout,
                                 numberOfSamples,
                                 radianceMethod,
-                                renderOptions,
+                                smoothShading,
                                 epsilon);
                         radianceR = radiance.getR();
                         radianceG = radiance.getG();
@@ -590,7 +590,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
     StorageReadout readout,
     int usedScatterSamples,
     RadianceMethod *radianceMethod,
-    RendererConfiguration *renderOptions,
+    bool smoothShading,
     double epsilon)
 {
     ColorRgb result(0.0, 0.0, 0.0);
@@ -667,7 +667,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 thisNode->m_hit.getPatch()->uv(&position, &u, &v);
 
                 radiance = radianceMethod->getRadiance(
-                    camera, thisNode->m_hit.getPatch(), u, v, thisNode->m_inDirF, renderOptions, epsilon);
+                    camera, thisNode->m_hit.getPatch(), u, v, thisNode->m_inDirF, smoothShading, epsilon);
 
                 // This includes Le diffuse, subtraction first and handle total emitted later (possibly weighted)
                 // -- Interface mechanism needed to determine what a
@@ -714,7 +714,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 config,
                 readout,
                 radianceMethod,
-                renderOptions,
+                smoothShading,
                 epsilon);
         result = result.add(radiance);
 
@@ -794,7 +794,7 @@ StochasticRaytracer::calcPixel(
 {
     StochasticRaytracingConfiguration *config = callbackData->config;
     RadianceMethod *radianceMethod = callbackData->radianceMethod;
-    RendererConfiguration *renderOptions = callbackData->renderOptions;
+    bool smoothShading = callbackData->smoothShading;
     SimpleRaytracingPathNode eyeNode;
     SimpleRaytracingPathNode pixelNode;
     double x1;
@@ -846,7 +846,7 @@ StochasticRaytracer::calcPixel(
                     config->initialReadout,
                     config->samplesPerPixel,
                     radianceMethod,
-                    renderOptions,
+                    smoothShading,
                     Numeric::EPSILON);
 
             // Frame coherent & correlated sampling

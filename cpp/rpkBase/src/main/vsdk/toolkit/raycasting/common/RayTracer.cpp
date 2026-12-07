@@ -13,7 +13,8 @@ RayTracer::rayTrace(
     Scene *scene,
     RadianceMethod *radianceMethod,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration *renderOptions,
+    bool smoothShading,
+    bool backfaceCulling,
     double epsilon)
 {
     ImageOutputTarget *img = nullptr;
@@ -26,7 +27,7 @@ RayTracer::rayTrace(
     }
 
     if ( rayTracer != nullptr ) {
-        rayTracer->execute(img, scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
+        rayTracer->execute(img, scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
     }
 
     if ( img ) {

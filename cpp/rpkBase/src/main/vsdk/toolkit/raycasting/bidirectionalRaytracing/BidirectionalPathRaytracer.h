@@ -1,7 +1,6 @@
 #ifndef __BIDIRECTIONAL_PATH_RAYTRACER__
 #define __BIDIRECTIONAL_PATH_RAYTRACER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -121,7 +120,8 @@ class BidirectionalPathRaytracer final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;

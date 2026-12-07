@@ -7,8 +7,6 @@
 #include "vsdk/toolkit/environment/geometry/elements/ElementFlags.h"
 #include "vsdk/toolkit/environment/geometry/elements/ElementTypes.h"
 
-class RendererConfiguration;
-
 class Element {
   private:
     int id; // Unique ID number for the element
@@ -69,7 +67,6 @@ class Element {
     Matrix2x2 *topTransform(Matrix2x2 *transform) const;
     void traverseAllLeafElements(void (*traversalCallbackFunction)(Element *));
     void traverseClusterLeafElements(void (*traversalCallbackFunction)(Element *));
-    void traverseQuadTreeLeafs(void (*traversalCallbackFunction)(Element *, const RendererConfiguration *renderOptions), const RendererConfiguration *renderOptions);
 
 #ifdef RAYTRACING_ENABLED
     bool isLeaf() const;

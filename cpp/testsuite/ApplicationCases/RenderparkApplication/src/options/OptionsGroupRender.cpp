@@ -5,12 +5,12 @@
 #include "options/OptionsGroupRender.h"
 
 int OptionsGroupRender::trueValue = true;
-RendererConfiguration OptionsGroupRender::renderOptionsState;
+RpkConfiguration OptionsGroupRender::renderOptionsState;
 ColorRgb OptionsGroupRender::outlineColor;
 
 void
 OptionsGroupRender::flatOption(int & /*value*/) {
-    renderOptionsState.setSmoothShading(false);
+    renderOptionsState.getRendererConfiguration()->setShadingType(RendererConfiguration::SHADING_TYPE_FLAT);
 }
 
 void
@@ -20,22 +20,25 @@ OptionsGroupRender::noCullingOption(int & /*value*/) {
 
 void
 OptionsGroupRender::outlinesOption(int & /*value*/) {
-    renderOptionsState.setDrawOutlines(true);
+    renderOptionsState.getRendererConfiguration()->setWires(true);
 }
 
+/**
+-raycast is accepted for the existing scripts, and has no effect: it used to
+set a "trace" display flag that nothing read.
+*/
 void
-OptionsGroupRender::traceOption(int & /*value*/) {
-    renderOptionsState.setTrace(true);
+OptionsGroupRender::raycastOption(int & /*value*/) {
 }
 
 void
 OptionsGroupRender::renderParseOptions(
         int *argc,
         char **argv,
-        RendererConfiguration *renderOptions)
+        RpkConfiguration *renderOptions)
 {
     TypedOption<int> flatOpt = {"-flat-shading", &trueValue, 0, OptionsGroupRender::flatOption, nullptr};
-    TypedOption<int> raycastOpt = {"-raycast", &trueValue, 0, OptionsGroupRender::traceOption, nullptr};
+    TypedOption<int> raycastOpt = {"-raycast", &trueValue, 0, OptionsGroupRender::raycastOption, nullptr};
     TypedOption<int> noCullingOpt = {"-no-culling", &trueValue, 0, OptionsGroupRender::noCullingOption, nullptr};
     TypedOption<int> outlinesOpt = {"-outlines", &trueValue, 0, OptionsGroupRender::outlinesOption, nullptr};
     TypedOption<ColorRgb> outlineColorOpt = {"-outline-color", &outlineColor, 3, nullptr, OptionsGroupRender::parseColor3};
@@ -54,7 +57,7 @@ OptionsGroupRender::renderParseOptions(
     OptionParser<OptionBase>::parse(argc, argv, renderGroups, 1);
 
     *renderOptions = renderOptionsState;
-    renderOptions->setOutlineColor(outlineColor);
+    renderOptions->getRendererConfiguration()->setWireColor(outlineColor);
 }
 
 bool

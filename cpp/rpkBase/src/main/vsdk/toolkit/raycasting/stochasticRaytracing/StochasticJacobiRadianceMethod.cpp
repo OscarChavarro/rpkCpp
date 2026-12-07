@@ -6,7 +6,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Stochastic Relaxation Radiosity (currently only stochastic Jacobi)
@@ -81,11 +80,11 @@ StochasticJacobiRadianceMethod::terminate(java::ArrayList<Patch *> *scenePatches
 }
 
 ColorRgb
-StochasticJacobiRadianceMethod::getRadiance(const CameraRaySampler */*camera*/, const Patch *patch, double u, double v, Vector3Dd dir, const RendererConfiguration *renderOptions, double epsilon) const {
+StochasticJacobiRadianceMethod::getRadiance(const CameraRaySampler */*camera*/, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const {
     StochasticRelaxation::setActiveState(const_cast<StochasticRelaxation &>(stochasticRelaxationState));
     ElementHierarchyState::setActiveState(const_cast<ElementHierarchyState &>(elementHierarchyState));
     StochasticRadiosityBasisState::setActiveState(const_cast<StochasticRadiosityBasisState &>(stochasticRadiosityBasisState));
-    return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, renderOptions, epsilon);
+    return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, smoothShading, epsilon);
 }
 
 Element *
@@ -222,7 +221,6 @@ void
 StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalRadianceIterations(
     Scene* scene,
     const RadianceMethod */*radianceMethod*/,
-    RendererConfiguration *renderOptions,
     double epsilon)
 {
     double refUnShot;
@@ -271,7 +269,6 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalRadian
             nullptr,
             stochasticRelaxationRadiosityElementIncrementRadiance,
             scene->patchList,
-            renderOptions,
             epsilon);
 
         StochasticRelaxation::activeState().setSource = false; // Direct illumination is copied to SOURCE_FLUX(P) only the first time
@@ -310,7 +307,6 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalImport
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const java::ArrayList<Patch *> *scenePatches,
-    RendererConfiguration *renderOptions,
     double epsilon)
 {
     long stepNumber = 0;
@@ -352,7 +348,6 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalImport
             stochasticRelaxationRadiosityElementUnShotImportance,
             stochasticRelaxationRadiosityElementIncrementImportance,
             scenePatches,
-            renderOptions,
             epsilon);
 
         Mcrad::monteCarloRadiosityUpdateCpuSecs();
@@ -427,7 +422,6 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoRegularRadianceIt
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const java::ArrayList<Patch *> *scenePatches,
-    RendererConfiguration *renderOptions,
     double epsilon)
 {
     java::System::err.printf("Regular radiance iteration %d:\n", StochasticRelaxation::activeState().currentIteration);
@@ -439,7 +433,6 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoRegularRadianceIt
         nullptr,
         stochasticRelaxationRadiosityElementUpdateRadiance,
         scenePatches,
-        renderOptions,
         epsilon);
 
     Mcrad::monteCarloRadiosityUpdateCpuSecs();
@@ -465,7 +458,6 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoRegularImportance
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const java::ArrayList<Patch *> *scenePatches,
-    RendererConfiguration *renderOptions,
     double epsilon)
 {
     long numberOfRays;
@@ -487,7 +479,6 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoRegularImportance
         stochasticRelaxationRadiosityElementImportance,
         stochasticRelaxationRadiosityElementUpdateImportance,
         scenePatches,
-        renderOptions,
         epsilon);
 
     Mcrad::monteCarloRadiosityUpdateCpuSecs();
@@ -525,16 +516,16 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDiscardIncremental(
 }
 
 bool
-StochasticJacobiRadianceMethod::doStep(Scene *scene, RendererConfiguration *renderOptions, double epsilon) {
+StochasticJacobiRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilon) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
     ElementHierarchyState::setActiveState(elementHierarchyState);
     StochasticRadiosityBasisState::setActiveState(stochasticRadiosityBasisState);
-    Mcrad::monteCarloRadiosityPreStep(scene, renderOptions, epsilon);
+    Mcrad::monteCarloRadiosityPreStep(scene, backfaceCulling, epsilon);
 
     // Do some real work now
     if ( StochasticRelaxation::activeState().currentIteration == 1 ) {
         if ( StochasticRelaxation::activeState().doNonDiffuseFirstShot ) {
-            Nondiff::doNonDiffuseFirstShot(scene, this, renderOptions, epsilon);
+            Nondiff::doNonDiffuseFirstShot(scene, this, epsilon);
         }
         int initial_nr_of_rays = static_cast<int>(StochasticRelaxation::activeState().tracedRays);
 
@@ -545,13 +536,13 @@ StochasticJacobiRadianceMethod::doStep(Scene *scene, RendererConfiguration *rend
                     StochasticRelaxation::activeState().importanceUpdated = false;
 
                     // Propagate importance changes
-                    stochasticRelaxationRadiosityDoIncrementalImportanceIterations(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, renderOptions, epsilon);
+                    stochasticRelaxationRadiosityDoIncrementalImportanceIterations(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, epsilon);
                     if ( StochasticRelaxation::activeState().importanceUpdatedFromScratch ) {
                         StochasticRelaxation::activeState().importanceRaysPerIteration = StochasticRelaxation::activeState().importanceTracedRays;
                     }
                 }
         }
-        stochasticRelaxationRadiosityDoIncrementalRadianceIterations(scene, this, renderOptions, epsilon);
+        stochasticRelaxationRadiosityDoIncrementalRadianceIterations(scene, this, epsilon);
 
         // Subsequent regular iterations will take as many rays as in the whole
         // sequence of incremental iteration steps
@@ -566,15 +557,15 @@ StochasticJacobiRadianceMethod::doStep(Scene *scene, RendererConfiguration *rend
                 StochasticRelaxation::activeState().importanceUpdated = false;
 
                 // Propagate importance changes
-                stochasticRelaxationRadiosityDoIncrementalImportanceIterations(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, renderOptions, epsilon);
+                stochasticRelaxationRadiosityDoIncrementalImportanceIterations(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, epsilon);
                 if ( StochasticRelaxation::activeState().importanceUpdatedFromScratch ) {
                     StochasticRelaxation::activeState().importanceRaysPerIteration = StochasticRelaxation::activeState().importanceTracedRays;
                 }
             } else {
-                stochasticRelaxationRadiosityDoRegularImportanceIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, renderOptions, epsilon);
+                stochasticRelaxationRadiosityDoRegularImportanceIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, epsilon);
             }
         }
-        stochasticRelaxationRadiosityDoRegularRadianceIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, renderOptions, epsilon);
+        stochasticRelaxationRadiosityDoRegularRadianceIteration(scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->patchList, epsilon);
     }
 
     stochasticRelaxationRadiosityRecomputeDisplayColors(scene->patchList, scene->getFaceColors());

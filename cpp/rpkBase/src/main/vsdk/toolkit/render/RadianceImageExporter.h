@@ -3,7 +3,6 @@
 
 #include "java/io/OutputStream.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
@@ -21,7 +20,7 @@ class RadianceImageExporter final {
         int y,
         const Patch *patch,
         const RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
         double epsilon);
 
   public:
@@ -32,7 +31,8 @@ class RadianceImageExporter final {
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon);
 };
 

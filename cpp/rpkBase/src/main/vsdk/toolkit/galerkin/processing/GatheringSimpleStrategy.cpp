@@ -116,12 +116,12 @@ bool
 GatheringSimpleStrategy::doGatheringIteration(
     Scene *scene,
     GalerkinState *galerkinState,
-    RendererConfiguration *renderOptions,
+    bool backfaceCulling,
     double epsilon)
 {
     if ( galerkinState->importanceDriven &&
          ( galerkinState->iterationNumber <= 1 || scene->isCameraChanged() ) ) {
-        Potential::updateDirectPotential(scene, renderOptions, epsilon);
+        Potential::updateDirectPotential(scene, backfaceCulling, epsilon);
         scene->acceptCameraChange();
     }
 

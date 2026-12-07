@@ -1,7 +1,7 @@
 #ifndef __OPENGL__
 #define __OPENGL__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
+#include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
@@ -13,21 +13,21 @@
 class Opengl {
   private:
     static const ToneMappingContext *activeToneMapOptions;
-    static void openGlRenderPatchFlat(const Patch *patch, const ColorRgb &color, const RendererConfiguration *renderOptions);
-    static void openGlRenderPatchSmooth(const Patch *patch, const RendererConfiguration *renderOptions);
+    static void openGlRenderPatchFlat(const Patch *patch, const ColorRgb &color, const RpkConfiguration *renderOptions);
+    static void openGlRenderPatchSmooth(const Patch *patch, const RpkConfiguration *renderOptions);
     static void openGlRenderSetLineWidth(double width);
     static void
     openGlReallyRender(
         const Scene *scene,
         const RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         const GlutDebugState *debugState,
         double epsilon);
     static void
     openGlRenderRadiance(
         const Scene *scene,
         const RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         const GlutDebugState *debugState,
         double epsilon);
     static Vector3Dd sceneRotationPivot(const Scene *scene);
@@ -35,7 +35,7 @@ class Opengl {
 
   public:
     static void openGlRenderLine(Vector3Dd *x, Vector3Dd *y);
-    static void openGlRenderSetColor(const ColorRgb *rgb, const RendererConfiguration *renderOptions);
+    static void openGlRenderSetColor(const ColorRgb *rgb, const RpkConfiguration *renderOptions);
     static void openGlRenderPatchOutline(const Patch *patch);
     static void openGlRenderPolygonFlat(int numberOfVertices, Vector3Dd *vertices);
     static void
@@ -43,8 +43,8 @@ class Opengl {
         int numberOfVertices,
         Vector3Dd *vertices,
         const ColorRgb *verticesColors,
-        const RendererConfiguration *renderOptions);
-    static void openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, const RendererConfiguration *renderOptions, const FaceColorTable *faceColors);
+        const RpkConfiguration *renderOptions);
+    static void openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, const RpkConfiguration *renderOptions, const FaceColorTable *faceColors);
     static void openGlRenderClearWindow();
     static void openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon);
     static void openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *debugState, double epsilon);
@@ -54,7 +54,7 @@ class Opengl {
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         const ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
+        const RpkConfiguration *renderOptions,
         double epsilon,
         const GlutDebugState *debugState = nullptr);
 };

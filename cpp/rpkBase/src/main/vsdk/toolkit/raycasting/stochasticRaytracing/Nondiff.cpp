@@ -8,7 +8,6 @@ Non diffuse first shot
 #include "java/lang/Math.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -181,7 +180,7 @@ Nondiff::summarize(const java::ArrayList<Patch *> *scenePatches, FaceColorTable 
 Initial shooting pass handling non-diffuse light sources
 */
 void
-Nondiff::doNonDiffuseFirstShot(const Scene *scene, const RadianceMethod */*radianceMethod*/, const RendererConfiguration */*renderOptions*/, double epsilon) {
+Nondiff::doNonDiffuseFirstShot(const Scene *scene, const RadianceMethod */*radianceMethod*/, double epsilon) {
     makeLightSourceTable(scene->patchList, scene->lightSourcePatchList);
     sampleLightSources(
         scene->getSceneQuery(),

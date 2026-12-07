@@ -162,7 +162,7 @@ GlutDebugToolsKeyControl::handleKeypress(
             break;
         case ' ':
             if ( model.radianceMethod != nullptr && model.scene != nullptr && model.renderOptions != nullptr ) {
-                model.radianceMethod->doStep(model.scene, model.renderOptions, epsilon);
+                model.radianceMethod->doStep(model.scene, model.renderOptions->isBackfaceCulling(), epsilon);
                 model.selectedHierarchyLevel = GlutDebugPatchHierarchy::maxLevelAcrossScene(model.scene);
             }
             break;
@@ -193,13 +193,13 @@ GlutDebugToolsKeyControl::handleExtendedKeypress(int keyCode, GlutDebugToolsMode
 
     switch ( keyCode ) {
         case GLUT_KEY_F2:
-            model.renderOptions->setDrawOutlines(!model.renderOptions->isDrawOutlines());
+            model.renderOptions->getRendererConfiguration()->changeWires();
             break;
         case GLUT_KEY_F3:
-            model.renderOptions->setDrawSurfaces(!model.renderOptions->isDrawSurfaces());
+            model.renderOptions->getRendererConfiguration()->changeSurfaces();
             break;
         case GLUT_KEY_F4:
-            model.renderOptions->setDrawBoundingBoxes(!model.renderOptions->isDrawBoundingBoxes());
+            model.renderOptions->getRendererConfiguration()->changeBoundingVolume();
             break;
         case GLUT_KEY_F5:
             model.renderOptions->setDrawClusters(!model.renderOptions->isDrawClusters());

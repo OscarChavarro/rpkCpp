@@ -9,7 +9,6 @@ Monte Carlo Radiosity: common code for stochastic relaxation and random walks
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Mcrad.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -222,10 +221,10 @@ Mcrad::monteCarloRadiosityReInitImportance(Element *element, const FaceVisibilit
 }
 
 void
-Mcrad::monteCarloRadiosityUpdateViewImportance(Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
+Mcrad::monteCarloRadiosityUpdateViewImportance(Scene *scene, bool backfaceCulling, double epsilon) {
     java::System::err.printf("Updating direct visibility ... \n");
 
-    Potential::updateDirectVisibility(scene, renderOptions, epsilon);
+    Potential::updateDirectVisibility(scene, backfaceCulling, epsilon);
 
     StochasticRelaxation::activeState().sourceYmp = 0.0;
     StochasticRelaxation::activeState().unShotYmp = 0.0;
@@ -326,7 +325,7 @@ Mcrad::monteCarloRadiosityDetermineInitialNrRays(
 Really initialises: before the first iteration step
 */
 void
-Mcrad::monteCarloRadiosityReInit(Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
+Mcrad::monteCarloRadiosityReInit(Scene *scene, bool backfaceCulling, double epsilon) {
     StochasticRelaxation::activeState().setSceneRadiometry(&scene->getRadiometry());
     if ( StochasticRelaxation::activeState().inited ) {
         return;
@@ -369,18 +368,18 @@ Mcrad::monteCarloRadiosityReInit(Scene *scene, const RendererConfiguration *rend
     Hierarchy::elementHierarchyInit(scene->clusteredRootGeometry);
 
     if ( StochasticRelaxation::activeState().importanceDriven ) {
-        Mcrad::monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
+        Mcrad::monteCarloRadiosityUpdateViewImportance(scene, backfaceCulling, epsilon);
         StochasticRelaxation::activeState().importanceUpdatedFromScratch = true;
     }
 }
 
 void
-Mcrad::monteCarloRadiosityPreStep(Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
+Mcrad::monteCarloRadiosityPreStep(Scene *scene, bool backfaceCulling, double epsilon) {
     if ( !StochasticRelaxation::activeState().inited ) {
-        Mcrad::monteCarloRadiosityReInit(scene, renderOptions, epsilon);
+        Mcrad::monteCarloRadiosityReInit(scene, backfaceCulling, epsilon);
     }
     if ( StochasticRelaxation::activeState().importanceDriven && scene->isCameraChanged() ) {
-        Mcrad::monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
+        Mcrad::monteCarloRadiosityUpdateViewImportance(scene, backfaceCulling, epsilon);
     }
 
     StochasticRelaxation::activeState().lastClock = java::System::nanoTime();
@@ -495,14 +494,14 @@ Returns the radiance emitted from the patch at the point with parameters
 (u,v) into the direction 'dir'
 */
 ColorRgb
-Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Vector3Dd /*dir*/, const RendererConfiguration *renderOptions, double epsilon) {
+Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Vector3Dd /*dir*/, bool smoothShading, double epsilon) {
     const ColorRgb trueRd = monteCarloRadiosityDiffuseReflectanceAtPoint(patch, u, v, epsilon);
     const StochasticRadiosityElement *leaf = StochasticRadiosityElement::stochasticRadiosityElementRegularLeafElementAtPoint(
         McradP::topLevelStochasticRadiosityElement(patch), &u, &v);
-    const ColorRgb usedRd = renderOptions->isSmoothShading()
+    const ColorRgb usedRd = smoothShading
         ? monteCarloRadiosityInterpolatedReflectanceAtPoint(leaf, u, v)
         : leaf->getRd();
-    const ColorRgb displayRadiance = StochasticRadiosityElement::stochasticRadiosityElementDisplayRadianceAtPoint(leaf, u, v, renderOptions);
+    const ColorRgb displayRadiance = StochasticRadiosityElement::stochasticRadiosityElementDisplayRadianceAtPoint(leaf, u, v, smoothShading);
     double radiance[3] = {displayRadiance.getR(), displayRadiance.getG(), displayRadiance.getB()};
     const double reflectivity[3] = {trueRd.getR(), trueRd.getG(), trueRd.getB()};
     const double usedReflectivity[3] = {usedRd.getR(), usedRd.getG(), usedRd.getB()};

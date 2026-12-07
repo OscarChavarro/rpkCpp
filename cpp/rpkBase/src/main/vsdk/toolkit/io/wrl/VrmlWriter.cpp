@@ -209,7 +209,7 @@ void
 VrmlWriter::writeHeader(
     const Camera *camera,
     java::OutputStream *outputStream,
-    const RendererConfiguration *renderOptions,
+    bool backfaceCulling,
     double epsilon)
 {
     Vector3Dd modelRotationAxis;
@@ -236,7 +236,7 @@ VrmlWriter::writeHeader(
         modelRotationAxis.z(),
         modelRotationAngle);
 
-    writeFormatted(outputStream, "\tsolid %s\n", renderOptions->isBackfaceCulling() ? "TRUE" : "FALSE");
+    writeFormatted(outputStream, "\tsolid %s\n", backfaceCulling ? "TRUE" : "FALSE");
 }
 
 void
@@ -268,8 +268,8 @@ VrmlWriter::writeCoordinates(java::OutputStream *outputStream, const VrmlFaceSet
 Writes the color of each vertex, four per line
 */
 void
-VrmlWriter::writeColors(java::OutputStream *outputStream, const RendererConfiguration *renderOptions, const VrmlFaceSet &faceSet) {
-    if ( !renderOptions->isSmoothShading() ) {
+VrmlWriter::writeColors(java::OutputStream *outputStream, bool smoothShading, const VrmlFaceSet &faceSet) {
+    if ( !smoothShading ) {
         Logger::reportMessage("VrmlWriter", Logger::WARNING, "", "I assume you want a smooth shaded model ...");
     }
     writeFormatted(outputStream, "\tcolorPerVertex %s\n", "TRUE");
@@ -323,16 +323,17 @@ void
 VrmlWriter::write(
     const Camera *camera,
     java::OutputStream *outputStream,
-    const RendererConfiguration *renderOptions,
+    bool backfaceCulling,
+    bool smoothShading,
     const VrmlFaceSet &faceSet,
     double epsilon)
 {
     if ( outputStream == nullptr ) {
         return;
     }
-    writeHeader(camera, outputStream, renderOptions, epsilon);
+    writeHeader(camera, outputStream, backfaceCulling, epsilon);
     writeCoordinates(outputStream, faceSet);
-    writeColors(outputStream, renderOptions, faceSet);
+    writeColors(outputStream, smoothShading, faceSet);
     writeCoordinateIndices(outputStream, faceSet);
     writeTrailer(outputStream);
 }

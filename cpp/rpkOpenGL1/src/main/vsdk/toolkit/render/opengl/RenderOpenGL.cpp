@@ -65,8 +65,8 @@ RenderOpenGL::renderGeomBounds(Camera *camera, const RpkGeometry *geometry) {
 Renders the bounding boxes of all objects in the scene
 */
 void
-RenderOpenGL::renderBoundingBoxHierarchy(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, const RendererConfiguration *renderOptions) {
-    const ColorRgb &boundingBoxColor = renderOptions->getBoundingBoxColor();
+RenderOpenGL::renderBoundingBoxHierarchy(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, const RpkConfiguration *renderOptions) {
+    const ColorRgb &boundingBoxColor = renderOptions->getRendererConfiguration()->getBoundingVolumeColor();
     Opengl::openGlRenderSetColor(&boundingBoxColor, renderOptions);
     for ( int i = 0; sceneGeometries != nullptr && i < sceneGeometries->size(); i++ ) {
         RenderOpenGL::renderGeomBounds(camera, sceneGeometries->get(i));
@@ -77,7 +77,7 @@ RenderOpenGL::renderBoundingBoxHierarchy(Camera *camera, const java::ArrayList<R
 Renders the cluster hierarchy bounding boxes
 */
 void
-RenderOpenGL::renderClusterHierarchy(Camera *camera, const java::ArrayList<RpkGeometry *> *clusteredGeometryList, const RendererConfiguration *renderOptions) {
+RenderOpenGL::renderClusterHierarchy(Camera *camera, const java::ArrayList<RpkGeometry *> *clusteredGeometryList, const RpkConfiguration *renderOptions) {
     const ColorRgb &clusterColor = renderOptions->getClusterColor();
     Opengl::openGlRenderSetColor(&clusterColor, renderOptions);
     for ( int i = 0; clusteredGeometryList != nullptr && i < clusteredGeometryList->size(); i++ ) {

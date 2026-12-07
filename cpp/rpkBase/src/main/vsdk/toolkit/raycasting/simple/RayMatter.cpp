@@ -1,7 +1,6 @@
 #include <cstdlib>
 
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
@@ -68,7 +67,8 @@ RayMatter::execute(
     Scene *scene,
     RadianceMethod */*radianceMethod*/,
     ToneMappingContext *toneMapOptions,
-    const RendererConfiguration * /*renderOptions*/,
+    bool /*smoothShading*/,
+    bool /*backfaceCulling*/,
     double epsilon) const
 {
     if ( rayMatter != nullptr ) {

@@ -2,7 +2,6 @@
 #define __RAY_CASTER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
@@ -24,7 +23,7 @@ class RayCaster final : public RayTracer {
         int y,
         const Patch *patch,
         const RadianceMethod *radianceMethod,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
         double epsilon) const;
 
   public:
@@ -35,7 +34,8 @@ class RayCaster final : public RayTracer {
         const Scene *scene,
         const RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon);
     void display();
     void save(ImageOutputTarget *ip);
@@ -50,7 +50,8 @@ class RayCaster final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;

@@ -1,6 +1,5 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 /**
 Hierarchical element refinement.
@@ -28,8 +27,7 @@ Hierarchy::dontRefineCallBack(
     double * /*vr*/,
     StochasticRadiosityElement * /*srctop*/,
     double * /*us*/,
-    double * /*vs*/,
-    const RendererConfiguration * /*renderOptions*/)
+    double * /*vs*/)
 {
     // Doesn't do anything
     return link;
@@ -46,15 +44,14 @@ Hierarchy::subdivideReceiverCallBack(
     double *vr,
     StochasticRadiosityElement * /*srctop*/,
     double * /*us*/,
-    double * /*vs*/,
-    const RendererConfiguration *renderOptions)
+    double * /*vs*/)
 {
     StochasticRadiosityElement *rcv = link->rcv;
     if ( rcv->isCluster() ) {
         rcv = static_cast<StochasticRadiosityElement *>(rcv->childContainingElement(rcvtop));
     } else {
         if ( !rcv->getRegularSubElements() ) {
-            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions, VSDK::EPSILON);
+            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(rcv, VSDK::EPSILON);
         }
         rcv = StochasticRadiosityElement::stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr);
     }
@@ -73,15 +70,14 @@ Hierarchy::subdivideSourceCallBack(
     double * /*vr*/,
     StochasticRadiosityElement *srcTop,
     double *us,
-    double *vs,
-    const RendererConfiguration *renderOptions)
+    double *vs)
 {
     StochasticRadiosityElement *src = link->src;
     if ( src->isCluster() ) {
         src = static_cast<StochasticRadiosityElement *>(src->childContainingElement(srcTop));
     } else {
         if ( !src->getRegularSubElements() ) {
-            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(src, renderOptions, VSDK::EPSILON);
+            StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(src, VSDK::EPSILON);
         }
         src = StochasticRadiosityElement::stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs);
     }
@@ -229,8 +225,7 @@ Hierarchy::hierarchyRefine(
     StochasticRadiosityElement *srcTop,
     double *us,
     double *vs,
-    ORACLE evaluateLink,
-    const RendererConfiguration *renderOptions)
+    ORACLE evaluateLink)
 {
     if ( !ElementHierarchyState::activeState().do_h_meshing ) {
         link->rcv = rcvTop;
@@ -238,7 +233,7 @@ Hierarchy::hierarchyRefine(
     } else {
         REFINE_ACTION action;
         while ( (action = evaluateLink(link)) != static_cast<REFINE_ACTION>(Hierarchy::dontRefineCallBack) ) {
-            link = action(link, rcvTop, ur, vr, srcTop, us, vs, renderOptions);
+            link = action(link, rcvTop, ur, vr, srcTop, us, vs);
         }
     }
     return link;

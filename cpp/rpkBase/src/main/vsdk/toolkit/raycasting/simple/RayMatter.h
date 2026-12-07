@@ -1,7 +1,6 @@
 #ifndef __RAY_MATTER__
 #define __RAY_MATTER__
 
-#include "vsdk/toolkit/render/RendererConfiguration.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -44,7 +43,8 @@ class RayMatter final : public RayTracer {
         Scene *scene,
         RadianceMethod *radianceMethod,
         ToneMappingContext *toneMapOptions,
-        const RendererConfiguration *renderOptions,
+        bool smoothShading,
+        bool backfaceCulling,
         double epsilon) const final;
 
     bool saveImage(ImageOutputTarget *imageOutputTarget) const final;

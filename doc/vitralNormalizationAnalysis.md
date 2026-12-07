@@ -99,12 +99,28 @@ diffuse reflectance, emissive surfaces and sidedness.
 
 ## 9. Renderer configuration
 
-RenderPark's `RendererConfiguration` carries display and debug options
-such as outline and cluster display, smoothing and culling.
-VITRAL's class of the same name defines shading modes and viewer
-options. Pass the options each solve or render actually consumes at the
-boundary. When a VITRAL header enters the RenderPark build, check for
-colliding class names and include guards before combining them.
+RenderPark's display options are `options/RpkConfiguration` in
+`rpkBase`. Only the OpenGL viewer (`rpkOpenGL1`) and the application read
+it. The options VITRAL models are kept in a VITRAL `RendererConfiguration`
+that the class holds. They are the shading type (smooth, flat or none),
+surfaces, outlines as wires, bounding boxes as bounding volumes, and the
+colors of the last two. The rest are RenderPark's own: backface culling,
+the cluster display and its color, the line width, and the frozen
+ray-traced image.
+
+The engine does not see the class. The radiance methods, the raytracers,
+the image exporter and the VRML writer receive the two values they
+consume from their caller:
+- `smoothShading` goes to `RadianceMethod::getRadiance`. The Monte Carlo
+  methods use it to interpolate the element radiance.
+- `backfaceCulling` goes to `RadianceMethod::doStep`. It feeds the patch
+  visibility rendering of the view importance, and of the ray caster.
+
+The VRML writer gets both: `solid` and the smooth shading warning.
+
+Before the rename, both classes were called `RendererConfiguration` and
+used the same include guard. Keep checking class names and include
+guards whenever a VITRAL header enters the RenderPark build.
 
 ## 10. Bounding information
 
