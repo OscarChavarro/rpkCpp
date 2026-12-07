@@ -1,11 +1,9 @@
-package vsdk.toolkit.numericalAnalysis;
+package vsdk.toolkit.environment.geometry.elements;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.environment.material.PhongMaterial;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Niederreiter31;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
 /**
 Use next function (with PatchListIterate) to close any open files of the patch use for recording
 Computes average scattered power and emittance of the Patch
@@ -41,12 +39,14 @@ public class PatchVisitor {
 
         hit.init(patch, patch.midPoint(), patch.getNormal(), patch.getMaterial());
 
+        final Niederreiter31 niederreiter = new Niederreiter31();
+        final int[] xi = new int[niederreiter.getDimension()];
         final int numberOfSamples = getNumberOfSamples(patch);
         albedo = new ColorRgb(0.0, 0.0, 0.0);
         for ( int i = 0; i < numberOfSamples; i++ ) {
             ColorRgb sample;
-            final long[] xi = Niederreiter31.niederreiter31(i);
-            hit.setUv(xi[0] * Niederreiter31.RECIP, xi[1] * Niederreiter31.RECIP);
+            niederreiter.getPoint(i, xi);
+            hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
             if ( material.isTextured() ) {
                 Vector3Dd[] texCoord = {new Vector3Dd()};
                 if ( hit.getTexCoord(texCoord) ) {

@@ -12,7 +12,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.numericalAnalysis.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 

@@ -7,15 +7,26 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 import vsdk.toolkit.common.Random;
 
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Faure;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Halton;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Niederreiter31;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.ScrambledHalton;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Sobol;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Faure;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.FaureVariant;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Halton;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.ScrambledHalton;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Sobol;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.SobolDirectionNumbers;
 
-public class Sample4d {
-    private static Sampler4DSequence seq = Sampler4DSequence.RANDOM;
+/**
+4D samples from the sequence chosen for stochastic relaxation and random walk
+radiosity. Immutable: the stochastic relaxation state holds one, and replaces
+it when the sequence changes
 
+Java adaptation: the cpp Niederreiter31::Point that sample4D keeps on the
+stack is a scratch array given by the caller (zeta, at least DIMENSION ints),
+so the per-sample calls allocate nothing; the cpp unsigned index is an int read
+as unsigned, as in the VITRAL sequences.
+*/
+public final class Sample4d {
+    private static final int DIMENSION = 4;
     private static final String RANDOM_NAME = "drand48";
     private static final String HALTON_NAME = "Halton";
     private static final String SCRAMBLED_HALTON_NAME = "ScramHalton";
@@ -25,7 +36,27 @@ public class Sample4d {
     private static final String NIEDERREITER_NAME = "Nied";
     private static final String UNKNOWN_NAME = "Unknown";
 
-    private static String sequenceName(Sampler4DSequence sequence) {
+    private final Sampler4DSequence sequence;
+    private final Halton halton;
+    private final ScrambledHalton scrambledHalton;
+    private final Sobol sobol;
+    private final Faure faure;
+    private final Niederreiter31 niederreiter;
+
+    public Sample4d(Sampler4DSequence sequence) {
+        this.sequence = sequence;
+        halton = new Halton(DIMENSION);
+        scrambledHalton = new ScrambledHalton(DIMENSION);
+        sobol = new Sobol(DIMENSION, SobolDirectionNumbers.RENDERPARK);
+        faure = new Faure(DIMENSION, sequence == Sampler4DSequence.GENERALIZED_FAURE ? FaureVariant.GENERALIZED : FaureVariant.ORIGINAL);
+        niederreiter = new Niederreiter31();
+    }
+
+    public Sampler4DSequence getSequence() {
+        return sequence;
+    }
+
+    private String sequenceName() {
         switch ( sequence ) {
             case RANDOM:
                 return RANDOM_NAME;
@@ -47,37 +78,12 @@ public class Sample4d {
     }
 
     /**
-Also initialises the sequence
-*/
-    public static void
-    setSequence4D(Sampler4DSequence sequence) {
-        seq = sequence;
-        switch ( seq ) {
-            case SOBOL:
-                Sobol.initSobol(4);
-                break;
-            case ORIGINAL_FAURE:
-                Faure.initOriginalFaureSequence(4);
-                break;
-            case GENERALIZED_FAURE:
-                Faure.initGeneralizedFaureSequence(4);
-                break;
-            default:
-                break;
-        }
-    }
-
-    /**
-Returns 4D sample with given index from current sequence. When the
-current sequence is 'random', the index is not used
-*/
-    public static double[]
-    sample4D(long seed) {
-        double[] xi = new double[4];
-        long[] zeta;
-        double[] xx;
-
-        switch ( seq ) {
+    Writes the 4D sample with the given index of the sequence to xi. When the
+    sequence is 'random', the index is not used. zeta is the caller's scratch
+    for the Niederreiter components (at least DIMENSION ints)
+    */
+    public void sample4D(int index, double[] xi, int[] zeta) {
+        switch ( sequence ) {
             case RANDOM:
                 xi[0] = Random.drand48();
                 xi[1] = Random.drand48();
@@ -85,67 +91,42 @@ current sequence is 'random', the index is not used
                 xi[3] = Random.drand48();
                 break;
             case HALTON:
-                xi[0] = Halton.Halton2((int)seed);
-                xi[1] = Halton.Halton3((int)seed);
-                xi[2] = Halton.Halton5((int)seed);
-                xi[3] = Halton.Halton7((int)seed);
+                halton.getPoint(index, xi);
                 break;
             case SCRAMBLED_HALTON:
-                xx = ScrambledHalton.scrambledHalton(seed, 4);
-                xi[0] = xx[0];
-                xi[1] = xx[1];
-                xi[2] = xx[2];
-                xi[3] = xx[3];
+                scrambledHalton.getPoint(index, xi);
                 break;
             case SOBOL:
-                xx = Sobol.sobol((int)seed);
-                xi[0] = xx[0];
-                xi[1] = xx[1];
-                xi[2] = xx[2];
-                xi[3] = xx[3];
+                sobol.getPoint(index, xi);
                 break;
             case ORIGINAL_FAURE:
             case GENERALIZED_FAURE:
-                xx = Faure.faure((int)seed);
-                xi[0] = xx[0];
-                xi[1] = xx[1];
-                xi[2] = xx[2];
-                xi[3] = xx[3];
+                faure.getPoint(index, xi);
                 break;
             case NIEDERREITER:
-                zeta = Niederreiter31.niederreiter31(seed);
-                xi[0] = zeta[0] * Niederreiter31.RECIP;
-                xi[1] = zeta[1] * Niederreiter31.RECIP;
-                xi[2] = zeta[2] * Niederreiter31.RECIP;
-                xi[3] = zeta[3] * Niederreiter31.RECIP;
+                niederreiter.getPoint(index, zeta);
+                xi[0] = niederreiter.toUnitInterval(zeta[0]);
+                xi[1] = niederreiter.toUnitInterval(zeta[1]);
+                xi[2] = niederreiter.toUnitInterval(zeta[2]);
+                xi[3] = niederreiter.toUnitInterval(zeta[3]);
                 break;
             default:
-                Logger.reportMessage(null, Logger.FATAL_ERROR, "Sample4d::sample4D", String.format("QMC Sequence %s not yet implemented", sequenceName(seq)));
+                Logger.reportMessage("Sample4d", Logger.FATAL_ERROR, "Sample4d::sample4D", String.format("QMC Sequence %s not yet implemented", sequenceName()));
         }
-
-        return xi;
     }
 
     /**
-The following routines are safe with Sample4D(), which calls only
-31-bit sequences (including 31-bit Niederreiter sequence). If
-you are looking for such a routine to use directly in conjunction
-with the routine Niederreiter::Nied() or Niederreiter::NextNiedInRange(), you should use
-the Niederreiter::foldSample() routine in Niederreiter.h instead.
-Niederreiter::Nied() and Niederreiter::NextNiedInRange() are 63-bit unless compiled without
-'unsigned long long' support
-*/
-    public static void
-    foldSampleU(long[] xi1, long[] xi2) {
-        Niederreiter31.foldSample31(xi1, xi2);
-    }
-
-    public static void
-    foldSampleF(double[] xi1, double[] xi2) {
-        long zeta1 = (long)(xi1[0] * Niederreiter31.RECIP1);
-        long zeta2 = (long)(xi2[0] * Niederreiter31.RECIP1);
-        Sample4d.foldSampleU(new long[] {zeta1}, new long[] {zeta2});
-        xi1[0] = zeta1 * Niederreiter31.RECIP;
-        xi2[0] = zeta2 * Niederreiter31.RECIP;
+    Folds a sample in [0, 1)^2 to the standard triangle with the 31-bit
+    Niederreiter folding, which keeps the dyadic stratification of the 31-bit
+    sequences sample4D uses. For the 63-bit points of
+    Niederreiter63.getNextPointInRange use Niederreiter63.foldSample instead.
+    xi1 and xi2 are one-element in/out holders
+    */
+    public void foldSample(double[] xi1, double[] xi2) {
+        final int[] zeta1 = {niederreiter.fromUnitInterval(xi1[0])};
+        final int[] zeta2 = {niederreiter.fromUnitInterval(xi2[0])};
+        niederreiter.foldSample(zeta1, zeta2);
+        xi1[0] = niederreiter.toUnitInterval(zeta1[0]);
+        xi2[0] = niederreiter.toUnitInterval(zeta2[0]);
     }
 }

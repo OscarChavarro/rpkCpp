@@ -57,6 +57,10 @@
 # VITRAL's RendererConfiguration (environment/material, with ShadingType and
 # the TriangleMeshAccelerationMethodUtil it names) holds the display options
 # RenderPark shares with VITRAL inside its own options/RpkConfiguration.
+# RenderPark's cubature rules and low-discrepancy sequences moved into
+# VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
+# packages, immutable and re-entrant, with their unit tests
+# (VITRAL base/src/test/vsdk/toolkit/numericalAnalysis).
 vsdk/toolkit/common/Entity.java
 vsdk/toolkit/common/EntityEvent.java
 vsdk/toolkit/common/EntityListener.java
@@ -257,6 +261,22 @@ vsdk/toolkit/media/RGBImageFloatUncompressed.java
 vsdk/toolkit/media/RGBImageUncompressed.java
 vsdk/toolkit/media/RGBPixel.java
 vsdk/toolkit/media/RGBProceduralColorPalette.java
+vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.java
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree.java
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily.java
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.java
+vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.java
+vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureVariant.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/NiederreiterCore32.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/NiederreiterCore64.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.java
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers.java
 vsdk/toolkit/processing/ComputationalGeometry.java
 vsdk/toolkit/processing/Containment.java
 vsdk/toolkit/processing/ProcessingElement.java

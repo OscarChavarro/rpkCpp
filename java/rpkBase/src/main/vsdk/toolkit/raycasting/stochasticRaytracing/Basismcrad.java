@@ -8,9 +8,11 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.numericalAnalysis.CubatureRule;
-import vsdk.toolkit.numericalAnalysis.QuadCubatureRule;
-import vsdk.toolkit.numericalAnalysis.TriangleCubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureDegree;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureFamily;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.QuadrilateralCubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.TriangleCubatureRule;
 
 public final class Basismcrad {
     private Basismcrad() {
@@ -72,11 +74,11 @@ standard triangle), and (u',v') the result of "up-transforming" (u,v).
         for ( int a = 0; a < parentSize; a++ ) {
             for ( int b = 0; b < childSize; b++ ) {
                 double x = 0.0;
-                for ( int k = 0; k < cr.numberOfNodes; k++ ) {
-                    Vector2Dd up = new Vector2Dd((double)cr.u[k], (double)cr.v[k]);
+                for ( int k = 0; k < cr.getNumberOfNodes(); k++ ) {
+                    Vector2Dd up = new Vector2Dd((double)cr.getU(k), (double)cr.getV(k));
                     up = upxfm.transformPoint(up);
-                    x += cr.w[k] * parentBasis.function[a].eval(up.x(), up.y()) *
-                         childBasis.function[b].eval(cr.u[k], cr.v[k]);
+                    x += cr.getWeight(k) * parentBasis.function[a].eval(up.x(), up.y()) *
+                         childBasis.function[b].eval(cr.getU(k), cr.getV(k));
                 }
                 filter[a][b] = x;
             }
@@ -115,14 +117,16 @@ Initialises table of bases
             return;
         }
 
+        final TriangleCubatureRule triangleRule = new TriangleCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
+        final QuadrilateralCubatureRule quadrilateralRule = new QuadrilateralCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
         basisGalerkinComputeRegularFilterCoefficients(
             basisState.triBasis,
             basisState.triangleUpTransform,
-            TriangleCubatureRule.degree8Rule());
+            triangleRule);
         basisGalerkinComputeRegularFilterCoefficients(
             basisState.quadBasis,
             basisState.quadUpTransform,
-            QuadCubatureRule.degree8QuadrilateralRule());
+            quadrilateralRule);
 
         for ( int et = 0; et < StochasticRadiosityElementTypeInfo.NUMBER_OF_ELEMENT_TYPES; et++ ) {
             for ( int at = 0; at < StochasticRadiosityBasisState.NUMBER_OF_APPROXIMATION_TYPES; at++ ) {

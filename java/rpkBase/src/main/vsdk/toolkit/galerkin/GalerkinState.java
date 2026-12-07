@@ -11,10 +11,12 @@ import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.galerkin.processing.FormFactorWorkspace;
 import vsdk.toolkit.galerkin.processing.ScratchVisibilityWorkspace;
-import vsdk.toolkit.numericalAnalysis.CubatureDegree;
-import vsdk.toolkit.numericalAnalysis.CubatureRule;
-import vsdk.toolkit.numericalAnalysis.QuadCubatureRule;
-import vsdk.toolkit.numericalAnalysis.TriangleCubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.BoxCubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureDegree;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureFamily;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.QuadrilateralCubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.TriangleCubatureRule;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
 public class GalerkinState {
@@ -32,15 +34,6 @@ public class GalerkinState {
     public ColorRgb constantRadiance;
     public ColorRgb ambientRadiance;
     public GalerkinShaftCullMode shaftCullMode; // When to do shaft culling
-
-    // Cubature rules for computing form factors
-    public CubatureDegree receiverDegree;
-    public CubatureDegree sourceDegree;
-    public CubatureRule receiverTriangleCubatureRule;
-    public CubatureRule receiverQuadCubatureRule;
-    public CubatureRule sourceTriangleCubatureRule;
-    public CubatureRule sourceQuadCubatureRule;
-    public CubatureRule clusterRule;
 
     // Global variables concerning clustering
     public GalerkinElement topCluster; // Top level cluster containing the whole scene
@@ -93,7 +86,9 @@ public class GalerkinState {
     private static final boolean DEFAULT_GAL_LAZY_LINKING = true;
     private static final boolean DEFAULT_GAL_AMBIENT_RADIANCE = false;
     private static final CubatureDegree DEFAULT_GAL_RCV_CUBATURE_DEGREE = CubatureDegree.DEGREE_5;
+    private static final CubatureFamily DEFAULT_GAL_RCV_CUBATURE_FAMILY = CubatureFamily.NON_PRODUCT;
     private static final CubatureDegree DEFAULT_GAL_SRC_CUBATURE_DEGREE = CubatureDegree.DEGREE_4;
+    private static final CubatureFamily DEFAULT_GAL_SRC_CUBATURE_FAMILY = CubatureFamily.NON_PRODUCT;
     private static final GalerkinClusteringStrategy DEFAULT_GAL_CLUSTERING_STRATEGY = GalerkinClusteringStrategy.ISOTROPIC;
     private static final GalerkinShaftCullMode DEFAULT_GAL_SHAFT_CULL_MODE = GalerkinShaftCullMode.NEVER_DO_SHAFT_CULLING;
     private static final GalerkinErrorNorm DEFAULT_GAL_ERROR_NORM = GalerkinErrorNorm.POWER_ERROR;
@@ -105,13 +100,21 @@ public class GalerkinState {
     private static final ShaftCullStrategy DEFAULT_GAL_SHAFT_CULL_STRATEGY = ShaftCullStrategy.OVERLAP_OPEN;
     private static final int DEFAULT_GAL_ITERATION_NOT_INITIALIZED = -1;
 
+    // Cubature rules for computing form factors: receiver and source rules
+    // per patch shape, and the rule over the bounding box of a cluster
+    private final TriangleCubatureRule receiverTriangleCubatureRule =
+        new TriangleCubatureRule(DEFAULT_GAL_RCV_CUBATURE_DEGREE, DEFAULT_GAL_RCV_CUBATURE_FAMILY);
+    private final QuadrilateralCubatureRule receiverQuadCubatureRule =
+        new QuadrilateralCubatureRule(DEFAULT_GAL_RCV_CUBATURE_DEGREE, DEFAULT_GAL_RCV_CUBATURE_FAMILY);
+    private final TriangleCubatureRule sourceTriangleCubatureRule =
+        new TriangleCubatureRule(DEFAULT_GAL_SRC_CUBATURE_DEGREE, DEFAULT_GAL_SRC_CUBATURE_FAMILY);
+    private final QuadrilateralCubatureRule sourceQuadCubatureRule =
+        new QuadrilateralCubatureRule(DEFAULT_GAL_SRC_CUBATURE_DEGREE, DEFAULT_GAL_SRC_CUBATURE_FAMILY);
+    private final BoxCubatureRule clusterRule = new BoxCubatureRule(CubatureDegree.DEGREE_1, CubatureFamily.NON_PRODUCT);
+
     public GalerkinState() {
         constantRadiance = new ColorRgb();
         ambientRadiance = new ColorRgb();
-        receiverTriangleCubatureRule = null;
-        receiverQuadCubatureRule = null;
-        sourceTriangleCubatureRule = null;
-        sourceQuadCubatureRule = null;
         topCluster = null;
         lastClock = 0;
         cpuSeconds = 0.0;
@@ -131,8 +134,6 @@ public class GalerkinState {
         lazyLinking = DEFAULT_GAL_LAZY_LINKING ? 1 : 0;
         useAmbientRadiance = DEFAULT_GAL_AMBIENT_RADIANCE ? 1 : 0;
 
-        receiverDegree = DEFAULT_GAL_RCV_CUBATURE_DEGREE;
-        sourceDegree = DEFAULT_GAL_SRC_CUBATURE_DEGREE;
         clusteringStrategy = DEFAULT_GAL_CLUSTERING_STRATEGY;
         shaftCullMode = DEFAULT_GAL_SHAFT_CULL_MODE;
         errorNorm = DEFAULT_GAL_ERROR_NORM;
@@ -146,18 +147,41 @@ public class GalerkinState {
         shaftCullStrategy = DEFAULT_GAL_SHAFT_CULL_STRATEGY;
         toneMapOptions = null;
 
-        CubatureRule[] triRuleRef = new CubatureRule[1];
-        CubatureRule[] quadRuleRef = new CubatureRule[1];
+        // The form factor workspace sizes its per-node arrays for at most
+        // MAXIMUM_CUBATURE_NODES nodes per rule
+        final CubatureRule[] rules = {
+            receiverTriangleCubatureRule,
+            receiverQuadCubatureRule,
+            sourceTriangleCubatureRule,
+            sourceQuadCubatureRule,
+            clusterRule
+        };
+        for ( CubatureRule rule : rules ) {
+            if ( rule.getNumberOfNodes() > FormFactorWorkspace.MAXIMUM_CUBATURE_NODES ) {
+                Logger.reportMessage("GalerkinState", Logger.FATAL_ERROR, "GalerkinState",
+                    "A cubature rule has more nodes than the form factor workspace holds");
+            }
+        }
+    }
 
-        TriangleCubatureRule.setTriangleCubatureRules(triRuleRef, receiverDegree);
-        receiverTriangleCubatureRule = triRuleRef[0];
-        TriangleCubatureRule.setTriangleCubatureRules(triRuleRef, sourceDegree);
-        sourceTriangleCubatureRule = triRuleRef[0];
-        QuadCubatureRule.setQuadCubatureRules(quadRuleRef, receiverDegree);
-        receiverQuadCubatureRule = quadRuleRef[0];
-        QuadCubatureRule.setQuadCubatureRules(quadRuleRef, sourceDegree);
-        sourceQuadCubatureRule = quadRuleRef[0];
-        clusterRule = QuadCubatureRule.degree1BoxRule();
+    public CubatureRule getReceiverTriangleCubatureRule() {
+        return receiverTriangleCubatureRule;
+    }
+
+    public CubatureRule getReceiverQuadCubatureRule() {
+        return receiverQuadCubatureRule;
+    }
+
+    public CubatureRule getSourceTriangleCubatureRule() {
+        return sourceTriangleCubatureRule;
+    }
+
+    public CubatureRule getSourceQuadCubatureRule() {
+        return sourceQuadCubatureRule;
+    }
+
+    public CubatureRule getClusterRule() {
+        return clusterRule;
     }
 
     /** Jacobi iterations, serial or parallel: both gather with the radiance of the previous iteration */

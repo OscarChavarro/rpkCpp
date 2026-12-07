@@ -14,7 +14,7 @@ import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
 import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.skin.MeshSurfaceVisitor;
-import vsdk.toolkit.numericalAnalysis.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.PatchClusterOctreeNode;
 import vsdk.toolkit.scene.RadianceMethod;

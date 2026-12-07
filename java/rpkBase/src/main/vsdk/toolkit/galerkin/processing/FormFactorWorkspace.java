@@ -6,7 +6,7 @@ import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.geometry.elements.PatchIntersectionWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.galerkin.GalerkinElement;
-import vsdk.toolkit.numericalAnalysis.CubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
 
 /**
 Scratch of the area to area form factor computation. Very often the source or
@@ -26,13 +26,17 @@ on the stack live here too, so the computation allocates nothing, and so does
 the scratch of the patch intersections of the shadow cache tests.
 */
 public class FormFactorWorkspace {
+    // Capacity of the per-node arrays: the largest number of nodes of a
+    // cubature rule the solver may use (GalerkinState checks its rules)
+    public static final int MAXIMUM_CUBATURE_NODES = 20;
+
     private GalerkinElement lastReceiver;
     private GalerkinElement lastSource;
     private CubatureRule receiverCubatureRule;
     private CubatureRule sourceCubatureRule;
-    private final Vector3Dd[] receiverNodes = new Vector3Dd[CubatureRule.MAXIMUM_NODES];
-    private final Vector3Dd[] sourceNodes = new Vector3Dd[CubatureRule.MAXIMUM_NODES];
-    private final double[][] kernel = new double[CubatureRule.MAXIMUM_NODES][CubatureRule.MAXIMUM_NODES];
+    private final Vector3Dd[] receiverNodes = new Vector3Dd[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
+    private final Vector3Dd[] sourceNodes = new Vector3Dd[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
+    private final double[][] kernel = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES][FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
     private double maximumKernelValue;
     private int visibilityCount; // Number of rays that "pass" occluders
     private final RenderRayStatistics shadowStatistics; // Not owned
@@ -46,7 +50,7 @@ public class FormFactorWorkspace {
     public FormFactorWorkspace(RenderRayStatistics inShadowStatistics) {
         shadowStatistics = inShadowStatistics;
         deferredNodesTooClose = null;
-        for ( int i = 0; i < CubatureRule.MAXIMUM_NODES; i++ ) {
+        for ( int i = 0; i < FormFactorWorkspace.MAXIMUM_CUBATURE_NODES; i++ ) {
             receiverNodes[i] = new Vector3Dd();
             sourceNodes[i] = new Vector3Dd();
         }

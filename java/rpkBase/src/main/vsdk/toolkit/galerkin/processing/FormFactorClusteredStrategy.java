@@ -12,7 +12,7 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.galerkin.Interaction;
 import vsdk.toolkit.galerkin.ShadowCache;
-import vsdk.toolkit.numericalAnalysis.CubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
 import vsdk.toolkit.skin.RpkGeometry;
 
 public class FormFactorClusteredStrategy {
@@ -29,14 +29,14 @@ public class FormFactorClusteredStrategy {
         double gMin = Numeric.HUGE_DOUBLE_VALUE;
         double gMax = -Numeric.HUGE_DOUBLE_VALUE;
 
-        for ( int k = 0; k < cubatureRuleRcv.numberOfNodes; k++ ) {
+        for ( int k = 0; k < cubatureRuleRcv.getNumberOfNodes(); k++ ) {
             Gx = 0.0;
-            for ( int l = 0; l < cubatureRuleSrc.numberOfNodes; l++ ) {
-                Gx += cubatureRuleSrc.w[l] * Gxy[k][l];
+            for ( int l = 0; l < cubatureRuleSrc.getNumberOfNodes(); l++ ) {
+                Gx += cubatureRuleSrc.getWeight(l) * Gxy[k][l];
             }
             Gx *= sourceElement.getArea();
 
-            G += cubatureRuleRcv.w[k] * Gx;
+            G += cubatureRuleRcv.getWeight(k) * Gx;
 
             if ( Gx > gMax ) {
                 gMax = Gx;

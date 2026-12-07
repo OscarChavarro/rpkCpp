@@ -9,7 +9,7 @@ import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.numericalAnalysis.CubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
 
 /**
 All bases are orthonormal on their standard domain
@@ -273,12 +273,12 @@ public class GalerkinBasis {
         for ( int alpha = 0; alpha < parentSize; alpha++ ) {
             for ( int beta = 0; beta < childSize; beta++ ) {
                 double x = 0.0;
-                for ( int k = 0; k < cubatureRule.numberOfNodes; k++ ) {
-                    Vector2Dd up = new Vector2Dd((double)cubatureRule.u[k], (double)cubatureRule.v[k]);
+                for ( int k = 0; k < cubatureRule.getNumberOfNodes(); k++ ) {
+                    Vector2Dd up = new Vector2Dd((double)cubatureRule.getU(k), (double)cubatureRule.getV(k));
                     up = upTransform.transformPoint(up);
-                    x += cubatureRule.w[k]
+                    x += cubatureRule.getWeight(k)
                         * parentBasis.function[alpha].evaluate(up.x(), up.y())
-                        * childBasis.function[beta].evaluate(cubatureRule.u[k], cubatureRule.v[k]);
+                        * childBasis.function[beta].evaluate(cubatureRule.getU(k), cubatureRule.getV(k));
                 }
                 filter[alpha][beta] = x;
             }

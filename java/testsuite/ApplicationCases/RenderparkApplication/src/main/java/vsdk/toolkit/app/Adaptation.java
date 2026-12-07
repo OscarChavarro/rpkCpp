@@ -6,7 +6,7 @@ import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.numericalAnalysis.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMapAdaptationMethod;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;

@@ -12,8 +12,8 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.material.RpkMaterial;
-import vsdk.toolkit.numericalAnalysis.PatchVisitor;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Niederreiter;
+import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter63;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
@@ -307,14 +307,14 @@ Initialises parent cluster radiance/importance/area for child voxelData
     /**
 Determine the (u, v) coordinate range of the element w.getR().t. the patch to
 which it belongs when using regular quadtree subdivision in
-order to efficiently generate samples with Niederreiter::NextNiedInRange()
-in the Niederreiter core implementation. Niederreiter::NextNiedInRange() creates a sample on a quadrilateral
+order to efficiently generate samples with Niederreiter63.getNextPointInRange(),
+which creates a sample on a quadrilateral
 subdomain, called a "dyadic box" in QMC literature. All samples in
 such a dyadic box have the same most significant bits. This routine
 basically computes what these most significant bits are. The computation
 is based on the regular quadtree subdivision of a quadrilateral, as
 shown above. If a triangular element is to be sampled, the quadrilateral
-sample needs to be "folded" into the triangle. FoldSample() in sample4d.c
+sample needs to be "folded" into the triangle: Niederreiter63.foldSample()
 does this
 */
     public static void stochasticRadiosityElementRange(
@@ -323,13 +323,14 @@ does this
         long[] mostSignificantBits1,
         long[] rMostSignificantBits2)
     {
+        final Niederreiter63 niederreiter = new Niederreiter63();
         int nb = 0;
         long b1 = 0;
         long b2 = 0;
         while ( elem.childNumber >= 0 ) {
             nb++;
             b1 = (b1 << 1) | (long) (elem.childNumber & 1);
-            b2 = (b2 >>> 1) | ((long) (elem.childNumber & 2) << (Niederreiter.NBITS - 2));
+            b2 = (b2 >>> 1) | ((long) (elem.childNumber & 2) << (niederreiter.getNumberOfBits() - 2));
             elem = (StochasticRadiosityElement)elem.getParent();
         }
 
@@ -648,10 +649,16 @@ Computes average reflectance and emittance of a surface sub-element
         emittance = new ColorRgb(0.0, 0.0, 0.0);
         StochasticRadiosityElement.stochasticRadiosityElementRange(elem, nbits, msb1, rMostSignificantBit2);
 
+        final Niederreiter63 niederreiter = new Niederreiter63();
+        final long[] xi = new long[niederreiter.getDimension()];
         for ( int i = 0; i < numberOfSamples; i++, n[0]++ ) {
             ColorRgb sample;
-            long[] xi = Niederreiter.NextNiedInRange(n, +1, nbits[0], msb1[0], rMostSignificantBit2[0]);
-            hit.setUv((double)xi[0] * Niederreiter.RECIP, (double)xi[1] * Niederreiter.RECIP);
+            if ( !niederreiter.getNextPointInRange(n, +1, nbits[0], msb1[0], rMostSignificantBit2[0], xi) ) {
+                Logger.reportMessage("StochasticRadiosityElement", Logger.FATAL_ERROR, "monteCarloRadiosityElementComputeAverageReflectanceAndEmittance",
+                    "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
+                return;
+            }
+            hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
             hit.setPoint(patch.uniformPoint(hit.getUv().x, hit.getUv().y));
             if ( patch.getMaterial().getBsdf() != null ) {
                 boolean[] shadingPointOk = {false};

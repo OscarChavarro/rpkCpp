@@ -23,7 +23,7 @@ import vsdk.toolkit.galerkin.GalerkinState;
 import vsdk.toolkit.galerkin.Interaction;
 import vsdk.toolkit.galerkin.ShadowCache;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
-import vsdk.toolkit.numericalAnalysis.CubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.skin.RpkGeometry;
@@ -117,7 +117,7 @@ relevant for surface elements
         Vector3Dd[] x)
     {
         if ( element.isCluster() ) {
-            cr[0] = galerkinState.clusterRule;
+            cr[0] = galerkinState.getClusterRule();
             AxisAlignedBoundingBox bb = AxisAlignedBoundingBox.empty();
             bb = element.bounds(bb);
             double dx = bb.extent(0);
@@ -126,8 +126,8 @@ relevant for surface elements
             double minX = bb.getMin().x();
             double minY = bb.getMin().y();
             double minZ = bb.getMin().z();
-            for ( int k = 0; k < cr[0].numberOfNodes; k++ ) {
-                x[k] = new Vector3Dd(minX + (double)(cr[0].u[k] * dx), minY + (double)(cr[0].v[k] * dy), minZ + (double)(cr[0].t[k] * dz));
+            for ( int k = 0; k < cr[0].getNumberOfNodes(); k++ ) {
+                x[k] = new Vector3Dd(minX + (double)(cr[0].getU(k) * dx), minY + (double)(cr[0].getV(k) * dy), minZ + (double)(cr[0].getT(k) * dz));
             }
             return;
         }
@@ -135,13 +135,13 @@ relevant for surface elements
         switch ( element.getPatch().getNumberOfVertices() ) {
             case 3:
                 cr[0] = (role == GalerkinRole.RECEIVER)
-                    ? galerkinState.receiverTriangleCubatureRule
-                    : galerkinState.sourceTriangleCubatureRule;
+                    ? galerkinState.getReceiverTriangleCubatureRule()
+                    : galerkinState.getSourceTriangleCubatureRule();
                 break;
             case 4:
                 cr[0] = (role == GalerkinRole.RECEIVER)
-                    ? galerkinState.receiverQuadCubatureRule
-                    : galerkinState.sourceQuadCubatureRule;
+                    ? galerkinState.getReceiverQuadCubatureRule()
+                    : galerkinState.getSourceQuadCubatureRule();
                 break;
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "determineNodes", "Can only handle triangular and quadrilateral patches");
@@ -150,8 +150,8 @@ relevant for surface elements
         Matrix2x2 topTransform = element.getTransformToParent() != null ? element.topTransform() : null;
         boolean hasTopTransform = topTransform != null;
 
-        for ( int k = 0; cr[0] != null && k < cr[0].numberOfNodes; k++ ) {
-            Vector2Dd node = new Vector2Dd((double)cr[0].u[k], (double)cr[0].v[k]);
+        for ( int k = 0; cr[0] != null && k < cr[0].getNumberOfNodes(); k++ ) {
+            Vector2Dd node = new Vector2Dd((double)cr[0].getU(k), (double)cr[0].getV(k));
             if ( hasTopTransform ) {
                 node = topTransform.transformPoint(node);
             }
@@ -330,8 +330,8 @@ relevant for surface elements
 
             double cachedMaximumKernelValue = 0.0;
             int cachedVisibilityCount = 0;
-            for ( int r = 0; receiverCubatureRule != null && r < receiverCubatureRule.numberOfNodes; r++ ) {
-                for ( int s = 0; sourceCubatureRule != null && s < sourceCubatureRule.numberOfNodes; s++ ) {
+            for ( int r = 0; receiverCubatureRule != null && r < receiverCubatureRule.getNumberOfNodes(); r++ ) {
+                for ( int s = 0; sourceCubatureRule != null && s < sourceCubatureRule.getNumberOfNodes(); s++ ) {
                     cachedGxy[r][s] = evaluatePointsPairKernel(
                         shadowCache,
                         sceneQuery,
@@ -384,7 +384,7 @@ relevant for surface elements
 
         if ( sourceCubatureRule != null && receiverCubatureRule != null ) {
             link.setVisibility((byte)(int)(255.0 * (double)visibilityCount /
-                (double)(receiverCubatureRule.numberOfNodes * sourceCubatureRule.numberOfNodes)));
+                (double)(receiverCubatureRule.getNumberOfNodes() * sourceCubatureRule.getNumberOfNodes())));
         }
 
         if ( galerkinState.exactVisibility != 0 && geometryShadowList != null && (link.getVisibility() & 0xFF) == 255 ) {
@@ -429,15 +429,15 @@ relevant for surface elements
         double sourceArea,
         double[][] Gxy)
     {
-        for ( int k = 0; receiverCubatureRule != null && sourceCubatureRule != null && k < receiverCubatureRule.numberOfNodes; k++ ) {
+        for ( int k = 0; receiverCubatureRule != null && sourceCubatureRule != null && k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
             double g = 0.0;
-            for ( int l = 0; l < sourceCubatureRule.numberOfNodes; l++ ) {
-                g += sourceCubatureRule.w[l] * Gxy[k][l];
+            for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
+                g += sourceCubatureRule.getWeight(l) * Gxy[k][l];
             }
             g *= sourceArea;
             if ( g > 1.0 ) {
                 final double scale = 1.0 / g;
-                for ( int l = 0; l < sourceCubatureRule.numberOfNodes; l++ ) {
+                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
                     Gxy[k][l] *= scale;
                 }
             }
@@ -466,7 +466,7 @@ relevant for surface elements
             ? sourceElement.getUnShotRadiance()
             : sourceElement.getRadiance();
 
-        ColorRgb[] deltaRadiance = new ColorRgb[CubatureRule.MAXIMUM_NODES];
+        ColorRgb[] deltaRadiance = new ColorRgb[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
         for ( int i = 0; i < deltaRadiance.length; i++ ) {
             deltaRadiance[i] = new ColorRgb();
         }
@@ -516,7 +516,7 @@ relevant for surface elements
         }
         else {
             link.setDeltaK(0.0);
-            for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
+            for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
                 deltaRadiance[k] = deltaRadiance[k].divide(sourceRadiance[0].toColorRgb());
                 double delta = Math.abs(deltaRadiance[k].maximumComponent());
                 if ( delta > link.getDeltaK() ) {
@@ -542,8 +542,8 @@ relevant for surface elements
         ColorRgb[] deltaRadiance,
         Interaction twoPatchesInteraction)
     {
-        double[][] receiverPhi = new double[GalerkinBasis.MAX_BASIS_SIZE][CubatureRule.MAXIMUM_NODES];
-        for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
+        double[][] receiverPhi = new double[GalerkinBasis.MAX_BASIS_SIZE][FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
+        for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
             if ( receiverElement.isCluster() ) {
                 if ( twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver() != 1 ) {
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "doHigherOrderAreaToAreaFormFactor", "non-constant approximation on receiver cluster is not possible");
@@ -552,13 +552,13 @@ relevant for surface elements
             }
             else {
                 for ( int alpha = 0; alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver() && receiverBasis != null; alpha++ ) {
-                    receiverPhi[alpha][k] = receiverBasis.function[alpha].evaluate(receiverCubatureRule.u[k], receiverCubatureRule.v[k]);
+                    receiverPhi[alpha][k] = receiverBasis.function[alpha].evaluate(receiverCubatureRule.getU(k), receiverCubatureRule.getV(k));
                 }
             }
         }
 
-        double[] sourcePhi = new double[CubatureRule.MAXIMUM_NODES];
-        for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
+        double[] sourcePhi = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
+        for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
             deltaRadiance[k] = new ColorRgb(0.0, 0.0, 0.0);
         }
 
@@ -567,22 +567,22 @@ relevant for surface elements
                 if ( beta > 0 ) {
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "doHigherOrderAreaToAreaFormFactor", "non-constant approximation on source cluster is not possible");
                 }
-                for ( int l = 0; l < sourceCubatureRule.numberOfNodes; l++ ) {
+                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
                     sourcePhi[l] = 1.0;
                 }
             }
             else {
-                for ( int l = 0; l < sourceCubatureRule.numberOfNodes && sourceBasis != null; l++ ) {
-                    sourcePhi[l] = sourceBasis.function[beta].evaluate(sourceCubatureRule.u[l], sourceCubatureRule.v[l]);
+                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes() && sourceBasis != null; l++ ) {
+                    sourcePhi[l] = sourceBasis.function[beta].evaluate(sourceCubatureRule.getU(l), sourceCubatureRule.getV(l));
                 }
             }
 
-            double[] gBeta = new double[CubatureRule.MAXIMUM_NODES];
-            double[] deltaBeta = new double[CubatureRule.MAXIMUM_NODES];
-            for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
+            double[] gBeta = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
+            double[] deltaBeta = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
+            for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
                 gBeta[k] = 0.0;
-                for ( int l = 0; l < sourceCubatureRule.numberOfNodes; l++ ) {
-                    gBeta[k] += sourceCubatureRule.w[l] * Gxy[k][l] * sourcePhi[l];
+                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
+                    gBeta[k] += sourceCubatureRule.getWeight(l) * Gxy[k][l] * sourcePhi[l];
                 }
                 gBeta[k] *= sourceElement.getArea();
                 deltaBeta[k] = -gBeta[k];
@@ -590,21 +590,21 @@ relevant for surface elements
 
             for ( int alpha = 0; alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver(); alpha++ ) {
                 double gAlphaBeta = 0.0;
-                for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
-                    gAlphaBeta += receiverCubatureRule.w[k] * receiverPhi[alpha][k] * gBeta[k];
+                for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
+                    gAlphaBeta += receiverCubatureRule.getWeight(k) * receiverPhi[alpha][k] * gBeta[k];
                 }
                 twoPatchesInteraction.setK(alpha * twoPatchesInteraction.getNumberOfBasisFunctionsOnSource() + beta, (double)(receiverElement.getArea() * gAlphaBeta));
-                for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
+                for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
                     deltaBeta[k] += gAlphaBeta * receiverPhi[alpha][k];
                 }
             }
 
-            for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
+            for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
                 deltaRadiance[k] = deltaRadiance[k].addScaled((double)deltaBeta[k], sourceRadiance[beta].toColorRgb());
             }
 
             if ( beta == 0 ) {
-                for ( int k = 0; k < receiverCubatureRule.numberOfNodes; k++ ) {
+                for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
                     if ( gBeta[k] < gMin[0] ) {
                         gMin[0] = gBeta[k];
                     }

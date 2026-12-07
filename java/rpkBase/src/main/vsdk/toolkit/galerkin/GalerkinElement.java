@@ -12,9 +12,11 @@ import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.numericalAnalysis.QuadCubatureRule;
-import vsdk.toolkit.numericalAnalysis.PatchVisitor;
-import vsdk.toolkit.numericalAnalysis.TriangleCubatureRule;
+import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureDegree;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureFamily;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.QuadrilateralCubatureRule;
+import vsdk.toolkit.numericalAnalysis.cubatureRules.TriangleCubatureRule;
 import vsdk.toolkit.scene.ConvexPolygon;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
@@ -228,14 +230,16 @@ public class GalerkinElement extends Element {
     }
 
     public static void initializeBasis() {
+        final QuadrilateralCubatureRule quadrilateralRule = new QuadrilateralCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
+        final TriangleCubatureRule triangleRule = new TriangleCubatureRule(CubatureDegree.DEGREE_8, CubatureFamily.NON_PRODUCT);
         GalerkinBasis.computeRegularFilterCoefficients(
             GalerkinBasis.mutableBasisForVertexCount(4),
             quadToParentTransformMatrix,
-            QuadCubatureRule.degree8QuadrilateralRule());
+            quadrilateralRule);
         GalerkinBasis.computeRegularFilterCoefficients(
             GalerkinBasis.mutableBasisForVertexCount(3),
             triangleToParentTransformMatrix,
-            TriangleCubatureRule.degree8Rule());
+            triangleRule);
     }
 
     public void regularSubDivide(double epsilon) {

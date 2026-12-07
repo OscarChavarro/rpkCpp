@@ -307,7 +307,7 @@ Really initialises: before the first iteration step
 
         System.err.printf("Initialising Monte Carlo radiosity ...\n");
 
-        Sample4d.setSequence4D(StochasticRelaxation.activeState().sequence);
+        StochasticRelaxation.activeState().setSampler4D(new Sample4d(StochasticRelaxation.activeState().sequence));
 
         StochasticRelaxation.activeState().inited = 1;
         StochasticRelaxation.activeState().cpuSeconds = 0.0;

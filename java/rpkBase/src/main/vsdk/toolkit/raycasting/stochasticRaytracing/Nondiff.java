@@ -13,7 +13,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.numericalAnalysis.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
@@ -57,12 +57,14 @@ public final class Nondiff {
     }
 
     static void nextLightSample(Patch patch, double[] zeta) {
-        double[] xi = Sample4d.sample4D((int)McradP.topLevelStochasticRadiosityElement(patch).rayIndex);
+        double[] xi = new double[4];
+        final Sample4d sampler4D = StochasticRelaxation.activeState().getSampler4D();
+        sampler4D.sample4D((int)McradP.topLevelStochasticRadiosityElement(patch).rayIndex, xi, new int[4]);
         McradP.topLevelStochasticRadiosityElement(patch).rayIndex++;
         if ( patch.getNumberOfVertices() == 3 ) {
             double[] u = new double[] {xi[0]};
             double[] v = new double[] {xi[1]};
-            Sample4d.foldSampleF(u, v);
+            sampler4D.foldSample(u, v);
             zeta[0] = u[0];
             zeta[1] = v[0];
         } else {

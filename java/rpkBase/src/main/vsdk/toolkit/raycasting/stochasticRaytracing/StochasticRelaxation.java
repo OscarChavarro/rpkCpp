@@ -54,6 +54,7 @@ public class StochasticRelaxation {
     public double cpuSeconds; // CPU time spent in calculations
     public ToneMappingContext toneMapOptions;
     private SceneRadiometry sceneRadiometry; // Not owned
+    private Sample4d sampler4D; // Samples of the sequence of the last initialization
 
     public StochasticRelaxation() {
         method = null;
@@ -101,6 +102,7 @@ public class StochasticRelaxation {
         cpuSeconds = 0.0;
         toneMapOptions = null;
         sceneRadiometry = null;
+        sampler4D = new Sample4d(Sampler4DSequence.RANDOM);
     }
 
     /** The radiometric summary of the scene being solved, bound when the method initializes */
@@ -110,6 +112,15 @@ public class StochasticRelaxation {
 
     public void setSceneRadiometry(SceneRadiometry inSceneRadiometry) {
         sceneRadiometry = inSceneRadiometry;
+    }
+
+    /** The 4D sampler of the sequence chosen at initialization ('random' before) */
+    public Sample4d getSampler4D() {
+        return sampler4D;
+    }
+
+    public void setSampler4D(Sample4d inSampler4D) {
+        sampler4D = inSampler4D;
     }
 
     public static void setActiveState(StochasticRelaxation state) {

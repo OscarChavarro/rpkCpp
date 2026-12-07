@@ -20,7 +20,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Niederreiter;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter63;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.Element;
@@ -42,6 +42,10 @@ public final class StochasticJacobi {
     public interface UpdateCallback {
         void apply(StochasticRadiosityElement elem, double w);
     }
+
+    // The cpp stochasticJacobiNextSample builds a const Niederreiter63 per ray;
+    // the sequence is immutable, so Java shares one instead of allocating per ray
+    private static final Niederreiter63 NIEDERREITER = new Niederreiter63();
 
     private static GetRadianceCallback getRadianceCallback = null;
     private static GetImportanceCallback getImportanceCallback = null;
@@ -526,16 +530,27 @@ bi-directionality if requested
         }
     }
 
+    /**
+    Java adaptation: xi is the caller's scratch (4 longs) for the cpp local
+    Niederreiter63::Point, so the per-ray call allocates no point
+    */
     private static double[] stochasticJacobiNextSample(
         StochasticRadiosityElement elem,
         int nMostSignificantBit,
         long mostSignificantBit1,
         long rMostSignificantBit2,
-        double[] zeta)
+        double[] zeta,
+        long[] xi)
     {
+        final Niederreiter63 niederreiter = NIEDERREITER;
+        // Use different ray index for propagating importance and radiance
         long[] rayIndex = new long[] {getRadianceCallback != null ? elem.rayIndex : elem.importanceRayIndex};
-        long[] xi = Niederreiter.NextNiedInRange(
-            rayIndex, +1, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2);
+
+        if ( !niederreiter.getNextPointInRange(rayIndex, +1, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, xi) ) {
+            Logger.reportMessage("StochasticJacobi", Logger.FATAL_ERROR, "stochasticJacobiNextSample",
+                "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
+            return zeta;
+        }
 
         rayIndex[0]++;
         if ( getRadianceCallback != null ) {
@@ -549,14 +564,14 @@ bi-directionality if requested
         if ( elem.numberOfVertices == 3 ) {
             long[] uu = new long[] {u};
             long[] vv = new long[] {v};
-            Niederreiter.foldSample(uu, vv);
+            niederreiter.foldSample(uu, vv);
             u = uu[0];
             v = vv[0];
         }
-        zeta[0] = (double)u * Niederreiter.RECIP;
-        zeta[1] = (double)v * Niederreiter.RECIP;
-        zeta[2] = (double)xi[2] * Niederreiter.RECIP;
-        zeta[3] = (double)xi[3] * Niederreiter.RECIP;
+        zeta[0] = niederreiter.toUnitInterval(u);
+        zeta[1] = niederreiter.toUnitInterval(v);
+        zeta[2] = niederreiter.toUnitInterval(xi[2]);
+        zeta[3] = niederreiter.toUnitInterval(xi[3]);
         return zeta;
     }
 
@@ -602,6 +617,7 @@ hit patch (and back for bidirectional transfers)
         int nMostSignificantBit,
         long mostSignificantBit1,
         long rMostSignificantBit2,
+        long[] xi,
         double epsilon)
     {
         if ( getRadianceCallback != null ) {
@@ -614,7 +630,7 @@ hit patch (and back for bidirectional transfers)
         double[] zeta = new double[4];
         Ray ray = Localline.mcrGenerateLocalLine(
             src.patch,
-            stochasticJacobiNextSample(src, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, zeta), epsilon);
+            stochasticJacobiNextSample(src, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, zeta, xi), epsilon);
 
         RpkRayHit hitStore = new RpkRayHit();
         RpkRayHit hit = Localline.mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, src.patch, ray, hitStore, epsilon);
@@ -661,10 +677,11 @@ Determines nr of rays to shoot from element and shoots this number of rays
         // Sample number range for 4D Niederreiter sequence
         StochasticRadiosityElement.stochasticRadiosityElementRange( element, sampleRange, mostSignificantBit1, rMostSignificantBit2);
 
-        // Shoot the rays
+        // Shoot the rays; xi: the Niederreiter point scratch of every ray (Java adaptation)
+        final long[] xi = new long[4];
         for ( int i = 0; i < raysThisElem; i++ ) {
             stochasticJacobiElementShootRay(
-                sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange[0], mostSignificantBit1[0], rMostSignificantBit2[0], epsilon);
+                sceneQuery, sceneWorldSceneQueryWorkspace, element, sampleRange[0], mostSignificantBit1[0], rMostSignificantBit2[0], xi, epsilon);
         }
 
         if ( element != null && !element.isLeaf() ) {

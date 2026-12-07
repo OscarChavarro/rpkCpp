@@ -16,7 +16,6 @@ import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.numericalAnalysis.PatchVisitor;
 import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
 import vsdk.toolkit.galerkin.processing.GatheringClusteredStrategy;
 import vsdk.toolkit.galerkin.processing.GatheringSimpleStrategy;

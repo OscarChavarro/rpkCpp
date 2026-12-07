@@ -124,13 +124,17 @@ when no longer needed
         Ray ray;
         RpkRayHit hit;
         RpkRayHit hitStore = new RpkRayHit();
+        // The cpp double xi[4] of each ray, and the Niederreiter scratch of sample4D
+        final double[] xi = new double[4];
+        final int[] zeta = new int[4];
 
         StochasticRelaxation.activeState().tracedPaths++;
         clearPath(path);
         pathAddNode(path, origin, birthProb, inPoint, outpoint);
         do {
             StochasticRelaxation.activeState().tracedRays++;
-            ray = Localline.mcrGenerateLocalLine(P, Sample4d.sample4D((int)McradP.topLevelStochasticRadiosityElement(P).rayIndex), epsilon);
+            StochasticRelaxation.activeState().getSampler4D().sample4D((int)McradP.topLevelStochasticRadiosityElement(P).rayIndex, xi, zeta);
+            ray = Localline.mcrGenerateLocalLine(P, xi, epsilon);
             McradP.topLevelStochasticRadiosityElement(P).rayIndex++;
             if ( path.numberOfNodes > 1 && StochasticRelaxation.activeState().continuousRandomWalk != 0 ) {
                 // Scattered ray originates at point of incidence of previous ray

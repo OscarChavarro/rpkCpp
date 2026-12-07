@@ -17,7 +17,7 @@ import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
-import vsdk.toolkit.numericalAnalysis.quasiMonteCarlo.Niederreiter31;
+import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.Camera;
 import vsdk.toolkit.scene.SceneQuery;
@@ -94,9 +94,11 @@ public class SamplerConfig {
                 x1[0] = Random.drand48();
                 x2[0] = Random.drand48();
             } else if ( depth == 1 ) {
-                long[] nrs = Niederreiter31.niederreiter31(m_qmcSeed[1]++);
-                x1[0] = nrs[0] * Niederreiter31.RECIP;
-                x2[0] = nrs[1] * Niederreiter31.RECIP;
+                final Niederreiter31 niederreiter = new Niederreiter31();
+                final int[] nrs = new int[niederreiter.getDimension()];
+                niederreiter.getPoint((int)m_qmcSeed[1]++, nrs);
+                x1[0] = niederreiter.toUnitInterval(nrs[0]);
+                x2[0] = niederreiter.toUnitInterval(nrs[1]);
             } else {
                 System.out.printf("Hmmmm MD %d D%d\n", m_qmcDepth, depth);
                 x1[0] = Random.drand48();
