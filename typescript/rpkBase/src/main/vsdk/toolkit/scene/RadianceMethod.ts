@@ -1,6 +1,5 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Element } from "../environment/geometry/elements/Element";
 import { Patch } from "../environment/geometry/elements/Patch";
@@ -21,17 +20,29 @@ export abstract class RadianceMethod {
 
   public abstract initialize(scene: Scene, toneMapOptions: ToneMappingContext): void;
 
-  public abstract doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean;
+  /**
+  Does one step or iteration of the radiance computation, typically a unit
+  of computations after which the scene is to be redrawn. Returns true when
+  done. backfaceCulling tells the methods that compute view importance
+  whether the patches seen from behind are visible
+  */
+  public abstract doStep(scene: Scene, backfaceCulling: boolean, epsilon: number): boolean;
 
   public abstract terminate(scenePatches: Patch[]): void;
 
+  /**
+  Returns the radiance being emitted from the specified patch, at the point
+  with given (u,v) parameters and into the given direction. smoothShading
+  asks for the radiance interpolated over the element (Gouraud) instead of
+  the element's constant value, in the methods that make that distinction
+  */
   public abstract getRadiance(
     camera: Camera,
     patch: Patch,
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
     epsilon: number
   ): ColorRgbMutable;
 

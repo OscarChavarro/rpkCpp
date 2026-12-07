@@ -61,7 +61,7 @@ export class LDSpar extends Spar {
     patch.uv(position, u, v);
 
     const radiance = config.radianceMethod.getRadiance(
-      config.camera!, patch, u[0]!, v[0]!, node.m_inDirF, config.rendererConfiguration!, config.epsilon);
+      config.camera!, patch, u[0]!, v[0]!, node.m_inDirF, config.smoothShading, config.epsilon);
 
     const nonNegative = new ColorRgbMutable();
     nonNegative.maximum(radiance, new ColorRgbMutable(0.0, 0.0, 0.0));

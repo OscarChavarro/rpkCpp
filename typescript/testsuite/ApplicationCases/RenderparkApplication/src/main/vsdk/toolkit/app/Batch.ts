@@ -3,7 +3,7 @@ import { RpkGeometry } from "rpk-base/dist/vsdk/toolkit/skin/RpkGeometry";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { BatchOptions } from "./options/BatchOptions";
 import { OptionsGroupBatch } from "./options/OptionsGroupBatch";
-import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/render/RendererConfiguration";
+import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutputTarget";
 import { FileUncompressWrapper } from "rpk-base/dist/vsdk/toolkit/io/wrapper/FileUncompressWrapper";
 import { RayTracer } from "rpk-base/dist/vsdk/toolkit/raycasting/common/RayTracer";
@@ -32,7 +32,7 @@ type ProcessFileCallback = (
   radianceMethod: RadianceMethod | null,
   rayTracer: RayTracer | null,
   toneMapOptions: ToneMappingContext,
-  renderOptions: RendererConfiguration
+  renderOptions: RpkConfiguration
 ) => void;
 
 export class Batch {
@@ -75,7 +75,7 @@ export class Batch {
     radianceMethod: RadianceMethod | null,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RpkConfiguration
   ): void {
     if (radianceMethod !== null || toneMapOptions !== null || renderOptions !== null) {
       // Parameters intentionally unused in C++ implementation.
@@ -93,7 +93,7 @@ export class Batch {
     radianceMethod: RadianceMethod | null,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RpkConfiguration
   ): void {
     const isPipe = [0];
     const outputStream = FileUncompressWrapper.openOutputStreamCompressWrapper(fileName, isPipe);
@@ -121,7 +121,7 @@ export class Batch {
     radianceMethod: RadianceMethod | null,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RpkConfiguration
   ): void {
     if (rayTracer !== null) {
       // Parameter intentionally unused in C++ implementation.
@@ -150,7 +150,8 @@ export class Batch {
       scene,
       radianceMethod as RadianceMethod,
       toneMapOptions,
-      renderOptions,
+      renderOptions.isSmoothShading(),
+      renderOptions.isBackfaceCulling(),
       VSDK.EPSILON
     );
 
@@ -210,7 +211,7 @@ export class Batch {
     radianceMethod: RadianceMethod | null,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration
+    renderOptions: RpkConfiguration
   ): void {
     if (isPipe !== 0 || rayTracer !== null) {
       // Parameters intentionally unused in C++ implementation.
@@ -229,7 +230,7 @@ export class Batch {
       && GalerkinRadianceMethod.galerkinState.topCluster !== null) {
       const faceSet = new VrmlFaceSet();
       Batch.addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, faceSet);
-      VrmlWriter.write(scene.camera!, outputStream, renderOptions, faceSet, VSDK.EPSILON);
+      VrmlWriter.write(scene.camera!, outputStream, renderOptions.isBackfaceCulling(), renderOptions.isSmoothShading(), faceSet, VSDK.EPSILON);
     }
 
     process.stdout.write(`${Number(process.hrtime.bigint() - t) / 1_000_000_000.0} secs.\n`);
@@ -257,7 +258,7 @@ export class Batch {
     radianceMethod: RadianceMethod | null,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    renderOptions: RpkConfiguration,
     epsilon: number
   ): void {
     if (scene === null || scene.geometryList === null || scene.geometryList.length === 0) {
@@ -289,7 +290,7 @@ export class Batch {
         );
 
         Canvas.canvasPushMode();
-        done = radianceMethod.doStep(scene, renderOptions, epsilon);
+        done = radianceMethod.doStep(scene, renderOptions.isBackfaceCulling(), epsilon);
         Canvas.canvasPullMode();
 
         process.stdout.write(`${radianceMethod.getStats()}`);

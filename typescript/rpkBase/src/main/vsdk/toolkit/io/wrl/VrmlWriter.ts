@@ -6,7 +6,6 @@ face set from the result of a radiance computation is the caller's work
 
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { String as JavaString } from "vitral/dist/java/lang/String";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Matrix4x4d } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -198,7 +197,7 @@ export class VrmlWriter {
     }
   }
 
-  private static writeHeader(camera: Camera, outputStream: OutputStream | null, renderOptions: RendererConfiguration, epsilon: number): void {
+  private static writeHeader(camera: Camera, outputStream: OutputStream | null, backfaceCulling: boolean, epsilon: number): void {
     const modelRotationAxisHolder = [new Vector3Dd()];
     const modelRotationAngle = [0.0];
 
@@ -223,7 +222,7 @@ export class VrmlWriter {
       modelRotationAxis.z(),
       modelRotationAngle[0]
     );
-    VrmlWriter.writeFormatted(outputStream, "\tsolid %s\n", renderOptions.backfaceCulling ? "TRUE" : "FALSE");
+    VrmlWriter.writeFormatted(outputStream, "\tsolid %s\n", backfaceCulling ? "TRUE" : "FALSE");
   }
 
   private static writeTrailer(outputStream: OutputStream | null): void {
@@ -252,8 +251,8 @@ export class VrmlWriter {
   /**
   Writes the color of each vertex, four per line
   */
-  private static writeColors(outputStream: OutputStream | null, renderOptions: RendererConfiguration, faceSet: VrmlFaceSet): void {
-    if (!renderOptions.smoothShading) {
+  private static writeColors(outputStream: OutputStream | null, smoothShading: boolean, faceSet: VrmlFaceSet): void {
+    if (!smoothShading) {
       VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "", "I assume you want a smooth shaded model ...");
     }
     VrmlWriter.writeFormatted(outputStream, "\tcolorPerVertex %s\n", "TRUE");
@@ -302,19 +301,26 @@ export class VrmlWriter {
     VrmlWriter.writeFormatted(outputStream, "%s", " ]\n");
   }
 
+  /**
+  @param backfaceCulling true to mark the face set as solid, so that viewers
+  may cull its back faces
+  @param smoothShading false only to warn that the vertex colors are
+  written anyway (the model is always smooth shaded)
+  */
   public static write(
     camera: Camera,
     outputStream: OutputStream | null,
-    renderOptions: RendererConfiguration,
+    backfaceCulling: boolean,
+    smoothShading: boolean,
     faceSet: VrmlFaceSet,
     epsilon: number
   ): void {
     if (outputStream === null) {
       return;
     }
-    VrmlWriter.writeHeader(camera, outputStream, renderOptions, epsilon);
+    VrmlWriter.writeHeader(camera, outputStream, backfaceCulling, epsilon);
     VrmlWriter.writeCoordinates(outputStream, faceSet);
-    VrmlWriter.writeColors(outputStream, renderOptions, faceSet);
+    VrmlWriter.writeColors(outputStream, smoothShading, faceSet);
     VrmlWriter.writeCoordinateIndices(outputStream, faceSet);
     VrmlWriter.writeTrailer(outputStream);
   }

@@ -1,5 +1,4 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinRadianceMethod } from "../GalerkinRadianceMethod";
@@ -298,10 +297,10 @@ export class ShootingStrategy {
     galerkinElement.setUnShotPotential(galerkinElement.getUnShotPotential() + (potentialIncrement));
   }
 
-  public static doShootingStep(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration, epsilon: number): boolean {
+  public static doShootingStep(scene: Scene, galerkinState: GalerkinState, backfaceCulling: boolean, epsilon: number): boolean {
     if (galerkinState.importanceDriven !== 0) {
       if (galerkinState.iterationNumber <= 1 || (scene.camera as NonNullable<Scene["camera"]>).changed !== 0) {
-        Potential.updateDirectPotential(scene, renderOptions, epsilon);
+        Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
         for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
           const patch = scene.patchList[i]!;
           const topLevelElement = GalerkinElement.fromPatch(galerkinState, patch);

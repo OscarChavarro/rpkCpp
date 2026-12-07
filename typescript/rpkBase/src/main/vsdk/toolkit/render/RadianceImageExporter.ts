@@ -1,7 +1,6 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "./RendererConfiguration";
 import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "./ImageOutputTarget";
@@ -25,7 +24,8 @@ export class RadianceImageExporter {
     scene: Scene | null,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext | null,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void {
     if (outputStream === null || scene === null || scene.camera === null) {
@@ -38,7 +38,7 @@ export class RadianceImageExporter {
     }
 
     const screenBuffer = new ScreenBuffer(null, scene.camera, toneMapOptions);
-    const idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
+    const idRenderer = new SoftIdsWrapper(scene, backfaceCulling, epsilon);
 
     const width = [0];
     const height = [0];
@@ -59,7 +59,7 @@ export class RadianceImageExporter {
             y,
             patch,
             radianceMethod,
-            renderOptions, epsilon
+            smoothShading, epsilon
           );
           screenBuffer.add(x, y, radiance);
         }
@@ -104,13 +104,13 @@ export class RadianceImageExporter {
     y: number,
     patch: Patch | null,
     radianceMethod: RadianceMethod | null,
-    renderOptions: RendererConfiguration | null,
+    smoothShading: boolean,
     epsilon: number
   ): ColorRgbMutable {
     const radiance = new ColorRgbMutable();
     radiance.clear();
 
-    if (screenBuffer === null || camera === null || patch === null || radianceMethod === null || renderOptions === null) {
+    if (screenBuffer === null || camera === null || patch === null || radianceMethod === null) {
       return radiance;
     }
 
@@ -132,6 +132,6 @@ export class RadianceImageExporter {
     RadianceImageExporter.clipUv(patch.numberOfVertices, u, v, epsilon);
 
     const eyeDirection = new Vector3Dd(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-    return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, eyeDirection, renderOptions, epsilon);
+    return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, eyeDirection, smoothShading, epsilon);
   }
 }

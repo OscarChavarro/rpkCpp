@@ -56,6 +56,10 @@
 # PolyhedralBoundedSolid boolean rewrite added
 # _PolyhedralBoundedSolidBooleanTopologyPredicates, and persistence added
 # PersistenceStatus.
+# VITRAL's RendererConfiguration (environment/material, with ShadingType and
+# the TriangleMeshAccelerationMethodUtil it names its mesh acceleration
+# method with) holds the display options RenderPark shares with VITRAL inside
+# its own options/RpkConfiguration.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -197,6 +201,7 @@ vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.ts
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodUtil.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBox.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahBuildTask.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/_BinnedSahInstanceAdapter.ts
@@ -288,9 +293,11 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_Polyhedra
 vsdk/toolkit/environment/material/Material.ts
 vsdk/toolkit/environment/material/PhongLobe.ts
 vsdk/toolkit/environment/material/PhongMaterial.ts
+vsdk/toolkit/environment/material/RendererConfiguration.ts
 vsdk/toolkit/environment/material/ScatteringArithmetic.ts
 vsdk/toolkit/environment/material/ScatteringComponent.ts
 vsdk/toolkit/environment/material/ScatteringFrame.ts
+vsdk/toolkit/environment/material/ShadingType.ts
 vsdk/toolkit/environment/material/SimpleMaterial.ts
 vsdk/toolkit/environment/material/SurfaceShadingPoint.ts
 vsdk/toolkit/environment/material/Texture.ts

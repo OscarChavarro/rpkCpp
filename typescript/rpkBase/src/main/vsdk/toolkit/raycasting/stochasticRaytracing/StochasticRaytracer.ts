@@ -3,7 +3,6 @@ import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { Random48 } from "../../common/Random48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
 import { SampleIndex } from "../common/SampleIndex";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -84,9 +83,12 @@ Raytrace the current scene as seen with the current camera.
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void {
+    void backfaceCulling;
+
     if (toneMapOptions === null) {
       VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "StochasticRaytracer::execute", "Tone mapping context not provided");
     }
@@ -99,7 +101,7 @@ Raytrace the current scene as seen with the current camera.
       toneMapOptions,
       this.lightList
     );
-    const callbackData = new StochasticRaytracerCallbackData(config, radianceMethod, renderOptions);
+    const callbackData = new StochasticRaytracerCallbackData(config, radianceMethod, smoothShading);
 
     if (this.rayTracingState.doFrameCoherent !== 0) {
       StochasticRaytracer.srand48(this.rayTracingState.baseSeed);
@@ -180,7 +182,8 @@ Raytrace the current scene as seen with the current camera.
     const stats = this.rayTracingState.rayStatistics;
     stats.clear();
 
-    const tracing = RandomWalkFinalTracingWorkers.start(requested, scene, this.rayTracingState, epsilon);
+    const tracing = RandomWalkFinalTracingWorkers.start(requested, scene, this.rayTracingState,
+      callbackData.smoothShading, epsilon);
     const workers = tracing.getNumberOfWorkers();
     process.stderr.write(`Tracing Random Walk final image with ${workers} workers\n`);
 
@@ -275,7 +278,7 @@ Raytrace the current scene as seen with the current camera.
     config: StochasticRaytracingConfiguration,
     readout: StorageReadout,
     radianceMethod: RadianceMethod | null,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
     epsilon: number
   ): ColorRgbMutable {
     let siCurrent: number;
@@ -377,7 +380,7 @@ Raytrace the current scene as seen with the current camera.
                 StorageReadout.READ_NOW,
                 numberOfSamples,
                 radianceMethod,
-                renderOptions, epsilon
+                smoothShading, epsilon
               );
             }
             else {
@@ -391,7 +394,7 @@ Raytrace the current scene as seen with the current camera.
                 readout,
                 numberOfSamples,
                 radianceMethod,
-                renderOptions, epsilon
+                smoothShading, epsilon
               );
             }
 
@@ -578,7 +581,7 @@ Raytrace the current scene as seen with the current camera.
     readout: StorageReadout,
     usedScatterSamples: number,
     radianceMethod: RadianceMethod | null,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
     epsilon: number
   ): ColorRgbMutable {
     const result = new ColorRgbMutable();
@@ -656,7 +659,7 @@ Raytrace the current scene as seen with the current camera.
             u[0]!,
             v[0]!,
             thisNode.m_inDirF,
-            renderOptions, epsilon
+            smoothShading, epsilon
           );
 
           let diffEmit: ColorRgbMutable;
@@ -700,7 +703,7 @@ Raytrace the current scene as seen with the current camera.
         config,
         readout,
         radianceMethod,
-        renderOptions, epsilon
+        smoothShading, epsilon
       );
       result.add(result, radiance);
 
@@ -779,7 +782,7 @@ Raytrace the current scene as seen with the current camera.
   ): ColorRgbMutable {
     const config = callbackData.config;
     const radianceMethod = callbackData.radianceMethod;
-    const renderOptions = callbackData.renderOptions;
+    const smoothShading = callbackData.smoothShading;
     const eyeNode = new SimpleRaytracingPathNode();
     const pixelNode = new SimpleRaytracingPathNode();
     const x1 = [0.0];
@@ -834,7 +837,7 @@ Raytrace the current scene as seen with the current camera.
           config.initialReadout,
           config.samplesPerPixel,
           radianceMethod,
-          renderOptions,
+          smoothShading,
           Numeric.EPSILON
         );
 

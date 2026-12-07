@@ -13,7 +13,6 @@ import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
@@ -440,7 +439,6 @@ Src is the leaf element containing the point from which to propagate
     rcvProb: number,
     ray: Ray,
     dir: number,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     let link = Hierarchy.topLink(Q, P);
@@ -456,8 +454,7 @@ Src is the leaf element containing the point from which to propagate
       P,
       srcU,
       srcV,
-      ElementHierarchyState.activeState().oracle!,
-      renderOptions
+      ElementHierarchyState.activeState().oracle!
     );
 
     StochasticJacobi.stochasticJacobiPropagateRadiance(src, us, vs, link.rcv as StochasticRadiosityElement,
@@ -491,7 +488,6 @@ Ray is a ray connecting the positions with given (u,v) parameters
     uq: number,
     vq: number,
     ray: Ray,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     let srcProb: number;
@@ -509,10 +505,10 @@ Ray is a ray connecting the positions with given (u,v) parameters
 
       if (StochasticJacobi.getRadianceCallback !== null) {
         StochasticJacobi.stochasticJacobiRefineAndPropagateRadiance(
-          src, us[0]!, vs[0]!, P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, +1.0, renderOptions, epsilon
+          src, us[0]!, vs[0]!, P, up, vp, Q, uq, vq, srcProb, rcvProb, ray, +1.0, epsilon
         );
         StochasticJacobi.stochasticJacobiRefineAndPropagateRadiance(
-          rcv, ur[0]!, vr[0]!, Q, uq, vq, P, up, vp, rcvProb, srcProb, ray, -1.0, renderOptions, epsilon
+          rcv, ur[0]!, vr[0]!, Q, uq, vq, P, up, vp, rcvProb, srcProb, ray, -1.0, epsilon
         );
       }
       if (StochasticJacobi.getImportanceCallback !== null) {
@@ -523,7 +519,7 @@ Ray is a ray connecting the positions with given (u,v) parameters
     else {
       if (StochasticJacobi.getRadianceCallback !== null) {
         StochasticJacobi.stochasticJacobiRefineAndPropagateRadiance(
-          src, us[0]!, vs[0]!, P, up, vp, Q, uq, vq, srcProb, 0.0, ray, +1.0, renderOptions, epsilon
+          src, us[0]!, vs[0]!, P, up, vp, Q, uq, vq, srcProb, 0.0, ray, +1.0, epsilon
         );
       }
       if (StochasticJacobi.getImportanceCallback !== null) {
@@ -613,7 +609,6 @@ hit patch (and back for bidirectional transfers)
     nMostSignificantBit: number,
     mostSignificantBit1: bigint,
     rMostSignificantBit2: bigint,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
@@ -644,7 +639,7 @@ hit patch (and back for bidirectional transfers)
         uHit[0]!,
         vHit[0]!,
         ray,
-        renderOptions, epsilon
+        epsilon
       );
     }
     else {
@@ -673,7 +668,6 @@ Determines nr of rays to shoot from element and shoots this number of rays
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     element: StochasticRadiosityElement,
     raysThisElem: number,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     const sampleRange = [0];
@@ -695,7 +689,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
         sampleRange[0]!,
         mostSignificantBit1[0]!,
         rMostSignificantBit2[0]!,
-        renderOptions, epsilon
+        epsilon
       );
     }
 
@@ -711,7 +705,6 @@ Determines nr of rays to shoot from element and shoots this number of rays
     rnd: number,
     rayCount: number[],
     cumulative: number[],
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     if (element.getRegularSubElements() === null) {
@@ -720,7 +713,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
         globalThis.Math.floor((cumulative[0]! + p) * StochasticJacobi.numberOfRaysToShoot + rnd) - rayCount[0]!;
 
       if (raysThisLeaf > 0) {
-        StochasticJacobi.stochasticJacobiElementShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, raysThisLeaf, renderOptions, epsilon);
+        StochasticJacobi.stochasticJacobiElementShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, element, raysThisLeaf, epsilon);
       }
 
       cumulative[0]! += p;
@@ -735,7 +728,7 @@ Determines nr of rays to shoot from element and shoots this number of rays
           rnd,
           rayCount,
           cumulative,
-          renderOptions, epsilon
+          epsilon
         );
       }
     }
@@ -748,7 +741,6 @@ Fire off rays from the leaf elements, propagate radiance/importance
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     scenePatches: ArrayList<Patch>,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     const rnd = Random48.drand48();
@@ -763,7 +755,7 @@ Fire off rays from the leaf elements, propagate radiance/importance
         rnd,
         rayCount,
         cumulative,
-        renderOptions, epsilon
+        epsilon
       );
     }
 
@@ -933,7 +925,6 @@ Generic routine for Stochastic Jacobi iterations.
     getImportanceCallBack: ((elem: StochasticRadiosityElement) => number) | null,
     updateCallBack: ((elem: StochasticRadiosityElement, w: number) => void) | null,
     scenePatches: ArrayList<Patch>,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     StochasticJacobi.stochasticJacobiInitGlobals(
@@ -946,7 +937,7 @@ Generic routine for Stochastic Jacobi iterations.
     if (!StochasticJacobi.stochasticJacobiSetup(scenePatches, epsilon)) {
       return;
     }
-    StochasticJacobi.stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, renderOptions, epsilon);
+    StochasticJacobi.stochasticJacobiShootRays(sceneQuery, sceneWorldSceneQueryWorkspace, scenePatches, epsilon);
     StochasticJacobi.stochasticJacobiPushUpdatePullSweep();
   }
 }

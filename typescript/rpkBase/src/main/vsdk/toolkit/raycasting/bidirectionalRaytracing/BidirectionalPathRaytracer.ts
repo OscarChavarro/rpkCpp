@@ -2,7 +2,6 @@ import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
@@ -109,9 +108,12 @@ export class BidirectionalPathRaytracer extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void {
+    void backfaceCulling;
+
     const camera = scene.camera;
     const sceneQuery = scene.getSceneQuery();
     const sceneSceneQueryWorkspace = scene.getSceneQueryWorkspace();
@@ -193,7 +195,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       sc.ldSpar = ldSpar;
       sc.radianceMethod = radianceMethod;
       sc.camera = scene.camera;
-      sc.rendererConfiguration = renderOptions;
+      sc.smoothShading = smoothShading;
       sc.epsilon = epsilon;
 
       leSpar.init(sc, radianceMethod);

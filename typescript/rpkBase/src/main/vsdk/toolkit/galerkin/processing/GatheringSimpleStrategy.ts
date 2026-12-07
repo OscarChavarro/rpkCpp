@@ -1,4 +1,3 @@
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { GalerkinBasis } from "../GalerkinBasis";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
@@ -95,10 +94,10 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
     super();
   }
 
-  public override doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration, epsilon: number): boolean {
+  public override doGatheringIteration(scene: Scene, galerkinState: GalerkinState, backfaceCulling: boolean, epsilon: number): boolean {
     if (galerkinState.importanceDriven !== 0
       && (galerkinState.iterationNumber <= 1 || (scene.camera as NonNullable<Scene["camera"]>).changed !== 0)) {
-      Potential.updateDirectPotential(scene, renderOptions, epsilon);
+      Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
       (scene.camera as NonNullable<Scene["camera"]>).changed = 0;
     }
 

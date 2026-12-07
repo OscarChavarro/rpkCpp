@@ -6,7 +6,6 @@ a software frame buffer directly.
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -60,14 +59,15 @@ export class RayCaster extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void {
     if (RayCaster.rayCaster !== null) {
       RayCaster.rayCaster = null;
     }
     RayCaster.rayCaster = new RayCaster(null, scene.camera, toneMapOptions);
-    RayCaster.rayCaster.render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
+    RayCaster.rayCaster.render(scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
     if (RayCaster.rayCaster !== null && ip !== null) {
       RayCaster.rayCaster.save(ip);
     }
@@ -119,7 +119,7 @@ export class RayCaster extends RayTracer {
     y: number,
     patch: Patch,
     radianceMethod: RadianceMethod | null,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
     epsilon: number
   ): ColorRgbMutable {
     const radiance = new ColorRgbMutable();
@@ -149,7 +149,7 @@ export class RayCaster extends RayTracer {
 
       // Reverse ray direction and get radiance emitted at hit point towards the eye
       const dir = new Vector3Dd(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-      return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, dir, renderOptions, epsilon);
+      return radianceMethod.getRadiance(camera, patch, u[0]!, v[0]!, dir, smoothShading, epsilon);
     }
     return radiance;
   }
@@ -158,7 +158,8 @@ export class RayCaster extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void {
     if (scene.camera === null) {
@@ -168,7 +169,7 @@ export class RayCaster extends RayTracer {
 
     this.screenBuffer.setToneMappingContext(toneMapOptions);
 
-    const idRenderer = new SoftIdsWrapper(scene, renderOptions, epsilon);
+    const idRenderer = new SoftIdsWrapper(scene, backfaceCulling, epsilon);
 
     const width = [0];
     const height = [0];
@@ -182,7 +183,7 @@ export class RayCaster extends RayTracer {
       for (let x = 0; x < width[0]!; x++) {
         const patch = idRenderer.getPatchAtPixel(x, y);
         if (patch !== null) {
-          const rad = this.getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, renderOptions, epsilon);
+          const rad = this.getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, smoothShading, epsilon);
           this.screenBuffer.add(x, y, rad);
         }
       }

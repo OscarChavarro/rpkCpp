@@ -1,5 +1,5 @@
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
-import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/render/RendererConfiguration";
+import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { OptionBase } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionBase";
 import { OptionGroup } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionGroup";
 import { OptionParser } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionParser";
@@ -47,7 +47,7 @@ export class OptionsGroupCore {
     argv: string[],
     parseSession: ParseRuntimeContext,
     scene: Scene,
-    renderOptions: RendererConfiguration,
+    renderOptions: RpkConfiguration,
     toneMapOptions: ToneMappingContext,
     imageOutputWidth: number[],
     imageOutputHeight: number[],

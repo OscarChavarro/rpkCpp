@@ -1,4 +1,3 @@
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { StochasticRaytracingConfiguration } from "./StochasticRaytracingConfiguration";
 
@@ -8,6 +7,6 @@ export class StochasticRaytracerCallbackData {
     // Null in a worker of the parallel Random Walk final tracing, which
     // reads no stored radiance
     public readonly radianceMethod: RadianceMethod | null,
-    public readonly renderOptions: RendererConfiguration
+    public readonly smoothShading: boolean
   ) {}
 }

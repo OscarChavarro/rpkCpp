@@ -1,6 +1,5 @@
 import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../../render/RendererConfiguration";
 import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { ElementFlags } from "./ElementFlags";
 
@@ -198,21 +197,6 @@ export class Element {
     }
     else {
       traversalCallbackFunction(this);
-    }
-  }
-
-  public traverseQuadTreeLeafs(
-    traversalCallbackFunction: (element: Element, renderOptions: RendererConfiguration) => void,
-    renderOptions: RendererConfiguration
-  ): void {
-    const regular = this.getRegularSubElements();
-    if (regular === null) {
-      traversalCallbackFunction(this, renderOptions);
-    }
-    else {
-      for (let i = 0; i < 4; i++) {
-        regular[i]?.traverseQuadTreeLeafs(traversalCallbackFunction, renderOptions);
-      }
     }
   }
 

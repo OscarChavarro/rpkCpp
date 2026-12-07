@@ -21,8 +21,9 @@ import { StochasticRayTracingState } from "./StochasticRayTracingState";
 What a worker of the Random Walk final tracing receives, once, in its request:
 the shared scene input (with the materials), the face indices of the light
 sources in the scene's order, the camera and the background by their values,
-the numeric options of the ray tracing state, and the drand48 state of the
-main thread when the tracing starts
+the numeric options of the ray tracing state, the smooth shading the caller
+asked for (as a C++ FinalTraceWorker receives it), and the drand48 state of
+the main thread when the tracing starts
 */
 export interface RandomWalkFinalTracingInputData {
   readonly [key: string]: WorkerTransferValue;
@@ -31,6 +32,7 @@ export interface RandomWalkFinalTracingInputData {
   readonly camera: number[];
   readonly background: number[] | null; // Colour of a ConstantColorBackground, or null for none
   readonly state: { readonly [key: string]: number };
+  readonly smoothShading: boolean;
   readonly random48: number[];
 }
 
@@ -54,6 +56,7 @@ export interface RandomWalkFinalTracingSetup {
   readonly camera: Camera;
   readonly background: Background | null;
   readonly state: StochasticRayTracingState;
+  readonly smoothShading: boolean; // The caller's, for the worker's callback data
   readonly epsilon: number; // The main thread's tolerance
 }
 
@@ -133,6 +136,7 @@ export class RandomWalkFinalTracingWorkers {
     requested: number,
     scene: Scene,
     state: StochasticRayTracingState,
+    smoothShading: boolean,
     epsilon: number,
   ): RandomWalkFinalTracingWorkers {
     const camera = scene.camera as Camera;
@@ -159,7 +163,7 @@ export class RandomWalkFinalTracingWorkers {
       return tracing;
     }
 
-    const input = RandomWalkFinalTracingWorkers.capture(scene, state, epsilon);
+    const input = RandomWalkFinalTracingWorkers.capture(scene, state, smoothShading, epsilon);
     for (let w = 1; w < workers; w++) {
       const executor = RandomWalkFinalTracingWorkers.workerFactory!();
       tracing.executors.push(executor);
@@ -216,7 +220,12 @@ export class RandomWalkFinalTracingWorkers {
     this.executors.length = 0;
   }
 
-  private static capture(scene: Scene, state: StochasticRayTracingState, epsilon: number): RandomWalkFinalTracingInputData {
+  private static capture(
+    scene: Scene,
+    state: StochasticRayTracingState,
+    smoothShading: boolean,
+    epsilon: number,
+  ): RandomWalkFinalTracingInputData {
     const allocator = new SharedArrayAllocator(new SharedRegion());
     const nodeNumbers = new Map<RpkGeometry, number>();
     const sharedScene = SharedSceneInput.capture(scene, allocator, nodeNumbers, epsilon);
@@ -261,6 +270,7 @@ export class RandomWalkFinalTracingWorkers {
       camera: RandomWalkFinalTracingWorkers.describeCamera(scene.camera as Camera),
       background,
       state: options,
+      smoothShading,
       random48,
     };
   }
@@ -292,7 +302,7 @@ export class RandomWalkFinalTracingWorkers {
     }
 
     Random48.seed48(input.random48);
-    return { scene, lights, camera, background, state, epsilon: input.scene.epsilon };
+    return { scene, lights, camera, background, state, smoothShading: input.smoothShading, epsilon: input.scene.epsilon };
   }
 
   private static pushVector(vector: Vector3Dd, values: number[]): void {

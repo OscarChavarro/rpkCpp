@@ -4,7 +4,7 @@ import { System } from "rpk-base/dist/java/lang/System";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { OptionsGroupRaytracing } from "./options/OptionsGroupRaytracing";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/render/RendererConfiguration";
+import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutputTarget";
 import { BidirectionalPathRaytracer } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer";
 import { BidirectionalPathTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState";
@@ -155,10 +155,10 @@ export class Raytrace {
     radianceMethod: RadianceMethod,
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    renderOptions: RpkConfiguration,
     epsilon: number
   ): void {
-    renderOptions.renderRayTracedImage = true;
+    renderOptions.setRenderRayTracedImage(true);
     if (scene.camera !== null) {
       scene.camera.changed = 0;
     }
@@ -172,7 +172,9 @@ export class Raytrace {
       scene,
       radianceMethod,
       toneMapOptions,
-      renderOptions, epsilon
+      renderOptions.isSmoothShading(),
+      renderOptions.isBackfaceCulling(),
+      epsilon
     );
     Canvas.canvasPullMode();
   }

@@ -1,6 +1,5 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
@@ -14,12 +13,19 @@ export abstract class RayTracer {
 
   public abstract initialize(lightPatches: ArrayList<Patch>): void;
 
+  /**
+  Raytrace the current scene as seen with the current camera. If 'ip' is not
+  null, write the ray-traced image using the image output handle pointed by
+  'ip'. smoothShading is passed to RadianceMethod.getRadiance,
+  backfaceCulling to the patch visibility rendering of the ray casters
+  */
   public abstract execute(
     ip: ImageOutputTarget | null,
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void;
 
@@ -35,7 +41,8 @@ export abstract class RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void {
     let img: ImageOutputTarget | null = null;
@@ -51,7 +58,7 @@ export abstract class RayTracer {
     }
 
     if (rayTracer !== null) {
-      rayTracer.execute(img, scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
+      rayTracer.execute(img, scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
     }
   }
 }

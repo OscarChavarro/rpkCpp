@@ -6,7 +6,6 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
@@ -732,9 +731,7 @@ process of triangle subdivision.
   /**
 Create sub-elements: regular subdivision, see drawings above
 */
-  private static monteCarloRadiosityRegularSubdivideTriangle(element: StochasticRadiosityElement, renderOptions: RendererConfiguration, epsilon: number): StochasticRadiosityElement[] {
-    void renderOptions;
-
+  private static monteCarloRadiosityRegularSubdivideTriangle(element: StochasticRadiosityElement, epsilon: number): StochasticRadiosityElement[] {
     const v0 = element.vertices[0]!;
     const v1 = element.vertices[1]!;
     const v2 = element.vertices[2]!;
@@ -750,9 +747,7 @@ Create sub-elements: regular subdivision, see drawings above
     return StochasticRadiosityElement.castElementArray(element.getRegularSubElements())!;
   }
 
-  private static monteCarloRadiosityRegularSubdivideQuad(element: StochasticRadiosityElement, renderOptions: RendererConfiguration, epsilon: number): StochasticRadiosityElement[] {
-    void renderOptions;
-
+  private static monteCarloRadiosityRegularSubdivideQuad(element: StochasticRadiosityElement, epsilon: number): StochasticRadiosityElement[] {
     const v0 = element.vertices[0]!;
     const v1 = element.vertices[1]!;
     const v2 = element.vertices[2]!;
@@ -777,7 +772,6 @@ done so before. Returns the list of created sub-elements
 */
   public static stochasticRadiosityElementRegularSubdivideElement(
     element: StochasticRadiosityElement,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): StochasticRadiosityElement[] | null {
     if (element.getRegularSubElements() !== null) {
@@ -796,10 +790,10 @@ done so before. Returns the list of created sub-elements
     element.setRegularSubElements(new Array<Element | null>(4));
     switch (element.numberOfVertices) {
       case 3:
-        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideTriangle(element, renderOptions, epsilon);
+        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideTriangle(element, epsilon);
         break;
       case 4:
-        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideQuad(element, renderOptions, epsilon);
+        StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideQuad(element, epsilon);
         break;
       default:
         VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "galerkinElementRegularSubDivide", "invalid element: not 3 or 4 vertices");
@@ -1085,11 +1079,11 @@ Compute new vertex colors
     elem: StochasticRadiosityElement,
     u: number,
     v: number,
-    renderOptions: RendererConfiguration
+    smoothShading: boolean
   ): ColorRgbMutable {
     let radiance = new ColorRgbMutable();
     if (elem.basis!.size === 1) {
-      if (renderOptions.smoothShading) {
+      if (smoothShading) {
         const rad: ColorRgbMutable[] = [new ColorRgbMutable(), new ColorRgbMutable(), new ColorRgbMutable(), new ColorRgbMutable()];
         for (let i = 0; i < elem.numberOfVertices; i++) {
           rad[i] = StochasticRadiosityElement.vertexRadiance(elem.vertices[i]!);

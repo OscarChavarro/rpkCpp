@@ -1,6 +1,5 @@
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { HierarchyClusteringMode } from "./HierarchyClusteringMode";
@@ -14,8 +13,7 @@ export type REFINE_ACTION = (
   vr: number[],
   srctop: any,
   us: number[],
-  vs: number[],
-  renderOptions: RendererConfiguration
+  vs: number[]
 ) => Link;
 
 export type ORACLE = (link: Link) => REFINE_ACTION;

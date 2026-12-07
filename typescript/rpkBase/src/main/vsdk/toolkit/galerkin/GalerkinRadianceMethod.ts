@@ -4,7 +4,6 @@ import type { FaceColorTable } from "../environment/geometry/elements/FaceColorT
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PatchVisitor } from "../numericalAnalysis/PatchVisitor";
 import { ClusterCreationStrategy } from "./processing/ClusterCreationStrategy";
@@ -191,7 +190,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     }
   }
 
-  public override doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean {
+  public override doStep(scene: Scene, backfaceCulling: boolean, epsilon: number): boolean {
     if (GalerkinRadianceMethod.galerkinState.iterationNumber < 0) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "doGalerkinOneStep", "method not initialized");
       return true;
@@ -211,11 +210,11 @@ export class GalerkinRadianceMethod extends RadianceMethod {
         done = (this.gatheringStrategy as GatheringStrategy).doGatheringIteration(
           scene,
           GalerkinRadianceMethod.galerkinState,
-          renderOptions, epsilon
+          backfaceCulling, epsilon
         );
         break;
       case GalerkinIterationMethod.SOUTH_WELL:
-        done = ShootingStrategy.doShootingStep(scene, GalerkinRadianceMethod.galerkinState, renderOptions, epsilon);
+        done = ShootingStrategy.doShootingStep(scene, GalerkinRadianceMethod.galerkinState, backfaceCulling, epsilon);
         break;
       default:
         VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "doGalerkinOneStep", JavaString.format("Invalid iteration method %s\n", GalerkinRadianceMethod.galerkinState.galerkinIterationMethod).toString());
@@ -335,10 +334,10 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
     epsilon: number,
   ): ColorRgbMutable {
-    if (camera !== null || dir !== null || renderOptions !== null) {
+    if (camera !== null || dir !== null || smoothShading) {
       // Parameters intentionally unused in this method.
     }
     return this.computePatchRadiance(patch, u, v);

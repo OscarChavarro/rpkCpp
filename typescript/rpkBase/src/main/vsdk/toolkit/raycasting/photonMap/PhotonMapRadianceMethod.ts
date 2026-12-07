@@ -6,7 +6,6 @@ import { System } from "../../../../java/lang/System";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
@@ -623,8 +622,8 @@ to fill in a RGB color for display of each patch and/or vertex. These
 colors are used for hardware rendering if the default hardware rendering
 method is not updated in this file
 */
-  public override doStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): boolean {
-    void renderOptions;
+  public override doStep(scene: Scene, backfaceCulling: boolean, epsilon: number): boolean {
+    void backfaceCulling;
 
     if (scene.camera === null || scene.getSceneQuery() === null) {
       VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "PhotonMapRadianceMethod::doStep", "Scene camera/voxel grid not available");
@@ -709,10 +708,10 @@ Returns the radiance emitted in the node related direction
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
     epsilon: number
   ): ColorRgbMutable {
-    void renderOptions;
+    void smoothShading;
 
     const hit = new RpkRayHit();
     const bsdf = patch.material !== null ? patch.material.getBsdf() : null;

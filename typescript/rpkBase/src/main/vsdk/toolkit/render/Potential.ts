@@ -1,6 +1,5 @@
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "./RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
 import { Scene } from "../scene/Scene";
@@ -21,13 +20,13 @@ export class Potential {
   /**
   Updates directly received potential for all patches
   */
-  public static updateDirectPotential(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
+  public static updateDirectPotential(scene: Scene, backfaceCulling: boolean, epsilon: number): void {
     Canvas.canvasPushMode();
 
     const camera = scene.camera!;
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
       camera.xSize, camera.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
+    SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
     const x = [target.getWidth()];
     const y = [target.getHeight()];
 
@@ -99,12 +98,12 @@ export class Potential {
     directPotentials.setMaximums(maximumPotential, maximumImportance);
   }
 
-  private static softUpdateDirectVisibility(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
+  private static softUpdateDirectVisibility(scene: Scene, backfaceCulling: boolean, epsilon: number): void {
     const t = process.hrtime.bigint();
 
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
       scene.camera!.xSize, scene.camera!.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
+    SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
     const faceVisibility = scene.getFaceVisibility()!;
     for (let i = 0; i < faceVisibility.getNumberOfFaces(); i++) {
@@ -126,9 +125,9 @@ export class Potential {
   /**
   Updates view visibility status of all patches
   */
-  public static updateDirectVisibility(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
+  public static updateDirectVisibility(scene: Scene, backfaceCulling: boolean, epsilon: number): void {
     Canvas.canvasPushMode();
-    Potential.softUpdateDirectVisibility(scene, renderOptions, epsilon);
+    Potential.softUpdateDirectVisibility(scene, backfaceCulling, epsilon);
     Canvas.canvasPullMode();
   }
 }

@@ -4,7 +4,6 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
@@ -74,11 +73,13 @@ export class RayMatter extends RayTracer {
     scene: Scene,
     radianceMethod: RadianceMethod,
     toneMapOptions: ToneMappingContext,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
+    backfaceCulling: boolean,
     epsilon: number
   ): void {
     void radianceMethod;
-    void renderOptions;
+    void smoothShading;
+    void backfaceCulling;
 
     if (RayMatter.rayMatter !== null) {
       RayMatter.rayMatter = null;

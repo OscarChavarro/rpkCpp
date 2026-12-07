@@ -6,7 +6,6 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
@@ -239,10 +238,10 @@ Re-init importance in the element hierarchy starting with the top cluster
   }
 
 
-  public static monteCarloRadiosityUpdateViewImportance(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
+  public static monteCarloRadiosityUpdateViewImportance(scene: Scene, backfaceCulling: boolean, epsilon: number): void {
     process.stderr.write("Updating direct visibility ... \n");
 
-    Potential.updateDirectVisibility(scene, renderOptions, epsilon);
+    Potential.updateDirectVisibility(scene, backfaceCulling, epsilon);
 
     StochasticRelaxation.activeState().sourceYmp = 0.0;
     StochasticRelaxation.activeState().unShotYmp = 0.0;
@@ -319,7 +318,7 @@ Determines elementary ray power for the initial incremental iterations
   /**
 Really initialises: before the first iteration step
 */
-  public static monteCarloRadiosityReInit(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
+  public static monteCarloRadiosityReInit(scene: Scene, backfaceCulling: boolean, epsilon: number): void {
     StochasticRelaxation.activeState().setSceneRadiometry(scene.getRadiometry());
     if (StochasticRelaxation.activeState().inited !== 0) {
       return;
@@ -390,17 +389,17 @@ Really initialises: before the first iteration step
     Hierarchy.elementHierarchyInit(scene.clusteredRootGeometry as RpkGeometry);
 
     if (StochasticRelaxation.activeState().importanceDriven !== 0) {
-      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
+      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, backfaceCulling, epsilon);
       StochasticRelaxation.activeState().importanceUpdatedFromScratch = 1;
     }
   }
 
-  public static monteCarloRadiosityPreStep(scene: Scene, renderOptions: RendererConfiguration, epsilon: number): void {
+  public static monteCarloRadiosityPreStep(scene: Scene, backfaceCulling: boolean, epsilon: number): void {
     if (StochasticRelaxation.activeState().inited === 0) {
-      Mcrad.monteCarloRadiosityReInit(scene, renderOptions, epsilon);
+      Mcrad.monteCarloRadiosityReInit(scene, backfaceCulling, epsilon);
     }
     if (StochasticRelaxation.activeState().importanceDriven !== 0 && scene.camera !== null && scene.camera.changed !== 0) {
-      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
+      Mcrad.monteCarloRadiosityUpdateViewImportance(scene, backfaceCulling, epsilon);
     }
 
     StochasticRelaxation.activeState().lastClock = Number(process.hrtime.bigint());
@@ -498,7 +497,7 @@ Returns the radiance emitted from the patch at the point with parameters
     u: number,
     v: number,
     dir: Vector3Dd,
-    renderOptions: RendererConfiguration,
+    smoothShading: boolean,
     epsilon: number
   ): ColorRgbMutable {
     void dir;
@@ -509,10 +508,10 @@ Returns the radiance emitted from the patch at the point with parameters
     const leaf = StochasticRadiosityElement.stochasticRadiosityElementRegularLeafElementAtPoint(
       McradP.topLevelStochasticRadiosityElement(patch), uu, vv
     );
-    const usedRdAtPoint = renderOptions.smoothShading
+    const usedRdAtPoint = smoothShading
       ? Mcrad.monteCarloRadiosityInterpolatedReflectanceAtPoint(leaf, uu[0]!, vv[0]!)
       : leaf.getRd();
-    const radianceAtPoint = StochasticRadiosityElement.stochasticRadiosityElementDisplayRadianceAtPoint(leaf, uu[0]!, vv[0]!, renderOptions);
+    const radianceAtPoint = StochasticRadiosityElement.stochasticRadiosityElementDisplayRadianceAtPoint(leaf, uu[0]!, vv[0]!, smoothShading);
     let sourceRad = new ColorRgbMutable();
     sourceRad.clear();
 

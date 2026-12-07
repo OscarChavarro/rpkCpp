@@ -1,4 +1,3 @@
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { RandomWalkFinalTracingWorkers, type RandomWalkFinalTracingRequest } from "./RandomWalkFinalTracingWorkers";
 import { StochasticRaytracer } from "./StochasticRaytracer";
@@ -22,7 +21,7 @@ export class RandomWalkFinalTracingRuntime {
       const setup = RandomWalkFinalTracingWorkers.restore(request.input);
       const config = new StochasticRaytracingConfiguration(
         setup.camera, setup.state, setup.lights, null, new ToneMappingContext(setup.epsilon), null, false);
-      const callbackData = new StochasticRaytracerCallbackData(config, null, new RendererConfiguration());
+      const callbackData = new StochasticRaytracerCallbackData(config, null, setup.smoothShading);
       StochasticRaytracer.traceRows(setup.scene, config, callbackData, tracing.getWorker(),
         tracing.getNumberOfWorkers(), tracing.getRecord(tracing.getWorker()));
       config.release();

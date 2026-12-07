@@ -25,7 +25,7 @@ import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneM
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { TumblinRushmeierToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap";
 import { WardToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/WardToneMap";
-import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/render/RendererConfiguration";
+import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { RpkMaterial } from "rpk-base/dist/vsdk/toolkit/material/RpkMaterial";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
 import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinIterationMethod";
@@ -49,7 +49,7 @@ export class RpkApplication {
   private selectedRadianceMethod: RadianceMethod | null;
   private selectedToneMap: ToneMap | null;
   private toneMapOptions: ToneMappingContext;
-  private renderOptions: RendererConfiguration;
+  private renderOptions: RpkConfiguration;
   private rayTracer: RayTracer | null;
   private glutDebugEnabled: boolean;
 
@@ -65,7 +65,7 @@ export class RpkApplication {
     this.scene = new Scene();
     this.mgfContext = new ParseRuntimeContext();
     this.mgfSceneBuilder = new MgfRpkSceneBuilder(RpkApplication.defaultMaterial, epsilon);
-    this.renderOptions = new RendererConfiguration();
+    this.renderOptions = new RpkConfiguration();
   }
 
   /**

@@ -1,5 +1,7 @@
+import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
+import { RendererConfiguration } from "vitral/dist/vsdk/toolkit/environment/material/RendererConfiguration";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
-import { RendererConfiguration } from "rpk-base/dist/vsdk/toolkit/render/RendererConfiguration";
+import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { OptionBase } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionBase";
 import { OptionGroup } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionGroup";
 import { OptionParser } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionParser";
@@ -7,26 +9,29 @@ import { TypedOption } from "rpk-base/dist/vsdk/toolkit/common/commandLineOption
 
 export class OptionsGroupRender {
   private static trueValue = 1;
-  private static renderOptionsState = new RendererConfiguration();
+  private static renderOptionsState = new RpkConfiguration();
   private static outlineColor = new ColorRgbMutable();
 
   private constructor() {
   }
 
   private static flatOption(_value: TypedOption.MutableValue<number>): void {
-    OptionsGroupRender.renderOptionsState.smoothShading = false;
+    OptionsGroupRender.renderOptionsState.getRendererConfiguration().setShadingType(RendererConfiguration.SHADING_TYPE_FLAT);
   }
 
   private static noCullingOption(_value: TypedOption.MutableValue<number>): void {
-    OptionsGroupRender.renderOptionsState.backfaceCulling = false;
+    OptionsGroupRender.renderOptionsState.setBackfaceCulling(false);
   }
 
   private static outlinesOption(_value: TypedOption.MutableValue<number>): void {
-    OptionsGroupRender.renderOptionsState.drawOutlines = true;
+    OptionsGroupRender.renderOptionsState.getRendererConfiguration().setWires(true);
   }
 
-  private static traceOption(_value: TypedOption.MutableValue<number>): void {
-    OptionsGroupRender.renderOptionsState.trace = true;
+  /**
+  -raycast is accepted for the existing scripts, and has no effect: it used to
+  set a "trace" display flag that nothing read.
+  */
+  private static raycastOption(_value: TypedOption.MutableValue<number>): void {
   }
 
   private static parseColor3(
@@ -49,28 +54,23 @@ export class OptionsGroupRender {
     return true;
   }
 
-  private static copyFrom(source: RendererConfiguration | null, target: RendererConfiguration | null): void {
+  /**
+  TypeScript stands for the C++ copy assignment of RpkConfiguration: the
+  VITRAL configuration is copied whole, then RenderPark's own options that
+  can change (cluster color and line width keep their defaults)
+  */
+  private static copyFrom(source: RpkConfiguration | null, target: RpkConfiguration | null): void {
     if (source === null || target === null) {
       return;
     }
 
-    target.outlineColor = new ColorRgbMutable(source.outlineColor.r, source.outlineColor.g, source.outlineColor.b);
-    target.boundingBoxColor = new ColorRgbMutable(source.boundingBoxColor.r, source.boundingBoxColor.g, source.boundingBoxColor.b);
-    target.clusterColor = new ColorRgbMutable(source.clusterColor.r, source.clusterColor.g, source.clusterColor.b);
-    target.lineWidth = source.lineWidth;
-    target.drawOutlines = source.drawOutlines;
-    target.drawSurfaces = source.drawSurfaces;
-    target.noShading = source.noShading;
-    target.smoothShading = source.smoothShading;
-    target.backfaceCulling = source.backfaceCulling;
-    target.drawBoundingBoxes = source.drawBoundingBoxes;
-    target.drawClusters = source.drawClusters;
-    target.frustumCulling = source.frustumCulling;
-    target.renderRayTracedImage = source.renderRayTracedImage;
-    target.trace = source.trace;
+    target.getRendererConfiguration().clone(source.getRendererConfiguration());
+    target.setBackfaceCulling(source.isBackfaceCulling());
+    target.setDrawClusters(source.isDrawClusters());
+    target.setRenderRayTracedImage(source.isRenderRayTracedImage());
   }
 
-  public static renderParseOptions(argc: number[], argv: string[], renderOptions: RendererConfiguration): void {
+  public static renderParseOptions(argc: number[], argv: string[], renderOptions: RpkConfiguration): void {
     const flatOpt = new TypedOption<number>(
       "-flat-shading",
       TypedOption.valueRef(OptionsGroupRender.trueValue),
@@ -82,7 +82,7 @@ export class OptionsGroupRender {
       "-raycast",
       TypedOption.valueRef(OptionsGroupRender.trueValue),
       0,
-      OptionsGroupRender.traceOption,
+      OptionsGroupRender.raycastOption,
       null
     );
     const noCullingOpt = new TypedOption<number>(
@@ -121,8 +121,7 @@ export class OptionsGroupRender {
     OptionParser.parse(argc, argv, renderGroups, 1);
 
     OptionsGroupRender.copyFrom(OptionsGroupRender.renderOptionsState, renderOptions);
-    renderOptions.outlineColor.r = OptionsGroupRender.outlineColor.r;
-    renderOptions.outlineColor.g = OptionsGroupRender.outlineColor.g;
-    renderOptions.outlineColor.b = OptionsGroupRender.outlineColor.b;
+    const outlineColor = OptionsGroupRender.outlineColor;
+    renderOptions.getRendererConfiguration().setWireColor(new ColorRgb(outlineColor.r, outlineColor.g, outlineColor.b));
   }
 }

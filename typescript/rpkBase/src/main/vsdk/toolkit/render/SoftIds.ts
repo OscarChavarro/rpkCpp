@@ -3,7 +3,6 @@ Software ID rendering: because hardware ID rendering is tricky due to frame buff
 formats, etc.
 */
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "./RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
 import { Camera } from "../scene/Camera";
@@ -21,12 +20,12 @@ export class SoftIds {
   private static drawPatch(
     patch: Patch,
     camera: Camera,
-    renderOptions: RendererConfiguration,
+    backfaceCulling: boolean,
     target: FaceVisibilityBuffer,
     vertices: Vector3Dd[],
     epsilon: number,
   ): void {
-    if (renderOptions.backfaceCulling &&
+    if (backfaceCulling &&
       patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon) {
       return;
     }
@@ -39,11 +38,7 @@ export class SoftIds {
   }
 
   /** Renders into a cleared target with the camera's dimensions and full viewport. */
-  public static renderVisibleFaces(scene: Scene, renderOptions: RendererConfiguration | null, target: FaceVisibilityBuffer, epsilon: number): void {
-    if (renderOptions === null) {
-      return;
-    }
-
+  public static renderVisibleFaces(scene: Scene, backfaceCulling: boolean, target: FaceVisibilityBuffer, epsilon: number): void {
     const camera = scene.camera!;
     const projection = Camera.perspectiveMatrix(
       camera.fieldOfVision * 2.0 * globalThis.Math.PI / 180.0,
@@ -59,7 +54,7 @@ export class SoftIds {
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
       const patch = scene.patchList[i];
       if (patch !== null && patch !== undefined) {
-        SoftIds.drawPatch(patch, camera, renderOptions, target, vertices, epsilon);
+        SoftIds.drawPatch(patch, camera, backfaceCulling, target, vertices, epsilon);
       }
     }
   }
@@ -67,10 +62,10 @@ export class SoftIds {
   /**
   Legacy patch ID export. Zero represents the background.
   */
-  public static softRenderIds(width: number[], height: number[], scene: Scene, renderOptions: RendererConfiguration | null, epsilon: number): number[] {
+  public static softRenderIds(width: number[], height: number[], scene: Scene, backfaceCulling: boolean, epsilon: number): number[] {
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
       scene.camera!.xSize, scene.camera!.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(scene, renderOptions, target, epsilon);
+    SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
     width[0] = target.getWidth();
     height[0] = target.getHeight();

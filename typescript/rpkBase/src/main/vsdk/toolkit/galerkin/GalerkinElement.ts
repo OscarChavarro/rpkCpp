@@ -1,6 +1,5 @@
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../render/RendererConfiguration";
 import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -363,25 +362,6 @@ export class GalerkinElement extends Element {
       GalerkinElement.triangleToParentTransformMatrix,
       TriangleCubatureRule.degree8Rule(),
     );
-  }
-
-  public static renderMode(renderOptions: RendererConfiguration | null): number {
-    if (renderOptions === null) {
-      return GalerkinElementRenderMode.FLAT;
-    }
-
-    let renderCode = 0;
-    if (renderOptions.drawOutlines) {
-      renderCode |= GalerkinElementRenderMode.OUTLINE;
-    }
-    if (renderOptions.smoothShading) {
-      renderCode |= GalerkinElementRenderMode.GOURAUD;
-    }
-    else {
-      renderCode |= GalerkinElementRenderMode.FLAT;
-    }
-
-    return renderCode;
   }
 
   public regularSubDivide(epsilon: number): void {

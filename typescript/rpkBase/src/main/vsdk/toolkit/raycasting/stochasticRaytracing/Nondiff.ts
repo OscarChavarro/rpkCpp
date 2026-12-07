@@ -5,7 +5,6 @@ Non diffuse first shot
 import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { PatchVisitor } from "../../numericalAnalysis/PatchVisitor";
 import { RadianceMethod } from "../../scene/RadianceMethod";
@@ -201,11 +200,9 @@ Initial shooting pass handling non-diffuse light sources
   public static doNonDiffuseFirstShot(
     scene: Scene,
     radianceMethod: RadianceMethod,
-    renderOptions: RendererConfiguration,
     epsilon: number
   ): void {
     void radianceMethod;
-    void renderOptions;
 
     const scenePatches = new ArrayList<Patch>();
     for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {

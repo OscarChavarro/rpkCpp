@@ -5,7 +5,6 @@ Hierarchical refinement stuff (includes Jan's elementP.h)
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import type { SceneRadiometry } from "../../scene/SceneRadiometry";
@@ -97,8 +96,7 @@ export class Hierarchy {
     vr: number[],
     srctop: StochasticRadiosityElement,
     us: number[],
-    vs: number[],
-    renderOptions: RendererConfiguration
+    vs: number[]
   ): Link {
     void rcvtop;
     void ur;
@@ -106,7 +104,6 @@ export class Hierarchy {
     void srctop;
     void us;
     void vs;
-    void renderOptions;
 
     return link;
   }
@@ -118,8 +115,7 @@ export class Hierarchy {
     vr: number[],
     srctop: StochasticRadiosityElement,
     us: number[],
-    vs: number[],
-    renderOptions: RendererConfiguration
+    vs: number[]
   ): Link {
     void srctop;
     void us;
@@ -131,7 +127,7 @@ export class Hierarchy {
     }
     else {
       if (rcv.getRegularSubElements() === null) {
-        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, renderOptions, VSDK.EPSILON);
+        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(rcv, VSDK.EPSILON);
       }
       rcv = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(rcv, ur, vr)!;
     }
@@ -146,8 +142,7 @@ export class Hierarchy {
     vr: number[],
     srcTop: StochasticRadiosityElement,
     us: number[],
-    vs: number[],
-    renderOptions: RendererConfiguration
+    vs: number[]
   ): Link {
     void rcvtop;
     void ur;
@@ -159,7 +154,7 @@ export class Hierarchy {
     }
     else {
       if (src.getRegularSubElements() === null) {
-        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, renderOptions, VSDK.EPSILON);
+        StochasticRadiosityElement.stochasticRadiosityElementRegularSubdivideElement(src, VSDK.EPSILON);
       }
       src = StochasticRadiosityElement.stochasticRadiosityElementRegularSubElementAtPoint(src, us, vs)!;
     }
@@ -295,8 +290,7 @@ after refinement
     srcTop: StochasticRadiosityElement,
     us: number[],
     vs: number[],
-    evaluateLink: ORACLE,
-    renderOptions: RendererConfiguration
+    evaluateLink: ORACLE
   ): Link {
     if (ElementHierarchyState.activeState().do_h_meshing === 0) {
       link.rcv = rcvTop;
@@ -305,7 +299,7 @@ after refinement
     else {
       let action: REFINE_ACTION;
       while ((action = evaluateLink(link)) !== Hierarchy.DONT_REFINE_ACTION) {
-        link = action(link, rcvTop, ur, vr, srcTop, us, vs, renderOptions);
+        link = action(link, rcvTop, ur, vr, srcTop, us, vs);
       }
     }
     return link;

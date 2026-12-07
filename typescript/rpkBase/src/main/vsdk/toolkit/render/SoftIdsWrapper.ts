@@ -1,5 +1,4 @@
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
-import { RendererConfiguration } from "./RendererConfiguration";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { FaceIndexSample, type FaceVisibilityBuffer } from "./FaceVisibilityBuffer";
@@ -9,11 +8,11 @@ export class SoftIdsWrapper {
   private readonly scene: Scene;
   private readonly target: FaceVisibilityBuffer;
 
-  public constructor(inScene: Scene, renderOptions: RendererConfiguration | null, epsilon: number) {
+  public constructor(inScene: Scene, backfaceCulling: boolean, epsilon: number) {
     this.scene = inScene;
     this.target = new PolygonVisibilityBuffer<FaceIndexSample>(
       this.scene.camera!.xSize, this.scene.camera!.ySize, new FaceIndexSample());
-    SoftIds.renderVisibleFaces(this.scene, renderOptions, this.target, epsilon);
+    SoftIds.renderVisibleFaces(this.scene, backfaceCulling, this.target, epsilon);
   }
 
   public getSize(width: number[] | null, height: number[] | null): void {

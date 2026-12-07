@@ -1,4 +1,3 @@
-import { RendererConfiguration } from "../../render/RendererConfiguration";
 import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinState } from "../GalerkinState";
 import type { DirectPotentialTable } from "../../scene/DirectPotentialTable";
@@ -46,5 +45,5 @@ export abstract class GatheringStrategy {
   public constructor() {
   }
 
-  public abstract doGatheringIteration(scene: Scene, galerkinState: GalerkinState, renderOptions: RendererConfiguration, epsilon: number): boolean;
+  public abstract doGatheringIteration(scene: Scene, galerkinState: GalerkinState, backfaceCulling: boolean, epsilon: number): boolean;
 }
