@@ -6,6 +6,7 @@ with a Z-buffer visibility algorithm in software
 #ifndef __SCRATCH_VISIBILITY_STRATEGY__
 #define __SCRATCH_VISIBILITY_STRATEGY__
 
+#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
 #include "vsdk/toolkit/galerkin/processing/ScratchVisibilityWorkspace.h"
 
@@ -20,6 +21,9 @@ class ScratchVisibilityStrategy {
         const GalerkinElement *element,
         int samples,
         const GalerkinState *galerkinState);
+    static void transformBoundingBox(const AxisAlignedBoundingBox &sourceBoundingBox, const Matrix4x4d &transform, AxisAlignedBoundingBox *transformedBoundingBox, double epsilon);
+    static Matrix4x4d lookAtMatrix(const Vector3Dd &eye, const Vector3Dd &centre, const Vector3Dd &up, double epsilon);
+    static Matrix4x4d projectionMatrixFromBoundingBox(const AxisAlignedBoundingBox &boundingBox);
 
   public:
     static void scratchInit(GalerkinState *galerkinState);

@@ -1,5 +1,6 @@
 package vsdk.toolkit.scene;
 
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -37,7 +38,7 @@ public abstract class RadianceMethod {
     // (Gouraud) instead of the element's constant value, in the methods
     // that make that distinction
     public abstract ColorRgb getRadiance(
-        Camera camera,
+        CameraRaySampler camera,
         Patch patch,
         double u,
         double v,

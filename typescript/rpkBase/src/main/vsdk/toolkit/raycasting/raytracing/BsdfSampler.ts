@@ -2,18 +2,18 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { SurfaceSampler } from "./SurfaceSampler";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class BsdfSampler extends SurfaceSampler {
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -24,7 +24,7 @@ export class BsdfSampler extends SurfaceSampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
+    flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
     void camera;
     const pdfDir = [0.0];
@@ -34,12 +34,12 @@ export class BsdfSampler extends SurfaceSampler {
     const shadingPointOk = [false];
     const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
     if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-      dir = thisNode.m_useBsdf.sample(
+      dir = thisNode.m_useBsdf.scatteringSample(
         thisShadingPoint,
         thisNode.m_inBsdf,
         thisNode.m_outBsdf,
         thisNode.m_inDirF,
-        doRR ? 1 : 0,
+        doRR,
         flags,
         x1,
         x2,
@@ -56,7 +56,7 @@ export class BsdfSampler extends SurfaceSampler {
       let albedo = new ColorRgbMutable();
       albedo.clear();
       if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-        albedo = thisNode.m_useBsdf.splitBsdfScatteredPower(thisShadingPoint, flags);
+        albedo = new ColorRgbMutable(thisNode.m_useBsdf.scatteredPower(flags, null));
       }
       newNode.accumulatedRussianRouletteFactors *= albedo.average();
     }
@@ -88,7 +88,7 @@ export class BsdfSampler extends SurfaceSampler {
       const pdfRR = [0.0];
 
       if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-        thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
+        thisNode.m_useBsdf.scatteringDensity(
           thisShadingPoint,
           thisNode.m_outBsdf,
           thisNode.m_inBsdf,
@@ -108,11 +108,11 @@ export class BsdfSampler extends SurfaceSampler {
   }
 
   public override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+    flags = ScatteringComponent.SCATTERING_ALL,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
   ): number {
@@ -135,7 +135,7 @@ export class BsdfSampler extends SurfaceSampler {
     const shadingPointOk = [false];
     const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
     if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-      thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
+      thisNode.m_useBsdf.scatteringDensity(
         thisShadingPoint,
         thisNode.m_inBsdf,
         thisNode.m_outBsdf,
@@ -179,7 +179,7 @@ export class BsdfSampler extends SurfaceSampler {
     const shadingPointOk = [false];
     const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
     if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-      thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
+      thisNode.m_useBsdf.scatteringDensity(
         thisShadingPoint,
         thisNode.m_outBsdf,
         thisNode.m_inBsdf,

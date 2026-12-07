@@ -110,13 +110,13 @@ UniformLightSampler::sample(
         double pdf = 0.0;
         Vector3Dd dir(0.0, 0.0, 0.0);
 
-        if ( light->getMaterial()->getEdf() != nullptr ) {
+        if ( light->getMaterial() != nullptr && light->getMaterial()->hasEmission() ) {
             bool shadingPointOk = false;
             SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
             if ( !shadingPointOk ) {
                 return false;
             }
-            dir = light->getMaterial()->getEdf()->phongEdfSample(&thisShadingPoint, flags, x1, x2, nullptr, &pdf);
+            dir = light->getMaterial()->emissionSample(&thisShadingPoint, flags, x1, x2, nullptr, &pdf);
         }
 
         point = (thisNode->m_hit.getPoint()).subtract(dir); // Fake hit at distance 1!
@@ -181,14 +181,10 @@ UniformLightSampler::evalPDF(
     if ( newNode->m_hit.getPatch()->hasZeroVertices() ) {
         // virtual patch has no area!
         // choosing a point == choosing a dir --> use pdf from evalEdf
-        if ( newNode->m_hit.getPatch()->getMaterial()->getEdf() == nullptr ) {
+        if ( newNode->m_hit.getPatch()->getMaterial() == nullptr || !newNode->m_hit.getPatch()->getMaterial()->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->m_hit.getPatch()->getMaterial()->getEdf()->phongEdfEval(
-                nullptr,
-                &newNode->m_inDirF,
-                ScatteringComponent::ALL,
-                &pdfDir);
+            newNode->m_hit.getPatch()->getMaterial()->emissionEvaluate(nullptr, newNode->m_inDirF, ScatteringComponent::ALL, &pdfDir);
         }
 
         pdf *= pdfDir;
@@ -279,8 +275,8 @@ ImportantLightSampler::sample(
         double pdf = 0.0;
         Vector3Dd dir(0.0, 0.0, 0.0);
 
-        if ( light->getMaterial()->getEdf() != nullptr ) {
-            dir = light->getMaterial()->getEdf()->phongEdfSample(nullptr, flags, x1, x2, nullptr, &pdf);
+        if ( light->getMaterial() != nullptr && light->getMaterial()->hasEmission() ) {
+            dir = light->getMaterial()->emissionSample(nullptr, flags, x1, x2, nullptr, &pdf);
         }
 
         point = (thisNode->m_hit.getPoint()).add(dir);   // fake hit at distance 1!
@@ -346,14 +342,10 @@ ImportantLightSampler::evalPDF(
     if ( newNode->m_hit.getPatch()->hasZeroVertices() ) {
         // virtual patch has no area!
         // choosing newPosition point == choosing newPosition dir --> use pdf from evalEdf
-        if ( newNode->m_hit.getPatch()->getMaterial()->getEdf() == nullptr ) {
+        if ( newNode->m_hit.getPatch()->getMaterial() == nullptr || !newNode->m_hit.getPatch()->getMaterial()->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->m_hit.getPatch()->getMaterial()->getEdf()->phongEdfEval(
-                nullptr,
-                &newNode->m_inDirF,
-                ScatteringComponent::ALL,
-                &pdfDir);
+            newNode->m_hit.getPatch()->getMaterial()->emissionEvaluate(nullptr, newNode->m_inDirF, ScatteringComponent::ALL, &pdfDir);
         }
 
         pdf *= pdfDir;

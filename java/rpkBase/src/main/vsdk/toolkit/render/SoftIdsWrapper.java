@@ -9,7 +9,7 @@ public class SoftIdsWrapper {
 
     public SoftIdsWrapper(Scene inScene, boolean backfaceCulling, double epsilon) {
         scene = inScene;
-        target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
+        target = new FaceVisibilityBuffer((int)scene.camera.getViewportXSize(), (int)scene.camera.getViewportYSize(), FaceIndexSample.background());
         SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
     }
 

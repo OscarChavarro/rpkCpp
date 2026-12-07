@@ -5,7 +5,7 @@ formats, etc.
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
-import { Camera } from "../scene/Camera";
+import type { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
@@ -26,7 +26,7 @@ export class SoftIds {
     epsilon: number,
   ): void {
     if (backfaceCulling &&
-      patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon) {
+      patch.getNormal().dotProduct(camera.getPosition()) + patch.getPlaneConstant() < epsilon) {
       return;
     }
 
@@ -40,14 +40,7 @@ export class SoftIds {
   /** Renders into a cleared target with the camera's dimensions and full viewport. */
   public static renderVisibleFaces(scene: Scene, backfaceCulling: boolean, target: FaceVisibilityBuffer, epsilon: number): void {
     const camera = scene.camera!;
-    const projection = Camera.perspectiveMatrix(
-      camera.fieldOfVision * 2.0 * globalThis.Math.PI / 180.0,
-      camera.xSize / camera.ySize,
-      camera.near,
-      camera.far,
-    );
-    const view = Camera.lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection, epsilon);
-    target.setTransform(projection.multiply(view));
+    target.setTransform(camera.calculateProjectionMatrix());
 
     // TypeScript: the vertices of the patch drawn, reused from one patch to the next
     const vertices = new Array<Vector3Dd>(4);
@@ -64,7 +57,7 @@ export class SoftIds {
   */
   public static softRenderIds(width: number[], height: number[], scene: Scene, backfaceCulling: boolean, epsilon: number): number[] {
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
-      scene.camera!.xSize, scene.camera!.ySize, new FaceIndexSample());
+      globalThis.Math.trunc(scene.camera!.getViewportXSize()), globalThis.Math.trunc(scene.camera!.getViewportYSize()), new FaceIndexSample());
     SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
     width[0] = target.getWidth();

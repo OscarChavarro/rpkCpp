@@ -6,7 +6,7 @@ Surfaces are basically a list of patches representing a simple object with given
 #define __MESH_SURFACE__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/RpkMaterial.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/skin/MaterialColorFlags.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
@@ -47,14 +47,13 @@ class MeshSurface: public RpkGeometry{
     */
     ArrayList<Patch *> *faces;
 
-    RpkMaterial *material;
+    PhongMaterial *material;
 
     MeshSurface(
         char *inObjectName,
-        RpkMaterial *inMaterial,
+        PhongMaterial *inMaterial,
         ArrayList<Vector3Dd *> *inPoints,
         ArrayList<Vector3Dd *> *inNormals,
-        const ArrayList<Vector3Dd *> * /*texCoords*/,
         ArrayList<RpkVertex *> *inVertices,
         ArrayList<Patch *> *inFaces,
         MaterialColorFlags inFlags,

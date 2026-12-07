@@ -13,6 +13,7 @@
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatterState.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatterFilterType.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 #define RAY_MATTER_NAME "Ray Matting"
 
@@ -25,11 +26,11 @@ class RayMatter: public RayTracer{
     RayMatterState &rayMatterState;
 
   public:
-    explicit RayMatter( ScreenBuffer *screen, const Camera *camera, RayMatterState &inRayMatterState, ToneMappingContext *toneMapOptions = NULL);
+    explicit RayMatter( ScreenBuffer *screen, const CameraRaySampler *camera, RayMatterState &inRayMatterState, ToneMappingContext *toneMapOptions = NULL);
     ~RayMatter();
 
     void createFilter();
-    void doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon);
+    void doMatting(const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon);
     void display();
     void save(ImageOutputTarget *ip);
 

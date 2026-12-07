@@ -5,7 +5,7 @@ import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.material.RpkMaterial;
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 
 /**
@@ -15,9 +15,8 @@ used as a parameter for BSDF/EDF queries.
 public class RpkRayHit {
     private Vector3Dd point; // Intersection point
     private Patch patch; // Patch that was hit
-    private Vector3Dd texCoord; // Texture coordinate
     private Vector3Dd geometricNormal;
-    private RpkMaterial material; // RpkMaterial of hit surface
+    private PhongMaterial material; // Material of hit surface
     // Shading frame (Z = shading normal: hit->shadingFrame.getZAxis() == hit->normal)
     private CoordinateSystem shadingFrame;
     private Vector2Dd uv; // Bi-linear / barycentric parameters of hit
@@ -27,7 +26,6 @@ public class RpkRayHit {
     public RpkRayHit() {
         point = new Vector3Dd();
         patch = null;
-        texCoord = new Vector3Dd();
         geometricNormal = new Vector3Dd();
         material = null;
         shadingFrame = new CoordinateSystem();
@@ -104,7 +102,7 @@ public class RpkRayHit {
     This routine can be used in order to construct BSDF queries at other positions
     than hit positions returned by ray intersection routines.
     */
-    public boolean init(Patch inPatch, Vector3Dd inPoint, Vector3Dd inGeometryNormal, RpkMaterial inMaterial) {
+    public boolean init(Patch inPatch, Vector3Dd inPoint, Vector3Dd inGeometryNormal, PhongMaterial inMaterial) {
         flags = 0;
         patch = inPatch;
         if (inPatch != null) {
@@ -126,7 +124,6 @@ public class RpkRayHit {
         flags |= RayHitFlag.DISTANCE;
 
         Vector3Dd localNormal = new Vector3Dd(0.0, 0.0, 0.0);
-        texCoord = localNormal;
         shadingFrame.setXAxis(localNormal);
         shadingFrame.setYAxis(localNormal);
         shadingFrame.setZAxis(localNormal);
@@ -134,30 +131,6 @@ public class RpkRayHit {
         uv.y = 0.0;
 
         return hitInitialised();
-    }
-
-    /**
-    Fills in/computes texture coordinates of hit point
-    (outTexCoord is a one-element output holder).
-    */
-    public boolean getTexCoord(Vector3Dd[] outTexCoord) {
-        if ((flags & RayHitFlag.TEXTURE_COORDINATE) != 0) {
-            outTexCoord[0] = texCoord;
-            return true;
-        }
-
-        if (!computeUv(uv)) {
-            return false;
-        }
-
-        if ((flags & RayHitFlag.PATCH) != 0 && patch != null) {
-            texCoord = patch.textureCoordAtUv(uv.x, uv.y);
-            outTexCoord[0] = texCoord;
-            flags |= RayHitFlag.TEXTURE_COORDINATE;
-            return true;
-        }
-
-        return false;
     }
 
     /**
@@ -232,7 +205,7 @@ public class RpkRayHit {
         geometricNormal = inNormal;
     }
 
-    public void setMaterial(RpkMaterial inMaterial) {
+    public void setMaterial(PhongMaterial inMaterial) {
         material = inMaterial;
     }
 
@@ -242,8 +215,8 @@ public class RpkRayHit {
 
     /**
     Sets the (u,v) parameters of the hit and marks them as known. Everything
-    derived from (u,v) and cached in the record, the texture coordinate and the
-    interpolated shading normal and frame, is invalidated, so that a record
+    derived from (u,v) and cached in the record, the interpolated shading normal
+    and frame, is invalidated, so that a record
     reused for several samples on one patch evaluates each sample at its own
     (u,v) and not at the first one.
     */
@@ -251,7 +224,7 @@ public class RpkRayHit {
         uv.x = inU;
         uv.y = inV;
         flags = (flags | RayHitFlag.UV)
-            & ~(RayHitFlag.TEXTURE_COORDINATE | RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
+            & ~(RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
     }
 
     public void setUv(Vector2Dd inUv) {
@@ -278,7 +251,7 @@ public class RpkRayHit {
         return shadingFrame;
     }
 
-    public RpkMaterial getMaterial() {
+    public PhongMaterial getMaterial() {
         return material;
     }
 
@@ -296,7 +269,7 @@ public class RpkRayHit {
     Plain member-wise copy, equivalent to the C++ port's structure assignment
     (*hitStore = hit). Fields not marked as filled in by the flags are copied
     as-is and remain meaningless, just as in the C++ version; readers must
-    check the flags (or use the getTexCoord/shadingNormal accessors, which
+    check the flags (or use the shadingNormal accessor, which
     compute missing data on demand).
     */
     public void copyFrom(RpkRayHit other) {
@@ -306,7 +279,6 @@ public class RpkRayHit {
 
         point = other.point;
         patch = other.patch;
-        texCoord = other.texCoord;
         geometricNormal = other.geometricNormal;
         material = other.material;
         shadingFrame.setXAxis(other.shadingFrame.getXAxis());
@@ -318,28 +290,22 @@ public class RpkRayHit {
     }
 
     /**
-    What the material functions read about the hit point: the shading normal and
-    the texture coordinate. ok[0], when ok is not null, tells whether the normal
-    could be determined.
+    What the material functions read about the hit point: the shading normal (no
+    texture coordinate: textures are not supported). ok[0], when ok is not null,
+    tells whether the normal could be determined.
     */
     public SurfaceShadingPoint shadingPoint(boolean[] ok, double epsilon) {
         Vector3Dd[] normal = {new Vector3Dd()};
-        Vector3Dd[] textureCoordinate = {new Vector3Dd()};
 
         final boolean normalKnown = shadingNormal(normal, epsilon);
         if (!normalKnown) {
             normal[0] = new Vector3Dd(0.0, 0.0, 1.0);
         }
 
-        final boolean textureCoordinateKnown = getTexCoord(textureCoordinate);
-        if (!textureCoordinateKnown) {
-            textureCoordinate[0] = new Vector3Dd(0.0, 0.0, 0.0);
-        }
-
         if (ok != null) {
             ok[0] = normalKnown;
         }
 
-        return new SurfaceShadingPoint(normal[0], normalKnown, textureCoordinate[0], textureCoordinateKnown);
+        return new SurfaceShadingPoint(normal[0], normalKnown, new Vector3Dd(0.0, 0.0, 0.0), false);
     }
 }

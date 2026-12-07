@@ -312,7 +312,7 @@ GalerkinRadianceMethod::computePatchRadiance(const Patch *patch, double u, doubl
 
 ColorRgbMutable
 GalerkinRadianceMethod::getRadiance(
-    Camera * /*camera*/,
+    const CameraRaySampler * /*camera*/,
     const Patch *patch,
     double u,
     double v,

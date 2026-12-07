@@ -10,7 +10,9 @@ import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManage
 import type { BinnedSahSpatialIndexArrays } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Background } from "./Background";
-import { Camera } from "./Camera";
+import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
+import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { DirectPotentialTable } from "./DirectPotentialTable";
 import { FaceBoundsTable } from "./FaceBoundsTable";
 import { FaceColorTable } from "../environment/geometry/elements/FaceColorTable";
@@ -41,6 +43,7 @@ export class Scene {
   private sceneQueryWorkspace: SceneQueryWorkspace | null; // Query scratch of the single-threaded callers
   private radiometry: SceneRadiometry; // Radiometric summary of patchList; set while the scene is being built
   private queryArrayAllocator: ArrayAllocator; // Of the arrays of a WALD2007 index; the heap unless workers attach it
+  private acceptedCameraVersion: number; // Camera modification version of the last acceptCameraChange; -1 before it
 
   public background: Background | null;
   public camera: Camera | null;
@@ -63,6 +66,7 @@ export class Scene {
     this.sceneQueryWorkspace = null;
     this.radiometry = new SceneRadiometry();
     this.queryArrayAllocator = HeapArrayAllocator.getInstance();
+    this.acceptedCameraVersion = -1;
     this.background = null;
     this.camera = new Camera();
     this.geometryList = null;
@@ -70,6 +74,68 @@ export class Scene {
     this.clusteredRootGeometry = null;
     this.patchList = null;
     this.lightSourcePatchList = null;
+  }
+
+  /**
+  Whether the camera changed since the last acceptCameraChange, which the
+  view-dependent computations (direct importance) call when they have
+  used the current view; true before the first call
+  */
+  public isCameraChanged(): boolean {
+    return this.camera!.getModificationVersion() !== this.acceptedCameraVersion;
+  }
+
+  public acceptCameraChange(): void {
+    this.acceptedCameraVersion = this.camera!.getModificationVersion();
+  }
+
+  /**
+  Sets the near and far clipping distances of the camera from the bounds of
+  the geometries projected onto its viewing direction, with 2% extra
+  distance on both sides and fallbacks when the range is not in front of
+  the eye; 0.1 and 10 when there is no geometry. Every software and
+  hardware renderer needs these before rendering, including the ID renders
+  of the importance computations, which run before any image is drawn.
+  */
+  public static fitCameraClippingPlanes(camera: Camera, geometries: RpkGeometry[] | null, epsilon: number): void {
+    if (geometries === null || geometries.length === 0) {
+      camera.setNearPlaneDistance(0.1);
+      camera.setFarPlaneDistance(10.0);
+      camera.updateVectors();
+      return;
+    }
+
+    const bounds = RpkGeometry.listBounds(geometries, AxisAlignedBoundingBox.empty());
+    const corners = new Array<Vector3Dd>(8);
+    bounds.corners(corners);
+
+    const eye = camera.getPosition();
+    const front = camera.getFront();
+    let far = -Number.MAX_VALUE;
+    let near = Number.MAX_VALUE;
+    for (let i = 0; i < 8; i++) {
+      const z = corners[i]!.subtract(eye).dotProduct(front);
+      if (z > far) {
+        far = z;
+      }
+      if (z < near) {
+        near = z;
+      }
+    }
+
+    // Take 2% extra distance for near as well as far clipping plane
+    far += 0.02 * far;
+    near -= 0.02 * near;
+    const viewDistance = camera.getFocusedPosition().subtract(eye).length();
+    if (far < epsilon) {
+      far = viewDistance;
+    }
+    if (near < epsilon) {
+      near = viewDistance / 100.0;
+    }
+    camera.setNearPlaneDistance(near);
+    camera.setFarPlaneDistance(far);
+    camera.updateVectors();
   }
 
   /**

@@ -393,17 +393,10 @@ StochasticRadiosityElement::monteCarloRadiosityInstallNormal(const Vector3Dd *no
     return v;
 }
 
-Vector3Dd *
-StochasticRadiosityElement::monteCarloRadiosityInstallTexCoord(const Vector3Dd *texCoord) {
-    Vector3Dd *t = new Vector3Dd(*texCoord);
-    ElementHierarchyState::activeState().texCoords->add(t);
-    return t;
-}
-
 RpkVertex *
-StochasticRadiosityElement::monteCarloRadiosityInstallVertex(Vector3Dd *coord, Vector3Dd *norm, Vector3Dd *texCoord) {
+StochasticRadiosityElement::monteCarloRadiosityInstallVertex(Vector3Dd *coord, Vector3Dd *norm) {
     java::ArrayList<Patch *> *newPatchList = new java::ArrayList<Patch *>();
-    RpkVertex *v = new RpkVertex(coord, norm, texCoord, newPatchList);
+    RpkVertex *v = new RpkVertex(coord, norm, newPatchList);
     ElementHierarchyState::activeState().vertices->add(v);
     return v;
 }
@@ -412,10 +405,8 @@ RpkVertex *
 StochasticRadiosityElement::monteCarloRadiosityNewMidpointVertex(StochasticRadiosityElement *elem, const RpkVertex *v1, const RpkVertex *v2) {
     Vector3Dd coord;
     Vector3Dd norm;
-    Vector3Dd texCoord;
     Vector3Dd *p;
     Vector3Dd *n;
-    Vector3Dd *t;
 
     coord = (*(v1->point)).add(*(v2->point)).multiply(0.5);
     p = monteCarloRadiosityInstallCoordinate(&coord);
@@ -428,14 +419,7 @@ StochasticRadiosityElement::monteCarloRadiosityNewMidpointVertex(StochasticRadio
         n = monteCarloRadiosityInstallNormal(&patchNormal);
     }
 
-    if ( v1->textureCoordinates && v2->textureCoordinates ) {
-        texCoord = (*(v1->textureCoordinates)).add(*(v2->textureCoordinates)).multiply(0.5);
-        t = monteCarloRadiosityInstallTexCoord(&texCoord);
-    } else {
-        t = nullptr;
-    }
-
-    return monteCarloRadiosityInstallVertex(p, n, t);
+    return monteCarloRadiosityInstallVertex(p, n);
 }
 
 /**
@@ -570,19 +554,6 @@ StochasticRadiosityElement::galerkinElementMidpoint(StochasticRadiosityElement *
 }
 
 /**
-Only for surface elements
-*/
-bool
-StochasticRadiosityElement::stochasticRadiosityElementIsTextured(const StochasticRadiosityElement *elem) {
-    if ( elem->isCluster() ) {
-        Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "stochasticRadiosityElementIsTextured", "this routine should not be called for cluster elements");
-        return false;
-    }
-    const RpkMaterial *mat = elem->patch->getMaterial();
-    return mat->getBsdf() != nullptr && mat->getBsdf()->splitBsdfIsTextured();
-}
-
-/**
 Uses elem->Rd for surface elements
 */
 double
@@ -602,13 +573,13 @@ StochasticRadiosityElement::stochasticRadiosityElementScalarReflectance(const St
 }
 
 /**
-Computes average reflectance and emittance of a surface sub-element
+Computes the reflectance and emittance of a surface sub-element at one
+quasi-random point of it (they do not vary over the patch: textures are not
+supported)
 */
 void
 StochasticRadiosityElement::monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(StochasticRadiosityElement *elem, double epsilon) {
     Patch *patch = elem->patch;
-    int numberOfSamples;
-    bool isTextured;
     int nbits;
     Niederreiter63::Index msb1;
     Niederreiter63::Index rMostSignificantBit2;
@@ -620,50 +591,36 @@ StochasticRadiosityElement::monteCarloRadiosityElementComputeAverageReflectanceA
     const Vector3Dd patchNormal = patch->getNormal();
     hit.init(patch, &patchMidPoint, &patchNormal, patch->getMaterial());
 
-    isTextured = StochasticRadiosityElement::stochasticRadiosityElementIsTextured(elem);
-    numberOfSamples = isTextured ? 100 : 1;
-    albedo = ColorRgb(0.0, 0.0, 0.0);
-    emittance = ColorRgb(0.0, 0.0, 0.0);
     StochasticRadiosityElement::stochasticRadiosityElementRange(elem, &nbits, &msb1, &rMostSignificantBit2);
 
     const Niederreiter63 niederreiter;
     n = 1;
-    for ( int i = 0; i < numberOfSamples; i++, n++ ) {
-        ColorRgb sample(0.0, 0.0, 0.0);
-        Niederreiter63::Point xi;
-        if ( !niederreiter.getNextPointInRange(&n, +1, nbits, msb1, rMostSignificantBit2, xi) ) {
-            Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "monteCarloRadiosityElementComputeAverageReflectanceAndEmittance",
-                "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
-            return;
-        }
-        hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
-        Vector3Dd position = hit.getPoint();
-        patch->uniformPoint(hit.getUv().x, hit.getUv().y, &position);
-        hit.setPoint(&position);
-        if ( patch->getMaterial()->getBsdf() ) {
-            sample = ColorRgb(0.0, 0.0, 0.0);
-            if ( patch->getMaterial()->getBsdf() != nullptr ) {
-                bool shadingPointOk = false;
-                SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
-                if ( shadingPointOk ) {
-                    sample = patch->getMaterial()->getBsdf()->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
-                }
-            }
-            albedo = albedo.add(sample);
-        }
-        if ( patch->getMaterial()->getEdf() ) {
-            bool shadingPointOk = false;
-            SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
-            if ( shadingPointOk ) {
-                sample = patch->getMaterial()->getEdf()->phongEmittance(&shadingPoint, ScatteringComponent::DIFFUSE);
-            } else {
-                sample = ColorRgb(0.0, 0.0, 0.0);
-            }
-            emittance = emittance.add(sample);
+    Niederreiter63::Point xi;
+    if ( !niederreiter.getNextPointInRange(&n, +1, nbits, msb1, rMostSignificantBit2, xi) ) {
+        Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "monteCarloRadiosityElementComputeAverageReflectanceAndEmittance",
+            "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
+        return;
+    }
+    hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
+    Vector3Dd position = hit.getPoint();
+    patch->uniformPoint(hit.getUv().x, hit.getUv().y, &position);
+    hit.setPoint(&position);
+    if ( patch->getMaterial() != nullptr ) {
+        bool shadingPointOk = false;
+        hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
+        if ( shadingPointOk ) {
+            albedo = albedo.add(patch->getMaterial()->scatteredPower(ScatteringComponent::REFLECTION_DIFFUSE, nullptr));
         }
     }
-    elem->setRd(albedo.scaleInverse(static_cast<double>(numberOfSamples)));
-    elem->setEd(emittance.scaleInverse(static_cast<double>(numberOfSamples)));
+    if ( patch->getMaterial() != nullptr && patch->getMaterial()->hasEmission() ) {
+        bool shadingPointOk = false;
+        hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
+        if ( shadingPointOk ) {
+            emittance = emittance.add(patch->getMaterial()->emittance(ScatteringComponent::DIFFUSE));
+        }
+    }
+    elem->setRd(albedo);
+    elem->setEd(emittance);
 }
 
 /**

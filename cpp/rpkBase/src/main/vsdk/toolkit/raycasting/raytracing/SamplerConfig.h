@@ -6,7 +6,7 @@ procedure of a monte carlo ray tracing like algorithm
 #ifndef __SAMPLER_CONFIG__
 #define __SAMPLER_CONFIG__
 
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -79,7 +79,7 @@ class SamplerConfig {
         Background *sceneBackground,
         SimpleRaytracingPathNode *nextNode,
         double epsilon,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+        int flags = ScatteringComponent::SCATTERING_ALL);
 
     // Generate two random numbers. Depth needed for QMC sampling
     void getRand(int depth, double *x1, double *x2) const;
@@ -93,8 +93,8 @@ class SamplerConfig {
         SamplerConfig *lightConfig,
         CONNECT_FLAGS flags,
         double epsilon,
-        int bsdfFlagsE = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
-        int bsdfFlagsL = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int bsdfFlagsE = ScatteringComponent::SCATTERING_ALL,
+        int bsdfFlagsL = ScatteringComponent::SCATTERING_ALL,
         Vector3Dd *pDirEl = nullptr);
 };
 

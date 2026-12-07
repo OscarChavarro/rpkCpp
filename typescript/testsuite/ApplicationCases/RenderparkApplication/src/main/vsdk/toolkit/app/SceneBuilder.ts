@@ -8,7 +8,6 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
-import { RpkMaterial } from "rpk-base/dist/vsdk/toolkit/material/RpkMaterial";
 import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurfaceVisitor";
 import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchVisitor";
 import { RenderHookList } from "rpk-base/dist/vsdk/toolkit/render/RenderHookList";
@@ -28,7 +27,6 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { Adaptation } from "./Adaptation";
 import { Radiance } from "./Radiance";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "rpk-base/dist/vsdk/toolkit/material/BsdfComponentInfo";
 
 export class SceneBuilder {
 
@@ -45,7 +43,7 @@ export class SceneBuilder {
     maxSelfEmittedPower: ColorRgbMutable
   ): void {
     const E = PatchVisitor.averageEmittance(patch, ScatteringComponent.ALL);
-    const R = PatchVisitor.averageNormalAlbedo(patch, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
+    const R = PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.SCATTERING_ALL);
     const area = patch.getArea();
     const power = new ColorRgbMutable(area * E.r, area * E.g, area * E.b);
 
@@ -118,13 +116,13 @@ export class SceneBuilder {
 
   /**
   Adds the patch to the global light source patch list if the patch is on
-  a light source (i.e. when the surfaces material has a non-null edf)
+  a light source (i.e. when the patch has a material and it emits)
   */
   private static sceneBuilderAddPatchToLightSourceListIfLightSource(lights: Patch[], patch: Patch): void {
     if (
       patch !== null
       && patch.material !== null
-      && patch.material.getEdf() !== null
+      && patch.material.hasEmission()
     ) {
       lights.push(patch);
     }

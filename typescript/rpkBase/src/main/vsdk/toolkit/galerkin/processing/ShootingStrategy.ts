@@ -299,7 +299,7 @@ export class ShootingStrategy {
 
   public static doShootingStep(scene: Scene, galerkinState: GalerkinState, backfaceCulling: boolean, epsilon: number): boolean {
     if (galerkinState.importanceDriven !== 0) {
-      if (galerkinState.iterationNumber <= 1 || (scene.camera as NonNullable<Scene["camera"]>).changed !== 0) {
+      if (galerkinState.iterationNumber <= 1 || scene.isCameraChanged()) {
         Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
         for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
           const patch = scene.patchList[i]!;
@@ -310,7 +310,7 @@ export class ShootingStrategy {
           const potentialIncrement = scene.getDirectPotentials()!.get(patch.getFaceIndex()) - topLevelElement.getDirectPotential();
           ShootingStrategy.shootingUpdateDirectPotential(topLevelElement, potentialIncrement);
         }
-        (scene.camera as NonNullable<Scene["camera"]>).changed = 0;
+        scene.acceptCameraChange();
         if (galerkinState.clustered !== 0) {
           ShootingStrategy.clusterUpdatePotential(galerkinState.topCluster as GalerkinElement);
         }

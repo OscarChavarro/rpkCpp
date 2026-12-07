@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.skin.RpkGeometry;
 
 public final class RenderOpenGL {
@@ -27,19 +27,6 @@ public final class RenderOpenGL {
                 renderGeomBounds(camera, geometryList.get(i));
             }
         }
-    }
-
-    public static void renderGetNearFar(Camera camera, ArrayList<RpkGeometry> sceneGeometries, double epsilon) {
-        AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox.empty();
-
-        if ( sceneGeometries == null || sceneGeometries.isEmpty() ) {
-            camera.far = 10.0;
-            camera.near = 0.1;
-            return;
-        }
-
-        bounds = RpkGeometry.listBounds(sceneGeometries, bounds);
-        camera.fitClippingPlanes(bounds, epsilon);
     }
 
     public static void renderBoundingBox(AxisAlignedBoundingBox boundingBox) {

@@ -69,7 +69,7 @@ Helper routine, searches the corresponding 'Enters' node for this node
 
 SimpleRaytracingPathNode *
 SimpleRaytracingPathNode::GetMatchingNode() const {
-    const PhongBidirectionalScatteringDistributionFunction *const thisBsdf = m_useBsdf;
+    const PhongMaterial *const thisBsdf = m_useBsdf;
     int backHits;
     SimpleRaytracingPathNode *tmpNode = previous();
     SimpleRaytracingPathNode *matchedNode = nullptr;
@@ -78,7 +78,7 @@ SimpleRaytracingPathNode::GetMatchingNode() const {
     while ( tmpNode && backHits > 0 ) {
         switch ( tmpNode->m_rayType ) {
             case PathRayType::ENTERS:
-                if ( tmpNode->m_hit.getPatch()->getMaterial()->getBsdf() == thisBsdf ) {
+                if ( tmpNode->m_hit.getPatch()->getMaterial() == thisBsdf ) {
                     backHits--; // Entering point in this material
                 }
                 break;
@@ -104,14 +104,14 @@ SimpleRaytracingPathNode::GetMatchingNode() const {
     }
 }
 
-PhongBidirectionalScatteringDistributionFunction *
+const PhongMaterial *
 SimpleRaytracingPathNode::getPreviousBsdf() const {
     if ( !(m_hit.getFlags() & RayHitFlag::BACK) ) {
         Logger::reportMessage("SimpleRaytracingPathNode", Logger::ERROR, "CPathNode::getPreviousBsdf", "Last node not a back hit");
         return m_inBsdf;  // Should not happen
     }
 
-    if ( m_hit.getPatch()->getMaterial()->getBsdf() != m_inBsdf ) {
+    if ( m_hit.getPatch()->getMaterial() != m_inBsdf ) {
         Logger::reportMessage("SimpleRaytracingPathNode", Logger::WARNING, "CPathNode::GetPreviousBtdf", "Last back hit has wrong bsdf");
     }
 
@@ -128,7 +128,7 @@ SimpleRaytracingPathNode::getPreviousBsdf() const {
 
 void
 SimpleRaytracingPathNode::assignBsdfAndNormal() {
-    const RpkMaterial *thisMaterial;
+    const PhongMaterial *thisMaterial;
 
     if ( m_hit.getPatch() == nullptr ) {
         // Invalid node
@@ -140,7 +140,7 @@ SimpleRaytracingPathNode::assignBsdfAndNormal() {
     m_normal = m_hit.getNormal(); // Possible double format
 
     // Assign bsdf's
-    m_useBsdf = thisMaterial->getBsdf();
+    m_useBsdf = thisMaterial;
 
     if ( m_hit.getFlags() & RayHitFlag::FRONT ) {
         m_outBsdf = m_useBsdf; // In filled in when creating this node

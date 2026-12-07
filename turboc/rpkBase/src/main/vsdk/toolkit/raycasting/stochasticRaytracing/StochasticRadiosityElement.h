@@ -27,8 +27,7 @@ class StochasticRadiosityElement: public Element{
     static Vector3Dd galerkinElementMidpoint(StochasticRadiosityElement *elem, double epsilon);
     static Vector3Dd *mntCarloRadInstCoord(const Vector3Dd *coord);
     static Vector3Dd *mntCarloRadInstNorm(const Vector3Dd *normal);
-    static Vector3Dd *mntCarloRadInstTexCoord(const Vector3Dd *texCoord);
-    static RpkVertex *mntCarloRadInstVtx(Vector3Dd *coord, Vector3Dd *normal, Vector3Dd *texCoord);
+    static RpkVertex *mntCarloRadInstVtx(Vector3Dd *coord, Vector3Dd *normal);
     static RpkVertex *mntCarloRadNewMidVtx( StochasticRadiosityElement *elem, const RpkVertex *vertex1, const RpkVertex *vertex2);
     static StochasticRadiosityElement *mntCarloRadElemNghbr( const StochasticRadiosityElement *elem, int edgeNumber);
     static RpkVertex *mntCarloRadNewEdgeMidVtx(StochasticRadiosityElement *elem, int edgeNumber);
@@ -102,7 +101,6 @@ class StochasticRadiosityElement: public Element{
         double *v);
     static RpkVertex *stchsRadElemEdgeMidVtx(const StochasticRadiosityElement *elem, int edgeNumber);
 
-    static bool stchsRadElemITex(const StochasticRadiosityElement *elem);
     static double stchsRadElemSclrRefl(const StochasticRadiosityElement *elem, double epsilon);
     static void stchsRadElemPushRadn( const StochasticRadiosityElement *parent, StochasticRadiosityElement *child, const ColorRgbMutable *parentRadiance, ColorRgbMutable *childRadiance);
     static void stchsRadElemPushImp(const double *parentImportance, double *childImportance);

@@ -42,7 +42,6 @@ class ElementHierarchyState {
     StochasticRadiosityElement *topCluster; // Top cluster element of element hierarchy
     java::ArrayList<Vector3Dd *> *coords;
     java::ArrayList<Vector3Dd *> *normals; // Created during element subdivision
-    java::ArrayList<Vector3Dd *> *texCoords; // Created during element subdivision
     java::ArrayList<RpkVertex *> *vertices;
 
     ElementHierarchyState();

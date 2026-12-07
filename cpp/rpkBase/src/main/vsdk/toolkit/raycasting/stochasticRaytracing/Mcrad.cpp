@@ -403,11 +403,11 @@ Mcrad::monteCarloRadiosityDiffuseReflectanceAtPoint(const Patch *patch, double u
     const Vector3Dd patchNormal = patch->getNormal();
     hit.init(patch, &point, &patchNormal, patch->getMaterial());
     hit.setUv(u, v);
-    if ( hit.getMaterial()->getBsdf() != nullptr ) {
+    if ( hit.getMaterial() != nullptr ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+        hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( shadingPointOk ) {
-            return hit.getMaterial()->getBsdf()->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
+            return hit.getMaterial()->scatteredPower(ScatteringComponent::REFLECTION_DIFFUSE, nullptr);
         }
     }
     return ColorRgb(0.0, 0.0, 0.0);

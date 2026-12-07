@@ -9,7 +9,8 @@ import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
@@ -19,7 +20,7 @@ public class EyeSampler extends Sampler {
     @Override
     public boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -47,11 +48,15 @@ public class EyeSampler extends Sampler {
         // Fake a hit record
         RpkRayHit hit = newNode.m_hit;
 
-        hit.init(null, camera.eyePosition, camera.Z, null);
-        hit.setNormal(camera.Z);
+        // Shading frame: X to the right of the image, Y downwards, Z the viewing direction
+        final Vector3Dd eyePosition = camera.getEyePosition();
+        final Vector3Dd right = camera.getLeft().multiply(-1.0);
+        final Vector3Dd down = camera.getUp().multiply(-1.0);
+        hit.init(null, eyePosition, camera.getFront(), null);
+        hit.setNormal(camera.getFront());
         int newFlags = hit.getFlags() | RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME;
         hit.setFlags(newFlags);
-        hit.setShadingFrame(camera.X, camera.Y, camera.Z);
+        hit.setShadingFrame(right, down, camera.getFront());
 
         newNode.m_normal = newNode.m_hit.getNormal();
         newNode.m_G = 1.0;
@@ -76,7 +81,7 @@ public class EyeSampler extends Sampler {
     @Override
     public double
     evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,

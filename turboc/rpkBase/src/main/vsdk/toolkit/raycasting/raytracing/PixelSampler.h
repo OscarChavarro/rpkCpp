@@ -1,22 +1,23 @@
 #ifndef __PIXEL_SAMPLER__
 #define __PIXEL_SAMPLER__
 
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
 class PixelSampler: public Sampler{
   private:
-    double m_px;
+    double m_px; // Viewport position of the upper left corner of the pixel
     double m_py;
 
   public:
     // Sample: newNode gets filled, others may change
     virtual bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -27,20 +28,20 @@ class PixelSampler: public Sampler{
         double x2,
         double epsilon,
         bool doRR = false,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+        int flags = ScatteringComponent::SCATTERING_ALL);
 
     double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int flags = ScatteringComponent::SCATTERING_ALL,
         double *pdf = NULL,
         double *pdfRR = NULL);
 
     // Set pixel : sets the current pixel. This pixel will be sampled
-    void SetPixel(const Camera *defaultCamera, int nx, int ny, const Camera *camera);
+    void SetPixel(const CameraRaySampler *defaultCamera, int nx, int ny, const CameraRaySampler *camera);
 };
 
 #endif

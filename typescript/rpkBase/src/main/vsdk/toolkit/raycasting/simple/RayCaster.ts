@@ -13,7 +13,7 @@ import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RayTracer } from "../common/RayTracer";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { SoftIdsWrapper } from "../../render/SoftIdsWrapper";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -26,7 +26,7 @@ export class RayCaster extends RayTracer {
   private screenBuffer: ScreenBuffer;
   private doDeleteScreen: boolean;
 
-  public constructor(inScreen: ScreenBuffer | null, defaultCamera: Camera | null, toneMapOptions: ToneMappingContext) {
+  public constructor(inScreen: ScreenBuffer | null, defaultCamera: CameraRaySampler | null, toneMapOptions: ToneMappingContext) {
     super();
     if (defaultCamera === null) {
       VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "RayCaster::constructor", "Default camera not set");
@@ -66,7 +66,8 @@ export class RayCaster extends RayTracer {
     if (RayCaster.rayCaster !== null) {
       RayCaster.rayCaster = null;
     }
-    RayCaster.rayCaster = new RayCaster(null, scene.camera, toneMapOptions);
+    const raySampler = scene.camera === null ? null : new CameraRaySampler(scene.camera);
+    RayCaster.rayCaster = new RayCaster(null, raySampler, toneMapOptions);
     RayCaster.rayCaster.render(scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
     if (RayCaster.rayCaster !== null && ip !== null) {
       RayCaster.rayCaster.save(ip);
@@ -114,7 +115,7 @@ export class RayCaster extends RayTracer {
   (x,y). P shall be the nearest patch visible in the pixel.
   */
   private getRadianceAtPixel(
-    camera: Camera,
+    camera: CameraRaySampler,
     x: number,
     y: number,
     patch: Patch,
@@ -128,7 +129,7 @@ export class RayCaster extends RayTracer {
     if (radianceMethod !== null) {
       // Ray pointing from the eye through the center of the pixel.
       let ray = new Ray();
-      ray = ray.withOrigin(camera.eyePosition);
+      ray = ray.withOrigin(camera.getEyePosition());
       ray = ray.withDirection(this.screenBuffer.getPixelVector(x, y));
       ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
@@ -183,7 +184,7 @@ export class RayCaster extends RayTracer {
       for (let x = 0; x < width[0]!; x++) {
         const patch = idRenderer.getPatchAtPixel(x, y);
         if (patch !== null) {
-          const rad = this.getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, smoothShading, epsilon);
+          const rad = this.getRadianceAtPixel(this.screenBuffer.getRaySampler(), x, y, patch, radianceMethod, smoothShading, epsilon);
           this.screenBuffer.add(x, y, rad);
         }
       }

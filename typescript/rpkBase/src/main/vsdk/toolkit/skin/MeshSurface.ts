@@ -1,6 +1,6 @@
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { RpkMaterial } from "../material/RpkMaterial";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { RpkGeometry } from "./RpkGeometry";
 import { GeometryClassId } from "./GeometryClassId";
 import { MaterialColorFlags } from "./MaterialColorFlags";
@@ -19,14 +19,13 @@ export class MeshSurface extends RpkGeometry {
   public positions: Vector3Dd[] | null;
   public normals: Vector3Dd[] | null;
   public faces: Patch[] | null;
-  public material: RpkMaterial;
+  public material: PhongMaterial | null;
 
   public constructor(
     inObjectName: string,
-    inMaterial: RpkMaterial,
+    inMaterial: PhongMaterial | null,
     inPoints: Vector3Dd[] | null,
     inNormals: Vector3Dd[] | null,
-    texCoords: Vector3Dd[] | null,
     inVertices: RpkVertex[] | null,
     inFaces: Patch[] | null,
     inFlags: number,
@@ -71,8 +70,6 @@ export class MeshSurface extends RpkGeometry {
     this.shaftCullGeometry = false;
     this.radianceData = null;
     this.itemCount = 0;
-
-    void texCoords;
   }
 
   public override destroy(): void {

@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
-#include "vsdk/toolkit/material/RpkMaterial.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
@@ -19,12 +19,12 @@ class MgfRpkSceneBuilder final : public MgfSceneBuilder {
     static constexpr int MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
   private:
-    RpkMaterial *initialMaterial;
     double epsilon;
 
-    // Materials defined, in definition order (handles), and the selected one
-    java::ArrayList<RpkMaterial *> *materials;
-    RpkMaterial *currentMaterial;
+    // Materials defined, in definition order (handles), and the selected one:
+    // null (no material) for the faces read before any material is selected
+    java::ArrayList<PhongMaterial *> *materials;
+    PhongMaterial *currentMaterial;
 
     // Vertex handles: every front vertex created, in creation order
     java::ArrayList<RpkVertex *> *vertices;
@@ -55,9 +55,7 @@ class MgfRpkSceneBuilder final : public MgfSceneBuilder {
 
   public:
 
-    // initialMaterial (not owned) is the material of the faces read before
-    // any material is selected
-    MgfRpkSceneBuilder(RpkMaterial *initialMaterial, double epsilon);
+    explicit MgfRpkSceneBuilder(double epsilon);
     ~MgfRpkSceneBuilder() override;
 
     // MgfSceneBuilder

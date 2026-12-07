@@ -3,7 +3,7 @@ import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
 import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
 import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
-import { RpkMaterial } from "../../material/RpkMaterial";
+import { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { MaterialColorFlags } from "../../skin/MaterialColorFlags";
 import { MeshSurfaceVisitor } from "../../skin/MeshSurfaceVisitor";
 import { Compound } from "../../skin/Compound";
@@ -11,6 +11,7 @@ import { RpkGeometry } from "../../skin/RpkGeometry";
 import { GeometryClassId } from "../../skin/GeometryClassId";
 import { MeshSurface } from "../../skin/MeshSurface";
 import { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
+import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and its
@@ -20,12 +21,12 @@ every geometry and material it creates.
 export class MgfRpkSceneBuilder extends MgfSceneBuilder {
   public static readonly MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
-  private readonly initialMaterial: RpkMaterial;
   private readonly epsilon: number;
 
-  // Materials defined, in definition order (handles), and the selected one
-  private materials: RpkMaterial[] | null;
-  private currentMaterial: RpkMaterial;
+  // Materials defined, in definition order (handles), and the selected one:
+  // null (no material) for the faces read before any material is selected
+  private materials: PhongMaterial[] | null;
+  private currentMaterial: PhongMaterial | null;
 
   // Vertex handles: every front vertex created, in creation order
   private readonly vertices: RpkVertex[];
@@ -47,16 +48,11 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
   // Scene output
   private geometries: RpkGeometry[] | null;
 
-  /**
-  initialMaterial is the material of the faces read before any material is
-  selected
-  */
-  public constructor(initialMaterial: RpkMaterial, epsilon: number) {
+  public constructor(epsilon: number) {
     super();
-    this.initialMaterial = initialMaterial;
     this.epsilon = epsilon;
     this.materials = null;
-    this.currentMaterial = initialMaterial;
+    this.currentMaterial = null;
     this.vertices = [];
     this.currentPointList = null;
     this.currentNormalList = null;
@@ -81,24 +77,26 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
     const emission = definition.getEmission();
     const reflection = definition.getReflection();
     const transmission = definition.getTransmission();
-    const material = new RpkMaterial(
+    if (emission !== null && !emission.getNonDiffuse().isBlack()) {
+      Logger.reportMessage("MgfRpkSceneBuilder", Logger.WARNING, "defineMaterial", "Non-diffuse light sources not yet implemented");
+    }
+    const material = new PhongMaterial(
       definition.getName(),
-      emission !== null ? new PhongLobe(emission) : null,
-      true,
       reflection !== null ? new PhongLobe(reflection) : null,
       transmission !== null ? new PhongLobe(transmission) : null,
+      emission !== null ? new PhongLobe(emission) : null,
       null,
+      definition.isSided(),
       definition.getRefractionIndexReal(),
       definition.getRefractionIndexImaginary(),
-      definition.isSided(),
     );
-    const materials = this.materials as RpkMaterial[];
+    const materials = this.materials as PhongMaterial[];
     materials.push(material);
     return materials.length - 1;
   }
 
   public selectMaterial(materialHandle: number): void {
-    this.currentMaterial = materialHandle < 0 ? this.initialMaterial : (this.materials as RpkMaterial[])[materialHandle]!;
+    this.currentMaterial = materialHandle < 0 ? null : (this.materials as PhongMaterial[])[materialHandle]!;
   }
 
   private installPoint(point: Vector3Dd): Vector3Dd {
@@ -115,7 +113,7 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
 
   private installVertex(point: Vector3Dd, normal: Vector3Dd | null): RpkVertex {
     const newPatchList: Patch[] = [];
-    const vertex = new RpkVertex(point, normal, null, newPatchList);
+    const vertex = new RpkVertex(point, normal, newPatchList);
     (this.currentVertexList as RpkVertex[]).push(vertex);
     return vertex;
   }
@@ -250,7 +248,6 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
       this.currentMaterial,
       this.currentPointList,
       this.currentNormalList,
-      null, // texture coordinate list
       this.currentVertexList,
       this.currentFaceList,
       MaterialColorFlags.NO_COLORS, this.epsilon
@@ -386,6 +383,6 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
       this.materials.length = 0;
       this.materials = null;
     }
-    this.currentMaterial = this.initialMaterial;
+    this.currentMaterial = null;
   }
 }

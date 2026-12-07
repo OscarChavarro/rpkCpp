@@ -1,17 +1,17 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "./Sampler";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class EyeSampler extends Sampler {
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -22,7 +22,7 @@ export class EyeSampler extends Sampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
+    flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
     void sceneQuery;
     void sceneBackground;
@@ -40,11 +40,15 @@ export class EyeSampler extends Sampler {
 
     const hit = newNode.m_hit;
 
-    hit.init(null, camera.eyePosition, camera.Z, null);
-    hit.setNormal(camera.Z);
+    // Shading frame: X to the right of the image, Y downwards, Z the viewing direction
+    const eyePosition = camera.getEyePosition();
+    const right = camera.getLeft().multiply(-1.0);
+    const down = camera.getUp().multiply(-1.0);
+    hit.init(null, eyePosition, camera.getFront(), null);
+    hit.setNormal(camera.getFront());
     const newFlags = hit.getFlags() | RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME;
     hit.setFlags(newFlags);
-    hit.setShadingFrame(camera.X, camera.Y, camera.Z);
+    hit.setShadingFrame(right, down, camera.getFront());
 
     newNode.m_normal = newNode.m_hit.getNormal();
     newNode.m_G = 1.0;
@@ -65,11 +69,11 @@ export class EyeSampler extends Sampler {
   }
 
   public override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+    flags = ScatteringComponent.SCATTERING_ALL,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
   ): number {

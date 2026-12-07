@@ -7,11 +7,12 @@
 #include "vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
-#include "vsdk/toolkit/material/PhongBidirectionalScatteringDistributionFunction.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonClass.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonKDTree.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/photonMap/SampleGrid2D.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class PhotonMap {
   private:
@@ -77,7 +78,7 @@ class PhotonMap {
 
   public:
     static bool
-    zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, int flags, double epsilon);
+    zeroAlbedo(const PhongMaterial *bsdf, RpkRayHit *hit, int flags, double epsilon);
 
     // Convert a value val given a maximum into some nice color
     static ColorRgb getFalseColor(double val, const PhotonMapState &photonMapState);
@@ -101,11 +102,11 @@ class PhotonMap {
     virtual void precomputeIrradiance();
 
     // For 1 specific photon
-    virtual void photonPrecomputeIrradiance(Camera *camera, IrrPhoton *photon);
+    virtual void photonPrecomputeIrradiance(const CameraRaySampler *camera, IrrPhoton *photon);
 
     // reconstruct
     virtual ColorRgb reconstruct(RpkRayHit *hit, Vector3Dd &outDir,
-                                 PhongBidirScattDistFunc *bsdf, PhongBidirScattDistFunc *inBsdf, PhongBidirScattDistFunc *outBsdf, double epsilon);
+                                 const PhongMaterial *bsdf, const PhongMaterial *inBsdf, const PhongMaterial *outBsdf, double epsilon);
 
     bool
     irradianceReconstruct(

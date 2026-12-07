@@ -3,7 +3,6 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.material.BsdfComponentInfo;
 
 /**
 An array of chain lists indexed by length
@@ -133,7 +132,7 @@ public class ContribHandler {
                         flags[0] |= (ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.REFLECTION_GLOSSY |
                             ScatteringComponent.REFLECTION_SPECULAR);
                     } else {
-                        flags[0] |= BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+                        flags[0] |= ScatteringComponent.SCATTERING_ALL;
                     }
                     break;
                 case 'L':
@@ -142,7 +141,7 @@ public class ContribHandler {
                         return false;
                     }
                     p++;
-                    flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+                    flags[0] = ScatteringComponent.SCATTERING_ALL;
                     break;
                 case 'E':
                     if ( p >= regExp.length() || regExp.charAt(p) != 'X' ) {
@@ -150,7 +149,7 @@ public class ContribHandler {
                         return false;
                     }
                     p++;
-                    flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+                    flags[0] = ScatteringComponent.SCATTERING_ALL;
                     break;
                 case '|':
                     break;  // Do Nothing because we don't support other operators

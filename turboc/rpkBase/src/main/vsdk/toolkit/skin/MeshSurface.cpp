@@ -15,10 +15,9 @@ This routine creates a MeshSurface with given inMaterial, positions
 */
 MeshSurface::MeshSurface(
     char *inObjectName,
-    RpkMaterial *inMaterial,
+    PhongMaterial *inMaterial,
     ArrayList<Vector3Dd *> *inPoints,
     ArrayList<Vector3Dd *> *inNormals,
-    const ArrayList<Vector3Dd *> * /*texCoords*/,
     ArrayList<RpkVertex *> *inVertices,
     ArrayList<Patch *> *inFaces,
     MaterialColorFlags inFlags,

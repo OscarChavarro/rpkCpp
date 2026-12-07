@@ -5,7 +5,6 @@
 RpkRayHit::RpkRayHit():
     point(),
     patch(),
-    texCoord(),
     geometricNormal(),
     material(),
     shadingFrame(),
@@ -40,7 +39,7 @@ RpkRayHit::init(
     const Patch *inPatch,
     const Vector3Dd *inPoint,
     const Vector3Dd *inGeometryNormal,
-    const RpkMaterial *inMaterial)
+    const PhongMaterial *inMaterial)
 {
     flags = 0;
     patch = inPatch;
@@ -60,7 +59,6 @@ RpkRayHit::init(
     flags |= DISTANCE;
     Vector3Dd localNormal;
     localNormal = Vector3Dd(0, 0, 0);
-    texCoord = localNormal;
     shadingFrame.setXAxis(localNormal);
     shadingFrame.setYAxis(localNormal);
     shadingFrame.setZAxis(localNormal);
@@ -91,30 +89,6 @@ RpkRayHit::computeUv(Vector2Dd *inUv) {
 }
 
 /**
-Fills in/computes texture coordinates of hit point
-*/
-bool
-RpkRayHit::getTexCoord(Vector3Dd *outTexCoord) {
-    if ( flags & TEXTURE_COORDINATE ) {
-        *outTexCoord = texCoord;
-        return true;
-    }
-
-    if ( !computeUv(&uv) ) {
-        return false;
-    }
-
-    if ( flags & PATCH ) {
-        texCoord = patch->textureCoordAtUv(uv.x, uv.y);
-        *outTexCoord = texCoord;
-        flags |= TEXTURE_COORDINATE;
-        return true;
-    }
-
-    return false;
-}
-
-/**
 Fills in shading normal (Z axis of shading frame) only, avoiding computation
 of shading X and Y axis if possible
 */
@@ -137,29 +111,24 @@ RpkRayHit::shadingNormal(Vector3Dd *inNormal, double epsilon) {
 }
 
 /**
-What the material functions read about the hit point: the shading normal and
-the texture coordinate. *ok tells whether the normal could be determined.
+What the material functions read about the hit point: the shading normal (no
+texture coordinate: textures are not supported). *ok tells whether the normal
+could be determined.
 */
 SurfaceShadingPoint
 RpkRayHit::shadingPoint(bool *ok, double epsilon) const {
     Vector3Dd normal;
-    Vector3Dd textureCoordinate;
 
     const bool normalKnown = const_cast<RpkRayHit *>(this)->shadingNormal(&normal, epsilon);
     if ( !normalKnown ) {
         normal = Vector3Dd(0.0, 0.0, 1.0);
     }
 
-    const bool textureCoordinateKnown = const_cast<RpkRayHit *>(this)->getTexCoord(&textureCoordinate);
-    if ( !textureCoordinateKnown ) {
-        textureCoordinate = Vector3Dd(0.0, 0.0, 0.0);
-    }
-
     if ( ok != NULL ) {
         *ok = normalKnown;
     }
 
-    return SurfaceShadingPoint(normal, normalKnown, textureCoordinate, textureCoordinateKnown);
+    return SurfaceShadingPoint(normal, normalKnown, Vector3Dd(0.0, 0.0, 0.0), false);
 }
 
 /**

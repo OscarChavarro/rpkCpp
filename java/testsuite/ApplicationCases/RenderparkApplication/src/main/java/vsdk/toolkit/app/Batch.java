@@ -6,7 +6,6 @@ import java.util.Locale;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.galerkin.GalerkinElement;
 import vsdk.toolkit.io.wrl.VrmlFaceSet;
@@ -20,7 +19,6 @@ import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
 import vsdk.toolkit.raycasting.common.RayTracer;
 import vsdk.toolkit.render.RadianceImageExporter;
-import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
@@ -223,20 +221,6 @@ This routine was copied from uit.c, leaving out all interface related things
         }
     }
 
-    /**
-    Fits the camera's near and far clipping distances to the scene geometry, the
-    same way with or without an OpenGL display
-    */
-    private static void fitCameraClippingPlanes(Scene scene, double epsilon) {
-        if ( scene.geometryList == null || scene.geometryList.size() == 0 ) {
-            scene.camera.far = 10.0;
-            scene.camera.near = 0.1;
-            return;
-        }
-        final AxisAlignedBoundingBox bounds = RpkGeometry.listBounds(scene.geometryList, AxisAlignedBoundingBox.empty());
-        scene.camera.fitClippingPlanes(bounds, epsilon);
-    }
-
     public static void batchExecuteRadianceSimulation(
         Scene scene,
         RadianceMethod radianceMethod,
@@ -262,7 +246,7 @@ This routine was copied from uit.c, leaving out all interface related things
             System.err.flush();
 
             // The importance computations render patch IDs during the first step
-            Batch.fitCameraClippingPlanes(scene, epsilon);
+            Scene.fitCameraClippingPlanes(scene.camera, scene.geometryList, epsilon);
 
             boolean done = false;
             for ( int iterationNumber = 0;
@@ -281,7 +265,7 @@ This routine was copied from uit.c, leaving out all interface related things
 
                 System.out.printf("%s", radianceMethod.getStats());
 
-                Batch.fitCameraClippingPlanes(scene, epsilon);
+                Scene.fitCameraClippingPlanes(scene.camera, scene.geometryList, epsilon);
 
                 System.out.flush();
                 System.err.flush();

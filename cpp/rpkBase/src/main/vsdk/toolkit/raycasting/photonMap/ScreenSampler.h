@@ -5,7 +5,7 @@ Samples a random point on the view screen and traces the viewing ray.
 #ifndef __SCREEN_SAMPLER__
 #define __SCREEN_SAMPLER__
 
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -27,7 +27,7 @@ class ScreenSampler final : public Sampler {
         double x2,
         double epsilon,
         bool doRR = false,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) final;
+        int flags = ScatteringComponent::SCATTERING_ALL) final;
 
     double
     evalPDF(
@@ -35,7 +35,7 @@ class ScreenSampler final : public Sampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int flags = ScatteringComponent::SCATTERING_ALL,
         double *probabilityDensityFunction = nullptr,
         double *probabilityDensityFunctionRR = nullptr) final;
 };

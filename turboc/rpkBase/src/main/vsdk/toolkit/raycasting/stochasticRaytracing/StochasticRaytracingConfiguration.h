@@ -1,6 +1,7 @@
 #ifndef __RT_STOCHASTIC_PHOTON_MAP__
 #define __RT_STOCHASTIC_PHOTON_MAP__
 
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -13,6 +14,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StorageReadout.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class StochRaytrConfig {
   private:
@@ -59,13 +61,13 @@ class StochRaytrConfig {
     ScatterInfo siStorage;
 
     // Maximum 1 scattering block per component
-    ScatterInfo siOthers[BsdfComponentInfo::BSDF_COMPONENTS];
+    ScatterInfo siOthers[ScatteringComponent::SCATTERING_COMPONENTS];
     int siOthersCount;
 
     StorageReadout initialReadout;
     void
     init(
-        const Camera *defaultCamera,
+        const CameraRaySampler *defaultCamera,
         const StochasticRayTracingState &state,
         const ArrayList<Patch *> *lightList,
         const RadianceMethod *radianceMethod,
@@ -74,7 +76,7 @@ class StochRaytrConfig {
 
     // Constructors
     StochRaytrConfig(
-            Camera *defaultCamera,
+            const CameraRaySampler *defaultCamera,
             StochasticRayTracingState &state,
             ArrayList<Patch *> *lightList,
             RadianceMethod *radianceMethod,
@@ -86,7 +88,7 @@ class StochRaytrConfig {
 
 inline
 StochRaytrConfig::StochRaytrConfig(
-            Camera *defaultCamera,
+            const CameraRaySampler *defaultCamera,
             StochasticRayTracingState &state,
             ArrayList<Patch *> *lightList,
             RadianceMethod *radianceMethod,

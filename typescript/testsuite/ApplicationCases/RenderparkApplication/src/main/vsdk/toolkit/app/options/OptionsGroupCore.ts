@@ -6,7 +6,7 @@ import { OptionParser } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptio
 import { TypedOption } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/TypedOption";
 import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
 import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
-import { Camera } from "rpk-base/dist/vsdk/toolkit/scene/Camera";
+import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
 import { ConstantColorBackground } from "rpk-base/dist/vsdk/toolkit/scene/ConstantColorBackground";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { String as JavaString } from "vitral/dist/java/lang/String";

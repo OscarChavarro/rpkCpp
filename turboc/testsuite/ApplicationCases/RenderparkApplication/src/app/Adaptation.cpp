@@ -15,7 +15,6 @@ Estimate static adaptation for tone mapping
 #include "app/Adaptation.h"
 #include "app/LuminanceArea.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 int Adaptation::numEntries = 0;
 double Adaptation::logAreaLum = 0.0;
@@ -32,7 +31,7 @@ A-priori estimate of a patch's radiance
 ColorRgb
 Adaptation::initRadianceEstimate(Patch *patch) {
     ColorRgb emittance = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
-    ColorRgb reflectance = PatchVisitor::averageNormalAlbedo(patch, BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+    ColorRgb reflectance = PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     ColorRgb avgRad = sceneRadiometry->getEstimatedAverageRadiance();
     return ColorRgb(
         reflectance.getR() * avgRad.getR() + (1.0 / ((double)(M_PI))) * emittance.getR(),

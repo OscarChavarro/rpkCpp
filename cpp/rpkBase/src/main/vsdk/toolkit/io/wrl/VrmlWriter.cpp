@@ -6,7 +6,6 @@ Saves a model as a VRML 2.0 file
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/wrl/VrmlWriter.h"

@@ -228,6 +228,9 @@ Batch::batchExecuteRadianceSimulation(
         System::out.flush();
         System::err.flush();
 
+        // The importance computations render patch IDs during the first step
+        Scene::fitCameraClippingPlanes(scene->camera, scene->geometryList, epsilon);
+
         bool done = false;
         for ( int iterationNumber = 0;
               iterationNumber < batchOptions.iterations && !done;
@@ -245,9 +248,7 @@ Batch::batchExecuteRadianceSimulation(
 
             System::out.printf("%s", radianceMethod->getStats());
 
-            #ifdef OPEN_GL_ENABLED
-                RenderOpenGL::renderGetNearFar(scene->camera, scene->geometryList);
-            #endif
+            Scene::fitCameraClippingPlanes(scene->camera, scene->geometryList, epsilon);
 
             System::out.flush();
             System::err.flush();

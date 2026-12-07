@@ -2,16 +2,16 @@
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
 #include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
 
-MgfRpkSceneBuilder::MgfRpkSceneBuilder(RpkMaterial *inInitialMaterial, double inEpsilon):
-    initialMaterial(inInitialMaterial),
+MgfRpkSceneBuilder::MgfRpkSceneBuilder(const double inEpsilon):
     epsilon(inEpsilon),
     materials(NULL),
-    currentMaterial(inInitialMaterial),
+    currentMaterial(NULL),
     vertices(new ArrayList<RpkVertex *>()),
     currentPointList(NULL),
     currentNormalList(NULL),
@@ -40,7 +40,7 @@ void
 MgfRpkSceneBuilder::beginScene() {
     currentGeometryList = new ArrayList<RpkGeometry *>();
     if ( materials == NULL ) {
-        materials = new ArrayList<RpkMaterial *>();
+        materials = new ArrayList<PhongMaterial *>();
     }
     geometryStackHeadIndex = 0;
 }
@@ -50,24 +50,25 @@ MgfRpkSceneBuilder::defineMaterial(const MgfMaterialDefinition *definition) {
     const PhongLobe *emission = definition->getEmission();
     const PhongLobe *reflection = definition->getReflection();
     const PhongLobe *transmission = definition->getTransmission();
-    RpkMaterial *material = new RpkMaterial(
+    if ( emission != NULL && !emission->getNonDiffuse().isBlack() ) {
+        Logger::reportMessage("MgfRpkSceneBuilder", Logger::WARNING, "defineMaterial", "Non-diffuse light sources not yet implemented");
+    }
+    PhongMaterial *material = new PhongMaterial(
         definition->getName().c_str(),
-        emission != NULL ? new PhongLobe(*emission) : NULL,
-        true,
         reflection != NULL ? new PhongLobe(*reflection) : NULL,
         transmission != NULL ? new PhongLobe(*transmission) : NULL,
+        emission != NULL ? new PhongLobe(*emission) : NULL,
         NULL,
+        definition->isSided(),
         definition->getRefractionIndexReal(),
-        definition->getRefractionIndexImaginary(),
-        definition->isSided());
-
+        definition->getRefractionIndexImaginary());
     materials->add(material);
     return (int)(materials->size() - 1);
 }
 
 void
 MgfRpkSceneBuilder::selectMaterial(int materialHandle) {
-    currentMaterial = materialHandle < 0 ? initialMaterial : materials->get(materialHandle);
+    currentMaterial = materialHandle < 0 ? NULL : materials->get(materialHandle);
 }
 
 Vector3Dd *
@@ -87,7 +88,7 @@ MgfRpkSceneBuilder::installNormal(double x, double y, double z) {
 RpkVertex *
 MgfRpkSceneBuilder::installVertex(Vector3Dd *point, Vector3Dd *normal) {
     ArrayList<Patch *> *newPatchList = new ArrayList<Patch *>();
-    RpkVertex *vertex = new RpkVertex(point, normal, NULL, newPatchList);
+    RpkVertex *vertex = new RpkVertex(point, normal, newPatchList);
     currentVertexList->add(vertex);
     return vertex;
 }
@@ -246,7 +247,6 @@ MgfRpkSceneBuilder::endSurface(const String &objectName) {
         currentMaterial,
         currentPointList,
         currentNormalList,
-        NULL, // null texture coordinate list
         currentVertexList,
         currentFaceList,
         NO_COLORS,
@@ -379,5 +379,5 @@ MgfRpkSceneBuilder::freeModel() {
         delete materials;
         materials = NULL;
     }
-    currentMaterial = initialMaterial;
+    currentMaterial = NULL;
 }

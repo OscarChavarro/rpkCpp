@@ -7,9 +7,8 @@ face set from the result of a radiance computation is the caller's work
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { Matrix4x4d } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Camera } from "../../scene/Camera";
+import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { VrmlFaceSet } from "./VrmlFaceSet";
@@ -86,10 +85,10 @@ export class VrmlWriter {
   private static transformModel(camera: Camera, modelRotationAxis: Vector3Dd[], modelRotationAngle: number[], epsilon: number): Matrix4x4d {
     let upAxis = new Vector3Dd();
     upAxis = new Vector3Dd(0.0, 1.0, 0.0);
-    const cosA = camera.upDirection.dotProduct(upAxis);
+    const cosA = camera.getUp().dotProduct(upAxis);
     if (cosA < 1.0 - epsilon) {
       modelRotationAngle[0] = globalThis.Math.acos(cosA);
-      modelRotationAxis[0] = camera.upDirection.crossProduct(upAxis);
+      modelRotationAxis[0] = camera.getUp().crossProduct(upAxis);
       modelRotationAxis[0] = modelRotationAxis[0].normalized(epsilon);
       return new Matrix4x4d().axisRotation(modelRotationAngle[0], modelRotationAxis[0]);
     }
@@ -150,9 +149,9 @@ export class VrmlWriter {
     const viewRotationAxisHolder = [new Vector3Dd()];
     const viewRotationAngle = [0.0];
 
-    X = camera.X.multiply(1.0);
-    Y = camera.Y.multiply(-1.0);
-    Z = camera.Z.multiply(-1.0);
+    X = camera.getLeft().multiply(-1.0); // Right in window
+    Y = camera.getUp(); // VRML wants y up
+    Z = camera.getFront().multiply(-1.0); // VRML wants Z to point towards viewer
 
     // Apply model transform (its rotation part)
     const modelRotation = modelTransform.withoutTranslation();
@@ -169,7 +168,15 @@ export class VrmlWriter {
     VrmlWriter.recoverRotationParameters(new Matrix4x4d(orientation), viewRotationAngle, viewRotationAxisHolder, epsilon);
     const viewRotationAxis = viewRotationAxisHolder[0]!;
 
-    const eyePosition = modelRotation.multiply(camera.eyePosition);
+    const eyePosition = modelRotation.multiply(camera.getPosition());
+
+    // VRML field of view is the full angle of the smaller window side;
+    // the camera's is the full vertical angle
+    let fieldOfView = camera.getFov() * globalThis.Math.PI / 180.0;
+    const aspect = camera.getViewportXSize() / camera.getViewportYSize();
+    if (aspect < 1.0) {
+      fieldOfView = 2.0 * globalThis.Math.atan(aspect * globalThis.Math.tan(fieldOfView / 2.0));
+    }
 
     VrmlWriter.writeFormatted(
       outputStream,
@@ -181,7 +188,7 @@ export class VrmlWriter {
       viewRotationAxis.y(),
       viewRotationAxis.z(),
       viewRotationAngle[0],
-      2.0 * camera.fieldOfVision * globalThis.Math.PI / 180.0,
+      fieldOfView,
       viewPointName
     );
   }

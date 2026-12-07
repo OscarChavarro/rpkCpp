@@ -1,7 +1,7 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { SoftIds } from "../../render/SoftIds";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
@@ -35,7 +35,7 @@ export class ScreenIterate {
   }
 
   public static sequential<T>(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -45,8 +45,8 @@ export class ScreenIterate {
   ): void {
     ScreenIterate.init();
 
-    const width = camera.xSize;
-    const height = camera.ySize;
+    const width = globalThis.Math.trunc(camera.getViewportXSize());
+    const height = globalThis.Math.trunc(camera.getViewportYSize());
     const rgb = new Array<ColorRgbMutable>(width);
     for (let i = 0; i < width; i++) {
       rgb[i] = new ColorRgbMutable();
@@ -66,7 +66,7 @@ export class ScreenIterate {
   }
 
   private static fillRect(
-    camera: Camera,
+    camera: CameraRaySampler,
     x0: number,
     y0: number,
     x1: number,
@@ -76,7 +76,7 @@ export class ScreenIterate {
   ): void {
     for (let x = x0; x < x1; x++) {
       for (let y = y0; y < y1; y++) {
-        const c = rgb[y * camera.xSize + x];
+        const c = rgb[y * globalThis.Math.trunc(camera.getViewportXSize()) + x];
         c!.set(col.r, col.g, col.b);
       }
     }
@@ -103,7 +103,7 @@ export class ScreenIterate {
   }
 
   public static progressive<T>(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -126,8 +126,8 @@ export class ScreenIterate {
 
     ScreenIterate.init();
 
-    const width = camera.xSize;
-    const height = camera.ySize;
+    const width = globalThis.Math.trunc(camera.getViewportXSize());
+    const height = globalThis.Math.trunc(camera.getViewportYSize());
     const pixelRGB = new ColorRgbMutable();
     const rgb = new Array<ColorRgbMutable>(width * height);
 

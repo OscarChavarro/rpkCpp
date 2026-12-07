@@ -12,11 +12,12 @@ Several functions are provided for different iterating schemes
 #include "vsdk/toolkit/scene/Background.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterateState.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class ScreenPixelCallback {
   public:
     virtual ~ScreenPixelCallback();
-    virtual ColorRgb call(Camera *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
+    virtual ColorRgb call(const CameraRaySampler *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
                           Background *background, int x, int y) const = 0;
 };
 
@@ -34,7 +35,7 @@ class ScreenIterate {
     static void updateCpuSecs();
     static void
     fillRect(
-        const Camera *camera,
+        const CameraRaySampler *camera,
         int x0,
         int y0,
         int x1,
@@ -45,7 +46,7 @@ class ScreenIterate {
   public:
     static void
     sequential(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -54,7 +55,7 @@ class ScreenIterate {
 
     static void
     progressive(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,

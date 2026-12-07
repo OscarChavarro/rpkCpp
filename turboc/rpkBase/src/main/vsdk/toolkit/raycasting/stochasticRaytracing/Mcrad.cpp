@@ -257,7 +257,7 @@ Mcrad::mntCarloRadUpdViewImp(Scene *scene, bool backfaceCulling, double epsilon)
         mntCarloRadReInitImp(ElementHierarchyState::activeState().topCluster, scene->getFaceVisibility());
     }
 
-    scene->camera->changed = false; // Indicate that direct importance has been computed for this view already
+    scene->acceptCameraChange(); // Indicate that direct importance has been computed for this view already
     StochasticRelaxation::activeState().importanceTracedRays = 0; // Start over
     StochasticRelaxation::activeState().importanceUpdated = true;
 }
@@ -390,7 +390,7 @@ Mcrad::monteCarloRadiosityPreStep(Scene *scene, bool backfaceCulling, double eps
     if ( !StochasticRelaxation::activeState().inited ) {
         Mcrad::monteCarloRadiosityReInit(scene, backfaceCulling, epsilon);
     }
-    if ( StochasticRelaxation::activeState().importanceDriven && scene->camera->changed ) {
+    if ( StochasticRelaxation::activeState().importanceDriven && scene->isCameraChanged() ) {
         Mcrad::mntCarloRadUpdViewImp(scene, backfaceCulling, epsilon);
     }
 
@@ -414,11 +414,11 @@ Mcrad::mntCarloRadDffsReflAPnt(const Patch *patch, double u, double v, double ep
     patch->uniformPoint(u, v, &point);
     hit.init(patch, &point, &patch->normal, patch->material);
     hit.setUv(u, v);
-    if ( hit.getMaterial()->getBsdf() != NULL ) {
+    if ( hit.getMaterial() != NULL ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
+        hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( shadingPointOk ) {
-            return hit.getMaterial()->getBsdf()->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
+            return hit.getMaterial()->scatteredPower(ScatteringComponent::REFLECTION_DIFFUSE, NULL);
         }
     }
     return ColorRgb(0.0, 0.0, 0.0);

@@ -10,13 +10,11 @@ export class RpkVertex {
   // vertex is destroyed, which holds while a model is being read
   private static numberOfVertices = 0;
   private static currentComparisonFlags = VertexCompareFlags.VERTEX_COMPARE_LOCATION
-    | VertexCompareFlags.VERTEX_COMPARE_NORMAL
-    | VertexCompareFlags.VERTEX_COMPARE_TEXTURE_COORDINATE;
+    | VertexCompareFlags.VERTEX_COMPARE_NORMAL;
 
   public id: number;
   public point: Vector3Dd;
   public normal: Vector3Dd | null;
-  public textureCoordinates: Vector3Dd | null;
   public color: ColorRgbMutable;
   public radianceData: Element[] | null;
   public back: RpkVertex | null;
@@ -26,13 +24,11 @@ export class RpkVertex {
   public constructor(
     inPoint: Vector3Dd,
     inNormal: Vector3Dd | null,
-    inTextureCoordinates: Vector3Dd | null,
     inPatches: Patch[] | null
   ) {
     this.id = RpkVertex.numberOfVertices++;
     this.point = inPoint;
     this.normal = inNormal;
-    this.textureCoordinates = inTextureCoordinates;
     this.patches = inPatches;
     this.color = new ColorRgbMutable();
     this.color.set(0.0, 0.0, 0.0);

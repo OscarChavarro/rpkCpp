@@ -2,7 +2,7 @@
 #define __PHOTON_MAP_RADIANCE_METHOD__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/raytracing/SurfaceSampler.h"
@@ -68,7 +68,7 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
         PhotonMapConfig *config,
         int numberOfPaths,
         double epsilon,
-        int bsdfFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int bsdfFlags = ScatteringComponent::SCATTERING_ALL,
         const RadianceMethod *radianceMethod = nullptr);
     void
     photonMapBRRealIteration(

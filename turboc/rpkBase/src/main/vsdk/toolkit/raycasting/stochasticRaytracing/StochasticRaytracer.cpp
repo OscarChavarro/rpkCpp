@@ -11,14 +11,13 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracerCallbackData.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 class StochasticPixelCallback : public ScreenPixelCallback {
   private:
     StochasticRaytracerCallbackData *data;
   public:
     explicit StochasticPixelCallback(StochasticRaytracerCallbackData *inData): data(inData) {}
-    ColorRgb call(Camera *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
+    ColorRgb call(const CameraRaySampler *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
                   Background *background, int x, int y) const {
         return StochasticRaytracer::calcPixel(camera, query, workspace, background, x, y, data);
     }
@@ -71,8 +70,9 @@ StochasticRaytracer::execute(
         Logger::reportMessage("StochasticRaytracer", Logger::FATAL_ERROR, "StochasticRaytracer::execute", "Tone mapping context not provided");
     }
 
+    const CameraRaySampler raySampler(*scene->camera);
     StochRaytrConfig config(
-        scene->camera,
+        &raySampler,
         rayTracingState,
         scene->lightSourcePatchList,
         radianceMethod,
@@ -87,7 +87,7 @@ StochasticRaytracer::execute(
 
     if ( !rayTracingState.progressiveTracing ) {
         ScreenIterate::sequential(
-                scene->camera,
+                &raySampler,
                 scene->getSceneQuery(),
                 scene->getSceneQueryWorkspace(),
                 scene->background,
@@ -95,7 +95,7 @@ StochasticRaytracer::execute(
                 *toneMapOptions);
     } else {
         ScreenIterate::progressive(
-                scene->camera,
+                &raySampler,
                 scene->getSceneQuery(),
                 scene->getSceneQueryWorkspace(),
                 scene->background,
@@ -141,7 +141,7 @@ StochasticRaytracer::terminate() const {
 
  ColorRgb
 StochasticRaytracer::stchsRaytrcGetScttrRadn(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background * sceneBackground,
@@ -194,9 +194,9 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
             ColorRgb albedo(0.0, 0.0, 0.0);
             if ( thisNode->m_useBsdf != NULL ) {
                 bool shadingPointOk = false;
-                SurfaceShadingPoint shadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
                 if ( shadingPointOk ) {
-                    albedo = thisNode->m_useBsdf->splitBsdfScatteredPower(shadingPoint, si->flags);
+                    albedo = thisNode->m_useBsdf->scatteredPower(si->flags, NULL);
                 } else {
                     albedo = ColorRgb(0.0, 0.0, 0.0);
                 }
@@ -302,7 +302,7 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
 
  ColorRgb
 StochasticRaytracer::srGetDirectRadiance(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -363,7 +363,7 @@ StochasticRaytracer::srGetDirectRadiance(
                     x2,
                     epsilon,
                     true,
-                    BsdfComponentInfo::BSDF_ALL_COMPONENTS)
+                    ScatteringComponent::SCATTERING_ALL)
                     && ( RayTools::pathNodesVisible(sceneQuery, sceneSceneQueryWorkspace, prevNode, &lightNode, epsilon) ) ) {
                     // Now connect for all applicable scatter-info's
                     // If no weighting between reflection sampling and
@@ -388,7 +388,7 @@ StochasticRaytracer::srGetDirectRadiance(
 
                         if ( ((config->reflectionSampling == PHOTON_MAP_SAMPLING)
                             || (config->reflectionSampling == CLASSICAL_SAMPLING))
-                            && ( si->flags & BsdfComponentInfo::BSDF_SPECULAR_COMPONENT ) ) {
+                            && ( si->flags & ScatteringComponent::SCATTERING_SPECULAR ) ) {
                             // Perfect mirror reflection, no n.e.e.
                             doSi = false;
                         }
@@ -404,7 +404,7 @@ StochasticRaytracer::srGetDirectRadiance(
                             CONNECT_EL,
                             epsilon,
                             si->flags,
-                            BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+                            ScatteringComponent::SCATTERING_ALL,
                             &dirEL);
 
                             // Contribution of this sample (with Multiple Imp. S.)
@@ -468,7 +468,7 @@ StochasticRaytracer::srGetDirectRadiance(
 
  ColorRgb
 StochasticRaytracer::stochasticRaytracerGetRadiance(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -521,7 +521,9 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
             result.getB() * ((double)(weight)));
     } else {
         // Handle non-background
-        const PhongEmitDistFunc *thisEdf = thisNode->m_hit.getMaterial()->getEdf();
+        // The emitting material of the hit, null without material or emission
+        const PhongMaterial *thisMaterial = thisNode->m_hit.getMaterial();
+        const PhongMaterial *thisEdf = thisMaterial != NULL && thisMaterial->hasEmission() ? thisMaterial : NULL;
 
         result = ColorRgb(0.0, 0.0, 0.0);
 
@@ -571,8 +573,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                     if ( !shadingPointOk ) {
                         diffEmit = ColorRgb(0.0, 0.0, 0.0);
                     } else {
-                    diffEmit = thisEdf->phongEdfEval(
-                        &thisShadingPoint, &(thisNode->m_inDirF), ScatteringComponent::REFLECTION_DIFFUSE, NULL);
+                    diffEmit = thisEdf->emissionEvaluate(&thisShadingPoint, thisNode->m_inDirF, ScatteringComponent::REFLECTION_DIFFUSE, NULL);
                     }
                 }
 
@@ -648,7 +649,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
 
             if ( config->reflectionSampling == PHOTON_MAP_SAMPLING
               && thisNode->m_depth > 1
-              && ( thisNode->previous()->m_usedComponents & BsdfComponentInfo::BSDF_SPECULAR_COMPONENT) ) {
+              && ( thisNode->previous()->m_usedComponents & ScatteringComponent::SCATTERING_SPECULAR) ) {
                 // Perfect Specular scatter, no weighting
                 doWeight = false;
             }
@@ -674,7 +675,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 if ( !shadingPointOk ) {
                     col = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    col = thisEdf->phongEdfEval(&thisShadingPoint, &(thisNode->m_inDirF), edfFlags, NULL);
+                    col = thisEdf->emissionEvaluate(&thisShadingPoint, thisNode->m_inDirF, edfFlags, NULL);
                 }
 
             }
@@ -691,7 +692,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
 
 ColorRgb
 StochasticRaytracer::calcPixel(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,

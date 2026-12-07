@@ -4,7 +4,7 @@ import { Numeric } from "./Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { RpkMaterial } from "../../../material/RpkMaterial";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import type { FaceColorTable } from "./FaceColorTable";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { PlanarFace } from "vitral/dist/vsdk/toolkit/environment/geometry/element/PlanarFace";
@@ -34,7 +34,7 @@ export class Patch {
   public twin: Patch | null; // Twin face (for double-sided surfaces)
   public vertex: Array<RpkVertex | null>; // The vertices
   public numberOfVertices: number; // Number of vertices: 3 or 4
-  public material: RpkMaterial | null;
+  public material: PhongMaterial | null;
 
   public static getNextId(): number {
     return Patch.patchId;
@@ -283,44 +283,6 @@ export class Patch {
       X[0] = xAxis;
       Y[0] = zAxis.crossProduct(xAxis);
     }
-  }
-
-  /**
-  Returns texture coordinates determined from vertex texture coordinates and
-  given u and v bi-linear of barycentric coordinates on the patch
-  */
-  public textureCoordAtUv(u: number, v: number): Vector3Dd {
-    let texCoord = new Vector3Dd();
-    texCoord = new Vector3Dd(0.0, 0.0, 0.0);
-
-    const t0 = this.vertex[0]?.textureCoordinates ?? null;
-    const t1 = this.vertex[1]?.textureCoordinates ?? null;
-    const t2 = this.vertex[2]?.textureCoordinates ?? null;
-
-    switch (this.numberOfVertices) {
-      case 3:
-        if (t0 === null || t1 === null || t2 === null) {
-          texCoord = new Vector3Dd(u, v, 0.0);
-        }
-        else {
-          texCoord = Patch.pointInTriangle(t0, t1, t2, u, v);
-        }
-        break;
-      case 4: {
-        const t3 = this.vertex[3]?.textureCoordinates ?? null;
-        if (t0 === null || t1 === null || t2 === null || t3 === null) {
-          texCoord = new Vector3Dd(u, v, 0.0);
-        }
-        else {
-          texCoord = Patch.pointInQuadrilateral(t0, t1, t2, t3, u, v);
-        }
-        break;
-      }
-      default:
-        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "textureCoordAtUv", JavaString.format("Invalid nr of vertices %d", this.numberOfVertices).toString());
-        break;
-    }
-    return texCoord;
   }
 
   // Reused records, mirroring the local stack variables of the C++ port.

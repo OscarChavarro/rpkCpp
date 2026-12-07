@@ -4,7 +4,7 @@ import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "./ImageOutputTarget";
-import { Camera } from "../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../scene/RadianceMethod";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
@@ -37,7 +37,8 @@ export class RadianceImageExporter {
       return;
     }
 
-    const screenBuffer = new ScreenBuffer(null, scene.camera, toneMapOptions);
+    const raySampler = new CameraRaySampler(scene.camera);
+    const screenBuffer = new ScreenBuffer(null, raySampler, toneMapOptions);
     const idRenderer = new SoftIdsWrapper(scene, backfaceCulling, epsilon);
 
     const width = [0];
@@ -54,7 +55,7 @@ export class RadianceImageExporter {
         if (patch !== null) {
           const radiance = RadianceImageExporter.getRadianceAtPixel(
             screenBuffer,
-            scene.camera,
+            raySampler,
             x,
             y,
             patch,
@@ -99,7 +100,7 @@ export class RadianceImageExporter {
 
   private static getRadianceAtPixel(
     screenBuffer: ScreenBuffer | null,
-    camera: Camera | null,
+    camera: CameraRaySampler | null,
     x: number,
     y: number,
     patch: Patch | null,
@@ -122,9 +123,9 @@ export class RadianceImageExporter {
       return radiance;
     }
 
-    const distance = -(patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant()) / denominator;
+    const distance = -(patch.getNormal().dotProduct(camera.getEyePosition()) + patch.getPlaneConstant()) / denominator;
     let hitPoint = new Vector3Dd();
-    hitPoint = camera.eyePosition.add(rayDirection.multiply(distance));
+    hitPoint = camera.getEyePosition().add(rayDirection.multiply(distance));
 
     const u = [0.0];
     const v = [0.0];

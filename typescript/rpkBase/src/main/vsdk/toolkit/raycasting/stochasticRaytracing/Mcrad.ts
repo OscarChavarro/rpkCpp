@@ -262,9 +262,7 @@ Re-init importance in the element hierarchy starting with the top cluster
       Mcrad.monteCarloRadiosityReInitImportance(ElementHierarchyState.activeState().topCluster as Element, scene.getFaceVisibility()!);
     }
 
-    if (scene.camera !== null) {
-      scene.camera.changed = 0;
-    }
+    scene.acceptCameraChange(); // Indicate that direct importance has been computed for this view already
     StochasticRelaxation.activeState().importanceTracedRays = 0;
     StochasticRelaxation.activeState().importanceUpdated = 1;
   }
@@ -398,7 +396,7 @@ Really initialises: before the first iteration step
     if (StochasticRelaxation.activeState().inited === 0) {
       Mcrad.monteCarloRadiosityReInit(scene, backfaceCulling, epsilon);
     }
-    if (StochasticRelaxation.activeState().importanceDriven !== 0 && scene.camera !== null && scene.camera.changed !== 0) {
+    if (StochasticRelaxation.activeState().importanceDriven !== 0 && scene.isCameraChanged()) {
       Mcrad.monteCarloRadiosityUpdateViewImportance(scene, backfaceCulling, epsilon);
     }
 
@@ -421,11 +419,11 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
     hit.setUv(u, v);
     let result = new ColorRgbMutable();
     result.clear();
-    if (hit.getMaterial() !== null && hit.getMaterial()!.getBsdf() !== null) {
+    if (hit.getMaterial() !== null) {
       const shadingPointOk = [false];
-      const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+      hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
       if (shadingPointOk[0]) {
-        result = hit.getMaterial()!.getBsdf()!.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE);
+        result = new ColorRgbMutable(hit.getMaterial()!.scatteredPower(ScatteringComponent.REFLECTION_DIFFUSE, null));
       }
     }
     return result;

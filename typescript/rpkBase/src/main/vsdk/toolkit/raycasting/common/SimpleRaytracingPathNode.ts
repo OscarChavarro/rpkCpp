@@ -3,7 +3,7 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Vector3DPrinter } from "vitral/dist/vsdk/toolkit/io/wrapper/Vector3DPrinter";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { BsdfComp } from "./BsdfComp";
@@ -31,9 +31,9 @@ export class SimpleRaytracingPathNode {
   public m_usedComponents: number;
   public m_accUsedComponents: number;
 
-  public m_useBsdf: PhongBidirectionalScatteringDistributionFunction | null;
-  public m_inBsdf: PhongBidirectionalScatteringDistributionFunction | null;
-  public m_outBsdf: PhongBidirectionalScatteringDistributionFunction | null;
+  public m_useBsdf: PhongMaterial | null;
+  public m_inBsdf: PhongMaterial | null;
+  public m_outBsdf: PhongMaterial | null;
   public m_rayType: PathRayType;
   public m_depth: number;
 
@@ -138,9 +138,7 @@ export class SimpleRaytracingPathNode {
       switch (tmpNode.m_rayType) {
         case PathRayType.ENTERS: {
           const hitPatch = tmpNode.m_hit.getPatch();
-          const hitBsdf = hitPatch !== null && hitPatch.material !== null
-            ? hitPatch.material.getBsdf()
-            : null;
+          const hitBsdf = hitPatch !== null ? hitPatch.material : null;
           if (hitBsdf === thisBsdf) {
             backHits--;
           }
@@ -164,14 +162,14 @@ export class SimpleRaytracingPathNode {
     return backHits === 0 ? matchedNode : null;
   }
 
-  public getPreviousBsdf(): PhongBidirectionalScatteringDistributionFunction | null {
+  public getPreviousBsdf(): PhongMaterial | null {
     if ((this.m_hit.getFlags() & RayHitFlag.BACK) === 0) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "CPathNode::getPreviousBsdf", "Last node not a back hit");
       return this.m_inBsdf;
     }
 
     const patch = this.m_hit.getPatch();
-    const patchBsdf = patch !== null && patch.material !== null ? patch.material.getBsdf() : null;
+    const patchBsdf = patch !== null ? patch.material : null;
     if (patchBsdf !== this.m_inBsdf) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CPathNode::GetPreviousBtdf", "Last back hit has wrong bsdf");
     }
@@ -188,13 +186,14 @@ export class SimpleRaytracingPathNode {
 
   public assignBsdfAndNormal(): void {
     const patch = this.m_hit.getPatch();
-    if (patch === null || patch.material === null) {
+    if (patch === null) {
+      // Invalid node
       return;
     }
 
     this.m_normal = this.m_hit.getNormal();
 
-    this.m_useBsdf = patch.material.getBsdf();
+    this.m_useBsdf = patch.material;
 
     if ((this.m_hit.getFlags() & RayHitFlag.FRONT) !== 0) {
       this.m_outBsdf = this.m_useBsdf;

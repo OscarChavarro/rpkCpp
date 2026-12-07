@@ -45,17 +45,17 @@ public class LightList {
         for ( int i = 0; list != null && i < list.size(); i++ ) {
             Patch light = list.get(i);
             if ( (!light.hasZeroVertices() || includeVirtual)
-                && ( light.getMaterial().getEdf() != null ) ) {
+                && ( light.getMaterial() != null && light.getMaterial().hasEmission() ) ) {
                 info = new LightInfo();
                 info.light = light;
 
                 // calc emittedFlux
                 if ( light.hasZeroVertices() ) {
                     ColorRgb e;
-                    if ( light.getMaterial().getEdf() == null ) {
+                    if ( light.getMaterial() == null || !light.getMaterial().hasEmission() ) {
                         e = new ColorRgb();
                     } else {
-                        e = new ColorRgb(light.getMaterial().getEdf().phongEmittance(null, ScatteringComponent.DIFFUSE));
+                        e = new ColorRgb(light.getMaterial().emittance(ScatteringComponent.DIFFUSE));
                     }
                     info.emittedFlux = (double)e.average();
                 } else {
@@ -141,10 +141,10 @@ public class LightList {
         int all = ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR;
 
         ColorRgb e;
-        if ( light.getMaterial().getEdf() == null ) {
+        if ( light.getMaterial() == null || !light.getMaterial().hasEmission() ) {
             e = new ColorRgb();
         } else {
-            e = new ColorRgb(light.getMaterial().getEdf().phongEmittance(null, all));
+            e = new ColorRgb(light.getMaterial().emittance(all));
         }
         probabilityDensityFunction = e.average() / totalFlux;
 
@@ -192,10 +192,10 @@ public class LightList {
 
         ColorRgb e;
 
-        if ( light.getMaterial().getEdf() == null ) {
+        if ( light.getMaterial() == null || !light.getMaterial().hasEmission() ) {
             e = new ColorRgb();
         } else {
-            e = new ColorRgb(light.getMaterial().getEdf().phongEmittance(null, all));
+            e = new ColorRgb(light.getMaterial().emittance(all));
         }
         return e.average();
     }

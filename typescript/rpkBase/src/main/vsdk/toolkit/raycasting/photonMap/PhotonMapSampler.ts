@@ -9,9 +9,9 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
@@ -22,7 +22,6 @@ import { PhotonMap } from "./PhotonMap";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 import { ScatteringFrame } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringFrame";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 /**
 This is a hack to get fresnel factors for perfect specular reflection and refraction
@@ -41,7 +40,7 @@ Returns true a component was chosen, false if absorbed
   private static chooseComponent(
     flags1: number,
     flags2: number,
-    bsdf: PhongBidirectionalScatteringDistributionFunction | null,
+    bsdf: PhongMaterial | null,
     hit: RpkRayHit,
     doRR: boolean,
     x: number[],
@@ -50,7 +49,7 @@ Returns true a component was chosen, false if absorbed
     epsilon: number
   ): boolean {
     const shadingPointOk = [false];
-    const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+    hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
     if (!shadingPointOk[0]) {
       return false;
     }
@@ -63,14 +62,14 @@ Returns true a component was chosen, false if absorbed
     // Choose between flags1 or flags2 scattering
     color.clear();
     if (bsdf !== null) {
-      color = bsdf.splitBsdfScatteredPower(shadingPoint, flags1);
+      color = new ColorRgbMutable(bsdf.scatteredPower(flags1, null));
     }
     power1 = color.average();
 
     color = new ColorRgbMutable();
     color.clear();
     if (bsdf !== null) {
-      color = bsdf.splitBsdfScatteredPower(shadingPoint, flags2);
+      color = new ColorRgbMutable(bsdf.scatteredPower(flags2, null));
     }
     power2 = color.average();
 
@@ -107,7 +106,7 @@ Returns true a component was chosen, false if absorbed
   // Return true if the node was filled in, false if path Ends
   // When path ends (absorption) the type of thisNode is adjusted to 'Ends'
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -118,14 +117,14 @@ Returns true a component was chosen, false if absorbed
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
+    flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
     const bsdf = thisNode.m_useBsdf;
     const sChosen = [false];
     const pdfChoice = [0.0];
     let sFlagMask: number;
 
-    const sFLAGS = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
+    const sFLAGS = ScatteringComponent.SCATTERING_SPECULAR;
     const gdFLAGS = ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.REFLECTION_DIFFUSE;
 
     if (flags === ScatteringComponent.REFLECTION_SPECULAR) {
@@ -179,14 +178,13 @@ The Fresnel sampler works as follows:
 6. fresnel reflection/refraction multiplied by appropriate scattering powers
 7. node filled in.
 */
-  private static bsdfGeometricIOR(bsdf: PhongBidirectionalScatteringDistributionFunction | null, epsilon: number): number {
+  private static bsdfGeometricIOR(bsdf: PhongMaterial | null, epsilon: number): number {
     if (bsdf === null) {
       return 1.0; // Vacuum
     }
 
     // Convert to geometric IOR if necessary
-    const nc = bsdf.indexOfRefraction();
-    return nc.getNi() > epsilon ? nc.complexToGeometricRefractionIndex() : nc.getNr();
+    return bsdf.getRefractionIndexImaginary() > epsilon ? bsdf.getGeometricRefractionIndex() : bsdf.getRefractionIndex();
   }
 
   private static chooseFresnelDirection(
@@ -204,20 +202,20 @@ The Fresnel sampler works as follows:
 
     const bsdf = thisNode.m_useBsdf;
     const shadingPointOk = [false];
-    const shadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+    thisNode.m_hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
     if (!shadingPointOk[0]) {
       return false;
     }
     let reflectance = new ColorRgbMutable();
     reflectance.clear();
     if (bsdf !== null) {
-      reflectance = bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.SPECULAR);
+      reflectance = new ColorRgbMutable(bsdf.scatteredPower(ScatteringComponent.SPECULAR, null));
     }
 
     let transmittance = new ColorRgbMutable();
     transmittance.clear();
     if (bsdf !== null) {
-      transmittance = bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.SPECULAR);
+      transmittance = new ColorRgbMutable(bsdf.scatteredPower(ScatteringComponent.SPECULAR, null));
     }
 
     const reflective = reflectance.average() > epsilon;
@@ -385,7 +383,7 @@ The Fresnel sampler works as follows:
   }
 
   private gdSample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,

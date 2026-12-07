@@ -15,13 +15,83 @@ import vsdk.toolkit.galerkin.GalerkinState;
 import vsdk.toolkit.galerkin.processing.visitors.ScratchRendererVisitor;
 import vsdk.toolkit.render.raster.polygonScanConverter.PolygonVisibilityBuffer;
 import vsdk.toolkit.render.raster.polygonScanConverter.RasterRectangle2D;
-import vsdk.toolkit.scene.Camera;
 
 /**
 Every operation works on the scratch workspace it is given, the solver's or a
 parallel Jacobi worker's, and reads the solver state only
 */
 public class ScratchVisibilityStrategy {
+    /**
+    Returns the box of the transformed corners of sourceBoundingBox, enlarged by
+    epsilon times its extent on each axis (AxisAlignedBoundingBox is an immutable
+    value, so the result is returned instead of written through a pointer)
+    */
+    private static AxisAlignedBoundingBox transformBoundingBox(
+        AxisAlignedBoundingBox sourceBoundingBox,
+        Matrix4x4d transform,
+        double epsilon) {
+        Vector3Dd[] corners = new Vector3Dd[8];
+        for (int i = 0; i < 8; i++) {
+            corners[i] = new Vector3Dd();
+        }
+        sourceBoundingBox.corners(corners);
+
+        AxisAlignedBoundingBox transformedBoundingBox = AxisAlignedBoundingBox.empty();
+        for (int i = 0; i < 8; i++) {
+            // The corners are points: the translation applies too, as in the
+            // TRANSFORM_POINT_3D of RenderPark's BoundsTransform
+            corners[i] = transform.multiply(corners[i]);
+            transformedBoundingBox = transformedBoundingBox.expandedBy(corners[i]);
+        }
+
+        final double xDelta = transformedBoundingBox.extent(0) * epsilon;
+        final double yDelta = transformedBoundingBox.extent(1) * epsilon;
+        final double zDelta = transformedBoundingBox.extent(2) * epsilon;
+        Vector3Dd minPoint = transformedBoundingBox.getMin();
+        Vector3Dd maxPoint = transformedBoundingBox.getMax();
+        minPoint = minPoint.withX(minPoint.x() - (xDelta));
+        minPoint = minPoint.withY(minPoint.y() - (yDelta));
+        minPoint = minPoint.withZ(minPoint.z() - (zDelta));
+        maxPoint = maxPoint.withX(maxPoint.x() + (xDelta));
+        maxPoint = maxPoint.withY(maxPoint.y() + (yDelta));
+        maxPoint = maxPoint.withZ(maxPoint.z() + (zDelta));
+
+        return AxisAlignedBoundingBox.empty().expandedBy(minPoint).expandedBy(maxPoint);
+    }
+
+    /**
+    Transforms the eye point to the origin and rotates so that the centre lies
+    on the negative Z axis and the up direction on the positive Y axis (Y up,
+    X right, Z towards the viewer)
+    */
+    private static Matrix4x4d lookAtMatrix(Vector3Dd eye, Vector3Dd centre, Vector3Dd up, double epsilon) {
+        final Vector3Dd Z = eye.subtract(centre).normalized(epsilon); // Z positions towards viewer
+        final Vector3Dd X = up.crossProduct(Z).normalized(epsilon); // X positions right
+        final Vector3Dd Y = Z.crossProduct(X); // Y positions up
+        final double[][] orientation = {
+            {X.x(), X.y(), X.z(), 0.0},
+            {Y.x(), Y.y(), Y.z(), 0.0},
+            {Z.x(), Z.y(), Z.z(), 0.0},
+            {0.0, 0.0, 0.0, 1.0}
+        };
+        // Translate the eye to the origin, then orient
+        return new Matrix4x4d(orientation).multiply(new Matrix4x4d().translation(eye.multiply(-1.0)));
+    }
+
+    /**
+    Orthogonal projection of a bounding box in eye coordinates (eye looking down -Z)
+    */
+    private static Matrix4x4d projectionMatrixFromBoundingBox(AxisAlignedBoundingBox boundingBox) {
+        return new Matrix4x4d().orthogonalProjection(
+            boundingBox.getMin().x(),
+            boundingBox.getMax().x(),
+            boundingBox.getMin().y(),
+            boundingBox.getMax().y(),
+            -boundingBox.getMax().z(),
+            -boundingBox.getMin().z()
+        );
+    }
+
     /**
 Create a scratch software renderer for various operations on clusters
 */
@@ -74,13 +144,13 @@ the workspace's own, valid until the workspace renders again
             up = new Vector3Dd(0.0, 1.0, 0.0);
         }
 
-        final Matrix4x4d lookAt = Camera.lookAtMatrix(eye, center, up, epsilon);
+        final Matrix4x4d lookAt = lookAtMatrix(eye, center, up, epsilon);
 
-        boundingBox = Camera.transformBoundingBox(cluster.getGeometry().getBoundingBox(), lookAt, epsilon);
+        boundingBox = transformBoundingBox(cluster.getGeometry().getBoundingBox(), lookAt, epsilon);
         scratchWorkspace.setBounds(boundingBox);
 
         PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
-        final Matrix4x4d projection = Camera.projectionMatrixFromBoundingBox(boundingBox);
+        final Matrix4x4d projection = projectionMatrixFromBoundingBox(boundingBox);
         scratch.setTransform(projection.multiply(lookAt));
 
         // Choose a viewport based on the smallest surface element in the cluster.

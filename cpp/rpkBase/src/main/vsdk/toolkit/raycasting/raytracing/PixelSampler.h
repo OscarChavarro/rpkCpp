@@ -1,7 +1,7 @@
 #ifndef __PIXEL_SAMPLER__
 #define __PIXEL_SAMPLER__
 
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -28,7 +28,7 @@ class PixelSampler : public Sampler {
         double x2,
         double epsilon,
         bool doRR = false,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+        int flags = ScatteringComponent::SCATTERING_ALL);
 
     double
     evalPDF(
@@ -36,7 +36,7 @@ class PixelSampler : public Sampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int flags = ScatteringComponent::SCATTERING_ALL,
         double *pdf = nullptr,
         double *pdfRR = nullptr) final;
 

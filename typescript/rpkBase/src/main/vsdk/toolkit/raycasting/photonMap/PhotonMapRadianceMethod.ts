@@ -7,10 +7,9 @@ import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Scene } from "../../scene/Scene";
@@ -44,7 +43,6 @@ import { PhotonMapState } from "./PhotonMapState";
 import { RadiosityReturnOption } from "./RadiosityReturnOption";
 import { ScreenSampler } from "./ScreenSampler";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 // To adjust photonMapGetRadiance returns
 export class PhotonMapRadianceMethod extends RadianceMethod {
@@ -152,7 +150,8 @@ Initializes the computations for the current scene (if any)
     this.photonMapState.totalCPaths = 0;
     this.photonMapState.totalIPaths = 0;
 
-    this.photonMapConfig.screen = new ScreenBuffer(null, scene.camera, toneMapOptions);
+    const raySampler = new CameraRaySampler(scene.camera);
+    this.photonMapConfig.screen = new ScreenBuffer(null, raySampler, toneMapOptions);
 
     const lightPatches = new ArrayList<Patch>();
     for (let i = 0; scene.lightSourcePatchList !== null && i < scene.lightSourcePatchList.length; i++) {
@@ -223,7 +222,7 @@ Initializes the computations for the current scene (if any)
 Adapted from bi-directional path, this is a bit overkill for here
 */
   private photonMapDoComputePixelFluxEstimate(
-    camera: Camera,
+    camera: CameraRaySampler,
     config: PhotonMapConfig,
     radianceMethod: RadianceMethod,
     epsilon: number
@@ -269,8 +268,8 @@ Adapted from bi-directional path, this is a bit overkill for here
       config.lightConfig,
       SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE,
       epsilon,
-      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
-      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+      ScatteringComponent.SCATTERING_ALL,
+      ScatteringComponent.SCATTERING_ALL,
       bp.m_dirEL
     );
 
@@ -311,7 +310,7 @@ particle tracing, although constructing global & caustic together
 does not give correct display
 */
   private photonMapDoScreenNEE(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     config: PhotonMapConfig,
@@ -364,21 +363,20 @@ does not give correct display
 Store a photon. Some acceptance tests are performed first
 */
   private photonMapDoPhotonStore(
-    camera: Camera,
+    camera: CameraRaySampler,
     node: SimpleRaytracingPathNode,
     power: ColorRgbMutable,
     epsilon: number
   ): boolean {
     if (node.m_hit.getPatch() !== null && node.m_hit.getPatch()!.material !== null) {
-      const bsdf = node.m_hit.getPatch()!.material!.getBsdf();
+      // Only add photons on surfaces with a certain reflection
+      // coefficient (none without material)
+      const bsdf = node.m_hit.getPatch()!.material;
 
       if (!PhotonMap.zeroAlbedo(
         bsdf,
         node.m_hit,
-        ScatteringComponent.REFLECTION_DIFFUSE
-          | ScatteringComponent.TRANSMISSION_DIFFUSE
-          | ScatteringComponent.REFLECTION_GLOSSY
-          | ScatteringComponent.TRANSMISSION_GLOSSY, epsilon
+        ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon
       )) {
         const photon = new Photon(node.m_hit.getPoint(), power, node.m_inDirF);
 
@@ -422,7 +420,7 @@ Store a photon. Some acceptance tests are performed first
 Handle one path : store at all end positions and for testing, connect to the eye
 */
   private photonMapHandlePath(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     config: PhotonMapConfig,
@@ -475,7 +473,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
   }
 
   private photonMapTracePath(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -510,7 +508,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
   }
 
   private photonMapTracePaths(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -527,7 +525,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
   }
 
   private photonMapBRRealIteration(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -583,7 +581,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         this.photonMapConfig,
         this.photonMapState.gPathsPerIteration,
         epsilon,
-        BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+        ScatteringComponent.SCATTERING_ALL,
         radianceMethod
       );
 
@@ -607,7 +605,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         this.photonMapConfig,
         this.photonMapState.cPathsPerIteration,
         epsilon,
-        ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR,
+        ScatteringComponent.SCATTERING_SPECULAR,
         radianceMethod
       );
 
@@ -636,7 +634,8 @@ method is not updated in this file
     const workspace = scene.getSceneQueryWorkspace()!;
     const previousStatistics = workspace.getRayStatistics();
     workspace.setRayStatistics(this.photonMapState.rayStatistics);
-    this.photonMapBRRealIteration(scene.camera, scene.getSceneQuery()!, workspace, scene.background, this, epsilon);
+    const raySampler = new CameraRaySampler(scene.camera);
+    this.photonMapBRRealIteration(raySampler, scene.getSceneQuery()!, workspace, scene.background, this, epsilon);
     workspace.setRayStatistics(previousStatistics);
     this.photonMapRadiosityUpdateCpuSecs();
 
@@ -703,7 +702,7 @@ Returns the radiance emitted in the node related direction
   }
 
   public override getRadiance(
-    camera: Camera,
+    camera: CameraRaySampler,
     patch: Patch,
     u: number,
     v: number,
@@ -714,7 +713,7 @@ Returns the radiance emitted in the node related direction
     void smoothShading;
 
     const hit = new RpkRayHit();
-    const bsdf = patch.material !== null ? patch.material.getBsdf() : null;
+    const bsdf = patch.material;
     let radiance = new ColorRgbMutable();
     let density: number;
 
@@ -728,10 +727,7 @@ Returns the radiance emitted in the node related direction
     if (PhotonMap.zeroAlbedo(
       bsdf,
       hit,
-      ScatteringComponent.REFLECTION_DIFFUSE
-        | ScatteringComponent.TRANSMISSION_DIFFUSE
-        | ScatteringComponent.REFLECTION_GLOSSY
-        | ScatteringComponent.TRANSMISSION_GLOSSY, epsilon
+ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon
     )) {
       radiance.clear();
       return radiance;

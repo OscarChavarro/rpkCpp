@@ -97,6 +97,18 @@ PhongMaterial::scatteredPower(int components, const Vector3Dd *textureCoordinate
     return ColorRgb(r, g, b);
 }
 
+double
+PhongMaterial::getGeometricRefractionIndex() const {
+    const double real = getRefractionIndex();
+    const double imaginary = getRefractionIndexImaginary();
+    double f1 = real - 1.0;
+    f1 = f1 * f1 + imaginary * imaginary;
+    double f2 = real + 1.0;
+    f2 = f2 * f2 + imaginary * imaginary;
+    const double sqrtF = std::sqrt(f1 / f2);
+    return (1.0 + sqrtF) / (1.0 - sqrtF);
+}
+
 ColorRgb
 PhongMaterial::emittance(const int components) const {
     if ( emission == nullptr ) {

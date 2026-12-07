@@ -13,13 +13,14 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 
 #include "vsdk/toolkit/raycasting/raytracing/BsdfSampler.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class PhotonMapSampler: public BsdfSampler{
   private:
     PhotonMap *m_photonMap; // To be used for importance sampling
 
     static double
-    bsdfGeometricIOR(const PhongBidirScattDistFunc *bsdf, double epsilon);
+    bsdfGeometricIOR(const PhongMaterial *bsdf, double epsilon);
 
     static bool
     chooseFresnelDirection(
@@ -46,7 +47,7 @@ class PhotonMapSampler: public BsdfSampler{
 
     bool
     gdSample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -65,7 +66,7 @@ class PhotonMapSampler: public BsdfSampler{
     chooseComponent(
         int flags1,
         int flags2,
-        const PhongBidirScattDistFunc *bsdf,
+        const PhongMaterial *bsdf,
         RpkRayHit *hit,
         bool doRR,
         double *x,
@@ -81,7 +82,7 @@ class PhotonMapSampler: public BsdfSampler{
     // When path ends (absorption) the type of thisNode is adjusted to 'Ends'
     bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,

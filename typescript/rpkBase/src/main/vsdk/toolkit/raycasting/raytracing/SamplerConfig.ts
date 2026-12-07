@@ -1,10 +1,11 @@
+import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Random48 } from "../../common/Random48";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Niederreiter31 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
@@ -14,7 +15,6 @@ import { SampleConnectionFlags } from "./SampleConnectionFlags";
 import { Sampler } from "./Sampler";
 import { SurfaceSampler } from "./SurfaceSampler";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class SamplerConfig {
   public pointSampler: Sampler | null;
@@ -109,7 +109,7 @@ export class SamplerConfig {
   }
 
   public traceNode(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -191,7 +191,7 @@ export class SamplerConfig {
   }
 
   public tracePath(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -225,18 +225,18 @@ export class SamplerConfig {
   }
 
   public tracePathDefault(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
     nextNode: SimpleRaytracingPathNode | null,
     epsilon: number
   ): SimpleRaytracingPathNode | null {
-    return this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
+    return this.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, ScatteringComponent.SCATTERING_ALL);
   }
 
   public static pathNodeConnect(
-    camera: Camera,
+    camera: CameraRaySampler,
     nodeX: SimpleRaytracingPathNode,
     nodeY: SimpleRaytracingPathNode,
     eyeConfig: SamplerConfig,
@@ -248,7 +248,7 @@ export class SamplerConfig {
     pDirEl: Vector3Dd | null
   ): number;
   public static pathNodeConnect(
-    camera: Camera,
+    camera: CameraRaySampler,
     nodeX: SimpleRaytracingPathNode,
     nodeY: SimpleRaytracingPathNode,
     eyeConfig: SamplerConfig,
@@ -258,7 +258,7 @@ export class SamplerConfig {
     pDirEl: Vector3Dd | null
   ): number;
   public static pathNodeConnect(
-    camera: Camera,
+    camera: CameraRaySampler,
     nodeX: SimpleRaytracingPathNode,
     nodeY: SimpleRaytracingPathNode,
     eyeConfig: SamplerConfig,
@@ -275,12 +275,12 @@ export class SamplerConfig {
 
     if (typeof bsdfFlagsEOrDir === "number") {
       bsdfFlagsE = bsdfFlagsEOrDir;
-      bsdfFlagsLValue = bsdfFlagsL ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+      bsdfFlagsLValue = bsdfFlagsL ?? ScatteringComponent.SCATTERING_ALL;
       outDirEl = pDirEl ?? null;
     }
     else {
-      bsdfFlagsE = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
-      bsdfFlagsLValue = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+      bsdfFlagsE = ScatteringComponent.SCATTERING_ALL;
+      bsdfFlagsLValue = ScatteringComponent.SCATTERING_ALL;
       outDirEl = bsdfFlagsEOrDir as Vector3Dd | null;
     }
 
@@ -407,7 +407,7 @@ export class SamplerConfig {
     }
 
     if (nodeLP === null) {
-      if (nodeY.m_hit.getMaterial() === null || nodeY.m_hit.getMaterial()!.getEdf() === null) {
+      if (nodeY.m_hit.getMaterial() === null || !nodeY.m_hit.getMaterial()!.hasEmission()) {
         nodeY.m_bsdfEval.clear();
       }
       else {
@@ -417,12 +417,7 @@ export class SamplerConfig {
           nodeY.m_bsdfEval.clear();
         }
         else {
-          nodeY.m_bsdfEval = nodeY.m_hit.getMaterial()!.getEdf()!.phongEdfEval(
-            lightContext,
-            dirLE,
-            bsdfFlagsLValue,
-            null
-          );
+          nodeY.m_bsdfEval = new ColorRgbMutable(nodeY.m_hit.getMaterial()!.emissionEvaluate(lightContext, dirLE, bsdfFlagsLValue, null));
         }
       }
       nodeY.m_bsdfComp.Clear();

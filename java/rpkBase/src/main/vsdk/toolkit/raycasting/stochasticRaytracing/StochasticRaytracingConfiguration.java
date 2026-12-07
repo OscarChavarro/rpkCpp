@@ -14,7 +14,7 @@ import vsdk.toolkit.raycasting.raytracing.EyeSampler;
 import vsdk.toolkit.raycasting.raytracing.PixelSampler;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.render.ScreenBuffer;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -69,7 +69,7 @@ public class StochasticRaytracingConfiguration {
     public LightList rayTracingLightList;
 
     public StochasticRaytracingConfiguration(
-        Camera defaultCamera,
+        CameraRaySampler defaultCamera,
         StochasticRayTracingState state,
         ArrayList<Patch> lightList,
         RadianceMethod radianceMethod,
@@ -80,7 +80,7 @@ public class StochasticRaytracingConfiguration {
     }
 
     StochasticRaytracingConfiguration(
-        Camera defaultCamera,
+        CameraRaySampler defaultCamera,
         StochasticRayTracingState state,
         ArrayList<Patch> lightList,
         RadianceMethod radianceMethod,
@@ -123,7 +123,7 @@ public class StochasticRaytracingConfiguration {
     }
 
     public void init(
-        Camera defaultCamera,
+        CameraRaySampler defaultCamera,
         StochasticRayTracingState state,
         ArrayList<Patch> lightList,
         RadianceMethod radianceMethod,

@@ -291,7 +291,7 @@ Returns true when converged and false if not
 bool
 ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon) {
         if ( galerkinState->importanceDriven ) {
-        if ( galerkinState->iterationNumber <= 1 || scene->camera->changed ) {
+        if ( galerkinState->iterationNumber <= 1 || scene->isCameraChanged() ) {
             Potential::updateDirectPotential(scene, backfaceCulling, epsilon);
             for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
                 const Patch *patch = scene->patchList->get(i);
@@ -299,7 +299,7 @@ ShootingStrategy::doShootingStep(Scene *scene, GalerkinState *galerkinState, boo
                 double potential_increment = scene->getDirectPotentials()->get(patch->getFaceIndex()) - topLevelElement->getDirectPotential();
                 shootingUpdateDirectPotential(topLevelElement, potential_increment);
             }
-            scene->camera->changed = false;
+            scene->acceptCameraChange();
             if ( galerkinState->clustered ) {
                 clusterUpdatePotential(galerkinState->topCluster);
             }

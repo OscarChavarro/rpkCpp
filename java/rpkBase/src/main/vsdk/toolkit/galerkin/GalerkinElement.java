@@ -142,7 +142,7 @@ public class GalerkinElement extends Element {
         setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
         setRd(PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
-        if ( patch.getMaterial() != null && patch.getMaterial().getEdf() != null ) {
+        if ( patch.getMaterial() != null && patch.getMaterial().hasEmission() ) {
             setFlags(getFlags() | (ElementFlags.IS_LIGHT_SOURCE_MASK));
             setEd(PatchVisitor.averageEmittance(patch, ScatteringComponent.DIFFUSE));
             setEd(getEd().scaleInverse(Math.PI));
@@ -513,12 +513,11 @@ public class GalerkinElement extends Element {
             }
             else {
                 table.setHasUnShotRadiance(number, true);
-                if ( patch.getMaterial() != null ) {
-                    // While a top-level element is being constructed it is not in the
-                    // scene's element table yet, and it is its face's top-level element
-                    final GalerkinElement topLevelElement = getParent() == null ? this : galerkinState.topLevelElement(patch);
-                    getUnShotRadiance()[0].set(topLevelElement.getEd());
-                }
+                // While a top-level element is being constructed it is not in the
+                // scene's element table yet, and it is its face's top-level element
+                // (a patch without material has a black Ed)
+                final GalerkinElement topLevelElement = getParent() == null ? this : galerkinState.topLevelElement(patch);
+                getUnShotRadiance()[0].set(topLevelElement.getEd());
             }
         }
         else {

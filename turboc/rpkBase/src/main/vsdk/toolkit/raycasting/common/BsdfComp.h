@@ -6,12 +6,12 @@ Some bsdf component stuff.
 #define __BSDF_COMP__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 
 class BsdfComp {
   public:
-    ColorRgb comp[BsdfComponentInfo::BSDF_COMPONENTS];
+    ColorRgb comp[ScatteringComponent::SCATTERING_COMPONENTS];
 
     BsdfComp();
     ColorRgb &operator[](int index);
@@ -28,8 +28,8 @@ BsdfComp::operator[](int index) {
 }
 
 inline void
-BsdfComp::Clear(const int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) {
-    for ( int i = 0; i < BsdfComponentInfo::BSDF_COMPONENTS; i++ ) {
+BsdfComp::Clear(const int flags = ScatteringComponent::SCATTERING_ALL) {
+    for ( int i = 0; i < ScatteringComponent::SCATTERING_COMPONENTS; i++ ) {
         if ( flags & (1 << i) ) {
             comp[i] = ColorRgb(0.0, 0.0, 0.0);
         }
@@ -37,8 +37,8 @@ BsdfComp::Clear(const int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) {
 }
 
 inline void
-BsdfComp::Fill(const ColorRgb &col, const int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) {
-    for ( int i = 0; i < BsdfComponentInfo::BSDF_COMPONENTS; i++ ) {
+BsdfComp::Fill(const ColorRgb &col, const int flags = ScatteringComponent::SCATTERING_ALL) {
+    for ( int i = 0; i < ScatteringComponent::SCATTERING_COMPONENTS; i++ ) {
         if ( flags & (1 << i) ) {
             comp[i] = col;
         }
@@ -46,12 +46,12 @@ BsdfComp::Fill(const ColorRgb &col, const int flags = BsdfComponentInfo::BSDF_AL
 }
 
 inline ColorRgb
-BsdfComp::Sum(const int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) const {
+BsdfComp::Sum(const int flags = ScatteringComponent::SCATTERING_ALL) const {
     double red = 0.0;
     double green = 0.0;
     double blue = 0.0;
 
-    for ( int i = 0; i < BsdfComponentInfo::BSDF_COMPONENTS; i++ ) {
+    for ( int i = 0; i < ScatteringComponent::SCATTERING_COMPONENTS; i++ ) {
         if ( flags & (1 << i) ) {
             red = red + comp[i].getR();
             green = green + comp[i].getG();

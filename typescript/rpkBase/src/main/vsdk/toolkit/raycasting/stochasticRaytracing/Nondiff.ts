@@ -5,6 +5,7 @@ Non diffuse first shot
 import { Random48 } from "../../common/Random48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import type { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
 import { RadianceMethod } from "../../scene/RadianceMethod";
@@ -102,14 +103,15 @@ export class Nondiff {
       hit.init(patch, ray.getOrigin(), patch.getNormal(), patch.material);
       dirSelectionPdf[0] = 0.0;
       ray = ray.withDirection(new Vector3Dd(0.0, 0.0, 0.0));
-      if (patch.material !== null && patch.material.getEdf() !== null) {
+      if (patch.material !== null && patch.material.hasEmission()) {
         const shadingPointOk = [false];
         const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
         if (!shadingPointOk[0]) {
           continue;
         }
-        ray = ray.withDirection(patch.material.getEdf()!.phongEdfSample(
-          shadingPoint, ScatteringComponent.ALL, zeta[2]!, zeta[3]!, emittedRad, dirSelectionPdf));
+        const emittedRadiance: ColorRgb[] = [];
+        ray = ray.withDirection(patch.material.emissionSample(shadingPoint, ScatteringComponent.ALL, zeta[2]!, zeta[3]!, emittedRadiance, dirSelectionPdf));
+        emittedRad.set(emittedRadiance[0]!.getR(), emittedRadiance[0]!.getG(), emittedRadiance[0]!.getB());
       }
     } while (dirSelectionPdf[0] === 0.0);
 

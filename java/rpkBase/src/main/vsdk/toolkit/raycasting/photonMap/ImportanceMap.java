@@ -8,7 +8,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 
 public class ImportanceMap extends PhotonMap {
     private double m_maxImp;
@@ -72,19 +72,19 @@ public class ImportanceMap extends PhotonMap {
         return result;
     }
 
-    public double getImpReqDensity(Camera camera, Vector3Dd pos, Vector3Dd normal) {
+    public double getImpReqDensity(CameraRaySampler camera, Vector3Dd pos, Vector3Dd normal) {
         // reconstruct importance
         double density = reconstructImportance(pos, normal);
 
         // We want impScale photons per pixel density, account for
         // the pixel area here
 
-        density /= camera.pixelWidth * camera.pixelHeight;
+        density /= camera.getViewPlaneWidth() / camera.getViewportXSize() * (camera.getViewPlaneHeight() / camera.getViewportYSize());
 
         return density;
     }
 
-    public double getRequiredDensity(Camera camera, Vector3Dd pos, Vector3Dd normal) {
+    public double getRequiredDensity(CameraRaySampler camera, Vector3Dd pos, Vector3Dd normal) {
         if ( m_nrPhotons == 0 ) {
             return photonMapState.constantRD;
         }  // Safety, if no importance map was constructed
@@ -143,7 +143,7 @@ public class ImportanceMap extends PhotonMap {
 
     protected void
     ComputeAllRequiredDensities(
-        Camera camera,
+        CameraRaySampler camera,
         Vector3Dd pos,
         Vector3Dd normal,
         double[] imp,
@@ -164,7 +164,7 @@ public class ImportanceMap extends PhotonMap {
     }
 
     @Override
-    public void photonPrecomputeIrradiance(Camera camera, IrrPhoton photon) {
+    public void photonPrecomputeIrradiance(CameraRaySampler camera, IrrPhoton photon) {
         double[] imp = new double[1];
         double[] pot = new double[1];
         double[] diff = new double[1];

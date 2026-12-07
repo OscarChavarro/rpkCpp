@@ -28,10 +28,10 @@ class SurfaceSampler : public Sampler {
     */
     ColorRgb
     DoBsdfEval(
-        const PhongBidirectionalScatteringDistributionFunction *bsdf,
+        const PhongMaterial *bsdf,
         RpkRayHit *hit,
-        const PhongBidirectionalScatteringDistributionFunction *inBsdf,
-        const PhongBidirectionalScatteringDistributionFunction *outBsdf,
+        const PhongMaterial *inBsdf,
+        const PhongMaterial *outBsdf,
         const Vector3Dd *in,
         const Vector3Dd *out,
         int flags,

@@ -841,7 +841,7 @@ StochasticJacobi::stchsJacPullRdEdFromChld(Element *element) {
 
 void
 StochasticJacobi::stochasticJacobiPullRdEd(StochasticRadiosityElement *element) {
-    if ( element == NULL || element->isLeaf() || (!element->isCluster() && !StochasticRadiosityElement::stchsRadElemITex(element)) ) {
+    if ( element == NULL || element->isLeaf() || !element->isCluster() ) {
         return;
     }
 
@@ -859,8 +859,7 @@ StochasticJacobi::stchsJacPushUpdPullSwp() {
     StochasticRelaxation::activeState().totalYmp = 0.0;
     StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux = ColorRgb(0.0, 0.0, 0.0);
 
-    // Update reflectances and emittances (refinement yields more accurate estimates
-    // on textured surfaces)
+    // Update the reflectances and emittances of the clusters
     stochasticJacobiPullRdEd(ElementHierarchyState::activeState().topCluster);
 
     stochasticJacobiPushUpdatePull(ElementHierarchyState::activeState().topCluster);

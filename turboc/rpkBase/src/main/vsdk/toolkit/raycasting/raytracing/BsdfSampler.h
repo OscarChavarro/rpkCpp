@@ -9,6 +9,7 @@ Path node sampler using bsdf sampling
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class BsdfSampler : public SurfaceSampler {
   public:
@@ -17,7 +18,7 @@ class BsdfSampler : public SurfaceSampler {
     //   If path ends (absorption) the type of thisNode is adjusted to 'Ends'
     bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -33,7 +34,7 @@ class BsdfSampler : public SurfaceSampler {
     // Use this for N.E.E. : connecting a light node with an eye node
     double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

@@ -42,10 +42,11 @@ Raytrace::rayTraceCreateRayTracerFromName(
     LightList *&lightList)
 {
     RayTracer *newRaytracer;
+    const CameraRaySampler raySampler(*scene->camera);
     if ( strcmp(rayTracerName, "RayMatting") == 0 ) {
-        newRaytracer = new RayMatter(NULL, scene->camera, rayMatterState, toneMapOptions);
+        newRaytracer = new RayMatter(NULL, &raySampler, rayMatterState, toneMapOptions);
     } else if ( strcmp(rayTracerName, "RayCasting") == 0 ) {
-        newRaytracer = new RayCaster(NULL, scene->camera, toneMapOptions);
+        newRaytracer = new RayCaster(NULL, &raySampler, toneMapOptions);
     } else if ( strcmp(rayTracerName, "BidirectionalPathTracing") == 0 ) {
         newRaytracer = new BidirectionalPathRaytracer(bidirectionalPathState, lightList);
     } else if ( strcmp(rayTracerName, "StochasticRaytracing") == 0 ) {
@@ -143,7 +144,7 @@ Raytrace::rayTraceExecute(
     double epsilon)
 {
     renderOptions->setRenderRayTracedImage(true);
-    scene->camera->changed = false;
+    scene->acceptCameraChange();
 
     Canvas::canvasPushMode();
     RayTracer::rayTrace(

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
@@ -22,7 +23,8 @@ public class Potential {
 Updates directly received potential for all patches
 */
     public static void updateDirectPotential(Scene scene, boolean backfaceCulling, double epsilon) {
-        FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
+        FaceVisibilityBuffer target = new FaceVisibilityBuffer((int)scene.camera.getViewportXSize(), (int)scene.camera.getViewportYSize(), FaceIndexSample.background());
         SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
         long[] x = {target.getWidth()};
         long[] y = {target.getHeight()};
@@ -47,18 +49,15 @@ Updates directly received potential for all patches
         }
 
         // h and v are the horizontal resp. vertical distance between two
-        // neighboring pixels on the screen
-        double h = 2.0 * (double)Math.tan(scene.camera.horizontalFov * (double)Math.PI / 180.0) / (double)x[0];
-        double v = 2.0 * (double)Math.tan(scene.camera.verticalFov * (double)Math.PI / 180.0) / (double)y[0];
+        // neighboring pixels on the screen at distance 1 from the eye
+        double h = raySampler.getViewPlaneWidth() / (double)x[0];
+        double v = raySampler.getViewPlaneHeight() / (double)y[0];
         double pixelArea = h * v;
 
-        double ySample;
-        long j;
-        for (j = y[0] - 1, ySample = -v * (double)(y[0] - 1) / 2.0;
-             j >= 0;
-             j--, ySample += v) {
-            double xSample = -h * (double)(x[0] - 1) / 2.0;
-            for (long i = 0; i < x[0]; i++, xSample += h) {
+        // Row j of the target counts from the bottom of the image
+        for (long j = y[0] - 1; j >= 0; j--) {
+            final double viewportY = (double)(y[0] - 1 - j) + 0.5;
+            for (long i = 0; i < x[0]; i++) {
                 final FaceIndexSample face = target.getSample((int)i, (int)j);
                 long the_id = face.isBackground() ? 0 :
                     scene.getFace(face.getIndex()).getId() & 0xffffffL;
@@ -67,12 +66,12 @@ Updates directly received potential for all patches
                     Vector3Dd pixDir = new Vector3Dd();
 
                     // Compute direction to center of pixel
-                    pixDir = scene.camera.Z.add(scene.camera.X.multiply((double)xSample)).add(scene.camera.Y.multiply(ySample));
+                    pixDir = raySampler.generateDirection((double)i + 0.5, viewportY);
 
                     // Delta_importance = (cosine of the angle between the direction to
                     // the pixel and the viewing direction, over the distance from the
                     // eye point to the pixel) squared, times area of the pixel
-                    double deltaImportance = scene.camera.Z.dotProduct(pixDir) / pixDir.dotProduct(pixDir);
+                    double deltaImportance = raySampler.getFront().dotProduct(pixDir) / pixDir.dotProduct(pixDir);
                     deltaImportance *= deltaImportance * pixelArea;
                     newDirectImportance[(int)the_id] += deltaImportance;
                 }
@@ -109,7 +108,7 @@ Updates directly received potential for all patches
 
     private static void softUpdateDirectVisibility(Scene scene, boolean backfaceCulling, double epsilon) {
         long t = System.nanoTime();
-        FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
+        FaceVisibilityBuffer target = new FaceVisibilityBuffer((int)scene.camera.getViewportXSize(), (int)scene.camera.getViewportYSize(), FaceIndexSample.background());
         SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
         FaceVisibilityTable faceVisibility = scene.getFaceVisibility();

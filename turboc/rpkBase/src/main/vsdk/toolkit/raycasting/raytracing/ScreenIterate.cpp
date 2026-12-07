@@ -42,7 +42,7 @@ ScreenIterate::finish() {
 
 void
 ScreenIterate::sequential(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -56,8 +56,8 @@ ScreenIterate::sequential(
 
     init();
 
-    width = camera->xSize;
-    height = camera->ySize;
+    width = ((int)(camera->getViewportXSize()));
+    height = ((int)(camera->getViewportYSize()));
     rgb = new ColorRgb[width];
 
     // Shoot rays through all the pixels
@@ -81,7 +81,7 @@ Some utility routines for progressive tracing
 */
 inline void
 ScreenIterate::fillRect(
-    const Camera *camera,
+    const CameraRaySampler *camera,
     int x0,
     int y0,
     int x1,
@@ -91,14 +91,14 @@ ScreenIterate::fillRect(
 {
     for ( int x = x0; x < x1; x++ ) {
         for ( int y = y0; y < y1; y++ ) {
-            rgb[y * camera->xSize + x] = col;
+            rgb[y * ((int)(camera->getViewportXSize())) + x] = col;
         }
     }
 }
 
 void
 ScreenIterate::progressive(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -125,8 +125,8 @@ ScreenIterate::progressive(
 
     init();
 
-    width = camera->xSize;
-    height = camera->ySize;
+    width = ((int)(camera->getViewportXSize()));
+    height = ((int)(camera->getViewportYSize()));
     rgb = new ColorRgb[width * height]; // We need a full screen!
 
     ColorRgb white(1.0, 1.0, 1.0);

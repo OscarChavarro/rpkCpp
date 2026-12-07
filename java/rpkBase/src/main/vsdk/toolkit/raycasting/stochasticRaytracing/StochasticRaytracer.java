@@ -12,12 +12,12 @@ import vsdk.toolkit.common.Random;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
-import vsdk.toolkit.material.PhongEmittanceDistributionFunction;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
@@ -31,7 +31,7 @@ import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.raycasting.raytracing.ScreenIterate;
 import vsdk.toolkit.render.ScreenBuffer;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
@@ -72,6 +72,7 @@ public final class StochasticRaytracer extends RayTracer {
     // Workers own their samplers, lights and traversal scratch and write disjoint rows.
     private static final class FinalTraceWorker implements Callable<RenderRayStatistics> {
         private final Scene scene;
+        private final CameraRaySampler raySampler;
         private final ColorRgb[] pixels;
         private final int firstRow;
         private final int rowStride;
@@ -81,11 +82,12 @@ public final class StochasticRaytracer extends RayTracer {
                          boolean smoothShading, StochasticRayTracingState state,
                          ColorRgb[] pixels, int firstRow, int rowStride) {
             this.scene = scene;
+            this.raySampler = new CameraRaySampler(scene.camera);
             this.pixels = pixels;
             this.firstRow = firstRow;
             this.rowStride = rowStride;
             callback = new StochasticRaytracerCallbackData(
-                new StochasticRaytracingConfiguration(scene.camera, state, scene.lightSourcePatchList,
+                new StochasticRaytracingConfiguration(raySampler, state, scene.lightSourcePatchList,
                     radianceMethod, toneMapOptions, null, false), radianceMethod, smoothShading);
         }
 
@@ -96,16 +98,16 @@ public final class StochasticRaytracer extends RayTracer {
             RenderRayStatistics rayStatistics = new RenderRayStatistics();
             workspace.setRayStatistics(rayStatistics);
             StochasticRaytracingConfiguration config = callback.config;
-            int width = scene.camera.xSize;
+            int width = (int)scene.camera.getViewportXSize();
             try {
-                for ( int y = firstRow; y < scene.camera.ySize; y += rowStride ) {
+                for ( int y = firstRow; y < (int)scene.camera.getViewportYSize(); y += rowStride ) {
                     if ( Thread.currentThread().isInterrupted() ) {
                         throw new InterruptedException();
                     }
                     for ( int x = 0; x < width; x++ ) {
                         int pixel = y * width + x;
                         config.getSampleIndex().reset(pixel, config.baseSeed);
-                        pixels[pixel] = calcPixel(scene.camera, query, workspace, scene.background, x, y, callback);
+                        pixels[pixel] = calcPixel(raySampler, query, workspace, scene.background, x, y, callback);
                     }
                 }
                 return rayStatistics;
@@ -117,8 +119,8 @@ public final class StochasticRaytracer extends RayTracer {
 
     private void traceRandomWalkInParallel(Scene scene, RadianceMethod radianceMethod,
                                            boolean smoothShading, StochasticRaytracingConfiguration config) {
-        int width = scene.camera.xSize;
-        int height = scene.camera.ySize;
+        int width = (int)scene.camera.getViewportXSize();
+        int height = (int)scene.camera.getViewportYSize();
         int workers = Math.min(rayTracingState.getRandomWalkFinalThreads(), height);
         RenderRayStatistics stats = rayTracingState.rayStatistics;
         stats.clear();
@@ -170,8 +172,9 @@ pointed to by 'fp'
             Logger.reportMessage(this, Logger.FATAL_ERROR, "StochasticRaytracer::execute", "Tone mapping context not provided");
         }
 
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
         StochasticRaytracingConfiguration config = new StochasticRaytracingConfiguration(
-            scene.camera,
+            raySampler,
             rayTracingState,
             scene.lightSourcePatchList,
             radianceMethod,
@@ -200,7 +203,7 @@ pointed to by 'fp'
             traceRandomWalkInParallel(scene, radianceMethod, smoothShading, config);
         } else if ( rayTracingState.progressiveTracing == 0 ) {
             ScreenIterate.sequential(
-                scene.camera,
+                raySampler,
                 scene.getSceneQuery(),
                 scene.getSceneQueryWorkspace(),
                 scene.background,
@@ -209,7 +212,7 @@ pointed to by 'fp'
                 toneMapOptions);
         } else {
             ScreenIterate.progressive(
-                scene.camera,
+                raySampler,
                 scene.getSceneQuery(),
                 scene.getSceneQueryWorkspace(),
                 scene.background,
@@ -248,7 +251,7 @@ pointed to by 'fp'
     }
 
     private static ColorRgb stochasticRaytracerGetScatteredRadiance(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -303,9 +306,9 @@ pointed to by 'fp'
                 albedo = new ColorRgb(0.0, 0.0, 0.0);
                 if ( thisNode.m_useBsdf != null ) {
                     boolean[] shadingPointOk = {false};
-                    SurfaceShadingPoint shadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                    thisNode.m_hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
                     if ( shadingPointOk[0] ) {
-                        albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(shadingPoint, si.flags));
+                        albedo = new ColorRgb(thisNode.m_useBsdf.scatteredPower(si.flags, null));
                     } else {
                         albedo = new ColorRgb(0.0, 0.0, 0.0);
                     }
@@ -404,7 +407,7 @@ pointed to by 'fp'
     }
 
     private static ColorRgb srGetDirectRadiance(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -564,7 +567,7 @@ pointed to by 'fp'
     }
 
     private static ColorRgb stochasticRaytracerGetRadiance(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -616,7 +619,9 @@ pointed to by 'fp'
             result = result.multiply((double)weight);
         } else {
             // Handle non-background
-            PhongEmittanceDistributionFunction thisEdf = thisNode.m_hit.getMaterial().getEdf();
+            // The emitting material of the hit, null without material or emission
+            PhongMaterial thisMaterial = thisNode.m_hit.getMaterial();
+            PhongMaterial thisEdf = thisMaterial != null && thisMaterial.hasEmission() ? thisMaterial : null;
 
             result = new ColorRgb(0.0, 0.0, 0.0);
 
@@ -665,8 +670,7 @@ pointed to by 'fp'
                         if ( !shadingPointOk[0] ) {
                             diffEmit = new ColorRgb(0.0, 0.0, 0.0);
                         } else {
-                            diffEmit = new ColorRgb(thisEdf.phongEdfEval(
-                                thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
+                            diffEmit = new ColorRgb(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
                         }
                     }
 
@@ -754,7 +758,7 @@ pointed to by 'fp'
                     if ( !shadingPointOk[0] ) {
                         col = new ColorRgb(0.0, 0.0, 0.0);
                     } else {
-                        col = new ColorRgb(thisEdf.phongEdfEval(thisShadingPoint, thisNode.m_inDirF, edfFlags, null));
+                        col = new ColorRgb(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, edfFlags, null));
                     }
                 }
 
@@ -766,7 +770,7 @@ pointed to by 'fp'
     }
 
     private static ColorRgb calcPixel(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,

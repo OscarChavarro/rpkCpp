@@ -15,7 +15,7 @@ import { Random48 } from "../../common/Random48";
 import { RayTracer } from "../common/RayTracer";
 import { TentFilter } from "../common/TentFilter";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { SceneQuery } from "../../scene/SceneQuery";
@@ -35,7 +35,7 @@ export class RayMatter extends RayTracer {
 
   public constructor(
     screen: ScreenBuffer | null,
-    camera: Camera | null,
+    camera: CameraRaySampler | null,
     inRayMatterState: RayMatterState,
     toneMapOptions: ToneMappingContext
   ) {
@@ -84,13 +84,14 @@ export class RayMatter extends RayTracer {
     if (RayMatter.rayMatter !== null) {
       RayMatter.rayMatter = null;
     }
+    const raySampler = scene.camera === null ? null : new CameraRaySampler(scene.camera);
     RayMatter.rayMatter = new RayMatter(
       null,
-      scene.camera,
+      raySampler,
       this.rayMatterState,
       toneMapOptions
     );
-    RayMatter.rayMatter.doMatting(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), epsilon);
+    RayMatter.rayMatter.doMatting(raySampler, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), epsilon);
     if (ip !== null && RayMatter.rayMatter !== null) {
       RayMatter.rayMatter.save(ip);
     }
@@ -128,7 +129,7 @@ export class RayMatter extends RayTracer {
     }
   }
 
-  public doMatting(camera: Camera | null, sceneQuery: SceneQuery | null, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace | null, epsilon: number): void {
+  public doMatting(camera: CameraRaySampler | null, sceneQuery: SceneQuery | null, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace | null, epsilon: number): void {
     if (camera === null || sceneQuery === null || sceneWorldSceneQueryWorkspace === null) {
       return;
     }
@@ -139,8 +140,8 @@ export class RayMatter extends RayTracer {
     this.createFilter();
 
     // Main loop for ray matter
-    for (let y = 0; y < camera.ySize; y++) {
-      for (let x = 0; x < camera.xSize; x++) {
+    for (let y = 0; y < globalThis.Math.trunc(camera.getViewportYSize()); y++) {
+      for (let x = 0; x < globalThis.Math.trunc(camera.getViewportXSize()); x++) {
         let hits = 0.0;
 
         for (let i = 0; i < this.rayMatterState.samplesPerPixel; i++) {
@@ -155,7 +156,7 @@ export class RayMatter extends RayTracer {
 
           // Generate ray
           let ray = new Ray();
-          ray = ray.withOrigin(camera.eyePosition);
+          ray = ray.withOrigin(camera.getEyePosition());
           ray = ray.withDirection(this.screenBuffer.getPixelVector(x, y, dx[0] ?? 0.0, dy[0] ?? 0.0));
           ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 

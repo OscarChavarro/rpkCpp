@@ -14,12 +14,11 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 
@@ -117,7 +116,7 @@ public class SamplerConfig {
     */
     public SimpleRaytracingPathNode
     traceNode(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -189,7 +188,7 @@ public class SamplerConfig {
 
     public SimpleRaytracingPathNode
     tracePath(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -225,14 +224,14 @@ public class SamplerConfig {
 
     public SimpleRaytracingPathNode
     tracePath(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
         SimpleRaytracingPathNode nextNode,
         double epsilon)
     {
-        return tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
+        return tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, epsilon, ScatteringComponent.SCATTERING_ALL);
     }
 
     /**
@@ -257,7 +256,7 @@ public class SamplerConfig {
     */
     public static double
     pathNodeConnect(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode nodeX,
         SimpleRaytracingPathNode nodeY,
         SamplerConfig eyeConfig,
@@ -389,7 +388,7 @@ public class SamplerConfig {
         // bsdf LP->L->E reciprocity assumed!
         if ( nodeLP == null ) {
             // nodeL is  light source
-            if ( nodeY.m_hit.getMaterial() == null || nodeY.m_hit.getMaterial().getEdf() == null ) {
+            if ( nodeY.m_hit.getMaterial() == null || !nodeY.m_hit.getMaterial().hasEmission() ) {
                 nodeY.m_bsdfEval = new ColorRgb();
             } else {
                 boolean[] shadingPointOk = {false};
@@ -397,7 +396,7 @@ public class SamplerConfig {
                 if ( !shadingPointOk[0] ) {
                     nodeY.m_bsdfEval = new ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    nodeY.m_bsdfEval = new ColorRgb(nodeY.m_hit.getMaterial().getEdf().phongEdfEval(
+                    nodeY.m_bsdfEval = new ColorRgb(nodeY.m_hit.getMaterial().emissionEvaluate(
                         lightShadingPoint, dirLE, bsdfFlagsL, null));
                 }
             }
@@ -424,7 +423,7 @@ public class SamplerConfig {
 
     public static double
     pathNodeConnect(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode nodeX,
         SimpleRaytracingPathNode nodeY,
         SamplerConfig eyeConfig,
@@ -441,8 +440,8 @@ public class SamplerConfig {
             lightConfig,
             flags,
             epsilon,
-            BsdfComponentInfo.BSDF_ALL_COMPONENTS,
-            BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+            ScatteringComponent.SCATTERING_ALL,
+            ScatteringComponent.SCATTERING_ALL,
             pDirEl);
     }
 }

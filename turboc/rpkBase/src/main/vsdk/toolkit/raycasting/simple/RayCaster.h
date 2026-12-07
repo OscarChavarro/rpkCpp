@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class RayCaster: public RayTracer{
   private:
@@ -17,7 +18,7 @@ class RayCaster: public RayTracer{
 
     inline ColorRgb
     getRadianceAtPixel(
-        Camera *camera,
+        const CameraRaySampler *camera,
         int x,
         int y,
         const Patch *patch,
@@ -26,7 +27,7 @@ class RayCaster: public RayTracer{
         double epsilon) const;
 
   public:
-    explicit RayCaster(ScreenBuffer *inScreen, const Camera *defaultCamera, ToneMappingContext *toneMapOptions = NULL);
+    explicit RayCaster(ScreenBuffer *inScreen, const CameraRaySampler *defaultCamera, ToneMappingContext *toneMapOptions = NULL);
     ~RayCaster();
     void
     render(

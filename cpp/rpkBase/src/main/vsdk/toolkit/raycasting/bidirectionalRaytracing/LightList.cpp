@@ -42,16 +42,16 @@ LightList::LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPa
     for ( int i = 0; list != nullptr && i < list->size(); i++ ) {
         Patch *light = list->get(i);
         if ( (!light->hasZeroVertices() || includeVirtual)
-            && ( light->getMaterial()->getEdf() != nullptr ) ) {
+            && ( light->getMaterial() != nullptr && light->getMaterial()->hasEmission() ) ) {
             info.light = light;
 
             // calc emittedFlux
             if ( light->hasZeroVertices() ) {
                 ColorRgb e(0.0, 0.0, 0.0);
-                if ( light->getMaterial()->getEdf() == nullptr ) {
+                if ( light->getMaterial() == nullptr || !light->getMaterial()->hasEmission() ) {
                     e = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    e = light->getMaterial()->getEdf()->phongEmittance(nullptr, ScatteringComponent::DIFFUSE);
+                    e = light->getMaterial()->emittance(ScatteringComponent::DIFFUSE);
                 }
                 info.emittedFlux = e.average();
             } else {
@@ -139,10 +139,10 @@ LightList::evalPdfVirtual(const Patch *light, const Vector3Dd */*point*/) const 
     int all = ScatteringComponent::ALL;
 
     ColorRgb e(0.0, 0.0, 0.0);
-    if ( light->getMaterial()->getEdf() == nullptr) {
+    if ( light->getMaterial() == nullptr || !light->getMaterial()->hasEmission()) {
         e = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        e = light->getMaterial()->getEdf()->phongEmittance(nullptr, all);
+        e = light->getMaterial()->emittance(all);
     }
     probabilityDensityFunction = e.average() / totalFlux;
 
@@ -191,10 +191,10 @@ LightList::computeOneLightImportanceVirtual(
 
     ColorRgb e(0.0, 0.0, 0.0);
 
-    if ( light->getMaterial()->getEdf() == nullptr ) {
+    if ( light->getMaterial() == nullptr || !light->getMaterial()->hasEmission() ) {
         e = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        e = light->getMaterial()->getEdf()->phongEmittance(nullptr, all);
+        e = light->getMaterial()->emittance(all);
     }
     return e.average();
 }

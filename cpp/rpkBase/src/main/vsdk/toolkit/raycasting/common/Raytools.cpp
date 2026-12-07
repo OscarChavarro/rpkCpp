@@ -58,7 +58,7 @@ RayTools::findRayIntersection(
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Ray *ray,
     const Patch *patch,
-    const PhongBidirectionalScatteringDistributionFunction *currentBsdf,
+    const PhongMaterial *currentBsdf,
     RpkRayHit *hitStore,
     double epsilon)
 {
@@ -80,7 +80,7 @@ RayTools::findRayIntersection(
     // bsdf and the bsdf of the material hit. If they
     // don't match, exclude this patch and trace again :-(
     if ( newHit != nullptr && (newHit->getFlags() & RayHitFlag::BACK) &&
-         newHit->getPatch()->getMaterial()->getBsdf() != currentBsdf ) {
+         newHit->getPatch()->getMaterial() != currentBsdf ) {
         // Whoops, intersected with wrong patch (accuracy problem)
         newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit->getPatch(), hitStore, epsilon);
         countRay(sceneWorldSceneQueryWorkspace);

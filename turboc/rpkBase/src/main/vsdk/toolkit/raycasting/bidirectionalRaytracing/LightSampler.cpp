@@ -4,6 +4,7 @@
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightSampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 UniformLightSampler::UniformLightSampler(LightList *inLightList):
@@ -50,7 +51,7 @@ bool UniformLightSampler::ActivateNextUnit() {
 
 bool
 UniformLightSampler::sample(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const SceneQuery */*sceneQuery*/,
     SceneQueryWorkspace */*sceneSceneQueryWorkspace*/,
     Background */*sceneBackground*/,
@@ -108,13 +109,13 @@ UniformLightSampler::sample(
         double pdf = 0.0;
         Vector3Dd dir(0.0, 0.0, 0.0);
 
-        if ( light->material->getEdf() != NULL ) {
+        if ( light->material != NULL && light->material->hasEmission() ) {
             bool shadingPointOk = false;
             SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
             if ( !shadingPointOk ) {
                 return false;
             }
-            dir = light->material->getEdf()->phongEdfSample(&thisShadingPoint, flags, x1, x2, NULL, &pdf);
+            dir = light->material->emissionSample(&thisShadingPoint, flags, x1, x2, NULL, &pdf);
 
         }
 
@@ -153,7 +154,7 @@ UniformLightSampler::sample(
 
 double
 UniformLightSampler::evalPDF(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
@@ -179,14 +180,10 @@ UniformLightSampler::evalPDF(
     if ( newNode->m_hit.getPatch()->hasZeroVertices() ) {
         // virtual patch has no area!
         // choosing a point == choosing a dir --> use pdf from evalEdf
-        if ( newNode->m_hit.getPatch()->material->getEdf() == NULL ) {
+        if ( newNode->m_hit.getPatch()->material == NULL || !newNode->m_hit.getPatch()->material->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->m_hit.getPatch()->material->getEdf()->phongEdfEval(
-                NULL,
-                &newNode->m_inDirF,
-                ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR,
-                &pdfDir);
+            newNode->m_hit.getPatch()->material->emissionEvaluate(NULL, newNode->m_inDirF, ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR, &pdfDir);
         }
 
         pdf *= pdfDir;
@@ -212,7 +209,7 @@ ImportantLightSampler::ImportantLightSampler(LightList *inLightList):
 
 bool
 ImportantLightSampler::sample(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const SceneQuery */*sceneQuery*/,
     SceneQueryWorkspace */*sceneSceneQueryWorkspace*/,
     Background */*sceneBackground*/,
@@ -277,8 +274,8 @@ ImportantLightSampler::sample(
         double pdf = 0.0;
         Vector3Dd dir(0.0, 0.0, 0.0);
 
-        if ( light->material->getEdf() != NULL ) {
-            dir = light->material->getEdf()->phongEdfSample(NULL, flags, x1, x2, NULL, &pdf);
+        if ( light->material != NULL && light->material->hasEmission() ) {
+            dir = light->material->emissionSample(NULL, flags, x1, x2, NULL, &pdf);
         }
 
         point = (thisNode->m_hit.getPoint()).add(dir);   // fake hit at distance 1!
@@ -315,7 +312,7 @@ ImportantLightSampler::sample(
 
 double
 ImportantLightSampler::evalPDF(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
@@ -343,14 +340,10 @@ ImportantLightSampler::evalPDF(
     if ( newNode->m_hit.getPatch()->hasZeroVertices() ) {
         // virtual patch has no area!
         // choosing newPosition point == choosing newPosition dir --> use pdf from evalEdf
-        if ( newNode->m_hit.getPatch()->material->getEdf() == NULL ) {
+        if ( newNode->m_hit.getPatch()->material == NULL || !newNode->m_hit.getPatch()->material->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->m_hit.getPatch()->material->getEdf()->phongEdfEval(
-                NULL,
-                &newNode->m_inDirF,
-                ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR,
-                &pdfDir);
+            newNode->m_hit.getPatch()->material->emissionEvaluate(NULL, newNode->m_inDirF, ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR, &pdfDir);
         }
 
         pdf *= pdfDir;

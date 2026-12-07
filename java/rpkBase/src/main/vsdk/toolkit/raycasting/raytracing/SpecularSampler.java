@@ -16,14 +16,14 @@ package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 
 public class SpecularSampler extends SurfaceSampler {
     @Override
     public boolean sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -41,7 +41,7 @@ public class SpecularSampler extends SurfaceSampler {
 
     @Override
     public double evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,

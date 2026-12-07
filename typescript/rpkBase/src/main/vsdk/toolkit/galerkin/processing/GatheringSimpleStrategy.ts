@@ -96,9 +96,9 @@ export class GatheringSimpleStrategy extends GatheringStrategy {
 
   public override doGatheringIteration(scene: Scene, galerkinState: GalerkinState, backfaceCulling: boolean, epsilon: number): boolean {
     if (galerkinState.importanceDriven !== 0
-      && (galerkinState.iterationNumber <= 1 || (scene.camera as NonNullable<Scene["camera"]>).changed !== 0)) {
+      && (galerkinState.iterationNumber <= 1 || scene.isCameraChanged())) {
       Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
-      (scene.camera as NonNullable<Scene["camera"]>).changed = 0;
+      scene.acceptCameraChange();
     }
 
     if (galerkinState.galerkinIterationMethod !== GalerkinIterationMethod.GAUSS_SEIDEL

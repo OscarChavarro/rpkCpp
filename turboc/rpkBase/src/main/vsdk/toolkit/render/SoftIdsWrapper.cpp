@@ -3,7 +3,7 @@
 
 SoftIdsWrapper::SoftIdsWrapper(const Scene *inScene, bool backfaceCulling, double epsilon):
     scene(*inScene),
-    target(scene.camera->xSize, scene.camera->ySize, FaceIndexSample())
+    target(((int)(scene.camera->getViewportXSize())), ((int)(scene.camera->getViewportYSize())), FaceIndexSample())
 {
     SoftIds::renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 }

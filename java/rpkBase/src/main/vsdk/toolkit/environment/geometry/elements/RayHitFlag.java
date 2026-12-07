@@ -28,8 +28,6 @@ a ray intersection routine is a front or back hit
 
 // (u,v) parameters (filled in by HitUV() routine below)
 
-// Texture coordinates
-
 // Shading frame (filled in by HitShadingFrame())
 
 // The Z axis of the shading frame is the shading
@@ -53,7 +51,6 @@ public final class RayHitFlag {
     public static final int DISTANCE = 0x20;
 
     public static final int UV = 0x100;
-    public static final int TEXTURE_COORDINATE = 0x200;
     public static final int SHADING_FRAME = 0x400;
 
     public static final int NORMAL = 0x800;

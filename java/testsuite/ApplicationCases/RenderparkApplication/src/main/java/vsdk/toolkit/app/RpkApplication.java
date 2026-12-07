@@ -32,12 +32,14 @@ import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 import vsdk.toolkit.common.color.toneMapping.TumblinRushmeierToneMap;
 import vsdk.toolkit.common.color.toneMapping.WardToneMap;
 import vsdk.toolkit.options.RpkConfiguration;
-import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
 
 public class RpkApplication {
     private static final boolean DEFAULT_MONOCHROME = false;
-    private static final RpkMaterial defaultMaterial = new RpkMaterial("(default)", null, false, null, null, null, 1.0, 0.0, false);
+    // MGF initial material context: faces read before any material is
+    // selected get no material (a null PhongMaterial)
+    private static final String INITIAL_MATERIAL_NAME = "(default)";
+    private static final boolean INITIAL_MATERIAL_SIDED = false;
     private int imageOutputWidth;
     private int imageOutputHeight;
     private Scene scene;
@@ -61,7 +63,7 @@ public class RpkApplication {
 
         scene = new Scene();
         mgfContext = new ParseRuntimeContext();
-        mgfSceneBuilder = new MgfRpkSceneBuilder(defaultMaterial, epsilon);
+        mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
         renderOptions = new RpkConfiguration();
     }
 
@@ -158,8 +160,7 @@ Processes command line arguments
 
     private void mainCreateOffscreenCanvasWindow() {
         // Set correct outputImageWidth and outputImageHeight for the camera
-        scene.camera.xSize = imageOutputWidth;
-        scene.camera.ySize = imageOutputHeight;
+        scene.camera.updateViewportResize(imageOutputWidth, imageOutputHeight);
     }
 
     private void executeRendering(
@@ -239,7 +240,7 @@ Processes command line arguments
         // 3. Load scene elements from MGF file
         mgfContext.monochrome = DEFAULT_MONOCHROME;
         mgfContext.parserConfig.monochrome = DEFAULT_MONOCHROME;
-        mgfContext.materialState.setInitialMaterial(defaultMaterial.getName(), defaultMaterial.isSided());
+        mgfContext.materialState.setInitialMaterial(INITIAL_MATERIAL_NAME, INITIAL_MATERIAL_SIDED);
         mgfContext.currentMaterial = mgfContext.materialState.currentMaterial;
         mgfContext.parserConfig.setColorSpace(toneMapOptions.getColorSpace());
         selectToneMapByName(initializationToneMapName[0]); // Note this is used for basic Galerkin model initialization

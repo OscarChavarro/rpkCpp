@@ -26,7 +26,7 @@ class GatheringSimpleStrategy: public GatheringStrategy{
     GatheringSimpleStrategy();
     ~GatheringSimpleStrategy();
 
-    bool doGatheringIteration(const Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon);
+    bool doGatheringIteration(Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon);
 };
 
 #endif

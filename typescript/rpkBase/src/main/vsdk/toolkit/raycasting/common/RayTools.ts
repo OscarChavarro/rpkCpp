@@ -3,9 +3,9 @@ import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusio
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -56,7 +56,7 @@ export class RayTools {
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     ray: Ray,
     patch: Patch | null,
-    currentBsdf: PhongBidirectionalScatteringDistributionFunction | null,
+    currentBsdf: PhongMaterial | null,
     hitStore: RpkRayHit | null,
     epsilon: number
   ): RpkRayHit | null {
@@ -75,8 +75,7 @@ export class RayTools {
     if (newHit !== null
       && (newHit.getFlags() & RayHitFlag.BACK) !== 0
       && newHit.getPatch() !== null
-      && newHit.getPatch()!.material !== null
-      && newHit.getPatch()!.material!.getBsdf() !== currentBsdf) {
+      && newHit.getPatch()!.material !== currentBsdf) {
       newHit = RayTools.traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit.getPatch(), hitStore, epsilon);
       RayTools.countRay(sceneWorldSceneQueryWorkspace);
     }
@@ -170,7 +169,7 @@ export class RayTools {
   }
 
   public static eyeNodeVisible(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     eyeNode: SimpleRaytracingPathNode,
@@ -191,18 +190,19 @@ export class RayTools {
 
     dir = dir.multiplyByInverse(dist, epsilon);
 
-    const z = dir.dotProduct(camera.Z);
+    // Screen coordinates at distance 1 from the eye: x to the right (-left), y downwards (-up)
+    const z = dir.dotProduct(camera.getFront());
 
     let visible = false;
     if (z > 0.0) {
-      const x = dir.dotProduct(camera.X);
+      const x = -dir.dotProduct(camera.getLeft());
       const xz = x / z;
 
-      if (globalThis.Math.abs(xz) < camera.pixelWidthTangent) {
-        const y = dir.dotProduct(camera.Y);
+      if (globalThis.Math.abs(xz) < camera.getViewPlaneWidth() / 2.0) {
+        const y = -dir.dotProduct(camera.getUp());
         const yz = y / z;
 
-        if (globalThis.Math.abs(yz) < camera.pixelHeightTangent) {
+        if (globalThis.Math.abs(yz) < camera.getViewPlaneHeight() / 2.0) {
           dist = dist * (1.0 - epsilon);
 
           ray = ray.withOrigin(eyeNode.m_hit.getPoint());

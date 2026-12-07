@@ -13,7 +13,7 @@ a software frame buffer directly.
 const char *const RayCaster::NAME = "Ray Casting";
 RayCaster *RayCaster::rayCaster = NULL;
 
-RayCaster::RayCaster(ScreenBuffer *inScreen, const Camera *defaultCamera, ToneMappingContext *toneMapOptions) {
+RayCaster::RayCaster(ScreenBuffer *inScreen, const CameraRaySampler *defaultCamera, ToneMappingContext *toneMapOptions) {
     if ( inScreen == NULL ) {
         screenBuffer = new ScreenBuffer(NULL, defaultCamera, toneMapOptions);
         doDeleteScreen = true;
@@ -56,7 +56,8 @@ RayCaster::execute(
     if ( rayCaster != NULL ) {
         delete rayCaster;
     }
-    rayCaster = new RayCaster(NULL, scene->camera, toneMapOptions);
+    const CameraRaySampler raySampler(*scene->camera);
+    rayCaster = new RayCaster(NULL, &raySampler, toneMapOptions);
     rayCaster->render(scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
     if ( rayCaster != NULL && ip != NULL ) {
         rayCaster->save(ip);
@@ -110,7 +111,7 @@ Determines the radiance of the nearest patch visible through the pixel
 */
 inline ColorRgb
 RayCaster::getRadianceAtPixel(
-    Camera *camera,
+    const CameraRaySampler *camera,
     int x,
     int y,
     const Patch *patch,
@@ -124,7 +125,7 @@ RayCaster::getRadianceAtPixel(
     if ( radianceMethod != NULL ) {
         // Ray pointing from the eye through the center of the pixel.
         Ray ray;
-        ray.setOrigin(camera->eyePosition);
+        ray.setOrigin(camera->getEyePosition());
         ray.setDirection(screenBuffer->getPixelVector(x, y));
         ray.setDirection(ray.getDirection().normalized(epsilon));
 
@@ -176,7 +177,7 @@ RayCaster::render(
         for ( int x = 0; x < width; x++ ) {
             const Patch *patch = idRenderer->getPatchAtPixel(x, y);
             if ( patch != NULL ) {
-                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, smoothShading, epsilon);
+                ColorRgb rad = getRadianceAtPixel(&screenBuffer->getRaySampler(), x, y, patch, radianceMethod, smoothShading, epsilon);
                 screenBuffer->add(x, y, rad);
             }
         }

@@ -1,16 +1,15 @@
 package vsdk.toolkit.raycasting.photonMap;
 
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.common.Random;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.material.BsdfComponentInfo;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 
@@ -23,22 +22,16 @@ Store a importon/poton. Some acceptance tests are performed first
 **/
     private static boolean hasDiffuseOrGlossy(SimpleRaytracingPathNode node, double epsilon) {
         if ( node.m_hit.getPatch() != null && node.m_hit.getPatch().getMaterial() != null ) {
-            PhongBidirectionalScatteringDistributionFunction bsdf = node.m_hit.getPatch().getMaterial().getBsdf();
+            PhongMaterial bsdf = node.m_hit.getPatch().getMaterial();
             return !PhotonMap.zeroAlbedo(bsdf, node.m_hit,
-                (ScatteringComponent.REFLECTION_DIFFUSE |
-                    ScatteringComponent.TRANSMISSION_DIFFUSE |
-                    ScatteringComponent.REFLECTION_GLOSSY |
-                    ScatteringComponent.TRANSMISSION_GLOSSY), epsilon);
+                ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon);
         } else {
             return false;
         }
     }
 
     private static boolean bounceDiffuseOrGlossy(SimpleRaytracingPathNode node) {
-        int mask = ScatteringComponent.REFLECTION_DIFFUSE |
-            ScatteringComponent.TRANSMISSION_DIFFUSE |
-            ScatteringComponent.REFLECTION_GLOSSY |
-            ScatteringComponent.TRANSMISSION_GLOSSY;
+        int mask = ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY;
         return (node.m_usedComponents & mask) != 0;
     }
 
@@ -61,7 +54,7 @@ Store a importon/poton. Some acceptance tests are performed first
     // Returns whether a valid potential path was returned.
     private static boolean
     tracePotentialPath(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -77,7 +70,7 @@ Store a importon/poton. Some acceptance tests are performed first
         // function arguments right to left: first draw is x2, second is x1.
         double eyeX2 = Random.drand48();
         double eyeX1 = Random.drand48();
-        path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, BsdfComponentInfo.BSDF_ALL_COMPONENTS, epsilon);
+        path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, ScatteringComponent.SCATTERING_ALL, epsilon);
         if ( path == null ) {
             return false;
         }
@@ -104,7 +97,7 @@ Store a importon/poton. Some acceptance tests are performed first
         x1 = Random.drand48();
         x2 = Random.drand48();
 
-        int specFlags = (ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR);
+        int specFlags = ScatteringComponent.SCATTERING_SPECULAR;
 
         while ( scfg.traceNode(
             camera,
@@ -114,7 +107,7 @@ Store a importon/poton. Some acceptance tests are performed first
             node,
             x1,
             x2,
-            indirectImportance ? specFlags : BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+            indirectImportance ? specFlags : ScatteringComponent.SCATTERING_ALL,
             epsilon
             ) != null ) {
             // Successful trace
@@ -152,7 +145,7 @@ Store a importon/poton. Some acceptance tests are performed first
 
     public static void
     tracePotentialPaths(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,

@@ -10,7 +10,7 @@ package vsdk.toolkit.raycasting.raytracing;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.render.SoftIds;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
@@ -48,7 +48,7 @@ public class ScreenIterate {
 
     public static <T> void
     sequential(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -63,8 +63,8 @@ public class ScreenIterate {
 
         init();
 
-        width = camera.xSize;
-        height = camera.ySize;
+        width = (int)camera.getViewportXSize();
+        height = (int)camera.getViewportYSize();
         rgb = new ColorRgb[width];
         for ( int i = 0; i < width; i++ ) {
             rgb[i] = new ColorRgb();
@@ -89,7 +89,7 @@ public class ScreenIterate {
     */
     private static void
     fillRect(
-        Camera camera,
+        CameraRaySampler camera,
         int x0,
         int y0,
         int x1,
@@ -99,7 +99,7 @@ public class ScreenIterate {
     {
         for ( int x = x0; x < x1; x++ ) {
             for ( int y = y0; y < y1; y++ ) {
-                rgb[y * camera.xSize + x] = col;
+                rgb[y * (int)camera.getViewportXSize() + x] = col;
             }
         }
     }
@@ -120,7 +120,7 @@ public class ScreenIterate {
 
     public static <T> void
     progressive(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -148,8 +148,8 @@ public class ScreenIterate {
 
         init();
 
-        width = camera.xSize;
-        height = camera.ySize;
+        width = (int)camera.getViewportXSize();
+        height = (int)camera.getViewportYSize();
         rgb = new ColorRgb[width * height]; // We need a full screen!
 
         ColorRgb white = new ColorRgb(1.0, 1.0, 1.0);

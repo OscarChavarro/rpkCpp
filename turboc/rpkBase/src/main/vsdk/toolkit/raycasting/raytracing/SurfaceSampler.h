@@ -2,6 +2,7 @@
 #define __SURFACE_SAMPLER__
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 /**
 A surface sampler is for scattering on surfaces. Here we need
@@ -26,10 +27,10 @@ class SurfaceSampler : public Sampler {
     */
     ColorRgb
     DoBsdfEval(
-        const PhongBidirScattDistFunc *bsdf,
+        const PhongMaterial *bsdf,
         RpkRayHit *hit,
-        const PhongBidirScattDistFunc *inBsdf,
-        const PhongBidirScattDistFunc *outBsdf,
+        const PhongMaterial *inBsdf,
+        const PhongMaterial *outBsdf,
         const Vector3Dd *in,
         const Vector3Dd *out,
         int flags,
@@ -41,7 +42,7 @@ class SurfaceSampler : public Sampler {
     //   When path ends (absorption) the type of thisNode is adjusted to 'Ends'
     virtual bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -58,7 +59,7 @@ class SurfaceSampler : public Sampler {
     // components can be obtained through probabilityDensityFunction and probabilityDensityFunctionRR params
     virtual double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

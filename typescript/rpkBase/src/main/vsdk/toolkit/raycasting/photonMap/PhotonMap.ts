@@ -7,8 +7,8 @@ import { KDTree } from "vitral/dist/vsdk/toolkit/common/dataStructures/KDTree";
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
-import { Camera } from "../../scene/Camera";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { IrrPhoton } from "./IrrPhoton";
 import { Photon } from "./Photon";
@@ -20,7 +20,6 @@ import { SampleGrid2D } from "./SampleGrid2D";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Double } from "vitral/dist/java/lang/Double";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class PhotonMap {
   protected photonMapState: PhotonMapState;
@@ -120,18 +119,18 @@ export class PhotonMap {
   }
 
   public static zeroAlbedo(
-    bsdf: PhongBidirectionalScatteringDistributionFunction | null,
+    bsdf: PhongMaterial | null,
     hit: RpkRayHit,
     flags: number,
     epsilon: number
   ): boolean {
     const shadingPointOk = [false];
-    const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+    hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
     if (!shadingPointOk[0] || bsdf === null) {
       return true;
     }
     else {
-      const color = bsdf.splitBsdfScatteredPower(shadingPoint, flags);
+      const color = bsdf.scatteredPower(flags, null);
       return color.average() < epsilon;
     }
   }
@@ -347,7 +346,7 @@ Get a maximum radius^2 to be used when locating photons
     );
   }
 
-  public photonPrecomputeIrradiance(camera: Camera | null, photon: IrrPhoton): void {
+  public photonPrecomputeIrradiance(camera: CameraRaySampler | null, photon: IrrPhoton): void {
     void camera;
 
     const irradiance = new ColorRgbMutable();
@@ -411,9 +410,9 @@ Get a maximum radius^2 to be used when locating photons
   public reconstruct(
     hit: RpkRayHit,
     outDir: Vector3Dd,
-    bsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    inBsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    outBsdf: PhongBidirectionalScatteringDistributionFunction | null,
+    bsdf: PhongMaterial | null,
+    inBsdf: PhongMaterial | null,
+    outBsdf: PhongMaterial | null,
     epsilon: number
   ): ColorRgbMutable {
     const result = new ColorRgbMutable();
@@ -431,10 +430,9 @@ Get a maximum radius^2 to be used when locating photons
     const shadingPointOk = [false];
     const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
     if (bsdf !== null && shadingPointOk[0]) {
-      diffuseAlbedo = bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE);
+      diffuseAlbedo = new ColorRgbMutable(bsdf.scatteredPower(ScatteringComponent.REFLECTION_DIFFUSE, null));
       // -- TODO Irradiance pre-computation for diffuse transmission
-      glossyAlbedo = bsdf.splitBsdfScatteredPower(shadingPoint,
-        ScatteringComponent.TRANSMISSION_DIFFUSE | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT);
+      glossyAlbedo = new ColorRgbMutable(bsdf.scatteredPower(ScatteringComponent.TRANSMISSION_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, null));
     }
 
     this.checkNBalance();
@@ -467,10 +465,10 @@ Get a maximum radius^2 to be used when locating photons
         evalColor.clear();
       }
       else {
-        const evaluated = bsdf.evaluate(
+        const evaluated = bsdf.scatteringEvaluate(
           shadingPoint, inBsdf, outBsdf, outDir, dir,
-          BsdfComponentInfo.BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT);
-        evalColor.set(evaluated.r, evaluated.g, evaluated.b);
+          ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY);
+        evalColor.set(evaluated.getR(), evaluated.getG(), evaluated.getB());
       }
       const power = this.m_photons[i]!.power();
 

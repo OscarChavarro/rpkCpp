@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -262,7 +262,7 @@ PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
                             &config->eyeConfig, &config->lightConfig,
                             CONNECT_EL | CONNECT_LE,
                             epsilon,
-                            BsdfComponentInfo::BSDF_ALL_COMPONENTS, BsdfComponentInfo::BSDF_ALL_COMPONENTS, &bp->m_dirEL);
+                            ScatteringComponent::SCATTERING_ALL, ScatteringComponent::SCATTERING_ALL, &bp->m_dirEL);
 
     bp->m_dirLE = bp->m_dirEL.multiply(-1);
 
@@ -367,14 +367,13 @@ PhotonMapRadianceMethod::photonMapDoPhotonStore(
     const ColorRgb &power,
     double epsilon)
 {
-    if ( node->m_hit.getPatch() && node->m_hit.getPatch()->getMaterial() ) {
+    if ( node->m_hit.getPatch() != nullptr && node->m_hit.getPatch()->getMaterial() != nullptr ) {
         // Only add photons on surfaces with a certain reflection
-        // coefficient
+        // coefficient (none without material)
 
-        const PhongBidirectionalScatteringDistributionFunction *bsdf;
-        bsdf = node->m_hit.getPatch()->getMaterial()->getBsdf();
+        const PhongMaterial *bsdf = node->m_hit.getPatch()->getMaterial();
 
-        if ( !PhotonMap::zeroAlbedo(bsdf, &node->m_hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT, epsilon) ) {
+        if ( !PhotonMap::zeroAlbedo(bsdf, &node->m_hit, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, epsilon) ) {
             Photon photon(node->m_hit.getPoint(), power, node->m_inDirF);
 
             // Determine photon flags
@@ -592,7 +591,7 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
                 &photonMapConfig,
                 static_cast<int>(photonMapState.gPathsPerIteration),
                 epsilon,
-                BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+                ScatteringComponent::SCATTERING_ALL,
                 radianceMethod);
 
         java::System::err.printf("Global map: ");
@@ -617,7 +616,7 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
             &photonMapConfig,
             static_cast<int>(photonMapState.cPathsPerIteration),
             epsilon,
-            BsdfComponentInfo::BSDF_SPECULAR_COMPONENT);
+            ScatteringComponent::SCATTERING_SPECULAR);
 
         java::System::err.printf("Caustic map: ");
         photonMapConfig.causticMap->printStats(&java::System::err);
@@ -719,7 +718,7 @@ PhotonMapRadianceMethod::getRadiance(
 {
     RpkRayHit hit;
     Vector3Dd point;
-    PhongBidirectionalScatteringDistributionFunction *bsdf = patch->getMaterial()->getBsdf();
+    const PhongMaterial *bsdf = patch->getMaterial();
     ColorRgb radiance(0.0, 0.0, 0.0);
     double density;
 
@@ -730,7 +729,7 @@ PhotonMapRadianceMethod::getRadiance(
     hit.shadingNormal(&normal, epsilon);
     hit.setNormal(&normal);
 
-    if ( PhotonMap::zeroAlbedo(bsdf, &hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT, epsilon) ) {
+    if ( PhotonMap::zeroAlbedo(bsdf, &hit, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, epsilon) ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
 

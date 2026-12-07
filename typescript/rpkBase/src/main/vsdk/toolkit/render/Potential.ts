@@ -2,6 +2,7 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { Canvas } from "./Canvas";
@@ -23,9 +24,9 @@ export class Potential {
   public static updateDirectPotential(scene: Scene, backfaceCulling: boolean, epsilon: number): void {
     Canvas.canvasPushMode();
 
-    const camera = scene.camera!;
+    const raySampler = new CameraRaySampler(scene.camera!);
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
-      camera.xSize, camera.ySize, new FaceIndexSample());
+      globalThis.Math.trunc(scene.camera!.getViewportXSize()), globalThis.Math.trunc(scene.camera!.getViewportYSize()), new FaceIndexSample());
     SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
     const x = [target.getWidth()];
     const y = [target.getHeight()];
@@ -45,26 +46,26 @@ export class Potential {
     const newDirectImportance = new Float64Array(maximumPatchId + 1);
 
     // h and v are the horizontal resp. vertical distance between two
-    // neighboring pixels on the screen
-    const PI = globalThis.Math.PI;
-    const h = 2.0 * globalThis.Math.tan((camera.horizontalFov * PI) / 180.0) / x[0]!;
-    const v = 2.0 * globalThis.Math.tan((camera.verticalFov * PI) / 180.0) / y[0]!;
+    // neighboring pixels on the screen at distance 1 from the eye
+    const h = raySampler.getViewPlaneWidth() / x[0]!;
+    const v = raySampler.getViewPlaneHeight() / y[0]!;
     const pixelArea = h * v;
 
-    for (let j = y[0]! - 1, ySample = (-v * (y[0]! - 1)) / 2.0; j >= 0; j--, ySample = ySample + v) {
-      let xSample = (-h * (x[0]! - 1)) / 2.0;
-      for (let i = 0; i < x[0]!; i++, xSample = xSample + h) {
+    // Row j of the target counts from the bottom of the image
+    for (let j = y[0]! - 1; j >= 0; j--) {
+      const viewportY = (y[0]! - 1 - j) + 0.5;
+      for (let i = 0; i < x[0]!; i++) {
         const face = target.getSample(i, j);
         const theId = face.isBackground() ? 0 : scene.getFace(face.getIndex()).id & 0x00ffffff;
 
         if (theId > 0 && theId <= maximumPatchId) {
           let pixDir = new Vector3Dd();
-          pixDir = camera.Z.add(camera.X.multiply(xSample)).add(camera.Y.multiply(ySample));
+          pixDir = raySampler.generateDirection(i + 0.5, viewportY);
 
           // Delta_importance = (cosine of the angle between the direction to
           // the pixel and the viewing direction, over the distance from the
           // eye point to the pixel) squared, times area of the pixel
-          let deltaImportance = camera.Z.dotProduct(pixDir) / pixDir.dotProduct(pixDir);
+          let deltaImportance = raySampler.getFront().dotProduct(pixDir) / pixDir.dotProduct(pixDir);
           deltaImportance = deltaImportance * (deltaImportance * pixelArea);
           newDirectImportance[theId] = newDirectImportance[theId]! + deltaImportance;
         }
@@ -102,7 +103,7 @@ export class Potential {
     const t = process.hrtime.bigint();
 
     const target: FaceVisibilityBuffer = new PolygonVisibilityBuffer<FaceIndexSample>(
-      scene.camera!.xSize, scene.camera!.ySize, new FaceIndexSample());
+      globalThis.Math.trunc(scene.camera!.getViewportXSize()), globalThis.Math.trunc(scene.camera!.getViewportYSize()), new FaceIndexSample());
     SoftIds.renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
     const faceVisibility = scene.getFaceVisibility()!;

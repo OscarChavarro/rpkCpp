@@ -20,7 +20,7 @@ class PhotonMapSampler final : public BsdfSampler {
     PhotonMap *m_photonMap; // To be used for importance sampling
 
     static double
-    bsdfGeometricIOR(const PhongBidirectionalScatteringDistributionFunction *bsdf, double epsilon);
+    bsdfGeometricIOR(const PhongMaterial *bsdf, double epsilon);
 
     static bool
     chooseFresnelDirection(
@@ -66,7 +66,7 @@ class PhotonMapSampler final : public BsdfSampler {
     chooseComponent(
         int flags1,
         int flags2,
-        const PhongBidirectionalScatteringDistributionFunction *bsdf,
+        const PhongMaterial *bsdf,
         RpkRayHit *hit,
         bool doRR,
         double *x,

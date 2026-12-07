@@ -10,13 +10,11 @@ public class RpkVertex {
     private static int numberOfVertices = 0;
 
     private static int currentComparisonFlags = VertexCompareFlags.VERTEX_COMPARE_LOCATION
-        | VertexCompareFlags.VERTEX_COMPARE_NORMAL
-        | VertexCompareFlags.VERTEX_COMPARE_TEXTURE_COORDINATE;
+        | VertexCompareFlags.VERTEX_COMPARE_NORMAL;
 
     public int id;
     public Vector3Dd point;
     public Vector3Dd normal;
-    public Vector3Dd textureCoordinates;
     public ColorRgb color; // Used when rendering with Gouraud interpolation
     public ArrayList<Element> radianceData; // Data for the vertex maintained by the current radiance method
     public RpkVertex back; // Vertex at the same position, but with reversed normal, for back faces
@@ -31,12 +29,10 @@ public class RpkVertex {
     public RpkVertex(
         Vector3Dd inPoint,
         Vector3Dd inNormal,
-        Vector3Dd inTextureCoordinates,
         ArrayList<Patch> inPatches) {
         id = numberOfVertices++;
         point = inPoint;
         normal = inNormal;
-        textureCoordinates = inTextureCoordinates;
         patches = inPatches;
         color = new ColorRgb();
         radianceData = null;

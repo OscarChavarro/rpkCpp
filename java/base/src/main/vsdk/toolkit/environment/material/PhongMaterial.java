@@ -215,6 +215,23 @@ public class PhongMaterial implements Material {
         return transmission != null ? storedRefractionIndexImaginary : 0.0;
     }
 
+    /**
+    Approximate real refraction index equivalent to the complex one
+    (getRefractionIndex(), getRefractionIndexImaginary()), with the same
+    normal-incidence Fresnel reflectance (Graphics Gems II, p. 289)
+    */
+    public double getGeometricRefractionIndex()
+    {
+        final double real = getRefractionIndex();
+        final double imaginary = getRefractionIndexImaginary();
+        double f1 = real - 1.0;
+        f1 = f1 * f1 + imaginary * imaginary;
+        double f2 = real + 1.0;
+        f2 = f2 * f2 + imaginary * imaginary;
+        final double sqrtF = Math.sqrt(f1 / f2);
+        return (1.0 + sqrtF) / (1.0 - sqrtF);
+    }
+
     /** Stored refraction index, also without transmission lobe (for persistence) */
     public double getStoredRefractionIndexReal()
     {

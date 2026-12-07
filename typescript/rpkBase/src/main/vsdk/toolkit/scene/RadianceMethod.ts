@@ -4,7 +4,7 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { Element } from "../environment/geometry/elements/Element";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { Camera } from "./Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethodAlgorithm } from "./RadianceMethodAlgorithm";
 import { Scene } from "./Scene";
 
@@ -37,7 +37,7 @@ export abstract class RadianceMethod {
   the element's constant value, in the methods that make that distinction
   */
   public abstract getRadiance(
-    camera: Camera,
+    camera: CameraRaySampler,
     patch: Patch,
     u: number,
     v: number,

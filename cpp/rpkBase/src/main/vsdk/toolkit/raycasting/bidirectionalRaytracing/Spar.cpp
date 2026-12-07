@@ -145,9 +145,9 @@ LeSpar::getStoredRadiance(const SparConfig * /*config*/, SimpleRaytracingPathNod
         return;
     }
 
-    const RpkMaterial *material = node->m_hit.getMaterial();
+    const PhongMaterial *material = node->m_hit.getMaterial();
 
-    if ( material == nullptr || material->getEdf() == nullptr ) {
+    if ( material == nullptr || !material->hasEmission() ) {
         node->m_bsdfComp.Clear();
     }
 }

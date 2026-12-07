@@ -26,7 +26,6 @@ import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMa
 import { TumblinRushmeierToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap";
 import { WardToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/WardToneMap";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
-import { RpkMaterial } from "rpk-base/dist/vsdk/toolkit/material/RpkMaterial";
 import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
 import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinIterationMethod";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
@@ -40,7 +39,10 @@ import { SceneBuilder } from "./SceneBuilder";
 
 export class RpkApplication {
   private static readonly DEFAULT_MONOCHROME = false;
-  private static readonly defaultMaterial = new RpkMaterial("(default)", null, false, null, null, null, 1.0, 0.0, false);
+  // MGF initial material context: faces read before any material is
+  // selected get no material (a null PhongMaterial)
+  private static readonly INITIAL_MATERIAL_NAME = "(default)";
+  private static readonly INITIAL_MATERIAL_SIDED = false;
   private imageOutputWidth: number;
   private imageOutputHeight: number;
   private scene: Scene;
@@ -64,7 +66,7 @@ export class RpkApplication {
 
     this.scene = new Scene();
     this.mgfContext = new ParseRuntimeContext();
-    this.mgfSceneBuilder = new MgfRpkSceneBuilder(RpkApplication.defaultMaterial, epsilon);
+    this.mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
     this.renderOptions = new RpkConfiguration();
   }
 
@@ -182,8 +184,7 @@ export class RpkApplication {
   private mainCreateOffscreenCanvasWindow(): void {
     // Set correct outputImageWidth and outputImageHeight for the camera
     if (this.scene.camera !== null) {
-      this.scene.camera.xSize = this.imageOutputWidth;
-      this.scene.camera.ySize = this.imageOutputHeight;
+      this.scene.camera.updateViewportResize(this.imageOutputWidth, this.imageOutputHeight);
     }
   }
 
@@ -263,7 +264,7 @@ export class RpkApplication {
     // 3. Load scene elements from MGF file
     this.mgfContext.monochrome = RpkApplication.DEFAULT_MONOCHROME;
     this.mgfContext.parserConfig.monochrome = RpkApplication.DEFAULT_MONOCHROME;
-    this.mgfContext.materialState.setInitialMaterial(RpkApplication.defaultMaterial.getName(), RpkApplication.defaultMaterial.isSided());
+    this.mgfContext.materialState.setInitialMaterial(RpkApplication.INITIAL_MATERIAL_NAME, RpkApplication.INITIAL_MATERIAL_SIDED);
     this.mgfContext.currentMaterial = this.mgfContext.materialState.currentMaterial;
     this.mgfContext.parserConfig.setColorSpace(this.toneMapOptions.getColorSpace());
     this.selectToneMapByName(initializationToneMapName[0]!); // Note this is used for basic Galerkin model initialization

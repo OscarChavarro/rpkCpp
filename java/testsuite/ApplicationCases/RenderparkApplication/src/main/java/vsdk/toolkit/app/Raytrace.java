@@ -1,5 +1,6 @@
 package vsdk.toolkit.app;
 
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import java.io.OutputStream;
 import java.util.Locale;
 import vsdk.toolkit.app.options.OptionsGroupRaytracing;
@@ -49,11 +50,12 @@ This routine sets the current raytracing method to be used
         LightList[] lightList)
     {
         RayTracer newRaytracer;
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
         if ( "RayMatting".equals(rayTracerName) ) {
-            newRaytracer = new RayMatter(null, scene.camera, rayMatterState, toneMapOptions);
+            newRaytracer = new RayMatter(null, raySampler, rayMatterState, toneMapOptions);
         }
         else if ( "RayCasting".equals(rayTracerName) ) {
-            newRaytracer = new RayCaster(null, scene.camera, toneMapOptions);
+            newRaytracer = new RayCaster(null, raySampler, toneMapOptions);
         }
         else if ( "BidirectionalPathTracing".equals(rayTracerName) ) {
             newRaytracer = new BidirectionalPathRaytracer(bidirectionalPathState, lightList == null ? null : lightList[0]);
@@ -151,7 +153,7 @@ This routine sets the current raytracing method to be used
         double epsilon)
     {
         renderOptions.setRenderRayTracedImage(true);
-        scene.camera.changed = 0;
+        scene.acceptCameraChange();
 
         RayTracer.rayTrace(
             fileName,

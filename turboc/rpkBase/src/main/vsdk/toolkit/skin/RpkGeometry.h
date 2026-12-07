@@ -15,7 +15,7 @@ Currently, there are three types of geometries:
 - Compound: an aggregate geometry which is basically a list of other
   geometries, useful for representing the scene in a hierarchical manner
 - MeshSurface: a primitive geometry which is a list of patches representing
-  an object with given RpkMaterial properties
+  an object with given Material properties
 - PatchSet: a primitive geometry consisting of a list of patches
 
 Each of these primitives has certain specific data. The geometry class

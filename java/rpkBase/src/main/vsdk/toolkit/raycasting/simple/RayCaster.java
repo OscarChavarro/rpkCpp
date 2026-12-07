@@ -14,7 +14,7 @@ import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.common.RayTracer;
 import vsdk.toolkit.render.ScreenBuffer;
 import vsdk.toolkit.render.SoftIdsWrapper;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -26,7 +26,7 @@ public final class RayCaster extends RayTracer {
     private ScreenBuffer screenBuffer;
     private boolean doDeleteScreen;
 
-    public RayCaster(ScreenBuffer inScreen, Camera defaultCamera, ToneMappingContext toneMapOptions) {
+    public RayCaster(ScreenBuffer inScreen, CameraRaySampler defaultCamera, ToneMappingContext toneMapOptions) {
         if (inScreen == null) {
             screenBuffer = new ScreenBuffer(null, defaultCamera, toneMapOptions);
             doDeleteScreen = true;
@@ -65,7 +65,8 @@ public final class RayCaster extends RayTracer {
         if (rayCaster != null) {
             rayCaster = null;
         }
-        rayCaster = new RayCaster(null, scene.camera, toneMapOptions);
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
+        rayCaster = new RayCaster(null, raySampler, toneMapOptions);
         rayCaster.render(scene, radianceMethod, toneMapOptions, smoothShading, backfaceCulling, epsilon);
         if (rayCaster != null && ip != null) {
             rayCaster.save(ip);
@@ -116,7 +117,7 @@ Determines the radiance of the nearest patch visible through the pixel
 */
     private ColorRgb
     getRadianceAtPixel(
-        Camera camera,
+        CameraRaySampler camera,
         int x,
         int y,
         Patch patch,
@@ -130,7 +131,7 @@ Determines the radiance of the nearest patch visible through the pixel
         if (radianceMethod != null) {
             // Ray pointing from the eye through the center of the pixel.
             Ray ray = new Ray();
-            ray = ray.withOrigin(camera.eyePosition);
+            ray = ray.withOrigin(camera.getEyePosition());
             ray = ray.withDirection(screenBuffer.getPixelVector(x, y));
             ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
@@ -182,7 +183,7 @@ Determines the radiance of the nearest patch visible through the pixel
             for (int x = 0; x < width[0]; x++) {
                 Patch patch = idRenderer.getPatchAtPixel(x, y);
                 if (patch != null) {
-                    ColorRgb rad = getRadianceAtPixel(scene.camera, x, y, patch, radianceMethod, smoothShading, epsilon);
+                    ColorRgb rad = getRadianceAtPixel(screenBuffer.getRaySampler(), x, y, patch, radianceMethod, smoothShading, epsilon);
                     screenBuffer.add(x, y, rad);
                 }
             }

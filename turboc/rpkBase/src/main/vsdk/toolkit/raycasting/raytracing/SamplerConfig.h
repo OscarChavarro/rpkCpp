@@ -6,12 +6,14 @@ procedure of a monte carlo ray tracing like algorithm
 #ifndef __SAMPLER_CONFIG__
 #define __SAMPLER_CONFIG__
 
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/PixelSampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/SampleConnectionFlags.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 typedef int CONNECT_FLAGS;
 
@@ -54,7 +56,7 @@ class SamplerConfig {
 
     SimpleRaytracingPathNode *
     traceNode(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -71,28 +73,28 @@ class SamplerConfig {
 
     SimpleRaytracingPathNode *
     tracePath(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
         SimpleRaytracingPathNode *nextNode,
         double epsilon,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+        int flags = ScatteringComponent::SCATTERING_ALL);
 
     // Generate two random numbers. Depth needed for QMC sampling
     void getRand(int depth, double *x1, double *x2) const;
 
     static double
     pathNodeConnect(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *nodeX,
         SimpleRaytracingPathNode *nodeY,
         SamplerConfig *eyeConfig,
         SamplerConfig *lightConfig,
         CONNECT_FLAGS flags,
         double epsilon,
-        int bsdfFlagsE = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
-        int bsdfFlagsL = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int bsdfFlagsE = ScatteringComponent::SCATTERING_ALL,
+        int bsdfFlagsL = ScatteringComponent::SCATTERING_ALL,
         Vector3Dd *pDirEl = NULL);
 };
 

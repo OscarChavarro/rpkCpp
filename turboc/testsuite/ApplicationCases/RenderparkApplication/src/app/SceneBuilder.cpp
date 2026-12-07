@@ -19,7 +19,6 @@
 #include "app/Radiance.h"
 #include "app/SceneBuilder.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 void
 SceneBuilder::sceneBldPtchAccumStats(
@@ -31,7 +30,7 @@ SceneBuilder::sceneBldPtchAccumStats(
     ColorRgb *maxSelfEmittedPower)
 {
     ColorRgb emittance = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
-    ColorRgb reflectance = PatchVisitor::averageNormalAlbedo(patch, BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+    ColorRgb reflectance = PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     ColorRgb power(
         patch->area * emittance.getR(),
         patch->area * emittance.getG(),
@@ -133,13 +132,13 @@ SceneBuilder::sceneBldAddBgTLightSrcList(Scene *scene) {
 
 /**
 Adds the patch to the global light source patch list if the patch is on
-a light source (i.e. when the surfaces material has a non-null edf)
+a light source (i.e. when the patch has a material and it emits)
 */
 void
 SceneBuilder::sceBldAddPtcTLigSrcLisIfLigSrc(ArrayList<Patch *> *lights, Patch *patch) {
     if ( patch != NULL
          && patch->material != NULL
-         && patch->material->getEdf() != NULL ) {
+         && patch->material->hasEmission() ) {
         lights->add(patch);
     }
 }

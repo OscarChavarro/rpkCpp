@@ -81,23 +81,21 @@ Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selec
         hit.init(patch, &ray.getOrigin(), &patch->normal, patch->material);
         *dirSelectionPdf = 0.0;
         ray.setDirection(Vector3Dd(0.0, 0.0, 0.0));
-        if ( patch->material->getEdf() != NULL ) {
+        if ( patch->material != NULL && patch->material->hasEmission() ) {
             bool shadingPointOk = false;
             SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
             if ( !shadingPointOk ) {
                 continue;
             }
             ColorRgb emittedRadiance(0.0, 0.0, 0.0);
-            ray.setDirection(patch->material->getEdf()->phongEdfSample(
-                &shadingPoint, ScatteringComponent::ALL, zeta[2], zeta[3], &emittedRadiance, dirSelectionPdf));
+            ray.setDirection(patch->material->emissionSample(&shadingPoint, ScatteringComponent::ALL, zeta[2], zeta[3], &emittedRadiance, dirSelectionPdf));
             *emitted_rad = emittedRadiance;
 
         }
     } while ( *dirSelectionPdf == 0.0 );
 
     // The following is only correct if no rejections would result in the
-    // loop above, i.o.w. the surface is not textured, or it is textured, but there
-    // are no areas that are non-self emitting
+    // loop above, i.o.w. there are no areas that are non-self emitting
     *point_selection_pdf = 1.0 / patch->area;  // Uniform area sampling
     return ray;
 }

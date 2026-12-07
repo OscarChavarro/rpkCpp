@@ -6,16 +6,18 @@ It's kind of a dual of a pixel sampler.
 #ifndef __LIGHT_DIR_SAMPLER__
 #define __LIGHT_DIR_SAMPLER__
 
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class LightDirSampler: public Sampler{
   public:
     bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -26,15 +28,15 @@ class LightDirSampler: public Sampler{
         double x2,
         double epsilon,
         bool doRR = false,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+        int flags = ScatteringComponent::SCATTERING_ALL);
 
     double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int flags = ScatteringComponent::SCATTERING_ALL,
         double *probabilityDensityFunction = NULL,
         double *probabilityDensityFunctionRR = NULL);
 };

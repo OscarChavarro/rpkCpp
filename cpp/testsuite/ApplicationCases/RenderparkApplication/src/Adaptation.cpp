@@ -6,7 +6,6 @@ Estimate static adaptation for tone mapping
 
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
@@ -31,7 +30,7 @@ A-priori estimate of a patch's radiance
 ColorRgb
 Adaptation::initRadianceEstimate(Patch *patch) {
     const ColorRgb E = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
-    const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+    const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     const ColorRgb &average = sceneRadiometry->getEstimatedAverageRadiance();
     const double scale = 1.0 / static_cast<double>(M_PI);
     return ColorRgb(R.getR() * average.getR() + scale * E.getR(),

@@ -11,6 +11,7 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingConfiguration.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class StochasticRaytracerCallbackData;
 
@@ -22,13 +23,13 @@ class StochasticRaytracer: public RayTracer{
     static char name[];
     LightList *&lightList;
     StochasticRayTracingState &rayTracingState;
-    static ColorRgb stchsRaytrcGetScttrRadn( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, RadianceMethod *radianceMethod, bool smoothShading, double epsilon);
-    static ColorRgb srGetDirectRadiance( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, StochRaytrConfig *config, StorageReadout readout, double epsilon);
-    static ColorRgb stochasticRaytracerGetRadiance( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, int usedScatterSamples, RadianceMethod *radianceMethod, bool smoothShading, double epsilon);
+    static ColorRgb stchsRaytrcGetScttrRadn( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, RadianceMethod *radianceMethod, bool smoothShading, double epsilon);
+    static ColorRgb srGetDirectRadiance( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *prevNode, StochRaytrConfig *config, StorageReadout readout, double epsilon);
+    static ColorRgb stochasticRaytracerGetRadiance( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, SimpleRaytracingPathNode *thisNode, StochRaytrConfig *config, StorageReadout readout, int usedScatterSamples, RadianceMethod *radianceMethod, bool smoothShading, double epsilon);
 
   public:
     static ColorRgb
-    calcPixel( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, StochasticRaytracerCallbackData *data);
+    calcPixel( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, StochasticRaytracerCallbackData *data);
     StochasticRaytracer( LightList *&inLightList, StochasticRayTracingState &inRayTracingState);
     ~StochasticRaytracer();
 

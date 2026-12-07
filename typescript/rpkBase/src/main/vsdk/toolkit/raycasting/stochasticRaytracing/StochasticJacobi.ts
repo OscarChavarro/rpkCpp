@@ -903,7 +903,7 @@ Clears everything to be pulled from children elements to zero
   private static stochasticJacobiPullRdEd(element: StochasticRadiosityElement): void {
     if (element === null
       || element.isLeaf()
-      || (!element.isCluster() && !StochasticRadiosityElement.stochasticRadiosityElementIsTextured(element))) {
+      || !element.isCluster()) {
       return;
     }
 

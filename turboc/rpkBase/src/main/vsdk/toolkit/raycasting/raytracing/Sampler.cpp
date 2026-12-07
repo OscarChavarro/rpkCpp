@@ -2,7 +2,7 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
@@ -132,10 +132,10 @@ SurfaceSampler::DetermineRayType(
 
 ColorRgb
 SurfaceSampler::DoBsdfEval(
-    const PhongBidirScattDistFunc *bsdf,
+    const PhongMaterial *bsdf,
     RpkRayHit *hit,
-    const PhongBidirScattDistFunc *inBsdf,
-    const PhongBidirScattDistFunc *outBsdf,
+    const PhongMaterial *inBsdf,
+    const PhongMaterial *outBsdf,
     const Vector3Dd *in,
     const Vector3Dd *out,
     int flags,
@@ -151,20 +151,19 @@ SurfaceSampler::DoBsdfEval(
     }
 
     if ( m_computeBsdfComponents ) {
-        ArrayList<ColorRgb> componentArray(BsdfComponentInfo::BSDF_COMPONENTS);
+        ArrayList<ColorRgb> componentArray(ScatteringComponent::SCATTERING_COMPONENTS);
         int i;
-        for ( i = 0; i < BsdfComponentInfo::BSDF_COMPONENTS; i++ ) {
+        for ( i = 0; i < ScatteringComponent::SCATTERING_COMPONENTS; i++ ) {
             componentArray.add(ColorRgb(0.0, 0.0, 0.0));
         }
-        const ColorRgb radiance = bsdf->bsdfEvalComponents(
-            context, inBsdf, outBsdf, in, out, flags, ArrayListStorage<ColorRgb>::data(componentArray));
-        for ( i = 0; i < BsdfComponentInfo::BSDF_COMPONENTS; i++ ) {
+        const ColorRgb radiance = bsdf->scatteringEvaluateComponents(context, inBsdf, outBsdf, *in, *out, flags, ArrayListStorage<ColorRgb>::data(componentArray));
+        for ( i = 0; i < ScatteringComponent::SCATTERING_COMPONENTS; i++ ) {
             (*bsdfComp)[i] = componentArray.get(i);
         }
         return radiance;
     }
 
-    return bsdf->evaluate(context, inBsdf, outBsdf, in, out, flags);
+    return bsdf->scatteringEvaluate(context, inBsdf, outBsdf, *in, *out, flags);
 }
 
 #endif

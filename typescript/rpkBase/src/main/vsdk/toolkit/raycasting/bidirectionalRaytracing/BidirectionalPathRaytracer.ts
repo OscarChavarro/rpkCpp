@@ -5,10 +5,10 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
-import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { SceneQuery } from "../../scene/SceneQuery";
@@ -42,7 +42,6 @@ import { UniformLightSampler } from "./UniformLightSampler";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class BidirectionalPathRaytracer extends RayTracer {
   private static readonly STRINGS_SIZE = 300;
@@ -135,7 +134,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     config.baseConfig = new BidirectionalPathRaytracerConfig();
     config.baseConfig.copyFrom(this.bidirectionalPathState.baseConfig);
     config.baseConfig.totalSamples =
-      this.bidirectionalPathState.baseConfig.samplesPerPixel * camera.xSize * camera.ySize;
+      this.bidirectionalPathState.baseConfig.samplesPerPixel * globalThis.Math.trunc(camera.getViewportXSize()) * globalThis.Math.trunc(camera.getViewportYSize());
 
     config.dBuffer = null;
 
@@ -172,7 +171,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
     config.lightConfig.maxDepth = this.bidirectionalPathState.baseConfig.maximumLightPathDepth;
     config.lightConfig.neSampler = null;
 
-    config.screen = new ScreenBuffer(null, camera, config.toneMapOptions);
+    const raySampler = new CameraRaySampler(camera);
+    config.screen = new ScreenBuffer(null, raySampler, config.toneMapOptions);
     config.screen.setFactor(1.0);
 
     config.eyePath = null;
@@ -194,7 +194,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       sc.leSpar = leSpar;
       sc.ldSpar = ldSpar;
       sc.radianceMethod = radianceMethod;
-      sc.camera = scene.camera;
+      sc.camera = raySampler;
       sc.smoothShading = smoothShading;
       sc.epsilon = epsilon;
 
@@ -206,14 +206,14 @@ export class BidirectionalPathRaytracer extends RayTracer {
     }
 
     if (this.bidirectionalPathState.saveSubsequentImages !== 0) {
-      this.doBptAndSubsequentImages(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config);
+      this.doBptAndSubsequentImages(raySampler, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config);
     }
     else if (config.baseConfig.doDensityEstimation !== 0) {
-      this.doBptDensityEstimation(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, epsilon);
+      this.doBptDensityEstimation(raySampler, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config, epsilon);
     }
     else if (this.bidirectionalPathState.baseConfig.progressiveTracing === 0) {
       ScreenIterate.sequential(
-        camera,
+        raySampler,
         sceneQuery,
         sceneSceneQueryWorkspace,
         sceneBackground,
@@ -224,7 +224,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     }
     else {
       ScreenIterate.progressive(
-        camera,
+        raySampler,
         sceneQuery,
         sceneSceneQueryWorkspace,
         sceneBackground,
@@ -368,7 +368,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private static handlePathX0(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneBackground: Background | null,
     config: BidirectionalPathTracingConfiguration,
     path: BiPath,
@@ -378,10 +378,9 @@ export class BidirectionalPathRaytracer extends RayTracer {
       return;
     }
 
-    const endingEdf: PhongEmittanceDistributionFunction | null =
-      path.m_eyeEndNode.m_hit.getMaterial() !== null
-        ? path.m_eyeEndNode.m_hit.getMaterial()!.getEdf()
-        : null;
+    // The emitting material where the eye path ends, null without material or emission
+    const endingMaterial: PhongMaterial | null = path.m_eyeEndNode.m_hit.getMaterial();
+    const endingEdf: PhongMaterial | null = endingMaterial !== null && endingMaterial.hasEmission() ? endingMaterial : null;
 
     const endingInEnvironment = path.m_eyeEndNode.m_rayType === PathRayType.ENVIRONMENT;
     const hasEnvironmentBackground = endingInEnvironment && sceneBackground !== null;
@@ -433,11 +432,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
           eyeEndNode.m_bsdfEval = new ColorRgbMutable(0.0, 0.0, 0.0);
         }
         else {
-          eyeEndNode.m_bsdfEval = endingEdf.phongEdfEval(
-            endShadingPoint,
-            eyeEndNode.m_inDirF,
-            ScatteringComponent.ALL,
-            null);
+          eyeEndNode.m_bsdfEval = new ColorRgbMutable(endingEdf.emissionEvaluate(endShadingPoint, eyeEndNode.m_inDirF, ScatteringComponent.ALL, null));
         }
 
         eyeEndNode.m_bsdfComp.Fill(
@@ -561,7 +556,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private static computeNeFluxEstimate(
-    camera: Camera,
+    camera: CameraRaySampler,
     config: BidirectionalPathTracingConfiguration,
     path: BiPath,
     epsilon: number,
@@ -615,8 +610,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
         | SampleConnectionFlags.CONNECT_LE
         | SampleConnectionFlags.FILL_OTHER_PDF,
       epsilon,
-      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
-      BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+      ScatteringComponent.SCATTERING_ALL,
+      ScatteringComponent.SCATTERING_ALL,
       path.m_dirEL
     );
 
@@ -665,7 +660,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private static handlePathXx(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -776,7 +771,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private static handlePath1X(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     config: BidirectionalPathTracingConfiguration,
@@ -838,7 +833,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private static bpCombinePaths(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -933,7 +928,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private static bpCalcPixel(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -1046,7 +1041,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private doBptAndSubsequentImages(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -1100,7 +1095,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
       }
 
       config.baseConfig.samplesPerPixel = currentSamples;
-      config.baseConfig.totalSamples = currentSamples * camera.xSize * camera.ySize;
+      config.baseConfig.totalSamples = currentSamples * globalThis.Math.trunc(camera.getViewportXSize()) * globalThis.Math.trunc(camera.getViewportYSize());
 
       ScreenIterate.sequential(
         camera,
@@ -1133,7 +1128,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
   }
 
   private doBptDensityEstimation(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,

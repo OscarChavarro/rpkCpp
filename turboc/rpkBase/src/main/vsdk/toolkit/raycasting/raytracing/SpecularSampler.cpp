@@ -10,7 +10,7 @@
 
 bool
 SpecularSampler::sample(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -31,24 +31,20 @@ SpecularSampler::sample(
     ColorRgb reflectance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != NULL ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk ) {
             return false;
         }
-        reflectance = thisNode->m_useBsdf->splitBsdfScatteredPower(
-                thisShadingPoint,
-                ScatteringComponent::reflectionComponents(flags));
+        reflectance = thisNode->m_useBsdf->scatteredPower(ScatteringComponent::reflectionComponents(flags), NULL);
     }
     ColorRgb transmittance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != NULL ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk ) {
             return false;
         }
-        transmittance = thisNode->m_useBsdf->splitBsdfScatteredPower(
-                thisShadingPoint,
-                ScatteringComponent::transmissionComponents(flags));
+        transmittance = thisNode->m_useBsdf->scatteredPower(ScatteringComponent::transmissionComponents(flags), NULL);
     }
 
     double avgReflectance = (double)(reflectance.average());
@@ -74,8 +70,8 @@ SpecularSampler::sample(
         pdfDir *= avgTransmittance / avgScattering;
 
         // A null medium is vacuum
-        const double inIndex = thisNode->m_inBsdf == NULL ? 1.0 : thisNode->m_inBsdf->indexOfRefraction().getNr();
-        const double outIndex = thisNode->m_outBsdf == NULL ? 1.0 : thisNode->m_outBsdf->indexOfRefraction().getNr();
+        const double inIndex = thisNode->m_inBsdf == NULL ? 1.0 : thisNode->m_inBsdf->getRefractionIndex();
+        const double outIndex = thisNode->m_outBsdf == NULL ? 1.0 : thisNode->m_outBsdf->getRefractionIndex();
 
         dir = ScatteringFrame::idealRefraction(
             thisNode->m_inDirT,
@@ -136,7 +132,7 @@ SpecularSampler::sample(
 
 double
 SpecularSampler::evalPDF(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
     double /*epsilon*/,

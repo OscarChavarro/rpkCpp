@@ -1,9 +1,10 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import type { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
@@ -11,7 +12,7 @@ import { BsdfComp } from "../common/BsdfComp";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "./Sampler";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export abstract class SurfaceSampler extends Sampler {
   protected m_computeFromNextPdf: boolean;
@@ -47,10 +48,10 @@ export abstract class SurfaceSampler extends Sampler {
   }
 
   public DoBsdfEval(
-    bsdf: PhongBidirectionalScatteringDistributionFunction | null,
+    bsdf: PhongMaterial | null,
     hit: RpkRayHit,
-    inBsdf: PhongBidirectionalScatteringDistributionFunction | null,
-    outBsdf: PhongBidirectionalScatteringDistributionFunction | null,
+    inBsdf: PhongMaterial | null,
+    outBsdf: PhongMaterial | null,
     incoming: Vector3Dd,
     outgoing: Vector3Dd,
     flags: number,
@@ -68,25 +69,21 @@ export abstract class SurfaceSampler extends Sampler {
     }
 
     if (this.m_computeBsdfComponents) {
-      const componentArray = new Array<ColorRgbMutable>(BsdfComponentInfo.BSDF_COMPONENTS);
-      for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
-        componentArray[i] = new ColorRgbMutable(0.0, 0.0, 0.0);
-      }
-      const radiance = bsdf.bsdfEvalComponents(
-        context, inBsdf, outBsdf, incoming, outgoing, flags, componentArray);
+      const componentArray = new Array<ColorRgb>(ScatteringComponent.SCATTERING_COMPONENTS);
+      const radiance = bsdf.scatteringEvaluateComponents(context, inBsdf, outBsdf, incoming, outgoing, flags, componentArray);
       if (bsdfComp !== null) {
-        for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
-          bsdfComp.asArray()[i] = componentArray[i]!;
+        for (let i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++) {
+          bsdfComp.asArray()[i] = new ColorRgbMutable(componentArray[i]!);
         }
       }
-      return radiance;
+      return new ColorRgbMutable(radiance);
     }
 
-    return bsdf.evaluate(context, inBsdf, outBsdf, incoming, outgoing, flags);
+    return new ColorRgbMutable(bsdf.scatteringEvaluate(context, inBsdf, outBsdf, incoming, outgoing, flags));
   }
 
   public abstract override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -101,7 +98,7 @@ export abstract class SurfaceSampler extends Sampler {
   ): boolean;
 
   public abstract override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,

@@ -7,19 +7,19 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 
 public class PixelSampler extends Sampler {
-    private double m_px;
+    private double m_px; // Viewport position of the upper left corner of the pixel
     private double m_py;
 
     // Sample : newNode gets filled, others may change
     @Override
     public boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -37,22 +37,21 @@ public class PixelSampler extends Sampler {
         // Pre-conditions: 1. thisNode == eye 2. prevNode == nullptr 3. SetPixel called
 
         // Sample direction
-        double xSample = (m_px + camera.pixelWidth * x1);
-        double ySample = (m_py + camera.pixelHeight * x2);
-
-        dir = camera.Z.add(camera.X.multiply((double)xSample)).add(camera.Y.multiply((double)ySample));
+        dir = camera.generateDirection(m_px + x1, m_py + x2);
         double distPixel2 = dir.lengthSquared();
         double distPixel = Math.sqrt(distPixel2);
         dir = dir.multiplyByInverse((double)distPixel, epsilon);
 
-        double cosPixel = Math.abs(camera.Z.dotProduct(dir));
+        double cosPixel = Math.abs(camera.getFront().dotProduct(dir));
 
-        double pdfDir = ((1.0 / (camera.pixelWidth * camera.pixelHeight)) * // 1 / Area pixel
+        final double pixelArea = camera.getViewPlaneWidth() / camera.getViewportXSize() *
+            (camera.getViewPlaneHeight() / camera.getViewportYSize());
+        double pdfDir = ((1.0 / pixelArea) * // 1 / Area pixel
                          (distPixel2 / cosPixel));  // Spherical angle measure
 
         // Determine ray type
         thisNode.m_rayType = PathRayType.STARTS;
-        newNode.m_inBsdf = thisNode.m_outBsdf; // Camera can be placed in a medium
+        newNode.m_inBsdf = thisNode.m_outBsdf; // The camera can be placed in a medium
 
         // Transfer
         if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon) ) {
@@ -79,20 +78,20 @@ public class PixelSampler extends Sampler {
     }
 
     // Set pixel : sets the current pixel. This pixel will be sampled
-    public void SetPixel(Camera defaultCamera, int nx, int ny, Camera camera) {
+    public void SetPixel(CameraRaySampler defaultCamera, int nx, int ny, CameraRaySampler camera) {
         if ( camera == null ) {
             // Primary camera
             camera = defaultCamera;
         }
 
-        m_px = -camera.pixelWidth * (double)camera.xSize / 2.0 + (double)nx * camera.pixelWidth;
-        m_py = -camera.pixelHeight * (double)camera.ySize / 2.0 + (double)ny * camera.pixelHeight;
+        m_px = (double)nx;
+        m_py = (double)ny;
     }
 
     @Override
     public double
     evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
@@ -122,7 +121,9 @@ public class PixelSampler extends Sampler {
 
         // Three cosines : r^2 / cos = 1 / cos^3 since r is length
         // of viewing ray to the pixel.
-        localPdf = 1.0 / (camera.pixelHeight * camera.pixelWidth * cosA * cosA * cosA);
+        final double pixelArea = camera.getViewPlaneWidth() / camera.getViewportXSize() *
+            (camera.getViewPlaneHeight() / camera.getViewportYSize());
+        localPdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
         cosB = -newNode.m_normal.dotProduct(outDir);
         localPdf = localPdf * cosB / dist2;

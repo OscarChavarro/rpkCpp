@@ -1,7 +1,7 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.material.RpkMaterial;
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -58,9 +58,9 @@ public final class LeSpar extends Spar {
             return;
         }
 
-        final RpkMaterial material = node.m_hit.getMaterial();
+        final PhongMaterial material = node.m_hit.getMaterial();
 
-        if ( material == null || material.getEdf() == null ) {
+        if ( material == null || !material.hasEmission() ) {
             node.m_bsdfComp.Clear();
         }
     }

@@ -10,7 +10,7 @@ import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 
@@ -21,7 +21,7 @@ public class BsdfSampler extends SurfaceSampler {
     @Override
     public boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -42,12 +42,12 @@ public class BsdfSampler extends SurfaceSampler {
         boolean[] shadingPointOk = {false};
         SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
         if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
-            dir = thisNode.m_useBsdf.sample(
+            dir = thisNode.m_useBsdf.scatteringSample(
                 thisShadingPoint,
                 thisNode.m_inBsdf,
                 thisNode.m_outBsdf,
                 thisNode.m_inDirF,
-                doRR ? 1 : 0,
+                doRR,
                 flags,
                 x1,
                 x2,
@@ -64,7 +64,7 @@ public class BsdfSampler extends SurfaceSampler {
             ColorRgb albedo = new ColorRgb();
             albedo = new ColorRgb(0.0, 0.0, 0.0);
             if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
-                albedo = new ColorRgb(thisNode.m_useBsdf.splitBsdfScatteredPower(thisShadingPoint, flags));
+                albedo = new ColorRgb(thisNode.m_useBsdf.scatteredPower(flags, null));
             }
             newNode.accumulatedRussianRouletteFactors *= albedo.average();
         }
@@ -103,15 +103,7 @@ public class BsdfSampler extends SurfaceSampler {
                 // prevpdf : new->this->prev pdf evaluation
                 // normal direction is handled by the evalpdf routine
                 // Are the flags usable in both directions?
-                thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-                    thisShadingPoint,
-                    thisNode.m_outBsdf,
-                    thisNode.m_inBsdf,
-                    newNode.m_inDirT,
-                    thisNode.m_inDirF,
-                    flags,
-                    pdfDirI,
-                    pdfRR);
+                thisNode.m_useBsdf.scatteringDensity(thisShadingPoint, thisNode.m_outBsdf, thisNode.m_inBsdf, newNode.m_inDirT, thisNode.m_inDirF, flags, pdfDirI, pdfRR);
             }
 
             prevNode.m_rrPdfFromNext = pdfRR[0];
@@ -125,7 +117,7 @@ public class BsdfSampler extends SurfaceSampler {
     @Override
     public double
     evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
@@ -159,15 +151,7 @@ public class BsdfSampler extends SurfaceSampler {
         boolean[] shadingPointOk = {false};
         SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
         if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
-            thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-                thisShadingPoint,
-                thisNode.m_inBsdf,
-                thisNode.m_outBsdf,
-                thisNode.m_inDirF,
-                outDir,
-                flags,
-                pdfDir,
-                pdfRR);
+            thisNode.m_useBsdf.scatteringDensity(thisShadingPoint, thisNode.m_inBsdf, thisNode.m_outBsdf, thisNode.m_inDirF, outDir, flags, pdfDir, pdfRR);
         }
 
         // To area measure
@@ -216,15 +200,7 @@ public class BsdfSampler extends SurfaceSampler {
         boolean[] shadingPointOk = {false};
         SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
         if ( thisNode.m_useBsdf != null && shadingPointOk[0] ) {
-            thisNode.m_useBsdf.evaluateProbabilityDensityFunction(
-                thisShadingPoint,
-                thisNode.m_outBsdf,
-                thisNode.m_inBsdf,
-                outDir,
-                thisNode.m_inDirF,
-                flags,
-                pdfDir,
-                pdfRR);
+            thisNode.m_useBsdf.scatteringDensity(thisShadingPoint, thisNode.m_outBsdf, thisNode.m_inBsdf, outDir, thisNode.m_inDirF, flags, pdfDir, pdfRR);
         }
 
         // To area measure

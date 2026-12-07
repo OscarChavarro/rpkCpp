@@ -5,7 +5,7 @@ The real importance map storage
 
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { Importon } from "./Importon";
 import { IrrPhoton } from "./IrrPhoton";
 import { Photon } from "./Photon";
@@ -58,13 +58,13 @@ export class ImportanceMap extends PhotonMap {
     return result;
   }
 
-  public getImpReqDensity(camera: Camera, pos: Vector3Dd, normal: Vector3Dd): number {
+  public getImpReqDensity(camera: CameraRaySampler, pos: Vector3Dd, normal: Vector3Dd): number {
     let density = this.reconstructImportance(pos, normal);
-    density /= camera.pixelWidth * camera.pixelHeight;
+    density /= camera.getViewPlaneWidth() / camera.getViewportXSize() * (camera.getViewPlaneHeight() / camera.getViewportYSize());
     return density;
   }
 
-  public getRequiredDensity(camera: Camera, pos: Vector3Dd, normal: Vector3Dd): number {
+  public getRequiredDensity(camera: CameraRaySampler, pos: Vector3Dd, normal: Vector3Dd): number {
     if (this.m_nrPhotons === 0) {
       return this.photonMapState.constantRD;
     }
@@ -120,7 +120,7 @@ export class ImportanceMap extends PhotonMap {
   }
 
   protected ComputeAllRequiredDensities(
-    camera: Camera,
+    camera: CameraRaySampler,
     pos: Vector3Dd,
     normal: Vector3Dd,
     imp: number[],
@@ -138,7 +138,7 @@ export class ImportanceMap extends PhotonMap {
     imp[0] = this.getImpReqDensity(camera, pos, normal);
   }
 
-  public override photonPrecomputeIrradiance(camera: Camera | null, photon: IrrPhoton): void {
+  public override photonPrecomputeIrradiance(camera: CameraRaySampler | null, photon: IrrPhoton): void {
     if (camera === null) {
       return;
     }

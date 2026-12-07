@@ -729,41 +729,6 @@ Patch::interpolatedFrameAtUv(
 }
 
 /**
-Returns texture coordinates determined from vertex texture coordinates and
-given u and v bi-linear of barycentric coordinates on the patch
-*/
-Vector3Dd
-Patch::textureCoordAtUv(const double u, const double v) const {
-    Vector3Dd texCoord;
-    texCoord = Vector3Dd(0.0, 0.0, 0.0);
-
-    const Vector3Dd *t0 = vertex[0]->textureCoordinates;
-    const Vector3Dd *t1 = vertex[1]->textureCoordinates;
-    const Vector3Dd *t2 = vertex[2]->textureCoordinates;
-    const Vector3Dd *t3;
-    switch ( numberOfVertices ) {
-        case 3:
-            if ( !t0 || !t1 || !t2 ) {
-                texCoord = Vector3Dd(((double)(u)), ((double)(v)), 0.0);
-            } else {
-                pointInTriangle(*t0, *t1, *t2, ((double)(u)), ((double)(v)), texCoord);
-            }
-            break;
-        case 4:
-            t3 = vertex[3]->textureCoordinates;
-            if ( !t0 || !t1 || !t2 || !t3 ) {
-                texCoord = Vector3Dd(((double)(u)), ((double)(v)), 0.0);
-            } else {
-                pointInQuadrilateral(*t0, *t1, *t2, *t3, ((double)(u)), ((double)(v)), texCoord);
-            }
-            break;
-        default:
-            Logger::reportMessage("Patch", Logger::FATAL_ERROR, "textureCoordAtUv", LoggerFormat::format("Invalid nr of vertices %d", numberOfVertices));
-    }
-    return texCoord;
-}
-
-/**
 Ray-patch intersection test, for computing form factors, creating ray-cast
 images ... Returns NULL if the Ray doesn't hit the patch. Fills in the
 'hit' record if there is a new hit and returns a pointer to it.

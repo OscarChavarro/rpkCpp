@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
+#include "vsdk/toolkit/common/color/ColorRgbMutable.h"
 
 #ifdef RAYTRACING_ENABLED
 #include "java/lang/System.h"

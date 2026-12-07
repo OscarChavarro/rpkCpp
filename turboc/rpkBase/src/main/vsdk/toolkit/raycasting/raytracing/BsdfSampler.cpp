@@ -8,7 +8,7 @@
 
 bool
 BsdfSampler::sample(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -33,12 +33,12 @@ BsdfSampler::sample(
         if ( !shadingPointOk ) {
             return false;
         }
-        dir = thisNode->m_useBsdf->sample(
+        dir = thisNode->m_useBsdf->scatteringSample(
             thisShadingPoint,
             thisNode->m_inBsdf,
             thisNode->m_outBsdf,
-            &thisNode->m_inDirF,
-            doRR,
+            thisNode->m_inDirF,
+            doRR != 0,
             flags,
             x1,
             x2,
@@ -55,9 +55,9 @@ BsdfSampler::sample(
         ColorRgb albedo(0.0, 0.0, 0.0);
         if ( thisNode->m_useBsdf != NULL ) {
             bool shadingPointOk = false;
-            SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
             if ( shadingPointOk ) {
-                albedo = thisNode->m_useBsdf->splitBsdfScatteredPower(thisShadingPoint, flags);
+                albedo = thisNode->m_useBsdf->scatteredPower(flags, NULL);
             }
         }
         newNode->accmlRssnRlttFctrs *= albedo.average();
@@ -103,15 +103,7 @@ BsdfSampler::sample(
             // prevpdf : new->this->prev pdf evaluation
             // normal direction is handled by the evalpdf routine
             // Are the flags usable in both directions?
-            thisNode->m_useBsdf->evalProbDensFunc(
-                thisShadingPoint,
-                thisNode->m_outBsdf,
-                thisNode->m_inBsdf,
-                &newNode->m_inDirT,
-                &thisNode->m_inDirF,
-                flags,
-                &pdfDirI,
-                &pdfRR);
+            thisNode->m_useBsdf->scatteringDensity(thisShadingPoint, thisNode->m_outBsdf, thisNode->m_inBsdf, newNode->m_inDirT, thisNode->m_inDirF, flags, &pdfDirI, &pdfRR);
         }
 
         prevNode->m_rrPdfFromNext = pdfRR;
@@ -123,7 +115,7 @@ BsdfSampler::sample(
 
 double
 BsdfSampler::evalPDF(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
@@ -163,15 +155,7 @@ BsdfSampler::evalPDF(
             *pdfRR = 0.0;
             return 0.0;
         }
-        thisNode->m_useBsdf->evalProbDensFunc(
-            thisShadingPoint,
-            thisNode->m_inBsdf,
-            thisNode->m_outBsdf,
-            &thisNode->m_inDirF,
-            &outDir,
-            flags,
-            &pdfDir,
-            pdfRR);
+        thisNode->m_useBsdf->scatteringDensity(thisShadingPoint, thisNode->m_inBsdf, thisNode->m_outBsdf, thisNode->m_inDirF, outDir, flags, &pdfDir, pdfRR);
     }
 
     // To area measure
@@ -222,15 +206,7 @@ BsdfSampler::EvalPDFPrev(
             *pdfRR = 0.0;
             return 0.0;
         }
-        thisNode->m_useBsdf->evalProbDensFunc(
-            thisShadingPoint,
-            thisNode->m_outBsdf,
-            thisNode->m_inBsdf,
-            &outDir,
-            &thisNode->m_inDirF,
-            flags,
-            &pdfDir,
-            pdfRR);
+        thisNode->m_useBsdf->scatteringDensity(thisShadingPoint, thisNode->m_outBsdf, thisNode->m_inBsdf, outDir, thisNode->m_inDirF, flags, &pdfDir, pdfRR);
     }
 
     // To area measure

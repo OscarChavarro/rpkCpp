@@ -35,7 +35,7 @@ import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.render.jogl.Opengl;
 import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.scene.RadianceHierarchyLink;
 import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.Scene;
@@ -308,21 +308,12 @@ public final class GlutDebugTools implements GLEventListener {
         }
 
         Camera camera = model.scene.camera;
-        if ( camera.xSize == model.width
-             && camera.ySize == model.height
-             && camera.pixelWidth > epsilon
-             && camera.pixelHeight > epsilon ) {
+        if ( (int)camera.getViewportXSize() == model.width
+             && (int)camera.getViewportYSize() == model.height ) {
             return;
         }
 
-        camera.set(
-            camera.eyePosition,
-            camera.lookPosition,
-            camera.upDirection,
-            camera.fieldOfVision,
-            model.width,
-            model.height,
-            camera.background, epsilon);
+        camera.updateViewportResize(model.width, model.height);
     }
 
     private static void printElementHierarchy(RadianceHierarchyView view, Element element, int level) {

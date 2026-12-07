@@ -23,7 +23,7 @@ RayMatter *RayMatter::rayMatter = NULL;
 
 RayMatter::RayMatter(
     ScreenBuffer *screen,
-    const Camera *camera,
+    const CameraRaySampler *camera,
     RayMatterState &inRayMatterState,
     ToneMappingContext *toneMapOptions):
     rayMatterState(inRayMatterState)
@@ -77,12 +77,13 @@ RayMatter::execute(
     if ( rayMatter != NULL ) {
         delete rayMatter;
     }
+    const CameraRaySampler raySampler(*scene->camera);
     rayMatter = new RayMatter(
         NULL,
-        scene->camera,
+        &raySampler,
         rayMatterState,
         toneMapOptions);
-    rayMatter->doMatting(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), epsilon);
+    rayMatter->doMatting(&raySampler, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), epsilon);
     if ( ip && rayMatter != NULL ) {
         rayMatter->save(ip);
     }
@@ -128,14 +129,14 @@ RayMatter::createFilter() {
 }
 
 void
-RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon) {
+RayMatter::doMatting(const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWorldSceneQueryWorkspace, double epsilon) {
     unsigned short rayMatterRngState[3] = {0x1234, 0x5678, 0x9ABC};
 
     createFilter();
 
     // Main loop for ray matter
-    for ( int y = 0; y < camera->ySize; y++ ) {
-        for ( int x = 0; x < camera->xSize; x++ ) {
+    for ( int y = 0; y < ((int)(camera->getViewportYSize())); y++ ) {
+        for ( int x = 0; x < ((int)(camera->getViewportXSize())); x++ ) {
             double hits = 0;
 
             for ( int i = 0; i < rayMatterState.samplesPerPixel; i++ ) {
@@ -150,7 +151,7 @@ RayMatter::doMatting(const Camera *camera, const SceneQuery *sceneQuery, SceneQu
 
                 // Generate ray
                 Ray ray;
-                ray.setOrigin(camera->eyePosition);
+                ray.setOrigin(camera->getEyePosition());
                 ray.setDirection(screenBuffer->getPixelVector(x, y, ((double)(dx)), ((double)(dy))));
                 ray.setDirection(ray.getDirection().normalized(epsilon));
 

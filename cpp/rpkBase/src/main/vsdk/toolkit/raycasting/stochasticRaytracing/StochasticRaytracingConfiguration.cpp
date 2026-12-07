@@ -1,6 +1,5 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/SpecularSampler.h"
@@ -121,7 +120,7 @@ StochasticRaytracingConfiguration::initDependentVars(
         storeFlags = ScatteringComponent::NONE;
     } else {
         if ( radianceMethod->className == PHOTON_MAP ) {
-            storeFlags = BsdfComponentInfo::BSDF_GLOSSY_COMPONENT | BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT;
+            storeFlags = ScatteringComponent::SCATTERING_GLOSSY | ScatteringComponent::SCATTERING_DIFFUSE;
         } else {
             storeFlags = ScatteringComponent::REFLECTION_DIFFUSE;
         }
@@ -154,7 +153,7 @@ StochasticRaytracingConfiguration::initDependentVars(
     // Other blocks, this is non storage with optional
     // separation of specular components
 
-    int remainingFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS & ~storeFlags;
+    int remainingFlags = ScatteringComponent::SCATTERING_ALL & ~storeFlags;
     int siIndex = 0;
 
     if ( separateSpecular ) {
@@ -199,7 +198,7 @@ StochasticRaytracingConfiguration::initDependentVars(
     if ( reflectionSampling != RayTracingSamplingMode::CLASSICAL_SAMPLING
        && scatterSamples != firstDGSamples ) {
         int gdFlags = remainingFlags &
-                      (BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+                      (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
         if ( gdFlags ) {
             siOthers[siIndex].flags = gdFlags;
             siOthers[siIndex].nrSamplesBefore = firstDGSamples;
@@ -211,7 +210,7 @@ StochasticRaytracingConfiguration::initDependentVars(
 
     if ( reflectionSampling == RayTracingSamplingMode::CLASSICAL_SAMPLING ) {
         // Classical: Diffuse, with no scattering
-        int dFlags = remainingFlags & BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT;
+        int dFlags = remainingFlags & ScatteringComponent::SCATTERING_DIFFUSE;
 
         if ( dFlags ) {
             siOthers[siIndex].flags = dFlags;

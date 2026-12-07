@@ -22,7 +22,6 @@ class RpkVertex {
     int id;
     Vector3Dd *point;
     Vector3Dd *normal;
-    Vector3Dd *textureCoordinates;
     ColorRgb color; // Used when rendering with Gouraud interpolation
     ArrayList<Element *> *radianceData; // Data for the vertex maintained by the current radiance method
     RpkVertex *back; // RpkVertex at the same position, but with reversed normal, for back faces
@@ -33,7 +32,6 @@ class RpkVertex {
     explicit RpkVertex(
         Vector3Dd *inPoint,
         Vector3Dd *inNormal,
-        Vector3Dd *inTextureCoordinates,
         ArrayList<Patch *> *inPatches);
     virtual ~RpkVertex();
 
@@ -44,18 +42,16 @@ class RpkVertex {
 /**
 RpkVertex comparison
 
-Vertices have a coordinate, normal and texture coordinate.
+Vertices have a coordinate and a normal.
 The following flags determine what is taken into account
 when comparing vertices:
 - VERTEX_COMPARE_LOCATION: compare location
 - VERTEX_COMPARE_NORMAL: compare normal
-- VRTX_CMPR_TXTR_CRDNT: compare texture coordinates
 The flags are set using setCompareFlags().
 
 The comparison order is as follows:
 - First the location is compared (if so requested)
 - If location is equal, compare the normals (if requested)
-- If location and normal is equal, compare texture coordinates
 
 The vertex comparison routines return
 - XYZ_EQUAL_MASK: is the vertices are equal

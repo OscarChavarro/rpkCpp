@@ -1,5 +1,5 @@
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
@@ -7,7 +7,7 @@ import { SurfaceSampler } from "./SurfaceSampler";
 
 export class SpecularSampler extends SurfaceSampler {
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -34,7 +34,7 @@ export class SpecularSampler extends SurfaceSampler {
   }
 
   public override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,

@@ -124,6 +124,13 @@ class PhongMaterial : public Material {
     /** Imaginary part of the transmission lobe's refraction index, 0 without one */
     double getRefractionIndexImaginary() const;
 
+    /**
+    Approximate real refraction index equivalent to the complex one
+    (getRefractionIndex(), getRefractionIndexImaginary()), with the same
+    normal-incidence Fresnel reflectance (Graphics Gems II, p. 289)
+    */
+    double getGeometricRefractionIndex() const;
+
     /** Stored refraction index, also without transmission lobe (for persistence) */
     double getStoredRefractionIndexReal() const;
     double getStoredRefractionIndexImaginary() const;

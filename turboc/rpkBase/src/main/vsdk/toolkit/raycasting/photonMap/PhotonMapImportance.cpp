@@ -1,5 +1,6 @@
 #include <stdlib.h>
 
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -15,10 +16,10 @@ Store a importon/poton. Some acceptance tests are performed first
 **/
 bool
 PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double epsilon) {
-    if ( node->m_hit.getPatch()->material ) {
-        const PhongBidirScattDistFunc *bsdf = node->m_hit.getPatch()->material->getBsdf();
-        return !PhotonMap::zeroAlbedo(bsdf, &node->m_hit,
-                           BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT,
+    const PhongMaterial *material = node->m_hit.getPatch()->material;
+    if ( material != NULL ) {
+        return !PhotonMap::zeroAlbedo(material, &node->m_hit,
+                           ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY,
                            epsilon);
     } else {
         return false;
@@ -27,7 +28,7 @@ PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double e
 
 bool
 PhotonMapImportance::bounceDiffuseOrGlossy(const SimpleRaytracingPathNode *node) {
-    return node->m_usedComponents & (BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+    return node->m_usedComponents & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
 }
 
 bool
@@ -50,7 +51,7 @@ PhotonMapImportance::doImportanceStore(ImportanceMap *map, SimpleRaytracingPathN
 // Returns whether a valid potential path was returned.
 bool
 PhotonMapImportance::tracePotentialPath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -62,7 +63,7 @@ PhotonMapImportance::tracePotentialPath(
     const SamplerConfig &scfg = photonMapConfig.eyeConfig;
 
     // Eye node
-    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, drand48(), drand48(), BsdfComponentInfo::BSDF_ALL_COMPONENTS, epsilon);
+    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, drand48(), drand48(), ScatteringComponent::SCATTERING_ALL, epsilon);
     if ( path == NULL ) {
         return false;
     }
@@ -99,7 +100,7 @@ PhotonMapImportance::tracePotentialPath(
             node,
             x1,
             x2,
-            ((int)(indirectImportance ? BsdfComponentInfo::BSDF_SPECULAR_COMPONENT : BsdfComponentInfo::BSDF_ALL_COMPONENTS)),
+            ((int)(indirectImportance ? ScatteringComponent::SCATTERING_SPECULAR : ScatteringComponent::SCATTERING_ALL)),
             epsilon
             ) ) {
         // Successful trace
@@ -143,7 +144,7 @@ PhotonMapImportance::tracePotentialPath(
 
 void
 PhotonMapImportance::tracePotentialPaths(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,

@@ -1,5 +1,6 @@
 package vsdk.toolkit.raycasting.photonMap;
 
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.common.Random;
 
@@ -9,9 +10,7 @@ import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BiPath;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightDirSampler;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
@@ -27,7 +26,7 @@ import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.raycasting.raytracing.SurfaceSampler;
 import vsdk.toolkit.render.ScreenBuffer;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
@@ -142,7 +141,8 @@ Initializes the computations for the current scene (if any)
         photonMapState.totalCPaths = 0;
         photonMapState.totalIPaths = 0;
 
-        photonMapConfig.screen = new ScreenBuffer(null, scene.camera, toneMapOptions);
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
+        photonMapConfig.screen = new ScreenBuffer(null, raySampler, toneMapOptions);
 
         photonMapConfig.lightList = new LightList(scene.lightSourcePatchList);
 
@@ -218,7 +218,7 @@ Adapted from bi-directional path, this is a bit overkill for here
 */
     private ColorRgb
     photonMapDoComputePixelFluxEstimate(
-        Camera camera,
+        CameraRaySampler camera,
         PhotonMapConfig config,
         RadianceMethod radianceMethod,
         double epsilon)
@@ -278,7 +278,7 @@ Adapted from bi-directional path, this is a bit overkill for here
                 config.eyeConfig, config.lightConfig,
                 SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE,
                 epsilon,
-                BsdfComponentInfo.BSDF_ALL_COMPONENTS, BsdfComponentInfo.BSDF_ALL_COMPONENTS, dirEL);
+                ScatteringComponent.SCATTERING_ALL, ScatteringComponent.SCATTERING_ALL, dirEL);
         bp.m_dirEL = dirEL[0];
 
         bp.m_dirLE = bp.m_dirEL.multiply(-1.0);
@@ -323,7 +323,7 @@ does not give correct display
 */
     private void
     photonMapDoScreenNEE(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         PhotonMapConfig config,
@@ -378,22 +378,19 @@ Store a photon. Some acceptance tests are performed first
 */
     private boolean
     photonMapDoPhotonStore(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode node,
         ColorRgb power,
         double epsilon)
     {
         if ( node.m_hit.getPatch() != null && node.m_hit.getPatch().getMaterial() != null ) {
             // Only add photons on surfaces with a certain reflection
-            // coefficient
+            // coefficient (none without material)
 
-            PhongBidirectionalScatteringDistributionFunction bsdf = node.m_hit.getPatch().getMaterial().getBsdf();
+            PhongMaterial bsdf = node.m_hit.getPatch().getMaterial();
 
             if ( !PhotonMap.zeroAlbedo(bsdf, node.m_hit,
-                    (ScatteringComponent.REFLECTION_DIFFUSE |
-                        ScatteringComponent.TRANSMISSION_DIFFUSE |
-                        ScatteringComponent.REFLECTION_GLOSSY |
-                        ScatteringComponent.TRANSMISSION_GLOSSY), epsilon) ) {
+                    ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon) ) {
                 Photon photon = new Photon(node.m_hit.getPoint(), power, node.m_inDirF);
 
                 // Determine photon flags
@@ -429,7 +426,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 */
     private void
     photonMapHandlePath(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         PhotonMapConfig config,
@@ -491,7 +488,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
     private void
     photonMapTracePath(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -530,7 +527,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
     private void
     photonMapTracePaths(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         Background sceneBackground,
@@ -549,7 +546,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
     private void
     photonMapBRRealIteration(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         Background sceneBackground,
@@ -605,7 +602,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
                 photonMapConfig,
                 (int)photonMapState.gPathsPerIteration,
                 epsilon,
-                BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+                ScatteringComponent.SCATTERING_ALL,
                 radianceMethod);
 
             System.err.printf("Global map: ");
@@ -630,7 +627,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
                 photonMapConfig,
                 (int)photonMapState.cPathsPerIteration,
                 epsilon,
-                (ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR),
+                ScatteringComponent.SCATTERING_SPECULAR,
                 radianceMethod);
 
             System.err.printf("Caustic map: ");
@@ -652,7 +649,8 @@ method is not updated in this file
         SceneQueryWorkspace workspace = scene.getSceneQueryWorkspace();
         RenderRayStatistics previousStatistics = workspace.getRayStatistics();
         workspace.setRayStatistics(photonMapState.rayStatistics);
-        photonMapBRRealIteration(scene.camera, scene.getSceneQuery(), workspace, scene.background, this, epsilon);
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
+        photonMapBRRealIteration(raySampler, scene.getSceneQuery(), workspace, scene.background, this, epsilon);
         workspace.setRayStatistics(previousStatistics);
         photonMapRadiosityUpdateCpuSecs();
 
@@ -702,7 +700,7 @@ Returns the radiance emitted in the node related direction
     @Override
     public ColorRgb
     getRadiance(
-        Camera camera,
+        CameraRaySampler camera,
         Patch patch,
         double u,
         double v,
@@ -712,7 +710,7 @@ Returns the radiance emitted in the node related direction
     {
         RpkRayHit hit = new RpkRayHit();
         Vector3Dd point;
-        PhongBidirectionalScatteringDistributionFunction bsdf = patch.getMaterial().getBsdf();
+        PhongMaterial bsdf = patch.getMaterial();
         ColorRgb radiance = new ColorRgb();
         double density;
 
@@ -723,10 +721,7 @@ Returns the radiance emitted in the node related direction
         hit.setNormal(normal[0]);
 
         if ( PhotonMap.zeroAlbedo(bsdf, hit,
-            (ScatteringComponent.REFLECTION_DIFFUSE |
-                ScatteringComponent.TRANSMISSION_DIFFUSE |
-                ScatteringComponent.REFLECTION_GLOSSY |
-                ScatteringComponent.TRANSMISSION_GLOSSY), epsilon) ) {
+            ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon) ) {
             radiance = new ColorRgb(0.0, 0.0, 0.0);
             return radiance;
         }

@@ -39,16 +39,16 @@ LightList::LightList(const ArrayList<Patch *> *list, bool includeVirtualPatches)
     for ( int i = 0; list != NULL && i < list->size(); i++ ) {
         Patch *light = list->get(i);
         if ( (!light->hasZeroVertices() || includeVirtual)
-            && ( light->material->getEdf() != NULL ) ) {
+            && ( light->material != NULL && light->material->hasEmission() ) ) {
             info.light = light;
 
             // calc emittedFlux
             if ( light->hasZeroVertices() ) {
                 ColorRgb e;
-                if ( light->material->getEdf() == NULL ) {
+                if ( light->material == NULL || !light->material->hasEmission() ) {
                     e = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    e = light->material->getEdf()->phongEmittance(NULL, ScatteringComponent::DIFFUSE);
+                    e = light->material->emittance(ScatteringComponent::DIFFUSE);
                 }
                 info.emittedFlux = ColorRgbMutable(e).average();
             } else {
@@ -136,10 +136,10 @@ LightList::evalPdfVirtual(const Patch *light, const Vector3Dd */*point*/) const 
     int all = ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR;
 
     ColorRgb e;
-    if ( light->material->getEdf() == NULL) {
+    if ( light->material == NULL || !light->material->hasEmission()) {
         e = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        e = light->material->getEdf()->phongEmittance(NULL, all);
+        e = light->material->emittance(all);
     }
     probabilityDensityFunction = ColorRgbMutable(e).average() / totalFlux;
 
@@ -188,10 +188,10 @@ LightList::cmptOneLightImpVrtl(
 
     ColorRgb e;
 
-    if ( light->material->getEdf() == NULL ) {
+    if ( light->material == NULL || !light->material->hasEmission() ) {
         e = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        e = light->material->getEdf()->phongEmittance(NULL, all);
+        e = light->material->emittance(all);
     }
     return ColorRgbMutable(e).average();
 }

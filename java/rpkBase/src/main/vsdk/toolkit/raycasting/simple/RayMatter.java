@@ -17,7 +17,7 @@ import vsdk.toolkit.raycasting.common.RayTools;
 import vsdk.toolkit.raycasting.common.RayTracer;
 import vsdk.toolkit.raycasting.common.TentFilter;
 import vsdk.toolkit.render.ScreenBuffer;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneQuery;
@@ -35,7 +35,7 @@ public final class RayMatter extends RayTracer {
 
     public RayMatter(
         ScreenBuffer screen,
-        Camera camera,
+        CameraRaySampler camera,
         RayMatterState inRayMatterState,
         ToneMappingContext toneMapOptions)
     {
@@ -83,12 +83,13 @@ public final class RayMatter extends RayTracer {
         if (rayMatter != null) {
             rayMatter = null;
         }
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
         rayMatter = new RayMatter(
             null,
-            scene.camera,
+            raySampler,
             rayMatterState,
             toneMapOptions);
-        rayMatter.doMatting(scene.camera, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), epsilon);
+        rayMatter.doMatting(raySampler, scene.getSceneQuery(), scene.getSceneQueryWorkspace(), epsilon);
         if (ip != null && rayMatter != null) {
             rayMatter.save(ip);
         }
@@ -128,14 +129,14 @@ public final class RayMatter extends RayTracer {
         }
     }
 
-    public void doMatting(Camera camera, SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, double epsilon) {
+    public void doMatting(CameraRaySampler camera, SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, double epsilon) {
         short[] rayMatterRngState = new short[] {(short)0x1234, (short)0x5678, (short)0x9ABC};
 
         createFilter();
 
         // Main loop for ray matter
-        for (int y = 0; y < camera.ySize; y++) {
-            for (int x = 0; x < camera.xSize; x++) {
+        for (int y = 0; y < (int)camera.getViewportYSize(); y++) {
+            for (int x = 0; x < (int)camera.getViewportXSize(); x++) {
                 double hits = 0;
 
                 for (int i = 0; i < rayMatterState.samplesPerPixel; i++) {
@@ -150,7 +151,7 @@ public final class RayMatter extends RayTracer {
 
                     // Generate ray
                     Ray ray = new Ray();
-                    ray = ray.withOrigin(camera.eyePosition);
+                    ray = ray.withOrigin(camera.getEyePosition());
                     ray = ray.withDirection(screenBuffer.getPixelVector(x, y, (double)dx[0], (double)dy[0]));
                     ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 

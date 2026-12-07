@@ -18,6 +18,7 @@ import { StochasticRayTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting
 import { Canvas } from "rpk-base/dist/vsdk/toolkit/render/Canvas";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 
@@ -59,11 +60,12 @@ export class Raytrace {
     lightList: Array<LightList | null> | null
   ): RayTracer | null {
     let newRaytracer: RayTracer | null;
+    const raySampler = scene.camera === null ? null : new CameraRaySampler(scene.camera);
     if (rayTracerName === "RayMatting") {
-      newRaytracer = new RayMatter(null, scene.camera, rayMatterState, toneMapOptions);
+      newRaytracer = new RayMatter(null, raySampler, rayMatterState, toneMapOptions);
     }
     else if (rayTracerName === "RayCasting") {
-      newRaytracer = new RayCaster(null, scene.camera, toneMapOptions);
+      newRaytracer = new RayCaster(null, raySampler, toneMapOptions);
     }
     else if (rayTracerName === "BidirectionalPathTracing") {
       newRaytracer = new BidirectionalPathRaytracer(bidirectionalPathState, lightList === null ? null : lightList[0]!);
@@ -159,9 +161,7 @@ export class Raytrace {
     epsilon: number
   ): void {
     renderOptions.setRenderRayTracedImage(true);
-    if (scene.camera !== null) {
-      scene.camera.changed = 0;
-    }
+    scene.acceptCameraChange();
 
     Canvas.canvasPushMode();
     RayTracer.rayTrace(

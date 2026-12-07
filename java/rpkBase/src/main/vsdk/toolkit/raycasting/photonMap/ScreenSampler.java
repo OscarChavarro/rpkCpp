@@ -12,7 +12,7 @@ import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 
@@ -23,7 +23,7 @@ newNode gets filled, others may change
     @Override
     public boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -41,23 +41,19 @@ newNode gets filled, others may change
         // Pre-condition2: 1. thisNode == eye 2. prevNode == nullptr 3. SetPixel called
 
         // Sample direction
-        double xSample = camera.pixelWidth * (double)camera.xSize * (-0.5 + x1);
-        double ySample = camera.pixelHeight * (double)camera.ySize * (-0.5 + x2);
-
-        dir = camera.Z.add(camera.X.multiply((double)xSample)).add(camera.Y.multiply((double)ySample));
+        dir = camera.generateDirection(camera.getViewportXSize() * x1, camera.getViewportYSize() * x2);
         double distScreen2 = dir.lengthSquared();
         double distScreen = Math.sqrt(distScreen2);
         dir = dir.multiplyByInverse((double)distScreen, epsilon);
 
-        double cosScreen = Math.abs(camera.Z.dotProduct(dir));
+        double cosScreen = Math.abs(camera.getFront().dotProduct(dir));
 
-        double pdfDir = ((1.0 / (camera.pixelWidth * (double)camera.xSize *
-                                camera.pixelHeight * (double)camera.ySize)) * // 1 / Area pixel
+        double pdfDir = ((1.0 / (camera.getViewPlaneWidth() * camera.getViewPlaneHeight())) * // 1 / Area screen
                          (distScreen2 / cosScreen));  // Spherical angle measure
 
         // Determine ray type
         thisNode.m_rayType = PathRayType.STARTS;
-        newNode.m_inBsdf = thisNode.m_outBsdf; // Camera can be placed in a medium
+        newNode.m_inBsdf = thisNode.m_outBsdf; // The camera can be placed in a medium
 
         // Transfer
         if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon) ) {
@@ -83,7 +79,7 @@ newNode gets filled, others may change
     @Override
     public double
     evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
@@ -113,7 +109,7 @@ newNode gets filled, others may change
         // Three cosines : r^2 / cos = 1 / cos^3 since r is length
         // of viewing ray to the screen.
         pdf = 1.0 /
-            (camera.pixelHeight * (double)camera.ySize * camera.pixelWidth * (double)camera.xSize * cosA * cosA * cosA);
+            (camera.getViewPlaneHeight() * camera.getViewPlaneWidth() * cosA * cosA * cosA);
 
         cosB = -newNode.m_normal.dotProduct(outDir);
         pdf = pdf * cosB / dist2;

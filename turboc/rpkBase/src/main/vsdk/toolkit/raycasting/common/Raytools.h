@@ -6,9 +6,9 @@ Some utility routines for ray intersections and for statistics
 #define __RAYTOOLS__
 
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
-#include "vsdk/toolkit/material/PhongBidirectionalScatteringDistributionFunction.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 
@@ -35,7 +35,7 @@ class RayTools {
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         Ray *ray,
         const Patch *patch,
-        const PhongBidirScattDistFunc *currentBsdf,
+        const PhongMaterial *currentBsdf,
         RpkRayHit *hitStore,
         double epsilon);
 
@@ -49,7 +49,7 @@ class RayTools {
 
     static bool
     eyeNodeVisible(
-        const Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const SimpleRaytracingPathNode *eyeNode,

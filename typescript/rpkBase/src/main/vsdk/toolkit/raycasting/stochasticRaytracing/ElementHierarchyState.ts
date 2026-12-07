@@ -33,7 +33,6 @@ export class ElementHierarchyState {
   public topCluster: any;
   public coords: ArrayList<Vector3Dd> | null;
   public normals: ArrayList<Vector3Dd> | null;
-  public texCoords: ArrayList<Vector3Dd> | null;
   public vertices: ArrayList<RpkVertex> | null;
   // The scene's table of top-level elements, bound when the method is initialized;
   // null while the method has not been initialized (nothing to terminate then)
@@ -51,7 +50,6 @@ export class ElementHierarchyState {
     this.topCluster = null;
     this.coords = null;
     this.normals = null;
-    this.texCoords = null;
     this.vertices = null;
     this.radianceElements = null;
   }

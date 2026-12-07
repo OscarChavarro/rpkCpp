@@ -12,7 +12,6 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.io.context.ParseRuntimeContext;
 import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.io.mgf.MgfParserLoader;
-import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.skin.MeshSurfaceVisitor;
 import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
 import vsdk.toolkit.scene.Background;
@@ -42,7 +41,7 @@ public final class SceneBuilder {
         ColorRgb[] maxSelfEmittedPower)
     {
         final ColorRgb E = PatchVisitor.averageEmittance(patch, ScatteringComponent.ALL);
-        final ColorRgb R = PatchVisitor.averageNormalAlbedo(patch, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
+        final ColorRgb R = PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.SCATTERING_ALL);
         final double area = patch.getArea();
         final ColorRgb power = new ColorRgb(area * E.getR(), area * E.getG(), area * E.getB());
 
@@ -108,12 +107,12 @@ Adds the background to the global light source patch list
 
     /**
 Adds the patch to the global light source patch list if the patch is on
-a light source (i.e. when the surfaces material has a non-null edf)
+a light source (i.e. when the patch has a material and it emits)
 */
     private static void sceneBuilderAddPatchToLightSourceListIfLightSource(ArrayList<Patch> lights, Patch patch) {
         if ( patch != null
              && patch.getMaterial() != null
-             && patch.getMaterial().getEdf() != null ) {
+             && patch.getMaterial().hasEmission() ) {
             lights.add(patch);
         }
     }

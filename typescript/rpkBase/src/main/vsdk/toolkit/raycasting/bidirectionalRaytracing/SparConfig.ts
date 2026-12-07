@@ -1,4 +1,4 @@
-import type { Camera } from "../../scene/Camera";
+import type { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import type { RadianceMethod } from "../../scene/RadianceMethod";
 import { BidirectionalPathRaytracerConfig } from "./BidirectionalPathRaytracerConfig";
 import { Spar } from "./Spar";
@@ -10,7 +10,7 @@ export class SparConfig {
 
   // Needed to read out the radiance stored by the radiance method
   public radianceMethod: RadianceMethod | null;
-  public camera: Camera | null;
+  public camera: CameraRaySampler | null;
   public smoothShading: boolean;
   public epsilon: number;
 

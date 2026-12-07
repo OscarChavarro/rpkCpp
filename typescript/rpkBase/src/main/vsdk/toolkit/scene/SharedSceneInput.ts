@@ -7,10 +7,9 @@ import type { BinnedSahSpatialIndexArrays } from "vitral/dist/vsdk/toolkit/envir
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../skin/PatchSet";
 import { RpkVertex } from "../environment/geometry/elements/RpkVertex";
-import { RpkMaterial } from "../material/RpkMaterial";
+import { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
 import { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
-import { Texture } from "vitral/dist/vsdk/toolkit/environment/material/Texture";
 import { Compound } from "../skin/Compound";
 import { RpkGeometry } from "../skin/RpkGeometry";
 import { GeometryClassId } from "../skin/GeometryClassId";
@@ -22,19 +21,18 @@ import { SceneRadiometry } from "./SceneRadiometry";
 A material of the shared scene input, by the values its constructor takes
 (few and small: a clone per worker, as the data-shape table of the plan
 says): the emission, reflection and transmission lobes (diffuse, non-diffuse,
-exponent) as numbers, or null; the refraction index (real, imaginary); the
-texture with its bytes in shared memory, or null
+exponent) as numbers, or null; and the refraction index (real, imaginary).
+A face without material (read before any MGF material) has none: its
+material index is -1.
 */
 export interface SharedMaterialData {
   readonly [key: string]: WorkerTransferValue;
   readonly name: string;
   readonly sided: boolean;
   readonly emission: number[] | null;
-  readonly hasBsdf: boolean;
   readonly reflection: number[] | null;
   readonly transmission: number[] | null;
   readonly refractionIndex: number[];
-  readonly texture: { readonly width: number; readonly height: number; readonly channels: number; readonly data: Uint8Array | null } | null;
 }
 
 /**
@@ -53,15 +51,14 @@ export interface SharedSceneInputData {
   // Vertices: the distinct RpkVertex objects of the faces, in their first use
   readonly vertexPoints: Float64Array; // 3 per vertex
   readonly vertexNormals: Float64Array; // 3 per vertex, when the flag says so
-  readonly vertexTextureCoordinates: Float64Array; // 3 per vertex, when the flag says so
-  readonly vertexFlags: Uint8Array; // VERTEX_HAS_NORMAL, VERTEX_HAS_TEXTURE_COORDINATES
+  readonly vertexFlags: Uint8Array; // VERTEX_HAS_NORMAL
   readonly vertexIds: Int32Array;
   // Faces, by face index (Patch.getFaceIndex())
   readonly faceIds: Int32Array;
   readonly faceVertexCounts: Uint8Array;
   readonly faceVertices: Int32Array; // 4 per face, -1 for none
   readonly faceTwins: Int32Array; // Face index of the twin, or -1
-  readonly faceMaterials: Int32Array; // Index in materials, or -1
+  readonly faceMaterials: Int32Array; // Index in materials, or -1 for a face without material
   readonly materials: SharedMaterialData[];
   // Geometries of the cluster hierarchy, in post-order (children first)
   readonly nodeClasses: Int32Array; // GeometryClassId: COMPOUND or PATCH_SET
@@ -88,8 +85,8 @@ twins, the face table and the face bounds that Scene.buildFaceTable builds
 from them, and the scene query: what the
 refinement of parallel Jacobi reads (form factors, visibility rays through
 the scene query, cluster bounds, Z-visibility rendering of faces) and the
-Random Walk final tracing reads (also the materials, the vertex normals and
-texture coordinates of the shading frames). The faces
+Random Walk final tracing reads (also the materials and the vertex normals of
+the shading frames). The faces
 and geometries are made by their constructors from the same values, so their
 derived data (planes, areas, tolerances, bounds) are the main thread's, bit for
 bit; the boxes of the geometries are then set to the main thread's values,
@@ -110,7 +107,6 @@ RandomWalkFinalTracingInput).
 */
 export class SharedSceneInput {
   public static readonly VERTEX_HAS_NORMAL = 1;
-  public static readonly VERTEX_HAS_TEXTURE_COORDINATES = 2;
   public static readonly NODE_BOUNDED = 1;
   public static readonly NODE_SHAFT_CULL_GEOMETRY = 2;
   public static readonly NODE_DUPLICATE = 4;
@@ -142,7 +138,6 @@ export class SharedSceneInput {
     const numberOfVertices = vertices.length;
     const vertexPoints = allocator.allocateFloat64(3 * numberOfVertices);
     const vertexNormals = allocator.allocateFloat64(3 * numberOfVertices);
-    const vertexTextureCoordinates = allocator.allocateFloat64(3 * numberOfVertices);
     const vertexFlags = allocator.allocateUint8(numberOfVertices);
     const vertexIds = allocator.allocateInt32(numberOfVertices);
     for (let v = 0; v < numberOfVertices; v++) {
@@ -156,12 +151,6 @@ export class SharedSceneInput {
         vertexNormals[3 * v + 2] = vertex.normal.z();
         vertexFlags[v] = SharedSceneInput.VERTEX_HAS_NORMAL;
       }
-      if (vertex.textureCoordinates !== null) {
-        vertexTextureCoordinates[3 * v] = vertex.textureCoordinates.x();
-        vertexTextureCoordinates[3 * v + 1] = vertex.textureCoordinates.y();
-        vertexTextureCoordinates[3 * v + 2] = vertex.textureCoordinates.z();
-        vertexFlags[v] = vertexFlags[v]! | SharedSceneInput.VERTEX_HAS_TEXTURE_COORDINATES;
-      }
       vertexIds[v] = vertex.id;
     }
 
@@ -171,7 +160,7 @@ export class SharedSceneInput {
     const faceVertices = allocator.allocateInt32(4 * numberOfFaces);
     const faceTwins = allocator.allocateInt32(numberOfFaces);
     const faceMaterials = allocator.allocateInt32(numberOfFaces);
-    const materialNumbers = new Map<RpkMaterial, number>();
+    const materialNumbers = new Map<PhongMaterial, number>();
     const materials: SharedMaterialData[] = [];
     for (let f = 0; f < numberOfFaces; f++) {
       const patch = scene.getFace(f);
@@ -190,7 +179,7 @@ export class SharedSceneInput {
       if (number === undefined) {
         number = materials.length;
         materialNumbers.set(material, number);
-        materials.push(SharedSceneInput.describeMaterial(material, allocator));
+        materials.push(SharedSceneInput.describeMaterial(material));
       }
       faceMaterials[f] = number;
     }
@@ -289,7 +278,6 @@ export class SharedSceneInput {
       sceneIndex: scene.getSceneQuery() === null ? null : scene.getSceneQuery()!.describeIndex(allocator),
       vertexPoints,
       vertexNormals,
-      vertexTextureCoordinates,
       vertexFlags,
       vertexIds,
       faceIds,
@@ -335,46 +323,32 @@ export class SharedSceneInput {
       values[6]!);
   }
 
-  private static describeMaterial(material: RpkMaterial, allocator: ArrayAllocator): SharedMaterialData {
-    const surfaceMaterial = material.getSurfaceMaterial();
-    let texture: SharedMaterialData["texture"] = null;
-    const source = surfaceMaterial.getTexture();
-    if (source !== null) {
-      const bytes = source.getData();
-      let data: Uint8Array | null = null;
-      if (bytes !== null) {
-        data = allocator.allocateUint8(bytes.length);
-        data.set(bytes);
-      }
-      texture = { width: source.getWidth(), height: source.getHeight(), channels: source.getChannels(), data };
-    }
+  private static describeMaterial(material: PhongMaterial): SharedMaterialData {
     return {
       name: material.getName(),
       sided: material.isSided(),
-      emission: SharedSceneInput.lobeValues(surfaceMaterial.getEmission()),
-      hasBsdf: material.getBsdf() !== null,
-      reflection: SharedSceneInput.lobeValues(surfaceMaterial.getReflection()),
-      transmission: SharedSceneInput.lobeValues(surfaceMaterial.getTransmission()),
+      emission: SharedSceneInput.lobeValues(material.getEmission()),
+      reflection: SharedSceneInput.lobeValues(material.getReflection()),
+      transmission: SharedSceneInput.lobeValues(material.getTransmission()),
       refractionIndex: [
-        surfaceMaterial.getStoredRefractionIndexReal(), surfaceMaterial.getStoredRefractionIndexImaginary()],
-      texture,
+        material.getStoredRefractionIndexReal(), material.getStoredRefractionIndexImaginary()],
     };
   }
 
-  /** As the scene builder makes a material */
-  private static restoreMaterial(data: SharedMaterialData): RpkMaterial {
-    const texture = data.texture === null ? null
-      : new Texture(data.texture.width, data.texture.height, data.texture.channels, data.texture.data);
-    return new RpkMaterial(
+  /**
+  As the scene builder makes a material (MgfRpkSceneBuilder.defineMaterial,
+  without its warning, which the main thread gave)
+  */
+  private static restoreMaterial(data: SharedMaterialData): PhongMaterial {
+    return new PhongMaterial(
       data.name,
-      SharedSceneInput.restoreLobe(data.emission),
-      data.hasBsdf,
       SharedSceneInput.restoreLobe(data.reflection),
       SharedSceneInput.restoreLobe(data.transmission),
-      texture,
+      SharedSceneInput.restoreLobe(data.emission),
+      null,
+      data.sided,
       data.refractionIndex[0]!,
       data.refractionIndex[1]!,
-      data.sided,
     );
   }
 
@@ -392,10 +366,7 @@ export class SharedSceneInput {
       const normal = (data.vertexFlags[v]! & SharedSceneInput.VERTEX_HAS_NORMAL) !== 0
         ? new Vector3Dd(data.vertexNormals[3 * v]!, data.vertexNormals[3 * v + 1]!, data.vertexNormals[3 * v + 2]!)
         : null;
-      const textureCoordinates = (data.vertexFlags[v]! & SharedSceneInput.VERTEX_HAS_TEXTURE_COORDINATES) !== 0
-        ? new Vector3Dd(data.vertexTextureCoordinates[3 * v]!, data.vertexTextureCoordinates[3 * v + 1]!, data.vertexTextureCoordinates[3 * v + 2]!)
-        : null;
-      const vertex = new RpkVertex(point, normal, textureCoordinates, []);
+      const vertex = new RpkVertex(point, normal, []);
       vertex.id = data.vertexIds[v]!;
       vertices.push(vertex);
     }
@@ -412,7 +383,7 @@ export class SharedSceneInput {
       patch.id = data.faceIds[f]!;
       faces.push(patch);
     }
-    const materials: RpkMaterial[] = [];
+    const materials: PhongMaterial[] = [];
     for (let i = 0; i < data.materials.length; i++) {
       materials.push(SharedSceneInput.restoreMaterial(data.materials[i]!));
     }

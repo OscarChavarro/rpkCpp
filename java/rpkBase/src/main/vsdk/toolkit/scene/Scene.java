@@ -2,6 +2,9 @@ package vsdk.toolkit.scene;
 
 import vsdk.toolkit.environment.geometry.spatialIndex.GridSpatialIndex;
 import java.util.ArrayList;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.RpkGeometry;
@@ -30,6 +33,7 @@ public class Scene {
     private SceneQuery sceneQuery; // Owned; built by buildSceneQuery
     private SceneQueryWorkspace sceneQueryWorkspace; // Owned; query scratch of the single-threaded callers
     private SceneRadiometry radiometry; // Radiometric summary of patchList; set while the scene is being built
+    private long acceptedCameraVersion; // Camera modification version of the last acceptCameraChange; -1 before it
 
     public Background background;
     public Camera camera;
@@ -60,6 +64,7 @@ public class Scene {
         sceneQuery = null;
         sceneQueryWorkspace = null;
         radiometry = new SceneRadiometry();
+        acceptedCameraVersion = -1;
         patchList = null;
         lightSourcePatchList = null;
     }
@@ -408,6 +413,68 @@ public class Scene {
     // Filled by Radiance.setRadianceMethod, read by the radiance methods
     public RadianceElementTable getRadianceElements() {
         return radianceElements;
+    }
+
+    /**
+    Whether the camera changed since the last acceptCameraChange, which the
+    view-dependent computations (direct importance) call when they have
+    used the current view; true before the first call
+    */
+    public boolean isCameraChanged() {
+        return camera.getModificationVersion() != acceptedCameraVersion;
+    }
+
+    public void acceptCameraChange() {
+        acceptedCameraVersion = camera.getModificationVersion();
+    }
+
+    /**
+    Sets the near and far clipping distances of the camera from the bounds of
+    the geometries projected onto its viewing direction, with 2% extra
+    distance on both sides and fallbacks when the range is not in front of
+    the eye; 0.1 and 10 when there is no geometry. Every software and
+    hardware renderer needs these before rendering, including the ID renders
+    of the importance computations, which run before any image is drawn.
+    */
+    public static void fitCameraClippingPlanes(Camera camera, ArrayList<RpkGeometry> geometries, double epsilon) {
+        if ( geometries == null || geometries.size() == 0 ) {
+            camera.setNearPlaneDistance(0.1);
+            camera.setFarPlaneDistance(10.0);
+            camera.updateVectors();
+            return;
+        }
+
+        AxisAlignedBoundingBox bounds = RpkGeometry.listBounds(geometries, AxisAlignedBoundingBox.empty());
+        Vector3Dd[] corners = new Vector3Dd[8];
+        bounds.corners(corners);
+
+        final Vector3Dd eye = camera.getPosition();
+        final Vector3Dd front = camera.getFront();
+        double far = -Double.MAX_VALUE;
+        double near = Double.MAX_VALUE;
+        for ( int i = 0; i < 8; i++ ) {
+            final double z = corners[i].subtract(eye).dotProduct(front);
+            if ( z > far ) {
+                far = z;
+            }
+            if ( z < near ) {
+                near = z;
+            }
+        }
+
+        // Take 2% extra distance for near as well as far clipping plane
+        far += 0.02 * far;
+        near -= 0.02 * near;
+        final double viewDistance = camera.getFocusedPosition().subtract(eye).length();
+        if ( far < epsilon ) {
+            far = viewDistance;
+        }
+        if ( near < epsilon ) {
+            near = viewDistance / 100.0;
+        }
+        camera.setNearPlaneDistance(near);
+        camera.setFarPlaneDistance(far);
+        camera.updateVectors();
     }
 
     /** The radiometric summary of the patches; all zero until the scene builder sets it */

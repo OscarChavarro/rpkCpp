@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 #include "vsdk/toolkit/environment/geometry/elements/FaceColorTable.h"
 
-unsigned int RpkVertex::currentComparisonFlags = VERTEX_COMPARE_LOCATION | VERTEX_COMPARE_NORMAL | VERTEX_COMPARE_TEXTURE_COORDINATE;
+unsigned int RpkVertex::currentComparisonFlags = VERTEX_COMPARE_LOCATION | VERTEX_COMPARE_NORMAL;
 int RpkVertex::numberOfVertices = 0;
 
 /**
@@ -13,7 +13,6 @@ and inNormal vector. Several inPatches can share the same vertex
 RpkVertex::RpkVertex(
     Vector3Dd *inPoint,
     Vector3Dd *inNormal,
-    Vector3Dd *inTextureCoordinates,
     java::ArrayList<Patch *> *inPatches):
     color(),
     tmp()
@@ -21,7 +20,6 @@ RpkVertex::RpkVertex(
     id = numberOfVertices++;
     point = inPoint;
     normal = inNormal;
-    textureCoordinates = inTextureCoordinates;
     patches = inPatches;
     color = ColorRgb(0.0, 0.0, 0.0);
     radianceData = nullptr;

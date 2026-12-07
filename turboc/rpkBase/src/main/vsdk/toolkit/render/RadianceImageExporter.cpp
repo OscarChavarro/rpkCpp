@@ -1,4 +1,3 @@
-#include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -8,58 +7,6 @@
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "vsdk/toolkit/render/SoftIdsWrapper.h"
-
-static void
-updateCameraNearFarForSoftIds(const Scene *scene) {
-    if ( scene == NULL || scene->camera == NULL ) {
-        return;
-    }
-
-    Camera *camera = scene->camera;
-    if ( scene->geometryList == NULL || scene->geometryList->size() == 0 ) {
-        camera->far = 10.0;
-        camera->near = 0.1;
-        return;
-    }
-
-    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
-    Vector3Dd minimum;
-    Vector3Dd maximum;
-    Vector3Dd d;
-
-    RpkGeometry::listBounds(scene->geometryList, &bounds);
-    minimum = Vector3Dd(bounds.getMin().x(), bounds.getMin().y(), bounds.getMin().z());
-    maximum = Vector3Dd(bounds.getMax().x(), bounds.getMax().y(), bounds.getMax().z());
-
-    camera->far = -Double::MAX_VALUE;
-    camera->near = Double::MAX_VALUE;
-    for ( int i = 0; i <= 1; i++ ) {
-        for ( int j = 0; j <= 1; j++ ) {
-            for ( int k = 0; k <= 1; k++ ) {
-                d = Vector3Dd(i ? maximum.x() : minimum.x(), j ? maximum.y() : minimum.y(), k ? maximum.z() : minimum.z());
-
-                d = d.subtract(camera->eyePosition);
-                double z = d.dotProduct(camera->Z);
-
-                if ( z > camera->far ) {
-                    camera->far = z;
-                }
-                if ( z < camera->near ) {
-                    camera->near = z;
-                }
-            }
-        }
-    }
-
-    camera->far += 0.02 * camera->far;
-    camera->near -= 0.02 * camera->near;
-    if ( camera->far < VSDK::EPSILON ) {
-        camera->far = camera->viewDistance;
-    }
-    if ( camera->near < VSDK::EPSILON ) {
-        camera->near = camera->viewDistance / 100.0;
-    }
-}
 
 void
 RadianceImageExporter::exportImage(
@@ -82,11 +29,8 @@ RadianceImageExporter::exportImage(
         return;
     }
 
-    // Match cpp behavior when OpenGL module is absent by computing near/far
-    // from scene bounds before software ID rasterization.
-    updateCameraNearFarForSoftIds(scene);
-
-    ScreenBuffer screenBuffer(NULL, scene->camera, toneMapOptions);
+    const CameraRaySampler raySampler(*scene->camera);
+    ScreenBuffer screenBuffer(NULL, &raySampler, toneMapOptions);
     SoftIdsWrapper idRenderer(scene, backfaceCulling, epsilon);
 
     long width;
@@ -103,7 +47,7 @@ RadianceImageExporter::exportImage(
             if ( patch != NULL ) {
                 ColorRgb radiance = RadianceImageExporter::getRadianceAtPixel(
                     &screenBuffer,
-                    scene->camera,
+                    &raySampler,
                     x,
                     y,
                     patch,
@@ -150,7 +94,7 @@ RadianceImageExporter::clipUv(int numberOfVertices, double *u, double *v, double
 ColorRgb
 RadianceImageExporter::getRadianceAtPixel(
     const ScreenBuffer *screenBuffer,
-    Camera *camera,
+    const CameraRaySampler *camera,
     int x,
     int y,
     const Patch *patch,
@@ -173,9 +117,9 @@ RadianceImageExporter::getRadianceAtPixel(
     }
 
     const double distance =
-        -(patch->normal.dotProduct(camera->eyePosition) + patch->planeConstant) / denominator;
+        -(patch->normal.dotProduct(camera->getEyePosition()) + patch->planeConstant) / denominator;
     Vector3Dd hitPoint;
-    hitPoint = camera->eyePosition.add(rayDirection.multiply(((double)(distance))));
+    hitPoint = camera->getEyePosition().add(rayDirection.multiply(((double)(distance))));
 
     double u;
     double v;

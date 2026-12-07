@@ -865,7 +865,7 @@ Clears everything to be pulled from children elements to zero
     private static void stochasticJacobiPullRdEd(StochasticRadiosityElement element) {
         if ( element == null
             || element.isLeaf()
-            || (!element.isCluster() && !StochasticRadiosityElement.stochasticRadiosityElementIsTextured(element)) ) {
+            || !element.isCluster() ) {
             return;
         }
 
@@ -882,8 +882,7 @@ Clears everything to be pulled from children elements to zero
         StochasticRelaxation.activeState().totalYmp = 0.0;
         StochasticRelaxation.activeState().indirectImportanceWeightedUnShotFlux = new ColorRgb(0.0, 0.0, 0.0);
 
-        // Update reflectances and emittances (refinement yields more accurate estimates
-        // on textured surfaces)
+        // Update the reflectances and emittances of the clusters
         stochasticJacobiPullRdEd(ElementHierarchyState.activeState().topCluster);
 
         stochasticJacobiPushUpdatePull(ElementHierarchyState.activeState().topCluster);

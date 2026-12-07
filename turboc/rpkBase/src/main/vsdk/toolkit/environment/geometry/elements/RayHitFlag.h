@@ -15,12 +15,11 @@ enum RayHitFlag {
     PATCH = 0x02, // Intersected Patch (returned by discretizationHit routines)
     POINT = 0x04, // Intersection point
     GEOMETRIC_NORMAL = 0x08, // Geometric normal
-    MATERIAL = 0x10, // RpkMaterial properties at intersection point
+    MATERIAL = 0x10, // Material properties at intersection point
     DISTANCE = 0x20, // Distance to hit along the ray
 
     // These flags are only set by the routines HitUV() etc.
     UV = 0x100, // (u,v) parameters (filled in by HitUV() routine below)
-    TEXTURE_COORDINATE = 0x200, // Texture coordinates
     SHADING_FRAME = 0x400, // Shading frame (filled in by HitShadingFrame())
 
     // The Z axis of the shading frame is the shading

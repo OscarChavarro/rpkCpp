@@ -12,7 +12,7 @@ import { GatheringSimpleStrategy } from "./processing/GatheringSimpleStrategy";
 import { GatheringStrategy } from "./processing/GatheringStrategy";
 import { ScratchVisibilityStrategy } from "./processing/ScratchVisibilityStrategy";
 import { ShootingStrategy } from "./processing/ShootingStrategy";
-import { Camera } from "../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../scene/RadianceMethodAlgorithm";
 import { Scene } from "../scene/Scene";
@@ -329,7 +329,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
   }
 
   public override getRadiance(
-    camera: Camera,
+    camera: CameraRaySampler,
     patch: Patch,
     u: number,
     v: number,

@@ -1,55 +1,68 @@
 package vsdk.toolkit.app.options;
 
-import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.commandLineOptions.OptionBase;
 import vsdk.toolkit.common.commandLineOptions.OptionGroup;
 import vsdk.toolkit.common.commandLineOptions.OptionParser;
 import vsdk.toolkit.common.commandLineOptions.TypedOption;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.environment.camera.Camera;
 
+/**
+Camera options: -eyepoint, -center, -updir and -fov. The field of view is
+RenderPark's, half the angle on the smaller side of the image in degrees.
+*/
 public final class OptionsGroupCamera {
     private static final double DEFAULT_CAMERA_FIELD_OF_VIEW = 22.5;
     private static final Vector3Dd DEFAULT_CAMERA_EYE_POSITION = new Vector3Dd(10.0, 0.0, 0.0);
     private static final Vector3Dd DEFAULT_CAMERA_LOOK_POSITION = new Vector3Dd(0.0, 0.0, 0.0);
     private static final Vector3Dd DEFAULT_CAMERA_UP_DIRECTION = new Vector3Dd(0.0, 0.0, 1.0);
-    private static final ColorRgb DEFAULT_BACKGROUND_COLOR = new ColorRgb(0.0, 0.0, 0.0);
-    private static Camera cameraState = new Camera();
 
-    private static void cameraSetEyePositionOption(TypedOption.MutableValue<Vector3Dd> val) {
-        cameraState.setEyePosition((double)val.value.x(), (double)val.value.y(), (double)val.value.z(), VSDK.EPSILON);
-    }
+    // Values read by the camera options
+    private static Vector3Dd eyePositionOption = new Vector3Dd();
+    private static Vector3Dd lookPositionOption = new Vector3Dd();
+    private static Vector3Dd upDirectionOption = new Vector3Dd();
+    private static double fieldOfViewOption = 0.0;
 
-    private static void cameraSetLookPositionOption(TypedOption.MutableValue<Vector3Dd> val) {
-        cameraState.setLookPosition((double)val.value.x(), (double)val.value.y(), (double)val.value.z(), VSDK.EPSILON);
-    }
+    /**
+    Places the camera at the eye position looking at the look position, with
+    the up direction made orthogonal to the viewing direction, the viewport
+    of the image and the vertical field of view that gives the RenderPark
+    field of view (half the angle on the smaller image side, in degrees)
+    */
+    private static boolean setCamera(
+        Camera camera,
+        Vector3Dd eyePosition,
+        Vector3Dd lookPosition,
+        Vector3Dd upDirection,
+        double fieldOfView,
+        int imageWidth,
+        int imageHeight,
+        double epsilon)
+    {
+        final Vector3Dd viewDirection = lookPosition.subtract(eyePosition);
+        if ( viewDirection.length() < epsilon ) {
+            Logger.reportMessage("OptionsGroupCamera", Logger.ERROR, "setCamera", "eye point and look-point coincide");
+            return false;
+        }
+        if ( viewDirection.crossProduct(upDirection).length() < epsilon * viewDirection.length() ) {
+            Logger.reportMessage("OptionsGroupCamera", Logger.ERROR, "setCamera", "up-direction and viewing direction coincide");
+            return false;
+        }
 
-    private static void cameraSetUpDirectionOption(TypedOption.MutableValue<Vector3Dd> val) {
-        cameraState.setUpDirection((double)val.value.x(), (double)val.value.y(), (double)val.value.z(), VSDK.EPSILON);
-    }
+        // The camera field of view is the full vertical angle
+        double verticalFov = fieldOfView;
+        if ( imageWidth < imageHeight ) {
+            verticalFov = Math.atan(Math.tan(fieldOfView * Math.PI / 180.0) *
+                (double)imageHeight / (double)imageWidth) * 180.0 / Math.PI;
+        }
 
-    private static void cameraSetFieldOfViewOption(TypedOption.MutableValue<Double> val) {
-        cameraState.setFieldOfView(val.value, VSDK.EPSILON);
-    }
-
-    private static void cameraDefaults(Camera camera, int imageWidth, int imageHeight, double epsilon) {
-        Vector3Dd eyePosition = new Vector3Dd(DEFAULT_CAMERA_EYE_POSITION.x(), DEFAULT_CAMERA_EYE_POSITION.y(), DEFAULT_CAMERA_EYE_POSITION.z());
-        Vector3Dd lookPosition = new Vector3Dd(DEFAULT_CAMERA_LOOK_POSITION.x(), DEFAULT_CAMERA_LOOK_POSITION.y(), DEFAULT_CAMERA_LOOK_POSITION.z());
-        Vector3Dd upDirection = new Vector3Dd(DEFAULT_CAMERA_UP_DIRECTION.x(), DEFAULT_CAMERA_UP_DIRECTION.y(), DEFAULT_CAMERA_UP_DIRECTION.z());
-        ColorRgb backgroundColorSelected = new ColorRgb(
-            DEFAULT_BACKGROUND_COLOR.getR(),
-            DEFAULT_BACKGROUND_COLOR.getG(),
-            DEFAULT_BACKGROUND_COLOR.getB());
-
-        camera.set(
-            eyePosition,
-            lookPosition,
-            upDirection,
-            DEFAULT_CAMERA_FIELD_OF_VIEW,
-            imageWidth,
-            imageHeight,
-            backgroundColorSelected, epsilon);
+        camera.setPosition(eyePosition);
+        camera.setFocusedPositionDirect(lookPosition);
+        camera.setUpMaintainingOrthogonality(upDirection);
+        camera.setFov(2.0 * verticalFov);
+        camera.updateViewportResize(imageWidth, imageHeight);
+        return true;
     }
 
     private static boolean parseVector3(
@@ -81,27 +94,27 @@ public final class OptionsGroupCamera {
     {
         TypedOption<Vector3Dd> eyePointOpt = new TypedOption<>(
             "-eyepoint",
-            TypedOption.reference(() -> cameraState.eyePosition, v -> cameraState.eyePosition = v),
+            TypedOption.reference(() -> eyePositionOption, v -> eyePositionOption = v),
             3,
-            OptionsGroupCamera::cameraSetEyePositionOption,
+            null,
             OptionsGroupCamera::parseVector3);
         TypedOption<Vector3Dd> centerOpt = new TypedOption<>(
             "-center",
-            TypedOption.reference(() -> cameraState.lookPosition, v -> cameraState.lookPosition = v),
+            TypedOption.reference(() -> lookPositionOption, v -> lookPositionOption = v),
             3,
-            OptionsGroupCamera::cameraSetLookPositionOption,
+            null,
             OptionsGroupCamera::parseVector3);
         TypedOption<Vector3Dd> upDirOpt = new TypedOption<>(
             "-updir",
-            TypedOption.reference(() -> cameraState.upDirection, v -> cameraState.upDirection = v),
+            TypedOption.reference(() -> upDirectionOption, v -> upDirectionOption = v),
             3,
-            OptionsGroupCamera::cameraSetUpDirectionOption,
+            null,
             OptionsGroupCamera::parseVector3);
         TypedOption<Double> fovOpt = new TypedOption<>(
             "-fov",
-            TypedOption.reference(() -> cameraState.fieldOfVision, v -> cameraState.fieldOfVision = v),
+            TypedOption.reference(() -> fieldOfViewOption, v -> fieldOfViewOption = v),
             1,
-            OptionsGroupCamera::cameraSetFieldOfViewOption,
+            null,
             null);
         OptionBase[] cameraOptions = new OptionBase[] {
             TypedOption.REGISTER_OPTION(eyePointOpt, 4),
@@ -110,18 +123,19 @@ public final class OptionsGroupCamera {
             TypedOption.REGISTER_OPTION(fovOpt, 4)
         };
 
-        OptionsGroupCamera.cameraDefaults(cameraState, imageWidth, imageHeight, epsilon);
+        eyePositionOption = DEFAULT_CAMERA_EYE_POSITION;
+        lookPositionOption = DEFAULT_CAMERA_LOOK_POSITION;
+        upDirectionOption = DEFAULT_CAMERA_UP_DIRECTION;
+        fieldOfViewOption = DEFAULT_CAMERA_FIELD_OF_VIEW;
         OptionGroup[] cameraGroups = new OptionGroup[] {
             new OptionGroup("camera", cameraOptions, 4)
         };
         OptionParser.parse(argc, argv, cameraGroups, 1);
-        camera.set(
-            cameraState.eyePosition,
-            cameraState.lookPosition,
-            cameraState.upDirection,
-            cameraState.fieldOfVision,
-            cameraState.xSize,
-            cameraState.ySize,
-            cameraState.background, epsilon);
+
+        if ( !setCamera(camera, eyePositionOption, lookPositionOption, upDirectionOption, fieldOfViewOption,
+                        imageWidth, imageHeight, epsilon) ) {
+            setCamera(camera, DEFAULT_CAMERA_EYE_POSITION, DEFAULT_CAMERA_LOOK_POSITION, DEFAULT_CAMERA_UP_DIRECTION,
+                      DEFAULT_CAMERA_FIELD_OF_VIEW, imageWidth, imageHeight, epsilon);
+        }
     }
 }

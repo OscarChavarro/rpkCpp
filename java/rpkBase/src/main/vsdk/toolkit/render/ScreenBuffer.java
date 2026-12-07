@@ -9,7 +9,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
 import vsdk.toolkit.media.RGBImageFloatUncompressed;
 import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
@@ -22,11 +22,16 @@ and an associated RGB framebuffer
            are provided to handle pixel double coordinates,
            pixel numbers and screen boundaries. These are
            derived from the camera variable
+
+Screen coordinates are taken on the plane at distance 1 from the eye: x to the
+right and y downwards, from the center of the image. Pixel (nx, ny) counts
+columns from the left and rows from the top, as the viewport positions of
+CameraRaySampler.
 */
 public class ScreenBuffer {
     private ColorRgb[] radiance;
     private ColorRgb[] rgbColor;
-    private Camera camera;
+    private CameraRaySampler raySampler;
 
     private boolean synced;
     private double factor;
@@ -34,63 +39,30 @@ public class ScreenBuffer {
     private boolean rgbImage; // Indicates an RGB image ( = no radiance conversion!)
     private ToneMappingContext toneMapOptions;
 
-    private static Camera copyCamera(Camera source) {
-        if (source == null) {
-            return null;
-        }
-
-        Camera target = new Camera();
-
-        target.eyePosition = source.eyePosition;
-        target.lookPosition = source.lookPosition;
-        target.upDirection = source.upDirection;
-        target.viewDistance = source.viewDistance;
-        target.fieldOfVision = source.fieldOfVision;
-        target.horizontalFov = source.horizontalFov;
-        target.verticalFov = source.verticalFov;
-        target.near = source.near;
-        target.far = source.far;
-        target.xSize = source.xSize;
-        target.ySize = source.ySize;
-        target.X = source.X;
-        target.Y = source.Y;
-        target.Z = source.Z;
-        target.background = new ColorRgb(source.background.getR(), source.background.getG(), source.background.getB());
-        target.changed = source.changed;
-        target.pixelWidth = source.pixelWidth;
-        target.pixelHeight = source.pixelHeight;
-        target.pixelWidthTangent = source.pixelWidthTangent;
-        target.pixelHeightTangent = source.pixelHeightTangent;
-        for (int i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++) {
-            target.viewPlanes[i].normal = source.viewPlanes[i].normal;
-            target.viewPlanes[i].d = source.viewPlanes[i].d;
-        }
-
-        return target;
-    }
-
-    private void init(Camera inCamera, Camera defaultCamera) {
-        if (inCamera == null) {
+    private void init(CameraRaySampler inRaySampler, CameraRaySampler defaultRaySampler) {
+        if (inRaySampler == null) {
             // Use the current camera
-            inCamera = defaultCamera;
+            inRaySampler = defaultRaySampler;
         }
 
-        if (inCamera == null) {
+        if (inRaySampler == null) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "ScreenBuffer::init", "Camera not set");
             return;
         }
 
-        if ((radiance != null) && (inCamera.xSize != camera.xSize || inCamera.ySize != camera.ySize)) {
+        if ((radiance != null) &&
+            (inRaySampler.getViewportXSize() != raySampler.getViewportXSize() ||
+             inRaySampler.getViewportYSize() != raySampler.getViewportYSize())) {
             rgbColor = null;
             radiance = null;
         }
 
-        camera = copyCamera(inCamera);
+        raySampler = inRaySampler;
 
         if (radiance == null) {
-            radiance = new ColorRgb[camera.xSize * camera.ySize];
-            rgbColor = new ColorRgb[camera.xSize * camera.ySize];
-            for (int i = 0; i < camera.xSize * camera.ySize; i++) {
+            radiance = new ColorRgb[getHRes() * getVRes()];
+            rgbColor = new ColorRgb[getHRes() * getVRes()];
+            for (int i = 0; i < getHRes() * getVRes(); i++) {
                 radiance[i] = new ColorRgb();
                 rgbColor[i] = new ColorRgb();
             }
@@ -98,7 +70,7 @@ public class ScreenBuffer {
 
         // Clear
         ColorRgb black = new ColorRgb(0.0, 0.0, 0.0);
-        for (int i = 0; i < camera.xSize * camera.ySize; i++) {
+        for (int i = 0; i < getHRes() * getVRes(); i++) {
             radiance[i] = new ColorRgb(0.0, 0.0, 0.0);
             rgbColor[i] = new ColorRgb(black.getR(), black.getG(), black.getB());
         }
@@ -112,20 +84,20 @@ public class ScreenBuffer {
     /**
 Constructor : make an screen buffer from a camera definition
 */
-    public ScreenBuffer(Camera camera, Camera defaultCamera, ToneMappingContext inToneMapOptions) {
+    public ScreenBuffer(CameraRaySampler inRaySampler, CameraRaySampler defaultRaySampler, ToneMappingContext inToneMapOptions) {
         radiance = null;
         rgbColor = null;
-        this.camera = new Camera();
+        raySampler = inRaySampler != null ? inRaySampler : defaultRaySampler;
         toneMapOptions = inToneMapOptions;
-        init(camera, defaultCamera);
+        init(inRaySampler, defaultRaySampler);
         synced = false;
         factor = 1.0;
         addFactor = 1.0;
         rgbImage = false;
     }
 
-    public ScreenBuffer(Camera camera, Camera defaultCamera) {
-        this(camera, defaultCamera, null);
+    public ScreenBuffer(CameraRaySampler inRaySampler, CameraRaySampler defaultRaySampler) {
+        this(inRaySampler, defaultRaySampler, null);
     }
 
     public boolean isRgbImage() {
@@ -135,12 +107,12 @@ Constructor : make an screen buffer from a camera definition
     /**
 Copy dimensions and contents (radiance only) from source
 */
-    public void copy(ScreenBuffer source, Camera defaultCamera) {
-        init(source.camera, defaultCamera);
+    public void copy(ScreenBuffer source, CameraRaySampler defaultRaySampler) {
+        init(source.raySampler, defaultRaySampler);
         rgbImage = source.isRgbImage();
 
         // Now the resolution is ok.
-        for (int i = 0; i < camera.xSize * camera.ySize; i++) {
+        for (int i = 0; i < getHRes() * getVRes(); i++) {
             radiance[i] = new ColorRgb(source.radiance[i].getR(), source.radiance[i].getG(), source.radiance[i].getB());
         }
         synced = false;
@@ -149,8 +121,8 @@ Copy dimensions and contents (radiance only) from source
     /**
 Merge (add) two screen buffers (radiance only) from src1 and src2
 */
-    public void merge(ScreenBuffer src1, ScreenBuffer src2, Camera defaultCamera) {
-        init(src1.camera, defaultCamera);
+    public void merge(ScreenBuffer src1, ScreenBuffer src2, CameraRaySampler defaultRaySampler) {
+        init(src1.raySampler, defaultRaySampler);
         rgbImage = src1.isRgbImage();
 
         if ((getHRes() != src2.getHRes()) || (getVRes() != src2.getVRes())) {
@@ -169,7 +141,7 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
     }
 
     public void add(int x, int y, ColorRgb inRadiance) {
-        int index = x + (camera.ySize - y - 1) * camera.xSize;
+        int index = x + (getVRes() - y - 1) * getHRes();
 
         radiance[index] = new ColorRgb(
             radiance[index].getR() + addFactor * inRadiance.getR(),
@@ -179,7 +151,7 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
     }
 
     public void set(int x, int y, ColorRgb inRadiance) {
-        int index = x + (camera.ySize - y - 1) * camera.xSize;
+        int index = x + (getVRes() - y - 1) * getHRes();
         radiance[index] = new ColorRgb(
             addFactor * inRadiance.getR(),
             addFactor * inRadiance.getG(),
@@ -188,7 +160,7 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
     }
 
     public ColorRgb get(int x, int y) {
-        int index = x + (camera.ySize - y - 1) * camera.xSize;
+        int index = x + (getVRes() - y - 1) * getHRes();
 
         return radiance[index];
     }
@@ -198,7 +170,7 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
             sync();
         }
 
-        SoftIds.softRenderPixels(camera.xSize, camera.ySize, rgbColor, requireToneMappingContext());
+        SoftIds.softRenderPixels(getHRes(), getVRes(), rgbColor, requireToneMappingContext());
     }
 
     public static ColorRgb gammaCorrect(ColorRgb rgb, final double[] gamma) {
@@ -225,8 +197,8 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
 
         System.err.printf("Writing %s file ... ", target.getDriverName());
 
-        int width = camera.xSize;
-        int height = camera.ySize;
+        int width = getHRes();
+        int height = getVRes();
         if (target.getFormat() == ImageOutputTarget.Format.RADIANCE_RGBE) {
             if (isRgbImage()) {
                 System.err.printf("%s does not support display RGB output.\n", target.getDriverName());
@@ -278,25 +250,25 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
     }
 
     public void renderScanline(int y) {
-        y = camera.ySize - y - 1;
+        y = getVRes() - y - 1;
 
         if (!synced) {
             syncLine(y);
         }
 
-        ColorRgb[] scanline = new ColorRgb[camera.xSize];
-        int rowStart = y * camera.xSize;
-        for (int i = 0; i < camera.xSize; i++) {
+        ColorRgb[] scanline = new ColorRgb[getHRes()];
+        int rowStart = y * getHRes();
+        for (int i = 0; i < getHRes(); i++) {
             scanline[i] = rgbColor[rowStart + i];
         }
-        SoftIds.softRenderPixels(camera.xSize, 1, scanline, requireToneMappingContext());
+        SoftIds.softRenderPixels(getHRes(), 1, scanline, requireToneMappingContext());
     }
 
     public void sync() {
         ColorRgb tmpRad = new ColorRgb();
         ToneMappingContext activeToneMapOptions = requireToneMappingContext();
 
-        for (int i = 0; i < camera.xSize * camera.ySize; i++) {
+        for (int i = 0; i < getHRes() * getVRes(); i++) {
             tmpRad = (new ColorRgb(radiance[i])).multiply(factor);
             if (!isRgbImage()) {
                 rgbColor[i] = ToneMap.radianceToRgb(tmpRad, activeToneMapOptions);
@@ -313,13 +285,13 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
         ColorRgb tmpRad = new ColorRgb();
         ToneMappingContext activeToneMapOptions = requireToneMappingContext();
 
-        for (int i = 0; i < camera.xSize; i++) {
-            tmpRad = (new ColorRgb(radiance[lineNumber * camera.xSize + i])).multiply(factor);
+        for (int i = 0; i < getHRes(); i++) {
+            tmpRad = (new ColorRgb(radiance[lineNumber * getHRes() + i])).multiply(factor);
             if (!isRgbImage()) {
-                rgbColor[lineNumber * camera.xSize + i] = ToneMap.radianceToRgb(tmpRad, activeToneMapOptions);
+                rgbColor[lineNumber * getHRes() + i] = ToneMap.radianceToRgb(tmpRad, activeToneMapOptions);
             }
             else {
-                tmpRad = new ColorRgb(rgbColor[lineNumber * camera.xSize + i].getR(), rgbColor[lineNumber * camera.xSize + i].getG(), rgbColor[lineNumber * camera.xSize + i].getB());
+                tmpRad = new ColorRgb(rgbColor[lineNumber * getHRes() + i].getR(), rgbColor[lineNumber * getHRes() + i].getG(), rgbColor[lineNumber * getHRes() + i].getB());
             }
         }
     }
@@ -336,19 +308,19 @@ Merge (add) two screen buffers (radiance only) from src1 and src2
     }
 
     public double getScreenXMin() {
-        return -camera.pixelWidth * (double)camera.xSize / 2.0;
+        return -raySampler.getViewPlaneWidth() / 2.0;
     }
 
     public double getScreenYMin() {
-        return -camera.pixelHeight * (double)camera.ySize / 2.0;
+        return -raySampler.getViewPlaneHeight() / 2.0;
     }
 
     public double getPixXSize() {
-        return camera.pixelWidth;
+        return raySampler.getViewPlaneWidth() / (double)getHRes();
     }
 
     public double getPixYSize() {
-        return camera.pixelHeight;
+        return raySampler.getViewPlaneHeight() / (double)getVRes();
     }
 
     public Vector2Dd getPixelPoint(int nx, int ny, double xOffset, double yOffset) {
@@ -387,10 +359,7 @@ Un-normalized vector pointing from the eye point to the
 point with given fractional pixel coordinates
 */
     public Vector3Dd getPixelVector(int nx, int ny, double xOffset, double yOffset) {
-        Vector2Dd pix = getPixelPoint(nx, ny, xOffset, yOffset);
-        Vector3Dd dir = new Vector3Dd();
-        dir = camera.Z.add(camera.X.multiply(pix.x())).add(camera.Y.multiply(pix.y()));
-        return dir;
+        return raySampler.generateDirection((double)nx + xOffset, (double)ny + yOffset);
     }
 
     public Vector3Dd getPixelVector(int nx, int ny) {
@@ -401,25 +370,23 @@ point with given fractional pixel coordinates
 Screen resolution
 */
     public int getHRes() {
-        return camera.xSize;
+        return (int)raySampler.getViewportXSize();
     }
 
     public int getVRes() {
-        return camera.ySize;
+        return (int)raySampler.getViewportYSize();
     }
 
-    public static double computeFluxToRadFactor(Camera camera, int pixX, int pixY, double epsilon) {
-        Vector3Dd dir = new Vector3Dd();
-        double h = camera.pixelWidth;
-        double v = camera.pixelHeight;
+    public CameraRaySampler getRaySampler() {
+        return raySampler;
+    }
 
-        double x = -h * camera.xSize / 2.0 + pixX * h;
-        double y = -v * camera.ySize / 2.0 + pixY * v;
+    public static double computeFluxToRadFactor(CameraRaySampler raySampler, int pixX, int pixY, double epsilon) {
+        double h = raySampler.getViewPlaneWidth() / raySampler.getViewportXSize();
+        double v = raySampler.getViewPlaneHeight() / raySampler.getViewportYSize();
 
-        double xSample = x + h * 0.5;  // (pixX, pixY) indicate upper left
-        double ySample = y + v * 0.5;
-
-        dir = camera.Z.add(camera.X.multiply((double)xSample)).add(camera.Y.multiply((double)ySample));
+        // (pixX, pixY) indicate upper left
+        Vector3Dd dir = raySampler.generateDirection((double)pixX + 0.5, (double)pixY + 0.5);
         double distPixel2 = dir.lengthSquared();
         double distPixel = Math.sqrt(distPixel2);
         dir = dir.multiplyByInverse((double)distPixel, epsilon);
@@ -427,17 +394,17 @@ Screen resolution
         double factor = 1.0 / (h * v);
 
         factor *= distPixel2; // r(eye->pixel)^2
-        factor /= Math.pow(dir.dotProduct(camera.Z), 2);  // cos^2
+        factor /= Math.pow(dir.dotProduct(raySampler.getFront()), 2);  // cos^2
 
         return (double)factor;
     }
 
     public double getScreenXMax() {
-        return camera.pixelWidth * (double)camera.xSize / 2.0;
+        return raySampler.getViewPlaneWidth() / 2.0;
     }
 
     public double getScreenYMax() {
-        return camera.pixelHeight * (double)camera.ySize / 2.0;
+        return raySampler.getViewPlaneHeight() / 2.0;
     }
 
     public ColorRgb getBiLinear(double x, double y) {
@@ -495,7 +462,7 @@ Screen resolution
     }
 
     public void scaleRadiance(double inFactor) {
-        for (int i = 0; i < camera.xSize * camera.ySize; i++) {
+        for (int i = 0; i < getHRes() * getVRes(); i++) {
             radiance[i] = new ColorRgb(
                 radiance[i].getR() * inFactor,
                 radiance[i].getG() * inFactor,

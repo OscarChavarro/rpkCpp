@@ -37,7 +37,8 @@
     #include "app/Raytrace.h"
 #endif
 
-RpkMaterial RpkApplication::defaultMaterial("(default)", NULL, false, NULL, NULL, NULL, 1.0, 0.0, false);
+const char *const RpkApplication::INITIAL_MATERIAL_NAME = "(default)";
+const bool RpkApplication::INITIAL_MATERIAL_SIDED = false;
 
 RpkApplication::RpkApplication(double epsilon):
     imageOutputWidth(),
@@ -50,7 +51,7 @@ RpkApplication::RpkApplication(double epsilon):
 {
     scene = new Scene();
     mgfContext = new ParseRuntimeContext();
-    mgfSceneBuilder = new MgfRpkSceneBuilder(&defaultMaterial, epsilon);
+    mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
     renderOptions = new RpkConfiguration();
 }
 
@@ -158,8 +159,7 @@ RpkApplication::mainParseOptions(
 void
 RpkApplication::mainCreateOffscreenCanvasWindow() const {
     // Set correct outputImageWidth and outputImageHeight for the camera
-    scene->camera->xSize = imageOutputWidth;
-    scene->camera->ySize = imageOutputHeight;
+    scene->camera->updateViewportResize(imageOutputWidth, imageOutputHeight);
 }
 
 void
@@ -243,7 +243,7 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
 
     // 3. Load scene elements from MGF file
     mgfContext->monochrome = DEFAULT_MONOCHROME;
-    mgfContext->materialState.setInitialMaterial(String(defaultMaterial.getName()), defaultMaterial.isSided());
+    mgfContext->materialState.setInitialMaterial(String(INITIAL_MATERIAL_NAME), INITIAL_MATERIAL_SIDED);
     mgfContext->parserConfig.setColorSpace(toneMapOptions.getColorSpace());
     selectToneMapByName(initializationToneMapName); // Note this is used for basic Galerkin model initialization
     SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);

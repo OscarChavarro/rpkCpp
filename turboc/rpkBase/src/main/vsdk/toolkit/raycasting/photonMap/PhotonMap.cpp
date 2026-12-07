@@ -13,15 +13,14 @@
 #include "vsdk/toolkit/raycasting/photonMap/Photon.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 bool
-PhotonMap::zeroAlbedo(const PhongBidirScattDistFunc *bsdf, RpkRayHit *hit, int flags, double epsilon) {
+PhotonMap::zeroAlbedo(const PhongMaterial *bsdf, RpkRayHit *hit, int flags, double epsilon) {
     bool shadingPointOk = false;
-    SurfaceShadingPoint shadingPoint = hit->shadingPoint(&shadingPointOk, epsilon);
+    hit->shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
     if ( !shadingPointOk || bsdf == NULL ) {
         return true;
     } else {
-        const ColorRgb color = bsdf->splitBsdfScatteredPower(shadingPoint, flags);
+        const ColorRgb color = bsdf->scatteredPower(flags, NULL);
         return color.average() < epsilon;
     }
 }
@@ -294,7 +293,7 @@ PhotonMap::GetMaxR2() {
 
 // Precompute Irradiance
 void
-PhotonMap::photonPrecomputeIrradiance(Camera */*camera*/, IrrPhoton *photon) {
+PhotonMap::photonPrecomputeIrradiance(const CameraRaySampler */*camera*/, IrrPhoton *photon) {
     ColorRgb irradiance;
     irradiance = ColorRgb(0.0, 0.0, 0.0);
 
@@ -379,9 +378,9 @@ ColorRgb
 PhotonMap::reconstruct(
     RpkRayHit *hit,
     Vector3Dd &outDir,
-    PhongBidirScattDistFunc *bsdf,
-    PhongBidirScattDistFunc *inBsdf,
-    PhongBidirScattDistFunc *outBsdf,
+    const PhongMaterial *bsdf,
+    const PhongMaterial *inBsdf,
+    const PhongMaterial *outBsdf,
     double epsilon)
 {
     // Find the nearest photons
@@ -400,9 +399,9 @@ PhotonMap::reconstruct(
     bool shadingPointOk = false;
     SurfaceShadingPoint shadingPoint = hit->shadingPoint(&shadingPointOk, epsilon);
     if ( bsdf != NULL && shadingPointOk ) {
-        diffuseAlbedo = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::REFLECTION_DIFFUSE);
+        diffuseAlbedo = bsdf->scatteredPower(ScatteringComponent::REFLECTION_DIFFUSE, NULL);
         // -- TODO Irradiance pre-computation for diffuse transmission
-        glossyAlbedo = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::TRANSMISSION_DIFFUSE | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+        glossyAlbedo = bsdf->scatteredPower(ScatteringComponent::TRANSMISSION_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, NULL);
     }
 
     checkNBalance();
@@ -440,9 +439,8 @@ PhotonMap::reconstruct(
         if ( bsdf == NULL || !shadingPointOk ) {
             eval = ColorRgb(0.0, 0.0, 0.0);
         } else {
-            eval = bsdf->evaluate(
-                shadingPoint, inBsdf
-, outBsdf, &outDir, &dir, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+            eval = bsdf->scatteringEvaluate(
+                shadingPoint, inBsdf, outBsdf, outDir, dir, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
         }
         ColorRgb power = m_photons[i]->power();
 

@@ -4,9 +4,6 @@
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 class PatchVisitor {
-  private:
-    static int getNumberOfSamples(const Patch *patch);
-
   public:
     static ColorRgb averageNormalAlbedo(const Patch *patch, int components);
     static ColorRgb averageEmittance(const Patch *patch, int components);

@@ -1,3 +1,4 @@
+#include "java/lang/Double.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
@@ -21,6 +22,7 @@ Scene::Scene():
     accelerationMethod(WALD2007_ACCELERATION),
     sceneQuery(NULL),
     sceneQueryWorkspace(NULL),
+    acceptedCameraVersion(-1),
     background(),
     camera(),
     geometryList(),
@@ -31,6 +33,59 @@ Scene::Scene():
 {
     camera = new Camera();
     clusteredGeometryList = new ArrayList<RpkGeometry *>();
+}
+
+bool
+Scene::isCameraChanged() const {
+    return camera->getModificationVersion() != acceptedCameraVersion;
+}
+
+void
+Scene::acceptCameraChange() {
+    acceptedCameraVersion = camera->getModificationVersion();
+}
+
+void
+Scene::fitCameraClippingPlanes(Camera *camera, const ArrayList<RpkGeometry *> *geometries, double epsilon) {
+    if ( geometries == NULL || geometries->size() == 0 ) {
+        camera->setNearPlaneDistance(0.1);
+        camera->setFarPlaneDistance(10.0);
+        camera->updateVectors();
+        return;
+    }
+
+    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
+    RpkGeometry::listBounds(geometries, &bounds);
+    Vector3Dd corners[8];
+    bounds.corners(corners);
+
+    const Vector3Dd eye = camera->getPosition();
+    const Vector3Dd front = camera->getFront();
+    double farDistance = -Double::MAX_VALUE;
+    double nearDistance = Double::MAX_VALUE;
+    for ( int i = 0; i < 8; i++ ) {
+        const double z = corners[i].subtract(eye).dotProduct(front);
+        if ( z > farDistance ) {
+            farDistance = z;
+        }
+        if ( z < nearDistance ) {
+            nearDistance = z;
+        }
+    }
+
+    // Take 2% extra distance for near as well as far clipping plane
+    farDistance += 0.02 * farDistance;
+    nearDistance -= 0.02 * nearDistance;
+    const double viewDistance = camera->getFocusedPosition().subtract(eye).length();
+    if ( farDistance < epsilon ) {
+        farDistance = viewDistance;
+    }
+    if ( nearDistance < epsilon ) {
+        nearDistance = viewDistance / 100.0;
+    }
+    camera->setNearPlaneDistance(nearDistance);
+    camera->setFarPlaneDistance(farDistance);
+    camera->updateVectors();
 }
 
 Scene::~Scene() {

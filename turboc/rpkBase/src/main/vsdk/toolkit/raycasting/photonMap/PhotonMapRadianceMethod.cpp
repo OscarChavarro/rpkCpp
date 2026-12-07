@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+
 #ifdef RAYTRACING_ENABLED
 
 #include "java/lang/System.h"
@@ -124,7 +126,8 @@ PhotonMapRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpt
     if ( photonMapConfig.screen ) {
         delete photonMapConfig.screen;
     }
-    photonMapConfig.screen = new ScreenBuffer(NULL, scene->camera, toneMapOptions);
+    const CameraRaySampler raySampler(*scene->camera);
+    photonMapConfig.screen = new ScreenBuffer(NULL, &raySampler, toneMapOptions);
 
     if ( photonMapConfig.lightList ) {
         delete photonMapConfig.lightList;
@@ -200,7 +203,7 @@ Adapted from bi-directional path, this is a bit overkill for here
 */
 ColorRgb
 PhotonMapRadianceMethod::phtnMapDCompPxlFluxEstmt(
-    Camera *camera,
+    const CameraRaySampler *camera,
     PhotonMapConfig *config,
     const RadianceMethod * /*radianceMethod*/,
     double epsilon)
@@ -259,7 +262,7 @@ PhotonMapRadianceMethod::phtnMapDCompPxlFluxEstmt(
                             &config->eyeConfig, &config->lightConfig,
                             CONNECT_EL | CONNECT_LE,
                             epsilon,
-                            BsdfComponentInfo::BSDF_ALL_COMPONENTS, BsdfComponentInfo::BSDF_ALL_COMPONENTS, &bp->m_dirEL);
+                            ScatteringComponent::SCATTERING_ALL, ScatteringComponent::SCATTERING_ALL, &bp->m_dirEL);
 
     bp->m_dirLE = bp->m_dirEL.multiply(-1);
 
@@ -303,7 +306,7 @@ does not give correct display
 */
 void
 PhotonMapRadianceMethod::photonMapDoScreenNEE(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     PhotonMapConfig *config,
@@ -359,18 +362,17 @@ Store a photon. Some acceptance tests are performed first
 */
 bool
 PhotonMapRadianceMethod::photonMapDoPhotonStore(
-    const Camera *camera,
+    const CameraRaySampler *camera,
     SimpleRaytracingPathNode *node,
     ColorRgb power, double epsilon)
 {
-    if ( node->m_hit.getPatch() && node->m_hit.getPatch()->material ) {
+    if ( node->m_hit.getPatch() != NULL && node->m_hit.getPatch()->material != NULL ) {
         // Only add photons on surfaces with a certain reflection
-        // coefficient
+        // coefficient (none without material)
 
-        const PhongBidirScattDistFunc *bsdf;
-        bsdf = node->m_hit.getPatch()->material->getBsdf();
+        const PhongMaterial *bsdf = node->m_hit.getPatch()->material;
 
-        if ( !PhotonMap::zeroAlbedo(bsdf, &node->m_hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT, epsilon) ) {
+        if ( !PhotonMap::zeroAlbedo(bsdf, &node->m_hit, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, epsilon) ) {
             Photon photon(node->m_hit.getPoint(), power, node->m_inDirF);
 
             // Determine photon flags
@@ -406,7 +408,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 */
 void
 PhotonMapRadianceMethod::photonMapHandlePath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     PhotonMapConfig *config,
@@ -472,7 +474,7 @@ PhotonMapRadianceMethod::photonMapHandlePath(
 
 void
 PhotonMapRadianceMethod::photonMapTracePath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -511,7 +513,7 @@ PhotonMapRadianceMethod::photonMapTracePath(
 
 void
 PhotonMapRadianceMethod::photonMapTracePaths(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Background *sceneBackground,
@@ -530,7 +532,7 @@ PhotonMapRadianceMethod::photonMapTracePaths(
 
 void
 PhotonMapRadianceMethod::photonMapBRRealIteration(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Background *sceneBackground,
@@ -587,7 +589,7 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
                 &photonMapConfig,
                 ((int)(photonMapState.gPathsPerIteration)),
                 epsilon,
-                BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+                ScatteringComponent::SCATTERING_ALL,
                 radianceMethod);
 
         System::err.printf("Global map: ");
@@ -612,7 +614,7 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
             &photonMapConfig,
             ((int)(photonMapState.cPathsPerIteration)),
             epsilon,
-            BsdfComponentInfo::BSDF_SPECULAR_COMPONENT);
+            ScatteringComponent::SCATTERING_SPECULAR);
 
         System::err.printf("Caustic map: ");
         photonMapConfig.causticMap->printStats(&System::err);
@@ -633,7 +635,8 @@ PhotonMapRadianceMethod::doStep(Scene *scene, bool /*backfaceCulling*/, double e
     SceneQueryWorkspace *workspace = scene->getSceneQueryWorkspace();
     RenderRayStatistics *previousStatistics = workspace->getRayStatistics();
     workspace->setRayStatistics(&photonMapState.rayStatistics);
-    photonMapBRRealIteration(scene->camera, scene->getSceneQuery(), workspace, scene->background, this, epsilon);
+    const CameraRaySampler raySampler(*scene->camera);
+    photonMapBRRealIteration(&raySampler, scene->getSceneQuery(), workspace, scene->background, this, epsilon);
     workspace->setRayStatistics(previousStatistics);
     photonMapRadiosityUpdateCpuSecs();
 
@@ -712,7 +715,7 @@ PhotonMapRadianceMethod::getNodeCRadiance(SimpleRaytracingPathNode *node, double
 
 ColorRgbMutable
 PhotonMapRadianceMethod::getRadiance(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const Patch *patch,
     double u,
     double v,
@@ -722,7 +725,7 @@ PhotonMapRadianceMethod::getRadiance(
 {
     RpkRayHit hit;
     Vector3Dd point;
-    PhongBidirScattDistFunc *bsdf = patch->material->getBsdf();
+    const PhongMaterial *bsdf = patch->material;
     ColorRgb radiance;
     double density;
 
@@ -732,7 +735,7 @@ PhotonMapRadianceMethod::getRadiance(
     hit.shadingNormal(&normal, epsilon);
     hit.setNormal(&normal);
 
-    if ( PhotonMap::zeroAlbedo(bsdf, &hit, BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT, epsilon) ) {
+    if ( PhotonMap::zeroAlbedo(bsdf, &hit, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, epsilon) ) {
         return ColorRgbMutable(0.0, 0.0, 0.0);
     }
 

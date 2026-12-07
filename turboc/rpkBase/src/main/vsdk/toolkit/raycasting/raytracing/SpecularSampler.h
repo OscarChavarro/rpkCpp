@@ -19,6 +19,7 @@ I currently use it only in classical raytracing
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class SpecularSampler: public SurfaceSampler{
   public:
@@ -32,7 +33,7 @@ class SpecularSampler: public SurfaceSampler{
 
     virtual bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -50,7 +51,7 @@ class SpecularSampler: public SurfaceSampler{
     // Return value should be multiplied by infinity!
     virtual double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

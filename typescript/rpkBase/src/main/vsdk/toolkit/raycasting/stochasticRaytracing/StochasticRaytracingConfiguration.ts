@@ -2,7 +2,7 @@ import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import type { SampleIndex } from "../common/SampleIndex";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -59,7 +59,7 @@ export class StochasticRaytracingConfiguration {
   public rayTracingLightList: LightList | null;
 
   public constructor(
-    defaultCamera: Camera,
+    defaultCamera: CameraRaySampler,
     state: StochasticRayTracingState,
     lightList: ArrayList<Patch>,
     radianceMethod: RadianceMethod | null,
@@ -86,7 +86,7 @@ export class StochasticRaytracingConfiguration {
     this.samplerConfig = new SamplerConfig();
     this.seedConfig = new SeedConfig();
     this.siStorage = new ScatterInfo();
-    this.siOthers = new Array<ScatterInfo>(6);
+    this.siOthers = new Array<ScatterInfo>(ScatteringComponent.SCATTERING_COMPONENTS);
     for (let i = 0; i < this.siOthers.length; i++) {
       this.siOthers[i] = new ScatterInfo();
     }
@@ -102,7 +102,7 @@ export class StochasticRaytracingConfiguration {
   }
 
   public init(
-    defaultCamera: Camera,
+    defaultCamera: CameraRaySampler,
     state: StochasticRayTracingState,
     lightList: ArrayList<Patch>,
     radianceMethod: RadianceMethod | null,
@@ -208,22 +208,12 @@ export class StochasticRaytracingConfiguration {
 
     let storeFlags: number;
 
-    const bsdfGlossy = ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.TRANSMISSION_GLOSSY;
-    const bsdfDiffuse = ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.TRANSMISSION_DIFFUSE;
-    const bsdfAll =
-      ScatteringComponent.REFLECTION_DIFFUSE
-      | ScatteringComponent.REFLECTION_GLOSSY
-      | ScatteringComponent.REFLECTION_SPECULAR
-      | ScatteringComponent.TRANSMISSION_DIFFUSE
-      | ScatteringComponent.TRANSMISSION_GLOSSY
-      | ScatteringComponent.TRANSMISSION_SPECULAR;
-
     if ((radianceMethod === null) || (this.radMode === RayTracingRadMode.STORED_NONE)) {
       storeFlags = 0;
     }
     else {
       if (radianceMethod.className === RadianceMethodAlgorithm.PHOTON_MAP) {
-        storeFlags = bsdfGlossy | bsdfDiffuse;
+        storeFlags = ScatteringComponent.SCATTERING_GLOSSY | ScatteringComponent.SCATTERING_DIFFUSE;
       }
       else {
         storeFlags = ScatteringComponent.REFLECTION_DIFFUSE;
@@ -255,7 +245,7 @@ export class StochasticRaytracingConfiguration {
         break;
     }
 
-    let remainingFlags = bsdfAll & ~storeFlags;
+    let remainingFlags = ScatteringComponent.SCATTERING_ALL & ~storeFlags;
     let siIndex = 0;
 
     if (this.separateSpecular) {
@@ -296,7 +286,7 @@ export class StochasticRaytracingConfiguration {
       this.reflectionSampling !== RayTracingSamplingMode.CLASSICAL_SAMPLING
       && this.scatterSamples !== this.firstDGSamples
     ) {
-      const gdFlags = remainingFlags & (bsdfDiffuse | bsdfGlossy);
+      const gdFlags = remainingFlags & (ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY);
       if (gdFlags !== 0) {
         this.siOthers[siIndex]!.flags = gdFlags;
         this.siOthers[siIndex]!.nrSamplesBefore = this.firstDGSamples;
@@ -307,7 +297,7 @@ export class StochasticRaytracingConfiguration {
     }
 
     if (this.reflectionSampling === RayTracingSamplingMode.CLASSICAL_SAMPLING) {
-      const dFlags = remainingFlags & bsdfDiffuse;
+      const dFlags = remainingFlags & ScatteringComponent.SCATTERING_DIFFUSE;
 
       if (dFlags !== 0) {
         this.siOthers[siIndex]!.flags = dFlags;

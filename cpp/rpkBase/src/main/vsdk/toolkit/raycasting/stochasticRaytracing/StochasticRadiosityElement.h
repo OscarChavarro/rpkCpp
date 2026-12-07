@@ -27,8 +27,7 @@ class StochasticRadiosityElement final : public Element {
     static Vector3Dd galerkinElementMidpoint(StochasticRadiosityElement *elem, double epsilon);
     static Vector3Dd *monteCarloRadiosityInstallCoordinate(const Vector3Dd *coord);
     static Vector3Dd *monteCarloRadiosityInstallNormal(const Vector3Dd *normal);
-    static Vector3Dd *monteCarloRadiosityInstallTexCoord(const Vector3Dd *texCoord);
-    static RpkVertex *monteCarloRadiosityInstallVertex(Vector3Dd *coord, Vector3Dd *normal, Vector3Dd *texCoord);
+    static RpkVertex *monteCarloRadiosityInstallVertex(Vector3Dd *coord, Vector3Dd *normal);
     static RpkVertex *monteCarloRadiosityNewMidpointVertex(
         StochasticRadiosityElement *elem,
         const RpkVertex *vertex1,
@@ -107,7 +106,6 @@ class StochasticRadiosityElement final : public Element {
         double *v);
     static RpkVertex *stochasticRadiosityElementEdgeMidpointVertex(const StochasticRadiosityElement *elem, int edgeNumber);
 
-    static bool stochasticRadiosityElementIsTextured(const StochasticRadiosityElement *elem);
     static double stochasticRadiosityElementScalarReflectance(const StochasticRadiosityElement *elem, double epsilon);
     static void stochasticRadiosityElementPushRadiance(
         const StochasticRadiosityElement *parent,

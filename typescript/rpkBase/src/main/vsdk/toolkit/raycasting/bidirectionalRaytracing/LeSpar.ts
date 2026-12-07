@@ -54,7 +54,7 @@ export class LeSpar extends Spar {
 
     const material = node.m_hit.getMaterial();
 
-    if (material === null || material.getEdf() === null) {
+    if (material === null || !material.hasEmission()) {
       node.m_bsdfComp.Clear();
     }
   }

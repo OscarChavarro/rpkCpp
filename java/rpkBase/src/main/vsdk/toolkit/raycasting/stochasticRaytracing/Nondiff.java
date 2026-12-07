@@ -87,20 +87,18 @@ public final class Nondiff {
             hit.init(patch, ray.getOrigin(), patch.getNormal(), patch.getMaterial());
             dirSelectionPdf[0] = 0.0;
             ray = ray.withDirection(new Vector3Dd(0.0, 0.0, 0.0));
-            if ( patch.getMaterial().getEdf() != null ) {
+            if ( patch.getMaterial() != null && patch.getMaterial().hasEmission() ) {
                 boolean[] shadingPointOk = {false};
                 SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
                 if ( !shadingPointOk[0] ) {
                     continue;
                 }
-                ray = ray.withDirection(patch.getMaterial().getEdf().phongEdfSample(
-                    shadingPoint, ScatteringComponent.ALL, zeta[2], zeta[3], emittedRad, dirSelectionPdf));
+                ray = ray.withDirection(patch.getMaterial().emissionSample(shadingPoint, ScatteringComponent.ALL, zeta[2], zeta[3], emittedRad, dirSelectionPdf));
             }
         } while ( dirSelectionPdf[0] == 0.0 );
 
         // The following is only correct if no rejections would result in the
-        // loop above, i.o.w. the surface is not textured, or it is textured, but there
-        // are no areas that are non-self emitting
+        // loop above, i.o.w. there are no areas that are non-self emitting
         pointSelectionPdf[0] = 1.0 / patch.getArea();  // Uniform area sampling
         return ray;
     }

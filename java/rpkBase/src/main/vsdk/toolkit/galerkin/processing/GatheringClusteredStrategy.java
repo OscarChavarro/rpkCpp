@@ -42,7 +42,7 @@ public final class GatheringClusteredStrategy extends GatheringStrategy {
     @Override
     public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, boolean backfaceCulling, double epsilon) {
         if ( galerkinState.importanceDriven != 0
-             && (galerkinState.iterationNumber <= 1 || scene.camera.changed != 0) ) {
+             && (galerkinState.iterationNumber <= 1 || scene.isCameraChanged()) ) {
             Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
             for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                 Patch patch = scene.patchList.get(i);
@@ -51,7 +51,7 @@ public final class GatheringClusteredStrategy extends GatheringStrategy {
                 GatheringClusteredStrategy.updateClusterDirectPotential(top, potentialIncrement);
             }
             GatheringClusteredStrategy.updatePotential(galerkinState.topCluster);
-            scene.camera.changed = 0;
+            scene.acceptCameraChange();
         }
 
         System.out.printf("Galerkin (clustered) iteration %d\n", galerkinState.iterationNumber);

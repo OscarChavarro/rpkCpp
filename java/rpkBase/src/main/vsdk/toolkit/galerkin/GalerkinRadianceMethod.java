@@ -22,7 +22,7 @@ import vsdk.toolkit.galerkin.processing.GatheringSimpleStrategy;
 import vsdk.toolkit.galerkin.processing.GatheringStrategy;
 import vsdk.toolkit.galerkin.processing.ScratchVisibilityStrategy;
 import vsdk.toolkit.galerkin.processing.ShootingStrategy;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
@@ -265,7 +265,7 @@ Disposes of the cluster hierarchy
 
     @Override
     public ColorRgb getRadiance(
-        Camera camera,
+        CameraRaySampler camera,
         Patch patch,
         double u,
         double v,

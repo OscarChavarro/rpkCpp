@@ -3,7 +3,6 @@
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/FlagChain.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 FlagChain::FlagChain(const int paramLength, const bool paramSubtract): length(), subtract(){ chain = NULL;
 
@@ -382,7 +381,7 @@ ContribHandler::getFlags(const char *regExp, int *pos, int *flags){ char c;
                                    ScatteringComponent::REFLECTION_SPECULAR);
                         break;
                     default:
-                        *flags |= BsdfComponentInfo::BSDF_ALL_COMPONENTS;
+                        *flags |= ScatteringComponent::SCATTERING_ALL;
                         break;
                 }
                 break;
@@ -391,14 +390,14 @@ ContribHandler::getFlags(const char *regExp, int *pos, int *flags){ char c;
                     return false;
                 }
                 p++;
-                *flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS;
+                *flags = ScatteringComponent::SCATTERING_ALL;
                 break;
             case 'E':
                 if ( regExp[p] != 'X'){ doSyntaxError("getFlags: No 'X' after 'E'. Only EX supported");
                     return false;
                 }
                 p++;
-                *flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS;
+                *flags = ScatteringComponent::SCATTERING_ALL;
                 break;
             case '|':
                 break;  // Do Nothing because we don't support other operators

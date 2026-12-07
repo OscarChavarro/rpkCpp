@@ -2,7 +2,7 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { RpkMaterial } from "../../../material/RpkMaterial";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { SurfaceShadingPoint } from "vitral/dist/vsdk/toolkit/environment/material/SurfaceShadingPoint";
 import { RayHitFlag } from "./RayHitFlag";
 import type { Patch } from "./Patch";
@@ -14,9 +14,8 @@ export class RpkRayHit {
 
   private point: Vector3Dd;
   private patch: Patch | null;
-  private texCoord: Vector3Dd;
   private geometricNormal: Vector3Dd;
-  private material: RpkMaterial | null;
+  private material: PhongMaterial | null;
   private shadingFrame: CoordinateSystem;
   private uv: Vector2Dd;
   private flags: number;
@@ -24,7 +23,6 @@ export class RpkRayHit {
   public constructor() {
     this.point = new Vector3Dd();
     this.patch = null;
-    this.texCoord = new Vector3Dd();
     this.geometricNormal = new Vector3Dd();
     this.material = null;
     this.shadingFrame = new CoordinateSystem();
@@ -86,7 +84,7 @@ export class RpkRayHit {
     inPatch: Patch | null,
     inPoint: Vector3Dd | null,
     inGeometryNormal: Vector3Dd | null,
-    inMaterial: RpkMaterial | null
+    inMaterial: PhongMaterial | null
   ): boolean {
     this.flags = 0;
     this.patch = inPatch;
@@ -109,7 +107,6 @@ export class RpkRayHit {
     this.flags |= RayHitFlag.DISTANCE;
 
     const localNormal = RpkRayHit.ZERO_VECTOR;
-    this.texCoord = localNormal;
     this.shadingFrame.setXAxis(localNormal);
     this.shadingFrame.setYAxis(localNormal);
     this.shadingFrame.setZAxis(localNormal);
@@ -117,29 +114,6 @@ export class RpkRayHit {
     this.uv.y = 0.0;
 
     return this.hitInitialised();
-  }
-
-  /**
-  @param outTexCoord one-element holder (C++ `Vector3Dd *`)
-  */
-  public getTexCoord(outTexCoord: Vector3Dd[]): boolean {
-    if ((this.flags & RayHitFlag.TEXTURE_COORDINATE) !== 0) {
-      outTexCoord[0] = this.texCoord;
-      return true;
-    }
-
-    if (!this.computeUv(this.uv)) {
-      return false;
-    }
-
-    if ((this.flags & RayHitFlag.PATCH) !== 0 && this.patch !== null) {
-      this.texCoord = this.patch.textureCoordAtUv(this.uv.x, this.uv.y);
-      outTexCoord[0] = this.texCoord;
-      this.flags |= RayHitFlag.TEXTURE_COORDINATE;
-      return true;
-    }
-
-    return false;
   }
 
   /**
@@ -223,7 +197,7 @@ export class RpkRayHit {
     this.geometricNormal = inNormal;
   }
 
-  public setMaterial(inMaterial: RpkMaterial | null): void {
+  public setMaterial(inMaterial: PhongMaterial | null): void {
     this.material = inMaterial;
   }
 
@@ -235,8 +209,8 @@ export class RpkRayHit {
   public setUv(inU: number, inV: number): void;
   /**
   Sets the (u,v) parameters of the hit and marks them as known. Everything
-  derived from (u,v) and cached in the record, the texture coordinate and the
-  interpolated shading normal and frame, is invalidated, so that a record
+  derived from (u,v) and cached in the record, the interpolated shading normal
+  and frame, is invalidated, so that a record
   reused for several samples on one patch evaluates each sample at its own
   (u,v) and not at the first one.
   */
@@ -249,7 +223,7 @@ export class RpkRayHit {
     this.uv.x = inUvOrU;
     this.uv.y = inV as number;
     this.flags = (this.flags | RayHitFlag.UV)
-      & ~(RayHitFlag.TEXTURE_COORDINATE | RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
+      & ~(RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
   }
 
   public getFlags(): number {
@@ -272,7 +246,7 @@ export class RpkRayHit {
     return this.shadingFrame;
   }
 
-  public getMaterial(): RpkMaterial | null {
+  public getMaterial(): PhongMaterial | null {
     return this.material;
   }
 
@@ -284,7 +258,7 @@ export class RpkRayHit {
   Plain member-wise copy, equivalent to the C++ port's structure assignment
   (*hitStore = hit). Fields not marked as filled in by the flags are copied
   as-is and remain meaningless, just as in the C++ version; readers must
-  check the flags (or use the getTexCoord/shadingNormal accessors, which
+  check the flags (or use the shadingNormal accessor, which
   compute missing data on demand).
   */
   public copyFrom(other: RpkRayHit | null): void {
@@ -294,7 +268,6 @@ export class RpkRayHit {
 
     this.point = other.point;
     this.patch = other.patch;
-    this.texCoord = other.texCoord;
     this.geometricNormal = other.geometricNormal;
     this.material = other.material;
     this.shadingFrame.setXAxis(other.shadingFrame.getXAxis());
@@ -306,28 +279,22 @@ export class RpkRayHit {
   }
 
   /**
-  The shading normal and texture coordinate of the hit, as the VITRAL
-  material reads them; ok (when not null) tells whether the shading normal
+  The shading normal of the hit, as the VITRAL material reads it (no texture
+  coordinate: textures are not supported); ok (when not null) tells whether the shading normal
   could be determined ((0, 0, 1) replaces it otherwise)
   */
   public shadingPoint(ok: boolean[] | null, epsilon: number): SurfaceShadingPoint {
     const normal = [new Vector3Dd()];
-    const textureCoordinate = [new Vector3Dd()];
 
     const normalKnown = this.shadingNormal(normal, epsilon);
     if (!normalKnown) {
       normal[0] = new Vector3Dd(0.0, 0.0, 1.0);
     }
 
-    const textureCoordinateKnown = this.getTexCoord(textureCoordinate);
-    if (!textureCoordinateKnown) {
-      textureCoordinate[0] = new Vector3Dd(0.0, 0.0, 0.0);
-    }
-
     if (ok !== null) {
       ok[0] = normalKnown;
     }
 
-    return new SurfaceShadingPoint(normal[0]!, normalKnown, textureCoordinate[0]!, textureCoordinateKnown);
+    return new SurfaceShadingPoint(normal[0]!, normalKnown, new Vector3Dd(0.0, 0.0, 0.0), false);
   }
 }

@@ -1,5 +1,4 @@
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/skin/Compound.h"
 
 #include "java/io/FileInputStream.h"
@@ -28,7 +27,7 @@ SceneBuilder::sceneBuilderPatchAccumulateStats(
     ColorRgb *maxSelfEmittedPower)
 {
     const ColorRgb E = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
-    const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, BsdfComponentInfo::BSDF_ALL_COMPONENTS);
+    const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     const double area = patch->getArea();
     const ColorRgb power(area * E.getR(), area * E.getG(), area * E.getB());
 
@@ -97,13 +96,13 @@ SceneBuilder::sceneBuilderAddBackgroundToLightSourceList(Scene *scene) {
 
 /**
 Adds the patch to the global light source patch list if the patch is on
-a light source (i.e. when the surfaces material has a non-null edf)
+a light source (i.e. when the patch has a material and it emits)
 */
 void
 SceneBuilder::sceneBuilderAddPatchToLightSourceListIfLightSource(java::ArrayList<Patch *> *lights, Patch *patch) {
     if ( patch != nullptr
          && patch->getMaterial() != nullptr
-         && patch->getMaterial()->getEdf() != nullptr ) {
+         && patch->getMaterial()->hasEmission() ) {
         lights->add(patch);
     }
 }

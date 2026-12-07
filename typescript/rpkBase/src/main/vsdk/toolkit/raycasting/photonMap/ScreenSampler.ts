@@ -5,18 +5,17 @@ Samples a random point on the view screen and traces the viewing ray.
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "../raytracing/Sampler";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class ScreenSampler extends Sampler {
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -27,7 +26,7 @@ export class ScreenSampler extends Sampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
+    flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
     void prevNode;
     void doRR;
@@ -39,18 +38,15 @@ export class ScreenSampler extends Sampler {
 
     let dir = new Vector3Dd();
 
-    const xSample = camera.pixelWidth * camera.xSize * (-0.5 + x1);
-    const ySample = camera.pixelHeight * camera.ySize * (-0.5 + x2);
-
-    dir = camera.Z.add(camera.X.multiply(xSample)).add(camera.Y.multiply(ySample));
+    dir = camera.generateDirection(camera.getViewportXSize() * x1, camera.getViewportYSize() * x2);
     const distScreen2 = dir.lengthSquared();
     const distScreen = globalThis.Math.sqrt(distScreen2);
     dir = dir.multiplyByInverse(distScreen, epsilon);
 
-    const cosScreen = globalThis.Math.abs(camera.Z.dotProduct(dir));
+    const cosScreen = globalThis.Math.abs(camera.getFront().dotProduct(dir));
 
     const pdfDir =
-      (1.0 / (camera.pixelWidth * camera.xSize * camera.pixelHeight * camera.ySize))
+      (1.0 / (camera.getViewPlaneWidth() * camera.getViewPlaneHeight())) // 1 / Area screen
       * (distScreen2 / cosScreen);
 
     thisNode.m_rayType = PathRayType.STARTS;
@@ -71,11 +67,11 @@ export class ScreenSampler extends Sampler {
   }
 
   public override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+    flags = ScatteringComponent.SCATTERING_ALL,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
   ): number {
@@ -90,7 +86,7 @@ export class ScreenSampler extends Sampler {
 
     const cosA = thisNode.m_normal.dotProduct(outDir);
     let pdf = 1.0 /
-      (camera.pixelHeight * camera.ySize * camera.pixelWidth * camera.xSize * cosA * cosA * cosA);
+      (camera.getViewPlaneHeight() * camera.getViewPlaneWidth() * cosA * cosA * cosA);
 
     const cosB = -newNode.m_normal.dotProduct(outDir);
     pdf = pdf * cosB / dist2;

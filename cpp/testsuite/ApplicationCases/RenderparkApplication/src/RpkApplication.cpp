@@ -41,8 +41,6 @@
     #include "Raytrace.h"
 #endif
 
-RpkMaterial RpkApplication::defaultMaterial("(default)", nullptr, false, nullptr, nullptr, nullptr, 1.0, 0.0, false);
-
 #ifndef RAYTRACING_ENABLED
 bool
 RpkApplication::isRaytracingDependentOption(const char *argument) {
@@ -84,7 +82,7 @@ RpkApplication::RpkApplication(double epsilon):
 {
     scene = new Scene();
     mgfContext = new ParseRuntimeContext();
-    mgfSceneBuilder = new MgfRpkSceneBuilder(&defaultMaterial, epsilon);
+    mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
     renderOptions = new RpkConfiguration();
 }
 
@@ -299,7 +297,7 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
 
     // 3. Load scene elements from MGF file
     mgfContext->monochrome = DEFAULT_MONOCHROME;
-    mgfContext->materialState.setInitialMaterial(java::String(defaultMaterial.getName()), defaultMaterial.isSided());
+    mgfContext->materialState.setInitialMaterial(java::String(INITIAL_MATERIAL_NAME), INITIAL_MATERIAL_SIDED);
     mgfContext->parserConfig.setColorSpace(toneMapOptions.getColorSpace());
     selectToneMapByName(initializationToneMapName); // Note this is used for basic Galerkin model initialization
     SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);

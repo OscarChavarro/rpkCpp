@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/scene/RadianceMethodAlgorithm.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
@@ -41,7 +41,7 @@ class RadianceMethod {
     // smoothShading asks for the radiance interpolated over the element
     // (Gouraud) instead of the element's constant value, in the methods
     // that make that distinction
-    virtual ColorRgbMutable getRadiance(Camera *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const = 0;
+    virtual ColorRgbMutable getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const = 0;
 
     // Creates the top-level radiance element of the given patch (NULL when the
     // method keeps no per-face data); the caller binds it in the scene's

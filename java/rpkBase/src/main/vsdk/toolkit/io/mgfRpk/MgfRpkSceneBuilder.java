@@ -4,11 +4,12 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
+import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.PhongLobe;
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.io.mgfBuilder.MgfMaterialDefinition;
 import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilder;
 import vsdk.toolkit.skin.MaterialColorFlags;
-import vsdk.toolkit.material.RpkMaterial;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.GeometryClassId;
 import vsdk.toolkit.skin.MeshSurface;
@@ -23,12 +24,12 @@ every geometry and material it creates.
 public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
     public static final int MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
-    private final RpkMaterial initialMaterial;
     private final double epsilon;
 
-    // Materials defined, in definition order (handles), and the selected one
-    private ArrayList<RpkMaterial> materials;
-    private RpkMaterial currentMaterial;
+    // Materials defined, in definition order (handles), and the selected one:
+    // null (no material) for the faces read before any material is selected
+    private ArrayList<PhongMaterial> materials;
+    private PhongMaterial currentMaterial;
 
     // Vertex handles: every front vertex created, in creation order
     private final ArrayList<RpkVertex> vertices;
@@ -50,15 +51,10 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
     // Scene output
     private ArrayList<RpkGeometry> geometries;
 
-    /**
-    initialMaterial is the material of the faces read before any material is
-    selected
-    */
-    public MgfRpkSceneBuilder(RpkMaterial inInitialMaterial, double inEpsilon) {
-        initialMaterial = inInitialMaterial;
+    public MgfRpkSceneBuilder(double inEpsilon) {
         epsilon = inEpsilon;
         materials = null;
-        currentMaterial = inInitialMaterial;
+        currentMaterial = null;
         vertices = new ArrayList<>();
         currentPointList = null;
         currentNormalList = null;
@@ -88,23 +84,25 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
         PhongLobe emission = definition.getEmission();
         PhongLobe reflection = definition.getReflection();
         PhongLobe transmission = definition.getTransmission();
-        RpkMaterial material = new RpkMaterial(
+        if ( emission != null && !emission.getNonDiffuse().isBlack() ) {
+            Logger.reportMessage("MgfRpkSceneBuilder", Logger.WARNING, "defineMaterial", "Non-diffuse light sources not yet implemented");
+        }
+        PhongMaterial material = new PhongMaterial(
             definition.getName(),
-            emission != null ? new PhongLobe(emission) : null,
-            true,
             reflection != null ? new PhongLobe(reflection) : null,
             transmission != null ? new PhongLobe(transmission) : null,
+            emission != null ? new PhongLobe(emission) : null,
             null,
+            definition.isSided(),
             definition.getRefractionIndexReal(),
-            definition.getRefractionIndexImaginary(),
-            definition.isSided());
+            definition.getRefractionIndexImaginary());
         materials.add(material);
         return materials.size() - 1;
     }
 
     @Override
     public void selectMaterial(int materialHandle) {
-        currentMaterial = materialHandle < 0 ? initialMaterial : materials.get(materialHandle);
+        currentMaterial = materialHandle < 0 ? null : materials.get(materialHandle);
     }
 
     private Vector3Dd installPoint(Vector3Dd point) {
@@ -121,7 +119,7 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
 
     private RpkVertex installVertex(Vector3Dd point, Vector3Dd normal) {
         ArrayList<Patch> newPatchList = new ArrayList<>();
-        RpkVertex vertex = new RpkVertex(point, normal, null, newPatchList);
+        RpkVertex vertex = new RpkVertex(point, normal, newPatchList);
         currentVertexList.add(vertex);
         return vertex;
     }
@@ -257,7 +255,6 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
             currentMaterial,
             currentPointList,
             currentNormalList,
-            null, // null texture coordinate list
             currentVertexList,
             currentFaceList,
             MaterialColorFlags.NO_COLORS,
@@ -396,6 +393,6 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
             materials.clear();
             materials = null;
         }
-        currentMaterial = initialMaterial;
+        currentMaterial = null;
     }
 }

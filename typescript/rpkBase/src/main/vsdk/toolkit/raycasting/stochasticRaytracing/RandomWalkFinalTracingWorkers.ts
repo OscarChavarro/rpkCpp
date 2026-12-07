@@ -10,7 +10,9 @@ import { Random48 } from "../../common/Random48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import type { Patch } from "../../environment/geometry/elements/Patch";
 import type { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import type { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraSnapshot } from "vitral/dist/vsdk/toolkit/environment/camera/CameraSnapshot";
 import { ConstantColorBackground } from "../../scene/ConstantColorBackground";
 import type { Scene } from "../../scene/Scene";
 import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
@@ -20,7 +22,8 @@ import { StochasticRayTracingState } from "./StochasticRayTracingState";
 /**
 What a worker of the Random Walk final tracing receives, once, in its request:
 the shared scene input (with the materials), the face indices of the light
-sources in the scene's order, the camera and the background by their values,
+sources in the scene's order, the camera (the values of its ray sampler) and
+the background by their values,
 the numeric options of the ray tracing state, the smooth shading the caller
 asked for (as a C++ FinalTraceWorker receives it), and the drand48 state of
 the main thread when the tracing starts
@@ -29,7 +32,7 @@ export interface RandomWalkFinalTracingInputData {
   readonly [key: string]: WorkerTransferValue;
   readonly scene: SharedSceneInputData;
   readonly lights: Int32Array;
-  readonly camera: number[];
+  readonly raySampler: number[];
   readonly background: number[] | null; // Colour of a ConstantColorBackground, or null for none
   readonly state: { readonly [key: string]: number };
   readonly smoothShading: boolean;
@@ -53,7 +56,7 @@ export interface RandomWalkFinalTracingRequest {
 export interface RandomWalkFinalTracingSetup {
   readonly scene: Scene;
   readonly lights: ArrayList<Patch>;
-  readonly camera: Camera;
+  readonly raySampler: CameraRaySampler; // The main thread's, bit for bit
   readonly background: Background | null;
   readonly state: StochasticRayTracingState;
   readonly smoothShading: boolean; // The caller's, for the worker's callback data
@@ -140,6 +143,8 @@ export class RandomWalkFinalTracingWorkers {
     epsilon: number,
   ): RandomWalkFinalTracingWorkers {
     const camera = scene.camera as Camera;
+    const width = globalThis.Math.trunc(camera.getViewportXSize());
+    const height = globalThis.Math.trunc(camera.getViewportYSize());
     let workers = requested;
     if (workers > 1 && (RandomWalkFinalTracingWorkers.workerFactory === null || !SharedMemorySupport.isAvailable())) {
       if (!RandomWalkFinalTracingWorkers.missingFactoryReported) {
@@ -152,7 +157,7 @@ export class RandomWalkFinalTracingWorkers {
 
     const records: Float64Array[] = [];
     for (let w = 0; w < workers; w++) {
-      const length = 1 + 3 * RandomWalkFinalTracingWorkers.rowsOf(w, workers, camera.ySize) * camera.xSize;
+      const length = 1 + 3 * RandomWalkFinalTracingWorkers.rowsOf(w, workers, height) * width;
       records.push(workers === 1 ? new Float64Array(length) : new Float64Array(SharedMemorySupport.newBuffer(8 * length)));
     }
     const control = workers === 1
@@ -267,7 +272,7 @@ export class RandomWalkFinalTracingWorkers {
     return {
       scene: sharedScene,
       lights,
-      camera: RandomWalkFinalTracingWorkers.describeCamera(scene.camera as Camera),
+      raySampler: RandomWalkFinalTracingWorkers.describeRaySampler(scene.camera as Camera),
       background,
       state: options,
       smoothShading,
@@ -287,8 +292,9 @@ export class RandomWalkFinalTracingWorkers {
     }
     scene.lightSourcePatchList = lightList;
 
-    const camera = RandomWalkFinalTracingWorkers.restoreCamera(input.camera);
-    scene.camera = camera;
+    const raySampler = RandomWalkFinalTracingWorkers.restoreRaySampler(input.raySampler);
+    // The tracing reads the camera only through the ray sampler
+    scene.camera = null;
     const background = input.background === null ? null
       : new ConstantColorBackground(new ColorRgbMutable(input.background[0]!, input.background[1]!, input.background[2]!));
     scene.background = background;
@@ -302,35 +308,37 @@ export class RandomWalkFinalTracingWorkers {
     }
 
     Random48.seed48(input.random48);
-    return { scene, lights, camera, background, state, smoothShading: input.smoothShading, epsilon: input.scene.epsilon };
+    return { scene, lights, raySampler, background, state, smoothShading: input.smoothShading, epsilon: input.scene.epsilon };
   }
 
   private static pushVector(vector: Vector3Dd, values: number[]): void {
     values.push(vector.x(), vector.y(), vector.z());
   }
 
-  /** All the values of the camera: the tracer reads them as they are */
-  private static describeCamera(camera: Camera): number[] {
+  /**
+  The values of the camera that its ray sampler copies (CameraRaySampler's
+  constructor): eye position, front, left, up, the scaled frame of its last
+  updateVectors (front, up, right), projection mode, orthogonal zoom and
+  viewport size
+  */
+  private static describeRaySampler(camera: Camera): number[] {
     const values: number[] = [];
-    RandomWalkFinalTracingWorkers.pushVector(camera.eyePosition, values);
-    RandomWalkFinalTracingWorkers.pushVector(camera.lookPosition, values);
-    RandomWalkFinalTracingWorkers.pushVector(camera.upDirection, values);
-    values.push(camera.viewDistance, camera.fieldOfVision, camera.horizontalFov, camera.verticalFov,
-      camera.near, camera.far, camera.xSize, camera.ySize);
-    RandomWalkFinalTracingWorkers.pushVector(camera.X, values);
-    RandomWalkFinalTracingWorkers.pushVector(camera.Y, values);
-    RandomWalkFinalTracingWorkers.pushVector(camera.Z, values);
-    values.push(camera.background.r, camera.background.g, camera.background.b, camera.changed,
-      camera.pixelWidth, camera.pixelHeight, camera.pixelWidthTangent, camera.pixelHeightTangent);
-    for (let i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++) {
-      const plane = camera.viewPlanes[i]!;
-      RandomWalkFinalTracingWorkers.pushVector(plane.normal, values);
-      values.push(plane.d);
-    }
+    RandomWalkFinalTracingWorkers.pushVector(camera.getPosition(), values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.getFront(), values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.getLeft(), values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.getUp(), values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.getFrontWithScale(), values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.getUpWithScale(), values);
+    RandomWalkFinalTracingWorkers.pushVector(camera.getRightWithScale(), values);
+    values.push(camera.getProjectionMode(), camera.getOrthogonalZoom(), camera.getViewportXSize(), camera.getViewportYSize());
     return values;
   }
 
-  private static restoreCamera(values: number[]): Camera {
+  /**
+  The ray sampler of the main thread's camera, bit for bit: built from a
+  camera snapshot that holds the very values the sampler copies
+  */
+  private static restoreRaySampler(values: number[]): CameraRaySampler {
     let next = 0;
     const value = (): number => values[next++]!;
     const vector = (): Vector3Dd => {
@@ -339,35 +347,18 @@ export class RandomWalkFinalTracingWorkers {
       const z = value();
       return new Vector3Dd(x, y, z);
     };
-    const camera = new Camera();
-    camera.eyePosition = vector();
-    camera.lookPosition = vector();
-    camera.upDirection = vector();
-    camera.viewDistance = value();
-    camera.fieldOfVision = value();
-    camera.horizontalFov = value();
-    camera.verticalFov = value();
-    camera.near = value();
-    camera.far = value();
-    camera.xSize = value();
-    camera.ySize = value();
-    camera.X = vector();
-    camera.Y = vector();
-    camera.Z = vector();
-    const r = value();
-    const g = value();
-    const b = value();
-    camera.background = new ColorRgbMutable(r, g, b);
-    camera.changed = value();
-    camera.pixelWidth = value();
-    camera.pixelHeight = value();
-    camera.pixelWidthTangent = value();
-    camera.pixelHeightTangent = value();
-    for (let i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++) {
-      const plane = camera.viewPlanes[i]!;
-      plane.normal = vector();
-      plane.d = value();
-    }
-    return camera;
+    const eyePosition = vector();
+    const front = vector();
+    const left = vector();
+    const up = vector();
+    const frontWithScale = vector();
+    const upWithScale = vector();
+    const rightWithScale = vector();
+    const projectionMode = value();
+    const orthogonalZoom = value();
+    const viewportXSize = value();
+    const viewportYSize = value();
+    return new CameraRaySampler(new CameraSnapshot(eyePosition, front, left, up, projectionMode, orthogonalZoom,
+      viewportXSize, viewportYSize, frontWithScale, upWithScale, rightWithScale));
   }
 }

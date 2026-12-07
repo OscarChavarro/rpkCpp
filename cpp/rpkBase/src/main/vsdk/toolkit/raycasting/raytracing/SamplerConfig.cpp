@@ -306,7 +306,7 @@ SamplerConfig::pathNodeConnect(
     // bsdf LP->L->E reciprocity assumed!
     if ( nodeLP == nullptr ) {
         // nodeL is  light source
-        if ( nodeY->m_hit.getMaterial()->getEdf() == nullptr ) {
+        if ( nodeY->m_hit.getMaterial() == nullptr || !nodeY->m_hit.getMaterial()->hasEmission() ) {
             nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
         } else {
             bool shadingPointOk = false;
@@ -314,8 +314,7 @@ SamplerConfig::pathNodeConnect(
             if ( !shadingPointOk ) {
                 nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
             } else {
-            nodeY->m_bsdfEval = nodeY->m_hit.getMaterial()->getEdf()->phongEdfEval(
-                &lightShadingPoint, &dirLE, bsdfFlagsL, nullptr);
+            nodeY->m_bsdfEval = nodeY->m_hit.getMaterial()->emissionEvaluate(&lightShadingPoint, dirLE, bsdfFlagsL, nullptr);
             }
         }
         nodeY->m_bsdfComp.Clear();

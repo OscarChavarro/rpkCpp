@@ -5,7 +5,7 @@ import java.io.OutputStream;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -32,7 +32,8 @@ public final class RadianceImageExporter {
             return;
         }
 
-        ScreenBuffer screenBuffer = new ScreenBuffer(null, scene.camera, toneMapOptions);
+        final CameraRaySampler raySampler = new CameraRaySampler(scene.camera);
+        ScreenBuffer screenBuffer = new ScreenBuffer(null, raySampler, toneMapOptions);
         SoftIdsWrapper idRenderer = new SoftIdsWrapper(scene, backfaceCulling, epsilon);
 
         long[] width = new long[1];
@@ -49,7 +50,7 @@ public final class RadianceImageExporter {
                 if (patch != null) {
                     ColorRgb radiance = RadianceImageExporter.getRadianceAtPixel(
                         screenBuffer,
-                        scene.camera,
+                        raySampler,
                         x,
                         y,
                         patch,
@@ -92,7 +93,7 @@ public final class RadianceImageExporter {
 
     private static ColorRgb getRadianceAtPixel(
         ScreenBuffer screenBuffer,
-        Camera camera,
+        CameraRaySampler camera,
         int x,
         int y,
         Patch patch,
@@ -116,9 +117,9 @@ public final class RadianceImageExporter {
         }
 
         double distance =
-            -(patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant()) / denominator;
+            -(patch.getNormal().dotProduct(camera.getEyePosition()) + patch.getPlaneConstant()) / denominator;
         Vector3Dd hitPoint = new Vector3Dd();
-        hitPoint = camera.eyePosition.add(rayDirection.multiply(distance));
+        hitPoint = camera.getEyePosition().add(rayDirection.multiply(distance));
 
         double[] u = new double[1];
         double[] v = new double[1];

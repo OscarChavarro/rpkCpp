@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingConfiguration.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class BidirectionalPathRaytracer: public RayTracer{
     #define STRINGS_SIZE 300
@@ -22,11 +23,11 @@ class BidirectionalPathRaytracer: public RayTracer{
     LightList *&lightList;
 
     void
-    doBptAndSubsequentImages( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, BidirPathTraceConfig *config) const;
+    doBptAndSubsequentImages( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, BidirPathTraceConfig *config) const;
 
     void
     doBptDensityEstimation(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -49,7 +50,7 @@ class BidirectionalPathRaytracer: public RayTracer{
 
     static void
     handlePathX0(
-        Camera *camera,
+        const CameraRaySampler *camera,
         Background *sceneBackground,
         BidirPathTraceConfig *config,
         BiPath *path,
@@ -57,7 +58,7 @@ class BidirectionalPathRaytracer: public RayTracer{
 
     static ColorRgb
     computeNeFluxEstimate(
-        Camera *camera,
+        const CameraRaySampler *camera,
         BidirPathTraceConfig *config,
         BiPath *path,
         double epsilon,
@@ -67,7 +68,7 @@ class BidirectionalPathRaytracer: public RayTracer{
 
     static void
     handlePathXx(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         Background *sceneBackground,
@@ -77,7 +78,7 @@ class BidirectionalPathRaytracer: public RayTracer{
 
     static void
     handlePath1X(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         BidirPathTraceConfig *config,
@@ -86,7 +87,7 @@ class BidirectionalPathRaytracer: public RayTracer{
 
     static void
     bpCombinePaths(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -95,7 +96,7 @@ class BidirectionalPathRaytracer: public RayTracer{
 
   public:
     static ColorRgb
-    bpCalcPixel( Camera *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, BidirPathTraceConfig *config);
+    bpCalcPixel( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, BidirPathTraceConfig *config);
     BidirectionalPathRaytracer( BidirectionalPathTracingState &inBidirectionalPathState, LightList *&inLightList);
     ~BidirectionalPathRaytracer();
 

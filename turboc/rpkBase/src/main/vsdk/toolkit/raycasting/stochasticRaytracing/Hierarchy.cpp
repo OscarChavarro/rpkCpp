@@ -18,7 +18,6 @@ ElementHierarchyState::ElementHierarchyState():
     topCluster(),
     coords(),
     normals(),
-    texCoords(),
     vertices()
 {
 }
@@ -60,7 +59,6 @@ Hierarchy::elementHierarchyInit(RpkGeometry *clusteredWorldGeometry) {
     // These lists hold vertices created during hierarchical refinement
     ElementHierarchyState::activeState().coords = new ArrayList<Vector3Dd *>();
     ElementHierarchyState::activeState().normals = new ArrayList<Vector3Dd *>();
-    ElementHierarchyState::activeState().texCoords = new ArrayList<Vector3Dd *>();
     ElementHierarchyState::activeState().vertices = new ArrayList<RpkVertex *>();
     ElementHierarchyState::activeState().topCluster =
         StochasticRadiosityElement::stchsRadElemCreateFromGeom(clusteredWorldGeometry);
@@ -111,18 +109,6 @@ Hierarchy::elementHierarchyTerminate(const ArrayList<Patch *> *scenePatches) {
 
     delete ElementHierarchyState::activeState().normals;
     ElementHierarchyState::activeState().normals = NULL;
-
-    // Delete texture coordinates
-    for ( int i = 0;
-          ElementHierarchyState::activeState().texCoords != NULL &&
-          i < ElementHierarchyState::activeState().texCoords->size();
-          i++ ) {
-        Vector3Dd *texCoord = ElementHierarchyState::activeState().texCoords->get(i);
-        delete texCoord;
-    }
-
-    delete ElementHierarchyState::activeState().texCoords;
-    ElementHierarchyState::activeState().texCoords = NULL;
 }
 
 #endif

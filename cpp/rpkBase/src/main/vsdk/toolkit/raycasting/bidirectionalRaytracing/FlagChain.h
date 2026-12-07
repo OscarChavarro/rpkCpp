@@ -10,7 +10,7 @@ A chain list is a set of scattering modes
 #define __FLAG_CHAIN__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/material/PhongBidirectionalScatteringDistributionFunction.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BiPath.h"
 

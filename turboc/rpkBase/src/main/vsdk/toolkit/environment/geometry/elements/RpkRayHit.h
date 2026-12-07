@@ -13,7 +13,7 @@ used as a parameter for BSDF/EDF queries
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 
 class Patch; // TODO: this is coupling RpkRayHit with skin level classes :(
-class RpkMaterial;
+class PhongMaterial;
 
 /**
 Information returned by ray-geometry or ray-discretization intersection
@@ -23,9 +23,8 @@ class RpkRayHit {
   private:
     Vector3Dd point; // Intersection point
     const Patch *patch; // Patch that was hit
-    Vector3Dd texCoord; // Texture coordinate
     Vector3Dd geometricNormal;
-    const RpkMaterial *material; // Material of hit surface
+    const PhongMaterial *material; // Material of hit surface
     CoordinateSystem shadingFrame; // Shading frame (Z = shading normal: hit->shadingFrame.getZAxis() == hit->normal)
     Vector2Dd uv; // Bi-linear / barycentric parameters of hit
     unsigned int flags; // Flags indicating which of the above fields have been filled in
@@ -42,9 +41,8 @@ class RpkRayHit {
         const Patch *inPatch,
         const Vector3Dd *inPoint,
         const Vector3Dd *inGeometryNormal,
-        const RpkMaterial *inMaterial);
+        const PhongMaterial *inMaterial);
 
-    bool getTexCoord(Vector3Dd *outTexCoord);
     bool shadingNormal(Vector3Dd *inNormal, double epsilon);
     SurfaceShadingPoint shadingPoint(bool *ok, double epsilon) const;
 
@@ -53,7 +51,7 @@ class RpkRayHit {
     Vector3Dd getPoint() const;
     void setPoint(const Vector3Dd *position);
     void setGeometricNormal(const Vector3Dd *inNormal);
-    void setMaterial(const RpkMaterial *inMaterial);
+    void setMaterial(const PhongMaterial *inMaterial);
     Vector2Dd getUv() const;
     void setUv(const Vector2Dd *inUv);
     void setUv(const double inU, const double inV);
@@ -64,7 +62,7 @@ class RpkRayHit {
     Vector3Dd getNormal() const;
     void setNormal(const Vector3Dd *n);
     CoordinateSystem getShadingFrame() const;
-    const RpkMaterial * getMaterial() const;
+    const PhongMaterial * getMaterial() const;
     void setShadingFrame(const Vector3Dd *inX, const Vector3Dd *inY, const Vector3Dd *inZ);
 };
 
@@ -94,7 +92,7 @@ RpkRayHit::setGeometricNormal(const Vector3Dd *inNormal) {
 }
 
 inline void
-RpkRayHit::setMaterial(const RpkMaterial *inMaterial) {
+RpkRayHit::setMaterial(const PhongMaterial *inMaterial) {
     material = inMaterial;
 }
 
@@ -105,8 +103,8 @@ RpkRayHit::getUv() const {
 
 /**
 Sets the (u,v) parameters of the hit and marks them as known. Everything
-derived from (u,v) and cached in the record, the texture coordinate and the
-interpolated shading normal and frame, is invalidated, so that a record
+derived from (u,v) and cached in the record, the interpolated shading normal
+and frame, is invalidated, so that a record
 reused for several samples on one patch evaluates each sample at its own
 (u,v) and not at the first one.
 */
@@ -115,7 +113,7 @@ RpkRayHit::setUv(const double inU, const double inV) {
     uv.x = inU;
     uv.y = inV;
     flags = (flags | UV)
-        & ~(TEXTURE_COORDINATE | NORMAL | SHADING_FRAME);
+        & ~(NORMAL | SHADING_FRAME);
 }
 
 inline void
@@ -153,7 +151,7 @@ RpkRayHit::getShadingFrame() const {
     return shadingFrame;
 }
 
-inline const RpkMaterial *
+inline const PhongMaterial *
 RpkRayHit::getMaterial() const {
     return material;
 }

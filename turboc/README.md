@@ -65,7 +65,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - Visibility and tracing use VITRAL's `Ray` (`environment/geometry/element/Ray.h`)
      through `setOrigin`/`setDirection` and `getOrigin`/`getDirection`
    - RenderPark classes whose names collide with VITRAL's without namespaces carry
-     the cpp port's names: `RpkGeometry`, `RpkRayHit`, `RpkVertex` and `RpkMaterial`
+     the cpp port's names: `RpkGeometry`, `RpkRayHit` and `RpkVertex`
 13. Spatial index support code of the cpp port in the C++98 subset
    - It is VITRAL's turboc port's (`base/`): `SpatialQueryMode` is a plain enum nested
      in a class (`SpatialQueryMode::ANY_HIT`, of type `SpatialQueryMode::Value`), and
@@ -96,7 +96,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
 16. Lineal algebra from VITRAL's turboc port, in double precision
    - RenderPark's mutable `Vector2D`, `Vector3D`, `Vector4D` and `Matrix4x4` were removed,
      as in the cpp port: the port uses VITRAL's immutable `Vector2Dd`, `Vector3Dd`,
-     `Vector4Dd`, `Matrix4x4d` and `Matrix2x2`, and `Camera::lookAtMatrix`/`perspectiveMatrix`,
+     `Vector4Dd`, `Matrix4x4d` and `Matrix2x2`, and `ScratchVisibilityStrategy::lookAtMatrix`,
      `Numeric::vectorsEqual` and `VrmlWriter::recoverRotationParameters` hold what
      RenderPark keeps of its own
    - As in the cpp port (68cdbb93), every `float` of `rpkBase` and the program is a
@@ -161,9 +161,6 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
     `Numeric::EPSILON`, the values they used), and so is `PersistenceElement`
     (`io/`, no longer `io/wrapper/`); RenderPark's `Numeric` is in
     `environment/geometry/elements/`, as in the cpp port (3f7ecaff)
-   - The Phong materials still call `CoordinateSystem::setFromZAxis`, passing
-     `VSDK::EPSILON`: they are RenderPark's in this port, which has not taken
-     the cpp port's step to VITRAL's `PhongMaterial`
 22. Images are written by VITRAL's turboc port, as in the cpp port (dda9386b):
     `render/ImageOutputTarget` chooses the format from the file name and
     `ScreenBuffer::writeFile` fills a VITRAL image, exported by
@@ -225,9 +222,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      removed, `PatchSet` moved to `skin/` and `RayExclusionSet` became header
      only, and `io/context/ReaderContext.cpp` holds its constructor
    - Unlike the cpp port: shafts keep the `Polygon` class and build plain
-     `PatchSet`s (no pool), `SparList::handlePath` keeps its output parameters, and
-     `Camera::fitClippingPlanes` with `Batch::fitCameraClippingPlanes` are not
-     offered (the near and far planes come from `RadianceImageExporter`, as before)
+     `PatchSet`s (no pool) and `SparList::handlePath` keeps its output parameters
 25. The tone mapping operators are VITRAL's, as in the cpp port (695a55e1,
     3faa725e): `ToneMap`, `ToneMappingContext`, `ToneMapAdaptationMethod` and the
     Ward, TumblinRushmeier, RevisedTumblinRushmeier, Ferwerda and Lightness
@@ -274,6 +269,23 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      integer), so `StochasticJacobi` and `StochasticRadiosityElement` keep the
      31-bit `Niederreiter31` (their overflow error says "a 31-bit sequence");
      `Sample4d::sample4D` takes an `unsigned long` index (the cpp `unsigned`)
+28. Materials and the camera are VITRAL's, as in the cpp port
+   - RenderPark's material layer (`material/`: `RpkMaterial`, the Phong BSDF and
+     EDF, `RefractionIndex`, `BsdfComponentInfo`) was removed: patches and ray
+     hits hold a VITRAL `PhongMaterial` (`environment/material`), whose
+     `ScatteringComponent` masks replace `BsdfComponentInfo`. A face read before
+     any MGF material has no material (a null pointer, checked by the callers);
+     `RpkApplication` only keeps the name and sidedness of the MGF initial
+     material context
+   - RenderPark's `scene/Camera` and its clipping `Plane` were removed: the scene
+     holds a VITRAL `Camera` (`environment/camera`), changes are tracked with
+     `Scene::isCameraChanged`/`acceptCameraChange`, and the image code takes a
+     `CameraRaySampler` built from it at each entry point;
+     `Scene::fitCameraClippingPlanes` sets the near and far planes, called by
+     `Batch` before and after each step as in the cpp port (no longer by
+     `RadianceImageExporter`). `OptionsGroupCamera::setCamera` turns the
+     RenderPark field of view (half the angle on the smaller image side) into the
+     camera's full vertical angle
 
 ## Library layout
 

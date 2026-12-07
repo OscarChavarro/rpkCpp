@@ -63,7 +63,7 @@ RETURNS:
 */
 SimpleRaytracingPathNode *
 SamplerConfig::traceNode(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -135,7 +135,7 @@ SamplerConfig::traceNode(
 
 SimpleRaytracingPathNode *
 SamplerConfig::tracePath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -171,7 +171,7 @@ SamplerConfig::tracePath(
 
 double
 SamplerConfig::pathNodeConnect(
-    Camera *camera,
+    const CameraRaySampler *camera,
     SimpleRaytracingPathNode *nodeX,
     SimpleRaytracingPathNode *nodeY,
     SamplerConfig *eyeConfig,
@@ -306,7 +306,7 @@ SamplerConfig::pathNodeConnect(
     // bsdf LP->L->E reciprocity assumed!
     if ( nodeLP == NULL ) {
         // nodeL is  light source
-        if ( nodeY->m_hit.getMaterial()->getEdf() == NULL ) {
+        if ( nodeY->m_hit.getMaterial() == NULL || !nodeY->m_hit.getMaterial()->hasEmission() ) {
             nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
         } else {
             bool shadingPointOk = false;
@@ -314,8 +314,7 @@ SamplerConfig::pathNodeConnect(
             if ( !shadingPointOk ) {
                 nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
             } else {
-            nodeY->m_bsdfEval = nodeY->m_hit.getMaterial()->getEdf()->phongEdfEval(
-                &lightShadingPoint, &dirLE, bsdfFlagsL, NULL);
+            nodeY->m_bsdfEval = nodeY->m_hit.getMaterial()->emissionEvaluate(&lightShadingPoint, dirLE, bsdfFlagsL, NULL);
             }
 
         }

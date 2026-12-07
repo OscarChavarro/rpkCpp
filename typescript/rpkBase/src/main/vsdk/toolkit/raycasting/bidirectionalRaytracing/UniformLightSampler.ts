@@ -1,7 +1,7 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -12,7 +12,6 @@ import { LightList } from "./LightList";
 import { LightListIterator } from "./LightListIterator";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class UniformLightSampler extends NextEventSampler {
   private lightList: LightList | null;
@@ -52,7 +51,7 @@ export class UniformLightSampler extends NextEventSampler {
   }
 
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -63,7 +62,7 @@ export class UniformLightSampler extends NextEventSampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
+    flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
     void camera;
     void sceneQuery;
@@ -115,13 +114,13 @@ export class UniformLightSampler extends NextEventSampler {
       const pdf = [0.0];
       let dir = new Vector3Dd(0.0, 0.0, 0.0);
 
-      if (light.material !== null && light.material.getEdf() !== null && thisNode !== null) {
+      if (light.material !== null && light.material.hasEmission() && thisNode !== null) {
         const thisContextOk = [false];
         const thisContext = thisNode.m_hit.shadingPoint(thisContextOk, epsilon);
         if (!thisContextOk[0]) {
           return false;
         }
-        dir = light.material.getEdf()!.phongEdfSample(thisContext, flags, x1, x2, null, pdf);
+        dir = light.material.emissionSample(thisContext, flags, x1, x2, null, pdf);
       }
 
       point = thisNode!.m_hit.getPoint().subtract(dir);
@@ -155,11 +154,11 @@ export class UniformLightSampler extends NextEventSampler {
   }
 
   public override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+    flags = ScatteringComponent.SCATTERING_ALL,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
   ): number {
@@ -181,12 +180,12 @@ export class UniformLightSampler extends NextEventSampler {
 
     if ((newNode.m_hit.getPatch() as Patch).hasZeroVertices()) {
       let pdfDir: number;
-      if ((newNode.m_hit.getPatch() as Patch).material === null || (newNode.m_hit.getPatch() as Patch).material!.getEdf() === null) {
+      if ((newNode.m_hit.getPatch() as Patch).material === null || !(newNode.m_hit.getPatch() as Patch).material!.hasEmission()) {
         pdfDir = 0.0;
       }
       else {
         const outPdfDir = [0.0];
-        (newNode.m_hit.getPatch() as Patch).material!.getEdf()!.phongEdfEval(
+        (newNode.m_hit.getPatch() as Patch).material!.emissionEvaluate(
           null,
           newNode.m_inDirF,
           ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,

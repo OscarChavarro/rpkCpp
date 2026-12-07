@@ -1,5 +1,6 @@
 package vsdk.toolkit.raycasting.photonMap;
 
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.common.Random;
 
 import java.io.PrintStream;
@@ -11,9 +12,7 @@ import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.material.BsdfComponentInfo;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
 public class PhotonMap {
@@ -120,13 +119,13 @@ public class PhotonMap {
     }
 
     public static boolean
-    zeroAlbedo(PhongBidirectionalScatteringDistributionFunction bsdf, RpkRayHit hit, int flags, double epsilon) {
+    zeroAlbedo(PhongMaterial bsdf, RpkRayHit hit, int flags, double epsilon) {
         boolean[] shadingPointOk = {false};
-        SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+        hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk[0] || bsdf == null ) {
             return true;
         } else {
-            final ColorRgb color = bsdf.splitBsdfScatteredPower(shadingPoint, flags);
+            final ColorRgb color = bsdf.scatteredPower(flags, null);
             return color.average() < epsilon;
         }
     }
@@ -380,7 +379,7 @@ Get a maximum radius^2 to be used when locating photons
     }
 
     // Precompute Irradiance
-    public void photonPrecomputeIrradiance(Camera camera, IrrPhoton photon) {
+    public void photonPrecomputeIrradiance(CameraRaySampler camera, IrrPhoton photon) {
         ColorRgb irradiance = new ColorRgb();
         irradiance = new ColorRgb(0.0, 0.0, 0.0);
 
@@ -449,9 +448,9 @@ Get a maximum radius^2 to be used when locating photons
     public ColorRgb reconstruct(
         RpkRayHit hit,
         Vector3Dd outDir,
-        PhongBidirectionalScatteringDistributionFunction bsdf,
-        PhongBidirectionalScatteringDistributionFunction inBsdf,
-        PhongBidirectionalScatteringDistributionFunction outBsdf,
+        PhongMaterial bsdf,
+        PhongMaterial inBsdf,
+        PhongMaterial outBsdf,
         double epsilon)
     {
         // Find the nearest photons
@@ -470,10 +469,10 @@ Get a maximum radius^2 to be used when locating photons
         boolean[] shadingPointOk = {false};
         SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
         if ( bsdf != null && shadingPointOk[0] ) {
-            diffuseAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE));
+            diffuseAlbedo = new ColorRgb(bsdf.scatteredPower(ScatteringComponent.REFLECTION_DIFFUSE, null));
             // -- TODO Irradiance pre-computation for diffuse transmission
-            glossyAlbedo = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint,
-                ScatteringComponent.TRANSMISSION_DIFFUSE | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT));
+            glossyAlbedo = new ColorRgb(bsdf.scatteredPower(
+                ScatteringComponent.TRANSMISSION_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, null));
         }
 
         checkNBalance();
@@ -512,9 +511,9 @@ Get a maximum radius^2 to be used when locating photons
             if ( bsdf == null || !shadingPointOk[0] ) {
                 eval = new ColorRgb(0.0, 0.0, 0.0);
             } else {
-                eval = new ColorRgb(bsdf.evaluate(
+                eval = new ColorRgb(bsdf.scatteringEvaluate(
                     shadingPoint, inBsdf, outBsdf, outDir, dir,
-                    BsdfComponentInfo.BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo.BSDF_GLOSSY_COMPONENT));
+                    ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY));
             }
             ColorRgb power = m_photons[i].power();
 

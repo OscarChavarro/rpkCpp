@@ -1,6 +1,4 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { RpkGeometry } from "rpk-base/dist/vsdk/toolkit/skin/RpkGeometry";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { BatchOptions } from "./options/BatchOptions";
 import { OptionsGroupBatch } from "./options/OptionsGroupBatch";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
@@ -40,23 +38,6 @@ export class Batch {
   private static currentRayTracer: RayTracer | null = null;
 
   private constructor() {
-  }
-
-  /**
-  Fits the camera's near and far clipping distances to the scene geometry, the
-  same way with or without an OpenGL display
-  */
-  private static fitCameraClippingPlanes(scene: Scene, epsilon: number): void {
-    if (scene.camera === null) {
-      return;
-    }
-    if (scene.geometryList === null || scene.geometryList.length === 0) {
-      scene.camera.far = 10.0;
-      scene.camera.near = 0.1;
-      return;
-    }
-    const bounds = RpkGeometry.listBounds(scene.geometryList, AxisAlignedBoundingBox.empty());
-    scene.camera.fitClippingPlanes(bounds, epsilon);
   }
 
   public static batchGetOptions(): BatchOptions {
@@ -275,7 +256,7 @@ export class Batch {
       process.stdout.write(`Doing ${radianceMethod.getRadianceMethodName()} ...\n`);
 
       // The importance computations render patch IDs during the first step
-      Batch.fitCameraClippingPlanes(scene, epsilon);
+      Scene.fitCameraClippingPlanes(scene.camera!, scene.geometryList, epsilon);
 
       let done = false;
       for (
@@ -295,7 +276,7 @@ export class Batch {
 
         process.stdout.write(`${radianceMethod.getStats()}`);
 
-        Batch.fitCameraClippingPlanes(scene, epsilon);
+        Scene.fitCameraClippingPlanes(scene.camera!, scene.geometryList, epsilon);
 
         const wastedStart = process.hrtime.bigint();
 

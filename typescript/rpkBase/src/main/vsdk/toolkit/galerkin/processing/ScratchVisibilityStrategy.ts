@@ -9,7 +9,7 @@ import { GalerkinElement } from "../GalerkinElement";
 import { GalerkinIterationMethod } from "../GalerkinIterationMethod";
 import { GalerkinState } from "../GalerkinState";
 import { ScratchRendererVisitor } from "./visitors/ScratchRendererVisitor";
-import { Camera } from "../../scene/Camera";
+import { Matrix4x4d } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
 import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { ClusterTraversalStrategy } from "./ClusterTraversalStrategy";
 import { ScratchVisibilityWorkspace } from "./ScratchVisibilityWorkspace";
@@ -21,6 +21,78 @@ parallel Jacobi worker's, and reads the solver state only
 */
 export class ScratchVisibilityStrategy {
   private constructor() {
+  }
+
+  /**
+  Box around the eight corners of the source box transformed as points, grown
+  by epsilon times its extent on each axis. C++ writes the box through its
+  pointer argument; the immutable box of the TypeScript port is returned
+  */
+  private static transformBoundingBox(
+    sourceBoundingBox: AxisAlignedBoundingBox,
+    transform: Matrix4x4d,
+    epsilon: number
+  ): AxisAlignedBoundingBox {
+    const corners = new Array<Vector3Dd>(8);
+    for (let i = 0; i < 8; i++) {
+      corners[i] = new Vector3Dd();
+    }
+    sourceBoundingBox.corners(corners);
+
+    let transformedBoundingBox = AxisAlignedBoundingBox.empty();
+    for (let i = 0; i < 8; i++) {
+      // The corners are points: the translation applies too, as in the
+      // TRANSFORM_POINT_3D of RenderPark's BoundsTransform
+      corners[i] = transform.multiply(corners[i]!);
+      transformedBoundingBox = transformedBoundingBox.expandedBy(corners[i]!);
+    }
+
+    const xDelta = transformedBoundingBox.extent(0) * epsilon;
+    const yDelta = transformedBoundingBox.extent(1) * epsilon;
+    const zDelta = transformedBoundingBox.extent(2) * epsilon;
+    let minPoint = transformedBoundingBox.getMin();
+    let maxPoint = transformedBoundingBox.getMax();
+    minPoint = minPoint.withX(minPoint.x() - xDelta);
+    minPoint = minPoint.withY(minPoint.y() - yDelta);
+    minPoint = minPoint.withZ(minPoint.z() - zDelta);
+    maxPoint = maxPoint.withX(maxPoint.x() + xDelta);
+    maxPoint = maxPoint.withY(maxPoint.y() + yDelta);
+    maxPoint = maxPoint.withZ(maxPoint.z() + zDelta);
+
+    return AxisAlignedBoundingBox.empty().expandedBy(minPoint).expandedBy(maxPoint);
+  }
+
+  /**
+  Transforms the eye point to the origin and rotates so that the centre lies
+  on the negative Z axis and the up direction on the positive Y axis (Y up,
+  X right, Z towards the viewer)
+  */
+  private static lookAtMatrix(eye: Vector3Dd, centre: Vector3Dd, up: Vector3Dd, epsilon: number): Matrix4x4d {
+    const Z = eye.subtract(centre).normalized(epsilon); // Z positions towards viewer
+    const X = up.crossProduct(Z).normalized(epsilon); // X positions right
+    const Y = Z.crossProduct(X); // Y positions up
+    const orientation = [
+      [X.x(), X.y(), X.z(), 0.0],
+      [Y.x(), Y.y(), Y.z(), 0.0],
+      [Z.x(), Z.y(), Z.z(), 0.0],
+      [0.0, 0.0, 0.0, 1.0]
+    ];
+    // Translate the eye to the origin, then orient
+    return new Matrix4x4d(orientation).multiply(new Matrix4x4d().translation(eye.multiply(-1.0)));
+  }
+
+  /**
+  Orthogonal projection of a bounding box in eye coordinates (eye looking down -Z)
+  */
+  private static projectionMatrixFromBoundingBox(boundingBox: AxisAlignedBoundingBox): Matrix4x4d {
+    return new Matrix4x4d().orthogonalProjection(
+      boundingBox.getMin().x(),
+      boundingBox.getMax().x(),
+      boundingBox.getMin().y(),
+      boundingBox.getMax().y(),
+      -boundingBox.getMax().z(),
+      -boundingBox.getMin().z()
+    );
   }
 
   /**
@@ -73,14 +145,14 @@ export class ScratchVisibilityStrategy {
       up = new Vector3Dd(0.0, 1.0, 0.0);
     }
 
-    const lookAt = Camera.lookAtMatrix(eye, center, up, epsilon);
+    const lookAt = ScratchVisibilityStrategy.lookAtMatrix(eye, center, up, epsilon);
 
-    const boundingBox = Camera.transformBoundingBox(
+    const boundingBox = ScratchVisibilityStrategy.transformBoundingBox(
       (cluster.getGeometry() as NonNullable<GalerkinElement["geometry"]>).getBoundingBox(), lookAt, epsilon);
     scratchWorkspace.setBounds(boundingBox);
 
     const scratch = scratchWorkspace.getBuffer();
-    const projection = Camera.projectionMatrixFromBoundingBox(boundingBox);
+    const projection = ScratchVisibilityStrategy.projectionMatrixFromBoundingBox(boundingBox);
     scratch.setTransform(projection.multiply(lookAt));
 
     // Choose a viewport based on the smallest surface element in the cluster.

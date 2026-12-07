@@ -8,8 +8,8 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
-import vsdk.toolkit.render.jogl.RenderOpenGL;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -66,21 +66,12 @@ public final class GlutDebugToolsMouseControl {
         }
 
         Camera camera = model.scene.camera;
-        if ( camera.xSize == model.width
-             && camera.ySize == model.height
-             && camera.pixelWidth > epsilon
-             && camera.pixelHeight > epsilon ) {
+        if ( (int)camera.getViewportXSize() == model.width
+             && (int)camera.getViewportYSize() == model.height ) {
             return;
         }
 
-        camera.set(
-            camera.eyePosition,
-            camera.lookPosition,
-            camera.upDirection,
-            camera.fieldOfVision,
-            model.width,
-            model.height,
-            camera.background, epsilon);
+        camera.updateViewportResize(model.width, model.height);
     }
 
     private static int clampCoord(int value, int maxExclusive) {
@@ -132,51 +123,9 @@ public final class GlutDebugToolsMouseControl {
             return;
         }
 
-        Camera camera = scene.camera;
-
-        Vector3Dd cameraU = new Vector3Dd();
-        cameraU = camera.X;
-        Vector3Dd cameraV = new Vector3Dd();
-        cameraV = camera.Y;
-
-        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-            Vector3Dd viewDirection = new Vector3Dd();
-            viewDirection = camera.lookPosition.subtract(camera.eyePosition);
-            if ( viewDirection.lengthSquared() < epsilon ) {
-                return;
-            }
-            viewDirection = viewDirection.normalized(epsilon);
-
-            Vector3Dd upDirection = new Vector3Dd();
-            upDirection = camera.upDirection;
-            if ( upDirection.lengthSquared() < epsilon ) {
-                upDirection = new Vector3Dd(0.0, 0.0, 1.0);
-            }
-            else {
-                upDirection = upDirection.normalized(epsilon);
-            }
-
-            cameraU = viewDirection.crossProduct(upDirection);
-            if ( cameraU.lengthSquared() < epsilon ) {
-                upDirection = new Vector3Dd(0.0, 1.0, 0.0);
-                cameraU = viewDirection.crossProduct(upDirection);
-            }
-            if ( cameraU.lengthSquared() < epsilon ) {
-                return;
-            }
-
-            cameraU = cameraU.normalized(epsilon);
-            cameraV = viewDirection.crossProduct(cameraU);
-        }
-
-        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-            return;
-        }
-
-        cameraU = cameraU.normalized(epsilon);
-        cameraV = cameraV.normalized(epsilon);
-        axisU[0] = cameraU;
-        axisV[0] = cameraV;
+        // Right and down in the window
+        axisU[0] = scene.camera.getLeft().multiply(-1.0);
+        axisV[0] = scene.camera.getUp().multiply(-1.0);
     }
 
     /** Returns the rotated vector (the vector itself when nothing is to be done) */
@@ -197,12 +146,10 @@ public final class GlutDebugToolsMouseControl {
         syncCameraToViewport(model, epsilon);
 
         Camera camera = model.scene.camera;
-        Vector3Dd viewDirection = camera.lookPosition.subtract(camera.eyePosition);
-        final double viewDistance = viewDirection.length();
+        final double viewDistance = camera.getFocusedPosition().subtract(camera.getPosition()).length();
         if ( viewDistance < epsilon ) {
             return false;
         }
-        viewDirection = viewDirection.multiplyByInverse(viewDistance, epsilon);
 
         final double translationDistance =
             -(double)deltaY * viewDistance * DRAG_DOLLY_VIEW_DISTANCE_FACTOR_PER_PIXEL;
@@ -210,22 +157,9 @@ public final class GlutDebugToolsMouseControl {
             return false;
         }
 
-        Vector3Dd translation = viewDirection.multiply(translationDistance);
-
-        Vector3Dd newEyePosition = camera.eyePosition.add(translation);
-        Vector3Dd newLookPosition = camera.lookPosition.add(translation);
-
-        final int viewportWidth = model.width > 0 ? model.width : camera.xSize;
-        final int viewportHeight = model.height > 0 ? model.height : camera.ySize;
-        camera.set(
-            newEyePosition,
-            newLookPosition,
-            camera.upDirection,
-            camera.fieldOfVision,
-            viewportWidth,
-            viewportHeight,
-            camera.background,
-            epsilon);
+        // Moving the eye along the viewing direction moves the look position too
+        camera.setPosition(camera.getPosition().add(camera.getFront().multiply(translationDistance)));
+        camera.updateVectors();
         return true;
     }
 
@@ -270,35 +204,13 @@ public final class GlutDebugToolsMouseControl {
 
         syncCameraToViewport(model, epsilon);
 
-        Camera camera = model.scene.camera;
-        RenderOpenGL.renderGetNearFar(camera, model.scene.geometryList, epsilon);
+        final CameraRaySampler raySampler = new CameraRaySampler(model.scene.camera);
+        final int pixelX = clampCoord(x, model.width);
+        final int pixelY = clampCoord(y, model.height);
 
-        double nearDistance = camera.near;
-        if ( nearDistance < epsilon ) {
-            if ( camera.viewDistance > epsilon ) {
-                nearDistance = camera.viewDistance / 100.0;
-            }
-            else {
-                nearDistance = 0.1;
-            }
-        }
-
-        int pixelX = clampCoord(x, model.width);
-        int pixelY = clampCoord(y, model.height);
-
-        double normalizedU =
-            (2.0 * (((double)pixelX + 0.5) / (double)model.width)) - 1.0;
-        double normalizedV =
-            (2.0 * (((double)pixelY + 0.5) / (double)model.height)) - 1.0;
-
-        double nearPlaneU = normalizedU * camera.pixelWidthTangent * nearDistance;
-        double nearPlaneV = normalizedV * camera.pixelHeightTangent * nearDistance;
-
-        double uAtUnitDepth = nearPlaneU / nearDistance;
-        double vAtUnitDepth = nearPlaneV / nearDistance;
-
-        ray = ray.withOrigin(new Vector3Dd(camera.eyePosition.x(), camera.eyePosition.y(), camera.eyePosition.z()));
-        ray = ray.withDirection(camera.Z.add(camera.X.multiply(uAtUnitDepth)).add(camera.Y.multiply(vAtUnitDepth)));
+        // Ray from the eye through the center of the pixel
+        ray = ray.withOrigin(raySampler.getEyePosition());
+        ray = ray.withDirection(raySampler.generateDirection((double)pixelX + 0.5, (double)pixelY + 0.5));
         ray = ray.withDirection(ray.getDirection().normalized(epsilon));
 
         return applyInverseDebugRotationToRay(model, ray, epsilon);

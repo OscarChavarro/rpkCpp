@@ -5,14 +5,13 @@ and contain necessary information for raytracing-like algorithms
 
 package vsdk.toolkit.raycasting.common;
 
+import vsdk.toolkit.environment.material.PhongMaterial;
 import java.io.PrintStream;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.io.wrapper.Vector3DPrinter;
-import vsdk.toolkit.material.RpkMaterial;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
@@ -53,9 +52,9 @@ public class SimpleRaytracingPathNode {
     // one to check immediately if any previous node in the path had a certain
     // scattering component used. accUsed = prev->used | prev->accUsed
 
-    public PhongBidirectionalScatteringDistributionFunction m_useBsdf; // bsdf used for scattering
-    public PhongBidirectionalScatteringDistributionFunction m_inBsdf; // Medium of incoming ray
-    public PhongBidirectionalScatteringDistributionFunction m_outBsdf; //Medium of a possible transmitted ray (other side of normal)
+    public PhongMaterial m_useBsdf; // bsdf used for scattering
+    public PhongMaterial m_inBsdf; // Medium of incoming ray
+    public PhongMaterial m_outBsdf; //Medium of a possible transmitted ray (other side of normal)
     public PathRayType m_rayType;
     public int m_depth; // First node in a path has depth 0
 
@@ -158,7 +157,7 @@ is returned and an error is reported
 Helper routine, searches the corresponding 'Enters' node for this node
 */
     protected SimpleRaytracingPathNode GetMatchingNode() {
-        final PhongBidirectionalScatteringDistributionFunction thisBsdf = m_useBsdf;
+        final PhongMaterial thisBsdf = m_useBsdf;
         int backHits = 1;
         SimpleRaytracingPathNode tmpNode = previous();
         SimpleRaytracingPathNode matchedNode = null;
@@ -166,7 +165,7 @@ Helper routine, searches the corresponding 'Enters' node for this node
         while (tmpNode != null && backHits > 0) {
             switch (tmpNode.m_rayType) {
                 case ENTERS:
-                    if (tmpNode.m_hit.getPatch().getMaterial().getBsdf() == thisBsdf) {
+                    if (tmpNode.m_hit.getPatch().getMaterial() == thisBsdf) {
                         backHits--; // Entering point in this material
                     }
                     break;
@@ -193,13 +192,13 @@ Helper routine, searches the corresponding 'Enters' node for this node
         }
     }
 
-    public PhongBidirectionalScatteringDistributionFunction getPreviousBsdf() {
+    public PhongMaterial getPreviousBsdf() {
         if ((m_hit.getFlags() & RayHitFlag.BACK) == 0) {
             Logger.reportMessage(this, Logger.ERROR, "CPathNode::getPreviousBsdf", "Last node not a back hit");
             return m_inBsdf;  // Should not happen
         }
 
-        if (m_hit.getPatch().getMaterial().getBsdf() != m_inBsdf) {
+        if (m_hit.getPatch().getMaterial() != m_inBsdf) {
             Logger.reportMessage(this, Logger.WARNING, "CPathNode::GetPreviousBtdf", "Last back hit has wrong bsdf");
         }
 
@@ -215,7 +214,7 @@ Helper routine, searches the corresponding 'Enters' node for this node
     }
 
     public void assignBsdfAndNormal() {
-        final RpkMaterial thisMaterial;
+        final PhongMaterial thisMaterial;
 
         if (m_hit.getPatch() == null) {
             // Invalid node
@@ -227,7 +226,7 @@ Helper routine, searches the corresponding 'Enters' node for this node
         m_normal = m_hit.getNormal(); // Possible double format
 
         // Assign bsdf's
-        m_useBsdf = thisMaterial.getBsdf();
+        m_useBsdf = thisMaterial;
 
         if ((m_hit.getFlags() & RayHitFlag.FRONT) != 0) {
             m_outBsdf = m_useBsdf; // In filled in when creating this node

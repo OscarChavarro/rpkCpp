@@ -13,7 +13,7 @@ import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.skin.RpkGeometry;
@@ -47,12 +47,13 @@ public final class Opengl {
         return gl();
     }
 
-    public static void openGlRenderClearWindow(Camera camera) {
+    public static void openGlRenderClearWindow() {
         GL2 gl = gl();
-        if ( gl == null || camera == null ) {
+        if ( gl == null ) {
             return;
         }
-        gl.glClearColor((float)camera.background.getR(), (float)camera.background.getG(), (float)camera.background.getB(), 0.0f); // OpenGL clears with float colors
+        // The window background is black
+        gl.glClearColor(0.0f, 0.0f, 0.0f, 0.0f); // OpenGL clears with float colors
         gl.glClearDepth(1.0);
         gl.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT);
     }
@@ -185,7 +186,7 @@ public final class Opengl {
         }
 
         if ( renderOptions.getRendererConfiguration().isWiresSet()
-             && (patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() > VSDK.EPSILON) ) {
+             && (patch.getNormal().dotProduct(camera.getPosition()) + patch.getPlaneConstant() > VSDK.EPSILON) ) {
             ColorRgb outlineColor = renderOptions.getRendererConfiguration().getWireColor();
             openGlRenderSetColor(outlineColor, renderOptions);
             openGlRenderPatchOutline(patch);
@@ -206,25 +207,25 @@ public final class Opengl {
             return;
         }
 
-        openGlRenderClearWindow(camera);
-        gl.glViewport(0, 0, camera.xSize, camera.ySize);
+        openGlRenderClearWindow();
+        gl.glViewport(0, 0, (int)camera.getViewportXSize(), (int)camera.getViewportYSize());
 
-        RenderOpenGL.renderGetNearFar(camera, sceneGeometries, epsilon);
+        Scene.fitCameraClippingPlanes(camera, sceneGeometries, epsilon);
 
         gl.glMatrixMode(GL2.GL_PROJECTION);
         gl.glLoadIdentity();
         GLU_HELPER.gluPerspective(
-            camera.verticalFov * 2.0,
-            (double)camera.xSize / (double)camera.ySize,
-            camera.near / 10.0,
-            camera.far * 10.0);
+            camera.getFov(),
+            camera.getViewportXSize() / camera.getViewportYSize(),
+            camera.getNearPlaneDistance() / 10.0,
+            camera.getFarPlaneDistance() * 10.0);
 
         gl.glMatrixMode(GL2.GL_MODELVIEW);
         gl.glLoadIdentity();
-        GLU_HELPER.gluLookAt(
-            camera.eyePosition.x(), camera.eyePosition.y(), camera.eyePosition.z(),
-            camera.lookPosition.x(), camera.lookPosition.y(), camera.lookPosition.z(),
-            camera.upDirection.x(), camera.upDirection.y(), camera.upDirection.z());
+        final Vector3Dd eye = camera.getPosition();
+        final Vector3Dd look = eye.add(camera.getFront());
+        final Vector3Dd up = camera.getUp();
+        GLU_HELPER.gluLookAt(eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z(), up.x(), up.y(), up.z());
     }
 
     private static Vector3Dd sceneRotationPivot(Scene scene) {
@@ -257,49 +258,9 @@ public final class Opengl {
             return;
         }
 
-        Camera camera = scene.camera;
-        Vector3Dd cameraU = new Vector3Dd();
-        cameraU = camera.X;
-        Vector3Dd cameraV = new Vector3Dd();
-        cameraV = camera.Y;
-
-        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-            Vector3Dd viewDirection = new Vector3Dd();
-            viewDirection = camera.lookPosition.subtract(camera.eyePosition);
-            if ( viewDirection.lengthSquared() < epsilon ) {
-                return;
-            }
-            viewDirection = viewDirection.normalized(epsilon);
-
-            Vector3Dd upDirection = new Vector3Dd();
-            upDirection = camera.upDirection;
-            if ( upDirection.lengthSquared() < epsilon ) {
-                upDirection = new Vector3Dd(0.0, 0.0, 1.0);
-            }
-            else {
-                upDirection = upDirection.normalized(epsilon);
-            }
-
-            cameraU = viewDirection.crossProduct(upDirection);
-            if ( cameraU.lengthSquared() < epsilon ) {
-                upDirection = new Vector3Dd(0.0, 1.0, 0.0);
-                cameraU = viewDirection.crossProduct(upDirection);
-            }
-            if ( cameraU.lengthSquared() < epsilon ) {
-                return;
-            }
-            cameraU = cameraU.normalized(epsilon);
-            cameraV = viewDirection.crossProduct(cameraU);
-        }
-
-        if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-            return;
-        }
-
-        cameraU = cameraU.normalized(epsilon);
-        cameraV = cameraV.normalized(epsilon);
-        axisU[0] = cameraU;
-        axisV[0] = cameraV;
+        // Right and down in the window
+        axisU[0] = scene.camera.getLeft().multiply(-1.0);
+        axisV[0] = scene.camera.getUp().multiply(-1.0);
     }
 
     public static void openGlApplyDebugSceneRotation(Scene scene, GlutDebugState debugState, double epsilon) {

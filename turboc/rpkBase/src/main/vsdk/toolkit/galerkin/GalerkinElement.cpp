@@ -143,7 +143,7 @@ GalerkinElement::GalerkinElement(Patch *parameterPatch, GalerkinState *inGalerki
     setDirectPotential(0.0); // Every face starts without direct potential (DirectPotentialTable)
 
     setRd(PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
-    if ( patch->material != NULL && patch->material->getEdf() != NULL ) {
+    if ( patch->material != NULL && patch->material->hasEmission() ) {
         setFlags(getFlags() | (IS_LIGHT_SOURCE_MASK));
         ColorRgbMutable emittance = PatchVisitor::averageEmittance(patch, ScatteringComponent::DIFFUSE);
         emittance.scaleInverse(M_PI, emittance);
@@ -307,12 +307,11 @@ GalerkinElement::reAllocCoefficients() {
             ColorRgbMutable::arrayClear(getUnShotRadiance() + keptBasisSize, (char)(localBasisSize - keptBasisSize));
         } else {
             table->setHasUnShotRadiance(number, true);
-            if ( patch->material != NULL ) {
-                // While a top-level element is being constructed it is not in the
-                // scene's element table yet, and it is its face's top-level element
-                const GalerkinElement *topLevelElement = getParent() == NULL ? this : galerkinState->topLevelElement(patch);
-                getUnShotRadiance()[0] = topLevelElement->getEd();
-            }
+            // While a top-level element is being constructed it is not in the
+            // scene's element table yet, and it is its face's top-level element
+            // (a patch without material has a black Ed)
+            const GalerkinElement *topLevelElement = getParent() == NULL ? this : galerkinState->topLevelElement(patch);
+            getUnShotRadiance()[0] = topLevelElement->getEd();
         }
     } else {
         table->setHasUnShotRadiance(number, false);

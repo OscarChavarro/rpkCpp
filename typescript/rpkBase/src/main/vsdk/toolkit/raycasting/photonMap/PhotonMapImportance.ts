@@ -1,8 +1,7 @@
 import { Random48 } from "../../common/Random48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { PhongBidirectionalScatteringDistributionFunction } from "../../material/PhongBidirectionalScatteringDistributionFunction";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
@@ -13,7 +12,6 @@ import { PhotonMap } from "./PhotonMap";
 import { PhotonMapConfig } from "./PhotonMapConfig";
 import { PhotonMapState } from "./PhotonMapState";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 /**
 Importon tracing
@@ -23,25 +21,19 @@ export class PhotonMapImportance {
 Store a importon/poton. Some acceptance tests are performed first
 **/
   private static hasDiffuseOrGlossy(node: SimpleRaytracingPathNode, epsilon: number): boolean {
-    if (node.m_hit.getPatch() !== null && node.m_hit.getPatch()!.material !== null) {
-      const bsdf = node.m_hit.getPatch()!.material!.getBsdf() as PhongBidirectionalScatteringDistributionFunction | null;
+    const material = node.m_hit.getPatch() !== null ? node.m_hit.getPatch()!.material : null;
+    if (material !== null) {
       return !PhotonMap.zeroAlbedo(
-        bsdf,
+        material,
         node.m_hit,
-        ScatteringComponent.REFLECTION_DIFFUSE
-          | ScatteringComponent.TRANSMISSION_DIFFUSE
-          | ScatteringComponent.REFLECTION_GLOSSY
-          | ScatteringComponent.TRANSMISSION_GLOSSY, epsilon
+        ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon
       );
     }
     return false;
   }
 
   private static bounceDiffuseOrGlossy(node: SimpleRaytracingPathNode): boolean {
-    const mask = ScatteringComponent.REFLECTION_DIFFUSE
-      | ScatteringComponent.TRANSMISSION_DIFFUSE
-      | ScatteringComponent.REFLECTION_GLOSSY
-      | ScatteringComponent.TRANSMISSION_GLOSSY;
+    const mask = ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY;
     return (node.m_usedComponents & mask) !== 0;
   }
 
@@ -60,7 +52,7 @@ Store a importon/poton. Some acceptance tests are performed first
 
   // Returns whether a valid potential path was returned.
   private static tracePotentialPath(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -75,7 +67,7 @@ Store a importon/poton. Some acceptance tests are performed first
     // function arguments right to left: first draw is x2, second is x1.
     const eyeX2 = Random48.drand48();
     const eyeX1 = Random48.drand48();
-    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, BsdfComponentInfo.BSDF_ALL_COMPONENTS, epsilon);
+    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, ScatteringComponent.SCATTERING_ALL, epsilon);
     if (path === null) {
       return false;
     }
@@ -95,7 +87,6 @@ Store a importon/poton. Some acceptance tests are performed first
     let x1 = Random48.drand48();
     let x2 = Random48.drand48();
 
-    const specFlags = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     while (
       scfg.traceNode(
@@ -106,7 +97,7 @@ Store a importon/poton. Some acceptance tests are performed first
         node,
         x1,
         x2,
-        indirectImportance ? specFlags : BsdfComponentInfo.BSDF_ALL_COMPONENTS, epsilon
+        indirectImportance ? ScatteringComponent.SCATTERING_SPECULAR : ScatteringComponent.SCATTERING_ALL, epsilon
       ) !== null
     ) {
       const prev = node.previous() as SimpleRaytracingPathNode;
@@ -137,7 +128,7 @@ Store a importon/poton. Some acceptance tests are performed first
   }
 
   public static tracePotentialPaths(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,

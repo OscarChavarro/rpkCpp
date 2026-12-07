@@ -27,22 +27,21 @@ LightDirSampler::sample(
 {
     double pdfDir = 0.0;
 
-    if ( !thisNode->m_hit.getMaterial()->getEdf() ) {
+    if ( thisNode->m_hit.getMaterial() == nullptr || !thisNode->m_hit.getMaterial()->hasEmission() ) {
         Logger::reportMessage("LightDirSampler", Logger::ERROR, "CLightDirSampler::sample", "No EDF");
         return false;
     }
 
     // Sample a light direction
     Vector3Dd dir(0.0, 0.0, 0.0);
-    if ( thisNode->m_hit.getMaterial()->getEdf() != nullptr ) {
+    if ( thisNode->m_hit.getMaterial() != nullptr && thisNode->m_hit.getMaterial()->hasEmission() ) {
         bool shadingPointOk = false;
         SurfaceShadingPoint lightShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
         if ( !shadingPointOk ) {
             return false;
         }
         ColorRgb emittedRadiance(0.0, 0.0, 0.0);
-        dir = thisNode->m_hit.getMaterial()->getEdf()->phongEdfSample(
-            &lightShadingPoint, ScatteringComponent::DIFFUSE, x1, x2, &emittedRadiance, &pdfDir);
+        dir = thisNode->m_hit.getMaterial()->emissionSample(&lightShadingPoint, ScatteringComponent::DIFFUSE, x1, x2, &emittedRadiance, &pdfDir);
         thisNode->m_bsdfEval = emittedRadiance;
     }
 
@@ -89,7 +88,7 @@ LightDirSampler::evalPDF(
     double dist2;
     Vector3Dd outDir;
 
-    if ( !thisNode->m_hit.getMaterial()->getEdf() ) {
+    if ( thisNode->m_hit.getMaterial() == nullptr || !thisNode->m_hit.getMaterial()->hasEmission() ) {
         Logger::reportMessage("LightDirSampler", Logger::ERROR, "CLightDirSampler::evalPdf", "No EDF");
         return false;
     }
@@ -101,7 +100,7 @@ LightDirSampler::evalPDF(
     outDir = outDir.multiplyByInverse(static_cast<double>(dist), epsilon);
 
     // EDF sampling
-    if ( thisNode->m_hit.getMaterial()->getEdf() == nullptr ) {
+    if ( thisNode->m_hit.getMaterial() == nullptr || !thisNode->m_hit.getMaterial()->hasEmission() ) {
         pdfDir = 0.0;
     } else {
         bool shadingPointOk = false;
@@ -109,7 +108,7 @@ LightDirSampler::evalPDF(
         if ( !shadingPointOk ) {
             return 0.0;
         }
-        thisNode->m_hit.getMaterial()->getEdf()->phongEdfEval(&lightShadingPoint, &outDir, ScatteringComponent::DIFFUSE, &pdfDir);
+        thisNode->m_hit.getMaterial()->emissionEvaluate(&lightShadingPoint, outDir, ScatteringComponent::DIFFUSE, &pdfDir);
     }
 
     if ( pdfDir < 0.0 ) {

@@ -12,7 +12,6 @@ This is a hack to get fresnel factors for perfect specular reflection and refrac
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/environment/material/ScatteringFrame.h"
 
 PhotonMapSampler::PhotonMapSampler() {
@@ -26,7 +25,7 @@ bool
 PhotonMapSampler::chooseComponent(
     int flags1,
     int flags2,
-    const PhongBidirScattDistFunc *bsdf,
+    const PhongMaterial *bsdf,
     RpkRayHit *hit,
     bool doRR,
     double *x,
@@ -35,7 +34,7 @@ PhotonMapSampler::chooseComponent(
     double epsilon)
 {
     bool shadingPointOk = false;
-    SurfaceShadingPoint shadingPoint = hit->shadingPoint(&shadingPointOk, epsilon);
+    hit->shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
     if ( !shadingPointOk ) {
         return false;
     }
@@ -47,13 +46,13 @@ PhotonMapSampler::chooseComponent(
 
     // Choose between flags1 or flags2 scattering
     if ( bsdf != NULL ) {
-        color = bsdf->splitBsdfScatteredPower(shadingPoint, flags1);
+        color = bsdf->scatteredPower(flags1, NULL);
     }
     power1 = (double)(color.average());
 
     color = ColorRgb(0.0, 0.0, 0.0);
     if ( bsdf != NULL ) {
-        color = bsdf->splitBsdfScatteredPower(shadingPoint, flags2);
+        color = bsdf->scatteredPower(flags2, NULL);
     }
     power2 = (double)(color.average());
 
@@ -90,7 +89,7 @@ PhotonMapSampler::chooseComponent(
 
 bool
 PhotonMapSampler::sample(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -103,12 +102,12 @@ PhotonMapSampler::sample(
     bool doRR,
     int flags)
 {
-    const PhongBidirScattDistFunc *bsdf = thisNode->m_useBsdf;
+    const PhongMaterial *bsdf = thisNode->m_useBsdf;
     bool sChosen;
     double pdfChoice;
     int sFlagMask;
 
-    const int sFLAGS = BsdfComponentInfo::BSDF_SPECULAR_COMPONENT;
+    const int sFLAGS = ScatteringComponent::SCATTERING_SPECULAR;
     const int gdFLAGS = ScatteringComponent::REFLECTION_GLOSSY | ScatteringComponent::REFLECTION_DIFFUSE;
 
     // Choose between S or D|G scattering
@@ -165,14 +164,13 @@ PhotonMapSampler::sample(
 7. node filled in.
 */
 double
-PhotonMapSampler::bsdfGeometricIOR(const PhongBidirScattDistFunc *bsdf, double epsilon) {
+PhotonMapSampler::bsdfGeometricIOR(const PhongMaterial *bsdf, double epsilon) {
     if ( bsdf == NULL ) {
         return 1.0; // Vacuum
     }
 
     // Convert to geometric IOR if necessary
-    const RefractionIndex nc = bsdf->indexOfRefraction();
-    return nc.getNi() > epsilon ? nc.cmplxTGmtrcRfrctIndx() : nc.getNr();
+    return bsdf->getRefractionIndexImaginary() > epsilon ? bsdf->getGeometricRefractionIndex() : bsdf->getRefractionIndex();
 }
 
 bool
@@ -192,20 +190,20 @@ PhotonMapSampler::chooseFresnelDirection(
 
     // Reflectance and Transmittance values are taken. Normally one of the two
     // would be zero
-    const PhongBidirScattDistFunc *bsdf = thisNode->m_useBsdf;
+    const PhongMaterial *bsdf = thisNode->m_useBsdf;
     bool shadingPointOk = false;
-    SurfaceShadingPoint shadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+    thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
     if ( !shadingPointOk ) {
         return false;
     }
     ColorRgb reflectance(0.0, 0.0, 0.0);
     if ( bsdf != NULL ) {
-        reflectance = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::SPECULAR);
+        reflectance = bsdf->scatteredPower(ScatteringComponent::SPECULAR, NULL);
     }
 
     ColorRgb transmittance(0.0, 0.0, 0.0);
     if ( bsdf != NULL ) {
-        transmittance = bsdf->splitBsdfScatteredPower(shadingPoint, ScatteringComponent::SPECULAR);
+        transmittance = bsdf->scatteredPower(ScatteringComponent::SPECULAR, NULL);
     }
 
     bool reflective = (reflectance.average() > epsilon);
@@ -395,7 +393,7 @@ PhotonMapSampler::fresnelSample(
 
 bool
 PhotonMapSampler::gdSample(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -421,7 +419,7 @@ PhotonMapSampler::gdSample(
     // -- Currently NEVER reached!
 
     // Choose G or D
-    const PhongBidirScattDistFunc *bsdf = thisNode->m_useBsdf;
+    const PhongMaterial *bsdf = thisNode->m_useBsdf;
     bool dChosen;
     double pdfChoice;
 

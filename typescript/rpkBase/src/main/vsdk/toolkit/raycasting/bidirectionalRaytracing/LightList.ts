@@ -32,18 +32,18 @@ export class LightList {
 
     for (let i = 0; list !== null && i < list.size(); i++) {
       const light = list.get(i)!;
-      const hasEdf = light.material !== null && light.material.getEdf() !== null;
+      const hasEdf = light.material !== null && light.material.hasEmission();
       if ((!light.hasZeroVertices() || this.includeVirtual) && hasEdf) {
         const info = new LightInfo();
         info.light = light;
 
         if (light.hasZeroVertices()) {
           let e = new ColorRgbMutable();
-          if (light.material === null || light.material.getEdf() === null) {
+          if (light.material === null || !light.material.hasEmission()) {
             e.clear();
           }
           else {
-            e = light.material.getEdf()!.phongEmittance(null, ScatteringComponent.DIFFUSE);
+            e = new ColorRgbMutable(light.material.emittance(ScatteringComponent.DIFFUSE));
           }
           info.emittedFlux = e.average();
         }
@@ -124,12 +124,12 @@ export class LightList {
 
     let e: ColorRgbMutable;
 
-    if (light.material === null || light.material.getEdf() === null) {
+    if (light.material === null || !light.material.hasEmission()) {
       e = new ColorRgbMutable();
       e.clear();
     }
     else {
-      e = light.material.getEdf()!.phongEmittance(null, all);
+      e = new ColorRgbMutable(light.material.emittance(all));
     }
     probabilityDensityFunction = e.average() / this.totalFlux;
 
@@ -166,12 +166,12 @@ export class LightList {
 
     let e: ColorRgbMutable;
 
-    if (light.material === null || light.material.getEdf() === null) {
+    if (light.material === null || !light.material.hasEmission()) {
       e = new ColorRgbMutable();
       e.clear();
     }
     else {
-      e = light.material.getEdf()!.phongEmittance(null, all);
+      e = new ColorRgbMutable(light.material.emittance(all));
     }
     return e.average();
   }

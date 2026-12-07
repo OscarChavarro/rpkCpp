@@ -1,6 +1,5 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/FlagChain.h"
@@ -427,7 +426,7 @@ ContribHandler::getFlags(const char *regExp, int *pos, int *flags) {
                                    ScatteringComponent::REFLECTION_SPECULAR);
                         break;
                     default:
-                        *flags |= BsdfComponentInfo::BSDF_ALL_COMPONENTS;
+                        *flags |= ScatteringComponent::SCATTERING_ALL;
                         break;
                 }
                 break;
@@ -437,7 +436,7 @@ ContribHandler::getFlags(const char *regExp, int *pos, int *flags) {
                     return false;
                 }
                 p++;
-                *flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS;
+                *flags = ScatteringComponent::SCATTERING_ALL;
                 break;
             case 'E':
                 if ( regExp[p] != 'X' ) {
@@ -445,7 +444,7 @@ ContribHandler::getFlags(const char *regExp, int *pos, int *flags) {
                     return false;
                 }
                 p++;
-                *flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS;
+                *flags = ScatteringComponent::SCATTERING_ALL;
                 break;
             case '|':
                 break;  // Do Nothing because we don't support other operators

@@ -57,7 +57,7 @@ RayTools::findRayIntersection(
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Ray *ray,
     const Patch *patch,
-    const PhongBidirScattDistFunc *currentBsdf,
+    const PhongMaterial *currentBsdf,
     RpkRayHit *hitStore,
     double epsilon)
 {
@@ -79,7 +79,7 @@ RayTools::findRayIntersection(
     // bsdf and the bsdf of the material hit. If they
     // don't match, exclude this patch and trace again :-(
     if ( newHit != NULL && (newHit->getFlags() & BACK) &&
-         newHit->getPatch()->material->getBsdf() != currentBsdf ) {
+         newHit->getPatch()->material != currentBsdf ) {
         // Whoops, intersected with wrong patch (accuracy problem)
         newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit->getPatch(), hitStore, epsilon);
         countRay(sceneWorldSceneQueryWorkspace);
@@ -191,7 +191,7 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
 */
 bool
 RayTools::eyeNodeVisible(
-    const Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     const SimpleRaytracingPathNode *eyeNode,
@@ -225,18 +225,19 @@ RayTools::eyeNodeVisible(
     dir = dir.multiplyByInverse(((double)(dist)), epsilon);
 
     // Determine which pixel is visible
-    z = dir.dotProduct(camera->Z);
+    // Screen coordinates at distance 1 from the eye: x to the right (-left), y downwards (-up)
+    z = dir.dotProduct(camera->getFront());
 
     bool visible = false;
     if ( z > 0.0 ) {
-        x = dir.dotProduct(camera->X);
+        x = -dir.dotProduct(camera->getLeft());
         xz = x / z;
 
-        if ( Math::abs(xz) < camera->pixelWidthTangent ) {
-            y = dir.dotProduct(camera->Y);
+        if ( Math::abs(xz) < camera->getViewPlaneWidth() / 2.0 ) {
+            y = -dir.dotProduct(camera->getUp());
             yz = y / z;
 
-            if ( Math::abs(yz) < camera->pixelHeightTangent ) {
+            if ( Math::abs(yz) < camera->getViewPlaneHeight() / 2.0 ) {
                 // Point is within view pyramid
 
                 // Check normal directions

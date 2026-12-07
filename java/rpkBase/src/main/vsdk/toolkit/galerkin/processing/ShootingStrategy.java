@@ -232,7 +232,7 @@ public class ShootingStrategy {
 
     public static boolean doShootingStep(Scene scene, GalerkinState galerkinState, boolean backfaceCulling, double epsilon) {
         if ( galerkinState.importanceDriven != 0 ) {
-            if ( galerkinState.iterationNumber <= 1 || scene.camera.changed != 0 ) {
+            if ( galerkinState.iterationNumber <= 1 || scene.isCameraChanged() ) {
                 Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
                 for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
                     Patch patch = scene.patchList.get(i);
@@ -240,7 +240,7 @@ public class ShootingStrategy {
                     double potentialIncrement = scene.getDirectPotentials().get(patch.getFaceIndex()) - topLevelElement.getDirectPotential();
                     shootingUpdateDirectPotential(topLevelElement, potentialIncrement);
                 }
-                scene.camera.changed = 0;
+                scene.acceptCameraChange();
                 if ( galerkinState.clustered != 0 ) {
                     clusterUpdatePotential(galerkinState.topCluster);
                 }

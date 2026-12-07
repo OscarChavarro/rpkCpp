@@ -4,14 +4,14 @@ Some utility routines for ray intersections and for statistics
 
 package vsdk.toolkit.raycasting.common;
 
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -65,7 +65,7 @@ public class RayTools {
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         Ray ray,
         Patch patch,
-        PhongBidirectionalScatteringDistributionFunction currentBsdf,
+        PhongMaterial currentBsdf,
         RpkRayHit hitStore,
         double epsilon)
     {
@@ -88,7 +88,7 @@ public class RayTools {
         // bsdf and the bsdf of the material hit. If they
         // don't match, exclude this patch and trace again :-(
         if (newHit != null && (newHit.getFlags() & RayHitFlag.BACK) != 0 &&
-            newHit.getPatch().getMaterial().getBsdf() != currentBsdf) {
+            newHit.getPatch().getMaterial() != currentBsdf) {
             // Whoops, intersected with wrong patch (accuracy problem)
             newHit = traceWorld(sceneQuery, sceneWorldSceneQueryWorkspace, ray, patch, hitFlags, newHit.getPatch(), hitStore, epsilon);
             countRay(sceneWorldSceneQueryWorkspace);
@@ -205,7 +205,7 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
 */
     public static boolean
     eyeNodeVisible(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
         SimpleRaytracingPathNode eyeNode,
@@ -239,18 +239,19 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
         dir = dir.multiplyByInverse((double)dist, epsilon);
 
         // Determine which pixel is visible
-        z = dir.dotProduct(camera.Z);
+        // Screen coordinates at distance 1 from the eye: x to the right (-left), y downwards (-up)
+        z = dir.dotProduct(camera.getFront());
 
         boolean visible = false;
         if (z > 0.0) {
-            x = dir.dotProduct(camera.X);
+            x = -dir.dotProduct(camera.getLeft());
             xz = x / z;
 
-            if (Math.abs(xz) < camera.pixelWidthTangent) {
-                y = dir.dotProduct(camera.Y);
+            if (Math.abs(xz) < camera.getViewPlaneWidth() / 2.0) {
+                y = -dir.dotProduct(camera.getUp());
                 yz = y / z;
 
-                if (Math.abs(yz) < camera.pixelHeightTangent) {
+                if (Math.abs(yz) < camera.getViewPlaneHeight() / 2.0) {
                     // Point is within view pyramid
 
                     // Check normal directions

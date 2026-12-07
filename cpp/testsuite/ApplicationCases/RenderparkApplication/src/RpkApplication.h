@@ -23,7 +23,10 @@
 class RpkApplication {
   private:
     static constexpr bool DEFAULT_MONOCHROME = false;
-    static RpkMaterial defaultMaterial;
+    // MGF initial material context: faces read before any material is
+    // selected get no material (a null PhongMaterial)
+    static constexpr const char *INITIAL_MATERIAL_NAME = "(default)";
+    static constexpr bool INITIAL_MATERIAL_SIDED = false;
     int imageOutputWidth;
     int imageOutputHeight;
     Scene *scene;

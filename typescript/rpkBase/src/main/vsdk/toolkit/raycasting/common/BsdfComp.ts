@@ -1,5 +1,5 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
+import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class BsdfComp {
 
@@ -12,8 +12,8 @@ export class BsdfComp {
   */
   public constructor(other: BsdfComp);
   public constructor(other?: BsdfComp) {
-    this.comp = new Array<ColorRgbMutable>(BsdfComponentInfo.BSDF_COMPONENTS);
-    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+    this.comp = new Array<ColorRgbMutable>(ScatteringComponent.SCATTERING_COMPONENTS);
+    for (let i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++) {
       this.comp[i] = other !== undefined ? new ColorRgbMutable(other.comp[i]!) : new ColorRgbMutable();
     }
   }
@@ -27,8 +27,8 @@ export class BsdfComp {
   }
 
   public Clear(flags?: number): void {
-    const useFlags = flags ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
-    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+    const useFlags = flags ?? ScatteringComponent.SCATTERING_ALL;
+    for (let i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++) {
       if ((useFlags & (1 << i)) !== 0) {
         this.comp[i]!.clear();
       }
@@ -36,8 +36,8 @@ export class BsdfComp {
   }
 
   public Fill(col: ColorRgbMutable, flags?: number): void {
-    const useFlags = flags ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
-    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+    const useFlags = flags ?? ScatteringComponent.SCATTERING_ALL;
+    for (let i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++) {
       if ((useFlags & (1 << i)) !== 0) {
         this.comp[i]!.set(col.r, col.g, col.b);
       }
@@ -45,11 +45,11 @@ export class BsdfComp {
   }
 
   public Sum(flags?: number): ColorRgbMutable {
-    const useFlags = flags ?? BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+    const useFlags = flags ?? ScatteringComponent.SCATTERING_ALL;
     const result = new ColorRgbMutable();
     result.clear();
 
-    for (let i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++) {
+    for (let i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++) {
       if ((useFlags & (1 << i)) !== 0) {
         result.add(result, this.comp[i]!);
       }

@@ -1,70 +1,69 @@
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { OptionBase } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionBase";
 import { OptionGroup } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionGroup";
 import { OptionParser } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionParser";
 import { TypedOption } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/TypedOption";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Camera } from "rpk-base/dist/vsdk/toolkit/scene/Camera";
+import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
 
+/**
+Camera options: -eyepoint, -center, -updir and -fov. The field of view is
+RenderPark's, half the angle on the smaller side of the image in degrees.
+*/
 export class OptionsGroupCamera {
   private static readonly DEFAULT_CAMERA_FIELD_OF_VIEW = 22.5;
   private static readonly DEFAULT_CAMERA_EYE_POSITION = new Vector3Dd(10.0, 0.0, 0.0);
   private static readonly DEFAULT_CAMERA_LOOK_POSITION = new Vector3Dd(0.0, 0.0, 0.0);
   private static readonly DEFAULT_CAMERA_UP_DIRECTION = new Vector3Dd(0.0, 0.0, 1.0);
-  private static readonly DEFAULT_BACKGROUND_COLOR = new ColorRgbMutable(0.0, 0.0, 0.0);
-  private static cameraState = new Camera();
+
+  // Values read by the camera options
+  private static eyePositionOption = new Vector3Dd();
+  private static lookPositionOption = new Vector3Dd();
+  private static upDirectionOption = new Vector3Dd();
+  private static fieldOfViewOption = 0.0;
 
   private constructor() {
   }
 
-  private static cameraSetEyePositionOption(val: TypedOption.MutableValue<Vector3Dd>): void {
-    OptionsGroupCamera.cameraState.setEyePosition(val.value.x(), val.value.y(), val.value.z(), VSDK.EPSILON);
-  }
+  /**
+  Places the camera at the eye position looking at the look position, with
+  the up direction made orthogonal to the viewing direction, the viewport
+  of the image and the vertical field of view that gives the RenderPark
+  field of view (half the angle on the smaller image side, in degrees)
+  */
+  public static setCamera(
+    camera: Camera,
+    eyePosition: Vector3Dd,
+    lookPosition: Vector3Dd,
+    upDirection: Vector3Dd,
+    fieldOfView: number,
+    imageWidth: number,
+    imageHeight: number,
+    epsilon: number
+  ): boolean {
+    const viewDirection = lookPosition.subtract(eyePosition);
+    if (viewDirection.length() < epsilon) {
+      Logger.reportMessage("OptionsGroupCamera", Logger.ERROR, "setCamera", "eye point and look-point coincide");
+      return false;
+    }
+    if (viewDirection.crossProduct(upDirection).length() < epsilon * viewDirection.length()) {
+      Logger.reportMessage("OptionsGroupCamera", Logger.ERROR, "setCamera", "up-direction and viewing direction coincide");
+      return false;
+    }
 
-  private static cameraSetLookPositionOption(val: TypedOption.MutableValue<Vector3Dd>): void {
-    OptionsGroupCamera.cameraState.setLookPosition(val.value.x(), val.value.y(), val.value.z(), VSDK.EPSILON);
-  }
+    // The camera field of view is the full vertical angle
+    let verticalFov = fieldOfView;
+    if (imageWidth < imageHeight) {
+      verticalFov = globalThis.Math.atan(globalThis.Math.tan(fieldOfView * globalThis.Math.PI / 180.0)
+        * imageHeight / imageWidth) * 180.0 / globalThis.Math.PI;
+    }
 
-  private static cameraSetUpDirectionOption(val: TypedOption.MutableValue<Vector3Dd>): void {
-    OptionsGroupCamera.cameraState.setUpDirection(val.value.x(), val.value.y(), val.value.z(), VSDK.EPSILON);
-  }
-
-  private static cameraSetFieldOfViewOption(val: TypedOption.MutableValue<number>): void {
-    OptionsGroupCamera.cameraState.setFieldOfView(val.value, VSDK.EPSILON);
-  }
-
-  private static cameraDefaults(camera: Camera, imageWidth: number, imageHeight: number, epsilon: number): void {
-    const eyePosition = new Vector3Dd(
-      OptionsGroupCamera.DEFAULT_CAMERA_EYE_POSITION.x(),
-      OptionsGroupCamera.DEFAULT_CAMERA_EYE_POSITION.y(),
-      OptionsGroupCamera.DEFAULT_CAMERA_EYE_POSITION.z()
-    );
-    const lookPosition = new Vector3Dd(
-      OptionsGroupCamera.DEFAULT_CAMERA_LOOK_POSITION.x(),
-      OptionsGroupCamera.DEFAULT_CAMERA_LOOK_POSITION.y(),
-      OptionsGroupCamera.DEFAULT_CAMERA_LOOK_POSITION.z()
-    );
-    const upDirection = new Vector3Dd(
-      OptionsGroupCamera.DEFAULT_CAMERA_UP_DIRECTION.x(),
-      OptionsGroupCamera.DEFAULT_CAMERA_UP_DIRECTION.y(),
-      OptionsGroupCamera.DEFAULT_CAMERA_UP_DIRECTION.z()
-    );
-    const backgroundColorSelected = new ColorRgbMutable(
-      OptionsGroupCamera.DEFAULT_BACKGROUND_COLOR.r,
-      OptionsGroupCamera.DEFAULT_BACKGROUND_COLOR.g,
-      OptionsGroupCamera.DEFAULT_BACKGROUND_COLOR.b
-    );
-
-    camera.set(
-      eyePosition,
-      lookPosition,
-      upDirection,
-      OptionsGroupCamera.DEFAULT_CAMERA_FIELD_OF_VIEW,
-      imageWidth,
-      imageHeight,
-      backgroundColorSelected, epsilon
-    );
+    camera.setPosition(eyePosition);
+    camera.setFocusedPositionDirect(lookPosition);
+    camera.setUpMaintainingOrthogonality(upDirection);
+    camera.setFov(2.0 * verticalFov);
+    camera.updateViewportResize(imageWidth, imageHeight);
+    return true;
   }
 
   private static parseVector3(
@@ -98,49 +97,49 @@ export class OptionsGroupCamera {
     const eyePointOpt = new TypedOption<Vector3Dd>(
       "-eyepoint",
       TypedOption.reference(
-        () => OptionsGroupCamera.cameraState.eyePosition,
+        () => OptionsGroupCamera.eyePositionOption,
         (v) => {
-          OptionsGroupCamera.cameraState.eyePosition = v;
+          OptionsGroupCamera.eyePositionOption = v;
         }
       ),
       3,
-      OptionsGroupCamera.cameraSetEyePositionOption,
+      null,
       OptionsGroupCamera.parseVector3
     );
     const centerOpt = new TypedOption<Vector3Dd>(
       "-center",
       TypedOption.reference(
-        () => OptionsGroupCamera.cameraState.lookPosition,
+        () => OptionsGroupCamera.lookPositionOption,
         (v) => {
-          OptionsGroupCamera.cameraState.lookPosition = v;
+          OptionsGroupCamera.lookPositionOption = v;
         }
       ),
       3,
-      OptionsGroupCamera.cameraSetLookPositionOption,
+      null,
       OptionsGroupCamera.parseVector3
     );
     const upDirOpt = new TypedOption<Vector3Dd>(
       "-updir",
       TypedOption.reference(
-        () => OptionsGroupCamera.cameraState.upDirection,
+        () => OptionsGroupCamera.upDirectionOption,
         (v) => {
-          OptionsGroupCamera.cameraState.upDirection = v;
+          OptionsGroupCamera.upDirectionOption = v;
         }
       ),
       3,
-      OptionsGroupCamera.cameraSetUpDirectionOption,
+      null,
       OptionsGroupCamera.parseVector3
     );
     const fovOpt = new TypedOption<number>(
       "-fov",
       TypedOption.reference(
-        () => OptionsGroupCamera.cameraState.fieldOfVision,
+        () => OptionsGroupCamera.fieldOfViewOption,
         (v) => {
-          OptionsGroupCamera.cameraState.fieldOfVision = v;
+          OptionsGroupCamera.fieldOfViewOption = v;
         }
       ),
       1,
-      OptionsGroupCamera.cameraSetFieldOfViewOption,
+      null,
       null
     );
     const cameraOptions: OptionBase[] = [
@@ -150,19 +149,20 @@ export class OptionsGroupCamera {
       TypedOption.REGISTER_OPTION(fovOpt, 4),
     ];
 
-    OptionsGroupCamera.cameraDefaults(OptionsGroupCamera.cameraState, imageWidth, imageHeight, epsilon);
+    OptionsGroupCamera.eyePositionOption = OptionsGroupCamera.DEFAULT_CAMERA_EYE_POSITION;
+    OptionsGroupCamera.lookPositionOption = OptionsGroupCamera.DEFAULT_CAMERA_LOOK_POSITION;
+    OptionsGroupCamera.upDirectionOption = OptionsGroupCamera.DEFAULT_CAMERA_UP_DIRECTION;
+    OptionsGroupCamera.fieldOfViewOption = OptionsGroupCamera.DEFAULT_CAMERA_FIELD_OF_VIEW;
     const cameraGroups = [
       new OptionGroup("camera", cameraOptions, 4),
     ];
     OptionParser.parse(argc, argv, cameraGroups, 1);
-    camera.set(
-      OptionsGroupCamera.cameraState.eyePosition,
-      OptionsGroupCamera.cameraState.lookPosition,
-      OptionsGroupCamera.cameraState.upDirection,
-      OptionsGroupCamera.cameraState.fieldOfVision,
-      OptionsGroupCamera.cameraState.xSize,
-      OptionsGroupCamera.cameraState.ySize,
-      OptionsGroupCamera.cameraState.background, epsilon
-    );
+
+    if (!OptionsGroupCamera.setCamera(camera, OptionsGroupCamera.eyePositionOption, OptionsGroupCamera.lookPositionOption,
+      OptionsGroupCamera.upDirectionOption, OptionsGroupCamera.fieldOfViewOption, imageWidth, imageHeight, epsilon)) {
+      OptionsGroupCamera.setCamera(camera, OptionsGroupCamera.DEFAULT_CAMERA_EYE_POSITION,
+        OptionsGroupCamera.DEFAULT_CAMERA_LOOK_POSITION, OptionsGroupCamera.DEFAULT_CAMERA_UP_DIRECTION,
+        OptionsGroupCamera.DEFAULT_CAMERA_FIELD_OF_VIEW, imageWidth, imageHeight, epsilon);
+    }
   }
 }

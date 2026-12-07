@@ -42,7 +42,6 @@ public final class Hierarchy {
         // These lists hold vertices created during hierarchical refinement
         ElementHierarchyState.activeState().coords = new ArrayList<>();
         ElementHierarchyState.activeState().normals = new ArrayList<>();
-        ElementHierarchyState.activeState().texCoords = new ArrayList<>();
         ElementHierarchyState.activeState().vertices = new ArrayList<>();
         ElementHierarchyState.activeState().topCluster =
             StochasticRadiosityElement.stochasticRadiosityElementCreateFromGeometry(clusteredWorldGeometry);
@@ -82,12 +81,6 @@ public final class Hierarchy {
         if ( ElementHierarchyState.activeState().normals != null ) {
             ElementHierarchyState.activeState().normals.clear();
             ElementHierarchyState.activeState().normals = null;
-        }
-
-        // Delete texture coordinates
-        if ( ElementHierarchyState.activeState().texCoords != null ) {
-            ElementHierarchyState.activeState().texCoords.clear();
-            ElementHierarchyState.activeState().texCoords = null;
         }
     }
 

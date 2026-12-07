@@ -1,17 +1,16 @@
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "./Sampler";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class PixelSampler extends Sampler {
-  private m_px: number;
+  private m_px: number; // Viewport position of the upper left corner of the pixel
   private m_py: number;
 
   public constructor() {
@@ -21,7 +20,7 @@ export class PixelSampler extends Sampler {
   }
 
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -32,7 +31,7 @@ export class PixelSampler extends Sampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
+    flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
     void prevNode;
     void doRR;
@@ -40,17 +39,16 @@ export class PixelSampler extends Sampler {
 
     let dir = new Vector3Dd();
 
-    const xSample = this.m_px + camera.pixelWidth * x1;
-    const ySample = this.m_py + camera.pixelHeight * x2;
-
-    dir = camera.Z.add(camera.X.multiply(xSample)).add(camera.Y.multiply(ySample));
+    dir = camera.generateDirection(this.m_px + x1, this.m_py + x2);
     const distPixel2 = dir.lengthSquared();
     const distPixel = globalThis.Math.sqrt(distPixel2);
     dir = dir.multiplyByInverse(distPixel, epsilon);
 
-    const cosPixel = globalThis.Math.abs(camera.Z.dotProduct(dir));
+    const cosPixel = globalThis.Math.abs(camera.getFront().dotProduct(dir));
 
-    const pdfDir = (1.0 / (camera.pixelWidth * camera.pixelHeight)) * (distPixel2 / cosPixel);
+    const pixelArea = camera.getViewPlaneWidth() / camera.getViewportXSize()
+      * (camera.getViewPlaneHeight() / camera.getViewportYSize());
+    const pdfDir = (1.0 / pixelArea) * (distPixel2 / cosPixel); // 1 / Area pixel
 
     thisNode.m_rayType = PathRayType.STARTS;
     newNode.m_inBsdf = thisNode.m_outBsdf;
@@ -73,19 +71,20 @@ export class PixelSampler extends Sampler {
     return true;
   }
 
-  public SetPixel(defaultCamera: Camera, nx: number, ny: number, camera: Camera | null): void {
-    const useCamera = camera === null ? defaultCamera : camera;
+  public SetPixel(defaultCamera: CameraRaySampler, nx: number, ny: number, camera: CameraRaySampler | null): void {
+    void defaultCamera;
+    void camera;
 
-    this.m_px = -useCamera.pixelWidth * useCamera.xSize / 2.0 + nx * useCamera.pixelWidth;
-    this.m_py = -useCamera.pixelHeight * useCamera.ySize / 2.0 + ny * useCamera.pixelHeight;
+    this.m_px = nx;
+    this.m_py = ny;
   }
 
   public override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+    flags = ScatteringComponent.SCATTERING_ALL,
     pdf: number[] | null = null,
     pdfRR: number[] | null = null
   ): number {
@@ -105,7 +104,9 @@ export class PixelSampler extends Sampler {
 
     cosA = thisNode.m_normal.dotProduct(outDir);
 
-    localPdf = 1.0 / (camera.pixelHeight * camera.pixelWidth * cosA * cosA * cosA);
+    const pixelArea = camera.getViewPlaneWidth() / camera.getViewportXSize()
+      * (camera.getViewPlaneHeight() / camera.getViewportYSize());
+    localPdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
     cosB = -newNode.m_normal.dotProduct(outDir);
     localPdf = localPdf * cosB / dist2;

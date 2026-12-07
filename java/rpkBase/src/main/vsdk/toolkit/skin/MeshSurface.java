@@ -10,7 +10,7 @@ import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.material.RpkMaterial;
+import vsdk.toolkit.environment.material.PhongMaterial;
 
 /**
 Surfaces are basically a list of patches representing a simple object with given material.
@@ -50,17 +50,16 @@ public final class MeshSurface extends RpkGeometry {
     */
     public ArrayList<Patch> faces;
 
-    public RpkMaterial material;
+    public PhongMaterial material;
 
     /**
     This routine creates a MeshSurface with given material, positions.
     */
     public MeshSurface(
         String inObjectName,
-        RpkMaterial inMaterial,
+        PhongMaterial inMaterial,
         ArrayList<Vector3Dd> inPoints,
         ArrayList<Vector3Dd> inNormals,
-        ArrayList<Vector3Dd> texCoords,
         ArrayList<RpkVertex> inVertices,
         ArrayList<Patch> inFaces,
         int inFlags,
@@ -107,8 +106,6 @@ public final class MeshSurface extends RpkGeometry {
         shaftCullGeometry = false;
         radianceData = null;
         itemCount = 0;
-
-        // texCoords is intentionally ignored in this C++ layer implementation.
     }
 
     @Override

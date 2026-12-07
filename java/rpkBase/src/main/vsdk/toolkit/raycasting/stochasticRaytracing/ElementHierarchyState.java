@@ -39,7 +39,6 @@ public class ElementHierarchyState {
     public StochasticRadiosityElement topCluster; // Top cluster element of element hierarchy
     public ArrayList<Vector3Dd> coords;
     public ArrayList<Vector3Dd> normals; // Created during element subdivision
-    public ArrayList<Vector3Dd> texCoords; // Created during element subdivision
     public ArrayList<RpkVertex> vertices;
 
     public ElementHierarchyState() {
@@ -54,7 +53,6 @@ public class ElementHierarchyState {
         topCluster = null;
         coords = null;
         normals = null;
-        texCoords = null;
         vertices = null;
         radianceElements = null;
     }

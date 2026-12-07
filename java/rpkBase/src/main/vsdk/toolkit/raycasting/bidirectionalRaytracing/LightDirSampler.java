@@ -15,7 +15,7 @@ import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 
@@ -25,7 +25,7 @@ public class LightDirSampler extends Sampler {
     */
     @Override
     public boolean sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -40,21 +40,21 @@ public class LightDirSampler extends Sampler {
     {
         double[] pdfDir = new double[] {0.0};
 
-        if ( thisNode.m_hit.getMaterial().getEdf() == null ) {
+        if ( thisNode.m_hit.getMaterial() == null || !thisNode.m_hit.getMaterial().hasEmission() ) {
             Logger.reportMessage(this, Logger.ERROR, "CLightDirSampler::sample", "No EDF");
             return false;
         }
 
         // Sample a light direction
         Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
-        if ( thisNode.m_hit.getMaterial().getEdf() != null ) {
+        if ( thisNode.m_hit.getMaterial() != null && thisNode.m_hit.getMaterial().hasEmission() ) {
             boolean[] shadingPointOk = {false};
             SurfaceShadingPoint lightShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
             if ( !shadingPointOk[0] ) {
                 return false;
             }
             final ColorRgb[] emittedRadiance = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
-            dir = thisNode.m_hit.getMaterial().getEdf().phongEdfSample(lightShadingPoint, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
+            dir = thisNode.m_hit.getMaterial().emissionSample(lightShadingPoint, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
             thisNode.m_bsdfEval = emittedRadiance[0];
         }
 
@@ -87,7 +87,7 @@ public class LightDirSampler extends Sampler {
 
     @Override
     public double evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
@@ -101,7 +101,7 @@ public class LightDirSampler extends Sampler {
         double dist2;
         Vector3Dd outDir = new Vector3Dd();
 
-        if ( thisNode.m_hit.getMaterial().getEdf() == null ) {
+        if ( thisNode.m_hit.getMaterial() == null || !thisNode.m_hit.getMaterial().hasEmission() ) {
             Logger.reportMessage(this, Logger.ERROR, "CLightDirSampler::evalPdf", "No EDF");
             return 0.0;
         }
@@ -113,7 +113,7 @@ public class LightDirSampler extends Sampler {
         outDir = outDir.multiplyByInverse((double)dist, epsilon);
 
         // EDF sampling
-        if ( thisNode.m_hit.getMaterial().getEdf() == null ) {
+        if ( thisNode.m_hit.getMaterial() == null || !thisNode.m_hit.getMaterial().hasEmission() ) {
             pdfDir = 0.0;
         } else {
             boolean[] shadingPointOk = {false};
@@ -122,7 +122,7 @@ public class LightDirSampler extends Sampler {
                 return 0.0;
             }
             double[] outPdf = new double[] {0.0};
-            thisNode.m_hit.getMaterial().getEdf().phongEdfEval(lightShadingPoint, outDir, ScatteringComponent.DIFFUSE, outPdf);
+            thisNode.m_hit.getMaterial().emissionEvaluate(lightShadingPoint, outDir, ScatteringComponent.DIFFUSE, outPdf);
             pdfDir = outPdf[0];
         }
 

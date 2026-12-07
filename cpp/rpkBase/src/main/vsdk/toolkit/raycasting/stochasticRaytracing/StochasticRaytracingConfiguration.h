@@ -1,7 +1,7 @@
 #ifndef __STOCHASTIC_RAYTRACING_CONFIGURATION__
 #define __STOCHASTIC_RAYTRACING_CONFIGURATION__
 
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -64,7 +64,7 @@ class StochasticRaytracingConfiguration {
     ScatterInfo siStorage;
 
     // Maximum 1 scattering block per component
-    ScatterInfo siOthers[BsdfComponentInfo::BSDF_COMPONENTS];
+    ScatterInfo siOthers[ScatteringComponent::SCATTERING_COMPONENTS];
     int siOthersCount;
 
     StorageReadout initialReadout;

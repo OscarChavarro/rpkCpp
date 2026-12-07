@@ -5,7 +5,7 @@ Just fills in the eye point in the node
 #ifndef __EYE_SAMPLER__
 #define __EYE_SAMPLER__
 
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -28,7 +28,7 @@ class EyeSampler : public Sampler {
         double x2,
         double epsilon,
         bool doRR = false,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS) final;
+        int flags = ScatteringComponent::SCATTERING_ALL) final;
 
     double
     evalPDF(
@@ -36,7 +36,7 @@ class EyeSampler : public Sampler {
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,
-        int flags = BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+        int flags = ScatteringComponent::SCATTERING_ALL,
         double *probabilityDensityFunction = nullptr,
         double *probabilityDensityFunctionRR = nullptr) final;
 };

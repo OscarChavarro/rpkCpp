@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
-#include "vsdk/toolkit/material/RpkMaterial.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/PatchConstants.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"
@@ -40,7 +40,7 @@ class Patch {
 
     // Geometry of the face: positions, plane, area, parametrization; immutable
     PlanarFace face;
-    RpkMaterial *material;
+    PhongMaterial *material;
     unsigned id; // Identification number for debugging, ID rendering
     int faceIndex; // Dense zero-based index in the scene's face table, -1 until the scene assigns it
     Patch *twin; // Twin face (for double-sided surfaces)
@@ -69,7 +69,7 @@ class Patch {
     char getDominantAxisIndex() const;
     unsigned getId() const;
     int getFaceIndex() const;
-    const RpkMaterial *getMaterial() const;
+    const PhongMaterial *getMaterial() const;
     Vector3Dd getNormal() const;
     char getNumberOfVertices() const;
     double getPlaneConstant() const;
@@ -83,9 +83,8 @@ class Patch {
     Vector3Dd *pointBarycentricMapping(double u, double v, Vector3Dd *point) const;
     void setId(unsigned newId);
     void setFaceIndex(int newFaceIndex);
-    void setMaterial(RpkMaterial *newMaterial);
+    void setMaterial(PhongMaterial *newMaterial);
     void setTwin(Patch *newTwin);
-    Vector3Dd textureCoordAtUv(double u, double v) const;
     Vector3Dd *uniformPoint(double u, double v, Vector3Dd *point) const;
     bool uv(const Vector3Dd *point, double *u, double *v) const;
 
@@ -124,7 +123,7 @@ Patch::getId() const {
     return id;
 }
 
-inline const RpkMaterial *
+inline const PhongMaterial *
 Patch::getMaterial() const {
     return material;
 }
@@ -170,7 +169,7 @@ Patch::setId(unsigned newId) {
 }
 
 inline void
-Patch::setMaterial(RpkMaterial *newMaterial) {
+Patch::setMaterial(PhongMaterial *newMaterial) {
     material = newMaterial;
 }
 

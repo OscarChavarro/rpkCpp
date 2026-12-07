@@ -44,7 +44,6 @@ export class Hierarchy {
   public static elementHierarchyInit(clusteredWorldGeometry: RpkGeometry): void {
     ElementHierarchyState.activeState().coords = new ArrayList<Vector3Dd>();
     ElementHierarchyState.activeState().normals = new ArrayList<Vector3Dd>();
-    ElementHierarchyState.activeState().texCoords = new ArrayList<Vector3Dd>();
     ElementHierarchyState.activeState().vertices = new ArrayList<RpkVertex>();
     ElementHierarchyState.activeState().topCluster =
       StochasticRadiosityElement.stochasticRadiosityElementCreateFromGeometry(clusteredWorldGeometry);
@@ -81,11 +80,6 @@ export class Hierarchy {
     if (ElementHierarchyState.activeState().normals !== null) {
       ElementHierarchyState.activeState().normals!.clear();
       ElementHierarchyState.activeState().normals = null;
-    }
-
-    if (ElementHierarchyState.activeState().texCoords !== null) {
-      ElementHierarchyState.activeState().texCoords!.clear();
-      ElementHierarchyState.activeState().texCoords = null;
     }
   }
 

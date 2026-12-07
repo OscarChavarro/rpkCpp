@@ -7,7 +7,6 @@ export class RayHitFlag {
   public static readonly DISTANCE = 0x20;
 
   public static readonly UV = 0x100;
-  public static readonly TEXTURE_COORDINATE = 0x200;
   public static readonly SHADING_FRAME = 0x400;
 
   public static readonly NORMAL = 0x800;

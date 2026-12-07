@@ -7,7 +7,7 @@ import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.NextEventSampler;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -22,7 +22,7 @@ public class ImportantLightSampler extends NextEventSampler {
 
     @Override
     public boolean sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -92,8 +92,8 @@ public class ImportantLightSampler extends NextEventSampler {
             double[] pdf = new double[] {0.0};
             Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
 
-            if ( light.getMaterial().getEdf() != null ) {
-                dir = light.getMaterial().getEdf().phongEdfSample(null, flags, x1, x2, null, pdf);
+            if ( light.getMaterial() != null && light.getMaterial().hasEmission() ) {
+                dir = light.getMaterial().emissionSample(null, flags, x1, x2, null, pdf);
             }
 
             point = thisNode.m_hit.getPoint().add(dir);   // fake hit at distance 1!
@@ -130,7 +130,7 @@ public class ImportantLightSampler extends NextEventSampler {
 
     @Override
     public double evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
@@ -157,11 +157,11 @@ public class ImportantLightSampler extends NextEventSampler {
         if ( newNode.m_hit.getPatch().hasZeroVertices() ) {
             // virtual patch has no area!
             // choosing newPosition point == choosing newPosition dir --> use pdf from evalEdf
-            if ( newNode.m_hit.getPatch().getMaterial().getEdf() == null ) {
+            if ( newNode.m_hit.getPatch().getMaterial() == null || !newNode.m_hit.getPatch().getMaterial().hasEmission() ) {
                 pdfDir = 0.0;
             } else {
                 double[] outPdfDir = new double[] {0.0};
-                newNode.m_hit.getPatch().getMaterial().getEdf().phongEdfEval(
+                newNode.m_hit.getPatch().getMaterial().emissionEvaluate(
                     null,
                     newNode.m_inDirF,
                     ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,

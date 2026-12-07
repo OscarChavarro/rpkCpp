@@ -7,6 +7,7 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 
 package vsdk.toolkit.raycasting.photonMap;
 
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.CoordinateSystem;
@@ -14,13 +15,11 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.ScatteringFrame;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
-import vsdk.toolkit.material.RefractionIndex;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.BsdfSampler;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
@@ -42,7 +41,7 @@ Returns true a component was chosen, false if absorbed
     chooseComponent(
         int flags1,
         int flags2,
-        PhongBidirectionalScatteringDistributionFunction bsdf,
+        PhongMaterial bsdf,
         RpkRayHit hit,
         boolean doRR,
         double[] x,
@@ -51,7 +50,7 @@ Returns true a component was chosen, false if absorbed
         double epsilon)
     {
         boolean[] shadingPointOk = {false};
-        SurfaceShadingPoint shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
+        hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk[0] ) {
             return false;
         }
@@ -63,13 +62,13 @@ Returns true a component was chosen, false if absorbed
 
         // Choose between flags1 or flags2 scattering
         if ( bsdf != null ) {
-            color = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint, flags1));
+            color = new ColorRgb(bsdf.scatteredPower(flags1, null));
         }
         power1 = (double)color.average();
 
         color = new ColorRgb(0.0, 0.0, 0.0);
         if ( bsdf != null ) {
-            color = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint, flags2));
+            color = new ColorRgb(bsdf.scatteredPower(flags2, null));
         }
         power2 = (double)color.average();
 
@@ -110,7 +109,7 @@ Returns true a component was chosen, false if absorbed
     @Override
     public boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -123,12 +122,12 @@ Returns true a component was chosen, false if absorbed
         boolean doRR,
         int flags)
     {
-        PhongBidirectionalScatteringDistributionFunction bsdf = thisNode.m_useBsdf;
+        PhongMaterial bsdf = thisNode.m_useBsdf;
         boolean[] sChosen = new boolean[1];
         double[] pdfChoice = new double[1];
         int sFlagMask;
 
-        final int sFLAGS = (ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR);
+        final int sFLAGS = ScatteringComponent.SCATTERING_SPECULAR;
         final int gdFLAGS = (ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.REFLECTION_DIFFUSE);
 
         // Choose between S or D|G scattering
@@ -186,14 +185,13 @@ Returns true a component was chosen, false if absorbed
 7. node filled in.
 */
     private static double
-    bsdfGeometricIOR(PhongBidirectionalScatteringDistributionFunction bsdf, double epsilon) {
+    bsdfGeometricIOR(PhongMaterial bsdf, double epsilon) {
         if ( bsdf == null ) {
             return 1.0; // Vacuum
         }
 
         // Convert to geometric IOR if necessary
-        final RefractionIndex nc = bsdf.indexOfRefraction();
-        return nc.getNi() > epsilon ? nc.complexToGeometricRefractionIndex() : nc.getNr();
+        return bsdf.getRefractionIndexImaginary() > epsilon ? bsdf.getGeometricRefractionIndex() : bsdf.getRefractionIndex();
     }
 
     private static boolean
@@ -213,20 +211,20 @@ Returns true a component was chosen, false if absorbed
 
         // Reflectance and Transmittance values are taken. Normally one of the two
         // would be zero
-        PhongBidirectionalScatteringDistributionFunction bsdf = thisNode.m_useBsdf;
+        PhongMaterial bsdf = thisNode.m_useBsdf;
         boolean[] shadingPointOk = {false};
-        SurfaceShadingPoint shadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+        thisNode.m_hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk[0] ) {
             return false;
         }
         ColorRgb reflectance = new ColorRgb(0.0, 0.0, 0.0);
         if ( bsdf != null ) {
-            reflectance = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.SPECULAR));
+            reflectance = new ColorRgb(bsdf.scatteredPower(ScatteringComponent.SPECULAR, null));
         }
 
         ColorRgb transmittance = new ColorRgb(0.0, 0.0, 0.0);
         if ( bsdf != null ) {
-            transmittance = new ColorRgb(bsdf.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.SPECULAR));
+            transmittance = new ColorRgb(bsdf.scatteredPower(ScatteringComponent.SPECULAR, null));
         }
 
         boolean reflective = (reflectance.average() > epsilon);
@@ -404,7 +402,7 @@ Returns true a component was chosen, false if absorbed
 
     private boolean
     gdSample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -432,7 +430,7 @@ Returns true a component was chosen, false if absorbed
         // -- Currently NEVER reached!
 
         // Choose G or D
-        final PhongBidirectionalScatteringDistributionFunction bsdf = thisNode.m_useBsdf;
+        final PhongMaterial bsdf = thisNode.m_useBsdf;
         boolean[] dChosen = new boolean[1];
         double[] pdfChoice = new double[1];
 

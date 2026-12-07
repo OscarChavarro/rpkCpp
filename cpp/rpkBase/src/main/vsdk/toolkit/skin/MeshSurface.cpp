@@ -15,10 +15,9 @@ This routine creates a MeshSurface with given inMaterial, positions
 */
 MeshSurface::MeshSurface(
     char *inObjectName,
-    RpkMaterial *inMaterial,
+    PhongMaterial *inMaterial,
     java::ArrayList<Vector3Dd *> *inPoints,
     java::ArrayList<Vector3Dd *> *inNormals,
-    const java::ArrayList<Vector3Dd *> * /*texCoords*/,
     java::ArrayList<RpkVertex *> *inVertices,
     java::ArrayList<Patch *> *inFaces,
     MaterialColorFlags inFlags,

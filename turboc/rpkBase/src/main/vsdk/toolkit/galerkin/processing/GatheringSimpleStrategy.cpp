@@ -113,15 +113,15 @@ Does one step of the radiance computations, returns true if the computations hav
 */
 bool
 GatheringSimpleStrategy::doGatheringIteration(
-    const Scene *scene,
+    Scene *scene,
     GalerkinState *galerkinState,
     bool backfaceCulling,
     double epsilon)
 {
     if ( galerkinState->importanceDriven &&
-         ( galerkinState->iterationNumber <= 1 || scene->camera->changed ) ) {
+         ( galerkinState->iterationNumber <= 1 || scene->isCameraChanged() ) ) {
         Potential::updateDirectPotential(scene, backfaceCulling, epsilon);
-        scene->camera->changed = false;
+        scene->acceptCameraChange();
     }
 
     // Not importance-driven Jacobi iterations with lazy linking

@@ -389,15 +389,9 @@ point on the leaf element. 'top' is a surface element, not a cluster
     return v;
   }
 
-  private static monteCarloRadiosityInstallTexCoord(texCoord: Vector3Dd): Vector3Dd {
-    const t = new Vector3Dd(texCoord.x(), texCoord.y(), texCoord.z());
-    ElementHierarchyState.activeState().texCoords!.add(t);
-    return t;
-  }
-
-  private static monteCarloRadiosityInstallVertex(coord: Vector3Dd, normal: Vector3Dd, texCoord: Vector3Dd | null): RpkVertex {
+  private static monteCarloRadiosityInstallVertex(coord: Vector3Dd, normal: Vector3Dd): RpkVertex {
     const newPatchList: Patch[] = [];
-    const v = new RpkVertex(coord, normal, texCoord, newPatchList);
+    const v = new RpkVertex(coord, normal, newPatchList);
     ElementHierarchyState.activeState().vertices!.add(v);
     return v;
   }
@@ -405,10 +399,8 @@ point on the leaf element. 'top' is a surface element, not a cluster
   private static monteCarloRadiosityNewMidpointVertex(elem: StochasticRadiosityElement, v1: RpkVertex, v2: RpkVertex): RpkVertex {
     let coord = new Vector3Dd();
     let norm = new Vector3Dd();
-    let texCoord = new Vector3Dd();
     let p: Vector3Dd;
     let n: Vector3Dd;
-    let t: Vector3Dd | null;
 
     coord = v1.point.add(v2.point).multiply(0.5);
     p = StochasticRadiosityElement.monteCarloRadiosityInstallCoordinate(coord);
@@ -421,15 +413,7 @@ point on the leaf element. 'top' is a surface element, not a cluster
       n = elem.patch!.getNormal();
     }
 
-    if (v1.textureCoordinates !== null && v2.textureCoordinates !== null) {
-      texCoord = v1.textureCoordinates.add(v2.textureCoordinates).multiply(0.5);
-      t = StochasticRadiosityElement.monteCarloRadiosityInstallTexCoord(texCoord);
-    }
-    else {
-      t = null;
-    }
-
-    return StochasticRadiosityElement.monteCarloRadiosityInstallVertex(p, n, t);
+    return StochasticRadiosityElement.monteCarloRadiosityInstallVertex(p, n);
   }
 
   /**
@@ -570,18 +554,6 @@ found.
   }
 
   /**
-Only for surface elements
-*/
-  public static stochasticRadiosityElementIsTextured(elem: StochasticRadiosityElement): boolean {
-    if (elem.isCluster()) {
-      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "stochasticRadiosityElementIsTextured", "this routine should not be called for cluster elements");
-      return false;
-    }
-    const mat = elem.patch!.material;
-    return mat !== null && mat.getBsdf() !== null && mat.getBsdf()!.splitBsdfIsTextured();
-  }
-
-  /**
 Uses elem->Rd for surface elements
 */
   public static stochasticRadiosityElementScalarReflectance(elem: StochasticRadiosityElement, epsilon: number): number {
@@ -599,8 +571,10 @@ Uses elem->Rd for surface elements
   }
 
   /**
-Computes average reflectance and emittance of a surface sub-element
-*/
+  Computes the reflectance and emittance of a surface sub-element at one
+  quasi-random point of it (they do not vary over the patch: textures are not
+  supported)
+  */
   private static monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(elem: StochasticRadiosityElement, epsilon: number): void {
     const patch = elem.patch!;
     const nbits = [0];
@@ -612,8 +586,6 @@ Computes average reflectance and emittance of a surface sub-element
     const hit = new RpkRayHit();
     hit.init(patch, patch.midPoint(), patch.getNormal(), patch.material);
 
-    const isTextured = StochasticRadiosityElement.stochasticRadiosityElementIsTextured(elem);
-    const numberOfSamples = isTextured ? 100 : 1;
     albedo.clear();
     emittance.clear();
     StochasticRadiosityElement.stochasticRadiosityElementRange(elem, nbits, msb1, rMostSignificantBit2);
@@ -621,35 +593,30 @@ Computes average reflectance and emittance of a surface sub-element
     const niederreiter = new Niederreiter63();
     const xi: Niederreiter63.Point = [0n, 0n, 0n, 0n];
     n[0] = 1n;
-    for (let i = 0; i < numberOfSamples; i++, n[0] = n[0]! + 1n) {
-      let sample: ColorRgbMutable;
-      if (!niederreiter.getNextPointInRange(n, +1, nbits[0]!, msb1[0]!, rMostSignificantBit2[0]!, xi)) {
-        VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "monteCarloRadiosityElementComputeAverageReflectanceAndEmittance",
-          "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
-        return;
-      }
-      hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
-      const position = patch.uniformPoint(hit.getUv().x, hit.getUv().y) ?? hit.getPoint();
-      hit.setPoint(position);
-      if (patch.material !== null && patch.material.getBsdf() !== null) {
-        const shadingPointOk = [false];
-        const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
-        if (shadingPointOk[0]) {
-          sample = patch.material.getBsdf()!.splitBsdfScatteredPower(shadingPoint, ScatteringComponent.REFLECTION_DIFFUSE);
-          albedo.add(albedo, sample);
-        }
-      }
-      if (patch.material !== null && patch.material.getEdf() !== null) {
-        const shadingPointOk = [false];
-        const shadingPoint = hit.shadingPoint(shadingPointOk, epsilon);
-        if (shadingPointOk[0]) {
-          sample = patch.material.getEdf()!.phongEmittance(shadingPoint, ScatteringComponent.DIFFUSE);
-          emittance.add(emittance, sample);
-        }
+    if (!niederreiter.getNextPointInRange(n, +1, nbits[0]!, msb1[0]!, rMostSignificantBit2[0]!, xi)) {
+      VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "monteCarloRadiosityElementComputeAverageReflectanceAndEmittance",
+        "Overflow in Niederreiter sequence: a 63-bit sequence is not enough");
+      return;
+    }
+    hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
+    const position = patch.uniformPoint(hit.getUv().x, hit.getUv().y) ?? hit.getPoint();
+    hit.setPoint(position);
+    if (patch.material !== null) {
+      const shadingPointOk = [false];
+      hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+      if (shadingPointOk[0]) {
+        albedo.add(albedo, new ColorRgbMutable(patch.material.scatteredPower(ScatteringComponent.REFLECTION_DIFFUSE, null)));
       }
     }
-    elem.getRd().scaleInverse(numberOfSamples, albedo);
-    elem.getEd().scaleInverse(numberOfSamples, emittance);
+    if (patch.material !== null && patch.material.hasEmission()) {
+      const shadingPointOk = [false];
+      hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+      if (shadingPointOk[0]) {
+        emittance.add(emittance, new ColorRgbMutable(patch.material.emittance(ScatteringComponent.DIFFUSE)));
+      }
+    }
+    elem.getRd().set(albedo.getR(), albedo.getG(), albedo.getB());
+    elem.getEd().set(emittance.getR(), emittance.getG(), emittance.getB());
   }
 
   /**

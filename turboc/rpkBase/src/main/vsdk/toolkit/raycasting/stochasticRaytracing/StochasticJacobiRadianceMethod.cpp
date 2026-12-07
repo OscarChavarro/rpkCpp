@@ -78,7 +78,7 @@ StochasticJacobiRadianceMethod::terminate(ArrayList<Patch *> *scenePatches) {
 }
 
 ColorRgbMutable
-StochasticJacobiRadianceMethod::getRadiance(Camera */*camera*/, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const {
+StochasticJacobiRadianceMethod::getRadiance(const CameraRaySampler */*camera*/, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const {
     StochasticRelaxation::setActiveState(((StochasticRelaxation &)(stochasticRelaxationState)));
     ElementHierarchyState::setActiveState(((ElementHierarchyState &)(elementHierarchyState)));
     StochasticRadiosityBasisState::setActiveState(((StochasticRadiosityBasisState &)(stochasticRadiosityBasisState)));

@@ -11,7 +11,7 @@ export class SoftIdsWrapper {
   public constructor(inScene: Scene, backfaceCulling: boolean, epsilon: number) {
     this.scene = inScene;
     this.target = new PolygonVisibilityBuffer<FaceIndexSample>(
-      this.scene.camera!.xSize, this.scene.camera!.ySize, new FaceIndexSample());
+      globalThis.Math.trunc(this.scene.camera!.getViewportXSize()), globalThis.Math.trunc(this.scene.camera!.getViewportYSize()), new FaceIndexSample());
     SoftIds.renderVisibleFaces(this.scene, backfaceCulling, this.target, epsilon);
   }
 

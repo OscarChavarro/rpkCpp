@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Jacobian.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
-#include "vsdk/toolkit/material/RpkMaterial.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 
@@ -86,7 +86,7 @@ class Patch {
                // testing, shaft culling, ... set to FALSE by
                // default. Don't forget to set to FALSE again
 			   // after you changed it!
-    RpkMaterial *material;
+    PhongMaterial *material;
 
     static int getNextId();
     static void setNextId(int id);
@@ -103,7 +103,6 @@ class Patch {
     bool uv(const Vector3Dd *point, double *u, double *v) const;
     void biLinearToUniform(double *u, double *v) const;
     void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const;
-    Vector3Dd textureCoordAtUv(double u, double v) const;
     void computeVertexColors(const FaceColorTable *faceColors) const;
     bool facing(const Patch *other) const;
     void computeBoundingBox();

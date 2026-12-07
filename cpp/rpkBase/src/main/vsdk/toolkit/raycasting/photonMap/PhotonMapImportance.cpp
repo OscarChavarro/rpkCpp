@@ -1,6 +1,6 @@
 #include <cstdlib>
 
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
+#include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 
 #ifdef RAYTRACING_ENABLED
@@ -17,10 +17,10 @@ Store a importon/poton. Some acceptance tests are performed first
 **/
 bool
 PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double epsilon) {
-    if ( node->m_hit.getPatch()->getMaterial() ) {
-        const PhongBidirectionalScatteringDistributionFunction *bsdf = node->m_hit.getPatch()->getMaterial()->getBsdf();
-        return !PhotonMap::zeroAlbedo(bsdf, &node->m_hit,
-                           BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT,
+    const PhongMaterial *material = node->m_hit.getPatch()->getMaterial();
+    if ( material != nullptr ) {
+        return !PhotonMap::zeroAlbedo(material, &node->m_hit,
+                           ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY,
                            epsilon);
     } else {
         return false;
@@ -29,7 +29,7 @@ PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double e
 
 bool
 PhotonMapImportance::bounceDiffuseOrGlossy(const SimpleRaytracingPathNode *node) {
-    return node->m_usedComponents & (BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT);
+    return node->m_usedComponents & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
 }
 
 bool
@@ -64,7 +64,7 @@ PhotonMapImportance::tracePotentialPath(
     const SamplerConfig &scfg = photonMapConfig.eyeConfig;
 
     // Eye node
-    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, drand48(), drand48(), BsdfComponentInfo::BSDF_ALL_COMPONENTS, epsilon);
+    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, drand48(), drand48(), ScatteringComponent::SCATTERING_ALL, epsilon);
     if ( path == nullptr ) {
         return false;
     }
@@ -102,7 +102,7 @@ PhotonMapImportance::tracePotentialPath(
             node,
             x1,
             x2,
-            indirectImportance ? BsdfComponentInfo::BSDF_SPECULAR_COMPONENT : BsdfComponentInfo::BSDF_ALL_COMPONENTS,
+            indirectImportance ? ScatteringComponent::SCATTERING_SPECULAR : ScatteringComponent::SCATTERING_ALL,
             epsilon
             ) ) {
         // Successful trace

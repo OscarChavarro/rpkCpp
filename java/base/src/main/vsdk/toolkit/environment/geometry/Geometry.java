@@ -128,7 +128,7 @@ public abstract class Geometry extends Entity {
         Currently, the class SimpleRaytracer makes use of this operation for 
         visualizing scenes.
         <LI> Selecting objects interactively from a mouse click specified
-        by a user, in cooperation with the Camera.generateRay method.
+        by a user, in cooperation with the CameraRaySampler.generateRay method.
         <LI> Implementing simple forms of collision detection in the case
         of particle / Geometry interaction, and posibly as an aid in other
         more complexes cases of collision detection. 

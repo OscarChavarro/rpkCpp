@@ -9,7 +9,7 @@ and contain necessary information for raytracing-like algorithms
 #include "java/io/PrintStream.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/material/PhongBidirectionalScatteringDistributionFunction.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/raycasting/common/BsdfComp.h"
 #include "vsdk/toolkit/raycasting/common/PathRayType.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
@@ -58,9 +58,9 @@ class SimpleRaytracingPathNode {
     // one to check immediately if any previous node in the path had a certain
     // scattering component used. accUsed = prev->used | prev->accUsed
 
-    PhongBidirectionalScatteringDistributionFunction *m_useBsdf; // bsdf used for scattering
-    PhongBidirectionalScatteringDistributionFunction *m_inBsdf; // Medium of incoming ray
-    PhongBidirectionalScatteringDistributionFunction *m_outBsdf; //Medium of a possible transmitted ray (other side of normal)
+    const PhongMaterial *m_useBsdf; // bsdf used for scattering
+    const PhongMaterial *m_inBsdf; // Medium of incoming ray
+    const PhongMaterial *m_outBsdf; //Medium of a possible transmitted ray (other side of normal)
     PathRayType m_rayType;
     int m_depth; // First node in a path has depth 0
     SimpleRaytracingPathNode();
@@ -74,7 +74,7 @@ class SimpleRaytracingPathNode {
     void attach(SimpleRaytracingPathNode *node);
     void ensureNext();
 
-    PhongBidirectionalScatteringDistributionFunction *getPreviousBsdf() const; // Searches backwards for matching node
+    const PhongMaterial *getPreviousBsdf() const; // Searches backwards for matching node
     void assignBsdfAndNormal(); // Assigns outgoing bsdf for a filled node
 
     void print(java::PrintStream *out) const;

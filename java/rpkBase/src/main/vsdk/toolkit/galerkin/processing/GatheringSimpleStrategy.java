@@ -80,9 +80,9 @@ public final class GatheringSimpleStrategy extends GatheringStrategy {
     @Override
     public boolean doGatheringIteration(Scene scene, GalerkinState galerkinState, boolean backfaceCulling, double epsilon) {
         if ( galerkinState.importanceDriven != 0
-             && (galerkinState.iterationNumber <= 1 || scene.camera.changed != 0) ) {
+             && (galerkinState.iterationNumber <= 1 || scene.isCameraChanged()) ) {
             Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
-            scene.camera.changed = 0;
+            scene.acceptCameraChange();
         }
 
         // Not importance-driven Jacobi iterations with lazy linking

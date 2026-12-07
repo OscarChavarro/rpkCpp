@@ -13,12 +13,11 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.material.BsdfComponentInfo;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
@@ -123,7 +122,7 @@ public abstract class Sampler {
     //   When path ends (absorption) the type of thisNode is adjusted to 'Ends'
     public abstract boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -138,7 +137,7 @@ public abstract class Sampler {
 
     public boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -149,12 +148,12 @@ public abstract class Sampler {
         double x2,
         double epsilon)
     {
-        return sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, BsdfComponentInfo.BSDF_ALL_COMPONENTS);
+        return sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, ScatteringComponent.SCATTERING_ALL);
     }
 
     public abstract double
     evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,
@@ -164,11 +163,11 @@ public abstract class Sampler {
 
     public double
     evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon)
     {
-        return evalPDF(camera, thisNode, newNode, epsilon, BsdfComponentInfo.BSDF_ALL_COMPONENTS, null, null);
+        return evalPDF(camera, thisNode, newNode, epsilon, ScatteringComponent.SCATTERING_ALL, null, null);
     }
 }

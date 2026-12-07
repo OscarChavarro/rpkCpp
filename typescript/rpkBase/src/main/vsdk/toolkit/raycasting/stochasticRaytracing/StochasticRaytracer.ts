@@ -7,10 +7,10 @@ import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
 import { SampleIndex } from "../common/SampleIndex";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
-import { PhongEmittanceDistributionFunction } from "../../material/PhongEmittanceDistributionFunction";
+import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Scene } from "../../scene/Scene";
@@ -93,8 +93,9 @@ Raytrace the current scene as seen with the current camera.
       VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "StochasticRaytracer::execute", "Tone mapping context not provided");
     }
 
+    const raySampler = new CameraRaySampler(scene.camera!);
     const config = new StochasticRaytracingConfiguration(
-      scene.camera as Camera,
+      raySampler,
       this.rayTracingState,
       StochasticRaytracer.toArrayList(scene.lightSourcePatchList),
       radianceMethod,
@@ -119,11 +120,11 @@ Raytrace the current scene as seen with the current camera.
     }
 
     if (parallelRequested && parallelSupported) {
-      this.traceRandomWalkInParallel(scene, config, callbackData, epsilon);
+      this.traceRandomWalkInParallel(scene, raySampler, config, callbackData, epsilon);
     }
     else if (this.rayTracingState.progressiveTracing === 0) {
       ScreenIterate.sequential(
-        scene.camera as Camera,
+        raySampler,
         scene.getSceneQuery() as SceneQuery,
         scene.getSceneQueryWorkspace() as SceneQueryWorkspace,
         scene.background,
@@ -134,7 +135,7 @@ Raytrace the current scene as seen with the current camera.
     }
     else {
       ScreenIterate.progressive(
-        scene.camera as Camera,
+        raySampler,
         scene.getSceneQuery() as SceneQuery,
         scene.getSceneQueryWorkspace() as SceneQueryWorkspace,
         scene.background,
@@ -170,13 +171,13 @@ Raytrace the current scene as seen with the current camera.
   */
   private traceRandomWalkInParallel(
     scene: Scene,
+    raySampler: CameraRaySampler,
     config: StochasticRaytracingConfiguration,
     callbackData: StochasticRaytracerCallbackData,
     epsilon: number
   ): void {
-    const camera = scene.camera as Camera;
-    const width = camera.xSize;
-    const height = camera.ySize;
+    const width = globalThis.Math.trunc(raySampler.getViewportXSize());
+    const height = globalThis.Math.trunc(raySampler.getViewportYSize());
     const requested = this.rayTracingState.randomWalkFinalThreads < height
       ? this.rayTracingState.randomWalkFinalThreads : height;
     const stats = this.rayTracingState.rayStatistics;
@@ -191,7 +192,7 @@ Raytrace the current scene as seen with the current camera.
     // the screen only after all the workers end
     const screen = config.screen;
     config.screen = null;
-    StochasticRaytracer.traceRows(scene, config, callbackData, 0, workers, tracing.getRecord(0));
+    StochasticRaytracer.traceRows(scene, raySampler, config, callbackData, 0, workers, tracing.getRecord(0));
     config.screen = screen;
     tracing.finish();
 
@@ -219,18 +220,21 @@ Raytrace the current scene as seen with the current camera.
   FinalTraceWorker::run), in the main thread or in a worker: writes to
   record its pixels, in the order it traces them, after the ray count of
   this thread, which it writes last
+  @param raySampler the camera's ray sampler: the main thread's, or in a
+  worker the one rebuilt bit for bit from its values (as a C++ worker builds
+  its own from the scene's camera)
   */
   public static traceRows(
     scene: Scene,
+    raySampler: CameraRaySampler,
     config: StochasticRaytracingConfiguration,
     callbackData: StochasticRaytracerCallbackData,
     worker: number,
     workers: number,
     record: Float64Array
   ): void {
-    const camera = scene.camera as Camera;
-    const width = camera.xSize;
-    const height = camera.ySize;
+    const width = globalThis.Math.trunc(raySampler.getViewportXSize());
+    const height = globalThis.Math.trunc(raySampler.getViewportYSize());
     const sceneQuery = scene.getSceneQuery() as SceneQuery;
     const workspace = scene.getSceneQueryWorkspace() as SceneQueryWorkspace;
     const rayStatistics = new RenderRayStatistics();
@@ -242,7 +246,7 @@ Raytrace the current scene as seen with the current camera.
     for (let y = worker; y < height; y += workers) {
       for (let x = 0; x < width; x++) {
         sampleIndex.startPixel(y * width + x, config.baseSeed);
-        const pixel = StochasticRaytracer.calcPixel(camera, sceneQuery, workspace, scene.background, x, y, callbackData);
+        const pixel = StochasticRaytracer.calcPixel(raySampler, sceneQuery, workspace, scene.background, x, y, callbackData);
         record[position++] = pixel.r;
         record[position++] = pixel.g;
         record[position++] = pixel.b;
@@ -270,7 +274,7 @@ Raytrace the current scene as seen with the current camera.
   }
 
   private static stochasticRaytracerGetScatteredRadiance(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -320,9 +324,9 @@ Raytrace the current scene as seen with the current camera.
         albedo.clear();
         if (thisNode.m_useBsdf !== null) {
           const shadingPointOk = [false];
-          const shadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+          thisNode.m_hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
           if (shadingPointOk[0]) {
-            albedo = thisNode.m_useBsdf.splitBsdfScatteredPower(shadingPoint, si.flags);
+            albedo = new ColorRgbMutable(thisNode.m_useBsdf.scatteredPower(si.flags, null));
           }
           else {
             albedo = new ColorRgbMutable(0.0, 0.0, 0.0);
@@ -421,7 +425,7 @@ Raytrace the current scene as seen with the current camera.
   }
 
   private static srGetDirectRadiance(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -440,13 +444,6 @@ Raytrace the current scene as seen with the current camera.
     }
 
     const nes = config.samplerConfig.neSampler as NextEventSampler;
-    const bsdfAll = ScatteringComponent.REFLECTION_DIFFUSE
-      | ScatteringComponent.REFLECTION_GLOSSY
-      | ScatteringComponent.REFLECTION_SPECULAR
-      | ScatteringComponent.TRANSMISSION_DIFFUSE
-      | ScatteringComponent.TRANSMISSION_GLOSSY
-      | ScatteringComponent.TRANSMISSION_SPECULAR;
-    const bsdfSpec = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     if ((nes !== null) &&
       (config.nextEventSamples > 0) &&
@@ -485,7 +482,7 @@ Raytrace the current scene as seen with the current camera.
               x2[0]!,
               epsilon,
               true,
-              bsdfAll
+              ScatteringComponent.SCATTERING_ALL
             )
             && (RayTools.pathNodesVisible(sceneQuery, sceneSceneQueryWorkspace, prevNode, lightNode, epsilon))
           ) {
@@ -506,7 +503,7 @@ Raytrace the current scene as seen with the current camera.
 
               if (((config.reflectionSampling === RayTracingSamplingMode.PHOTON_MAP_SAMPLING)
                 || (config.reflectionSampling === RayTracingSamplingMode.CLASSICAL_SAMPLING))
-                && ((si.flags & bsdfSpec) !== 0)) {
+                && ((si.flags & ScatteringComponent.SCATTERING_SPECULAR) !== 0)) {
                 doSi = false;
               }
 
@@ -520,7 +517,7 @@ Raytrace the current scene as seen with the current camera.
                   SampleConnectionFlags.CONNECT_EL,
                   epsilon,
                   si.flags,
-                  bsdfAll,
+                  ScatteringComponent.SCATTERING_ALL,
                   dirEL
                 );
 
@@ -572,7 +569,7 @@ Raytrace the current scene as seen with the current camera.
   }
 
   private static stochasticRaytracerGetRadiance(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -587,7 +584,6 @@ Raytrace the current scene as seen with the current camera.
     const result = new ColorRgbMutable();
     let radiance = new ColorRgbMutable();
     let edfFlags = 0x01 | 0x02 | 0x04;
-    const bsdfSpec = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
     if (thisNode.m_rayType === PathRayType.ENVIRONMENT) {
       let weight = 1;
@@ -623,7 +619,9 @@ Raytrace the current scene as seen with the current camera.
       return bkgRad;
     }
     else {
-      const thisEdf = thisNode.m_hit.getMaterial()!.getEdf();
+      // The emitting material of the hit, null without material or emission
+      const thisMaterial: PhongMaterial | null = thisNode.m_hit.getMaterial();
+      const thisEdf: PhongMaterial | null = thisMaterial !== null && thisMaterial.hasEmission() ? thisMaterial : null;
 
       result.clear();
 
@@ -674,8 +672,7 @@ Raytrace the current scene as seen with the current camera.
               diffEmit = new ColorRgbMutable(0.0, 0.0, 0.0);
             }
             else {
-              diffEmit = thisEdf.phongEdfEval(
-                thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null);
+              diffEmit = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
             }
           }
 
@@ -731,7 +728,7 @@ Raytrace the current scene as seen with the current camera.
 
         if (config.reflectionSampling === RayTracingSamplingMode.PHOTON_MAP_SAMPLING
           && thisNode.m_depth > 1
-          && ((thisNode.previous()!.m_usedComponents & bsdfSpec) !== 0)) {
+          && ((thisNode.previous()!.m_usedComponents & ScatteringComponent.SCATTERING_SPECULAR) !== 0)) {
           doWeight = false;
         }
 
@@ -760,7 +757,7 @@ Raytrace the current scene as seen with the current camera.
             col = new ColorRgbMutable(0.0, 0.0, 0.0);
           }
           else {
-            col = thisEdf.phongEdfEval(thisShadingPoint, thisNode.m_inDirF, edfFlags, null);
+            col = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, edfFlags, null));
           }
         }
 
@@ -772,7 +769,7 @@ Raytrace the current scene as seen with the current camera.
   }
 
   private static calcPixel(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,

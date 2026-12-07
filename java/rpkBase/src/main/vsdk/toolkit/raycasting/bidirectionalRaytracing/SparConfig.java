@@ -1,6 +1,6 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 
 // Spar Config stores handy config params
@@ -13,7 +13,7 @@ public class SparConfig {
 
     // Needed to read out the radiance stored by the radiance method
     public RadianceMethod radianceMethod;
-    public Camera camera;
+    public CameraRaySampler camera;
     public boolean smoothShading;
     public double epsilon;
 }

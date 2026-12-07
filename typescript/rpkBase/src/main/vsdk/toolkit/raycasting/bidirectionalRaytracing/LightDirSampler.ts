@@ -1,8 +1,9 @@
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
 import { Background } from "../../scene/Background";
-import { Camera } from "../../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
@@ -10,11 +11,10 @@ import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "../raytracing/Sampler";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class LightDirSampler extends Sampler {
   public override sample(
-    camera: Camera,
+    camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
     sceneBackground: Background | null,
@@ -25,14 +25,14 @@ export class LightDirSampler extends Sampler {
     x2: number,
     epsilon: number,
     doRR = false,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS
+    flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
     void camera;
     void prevNode;
     void doRR;
     const pdfDir = [0.0];
 
-    if (thisNode === null || thisNode.m_hit.getMaterial() === null || thisNode.m_hit.getMaterial()!.getEdf() === null) {
+    if (thisNode === null || thisNode.m_hit.getMaterial() === null || !thisNode.m_hit.getMaterial()!.hasEmission()) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "CLightDirSampler::sample", "No EDF");
       return false;
     }
@@ -43,14 +43,9 @@ export class LightDirSampler extends Sampler {
     if (!lightContextOk[0]) {
       return false;
     }
-    dir = thisNode.m_hit.getMaterial()!.getEdf()!.phongEdfSample(
-      lightContext,
-      ScatteringComponent.DIFFUSE,
-      x1,
-      x2,
-      thisNode.m_bsdfEval,
-      pdfDir
-    );
+    const emittedRadiance: ColorRgb[] = [];
+    dir = thisNode.m_hit.getMaterial()!.emissionSample(lightContext, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
+    thisNode.m_bsdfEval.set(emittedRadiance[0]!.getR(), emittedRadiance[0]!.getG(), emittedRadiance[0]!.getB());
 
     if (pdfDir[0]! < epsilon) {
       return false;
@@ -76,11 +71,11 @@ export class LightDirSampler extends Sampler {
   }
 
   public override evalPDF(
-    camera: Camera,
+    camera: CameraRaySampler,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,
     epsilon: number,
-    flags = BsdfComponentInfo.BSDF_ALL_COMPONENTS,
+    flags = ScatteringComponent.SCATTERING_ALL,
     probabilityDensityFunction: number[] | null = null,
     probabilityDensityFunctionRR: number[] | null = null
   ): number {
@@ -88,7 +83,7 @@ export class LightDirSampler extends Sampler {
     void flags;
     let pdfDir: number;
 
-    if (thisNode.m_hit.getMaterial() === null || thisNode.m_hit.getMaterial()!.getEdf() === null) {
+    if (thisNode.m_hit.getMaterial() === null || !thisNode.m_hit.getMaterial()!.hasEmission()) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "CLightDirSampler::evalPdf", "No EDF");
       return 0.0;
     }
@@ -106,12 +101,7 @@ export class LightDirSampler extends Sampler {
       return 0.0;
     }
     const outPdf = [0.0];
-    thisNode.m_hit.getMaterial()!.getEdf()!.phongEdfEval(
-      lightShadingPoint,
-      outDir,
-      ScatteringComponent.DIFFUSE,
-      outPdf
-    );
+    thisNode.m_hit.getMaterial()!.emissionEvaluate(lightShadingPoint, outDir, ScatteringComponent.DIFFUSE, outPdf);
     pdfDir = outPdf[0]!;
 
     if (pdfDir < 0.0) {

@@ -64,6 +64,12 @@
 # VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
 # packages, immutable and re-entrant, with their unit tests (VITRAL
 # base/src/test/vsdk/toolkit/numericalAnalysis), as in C++.
+# RenderPark's material layer (RpkMaterial and its BSDF/EDF/refraction index
+# helpers) is gone: patches hold VITRAL's PhongMaterial directly, with the
+# ScatteringComponent SCATTERING_* masks and
+# PhongMaterial.getGeometricRefractionIndex, as in C++. RenderPark's camera is
+# gone too: the scene holds VITRAL's Camera, and the images are traced through
+# a CameraRaySampler (with CameraSnapshot) built at each entry point, as in C++.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -190,6 +196,9 @@ vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.ts
 vsdk/toolkit/common/statistics/RaytraceCounters.ts
 vsdk/toolkit/common/statistics/RaytraceStatistics.ts
 vsdk/toolkit/common/statistics/RenderRayStatistics.ts
+vsdk/toolkit/environment/camera/Camera.ts
+vsdk/toolkit/environment/camera/CameraRaySampler.ts
+vsdk/toolkit/environment/camera/CameraSnapshot.ts
 vsdk/toolkit/environment/geometry/Geometry.ts
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.ts
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.ts

@@ -6,14 +6,13 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapSampler.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingConfiguration.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 #ifdef RAYTRACING_ENABLED
 
 Seed SeedConfig::xOrSeed;
 
 void
-StochRaytrConfig::init( const Camera *defaultCamera, const StochasticRayTracingState &state, const ArrayList<Patch *> *lightList, const RadianceMethod *radianceMethod, ToneMappingContext *inToneMapOptions, LightList *&rayTracingLightList){ // Copy state options
+StochRaytrConfig::init( const CameraRaySampler *defaultCamera, const StochasticRayTracingState &state, const ArrayList<Patch *> *lightList, const RadianceMethod *radianceMethod, ToneMappingContext *inToneMapOptions, LightList *&rayTracingLightList){ // Copy state options
 
     samplesPerPixel = state.samplesPerPixel;
 
@@ -91,7 +90,7 @@ StochRaytrConfig::initDependentVars( const ArrayList<Patch *> *lightList, const 
     int storeFlags;
 
     if ((radianceMethod == NULL) || (radMode == STORED_NONE)){ storeFlags = ScatteringComponent::NONE;
-    } else{ if ( radianceMethod->className == PHOTON_MAP){ storeFlags = BsdfComponentInfo::BSDF_GLOSSY_COMPONENT | BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT;
+    } else{ if ( radianceMethod->className == PHOTON_MAP){ storeFlags = ScatteringComponent::SCATTERING_GLOSSY | ScatteringComponent::SCATTERING_DIFFUSE;
         } else{ storeFlags = ScatteringComponent::REFLECTION_DIFFUSE;
         }
     }
@@ -122,7 +121,7 @@ StochRaytrConfig::initDependentVars( const ArrayList<Patch *> *lightList, const 
     // Other blocks, this is non storage with optional
     // separation of specular components
 
-    int remainingFlags = BsdfComponentInfo::BSDF_ALL_COMPONENTS & ~storeFlags;
+    int remainingFlags = ScatteringComponent::SCATTERING_ALL & ~storeFlags;
     int siIndex = 0;
 
     if ( separateSpecular){ int flags;
@@ -159,7 +158,7 @@ StochRaytrConfig::initDependentVars( const ArrayList<Patch *> *lightList, const 
 
     if ( reflectionSampling != CLASSICAL_SAMPLING
        && scatterSamples != firstDGSamples){ int gdFlags = ((int)(remainingFlags &
-                                         (BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT | BsdfComponentInfo::BSDF_GLOSSY_COMPONENT)));
+                                         (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY)));
         if ( gdFlags){ siOthers[siIndex].flags = gdFlags;
             siOthers[siIndex].nrSamplesBefore = firstDGSamples;
             siOthers[siIndex].nrSamplesAfter = scatterSamples;
@@ -169,7 +168,7 @@ StochRaytrConfig::initDependentVars( const ArrayList<Patch *> *lightList, const 
     }
 
     if ( reflectionSampling == CLASSICAL_SAMPLING){ // Classical: Diffuse, with no scattering
-        int dFlags = ((int)(remainingFlags & BsdfComponentInfo::BSDF_DIFFUSE_COMPONENT));
+        int dFlags = ((int)(remainingFlags & ScatteringComponent::SCATTERING_DIFFUSE));
 
         if ( dFlags){ siOthers[siIndex].flags = dFlags;
             siOthers[siIndex].nrSamplesBefore = 0;

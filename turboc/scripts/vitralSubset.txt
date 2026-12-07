@@ -70,6 +70,9 @@
 # port has no Niederreiter63 (no 64-bit integer in Turbo C++ 3.0): where the
 # cpp port uses it (Stochjacobi, StochasticRadiosityElement) this port keeps
 # the 31-bit Niederreiter31.
+# VITRAL's Camera (environment/camera, with CameraSnapshot and the
+# CameraRaySampler that generates its rays) joined the list and replaced
+# RenderPark's own camera; its unused clipping Plane went away, as in C++.
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
@@ -242,6 +245,11 @@ vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
 vsdk/toolkit/common/statistics/RaytraceStatistics.h
 vsdk/toolkit/common/statistics/RenderRayStatistics.cpp
 vsdk/toolkit/common/statistics/RenderRayStatistics.h
+vsdk/toolkit/environment/camera/Camera.cpp
+vsdk/toolkit/environment/camera/Camera.h
+vsdk/toolkit/environment/camera/CameraRaySampler.cpp
+vsdk/toolkit/environment/camera/CameraRaySampler.h
+vsdk/toolkit/environment/camera/CameraSnapshot.h
 vsdk/toolkit/environment/geometry/Geometry.cpp
 vsdk/toolkit/environment/geometry/Geometry.h
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp

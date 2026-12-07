@@ -9,7 +9,7 @@ import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
@@ -85,7 +85,7 @@ public final class RandomWalkRadianceMethod extends RadianceMethod {
 
     @Override
     public ColorRgb getRadiance(
-        Camera camera,
+        CameraRaySampler camera,
         Patch patch,
         double u,
         double v,

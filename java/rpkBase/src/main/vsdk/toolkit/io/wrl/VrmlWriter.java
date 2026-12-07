@@ -13,7 +13,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.Camera;
 
 public class VrmlWriter {
     private static final int MAXIMUM_CAMERA_STACK = 20;
@@ -79,10 +79,10 @@ Y-axis positions up in VRML2.0
 */
     private static Matrix4x4d transformModel(Camera camera, Vector3Dd[] modelRotationAxis, double[] modelRotationAngle, double epsilon) {
         Vector3Dd upAxis = new Vector3Dd(0.0, 1.0, 0.0);
-        double cosA = camera.upDirection.dotProduct(upAxis);
+        double cosA = camera.getUp().dotProduct(upAxis);
         if (cosA < 1.0 - epsilon) {
             modelRotationAngle[0] = (double)Math.acos(cosA);
-            modelRotationAxis[0] = camera.upDirection.crossProduct(upAxis);
+            modelRotationAxis[0] = camera.getUp().crossProduct(upAxis);
             modelRotationAxis[0] = modelRotationAxis[0].normalized(epsilon);
             return new Matrix4x4d().axisRotation(modelRotationAngle[0], modelRotationAxis[0]);
         }
@@ -146,9 +146,9 @@ Write VRML ViewPoint node for the given camera position
         Vector3Dd eyePosition;
         double[] viewRotationAngle = new double[] {0.0};
 
-        X = camera.X.multiply(1.0); // camera->X positions right in window
-        Y = camera.Y.multiply(-1.0); // camera->Y positions down in window, VRML wants y up
-        Z = camera.Z.multiply(-1.0); // camera->Z positions away, VRML wants Z to point towards viewer
+        X = camera.getLeft().multiply(-1.0); // Right in window
+        Y = camera.getUp(); // VRML wants y up
+        Z = camera.getFront().multiply(-1.0); // VRML wants Z to point towards viewer
 
         // Apply model transform (its rotation part)
         final Matrix4x4d modelRotation = modelTransform.withoutTranslation();
@@ -166,7 +166,15 @@ Write VRML ViewPoint node for the given camera position
         recoverRotationParameters(new Matrix4x4d(orientation), viewRotationAngle, viewRotationAxis, epsilon);
 
         // Apply model transform to eye point
-        eyePosition = modelRotation.multiply(camera.eyePosition);
+        eyePosition = modelRotation.multiply(camera.getPosition());
+
+        // VRML field of view is the full angle of the smaller window side;
+        // the camera's is the full vertical angle
+        double fieldOfView = camera.getFov() * Math.PI / 180.0;
+        final double aspect = camera.getViewportXSize() / camera.getViewportYSize();
+        if ( aspect < 1.0 ) {
+            fieldOfView = 2.0 * Math.atan(aspect * Math.tan(fieldOfView / 2.0));
+        }
 
         writeFormatted(
             outputStream,
@@ -178,7 +186,7 @@ Write VRML ViewPoint node for the given camera position
             viewRotationAxis[0].y(),
             viewRotationAxis[0].z(),
             viewRotationAngle[0],
-            2.0 * camera.fieldOfVision * Math.PI / 180.0,
+            fieldOfView,
             viewPointName);
     }
 

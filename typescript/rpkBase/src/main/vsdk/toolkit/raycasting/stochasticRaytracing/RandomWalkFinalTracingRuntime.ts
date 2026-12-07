@@ -20,9 +20,9 @@ export class RandomWalkFinalTracingRuntime {
     try {
       const setup = RandomWalkFinalTracingWorkers.restore(request.input);
       const config = new StochasticRaytracingConfiguration(
-        setup.camera, setup.state, setup.lights, null, new ToneMappingContext(setup.epsilon), null, false);
+        setup.raySampler, setup.state, setup.lights, null, new ToneMappingContext(setup.epsilon), null, false);
       const callbackData = new StochasticRaytracerCallbackData(config, null, setup.smoothShading);
-      StochasticRaytracer.traceRows(setup.scene, config, callbackData, tracing.getWorker(),
+      StochasticRaytracer.traceRows(setup.scene, setup.raySampler, config, callbackData, tracing.getWorker(),
         tracing.getNumberOfWorkers(), tracing.getRecord(tracing.getWorker()));
       config.release();
     }

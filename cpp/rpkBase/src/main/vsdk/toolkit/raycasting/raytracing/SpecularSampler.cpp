@@ -32,24 +32,20 @@ SpecularSampler::sample(
     ColorRgb reflectance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != nullptr ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk ) {
             return false;
         }
-        reflectance = thisNode->m_useBsdf->splitBsdfScatteredPower(
-                thisShadingPoint,
-                ScatteringComponent::reflectionComponents(flags));
+        reflectance = thisNode->m_useBsdf->scatteredPower(ScatteringComponent::reflectionComponents(flags), nullptr);
     }
     ColorRgb transmittance(0.0, 0.0, 0.0);
     if ( thisNode->m_useBsdf != nullptr ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk ) {
             return false;
         }
-        transmittance = thisNode->m_useBsdf->splitBsdfScatteredPower(
-                thisShadingPoint,
-                ScatteringComponent::transmissionComponents(flags));
+        transmittance = thisNode->m_useBsdf->scatteredPower(ScatteringComponent::transmissionComponents(flags), nullptr);
     }
 
     double avgReflectance = static_cast<double>(reflectance.average());
@@ -75,8 +71,8 @@ SpecularSampler::sample(
         pdfDir *= avgTransmittance / avgScattering;
 
         // A null medium is vacuum
-        const double inIndex = thisNode->m_inBsdf == nullptr ? 1.0 : thisNode->m_inBsdf->indexOfRefraction().getNr();
-        const double outIndex = thisNode->m_outBsdf == nullptr ? 1.0 : thisNode->m_outBsdf->indexOfRefraction().getNr();
+        const double inIndex = thisNode->m_inBsdf == nullptr ? 1.0 : thisNode->m_inBsdf->getRefractionIndex();
+        const double outIndex = thisNode->m_outBsdf == nullptr ? 1.0 : thisNode->m_outBsdf->getRefractionIndex();
 
         dir = ScatteringFrame::idealRefraction(
             thisNode->m_inDirT,

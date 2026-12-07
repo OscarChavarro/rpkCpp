@@ -5,7 +5,7 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
-import vsdk.toolkit.material.RpkMaterial;
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 
@@ -19,7 +19,7 @@ public class Patch {
 
     // Geometry of the face: positions, plane, area, parametrization; immutable
     private PlanarFace face;
-    private RpkMaterial material;
+    private PhongMaterial material;
     private int id; // Identification number for debugging, ID rendering
     private int faceIndex; // Dense zero-based index in the scene's face table, -1 until the scene assigns it
     private Patch twin; // Twin face (for double-sided surfaces)
@@ -222,7 +222,7 @@ public class Patch {
         return id;
     }
 
-    public RpkMaterial getMaterial() {
+    public PhongMaterial getMaterial() {
         return material;
     }
 
@@ -258,7 +258,7 @@ public class Patch {
         id = newId;
     }
 
-    public void setMaterial(RpkMaterial newMaterial) {
+    public void setMaterial(PhongMaterial newMaterial) {
         material = newMaterial;
     }
 
@@ -313,42 +313,6 @@ public class Patch {
             }
             Y[0] = Z[0].crossProduct(X[0]); // Y = Z ^ X
         }
-    }
-
-    /**
-    Returns texture coordinates determined from vertex texture coordinates and
-    given u and v bi-linear of barycentric coordinates on the patch.
-    */
-    public Vector3Dd textureCoordAtUv(double u, double v) {
-        Vector3Dd texCoord = new Vector3Dd(0.0, 0.0, 0.0);
-
-        Vector3Dd t0 = vertex[0].textureCoordinates;
-        Vector3Dd t1 = vertex[1].textureCoordinates;
-        Vector3Dd t2 = vertex[2].textureCoordinates;
-
-        switch (numberOfVertices) {
-            case 3:
-                if (t0 == null || t1 == null || t2 == null) {
-                    texCoord = new Vector3Dd((double)u, (double)v, 0.0);
-                }
-                else {
-                    texCoord = pointInTriangle(t0, t1, t2, (double)u, (double)v);
-                }
-                break;
-            case 4:
-                Vector3Dd t3 = vertex[3].textureCoordinates;
-                if (t0 == null || t1 == null || t2 == null || t3 == null) {
-                    texCoord = new Vector3Dd((double)u, (double)v, 0.0);
-                }
-                else {
-                    texCoord = pointInQuadrilateral(t0, t1, t2, t3, (double)u, (double)v);
-                }
-                break;
-            default:
-                Logger.reportMessage(this, Logger.FATAL_ERROR, "textureCoordAtUv", String.format("Invalid nr of vertices %d", numberOfVertices));
-                break;
-        }
-        return texCoord;
     }
 
     /**

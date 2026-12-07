@@ -1,16 +1,16 @@
 package vsdk.toolkit.raycasting.raytracing;
 
+import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.material.BsdfComponentInfo;
-import vsdk.toolkit.material.PhongBidirectionalScatteringDistributionFunction;
+import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.BsdfComp;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
@@ -56,10 +56,10 @@ public abstract class SurfaceSampler extends Sampler {
     */
     public ColorRgb
     DoBsdfEval(
-        PhongBidirectionalScatteringDistributionFunction bsdf,
+        PhongMaterial bsdf,
         RpkRayHit hit,
-        PhongBidirectionalScatteringDistributionFunction inBsdf,
-        PhongBidirectionalScatteringDistributionFunction outBsdf,
+        PhongMaterial inBsdf,
+        PhongMaterial outBsdf,
         Vector3Dd in,
         Vector3Dd out,
         int flags,
@@ -77,21 +77,20 @@ public abstract class SurfaceSampler extends Sampler {
         }
 
         if ( m_computeBsdfComponents ) {
-            ColorRgb[] componentArray = new ColorRgb[BsdfComponentInfo.BSDF_COMPONENTS];
-            for ( int i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++ ) {
+            ColorRgb[] componentArray = new ColorRgb[ScatteringComponent.SCATTERING_COMPONENTS];
+            for ( int i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++ ) {
                 componentArray[i] = new ColorRgb(0.0, 0.0, 0.0);
             }
-            final ColorRgb radiance = bsdf.bsdfEvalComponents(
-                context, inBsdf, outBsdf, in, out, flags, componentArray);
+            final ColorRgb radiance = bsdf.scatteringEvaluateComponents(context, inBsdf, outBsdf, in, out, flags, componentArray);
             if ( bsdfComp != null ) {
-                for ( int i = 0; i < BsdfComponentInfo.BSDF_COMPONENTS; i++ ) {
+                for ( int i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++ ) {
                     bsdfComp.asArray()[i] = componentArray[i];
                 }
             }
             return radiance;
         }
 
-        return bsdf.evaluate(context, inBsdf, outBsdf, in, out, flags);
+        return bsdf.scatteringEvaluate(context, inBsdf, outBsdf, in, out, flags);
     }
 
     // Sample : newNode gets filled, others may change
@@ -99,7 +98,7 @@ public abstract class SurfaceSampler extends Sampler {
     //   When path ends (absorption) the type of thisNode is adjusted to 'Ends'
     public abstract boolean
     sample(
-        Camera camera,
+        CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
         Background sceneBackground,
@@ -116,7 +115,7 @@ public abstract class SurfaceSampler extends Sampler {
     // components can be obtained through probabilityDensityFunction and probabilityDensityFunctionRR params
     public abstract double
     evalPDF(
-        Camera camera,
+        CameraRaySampler camera,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
         double epsilon,

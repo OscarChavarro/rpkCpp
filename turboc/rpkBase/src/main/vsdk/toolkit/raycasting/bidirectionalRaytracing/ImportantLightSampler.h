@@ -6,6 +6,7 @@
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class ImportantLightSampler: public NextEventSampler{
   private:
@@ -17,7 +18,7 @@ class ImportantLightSampler: public NextEventSampler{
     // Sample: newNode gets filled, others may change
     bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -32,7 +33,7 @@ class ImportantLightSampler: public NextEventSampler{
 
     double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

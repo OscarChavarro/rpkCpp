@@ -6,7 +6,7 @@
 
 bool
 EyeSampler::sample(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery */*sceneQuery*/,
     SceneQueryWorkspace */*sceneSceneQueryWorkspace*/,
     Background */*sceneBackground*/,
@@ -34,11 +34,15 @@ EyeSampler::sample(
     // Fake a hit record
     RpkRayHit *hit = &newNode->m_hit;
 
-    hit->init(NULL, &camera->eyePosition, &camera->Z, NULL);
-    hit->setNormal(&camera->Z);
+    // Shading frame: X to the right of the image, Y downwards, Z the viewing direction
+    const Vector3Dd eyePosition = camera->getEyePosition();
+    const Vector3Dd right = camera->getLeft().multiply(-1.0);
+    const Vector3Dd down = camera->getUp().multiply(-1.0);
+    hit->init(NULL, &eyePosition, &camera->getFront(), NULL);
+    hit->setNormal(&camera->getFront());
     unsigned int newFlags = hit->getFlags() | NORMAL | SHADING_FRAME;
     hit->setFlags(newFlags);
-    hit->setShadingFrame(&camera->X, &camera->Y, &camera->Z);
+    hit->setShadingFrame(&right, &down, &camera->getFront());
 
     newNode->m_normal = newNode->m_hit.getNormal();
     newNode->m_G = 1.0;
@@ -62,7 +66,7 @@ EyeSampler::sample(
 
 double
 EyeSampler::evalPDF(
-    Camera * /*camera*/,
+    const CameraRaySampler * /*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
     double /*epsilon*/,

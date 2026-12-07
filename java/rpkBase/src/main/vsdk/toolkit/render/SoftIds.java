@@ -11,9 +11,8 @@ formats, etc.
 */
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.scene.Camera;
+import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
@@ -28,7 +27,7 @@ public class SoftIds {
         double epsilon)
     {
         if ( backfaceCulling &&
-             patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon ) {
+             patch.getNormal().dotProduct(camera.getPosition()) + patch.getPlaneConstant() < epsilon ) {
             return;
         }
 
@@ -43,13 +42,7 @@ public class SoftIds {
     /** Renders into a cleared target with the camera's dimensions and full viewport. */
     public static void renderVisibleFaces(Scene scene, boolean backfaceCulling, FaceVisibilityBuffer target, double epsilon) {
         final Camera camera = scene.camera;
-        final Matrix4x4d projection = Camera.perspectiveMatrix(
-            camera.fieldOfVision * 2.0 * (double)Math.PI / 180.0,
-            (double)camera.xSize / (double)camera.ySize,
-            camera.near,
-            camera.far);
-        final Matrix4x4d view = Camera.lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection, epsilon);
-        target.setTransform(projection.multiply(view));
+        target.setTransform(camera.calculateProjectionMatrix());
 
         for ( int i = 0; scene.patchList != null && i < scene.patchList.size(); i++ ) {
             final Patch patch = scene.patchList.get(i);
@@ -63,7 +56,7 @@ public class SoftIds {
 Legacy patch ID export. Zero represents the background.
 */
     public static long[] softRenderIds(long[] width, long[] height, Scene scene, boolean backfaceCulling, double epsilon) {
-        FaceVisibilityBuffer target = new FaceVisibilityBuffer(scene.camera.xSize, scene.camera.ySize, FaceIndexSample.background());
+        FaceVisibilityBuffer target = new FaceVisibilityBuffer((int)scene.camera.getViewportXSize(), (int)scene.camera.getViewportYSize(), FaceIndexSample.background());
         renderVisibleFaces(scene, backfaceCulling, target, epsilon);
 
         width[0] = target.getWidth();

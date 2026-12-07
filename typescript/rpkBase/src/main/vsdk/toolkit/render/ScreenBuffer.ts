@@ -8,15 +8,21 @@ import { ImageOutputTarget } from "./ImageOutputTarget";
 import { RGBImageFloatUncompressed } from "vitral/dist/vsdk/toolkit/media/RGBImageFloatUncompressed";
 import { RGBImageUncompressed } from "vitral/dist/vsdk/toolkit/media/RGBImageUncompressed";
 import { FileUncompressWrapper } from "../io/wrapper/FileUncompressWrapper";
-import { Camera } from "../scene/Camera";
+import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { SoftIds } from "./SoftIds";
 
+/**
+Screen coordinates are taken on the plane at distance 1 from the eye: x to the
+right and y downwards, from the center of the image. Pixel (nx, ny) counts
+columns from the left and rows from the top, as the viewport positions of
+CameraRaySampler.
+*/
 export class ScreenBuffer {
   private radiance: ColorRgbMutable[] | null;
   private rgbColor: ColorRgbMutable[] | null;
-  private camera: Camera;
+  private raySampler: CameraRaySampler;
 
   private synced: boolean;
   private factor: number;
@@ -24,62 +30,31 @@ export class ScreenBuffer {
   private rgbImage: boolean;
   private toneMapOptions: ToneMappingContext | null;
 
-  private static copyCamera(source: Camera | null): Camera | null {
-    if (source === null) {
-      return null;
+  private init(inRaySampler: CameraRaySampler | null, defaultRaySampler: CameraRaySampler | null): void {
+    if (inRaySampler === null) {
+      // Use the current camera
+      inRaySampler = defaultRaySampler;
     }
 
-    const target = new Camera();
-
-    target.eyePosition = source.eyePosition;
-    target.lookPosition = source.lookPosition;
-    target.upDirection = source.upDirection;
-    target.viewDistance = source.viewDistance;
-    target.fieldOfVision = source.fieldOfVision;
-    target.horizontalFov = source.horizontalFov;
-    target.verticalFov = source.verticalFov;
-    target.near = source.near;
-    target.far = source.far;
-    target.xSize = source.xSize;
-    target.ySize = source.ySize;
-    target.X = source.X;
-    target.Y = source.Y;
-    target.Z = source.Z;
-    target.background.set(source.background.r, source.background.g, source.background.b);
-    target.changed = source.changed;
-    target.pixelWidth = source.pixelWidth;
-    target.pixelHeight = source.pixelHeight;
-    target.pixelWidthTangent = source.pixelWidthTangent;
-    target.pixelHeightTangent = source.pixelHeightTangent;
-    for (let i = 0; i < Camera.NUMBER_OF_VIEW_PLANES; i++) {
-      target.viewPlanes[i]!.normal = source.viewPlanes[i]!.normal;
-      target.viewPlanes[i]!.d = source.viewPlanes[i]!.d;
-    }
-
-    return target;
-  }
-
-  private init(inCamera: Camera | null, defaultCamera: Camera | null): void {
-    if (inCamera === null) {
-      inCamera = defaultCamera;
-    }
-
-    if (inCamera === null) {
+    if (inRaySampler === null) {
       Logger.reportMessage(this, Logger.FATAL_ERROR, "ScreenBuffer::init", "Camera not set");
       return;
     }
 
-    if ((this.radiance !== null) && (inCamera.xSize !== this.camera.xSize || inCamera.ySize !== this.camera.ySize)) {
+    if ((this.radiance !== null)
+      && (inRaySampler.getViewportXSize() !== this.raySampler.getViewportXSize()
+        || inRaySampler.getViewportYSize() !== this.raySampler.getViewportYSize())) {
       this.rgbColor = null;
       this.radiance = null;
     }
 
-    this.camera = ScreenBuffer.copyCamera(inCamera) as Camera;
+    // The ray sampler is immutable: sharing it is the C++ copy
+    this.raySampler = inRaySampler;
 
     if (this.radiance === null) {
-      this.radiance = new Array<ColorRgbMutable>(this.camera.xSize * this.camera.ySize);
-      this.rgbColor = new Array<ColorRgbMutable>(this.camera.xSize * this.camera.ySize);
-      for (let i = 0; i < this.camera.xSize * this.camera.ySize; i++) {
+      this.radiance = new Array<ColorRgbMutable>(this.getHRes() * this.getVRes());
+      this.rgbColor = new Array<ColorRgbMutable>(this.getHRes() * this.getVRes());
+      for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
         this.radiance[i] = new ColorRgbMutable();
         this.rgbColor[i] = new ColorRgbMutable();
         this.radiance[i]!.clear();
@@ -88,7 +63,7 @@ export class ScreenBuffer {
     }
 
     const black = new ColorRgbMutable(0.0, 0.0, 0.0);
-    for (let i = 0; i < this.camera.xSize * this.camera.ySize; i++) {
+    for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
       (this.radiance as ColorRgbMutable[])[i]!.setMonochrome(0.0);
       (this.rgbColor as ColorRgbMutable[])[i]!.set(black.r, black.g, black.b);
     }
@@ -99,14 +74,14 @@ export class ScreenBuffer {
     this.rgbImage = false;
   }
 
-  public constructor(camera: Camera | null, defaultCamera: Camera | null, inToneMapOptions: ToneMappingContext | null);
-  public constructor(camera: Camera | null, defaultCamera: Camera | null);
-  public constructor(camera: Camera | null, defaultCamera: Camera | null, inToneMapOptions: ToneMappingContext | null = null) {
+  public constructor(inRaySampler: CameraRaySampler | null, defaultRaySampler: CameraRaySampler | null, inToneMapOptions: ToneMappingContext | null);
+  public constructor(inRaySampler: CameraRaySampler | null, defaultRaySampler: CameraRaySampler | null);
+  public constructor(inRaySampler: CameraRaySampler | null, defaultRaySampler: CameraRaySampler | null, inToneMapOptions: ToneMappingContext | null = null) {
     this.radiance = null;
     this.rgbColor = null;
-    this.camera = new Camera();
+    this.raySampler = (inRaySampler ?? defaultRaySampler)!;
     this.toneMapOptions = inToneMapOptions;
-    this.init(camera, defaultCamera);
+    this.init(inRaySampler, defaultRaySampler);
     this.synced = false;
     this.factor = 1.0;
     this.addFactor = 1.0;
@@ -117,18 +92,18 @@ export class ScreenBuffer {
     return this.rgbImage;
   }
 
-  public copy(source: ScreenBuffer, defaultCamera: Camera | null): void {
-    this.init(source.camera, defaultCamera);
+  public copy(source: ScreenBuffer, defaultRaySampler: CameraRaySampler | null): void {
+    this.init(source.raySampler, defaultRaySampler);
     this.rgbImage = source.isRgbImage();
 
-    for (let i = 0; i < this.camera.xSize * this.camera.ySize; i++) {
+    for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
       (this.radiance as ColorRgbMutable[])[i]!.set((source.radiance as ColorRgbMutable[])[i]!.r, (source.radiance as ColorRgbMutable[])[i]!.g, (source.radiance as ColorRgbMutable[])[i]!.b);
     }
     this.synced = false;
   }
 
-  public merge(src1: ScreenBuffer, src2: ScreenBuffer, defaultCamera: Camera | null): void {
-    this.init(src1.camera, defaultCamera);
+  public merge(src1: ScreenBuffer, src2: ScreenBuffer, defaultRaySampler: CameraRaySampler | null): void {
+    this.init(src1.raySampler, defaultRaySampler);
     this.rgbImage = src1.isRgbImage();
 
     if ((this.getHRes() !== src2.getHRes()) || (this.getVRes() !== src2.getVRes())) {
@@ -143,19 +118,19 @@ export class ScreenBuffer {
   }
 
   public add(x: number, y: number, inRadiance: ColorRgbMutable): void {
-    const index = x + (this.camera.ySize - y - 1) * this.camera.xSize;
+    const index = x + (this.getVRes() - y - 1) * this.getHRes();
     (this.radiance as ColorRgbMutable[])[index]!.addScaled((this.radiance as ColorRgbMutable[])[index]!, this.addFactor, inRadiance);
     this.synced = false;
   }
 
   public set(x: number, y: number, inRadiance: ColorRgbMutable): void {
-    const index = x + (this.camera.ySize - y - 1) * this.camera.xSize;
+    const index = x + (this.getVRes() - y - 1) * this.getHRes();
     (this.radiance as ColorRgbMutable[])[index]!.scaledCopy(this.addFactor, inRadiance);
     this.synced = false;
   }
 
   public get(x: number, y: number): ColorRgbMutable {
-    const index = x + (this.camera.ySize - y - 1) * this.camera.xSize;
+    const index = x + (this.getVRes() - y - 1) * this.getHRes();
     return (this.radiance as ColorRgbMutable[])[index]!;
   }
 
@@ -165,8 +140,8 @@ export class ScreenBuffer {
     }
 
     SoftIds.softRenderPixels(
-      this.camera.xSize,
-      this.camera.ySize,
+      this.getHRes(),
+      this.getVRes(),
       this.rgbColor as ColorRgbMutable[],
       this.requireToneMappingContext()
     );
@@ -217,8 +192,8 @@ export class ScreenBuffer {
 
       process.stderr.write(`Writing ${target.getDriverName()} file ... `);
 
-      const width = this.camera.xSize;
-      const height = this.camera.ySize;
+      const width = this.getHRes();
+      const height = this.getVRes();
       const radiance = this.radiance as ColorRgbMutable[];
       if (target.getFormat() === ImageOutputTarget.Format.RADIANCE_RGBE) {
         if (this.isRgbImage()) {
@@ -293,25 +268,25 @@ export class ScreenBuffer {
   }
 
   public renderScanline(y: number): void {
-    y = this.camera.ySize - y - 1;
+    y = this.getVRes() - y - 1;
 
     if (!this.synced) {
       this.syncLine(y);
     }
 
-    const scanline = new Array<ColorRgbMutable>(this.camera.xSize);
-    const rowStart = y * this.camera.xSize;
-    for (let i = 0; i < this.camera.xSize; i++) {
+    const scanline = new Array<ColorRgbMutable>(this.getHRes());
+    const rowStart = y * this.getHRes();
+    for (let i = 0; i < this.getHRes(); i++) {
       scanline[i] = (this.rgbColor as ColorRgbMutable[])[rowStart + i]!;
     }
-    SoftIds.softRenderPixels(this.camera.xSize, 1, scanline, this.requireToneMappingContext());
+    SoftIds.softRenderPixels(this.getHRes(), 1, scanline, this.requireToneMappingContext());
   }
 
   public sync(): void {
     const tmpRad = new ColorRgbMutable();
     const activeToneMapOptions = this.requireToneMappingContext();
 
-    for (let i = 0; i < this.camera.xSize * this.camera.ySize; i++) {
+    for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
       tmpRad.scaledCopy(this.factor, (this.radiance as ColorRgbMutable[])[i]!);
       if (!this.isRgbImage()) {
         (this.rgbColor as ColorRgbMutable[])[i]!.setFromImmutable(ToneMap.radianceToRgb(tmpRad.toImmutable(), activeToneMapOptions));
@@ -328,8 +303,8 @@ export class ScreenBuffer {
     let tmpRad = new ColorRgbMutable();
     const activeToneMapOptions = this.requireToneMappingContext();
 
-    for (let i = 0; i < this.camera.xSize; i++) {
-      const idx = lineNumber * this.camera.xSize + i;
+    for (let i = 0; i < this.getHRes(); i++) {
+      const idx = lineNumber * this.getHRes() + i;
       tmpRad.scaledCopy(this.factor, (this.radiance as ColorRgbMutable[])[idx]!);
       if (!this.isRgbImage()) {
         (this.rgbColor as ColorRgbMutable[])[idx]!.setFromImmutable(ToneMap.radianceToRgb(tmpRad.toImmutable(), activeToneMapOptions));
@@ -352,19 +327,19 @@ export class ScreenBuffer {
   }
 
   public getScreenXMin(): number {
-    return -this.camera.pixelWidth * this.camera.xSize / 2.0;
+    return -this.raySampler.getViewPlaneWidth() / 2.0;
   }
 
   public getScreenYMin(): number {
-    return -this.camera.pixelHeight * this.camera.ySize / 2.0;
+    return -this.raySampler.getViewPlaneHeight() / 2.0;
   }
 
   public getPixXSize(): number {
-    return this.camera.pixelWidth;
+    return this.raySampler.getViewPlaneWidth() / this.getHRes();
   }
 
   public getPixYSize(): number {
-    return this.camera.pixelHeight;
+    return this.raySampler.getViewPlaneHeight() / this.getVRes();
   }
 
   public getPixelPoint(nx: number, ny: number, xOffset: number, yOffset: number): Vector2Dd;
@@ -400,49 +375,44 @@ export class ScreenBuffer {
   public getPixelVector(nx: number, ny: number, xOffset: number, yOffset: number): Vector3Dd;
   public getPixelVector(nx: number, ny: number): Vector3Dd;
   public getPixelVector(nx: number, ny: number, xOffset = 0.5, yOffset = 0.5): Vector3Dd {
-    const pix = this.getPixelPoint(nx, ny, xOffset, yOffset);
-    let dir = new Vector3Dd();
-    dir = this.camera.Z.add(this.camera.X.multiply(pix.x)).add(this.camera.Y.multiply(pix.y));
-    return dir;
+    return this.raySampler.generateDirection(nx + xOffset, ny + yOffset);
+  }
+
+  public getRaySampler(): CameraRaySampler {
+    return this.raySampler;
   }
 
   public getHRes(): number {
-    return this.camera.xSize;
+    return globalThis.Math.trunc(this.raySampler.getViewportXSize());
   }
 
   public getVRes(): number {
-    return this.camera.ySize;
+    return globalThis.Math.trunc(this.raySampler.getViewportYSize());
   }
 
-  public static computeFluxToRadFactor(camera: Camera, pixX: number, pixY: number, epsilon: number): number {
-    let dir = new Vector3Dd();
-    const h = camera.pixelWidth;
-    const v = camera.pixelHeight;
+  public static computeFluxToRadFactor(raySampler: CameraRaySampler, pixX: number, pixY: number, epsilon: number): number {
+    const h = raySampler.getViewPlaneWidth() / raySampler.getViewportXSize();
+    const v = raySampler.getViewPlaneHeight() / raySampler.getViewportYSize();
 
-    const x = -h * camera.xSize / 2.0 + pixX * h;
-    const y = -v * camera.ySize / 2.0 + pixY * v;
-
-    const xSample = x + h * 0.5;
-    const ySample = y + v * 0.5;
-
-    dir = camera.Z.add(camera.X.multiply(xSample)).add(camera.Y.multiply(ySample));
+    // (pixX, pixY) indicate upper left
+    let dir = raySampler.generateDirection(pixX + 0.5, pixY + 0.5);
     const distPixel2 = dir.lengthSquared();
     const distPixel = globalThis.Math.sqrt(distPixel2);
     dir = dir.multiplyByInverse(distPixel, epsilon);
 
     let factor = 1.0 / (h * v);
     factor *= distPixel2;
-    factor /= globalThis.Math.pow(dir.dotProduct(camera.Z), 2);
+    factor /= globalThis.Math.pow(dir.dotProduct(raySampler.getFront()), 2);
 
     return factor;
   }
 
   public getScreenXMax(): number {
-    return this.camera.pixelWidth * this.camera.xSize / 2.0;
+    return this.raySampler.getViewPlaneWidth() / 2.0;
   }
 
   public getScreenYMax(): number {
-    return this.camera.pixelHeight * this.camera.ySize / 2.0;
+    return this.raySampler.getViewPlaneHeight() / 2.0;
   }
 
   public getBiLinear(x: number, y: number): ColorRgbMutable {
@@ -487,7 +457,7 @@ export class ScreenBuffer {
   }
 
   public scaleRadiance(inFactor: number): void {
-    for (let i = 0; i < this.camera.xSize * this.camera.ySize; i++) {
+    for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
       (this.radiance as ColorRgbMutable[])[i]!.scale(inFactor);
     }
     this.synced = false;

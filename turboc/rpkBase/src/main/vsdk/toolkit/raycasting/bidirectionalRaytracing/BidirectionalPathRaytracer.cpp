@@ -20,14 +20,13 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 class BidirPixelCallback : public ScreenPixelCallback {
   private:
     BidirPathTraceConfig *config;
   public:
     explicit BidirPixelCallback(BidirPathTraceConfig *inConfig): config(inConfig) {}
-    ColorRgb call(Camera *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
+    ColorRgb call(const CameraRaySampler *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
                   Background *background, int x, int y) const {
         return BidirectionalPathRaytracer::bpCalcPixel(camera, query, workspace, background, x, y, config);
     }
@@ -91,7 +90,7 @@ BidirectionalPathRaytracer::execute(
     config.baseConfig = new BidirPathRaytrcCnfg;
     *(config.baseConfig) = bidirectionalPathState.baseConfig;
     config.baseConfig->totalSamples =
-            bidirectionalPathState.baseConfig.samplesPerPixel * scene->camera->xSize * scene->camera->ySize;
+            bidirectionalPathState.baseConfig.samplesPerPixel * ((int)(scene->camera->getViewportXSize())) * ((int)(scene->camera->getViewportYSize()));
 
     config.dBuffer = NULL;
 
@@ -127,7 +126,8 @@ BidirectionalPathRaytracer::execute(
     config.lightConfig.maxDepth = bidirectionalPathState.baseConfig.maximumLightPathDepth;
     config.lightConfig.neSampler = NULL; // eyeSampler ?
 
-    config.screen = new ScreenBuffer(NULL, scene->camera, config.toneMapOptions);
+    const CameraRaySampler raySampler(*scene->camera);
+    config.screen = new ScreenBuffer(NULL, &raySampler, config.toneMapOptions);
     config.screen->setFactor(1.0); // We're storing plain radiance
 
     config.eyePath = NULL;
@@ -151,7 +151,7 @@ BidirectionalPathRaytracer::execute(
         sc->leSpar = leSpar;
         sc->ldSpar = ldSpar;
         sc->radianceMethod = radianceMethod;
-        sc->camera = scene->camera;
+        sc->camera = &raySampler;
         sc->smoothShading = smoothShading;
         sc->epsilon = epsilon;
 
@@ -163,12 +163,12 @@ BidirectionalPathRaytracer::execute(
     }
 
     if ( bidirectionalPathState.saveSubsequentImages ) {
-        doBptAndSubsequentImages(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config);
+        doBptAndSubsequentImages(&raySampler, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config);
     } else if ( config.baseConfig->doDensityEstimation ) {
-        doBptDensityEstimation(scene->camera, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config, epsilon);
+        doBptDensityEstimation(&raySampler, scene->getSceneQuery(), scene->getSceneQueryWorkspace(), scene->background, &config, epsilon);
     } else if ( !bidirectionalPathState.baseConfig.progressiveTracing ) {
         ScreenIterate::sequential(
-                scene->camera,
+                &raySampler,
                 scene->getSceneQuery(),
                 scene->getSceneQueryWorkspace(),
                 scene->background,
@@ -176,7 +176,7 @@ BidirectionalPathRaytracer::execute(
                 *config.toneMapOptions);
     } else {
         ScreenIterate::progressive(
-                scene->camera,
+                &raySampler,
                 scene->getSceneQuery(),
                 scene->getSceneQueryWorkspace(),
                 scene->background,
@@ -330,13 +330,15 @@ BidirectionalPathRaytracer::addWithSpikeCheck(
 
 void
 BidirectionalPathRaytracer::handlePathX0(
-    Camera *camera,
+    const CameraRaySampler *camera,
     Background *sceneBackground,
     BidirPathTraceConfig *config,
     BiPath *path,
     double epsilon)
 {
-    const PhongEmitDistFunc *endingEdf = path->m_eyeEndNode->m_hit.getMaterial() ? path->m_eyeEndNode->m_hit.getMaterial()->getEdf() : NULL;
+    // The emitting material where the eye path ends, null without material or emission
+    const PhongMaterial *endingMaterial = path->m_eyeEndNode->m_hit.getMaterial();
+    const PhongMaterial *endingEdf = endingMaterial != NULL && endingMaterial->hasEmission() ? endingMaterial : NULL;
     const bool endingInEnvironment = path->m_eyeEndNode->m_rayType == ENVIRONMENT;
     const bool hasEnvironmentBackground = endingInEnvironment && sceneBackground != NULL;
     ColorRgb oldBsdfEval;
@@ -391,11 +393,7 @@ BidirectionalPathRaytracer::handlePathX0(
                 if ( !shadingPointOk ) {
                     eyeEndNode->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                eyeEndNode->m_bsdfEval = endingEdf->phongEdfEval(
-                    &endShadingPoint,
-                    &eyeEndNode->m_inDirF,
-                    ScatteringComponent::ALL,
-                    NULL);
+                eyeEndNode->m_bsdfEval = endingEdf->emissionEvaluate(&endShadingPoint, eyeEndNode->m_inDirF, ScatteringComponent::ALL, NULL);
                 }
 
             }
@@ -496,7 +494,7 @@ BidirectionalPathRaytracer::handlePathX0(
 
 ColorRgb
 BidirectionalPathRaytracer::computeNeFluxEstimate(
-    Camera *camera,
+    const CameraRaySampler *camera,
     BidirPathTraceConfig *config,
     BiPath *path,
     double epsilon,
@@ -557,7 +555,7 @@ BidirectionalPathRaytracer::computeNeFluxEstimate(
                             &config->eyeConfig, &config->lightConfig,
                             CONNECT_EL | CONNECT_LE | FILL_OTHER_PDF,
                             epsilon,
-                            BsdfComponentInfo::BSDF_ALL_COMPONENTS, BsdfComponentInfo::BSDF_ALL_COMPONENTS, &path->m_dirEL);
+                            ScatteringComponent::SCATTERING_ALL, ScatteringComponent::SCATTERING_ALL, &path->m_dirEL);
 
     path->m_dirLE = path->m_dirEL.multiply(-1.0);
 
@@ -606,7 +604,7 @@ light size >= 1
 */
 void
 BidirectionalPathRaytracer::handlePathXx(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Background *sceneBackground,
@@ -702,7 +700,7 @@ BidirectionalPathRaytracer::handlePathXx(
 
 void
 BidirectionalPathRaytracer::handlePath1X(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     BidirPathTraceConfig *config,
@@ -767,7 +765,7 @@ BidirectionalPathRaytracer::handlePath1X(
 
 void
 BidirectionalPathRaytracer::bpCombinePaths(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -866,7 +864,7 @@ BidirectionalPathRaytracer::bpCombinePaths(
 
 ColorRgb
 BidirectionalPathRaytracer::bpCalcPixel(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -917,8 +915,8 @@ BidirectionalPathRaytracer::bpCalcPixel(
             config->eyePath->m_rayType = STARTS;
 
             Vector2Dd tmpVec2D = config->screen->getPixelCenter(((int)(x1)), ((int)(x2)));
-            config->xSample = tmpVec2D.x; // pix_x + (camera.pixelWidth * x1)
-            config->ySample = tmpVec2D.y; // pix_y + (camera.pixelHeight * x2)
+            config->xSample = tmpVec2D.x; // pix_x + (camera.getPixelWidth() * x1)
+            config->ySample = tmpVec2D.y; // pix_y + (camera.getPixelHeight() * x2)
 
             if ( config->eyeConfig.dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, config->eyePath, pixNode, x1, x2, Numeric::EPSILON) ) {
                 pixNode->assignBsdfAndNormal();
@@ -956,7 +954,7 @@ BidirectionalPathRaytracer::bpCalcPixel(
 
 void
 BidirectionalPathRaytracer::doBptAndSubsequentImages(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -1024,7 +1022,7 @@ BidirectionalPathRaytracer::doBptAndSubsequentImages(
         }
 
         config->baseConfig->samplesPerPixel = currentSamples;
-        config->baseConfig->totalSamples = currentSamples * camera->xSize * camera->ySize;
+        config->baseConfig->totalSamples = currentSamples * ((int)(camera->getViewportXSize())) * ((int)(camera->getViewportYSize()));
 
         ScreenIterate::sequential(
             camera,
@@ -1060,7 +1058,7 @@ BidirectionalPathRaytracer::doBptAndSubsequentImages(
 
 void
 BidirectionalPathRaytracer::doBptDensityEstimation(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,

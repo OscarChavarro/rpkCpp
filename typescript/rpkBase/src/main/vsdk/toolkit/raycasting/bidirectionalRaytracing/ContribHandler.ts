@@ -4,7 +4,6 @@ import { BiPath } from "./BiPath";
 import { FlagChain } from "./FlagChain";
 import { FlagChainList } from "./FlagChainList";
 import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
-import { BsdfComponentInfo } from "../../material/BsdfComponentInfo";
 
 export class ContribHandler {
 
@@ -132,7 +131,7 @@ export class ContribHandler {
             flags[0] |= ScatteringComponent.REFLECTION_DIFFUSE | ScatteringComponent.REFLECTION_GLOSSY | ScatteringComponent.REFLECTION_SPECULAR;
           }
           else {
-            flags[0] |= BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+            flags[0] |= ScatteringComponent.SCATTERING_ALL;
           }
           break;
         case "L":
@@ -141,7 +140,7 @@ export class ContribHandler {
             return false;
           }
           p++;
-          flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+          flags[0] = ScatteringComponent.SCATTERING_ALL;
           break;
         case "E":
           if (p >= regExp.length || regExp.charAt(p) !== "X") {
@@ -149,7 +148,7 @@ export class ContribHandler {
             return false;
           }
           p++;
-          flags[0] = BsdfComponentInfo.BSDF_ALL_COMPONENTS;
+          flags[0] = ScatteringComponent.SCATTERING_ALL;
           break;
         case "|":
           break;

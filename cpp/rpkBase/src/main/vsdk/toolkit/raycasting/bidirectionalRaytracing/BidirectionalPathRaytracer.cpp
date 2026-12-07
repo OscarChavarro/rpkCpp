@@ -3,7 +3,6 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/material/BsdfComponentInfo.h"
 
 #ifdef RAYTRACING_ENABLED
 
@@ -326,7 +325,9 @@ BidirectionalPathRaytracer::handlePathX0(
     BiPath *path,
     double epsilon)
 {
-    const PhongEmittanceDistributionFunction *endingEdf = path->m_eyeEndNode->m_hit.getMaterial() ? path->m_eyeEndNode->m_hit.getMaterial()->getEdf() : nullptr;
+    // The emitting material where the eye path ends, null without material or emission
+    const PhongMaterial *endingMaterial = path->m_eyeEndNode->m_hit.getMaterial();
+    const PhongMaterial *endingEdf = endingMaterial != nullptr && endingMaterial->hasEmission() ? endingMaterial : nullptr;
     const bool endingInEnvironment = path->m_eyeEndNode->m_rayType == PathRayType::ENVIRONMENT;
     const bool hasEnvironmentBackground = endingInEnvironment && sceneBackground != nullptr;
     ColorRgb oldBsdfEval(0.0, 0.0, 0.0);
@@ -381,11 +382,7 @@ BidirectionalPathRaytracer::handlePathX0(
                 if ( !shadingPointOk ) {
                     eyeEndNode->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                eyeEndNode->m_bsdfEval = endingEdf->phongEdfEval(
-                    &endShadingPoint,
-                    &eyeEndNode->m_inDirF,
-                    ScatteringComponent::ALL,
-                    nullptr);
+                eyeEndNode->m_bsdfEval = endingEdf->emissionEvaluate(&endShadingPoint, eyeEndNode->m_inDirF, ScatteringComponent::ALL, nullptr);
                 }
             }
             eyeEndNode->m_bsdfComp.Fill(eyeEndNode->m_bsdfEval,
@@ -539,7 +536,7 @@ BidirectionalPathRaytracer::computeNeFluxEstimate(
                             &config->eyeConfig, &config->lightConfig,
                             CONNECT_EL | CONNECT_LE | FILL_OTHER_PDF,
                             epsilon,
-                            BsdfComponentInfo::BSDF_ALL_COMPONENTS, BsdfComponentInfo::BSDF_ALL_COMPONENTS, &path->m_dirEL);
+                            ScatteringComponent::SCATTERING_ALL, ScatteringComponent::SCATTERING_ALL, &path->m_dirEL);
 
     path->m_dirLE = path->m_dirEL.multiply(-1);
 

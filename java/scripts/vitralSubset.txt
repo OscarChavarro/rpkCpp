@@ -61,6 +61,9 @@
 # VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
 # packages, immutable and re-entrant, with their unit tests
 # (VITRAL base/src/test/vsdk/toolkit/numericalAnalysis).
+# VITRAL's Camera (environment/camera, with CameraSnapshot and the
+# CameraRaySampler that generates its rays) joined the list and replaced
+# RenderPark's own camera; its unused clipping Plane went away.
 vsdk/toolkit/common/Entity.java
 vsdk/toolkit/common/EntityEvent.java
 vsdk/toolkit/common/EntityListener.java
@@ -113,6 +116,9 @@ vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.java
 vsdk/toolkit/common/statistics/RaytraceCounters.java
 vsdk/toolkit/common/statistics/RaytraceStatistics.java
 vsdk/toolkit/common/statistics/RenderRayStatistics.java
+vsdk/toolkit/environment/camera/Camera.java
+vsdk/toolkit/environment/camera/CameraRaySampler.java
+vsdk/toolkit/environment/camera/CameraSnapshot.java
 vsdk/toolkit/environment/geometry/Geometry.java
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.java
 vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.java
