@@ -60,20 +60,20 @@ ImportanceMap::reconstructImportance(Vector3Dd /*pos*/, const Vector3Dd &normal)
 }
 
 double
-ImportanceMap::getImpReqDensity(const Camera *camera, const Vector3Dd &pos, const Vector3Dd &normal) const {
+ImportanceMap::getImpReqDensity(const CameraRaySampler *camera, const Vector3Dd &pos, const Vector3Dd &normal) const {
     // reconstruct importance
     double density = reconstructImportance(pos, normal);
 
     // We want impScale photons per pixel density, account for
     // the pixel area here
 
-    density /= camera->pixelWidth * camera->pixelHeight;
+    density /= camera->getViewPlaneWidth() / camera->getViewportXSize() * (camera->getViewPlaneHeight() / camera->getViewportYSize());
 
     return density;
 }
 
 double
-ImportanceMap::getRequiredDensity(const Camera *camera, Vector3Dd pos, Vector3Dd normal) {
+ImportanceMap::getRequiredDensity(const CameraRaySampler *camera, Vector3Dd pos, Vector3Dd normal) {
     if ( m_nrPhotons == 0 ) {
         return photonMapState.constantRD;
     }  // Safety, if no importance map was constructed
@@ -128,7 +128,7 @@ ImportanceMap::getRequiredDensity(const Camera *camera, Vector3Dd pos, Vector3Dd
 
 void
 ImportanceMap::ComputeAllRequiredDensities(
-    const Camera *camera,
+    const CameraRaySampler *camera,
     Vector3Dd &pos,
     const Vector3Dd &normal,
     double *imp,
@@ -146,7 +146,7 @@ ImportanceMap::ComputeAllRequiredDensities(
 }
 
 void
-ImportanceMap::photonPrecomputeIrradiance(Camera *camera, IrrPhoton *photon) {
+ImportanceMap::photonPrecomputeIrradiance(const CameraRaySampler *camera, IrrPhoton *photon) {
     double imp;
     double pot;
     double diff{};

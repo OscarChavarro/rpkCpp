@@ -75,10 +75,10 @@ VrmlWriter::transformModel(const Camera *camera, Vector3Dd *modelRotationAxis, d
     Vector3Dd upAxis;
 
     upAxis = Vector3Dd(0.0, 1.0, 0.0);
-    const double cosA = camera->upDirection.dotProduct(upAxis);
+    const double cosA = camera->getUp().dotProduct(upAxis);
     if ( cosA < 1.0 - epsilon ) {
         *modelRotationAngle = static_cast<double>(java::Math::acos(cosA));
-        *modelRotationAxis = camera->upDirection.crossProduct(upAxis);
+        *modelRotationAxis = camera->getUp().crossProduct(upAxis);
         *modelRotationAxis = modelRotationAxis->normalized(epsilon);
         return Matrix4x4d().axisRotation(*modelRotationAngle, *modelRotationAxis);
     }
@@ -142,9 +142,9 @@ VrmlWriter::writeViewPoint(
     Vector3Dd eyePosition;
     double viewRotationAngle;
 
-    X = camera->X.multiply(1.0); // camera->X positions right in window
-    Y = camera->Y.multiply(-1.0); // camera->Y positions down in window, VRML wants y up
-    Z = camera->Z.multiply(-1.0); // camera->Z positions away, VRML wants Z to point towards viewer
+    X = camera->getLeft().multiply(-1.0); // Right in window
+    Y = camera->getUp(); // VRML wants y up
+    Z = camera->getFront().multiply(-1.0); // VRML wants Z to point towards viewer
 
     // Apply model transform (its rotation part)
     const Matrix4x4d modelRotation = modelTransform->withoutTranslation();
@@ -162,7 +162,15 @@ VrmlWriter::writeViewPoint(
     recoverRotationParameters(Matrix4x4d(orientation), &viewRotationAngle, &viewRotationAxis, epsilon);
 
     // Apply model transform to eye point
-    eyePosition = modelRotation.multiply(camera->eyePosition);
+    eyePosition = modelRotation.multiply(camera->getPosition());
+
+    // VRML field of view is the full angle of the smaller window side;
+    // the camera's is the full vertical angle
+    double fieldOfView = camera->getFov() * java::Math::PI / 180.0;
+    const double aspect = camera->getViewportXSize() / camera->getViewportYSize();
+    if ( aspect < 1.0 ) {
+        fieldOfView = 2.0 * java::Math::atan(aspect * java::Math::tan(fieldOfView / 2.0));
+    }
 
     writeFormatted(
         outputStream,
@@ -174,7 +182,7 @@ VrmlWriter::writeViewPoint(
         viewRotationAxis.y(),
         viewRotationAxis.z(),
         viewRotationAngle,
-        2.0 * camera->fieldOfVision * java::Math::PI / 180.0,
+        fieldOfView,
         viewPointName);
 }
 

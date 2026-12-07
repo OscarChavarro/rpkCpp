@@ -61,7 +61,7 @@ RETURNS:
 */
 SimpleRaytracingPathNode *
 SamplerConfig::traceNode(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -133,7 +133,7 @@ SamplerConfig::traceNode(
 
 SimpleRaytracingPathNode *
 SamplerConfig::tracePath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -169,7 +169,7 @@ SamplerConfig::tracePath(
 
 double
 SamplerConfig::pathNodeConnect(
-    Camera *camera,
+    const CameraRaySampler *camera,
     SimpleRaytracingPathNode *nodeX,
     SimpleRaytracingPathNode *nodeY,
     SamplerConfig *eyeConfig,

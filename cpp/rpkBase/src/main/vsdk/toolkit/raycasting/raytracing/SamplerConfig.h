@@ -13,6 +13,7 @@ procedure of a monte carlo ray tracing like algorithm
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/PixelSampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/SampleConnectionFlags.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 using CONNECT_FLAGS = int;
 
@@ -55,7 +56,7 @@ class SamplerConfig {
 
     SimpleRaytracingPathNode *
     traceNode(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -72,7 +73,7 @@ class SamplerConfig {
 
     SimpleRaytracingPathNode *
     tracePath(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -85,7 +86,7 @@ class SamplerConfig {
 
     static double
     pathNodeConnect(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *nodeX,
         SimpleRaytracingPathNode *nodeY,
         SamplerConfig *eyeConfig,

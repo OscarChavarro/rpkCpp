@@ -296,7 +296,7 @@ GlutDebugTools::syncModelWindowSizeFromGlut() {
 }
 
 void
-GlutDebugTools::syncCameraToViewport(double epsilon) const {
+GlutDebugTools::syncCameraToViewport(double /*epsilon*/) const {
     if ( model.scene == nullptr || model.scene->camera == nullptr ) {
         return;
     }
@@ -305,22 +305,12 @@ GlutDebugTools::syncCameraToViewport(double epsilon) const {
     }
 
     Camera *camera = model.scene->camera;
-    if ( camera->xSize == model.width &&
-         camera->ySize == model.height &&
-         camera->pixelWidth > epsilon &&
-         camera->pixelHeight > epsilon ) {
+    if ( static_cast<int>(camera->getViewportXSize()) == model.width &&
+         static_cast<int>(camera->getViewportYSize()) == model.height ) {
         return;
     }
 
-    camera->set(
-        &camera->eyePosition,
-        &camera->lookPosition,
-        &camera->upDirection,
-        camera->fieldOfVision,
-        model.width,
-        model.height,
-        &camera->background,
-        epsilon);
+    camera->updateViewportResize(model.width, model.height);
 }
 
 void

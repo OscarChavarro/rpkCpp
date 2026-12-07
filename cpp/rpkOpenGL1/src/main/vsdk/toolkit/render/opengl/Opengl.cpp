@@ -38,8 +38,9 @@ openGlVertex(const Vector3Dd &point) {
 
 #ifdef OPEN_GL_ENABLED
 void
-Opengl::openGlRenderClearWindow(const Camera *camera) {
-    glClearColor(camera->background.getR(), camera->background.getG(), camera->background.getB(), 0.0);
+Opengl::openGlRenderClearWindow() {
+    // The window background is black
+    glClearColor(0.0, 0.0, 0.0, 0.0);
     glClearDepth(1.0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
@@ -137,7 +138,7 @@ Opengl::sceneRotationPivot(const Scene *scene) {
 }
 
 void
-Opengl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double epsilon) {
+Opengl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double /*epsilon*/) {
     if ( axisU == nullptr || axisV == nullptr ) {
         return;
     }
@@ -149,50 +150,9 @@ Opengl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axi
         return;
     }
 
-    const Camera *camera = scene->camera;
-
-    Vector3Dd cameraU;
-    cameraU = camera->X;
-    Vector3Dd cameraV;
-    cameraV = camera->Y;
-
-    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-        Vector3Dd viewDirection;
-        viewDirection = camera->lookPosition.subtract(camera->eyePosition);
-        if ( viewDirection.lengthSquared() < epsilon ) {
-            return;
-        }
-        viewDirection = viewDirection.normalized(epsilon);
-
-        Vector3Dd upDirection;
-        upDirection = camera->upDirection;
-        if ( upDirection.lengthSquared() < epsilon ) {
-            upDirection = Vector3Dd(0.0, 0.0, 1.0);
-        } else {
-            upDirection = upDirection.normalized(epsilon);
-        }
-
-        cameraU = viewDirection.crossProduct(upDirection);
-        if ( cameraU.lengthSquared() < epsilon ) {
-            upDirection = Vector3Dd(0.0, 1.0, 0.0);
-            cameraU = viewDirection.crossProduct(upDirection);
-        }
-        if ( cameraU.lengthSquared() < epsilon ) {
-            return;
-        }
-        cameraU = cameraU.normalized(epsilon);
-        cameraV = viewDirection.crossProduct(cameraU);
-    }
-
-    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-        return;
-    }
-
-    cameraU = cameraU.normalized(epsilon);
-    cameraV = cameraV.normalized(epsilon);
-
-    *axisU = cameraU;
-    *axisV = cameraV;
+    // Right and down in the window
+    *axisU = scene->camera->getLeft().multiply(-1.0);
+    *axisV = scene->camera->getUp().multiply(-1.0);
 }
 
 void
@@ -288,7 +248,7 @@ Opengl::openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, cons
     }
 
     if ( renderOptions->isDrawOutlines() &&
-         (patch->getNormal().dotProduct(camera->eyePosition) + patch->getPlaneConstant() > VSDK::EPSILON) ) {
+         (patch->getNormal().dotProduct(camera->getPosition()) + patch->getPlaneConstant() > VSDK::EPSILON) ) {
         const ColorRgb &outlineColor = renderOptions->getOutlineColor();
         Opengl::openGlRenderSetColor(&outlineColor, renderOptions);
         Opengl::openGlRenderPatchOutline(patch);
@@ -307,26 +267,27 @@ Opengl::openGlRenderSetLineWidth(double width) {
 
 void
 Opengl::openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon) {
-    Opengl::openGlRenderClearWindow(camera);
+    Opengl::openGlRenderClearWindow();
 
     // Use the full viewport
-    glViewport(0, 0, camera->xSize, camera->ySize);
+    glViewport(0, 0, static_cast<int>(camera->getViewportXSize()), static_cast<int>(camera->getViewportYSize()));
 
     // Determine distance to front- and back-clipping plane
-    RenderOpenGL::renderGetNearFar(camera, sceneGeometries, epsilon);
+    Scene::fitCameraClippingPlanes(camera, sceneGeometries, epsilon);
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    gluPerspective(camera->verticalFov * 2.0,
-                   static_cast<double>(camera->xSize) / static_cast<double>(camera->ySize),
-                   camera->near / 10,
-                   camera->far * 10);
+    gluPerspective(camera->getFov(),
+                   camera->getViewportXSize() / camera->getViewportYSize(),
+                   camera->getNearPlaneDistance() / 10,
+                   camera->getFarPlaneDistance() * 10);
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    gluLookAt(camera->eyePosition.x(), camera->eyePosition.y(), camera->eyePosition.z(),
-              camera->lookPosition.x(), camera->lookPosition.y(), camera->lookPosition.z(),
-              camera->upDirection.x(), camera->upDirection.y(), camera->upDirection.z());
+    const Vector3Dd eye = camera->getPosition();
+    const Vector3Dd look = eye.add(camera->getFront());
+    const Vector3Dd up = camera->getUp();
+    gluLookAt(eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z(), up.x(), up.y(), up.z());
 }
 
 void

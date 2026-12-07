@@ -11,12 +11,13 @@ It's kind of a dual of a pixel sampler.
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class LightDirSampler final : public Sampler {
   public:
     bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -31,7 +32,7 @@ class LightDirSampler final : public Sampler {
 
     double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

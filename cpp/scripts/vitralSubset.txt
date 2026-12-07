@@ -46,6 +46,9 @@
 # FormatterClosedException and java/nio/file/Path.
 # Synced with VITRAL a66c2ce1a (persistence tests, PolyhedralBoundedSolid
 # boolean rewrite): _GeometricFaceOrientationStrategy.h left VITRAL.
+# VITRAL's Camera (environment/camera, with CameraSnapshot and the
+# CameraRaySampler that generates its rays) joined the list and replaced
+# RenderPark's own camera; its unused clipping Plane went away.
 java/io/_FileDescriptorImpl.h
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
@@ -214,6 +217,11 @@ vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
 vsdk/toolkit/common/statistics/RaytraceStatistics.h
 vsdk/toolkit/common/statistics/RenderRayStatistics.cpp
 vsdk/toolkit/common/statistics/RenderRayStatistics.h
+vsdk/toolkit/environment/camera/Camera.cpp
+vsdk/toolkit/environment/camera/Camera.h
+vsdk/toolkit/environment/camera/CameraRaySampler.cpp
+vsdk/toolkit/environment/camera/CameraRaySampler.h
+vsdk/toolkit/environment/camera/CameraSnapshot.h
 vsdk/toolkit/environment/geometry/Geometry.cpp
 vsdk/toolkit/environment/geometry/Geometry.h
 vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp

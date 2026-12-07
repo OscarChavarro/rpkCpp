@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonKDTree.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/photonMap/SampleGrid2D.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class PhotonMap {
   private:
@@ -101,7 +102,7 @@ class PhotonMap {
     virtual void precomputeIrradiance();
 
     // For 1 specific photon
-    virtual void photonPrecomputeIrradiance(Camera *camera, IrrPhoton *photon);
+    virtual void photonPrecomputeIrradiance(const CameraRaySampler *camera, IrrPhoton *photon);
 
     // reconstruct
     virtual ColorRgb reconstruct(RpkRayHit *hit, Vector3Dd &outDir,

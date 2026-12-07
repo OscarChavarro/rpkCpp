@@ -91,7 +91,7 @@ PhotonMapSampler::chooseComponent(
 
 bool
 PhotonMapSampler::sample(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -382,7 +382,7 @@ PhotonMapSampler::fresnelSample(
 
 bool
 PhotonMapSampler::gdSample(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,

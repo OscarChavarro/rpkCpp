@@ -1,50 +1,53 @@
 #include <cstdlib>
 
+#include "java/lang/Math.h"
 #include "vsdk/toolkit/common/commandLineOptions/OptionParser.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "options/OptionsGroupCamera.h"
 
 const Vector3Dd OptionsGroupCamera::DEFAULT_CAMERA_EYE_POSITION(10.0, 0.0, 0.0);
 const Vector3Dd OptionsGroupCamera::DEFAULT_CAMERA_LOOK_POSITION(0.0, 0.0, 0.0);
 const Vector3Dd OptionsGroupCamera::DEFAULT_CAMERA_UP_DIRECTION(0.0, 0.0, 1.0);
-const ColorRgb OptionsGroupCamera::DEFAULT_BACKGROUND_COLOR(0.0, 0.0, 0.0);
-Camera OptionsGroupCamera::cameraState;
+Vector3Dd OptionsGroupCamera::eyePositionOption;
+Vector3Dd OptionsGroupCamera::lookPositionOption;
+Vector3Dd OptionsGroupCamera::upDirectionOption;
+double OptionsGroupCamera::fieldOfViewOption = 0.0;
 
-void
-OptionsGroupCamera::cameraSetEyePositionOption(Vector3Dd &val) {
-    cameraState.setEyePosition(val.x(), val.y(), val.z(), VSDK::EPSILON);
-}
+bool
+OptionsGroupCamera::setCamera(
+    Camera *camera,
+    const Vector3Dd &eyePosition,
+    const Vector3Dd &lookPosition,
+    const Vector3Dd &upDirection,
+    double fieldOfView,
+    int imageWidth,
+    int imageHeight,
+    double epsilon)
+{
+    const Vector3Dd viewDirection = lookPosition.subtract(eyePosition);
+    if ( viewDirection.length() < epsilon ) {
+        Logger::reportMessage("OptionsGroupCamera", Logger::ERROR, "setCamera", "eye point and look-point coincide");
+        return false;
+    }
+    if ( viewDirection.crossProduct(upDirection).length() < epsilon * viewDirection.length() ) {
+        Logger::reportMessage("OptionsGroupCamera", Logger::ERROR, "setCamera", "up-direction and viewing direction coincide");
+        return false;
+    }
 
-void
-OptionsGroupCamera::cameraSetLookPositionOption(Vector3Dd &val) {
-    cameraState.setLookPosition(val.x(), val.y(), val.z(), VSDK::EPSILON);
-}
+    // The camera field of view is the full vertical angle
+    double verticalFov = fieldOfView;
+    if ( imageWidth < imageHeight ) {
+        verticalFov = java::Math::atan(java::Math::tan(fieldOfView * M_PI / 180.0) *
+            static_cast<double>(imageHeight) / static_cast<double>(imageWidth)) * 180.0 / M_PI;
+    }
 
-void
-OptionsGroupCamera::cameraSetUpDirectionOption(Vector3Dd &val) {
-    cameraState.setUpDirection(val.x(), val.y(), val.z(), VSDK::EPSILON);
-}
-
-void
-OptionsGroupCamera::cameraSetFieldOfViewOption(double &val) {
-    cameraState.setFieldOfView(val, VSDK::EPSILON);
-}
-
-void
-OptionsGroupCamera::cameraDefaults(Camera *camera, int imageWidth, int imageHeight, double epsilon) {
-    Vector3Dd eyePosition = DEFAULT_CAMERA_EYE_POSITION;
-    Vector3Dd lookPosition = DEFAULT_CAMERA_LOOK_POSITION;
-    Vector3Dd upDirection = DEFAULT_CAMERA_UP_DIRECTION;
-    ColorRgb backgroundColorSelected = DEFAULT_BACKGROUND_COLOR;
-
-    camera->set(
-        &eyePosition,
-        &lookPosition,
-        &upDirection,
-        DEFAULT_CAMERA_FIELD_OF_VIEW,
-        imageWidth,
-        imageHeight,
-        &backgroundColorSelected,
-        epsilon);
+    camera->setPosition(eyePosition);
+    camera->setFocusedPositionDirect(lookPosition);
+    camera->setUpMaintainingOrthogonality(upDirection);
+    camera->setFov(2.0 * verticalFov);
+    camera->updateViewportResize(imageWidth, imageHeight);
+    return true;
 }
 
 void
@@ -56,10 +59,10 @@ OptionsGroupCamera::cameraParseOptions(
         int imageHeight,
         double epsilon)
 {
-    TypedOption<Vector3Dd> eyePointOpt = {"-eyepoint", &cameraState.eyePosition, 3, OptionsGroupCamera::cameraSetEyePositionOption, OptionsGroupCamera::parseVector3};
-    TypedOption<Vector3Dd> centerOpt = {"-center", &cameraState.lookPosition, 3, OptionsGroupCamera::cameraSetLookPositionOption, OptionsGroupCamera::parseVector3};
-    TypedOption<Vector3Dd> upDirOpt = {"-updir", &cameraState.upDirection, 3, OptionsGroupCamera::cameraSetUpDirectionOption, OptionsGroupCamera::parseVector3};
-    TypedOption<double> fovOpt = {"-fov", &cameraState.fieldOfVision, 1, OptionsGroupCamera::cameraSetFieldOfViewOption, nullptr};
+    TypedOption<Vector3Dd> eyePointOpt = {"-eyepoint", &eyePositionOption, 3, nullptr, OptionsGroupCamera::parseVector3};
+    TypedOption<Vector3Dd> centerOpt = {"-center", &lookPositionOption, 3, nullptr, OptionsGroupCamera::parseVector3};
+    TypedOption<Vector3Dd> upDirOpt = {"-updir", &upDirectionOption, 3, nullptr, OptionsGroupCamera::parseVector3};
+    TypedOption<double> fovOpt = {"-fov", &fieldOfViewOption, 1, nullptr, nullptr};
     OptionBase cameraOptions[] = {
         REGISTER_OPTION(Vector3Dd, eyePointOpt, 4),
         REGISTER_OPTION(Vector3Dd, centerOpt, 4),
@@ -67,12 +70,20 @@ OptionsGroupCamera::cameraParseOptions(
         REGISTER_OPTION(double, fovOpt, 4)
     };
 
-    OptionsGroupCamera::cameraDefaults(&cameraState, imageWidth, imageHeight, epsilon);
+    eyePositionOption = DEFAULT_CAMERA_EYE_POSITION;
+    lookPositionOption = DEFAULT_CAMERA_LOOK_POSITION;
+    upDirectionOption = DEFAULT_CAMERA_UP_DIRECTION;
+    fieldOfViewOption = DEFAULT_CAMERA_FIELD_OF_VIEW;
     OptionGroup cameraGroups[] = {
         OptionGroup("camera", cameraOptions, 4)
     };
     OptionParser<OptionBase>::parse(argc, argv, cameraGroups, 1);
-    *camera = cameraState;
+
+    if ( !setCamera(camera, eyePositionOption, lookPositionOption, upDirectionOption, fieldOfViewOption,
+                    imageWidth, imageHeight, epsilon) ) {
+        setCamera(camera, DEFAULT_CAMERA_EYE_POSITION, DEFAULT_CAMERA_LOOK_POSITION, DEFAULT_CAMERA_UP_DIRECTION,
+                  DEFAULT_CAMERA_FIELD_OF_VIEW, imageWidth, imageHeight, epsilon);
+    }
 }
 
 bool

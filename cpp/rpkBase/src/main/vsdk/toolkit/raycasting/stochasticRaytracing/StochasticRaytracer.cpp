@@ -57,6 +57,7 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
     RenderRayStatistics rayStatistics;
     bool finished = false;
     LightList *lights = nullptr;
+    CameraRaySampler raySampler;
     StochasticRaytracingConfiguration config;
     StochasticRaytracerCallbackData callback;
 
@@ -65,7 +66,8 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
         RendererConfiguration *renderOptions, StochasticRayTracingState &state,
         ColorRgb *inPixels, int inFirstRow, int inRowStride):
         scene(inScene), pixels(inPixels), firstRow(inFirstRow), rowStride(inRowStride),
-        config(scene->camera, state, scene->lightSourcePatchList, radianceMethod, toneMapOptions, lights, false),
+        raySampler(*inScene->camera),
+        config(&raySampler, state, scene->lightSourcePatchList, radianceMethod, toneMapOptions, lights, false),
         callback{&config, radianceMethod, renderOptions} {
     }
 
@@ -77,14 +79,14 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
         const SceneQuery *query = scene->getSceneQuery();
         SceneQueryWorkspace workspace(*query);
         workspace.setRayStatistics(&rayStatistics);
-        const int width = scene->camera->xSize;
+        const int width = static_cast<int>(scene->camera->getViewportXSize());
         uint64_t sampleIndex;
         config.sampleIndex = &sampleIndex;
-        for ( int y = firstRow; y < scene->camera->ySize; y += rowStride ) {
+        for ( int y = firstRow; y < static_cast<int>(scene->camera->getViewportYSize()); y += rowStride ) {
             for ( int x = 0; x < width; ++x ) {
                 const uint64_t pixel = static_cast<uint64_t>(y) * width + x;
                 sampleIndex = (pixel ^ static_cast<uint32_t>(config.baseSeed)) << 32;
-                pixels[pixel] = calcPixel(scene->camera, query, &workspace, scene->background, x, y, &callback);
+                pixels[pixel] = calcPixel(&raySampler, query, &workspace, scene->background, x, y, &callback);
             }
         }
         config.sampleIndex = nullptr;
@@ -98,8 +100,8 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
 void
 StochasticRaytracer::traceRandomWalkInParallel(Scene *scene, RadianceMethod *radianceMethod,
     const RendererConfiguration *renderOptions, StochasticRaytracingConfiguration &config) const {
-    const int width = scene->camera->xSize;
-    const int height = scene->camera->ySize;
+    const int width = static_cast<int>(scene->camera->getViewportXSize());
+    const int height = static_cast<int>(scene->camera->getViewportYSize());
     const int workers = rayTracingState.randomWalkFinalThreads < height
         ? rayTracingState.randomWalkFinalThreads : height;
     RenderRayStatistics &stats = rayTracingState.rayStatistics;
@@ -159,8 +161,9 @@ StochasticRaytracer::execute(
         Logger::reportMessage("StochasticRaytracer", Logger::FATAL_ERROR, "StochasticRaytracer::execute", "Tone mapping context not provided");
     }
 
+    const CameraRaySampler raySampler(*scene->camera);
     StochasticRaytracingConfiguration config(
-        scene->camera,
+        &raySampler,
         rayTracingState,
         scene->lightSourcePatchList,
         radianceMethod,
@@ -192,7 +195,7 @@ StochasticRaytracer::execute(
         traceRandomWalkInParallel(scene, radianceMethod, renderOptions, config);
     } else if ( !rayTracingState.progressiveTracing ) {
         ScreenIterate::sequential(
-                scene->camera,
+                &raySampler,
                 scene->getSceneQuery(),
                 scene->getSceneQueryWorkspace(),
                 scene->background,
@@ -201,7 +204,7 @@ StochasticRaytracer::execute(
                 *toneMapOptions);
     } else {
         ScreenIterate::progressive(
-                scene->camera,
+                &raySampler,
                 scene->getSceneQuery(),
                 scene->getSceneQueryWorkspace(),
                 scene->background,
@@ -248,7 +251,7 @@ StochasticRaytracer::terminate() const {
 
 ColorRgb
 StochasticRaytracer::stochasticRaytracerGetScatteredRadiance(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background * sceneBackground,
@@ -420,7 +423,7 @@ StochasticRaytracer::stochasticRaytracerGetScatteredRadiance(
 
 ColorRgb
 StochasticRaytracer::srGetDirectRadiance(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -578,7 +581,7 @@ StochasticRaytracer::srGetDirectRadiance(
 
 ColorRgb
 StochasticRaytracer::stochasticRaytracerGetRadiance(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -781,7 +784,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
 
 ColorRgb
 StochasticRaytracer::calcPixel(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,

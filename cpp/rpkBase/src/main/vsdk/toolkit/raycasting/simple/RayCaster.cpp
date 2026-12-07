@@ -14,7 +14,7 @@ a software frame buffer directly.
 const char *const RayCaster::NAME = "Ray Casting";
 RayCaster *RayCaster::rayCaster = nullptr;
 
-RayCaster::RayCaster(ScreenBuffer *inScreen, const Camera *defaultCamera, ToneMappingContext *toneMapOptions) {
+RayCaster::RayCaster(ScreenBuffer *inScreen, const CameraRaySampler *defaultCamera, ToneMappingContext *toneMapOptions) {
     if ( inScreen == nullptr ) {
         screenBuffer = new ScreenBuffer(nullptr, defaultCamera, toneMapOptions);
         doDeleteScreen = true;
@@ -56,7 +56,8 @@ RayCaster::execute(
     if ( rayCaster != nullptr ) {
         delete rayCaster;
     }
-    rayCaster = new RayCaster(nullptr, scene->camera, toneMapOptions);
+    const CameraRaySampler raySampler(*scene->camera);
+    rayCaster = new RayCaster(nullptr, &raySampler, toneMapOptions);
     rayCaster->render(scene, radianceMethod, toneMapOptions, renderOptions, epsilon);
     if ( rayCaster != nullptr && ip != nullptr ) {
         rayCaster->save(ip);
@@ -110,7 +111,7 @@ Determines the radiance of the nearest patch visible through the pixel
 */
 inline ColorRgb
 RayCaster::getRadianceAtPixel(
-    Camera *camera,
+    const CameraRaySampler *camera,
     int x,
     int y,
     const Patch *patch,
@@ -123,7 +124,7 @@ RayCaster::getRadianceAtPixel(
     if ( radianceMethod != nullptr ) {
         // Ray pointing from the eye through the center of the pixel.
         Ray ray;
-        ray.setOrigin(camera->eyePosition);
+        ray.setOrigin(camera->getEyePosition());
         ray.setDirection(screenBuffer->getPixelVector(x, y));
         ray.setDirection(ray.getDirection().normalized(epsilon));
 
@@ -174,7 +175,7 @@ RayCaster::render(
         for ( int x = 0; x < width; x++ ) {
             const Patch *patch = idRenderer->getPatchAtPixel(x, y);
             if ( patch != nullptr ) {
-                ColorRgb rad = getRadianceAtPixel(scene->camera, x, y, patch, radianceMethod, renderOptions, epsilon);
+                ColorRgb rad = getRadianceAtPixel(&screenBuffer->getRaySampler(), x, y, patch, radianceMethod, renderOptions, epsilon);
                 screenBuffer->add(x, y, rad);
             }
         }

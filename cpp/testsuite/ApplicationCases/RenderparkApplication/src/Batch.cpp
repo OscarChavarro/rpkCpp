@@ -193,22 +193,6 @@ Batch::batchSaveRadianceModel(
         static_cast<double>(static_cast<double>(java::System::nanoTime() - t) / 1000000000.0));
 }
 
-/**
-Fits the camera's near and far clipping distances to the scene geometry, the
-same way with or without an OpenGL display
-*/
-void
-Batch::fitCameraClippingPlanes(Scene *scene, double epsilon) {
-    if ( scene->geometryList == nullptr || scene->geometryList->size() == 0 ) {
-        scene->camera->far = 10.0;
-        scene->camera->near = 0.1;
-        return;
-    }
-    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
-    RpkGeometry::listBounds(scene->geometryList, &bounds);
-    scene->camera->fitClippingPlanes(bounds, epsilon);
-}
-
 void
 Batch::batchExecuteRadianceSimulation(
     Scene *scene,
@@ -239,7 +223,7 @@ Batch::batchExecuteRadianceSimulation(
         java::System::err.flush();
 
         // The importance computations render patch IDs during the first step
-        Batch::fitCameraClippingPlanes(scene, epsilon);
+        Scene::fitCameraClippingPlanes(scene->camera, scene->geometryList, epsilon);
 
         bool done = false;
         for ( int iterationNumber = 0;
@@ -256,7 +240,7 @@ Batch::batchExecuteRadianceSimulation(
 
             java::System::out.printf("%s", radianceMethod->getStats());
 
-            Batch::fitCameraClippingPlanes(scene, epsilon);
+            Scene::fitCameraClippingPlanes(scene->camera, scene->geometryList, epsilon);
 
             java::System::out.flush();
             java::System::err.flush();

@@ -18,7 +18,7 @@ SoftIds::drawPatch(
     double epsilon)
 {
     if ( renderOptions.isBackfaceCulling() &&
-         patch.getNormal().dotProduct(camera.eyePosition) + patch.getPlaneConstant() < epsilon ) {
+         patch.getNormal().dotProduct(camera.getPosition()) + patch.getPlaneConstant() < epsilon ) {
         return;
     }
 
@@ -37,13 +37,7 @@ SoftIds::renderVisibleFaces(const Scene &scene, const RendererConfiguration *ren
     }
 
     const Camera &camera = *scene.camera;
-    const Matrix4x4d projection = Camera::perspectiveMatrix(
-        camera.fieldOfVision * 2.0 * static_cast<double>(M_PI) / 180.0,
-        static_cast<double>(camera.xSize) / static_cast<double>(camera.ySize),
-        camera.near,
-        camera.far);
-    const Matrix4x4d view = Camera::lookAtMatrix(camera.eyePosition, camera.lookPosition, camera.upDirection, epsilon);
-    target.setTransform(projection.multiply(view));
+    target.setTransform(camera.calculateProjectionMatrix());
 
     for ( int i = 0; scene.patchList != nullptr && i < scene.patchList->size(); i++ ) {
         const Patch *patch = scene.patchList->get(i);
@@ -58,7 +52,7 @@ Legacy patch ID export. Zero represents the background.
 */
 unsigned long *
 SoftIds::softRenderIds(long *width, long *height, const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
-    FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
+    FaceVisibilityBuffer target(static_cast<int>(scene->camera->getViewportXSize()), static_cast<int>(scene->camera->getViewportYSize()), FaceIndexSample());
     renderVisibleFaces(*scene, renderOptions, target, epsilon);
 
     *width = target.getWidth();

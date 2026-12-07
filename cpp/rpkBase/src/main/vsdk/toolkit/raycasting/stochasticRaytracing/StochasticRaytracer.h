@@ -8,6 +8,7 @@
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracingConfiguration.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class StochasticRaytracerCallbackData;
 
@@ -26,7 +27,7 @@ class StochasticRaytracer final : public RayTracer {
 
     static ColorRgb
     calcPixel(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -34,7 +35,7 @@ class StochasticRaytracer final : public RayTracer {
         int ny,
         StochasticRaytracerCallbackData *data);
     static ColorRgb stochasticRaytracerGetScatteredRadiance(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -45,7 +46,7 @@ class StochasticRaytracer final : public RayTracer {
         RendererConfiguration *renderOptions,
         double epsilon);
     static ColorRgb srGetDirectRadiance(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -54,7 +55,7 @@ class StochasticRaytracer final : public RayTracer {
         StorageReadout readout,
         double epsilon);
     static ColorRgb stochasticRaytracerGetRadiance(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,

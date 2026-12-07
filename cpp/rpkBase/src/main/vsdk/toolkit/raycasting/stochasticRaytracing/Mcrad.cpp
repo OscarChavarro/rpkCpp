@@ -246,7 +246,7 @@ Mcrad::monteCarloRadiosityUpdateViewImportance(Scene *scene, const RendererConfi
         monteCarloRadiosityReInitImportance(ElementHierarchyState::activeState().topCluster, scene->getFaceVisibility());
     }
 
-    scene->camera->changed = false; // Indicate that direct importance has been computed for this view already
+    scene->acceptCameraChange(); // Indicate that direct importance has been computed for this view already
     StochasticRelaxation::activeState().importanceTracedRays = 0; // Start over
     StochasticRelaxation::activeState().importanceUpdated = true;
 }
@@ -379,7 +379,7 @@ Mcrad::monteCarloRadiosityPreStep(Scene *scene, const RendererConfiguration *ren
     if ( !StochasticRelaxation::activeState().inited ) {
         Mcrad::monteCarloRadiosityReInit(scene, renderOptions, epsilon);
     }
-    if ( StochasticRelaxation::activeState().importanceDriven && scene->camera->changed ) {
+    if ( StochasticRelaxation::activeState().importanceDriven && scene->isCameraChanged() ) {
         Mcrad::monteCarloRadiosityUpdateViewImportance(scene, renderOptions, epsilon);
     }
 

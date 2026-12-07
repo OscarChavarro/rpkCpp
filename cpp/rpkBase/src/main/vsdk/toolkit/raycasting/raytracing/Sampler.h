@@ -17,7 +17,7 @@ path nodes and have to possible actions :
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 #include "vsdk/toolkit/scene/Background.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class Sampler {
   protected:
@@ -40,7 +40,7 @@ class Sampler {
 
     virtual bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -55,7 +55,7 @@ class Sampler {
 
     virtual double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

@@ -289,7 +289,7 @@ PhotonMap::GetMaxR2() {
 
 // Precompute Irradiance
 void
-PhotonMap::photonPrecomputeIrradiance(Camera */*camera*/, IrrPhoton *photon) {
+PhotonMap::photonPrecomputeIrradiance(const CameraRaySampler */*camera*/, IrrPhoton *photon) {
     ColorRgb irradiance(0.0, 0.0, 0.0);
 
     // Locate the nearest photons using a max radius limit

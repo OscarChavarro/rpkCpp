@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 #include "vsdk/toolkit/scene/Background.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/raycasting/photonMap/ImportanceMap.h"
 
@@ -17,7 +17,7 @@ class PhotonMapImportance {
     static bool doImportanceStore(ImportanceMap *map, SimpleRaytracingPathNode *node, const ColorRgb &importance, double epsilon);
     static bool
     tracePotentialPath(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -28,7 +28,7 @@ class PhotonMapImportance {
   public:
     static void
     tracePotentialPaths(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,

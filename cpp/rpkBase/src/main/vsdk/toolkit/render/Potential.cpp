@@ -6,6 +6,7 @@ Routines dealing with view potential
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/render/Potential.h"
 #include "vsdk/toolkit/render/Softids.h"
 
@@ -19,7 +20,8 @@ Updates directly received potential for all patches
 */
 void
 Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
-    FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
+    const CameraRaySampler raySampler(*scene->camera);
+    FaceVisibilityBuffer target(static_cast<int>(scene->camera->getViewportXSize()), static_cast<int>(scene->camera->getViewportYSize()), FaceIndexSample());
     SoftIds::renderVisibleFaces(*scene, renderOptions, target, epsilon);
     const long x = target.getWidth();
     const long y = target.getHeight();
@@ -44,18 +46,15 @@ Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration
     }
 
     // h and v are the horizontal resp. vertical distance between two
-    // neighboring pixels on the screen
-    const double h = 2.0 * java::Math::tan(scene->camera->horizontalFov * static_cast<double>(M_PI) / 180.0) / static_cast<double>(x);
-    const double v = 2.0 * java::Math::tan(scene->camera->verticalFov * static_cast<double>(M_PI) / 180.0) / static_cast<double>(y);
+    // neighboring pixels on the screen at distance 1 from the eye
+    const double h = raySampler.getViewPlaneWidth() / static_cast<double>(x);
+    const double v = raySampler.getViewPlaneHeight() / static_cast<double>(y);
     const double pixelArea = h * v;
 
-    double ySample;
-    long j;
-    for ( j = y - 1, ySample = -v * static_cast<double>(y - 1) / 2.0;
-          j >= 0;
-          j--, ySample += v ) {
-        double xSample = -h * static_cast<double>(x - 1) / 2.0;
-        for ( long i = 0; i < x; i++, xSample += h ) {
+    // Row j of the target counts from the bottom of the image
+    for ( long j = y - 1; j >= 0; j-- ) {
+        const double viewportY = static_cast<double>(y - 1 - j) + 0.5;
+        for ( long i = 0; i < x; i++ ) {
             const FaceIndexSample face = target.getSample(static_cast<int>(i), static_cast<int>(j));
             const unsigned long the_id = face.isBackground() ? 0 :
                 scene->getFace(face.getIndex())->getId() & 0xffffff;
@@ -64,12 +63,12 @@ Potential::updateDirectPotential(const Scene *scene, const RendererConfiguration
                 Vector3Dd pixDir;
 
                 // Compute direction to center of pixel
-                pixDir = scene->camera->Z.add(scene->camera->X.multiply(xSample)).add(scene->camera->Y.multiply(ySample));
+                pixDir = raySampler.generateDirection(static_cast<double>(i) + 0.5, viewportY);
 
                 // Delta_importance = (cosine of the angle between the direction to
                 // the pixel and the viewing direction, over the distance from the
                 // eye point to the pixel) squared, times area of the pixel
-                double deltaImportance = scene->camera->Z.dotProduct(pixDir) / pixDir.dotProduct(pixDir);
+                double deltaImportance = raySampler.getFront().dotProduct(pixDir) / pixDir.dotProduct(pixDir);
                 deltaImportance *= deltaImportance * pixelArea;
                 newDirectImportance[the_id] += deltaImportance;
             } else if ( the_id > maximumPatchId ) {
@@ -110,7 +109,7 @@ void
 Potential::softUpdateDirectVisibility(const Scene *scene, const RendererConfiguration *renderOptions, double epsilon) {
     const long long t = java::System::nanoTime();
 
-    FaceVisibilityBuffer target(scene->camera->xSize, scene->camera->ySize, FaceIndexSample());
+    FaceVisibilityBuffer target(static_cast<int>(scene->camera->getViewportXSize()), static_cast<int>(scene->camera->getViewportYSize()), FaceIndexSample());
     SoftIds::renderVisibleFaces(*scene, renderOptions, target, epsilon);
 
     FaceVisibilityTable *const faceVisibility = scene->getFaceVisibility();

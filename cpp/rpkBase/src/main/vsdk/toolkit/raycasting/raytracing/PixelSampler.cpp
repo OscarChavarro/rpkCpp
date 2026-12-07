@@ -8,7 +8,7 @@
 
 bool
 PixelSampler::sample(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -26,22 +26,21 @@ PixelSampler::sample(
     // Pre-conditions: 1. thisNode == eye 2. prevNode == nullptr 3. SetPixel called
 
     // Sample direction
-    double xSample = (m_px + camera->pixelWidth * x1);
-    double ySample = (m_py + camera->pixelHeight * x2);
-
-    dir = camera->Z.add(camera->X.multiply(static_cast<double>(xSample))).add(camera->Y.multiply(static_cast<double>(ySample)));
+    dir = camera->generateDirection(m_px + x1, m_py + x2);
     double distPixel2 = dir.lengthSquared();
     double distPixel = java::Math::sqrt(distPixel2);
     dir = dir.multiplyByInverse(static_cast<double>(distPixel), epsilon);
 
-    double cosPixel = java::Math::abs(camera->Z.dotProduct(dir));
+    double cosPixel = java::Math::abs(camera->getFront().dotProduct(dir));
 
-    double pdfDir = ((1.0 / (camera->pixelWidth * camera->pixelHeight)) * // 1 / Area pixel
+    const double pixelArea = camera->getViewPlaneWidth() / camera->getViewportXSize() *
+        (camera->getViewPlaneHeight() / camera->getViewportYSize());
+    double pdfDir = ((1.0 / pixelArea) * // 1 / Area pixel
                      (distPixel2 / cosPixel));  // Spherical angle measure
 
     // Determine ray type
     thisNode->m_rayType = PathRayType::STARTS;
-    newNode->m_inBsdf = thisNode->m_outBsdf; // Camera can be placed in a medium
+    newNode->m_inBsdf = thisNode->m_outBsdf; // The camera can be placed in a medium
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
@@ -68,19 +67,19 @@ PixelSampler::sample(
 }
 
 void
-PixelSampler::SetPixel(const Camera *defaultCamera, int nx, int ny, const Camera *camera) {
+PixelSampler::SetPixel(const CameraRaySampler *defaultCamera, int nx, int ny, const CameraRaySampler *camera) {
     if ( camera == nullptr ) {
         // Primary camera
         camera = defaultCamera;
     }
 
-    m_px = -camera->pixelWidth * static_cast<double>(camera->xSize) / 2.0 + static_cast<double>(nx) * camera->pixelWidth;
-    m_py = -camera->pixelHeight * static_cast<double>(camera->ySize) / 2.0 + static_cast<double>(ny) * camera->pixelHeight;
+    m_px = static_cast<double>(nx);
+    m_py = static_cast<double>(ny);
 }
 
 double
 PixelSampler::evalPDF(
-    Camera *camera,
+    const CameraRaySampler *camera,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
@@ -110,7 +109,9 @@ PixelSampler::evalPDF(
 
     // Three cosines : r^2 / cos = 1 / cos^3 since r is length
     // of viewing ray to the pixel.
-    pdf = 1.0 / (camera->pixelHeight * camera->pixelWidth * cosA * cosA * cosA);
+    const double pixelArea = camera->getViewPlaneWidth() / camera->getViewportXSize() *
+        (camera->getViewPlaneHeight() / camera->getViewportYSize());
+    pdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
     cosB = -newNode->m_normal.dotProduct(outDir);
     pdf = pdf * cosB / dist2;

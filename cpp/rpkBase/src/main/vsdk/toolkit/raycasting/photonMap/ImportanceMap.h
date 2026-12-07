@@ -8,6 +8,7 @@ The real importance map storage
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class ImportanceMap: public PhotonMap {
   private:
@@ -20,7 +21,7 @@ class ImportanceMap: public PhotonMap {
   protected:
     void
     ComputeAllRequiredDensities(
-        const Camera *camera,
+        const CameraRaySampler *camera,
         Vector3Dd &pos,
         const Vector3Dd &normal,
         double *imp,
@@ -34,13 +35,13 @@ class ImportanceMap: public PhotonMap {
     // Override some photon map functions
     bool addPhoton(Photon &photon, Vector3Dd normal, short flags) override;
 
-    void photonPrecomputeIrradiance(Camera *camera, IrrPhoton *photon) override;
+    void photonPrecomputeIrradiance(const CameraRaySampler *camera, IrrPhoton *photon) override;
     void precomputeIrradiance() override;
 
     // New functions
     double reconstructImportance(Vector3Dd, const Vector3Dd &normal) const;
-    double getImpReqDensity(const Camera *camera, const Vector3Dd &pos, const Vector3Dd &normal) const;
-    double getRequiredDensity(const Camera *camera, Vector3Dd pos, Vector3Dd normal);
+    double getImpReqDensity(const CameraRaySampler *camera, const Vector3Dd &pos, const Vector3Dd &normal) const;
+    double getRequiredDensity(const CameraRaySampler *camera, Vector3Dd pos, Vector3Dd normal);
 };
 
 inline

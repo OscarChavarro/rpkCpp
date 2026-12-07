@@ -206,8 +206,7 @@ RpkApplication::mainParseOptions(
 void
 RpkApplication::mainCreateOffscreenCanvasWindow() const {
     // Set correct outputImageWidth and outputImageHeight for the camera
-    scene->camera->xSize = imageOutputWidth;
-    scene->camera->ySize = imageOutputHeight;
+    scene->camera->updateViewportResize(imageOutputWidth, imageOutputHeight);
 }
 
 void

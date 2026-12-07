@@ -6,6 +6,7 @@
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightSampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 UniformLightSampler::UniformLightSampler(LightList *inLightList):
     lightList(inLightList)
@@ -51,7 +52,7 @@ bool UniformLightSampler::ActivateNextUnit() {
 
 bool
 UniformLightSampler::sample(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const SceneQuery */*sceneQuery*/,
     SceneQueryWorkspace */*sceneSceneQueryWorkspace*/,
     Background */*sceneBackground*/,
@@ -154,7 +155,7 @@ UniformLightSampler::sample(
 
 double
 UniformLightSampler::evalPDF(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode *newNode,
     double epsilon,
@@ -213,7 +214,7 @@ ImportantLightSampler::ImportantLightSampler(LightList *inLightList):
 
 bool
 ImportantLightSampler::sample(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const SceneQuery */*sceneQuery*/,
     SceneQueryWorkspace */*sceneSceneQueryWorkspace*/,
     Background */*sceneBackground*/,
@@ -317,7 +318,7 @@ ImportantLightSampler::sample(
 
 double
 ImportantLightSampler::evalPDF(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     SimpleRaytracingPathNode *thisNode,
     SimpleRaytracingPathNode *newNode,
     double epsilon,

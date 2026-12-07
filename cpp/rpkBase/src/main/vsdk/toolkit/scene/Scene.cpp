@@ -1,3 +1,4 @@
+#include "java/lang/Double.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -21,6 +22,7 @@ Scene::Scene():
     accelerationMethod(SceneAccelerationMethod::WALD2007_ACCELERATION),
     sceneQuery(nullptr),
     sceneQueryWorkspace(nullptr),
+    acceptedCameraVersion(-1),
     background(),
     camera(),
     geometryList(),
@@ -31,6 +33,59 @@ Scene::Scene():
 {
     camera = new Camera();
     clusteredGeometryList = new java::ArrayList<RpkGeometry *>();
+}
+
+bool
+Scene::isCameraChanged() const {
+    return camera->getModificationVersion() != acceptedCameraVersion;
+}
+
+void
+Scene::acceptCameraChange() {
+    acceptedCameraVersion = camera->getModificationVersion();
+}
+
+void
+Scene::fitCameraClippingPlanes(Camera *camera, const java::ArrayList<RpkGeometry *> *geometries, double epsilon) {
+    if ( geometries == nullptr || geometries->size() == 0 ) {
+        camera->setNearPlaneDistance(0.1);
+        camera->setFarPlaneDistance(10.0);
+        camera->updateVectors();
+        return;
+    }
+
+    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
+    RpkGeometry::listBounds(geometries, &bounds);
+    Vector3Dd corners[8];
+    bounds.corners(corners);
+
+    const Vector3Dd eye = camera->getPosition();
+    const Vector3Dd front = camera->getFront();
+    double far = -java::Double::MAX_VALUE;
+    double near = java::Double::MAX_VALUE;
+    for ( int i = 0; i < 8; i++ ) {
+        const double z = corners[i].subtract(eye).dotProduct(front);
+        if ( z > far ) {
+            far = z;
+        }
+        if ( z < near ) {
+            near = z;
+        }
+    }
+
+    // Take 2% extra distance for near as well as far clipping plane
+    far += 0.02 * far;
+    near -= 0.02 * near;
+    const double viewDistance = camera->getFocusedPosition().subtract(eye).length();
+    if ( far < epsilon ) {
+        far = viewDistance;
+    }
+    if ( near < epsilon ) {
+        near = viewDistance / 100.0;
+    }
+    camera->setNearPlaneDistance(near);
+    camera->setFarPlaneDistance(far);
+    camera->updateVectors();
 }
 
 Scene::~Scene() {

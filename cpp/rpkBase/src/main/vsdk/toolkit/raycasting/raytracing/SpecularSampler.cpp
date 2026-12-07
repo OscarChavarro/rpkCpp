@@ -11,7 +11,7 @@
 
 bool
 SpecularSampler::sample(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -136,7 +136,7 @@ SpecularSampler::sample(
 
 double
 SpecularSampler::evalPDF(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     SimpleRaytracingPathNode */*thisNode*/,
     SimpleRaytracingPathNode */*newNode*/,
     double /*epsilon*/,

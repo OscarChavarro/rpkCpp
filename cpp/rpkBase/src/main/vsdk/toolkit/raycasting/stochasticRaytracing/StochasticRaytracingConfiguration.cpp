@@ -14,7 +14,7 @@ Seed SeedConfig::xOrSeed;
 
 void
 StochasticRaytracingConfiguration::init(
-    const Camera *defaultCamera,
+    const CameraRaySampler *defaultCamera,
     const StochasticRayTracingState &state,
     const java::ArrayList<Patch *> *lightList,
     const RadianceMethod *radianceMethod,

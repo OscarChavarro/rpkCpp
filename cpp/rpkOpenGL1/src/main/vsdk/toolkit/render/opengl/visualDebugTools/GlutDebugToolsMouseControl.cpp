@@ -1,6 +1,7 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsMouseControl.h"
 
 #ifdef __APPLE__
@@ -19,7 +20,7 @@
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugPatchHierarchy.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/PatchHitCandidate.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
@@ -60,7 +61,7 @@ GlutDebugToolsMouseControl::applyPatchSelection(
 }
 
 void
-GlutDebugToolsMouseControl::syncCameraToViewport(const GlutDebugToolsModel &model, double epsilon) {
+GlutDebugToolsMouseControl::syncCameraToViewport(const GlutDebugToolsModel &model, double /*epsilon*/) {
     if ( model.scene == nullptr || model.scene->camera == nullptr ) {
         return;
     }
@@ -69,22 +70,12 @@ GlutDebugToolsMouseControl::syncCameraToViewport(const GlutDebugToolsModel &mode
     }
 
     Camera *camera = model.scene->camera;
-    if ( camera->xSize == model.width &&
-         camera->ySize == model.height &&
-         camera->pixelWidth > epsilon &&
-         camera->pixelHeight > epsilon ) {
+    if ( static_cast<int>(camera->getViewportXSize()) == model.width &&
+         static_cast<int>(camera->getViewportYSize()) == model.height ) {
         return;
     }
 
-    camera->set(
-        &camera->eyePosition,
-        &camera->lookPosition,
-        &camera->upDirection,
-        camera->fieldOfVision,
-        model.width,
-        model.height,
-        &camera->background,
-        epsilon);
+    camera->updateViewportResize(model.width, model.height);
 }
 
 int
@@ -128,7 +119,7 @@ GlutDebugToolsMouseControl::sceneRotationPivot(const Scene *scene) {
 }
 
 void
-GlutDebugToolsMouseControl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double epsilon) {
+GlutDebugToolsMouseControl::viewportAxesInWorld(const Scene *scene, Vector3Dd *axisU, Vector3Dd *axisV, double /*epsilon*/) {
     if ( axisU == nullptr || axisV == nullptr ) {
         return;
     }
@@ -140,50 +131,9 @@ GlutDebugToolsMouseControl::viewportAxesInWorld(const Scene *scene, Vector3Dd *a
         return;
     }
 
-    const Camera *camera = scene->camera;
-
-    Vector3Dd cameraU;
-    cameraU = camera->X;
-    Vector3Dd cameraV;
-    cameraV = camera->Y;
-
-    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-        Vector3Dd viewDirection;
-        viewDirection = camera->lookPosition.subtract(camera->eyePosition);
-        if ( viewDirection.lengthSquared() < epsilon ) {
-            return;
-        }
-        viewDirection = viewDirection.normalized(epsilon);
-
-        Vector3Dd upDirection;
-        upDirection = camera->upDirection;
-        if ( upDirection.lengthSquared() < epsilon ) {
-            upDirection = Vector3Dd(0.0, 0.0, 1.0);
-        } else {
-            upDirection = upDirection.normalized(epsilon);
-        }
-
-        cameraU = viewDirection.crossProduct(upDirection);
-        if ( cameraU.lengthSquared() < epsilon ) {
-            upDirection = Vector3Dd(0.0, 1.0, 0.0);
-            cameraU = viewDirection.crossProduct(upDirection);
-        }
-        if ( cameraU.lengthSquared() < epsilon ) {
-            return;
-        }
-
-        cameraU = cameraU.normalized(epsilon);
-        cameraV = viewDirection.crossProduct(cameraU);
-    }
-
-    if ( cameraU.lengthSquared() < epsilon || cameraV.lengthSquared() < epsilon ) {
-        return;
-    }
-
-    cameraU = cameraU.normalized(epsilon);
-    cameraV = cameraV.normalized(epsilon);
-    *axisU = cameraU;
-    *axisV = cameraV;
+    // Right and down in the window
+    *axisU = scene->camera->getLeft().multiply(-1.0);
+    *axisV = scene->camera->getUp().multiply(-1.0);
 }
 
 void
@@ -205,13 +155,10 @@ GlutDebugToolsMouseControl::dollyCameraAlongFront(GlutDebugToolsModel &model, in
     syncCameraToViewport(model, epsilon);
 
     Camera *camera = model.scene->camera;
-    Vector3Dd viewDirection;
-    viewDirection = camera->lookPosition.subtract(camera->eyePosition);
-    const double viewDistance = viewDirection.length();
+    const double viewDistance = camera->getFocusedPosition().subtract(camera->getPosition()).length();
     if ( viewDistance < epsilon ) {
         return false;
     }
-    viewDirection = viewDirection.multiplyByInverse(viewDistance, epsilon);
 
     const double translationDistance =
         -static_cast<double>(deltaY) * viewDistance * DRAG_DOLLY_VIEW_DISTANCE_FACTOR_PER_PIXEL;
@@ -219,25 +166,9 @@ GlutDebugToolsMouseControl::dollyCameraAlongFront(GlutDebugToolsModel &model, in
         return false;
     }
 
-    Vector3Dd translation;
-    translation = viewDirection.multiply(translationDistance);
-
-    Vector3Dd newEyePosition;
-    newEyePosition = camera->eyePosition.add(translation);
-    Vector3Dd newLookPosition;
-    newLookPosition = camera->lookPosition.add(translation);
-
-    const int viewportWidth = model.width > 0 ? model.width : camera->xSize;
-    const int viewportHeight = model.height > 0 ? model.height : camera->ySize;
-    camera->set(
-        &newEyePosition,
-        &newLookPosition,
-        &camera->upDirection,
-        camera->fieldOfVision,
-        viewportWidth,
-        viewportHeight,
-        &camera->background,
-        epsilon);
+    // Moving the eye along the viewing direction moves the look position too
+    camera->setPosition(camera->getPosition().add(camera->getFront().multiply(translationDistance)));
+    camera->updateVectors();
     return true;
 }
 
@@ -288,36 +219,13 @@ GlutDebugToolsMouseControl::buildPickRay(const GlutDebugToolsModel &model, int x
 
     syncCameraToViewport(model, epsilon);
 
-    Camera *camera = model.scene->camera;
-    RenderOpenGL::renderGetNearFar(camera, model.scene->geometryList, epsilon);
-
-    double nearDistance = camera->near;
-    if ( nearDistance < epsilon ) {
-        if ( camera->viewDistance > epsilon ) {
-            nearDistance = camera->viewDistance / 100.0;
-        } else {
-            nearDistance = 0.1;
-        }
-    }
-
+    const CameraRaySampler raySampler(*model.scene->camera);
     const int pixelX = clampCoord(x, model.width);
     const int pixelY = clampCoord(y, model.height);
 
-    const double normalizedU =
-        (2.0 * ((static_cast<double>(pixelX) + 0.5) / static_cast<double>(model.width))) - 1.0;
-    const double normalizedV =
-        (2.0 * ((static_cast<double>(pixelY) + 0.5) / static_cast<double>(model.height))) - 1.0;
-
-    // Point (u, v, n) on the near plane in camera coordinates.
-    const double nearPlaneU = normalizedU * camera->pixelWidthTangent * nearDistance;
-    const double nearPlaneV = normalizedV * camera->pixelHeightTangent * nearDistance;
-
-    // Direction from eye to that near-plane point.
-    const double uAtUnitDepth = nearPlaneU / nearDistance;
-    const double vAtUnitDepth = nearPlaneV / nearDistance;
-
-    ray->setOrigin(camera->eyePosition);
-    ray->setDirection(camera->Z.add(camera->X.multiply(uAtUnitDepth)).add(camera->Y.multiply(vAtUnitDepth)));
+    // Ray from the eye through the center of the pixel
+    ray->setOrigin(raySampler.getEyePosition());
+    ray->setDirection(raySampler.generateDirection(static_cast<double>(pixelX) + 0.5, static_cast<double>(pixelY) + 0.5));
     ray->setDirection(ray->getDirection().normalized(epsilon));
 
     applyInverseDebugRotationToRay(model, ray, epsilon);

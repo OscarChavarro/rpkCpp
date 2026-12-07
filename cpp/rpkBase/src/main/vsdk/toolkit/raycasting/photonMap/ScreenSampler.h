@@ -9,14 +9,14 @@ Samples a random point on the view screen and traces the viewing ray.
 
 #ifdef RAYTRACING_ENABLED
 
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
 
 class ScreenSampler final : public Sampler {
   public:
     bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -31,7 +31,7 @@ class ScreenSampler final : public Sampler {
 
     double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

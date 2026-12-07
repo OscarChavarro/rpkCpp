@@ -13,6 +13,7 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 #include "vsdk/toolkit/raycasting/raytracing/BsdfSampler.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class PhotonMapSampler final : public BsdfSampler {
   private:
@@ -46,7 +47,7 @@ class PhotonMapSampler final : public BsdfSampler {
 
     bool
     gdSample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -81,7 +82,7 @@ class PhotonMapSampler final : public BsdfSampler {
     // When path ends (absorption) the type of thisNode is adjusted to 'Ends'
     bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,

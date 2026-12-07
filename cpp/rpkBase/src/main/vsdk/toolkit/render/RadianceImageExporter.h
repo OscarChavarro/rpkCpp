@@ -4,7 +4,7 @@
 #include "java/io/OutputStream.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/render/RendererConfiguration.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -16,7 +16,7 @@ class RadianceImageExporter final {
     static void clipUv(int numberOfVertices, double *u, double *v, double epsilon);
     static ColorRgb getRadianceAtPixel(
         const ScreenBuffer *screenBuffer,
-        Camera *camera,
+        const CameraRaySampler *camera,
         int x,
         int y,
         const Patch *patch,

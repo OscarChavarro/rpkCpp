@@ -27,7 +27,8 @@ RadianceImageExporter::exportImage(
         return;
     }
 
-    ScreenBuffer screenBuffer(nullptr, scene->camera, toneMapOptions);
+    const CameraRaySampler raySampler(*scene->camera);
+    ScreenBuffer screenBuffer(nullptr, &raySampler, toneMapOptions);
     SoftIdsWrapper idRenderer(scene, renderOptions, epsilon);
 
     long width;
@@ -44,7 +45,7 @@ RadianceImageExporter::exportImage(
             if ( patch != nullptr ) {
                 const ColorRgb radiance = RadianceImageExporter::getRadianceAtPixel(
                     &screenBuffer,
-                    scene->camera,
+                    &raySampler,
                     x,
                     y,
                     patch,
@@ -91,7 +92,7 @@ RadianceImageExporter::clipUv(int numberOfVertices, double *u, double *v, double
 ColorRgb
 RadianceImageExporter::getRadianceAtPixel(
     const ScreenBuffer *screenBuffer,
-    Camera *camera,
+    const CameraRaySampler *camera,
     int x,
     int y,
     const Patch *patch,
@@ -114,9 +115,9 @@ RadianceImageExporter::getRadianceAtPixel(
     }
 
     const double distance =
-        -(patch->getNormal().dotProduct(camera->eyePosition) + patch->getPlaneConstant()) / denominator;
+        -(patch->getNormal().dotProduct(camera->getEyePosition()) + patch->getPlaneConstant()) / denominator;
     Vector3Dd hitPoint;
-    hitPoint = camera->eyePosition.add(rayDirection.multiply(static_cast<double>(distance)));
+    hitPoint = camera->getEyePosition().add(rayDirection.multiply(static_cast<double>(distance)));
 
     double u;
     double v;

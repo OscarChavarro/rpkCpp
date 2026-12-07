@@ -16,6 +16,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StorageReadout.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 class StochasticRaytracingConfiguration {
   private:
@@ -69,7 +70,7 @@ class StochasticRaytracingConfiguration {
     StorageReadout initialReadout;
     void
     init(
-        const Camera *defaultCamera,
+        const CameraRaySampler *defaultCamera,
         const StochasticRayTracingState &state,
         const java::ArrayList<Patch *> *lightList,
         const RadianceMethod *radianceMethod,
@@ -79,7 +80,7 @@ class StochasticRaytracingConfiguration {
 
     // Constructors
     StochasticRaytracingConfiguration(
-            Camera *defaultCamera,
+            const CameraRaySampler *defaultCamera,
             StochasticRayTracingState &state,
             java::ArrayList<Patch *> *lightList,
             RadianceMethod *radianceMethod,
@@ -92,7 +93,7 @@ class StochasticRaytracingConfiguration {
 
 inline
 StochasticRaytracingConfiguration::StochasticRaytracingConfiguration(
-        Camera *defaultCamera,
+        const CameraRaySampler *defaultCamera,
         StochasticRayTracingState &state,
         java::ArrayList<Patch *> *lightList,
         RadianceMethod *radianceMethod,

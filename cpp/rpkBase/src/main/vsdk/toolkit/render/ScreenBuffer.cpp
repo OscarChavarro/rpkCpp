@@ -15,11 +15,13 @@
 /**
 Constructor : make an screen buffer from a camera definition
 */
-ScreenBuffer::ScreenBuffer(const Camera *camera, const Camera *defaultCamera, ToneMappingContext *inToneMapOptions) {
+ScreenBuffer::ScreenBuffer(const CameraRaySampler *inRaySampler, const CameraRaySampler *defaultRaySampler, ToneMappingContext *inToneMapOptions):
+    raySampler(inRaySampler != nullptr ? *inRaySampler : *defaultRaySampler)
+{
     radiance = nullptr;
     rgbColor = nullptr;
     toneMapOptions = inToneMapOptions;
-    init(camera, defaultCamera);
+    init(inRaySampler, defaultRaySampler);
     synced = false;
     factor = 1.0;
     addFactor = 1.0;
@@ -44,31 +46,33 @@ ScreenBuffer::isRgbImage() const {
 }
 
 void
-ScreenBuffer::init(const Camera *inCamera, const Camera *defaultCamera) {
-    if ( inCamera == nullptr ) {
+ScreenBuffer::init(const CameraRaySampler *inRaySampler, const CameraRaySampler *defaultRaySampler) {
+    if ( inRaySampler == nullptr ) {
         // Use the current camera
-        inCamera = defaultCamera;
+        inRaySampler = defaultRaySampler;
     }
 
-    if ( (radiance != nullptr) && (inCamera->xSize != camera.xSize || inCamera->ySize != camera.ySize) ) {
+    if ( (radiance != nullptr) &&
+         (inRaySampler->getViewportXSize() != raySampler.getViewportXSize() ||
+          inRaySampler->getViewportYSize() != raySampler.getViewportYSize()) ) {
         delete[] rgbColor;
         delete[] radiance;
         radiance = nullptr;
     }
 
-    camera = *inCamera;
+    raySampler = *inRaySampler;
 
     if ( radiance == nullptr ) {
-        radiance = new double[3 * camera.xSize * camera.ySize];
-        rgbColor = new ColorRgb[camera.xSize * camera.ySize];
-        for ( int i = 0; i < camera.xSize * camera.ySize; i++ ) {
+        radiance = new double[3 * getHRes() * getVRes()];
+        rgbColor = new ColorRgb[getHRes() * getVRes()];
+        for ( int i = 0; i < getHRes() * getVRes(); i++ ) {
             rgbColor[i] = ColorRgb(0.0, 0.0, 0.0);
         }
     }
 
     // Clear
     const ColorRgb black(0.0, 0.0, 0.0);
-    for ( int i = 0; i < camera.xSize * camera.ySize; i++ ) {
+    for ( int i = 0; i < getHRes() * getVRes(); i++ ) {
         radiance[3 * i] = 0.0;
         radiance[3 * i + 1] = 0.0;
         radiance[3 * i + 2] = 0.0;
@@ -85,13 +89,13 @@ ScreenBuffer::init(const Camera *inCamera, const Camera *defaultCamera) {
 Copy dimensions and contents (radiance only) from source
 */
 void
-ScreenBuffer::copy(const ScreenBuffer *source, const Camera *defaultCamera) {
-    init(&(source->camera), defaultCamera);
+ScreenBuffer::copy(const ScreenBuffer *source, const CameraRaySampler *defaultRaySampler) {
+    init(&(source->raySampler), defaultRaySampler);
     rgbImage = source->isRgbImage();
 
     // Now the resolution is ok.
 
-    memcpy(radiance, source->radiance, 3 * camera.xSize * camera.ySize * sizeof(double));
+    memcpy(radiance, source->radiance, 3 * getHRes() * getVRes() * sizeof(double));
     synced = false;
 }
 
@@ -99,8 +103,8 @@ ScreenBuffer::copy(const ScreenBuffer *source, const Camera *defaultCamera) {
 Merge (add) two screen buffers (radiance only) from src1 and src2
 */
 void
-ScreenBuffer::merge(const ScreenBuffer *src1, const ScreenBuffer *src2, const Camera *defaultCamera) {
-    init(&(src1->camera), defaultCamera);
+ScreenBuffer::merge(const ScreenBuffer *src1, const ScreenBuffer *src2, const CameraRaySampler *defaultRaySampler) {
+    init(&(src1->raySampler), defaultRaySampler);
     rgbImage = src1->isRgbImage();
 
     if ( (getHRes() != src2->getHRes()) || (getVRes() != src2->getVRes()) ) {
@@ -117,7 +121,7 @@ ScreenBuffer::merge(const ScreenBuffer *src1, const ScreenBuffer *src2, const Ca
 
 void
 ScreenBuffer::add(int x, int y, const ColorRgb &inRadiance) {
-    const int index = 3 * (x + (camera.ySize - y - 1) * camera.xSize);
+    const int index = 3 * (x + (getVRes() - y - 1) * getHRes());
     radiance[index] = radiance[index] + addFactor * inRadiance.getR();
     radiance[index + 1] = radiance[index + 1] + addFactor * inRadiance.getG();
     radiance[index + 2] = radiance[index + 2] + addFactor * inRadiance.getB();
@@ -126,7 +130,7 @@ ScreenBuffer::add(int x, int y, const ColorRgb &inRadiance) {
 
 void
 ScreenBuffer::set(int x, int y, const ColorRgb &inRadiance) {
-    const int index = 3 * (x + (camera.ySize - y - 1) * camera.xSize);
+    const int index = 3 * (x + (getVRes() - y - 1) * getHRes());
     radiance[index] = addFactor * inRadiance.getR();
     radiance[index + 1] = addFactor * inRadiance.getG();
     radiance[index + 2] = addFactor * inRadiance.getB();
@@ -135,7 +139,7 @@ ScreenBuffer::set(int x, int y, const ColorRgb &inRadiance) {
 
 ColorRgb
 ScreenBuffer::get(int x, int y) const {
-    const int index = 3 * (x + (camera.ySize - y - 1) * camera.xSize);
+    const int index = 3 * (x + (getVRes() - y - 1) * getHRes());
     return ColorRgb(radiance[index], radiance[index + 1], radiance[index + 2]);
 }
 
@@ -145,7 +149,7 @@ ScreenBuffer::render() {
         sync();
     }
 
-    SoftIds::softRenderPixels(camera.xSize, camera.ySize, rgbColor, requireToneMappingContext());
+    SoftIds::softRenderPixels(getHRes(), getVRes(), rgbColor, requireToneMappingContext());
 }
 
 ColorRgb
@@ -174,8 +178,8 @@ ScreenBuffer::writeFile(const ImageOutputTarget *target) {
 
     java::System::err.printf("Writing %s file ... ", target->getDriverName());
 
-    const int width = camera.xSize;
-    const int height = camera.ySize;
+    const int width = getHRes();
+    const int height = getVRes();
     if ( target->getFormat() == ImageOutputTarget::Format::RADIANCE_RGBE ) {
         if ( isRgbImage() ) {
             java::System::err.printf("%s does not support display RGB output.\n", target->getDriverName());
@@ -228,20 +232,20 @@ ScreenBuffer::writeFile(const ImageOutputTarget *target) {
 
 void
 ScreenBuffer::renderScanline(int y) {
-    y = camera.ySize - y - 1;
+    y = getVRes() - y - 1;
 
     if ( !synced ) {
         syncLine(y);
     }
 
-    SoftIds::softRenderPixels(camera.xSize, 1, &rgbColor[y * camera.xSize], requireToneMappingContext());
+    SoftIds::softRenderPixels(getHRes(), 1, &rgbColor[y * getHRes()], requireToneMappingContext());
 }
 
 void
 ScreenBuffer::sync() {
     const ToneMappingContext &activeToneMapOptions = requireToneMappingContext();
 
-    for ( int i = 0; i < camera.xSize * camera.ySize; i++ ) {
+    for ( int i = 0; i < getHRes() * getVRes(); i++ ) {
         if ( !isRgbImage() ) {
             const int index = 3 * i;
             const ColorRgb tmpRad(factor * radiance[index], factor * radiance[index + 1], factor * radiance[index + 2]);
@@ -257,11 +261,11 @@ void
 ScreenBuffer::syncLine(int lineNumber) {
     const ToneMappingContext &activeToneMapOptions = requireToneMappingContext();
 
-    for ( int i = 0; i < camera.xSize; i++ ) {
+    for ( int i = 0; i < getHRes(); i++ ) {
         if ( !isRgbImage() ) {
-            const int index = 3 * (lineNumber * camera.xSize + i);
+            const int index = 3 * (lineNumber * getHRes() + i);
             const ColorRgb tmpRad(factor * radiance[index], factor * radiance[index + 1], factor * radiance[index + 2]);
-            rgbColor[lineNumber * camera.xSize + i] = ToneMap::radianceToRgb(tmpRad, activeToneMapOptions);
+            rgbColor[lineNumber * getHRes() + i] = ToneMap::radianceToRgb(tmpRad, activeToneMapOptions);
         }
     }
 }
@@ -281,22 +285,22 @@ ScreenBuffer::setToneMappingContext(ToneMappingContext *inToneMapOptions) {
 
 double
 ScreenBuffer::getScreenXMin() const {
-    return -camera.pixelWidth * static_cast<double>(camera.xSize) / 2.0;
+    return -raySampler.getViewPlaneWidth() / 2.0;
 }
 
 double
 ScreenBuffer::getScreenYMin() const {
-    return -camera.pixelHeight * static_cast<double>(camera.ySize) / 2.0;
+    return -raySampler.getViewPlaneHeight() / 2.0;
 }
 
 double
 ScreenBuffer::getPixXSize() const {
-    return camera.pixelWidth;
+    return raySampler.getViewPlaneWidth() / static_cast<double>(getHRes());
 }
 
 double
 ScreenBuffer::getPixYSize() const {
-    return camera.pixelHeight;
+    return raySampler.getViewPlaneHeight() / static_cast<double>(getVRes());
 }
 
 Vector2Dd
@@ -332,10 +336,7 @@ point with given fractional pixel coordinates
 */
 Vector3Dd
 ScreenBuffer::getPixelVector(int nx, int ny, double xOffset, double yOffset) const {
-    const Vector2Dd pix = getPixelPoint(nx, ny, xOffset, yOffset);
-    Vector3Dd dir;
-    dir = camera.Z.add(camera.X.multiply(pix.x)).add(camera.Y.multiply(pix.y));
-    return dir;
+    return raySampler.generateDirection(static_cast<double>(nx) + xOffset, static_cast<double>(ny) + yOffset);
 }
 
 /**
@@ -343,29 +344,28 @@ Screen resolution
 */
 int
 ScreenBuffer::getHRes() const {
-    return camera.xSize;
+    return static_cast<int>(raySampler.getViewportXSize());
 }
 
 int
 ScreenBuffer::getVRes() const {
-    return camera.ySize;
+    return static_cast<int>(raySampler.getViewportYSize());
+}
+
+const CameraRaySampler &
+ScreenBuffer::getRaySampler() const {
+    return raySampler;
 }
 
 #ifdef RAYTRACING_ENABLED
 
 double
-ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY, double epsilon) {
-    Vector3Dd dir;
-    const double h = camera->pixelWidth;
-    const double v = camera->pixelHeight;
+ScreenBuffer::computeFluxToRadFactor(const CameraRaySampler *raySampler, int pixX, int pixY, double epsilon) {
+    const double h = raySampler->getViewPlaneWidth() / raySampler->getViewportXSize();
+    const double v = raySampler->getViewPlaneHeight() / raySampler->getViewportYSize();
 
-    const double x = -h * camera->xSize / 2.0 + pixX * h;
-    const double y = -v * camera->ySize / 2.0 + pixY * v;
-
-    const double xSample = x + h * 0.5;  // (pixX, pixY) indicate upper left
-    const double ySample = y + v * 0.5;
-
-    dir = camera->Z.add(camera->X.multiply(static_cast<double>(xSample))).add(camera->Y.multiply(static_cast<double>(ySample)));
+    // (pixX, pixY) indicate upper left
+    Vector3Dd dir = raySampler->generateDirection(static_cast<double>(pixX) + 0.5, static_cast<double>(pixY) + 0.5);
     const double distPixel2 = dir.lengthSquared();
     const double distPixel = java::Math::sqrt(distPixel2);
     dir = dir.multiplyByInverse(static_cast<double>(distPixel), epsilon);
@@ -373,19 +373,19 @@ ScreenBuffer::computeFluxToRadFactor(const Camera *camera, int pixX, int pixY, d
     double factor = 1.0 / (h * v);
 
     factor *= distPixel2; // r(eye->pixel)^2
-    factor /= java::Math::pow(dir.dotProduct(camera->Z), 2);  // cos^2
+    factor /= java::Math::pow(dir.dotProduct(raySampler->getFront()), 2);  // cos^2
 
     return static_cast<double>(factor);
 }
 
 double
 ScreenBuffer::getScreenXMax() const {
-    return camera.pixelWidth * static_cast<double>(camera.xSize) / 2.0;
+    return raySampler.getViewPlaneWidth() / 2.0;
 }
 
 double
 ScreenBuffer::getScreenYMax() const {
-    return camera.pixelHeight * static_cast<double>(camera.ySize) / 2.0;
+    return raySampler.getViewPlaneHeight() / 2.0;
 }
 
 ColorRgb
@@ -434,7 +434,7 @@ ScreenBuffer::getBiLinear(double x, double y) const {
 
 void
 ScreenBuffer::scaleRadiance(double inFactor) {
-    for ( int i = 0; i < 3 * camera.xSize * camera.ySize; i++ ) {
+    for ( int i = 0; i < 3 * getHRes() * getVRes(); i++ ) {
         radiance[i] *= inFactor;
     }
 

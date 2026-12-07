@@ -1,11 +1,12 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/render/Softids.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 template<typename T>
 void
 ScreenIterate::sequential(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -20,8 +21,8 @@ ScreenIterate::sequential(
 
     init();
 
-    width = camera->xSize;
-    height = camera->ySize;
+    width = static_cast<int>(camera->getViewportXSize());
+    height = static_cast<int>(camera->getViewportYSize());
     rgb = new ColorRgb[width];
 
     // Shoot rays through all the pixels
@@ -43,7 +44,7 @@ ScreenIterate::sequential(
 template<typename T>
 void
 ScreenIterate::progressive(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -71,8 +72,8 @@ ScreenIterate::progressive(
 
     init();
 
-    width = camera->xSize;
-    height = camera->ySize;
+    width = static_cast<int>(camera->getViewportXSize());
+    height = static_cast<int>(camera->getViewportYSize());
     rgb = new ColorRgb[width * height]; // We need a full screen!
 
     ColorRgb white = {1.0, 1.0, 1.0};

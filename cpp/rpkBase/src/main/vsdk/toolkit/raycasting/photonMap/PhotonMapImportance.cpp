@@ -52,7 +52,7 @@ PhotonMapImportance::doImportanceStore(ImportanceMap *map, SimpleRaytracingPathN
 // Returns whether a valid potential path was returned.
 bool
 PhotonMapImportance::tracePotentialPath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -144,7 +144,7 @@ PhotonMapImportance::tracePotentialPath(
 
 void
 PhotonMapImportance::tracePotentialPaths(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,

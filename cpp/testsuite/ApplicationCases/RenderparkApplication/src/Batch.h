@@ -17,7 +17,6 @@ class Batch final {
     static BatchOptions batchOptions;
     static const RayTracer *currentRayTracer;
 
-    static void fitCameraClippingPlanes(Scene *scene, double epsilon);
 
 #ifdef RAYTRACING_ENABLED
     static void batchRayTraceSaveImage(

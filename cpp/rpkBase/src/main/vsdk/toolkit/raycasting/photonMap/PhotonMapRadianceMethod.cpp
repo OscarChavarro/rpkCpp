@@ -127,7 +127,8 @@ PhotonMapRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpt
     if ( photonMapConfig.screen ) {
         delete photonMapConfig.screen;
     }
-    photonMapConfig.screen = new ScreenBuffer(nullptr, scene->camera, toneMapOptions);
+    const CameraRaySampler raySampler(*scene->camera);
+    photonMapConfig.screen = new ScreenBuffer(nullptr, &raySampler, toneMapOptions);
 
     if ( photonMapConfig.lightList ) {
         delete photonMapConfig.lightList;
@@ -203,7 +204,7 @@ Adapted from bi-directional path, this is a bit overkill for here
 */
 ColorRgb
 PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
-    Camera *camera,
+    const CameraRaySampler *camera,
     PhotonMapConfig *config,
     const RadianceMethod * /*radianceMethod*/,
     double epsilon)
@@ -306,7 +307,7 @@ does not give correct display
 */
 void
 PhotonMapRadianceMethod::photonMapDoScreenNEE(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     PhotonMapConfig *config,
@@ -362,7 +363,7 @@ Store a photon. Some acceptance tests are performed first
 */
 bool
 PhotonMapRadianceMethod::photonMapDoPhotonStore(
-    const Camera *camera,
+    const CameraRaySampler *camera,
     SimpleRaytracingPathNode *node,
     const ColorRgb &power,
     double epsilon)
@@ -410,7 +411,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
 */
 void
 PhotonMapRadianceMethod::photonMapHandlePath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     PhotonMapConfig *config,
@@ -477,7 +478,7 @@ PhotonMapRadianceMethod::photonMapHandlePath(
 
 void
 PhotonMapRadianceMethod::photonMapTracePath(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
     Background *sceneBackground,
@@ -516,7 +517,7 @@ PhotonMapRadianceMethod::photonMapTracePath(
 
 void
 PhotonMapRadianceMethod::photonMapTracePaths(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Background *sceneBackground,
@@ -535,7 +536,7 @@ PhotonMapRadianceMethod::photonMapTracePaths(
 
 void
 PhotonMapRadianceMethod::photonMapBRRealIteration(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     Background *sceneBackground,
@@ -638,7 +639,8 @@ PhotonMapRadianceMethod::doStep(Scene *scene, RendererConfiguration */*renderOpt
     SceneQueryWorkspace *workspace = scene->getSceneQueryWorkspace();
     RenderRayStatistics *previousStatistics = workspace->getRayStatistics();
     workspace->setRayStatistics(&photonMapState.rayStatistics);
-    photonMapBRRealIteration(scene->camera, scene->getSceneQuery(), workspace, scene->background, this, epsilon);
+    const CameraRaySampler raySampler(*scene->camera);
+    photonMapBRRealIteration(&raySampler, scene->getSceneQuery(), workspace, scene->background, this, epsilon);
     workspace->setRayStatistics(previousStatistics);
     photonMapRadiosityUpdateCpuSecs();
 
@@ -708,7 +710,7 @@ PhotonMapRadianceMethod::getNodeCRadiance(SimpleRaytracingPathNode *node, double
 
 ColorRgb
 PhotonMapRadianceMethod::getRadiance(
-    Camera *camera,
+    const CameraRaySampler *camera,
     const Patch *patch,
     double u,
     double v,

@@ -8,25 +8,6 @@ Rendering stuff independent of the graphics library being used
 #include "vsdk/toolkit/render/opengl/RenderOpenGL.h"
 
 /**
-Computes the camera near and far clipping distances from the bounding box of
-the provided scene geometries, projected onto the camera Z axis.
-Adds a small safety margin and fallback defaults for empty or non-positive ranges.
-*/
-void
-RenderOpenGL::renderGetNearFar(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon) {
-    AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox::empty();
-
-    if ( sceneGeometries == nullptr || sceneGeometries->size() == 0 ) {
-        camera->far = 10.0;
-        camera->near = 0.1;
-        return;
-    }
-
-    RpkGeometry::listBounds(sceneGeometries, &bounds);
-    camera->fitClippingPlanes(bounds, epsilon);
-}
-
-/**
 Renders a bounding box
 */
 void

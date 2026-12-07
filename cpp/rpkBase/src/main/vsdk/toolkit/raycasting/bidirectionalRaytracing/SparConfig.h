@@ -2,8 +2,8 @@
 #define __SPAR_CONFIG__
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracerConfig.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
-class Camera;
 class RadianceMethod;
 class RendererConfiguration;
 class Spar;
@@ -19,7 +19,7 @@ class SparConfig {
 
     // Needed to read out the radiance stored by the radiance method
     const RadianceMethod *radianceMethod;
-    Camera *camera;
+    const CameraRaySampler *camera;
     const RendererConfiguration *rendererConfiguration;
     double epsilon;
 };

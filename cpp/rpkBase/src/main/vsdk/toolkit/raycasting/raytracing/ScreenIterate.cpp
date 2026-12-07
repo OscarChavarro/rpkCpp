@@ -45,7 +45,7 @@ Some utility routines for progressive tracing
 */
 void
 ScreenIterate::fillRect(
-    const Camera *camera,
+    const CameraRaySampler *camera,
     int x0,
     int y0,
     int x1,
@@ -55,7 +55,7 @@ ScreenIterate::fillRect(
 {
     for ( int x = x0; x < x1; x++ ) {
         for ( int y = y0; y < y1; y++ ) {
-            rgb[y * camera->xSize + x] = col;
+            rgb[y * static_cast<int>(camera->getViewportXSize()) + x] = col;
         }
     }
 }

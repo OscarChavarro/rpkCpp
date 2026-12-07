@@ -3,6 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/raycasting/raytracing/Sampler.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 /**
 A surface sampler is for scattering on surfaces. Here we need
@@ -42,7 +43,7 @@ class SurfaceSampler : public Sampler {
     //   When path ends (absorption) the type of thisNode is adjusted to 'Ends'
     virtual bool
     sample(
-        Camera *camera,
+        const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
         Background *sceneBackground,
@@ -59,7 +60,7 @@ class SurfaceSampler : public Sampler {
     // components can be obtained through probabilityDensityFunction and probabilityDensityFunctionRR params
     virtual double
     evalPDF(
-        Camera *camera,
+        const CameraRaySampler *camera,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         double epsilon,

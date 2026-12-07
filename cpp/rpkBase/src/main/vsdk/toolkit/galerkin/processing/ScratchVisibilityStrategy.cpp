@@ -6,10 +6,85 @@ with a Z-buffer visibility algorithm in software
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/scene/Camera.h"
 #include "vsdk/toolkit/galerkin/processing/ClusterTraversalStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/ScratchVisibilityStrategy.h"
 #include "vsdk/toolkit/galerkin/processing/visitors/ScratchRendererVisitor.h"
+
+/**
+Axis aligned bounds of a transformed bounding box, enlarged by epsilon times
+its extent on each axis
+*/
+void
+ScratchVisibilityStrategy::transformBoundingBox(
+    const AxisAlignedBoundingBox &sourceBoundingBox,
+    const Matrix4x4d &transform,
+    AxisAlignedBoundingBox *transformedBoundingBox,
+    double epsilon)
+{
+    if ( transformedBoundingBox == nullptr ) {
+        return;
+    }
+
+    Vector3Dd corners[8];
+    sourceBoundingBox.corners(corners);
+
+    *transformedBoundingBox = AxisAlignedBoundingBox::empty();
+    for ( int i = 0; i < 8; i++ ) {
+        // The corners are points: the translation applies too, as in the
+        // TRANSFORM_POINT_3D of RenderPark's BoundsTransform
+        corners[i] = transform.multiply(corners[i]);
+        *transformedBoundingBox = transformedBoundingBox->expandedBy(corners[i]);
+    }
+
+    const double xDelta = transformedBoundingBox->extent(0) * epsilon;
+    const double yDelta = transformedBoundingBox->extent(1) * epsilon;
+    const double zDelta = transformedBoundingBox->extent(2) * epsilon;
+    Vector3Dd minPoint = transformedBoundingBox->getMin();
+    Vector3Dd maxPoint = transformedBoundingBox->getMax();
+    minPoint = minPoint.withX(minPoint.x() - (xDelta));
+    minPoint = minPoint.withY(minPoint.y() - (yDelta));
+    minPoint = minPoint.withZ(minPoint.z() - (zDelta));
+    maxPoint = maxPoint.withX(maxPoint.x() + (xDelta));
+    maxPoint = maxPoint.withY(maxPoint.y() + (yDelta));
+    maxPoint = maxPoint.withZ(maxPoint.z() + (zDelta));
+
+    *transformedBoundingBox = AxisAlignedBoundingBox::empty().expandedBy(minPoint).expandedBy(maxPoint);
+}
+
+/**
+Transforms the eye point to the origin and rotates so that the centre lies
+on the negative Z axis and the up direction on the positive Y axis (Y up,
+X right, Z towards the viewer)
+*/
+Matrix4x4d
+ScratchVisibilityStrategy::lookAtMatrix(const Vector3Dd &eye, const Vector3Dd &centre, const Vector3Dd &up, double epsilon) {
+    const Vector3Dd Z = eye.subtract(centre).normalized(epsilon); // Z positions towards viewer
+    const Vector3Dd X = up.crossProduct(Z).normalized(epsilon); // X positions right
+    const Vector3Dd Y = Z.crossProduct(X); // Y positions up
+    const double orientation[4][4] = {
+        {X.x(), X.y(), X.z(), 0.0},
+        {Y.x(), Y.y(), Y.z(), 0.0},
+        {Z.x(), Z.y(), Z.z(), 0.0},
+        {0.0, 0.0, 0.0, 1.0}
+    };
+    // Translate the eye to the origin, then orient
+    return Matrix4x4d(orientation).multiply(Matrix4x4d().translation(eye.multiply(-1.0)));
+}
+
+/**
+Orthogonal projection of a bounding box in eye coordinates (eye looking down -Z)
+*/
+Matrix4x4d
+ScratchVisibilityStrategy::projectionMatrixFromBoundingBox(const AxisAlignedBoundingBox &boundingBox) {
+    return Matrix4x4d().orthogonalProjection(
+        boundingBox.getMin().x(),
+        boundingBox.getMax().x(),
+        boundingBox.getMin().y(),
+        boundingBox.getMax().y(),
+        -boundingBox.getMax().z(),
+        -boundingBox.getMin().z()
+    );
+}
 
 /**
 Create a scratch software renderer for various operations on clusters
@@ -65,12 +140,12 @@ ScratchVisibilityStrategy::scratchRenderElements(
         up = Vector3Dd(0.0, 1.0, 0.0);
     }
 
-    const Matrix4x4d lookAt = Camera::lookAtMatrix(eye, center, up, epsilon);
+    const Matrix4x4d lookAt = lookAtMatrix(eye, center, up, epsilon);
 
-    Camera::transformBoundingBox(cluster->getGeometry()->getBoundingBox(), lookAt, &boundingBox, epsilon);
+    transformBoundingBox(cluster->getGeometry()->getBoundingBox(), lookAt, &boundingBox, epsilon);
 
     ScratchVisibilityBuffer &scratch = scratchWorkspace->getBuffer();
-    const Matrix4x4d projection = Camera::projectionMatrixFromBoundingBox(boundingBox);
+    const Matrix4x4d projection = projectionMatrixFromBoundingBox(boundingBox);
     scratch.setTransform(projection.multiply(lookAt));
 
     // Choose a viewport based on the smallest surface element in the cluster.

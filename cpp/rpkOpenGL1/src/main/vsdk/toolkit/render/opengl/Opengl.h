@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/render/RendererConfiguration.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -45,7 +45,7 @@ class Opengl {
         const ColorRgb *verticesColors,
         const RendererConfiguration *renderOptions);
     static void openGlRenderPatchCallBack(const Patch *patch, const Camera *camera, const RendererConfiguration *renderOptions, const FaceColorTable *faceColors);
-    static void openGlRenderClearWindow(const Camera *camera);
+    static void openGlRenderClearWindow();
     static void openGlRenderSetCamera(Camera *camera, const java::ArrayList<RpkGeometry *> *sceneGeometries, double epsilon);
     static void openGlApplyDebugSceneRotation(const Scene *scene, const GlutDebugState *debugState, double epsilon);
 

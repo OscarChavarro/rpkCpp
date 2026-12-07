@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
 #include "vsdk/toolkit/scene/Background.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/scene/FaceBoundsTable.h"
 #include "vsdk/toolkit/scene/DirectPotentialTable.h"
 #include "vsdk/toolkit/scene/FaceVisibilityTable.h"
@@ -46,6 +46,7 @@ class Scene {
     SceneQuery *sceneQuery; // Owned; built by buildSceneQuery
     SceneQueryWorkspace *sceneQueryWorkspace; // Owned; query scratch of the single-threaded callers
     SceneRadiometry radiometry; // Radiometric summary of patchList; set while the scene is being built
+    long acceptedCameraVersion; // Camera modification version of the last acceptCameraChange; -1 before it
     static void collectFaces(RpkGeometry *geometry, Patch **table, int capacity, int *count, int *conflicts);
 
   public:
@@ -98,6 +99,24 @@ class Scene {
     FaceColorTable *getFaceColors() const;
     // Filled by Radiance::setRadianceMethod, read by the radiance methods
     RadianceElementTable *getRadianceElements() const;
+
+    /**
+    Whether the camera changed since the last acceptCameraChange, which the
+    view-dependent computations (direct importance) call when they have
+    used the current view; true before the first call
+    */
+    bool isCameraChanged() const;
+    void acceptCameraChange();
+
+    /**
+    Sets the near and far clipping distances of the camera from the bounds of
+    the geometries projected onto its viewing direction, with 2% extra
+    distance on both sides and fallbacks when the range is not in front of
+    the eye; 0.1 and 10 when there is no geometry. Every software and
+    hardware renderer needs these before rendering, including the ID renders
+    of the importance computations, which run before any image is drawn.
+    */
+    static void fitCameraClippingPlanes(Camera *camera, const java::ArrayList<RpkGeometry *> *geometries, double epsilon);
 
     /** The radiometric summary of the patches; all zero until the scene builder sets it */
     const SceneRadiometry &getRadiometry() const;

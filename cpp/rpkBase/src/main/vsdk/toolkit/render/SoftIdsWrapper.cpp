@@ -3,7 +3,7 @@
 
 SoftIdsWrapper::SoftIdsWrapper(const Scene *inScene, const RendererConfiguration *renderOptions, double epsilon):
     scene(*inScene),
-    target(scene.camera->xSize, scene.camera->ySize, FaceIndexSample())
+    target(static_cast<int>(scene.camera->getViewportXSize()), static_cast<int>(scene.camera->getViewportYSize()), FaceIndexSample())
 {
     SoftIds::renderVisibleFaces(scene, renderOptions, target, epsilon);
 }

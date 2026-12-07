@@ -69,7 +69,7 @@ RandomWalkRadianceMethod::parseOptions(int */*argc*/, char **/*argv*/) {
 
 ColorRgb
 RandomWalkRadianceMethod::getRadiance(
-    Camera */*camera*/,
+    const CameraRaySampler */*camera*/,
     const Patch *patch,
     double u,
     double v,

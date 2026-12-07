@@ -4,7 +4,7 @@
 #include "java/io/OutputStream.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/scene/Camera.h"
+#include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
@@ -17,13 +17,18 @@ and an associated RGB framebuffer
            are provided to handle pixel double coordinates,
            pixel numbers and screen boundaries. These are
            derived from the camera variable
+
+Screen coordinates are taken on the plane at distance 1 from the eye: x to the
+right and y downwards, from the center of the image. Pixel (nx, ny) counts
+columns from the left and rows from the top, as the viewport positions of
+CameraRaySampler.
 */
 
 class ScreenBuffer {
   private:
     double *radiance;
     ColorRgb *rgbColor;
-    Camera camera;
+    CameraRaySampler raySampler;
 
     bool synced;
     double factor;
@@ -31,7 +36,7 @@ class ScreenBuffer {
     bool rgbImage; // Indicates an RGB image ( = no radiance conversion!)
     ToneMappingContext *toneMapOptions;
 
-    void init(const Camera *inCamera, const Camera *defaultCamera);
+    void init(const CameraRaySampler *inRaySampler, const CameraRaySampler *defaultRaySampler);
 
   protected:
     void syncLine(int lineNumber);
@@ -39,11 +44,11 @@ class ScreenBuffer {
     static ColorRgb gammaCorrect(const ColorRgb &rgb, const double gamma[3]);
 
   public:
-    explicit ScreenBuffer(const Camera *camera, const Camera *defaultCamera, ToneMappingContext *toneMapOptions = nullptr); // Also calls mainInitApplication()
+    explicit ScreenBuffer(const CameraRaySampler *inRaySampler, const CameraRaySampler *defaultRaySampler, ToneMappingContext *toneMapOptions = nullptr); // Also calls mainInitApplication()
     ~ScreenBuffer();
     bool isRgbImage() const;
-    void copy(const ScreenBuffer *source, const Camera *defaultCamera);
-    void merge(const ScreenBuffer *src1, const ScreenBuffer *src2, const Camera *defaultCamera);
+    void copy(const ScreenBuffer *source, const CameraRaySampler *defaultRaySampler);
+    void merge(const ScreenBuffer *src1, const ScreenBuffer *src2, const CameraRaySampler *defaultRaySampler);
     double getScreenXMin() const;
     double getScreenYMin() const;
     double getPixXSize() const;
@@ -54,6 +59,7 @@ class ScreenBuffer {
     int getNy(double y) const;
     void getPixel(double x, double y, int *nx, int *ny) const;
     Vector3Dd getPixelVector(int nx, int ny, double xOffset = 0.5, double yOffset = 0.5) const;
+    const CameraRaySampler &getRaySampler() const;
     int getHRes() const;
     int getVRes() const;
     ColorRgb get(int x, int y) const;
@@ -68,7 +74,7 @@ class ScreenBuffer {
 #ifdef RAYTRACING_ENABLED
     double getScreenXMax() const;
     double getScreenYMax() const;
-    static double computeFluxToRadFactor(const Camera *camera, int pixX, int pixY, double epsilon);
+    static double computeFluxToRadFactor(const CameraRaySampler *raySampler, int pixX, int pixY, double epsilon);
     ColorRgb getBiLinear(double x, double y) const;
     void scaleRadiance(double inFactor);
     void setAddScaleFactor(double inFactor);
