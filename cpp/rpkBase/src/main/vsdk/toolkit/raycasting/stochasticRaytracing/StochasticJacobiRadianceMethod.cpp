@@ -20,6 +20,7 @@ Stochastic Relaxation Radiosity (currently only stochastic Jacobi)
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Stochjacobi.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticJacobiRadianceMethod.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 void
 StochasticJacobiRadianceMethod::appendStochasticStatsText(char *buffer, int *offset, const char *format, ...) {
@@ -138,7 +139,7 @@ Randomly returns floor(x) or ceil(x) so that the expected value is equal to x
 long
 StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityRandomRound(double x) {
     long l = static_cast<long>(java::Math::floor(x));
-    if ( drand48() < (x - static_cast<double>(l)) ) {
+    if ( Rand48::drand48() < (x - static_cast<double>(l)) ) {
         l++;
     }
     return l;

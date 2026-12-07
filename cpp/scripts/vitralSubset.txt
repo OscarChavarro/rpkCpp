@@ -56,6 +56,12 @@
 # VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
 # packages, immutable and re-entrant, with their GoogleTest unit tests
 # (VITRAL base/src/test/vsdk/toolkit/numericalAnalysis).
+# RenderPark's drand48 family (the C library functions in C++, its own
+# Random / Random48 classes in Java and TypeScript) gave way to VITRAL's
+# numericalAnalysis/pseudoRandomNumberGeneration/Rand48, bit identical to
+# glibc; its per-pixel sample index gave way to SplitMix64Sequence there, and
+# its StratifiedSampling2D moved to numericalAnalysis/monteCarlo, all with
+# their unit tests.
 java/io/_FileDescriptorImpl.h
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
@@ -470,6 +476,12 @@ vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.h
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.h
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers.h
+vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp
+vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h
 vsdk/toolkit/processing/ComputationalGeometry.cpp
 vsdk/toolkit/processing/ComputationalGeometry.h
 vsdk/toolkit/processing/Containment.h

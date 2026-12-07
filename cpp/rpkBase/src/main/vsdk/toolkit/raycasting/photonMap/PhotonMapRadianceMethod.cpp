@@ -19,6 +19,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapImportance.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 // To adjust photonMapGetRadiance returns
 bool PhotonMapRadianceMethod::doingLocalRayCasting = false;
@@ -489,8 +490,8 @@ PhotonMapRadianceMethod::photonMapTracePath(
     SimpleRaytracingPathNode *path = config->biPath.m_lightPath;
 
     // First node
-    double x1 = drand48(); // nrs[0] * RECIP
-    double x2 = drand48(); // nrs[1] * RECIP
+    double x1 = Rand48::drand48(); // nrs[0] * RECIP
+    double x2 = Rand48::drand48(); // nrs[1] * RECIP
 
     path = config->lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, x1, x2, bsdfFlags, epsilon);
     if ( path == nullptr ) {
@@ -503,8 +504,8 @@ PhotonMapRadianceMethod::photonMapTracePath(
 
     // Second node
     SimpleRaytracingPathNode *node = path->next();
-    x1 = drand48(); // nrs[2] * RECIP
-    x2 = drand48(); // nrs[3] * RECIP // 4D Niederreiter...
+    x1 = Rand48::drand48(); // nrs[2] * RECIP
+    x2 = Rand48::drand48(); // nrs[3] * RECIP // 4D Niederreiter...
 
     if ( config->lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node, x1, x2, bsdfFlags, epsilon) ) {
         // Successful trace

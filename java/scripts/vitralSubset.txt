@@ -61,6 +61,12 @@
 # VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
 # packages, immutable and re-entrant, with their unit tests
 # (VITRAL base/src/test/vsdk/toolkit/numericalAnalysis).
+# RenderPark's drand48 family (the C library functions in C++, its own
+# Random / Random48 classes in Java and TypeScript) gave way to VITRAL's
+# numericalAnalysis/pseudoRandomNumberGeneration/Rand48, bit identical to
+# glibc; its per-pixel sample index gave way to SplitMix64Sequence there, and
+# its StratifiedSampling2D moved to numericalAnalysis/monteCarlo, all with
+# their unit tests.
 # VITRAL's Camera (environment/camera, with CameraSnapshot and the
 # CameraRaySampler that generates its rays) joined the list and replaced
 # RenderPark's own camera; its unused clipping Plane went away.
@@ -283,6 +289,9 @@ vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/NiederreiterCore64.java
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.java
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.java
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers.java
+vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.java
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.java
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.java
 vsdk/toolkit/processing/ComputationalGeometry.java
 vsdk/toolkit/processing/Containment.java
 vsdk/toolkit/processing/ProcessingElement.java

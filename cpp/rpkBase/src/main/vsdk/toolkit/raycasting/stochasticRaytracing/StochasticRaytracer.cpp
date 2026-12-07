@@ -8,13 +8,14 @@
 #include "java/lang/Thread.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
-#include "vsdk/toolkit/raycasting/common/StratifiedSampling2D.h"
+#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracerCallbackData.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 char StochasticRaytracer::name[38] = "Stochastic Raytracing & Final Gathers";
 
@@ -78,16 +79,16 @@ class StochasticRaytracer::FinalTraceWorker final : public java::Runnable {
         SceneQueryWorkspace workspace(*query);
         workspace.setRayStatistics(&rayStatistics);
         const int width = static_cast<int>(scene->camera->getViewportXSize());
-        uint64_t sampleIndex;
-        config.sampleIndex = &sampleIndex;
+        SplitMix64Sequence sampleSequence;
+        config.sampleSequence = &sampleSequence;
         for ( int y = firstRow; y < static_cast<int>(scene->camera->getViewportYSize()); y += rowStride ) {
             for ( int x = 0; x < width; ++x ) {
-                const uint64_t pixel = static_cast<uint64_t>(y) * width + x;
-                sampleIndex = (pixel ^ static_cast<uint32_t>(config.baseSeed)) << 32;
+                const int pixel = y * width + x;
+                sampleSequence.startSequence(static_cast<unsigned>(pixel) ^ static_cast<unsigned>(config.baseSeed));
                 pixels[pixel] = calcPixel(&raySampler, query, &workspace, scene->background, x, y, &callback);
             }
         }
-        config.sampleIndex = nullptr;
+        config.sampleSequence = nullptr;
         finished = true;
     }
 
@@ -176,7 +177,7 @@ StochasticRaytracer::execute(
 
     // Frame Coherent sampling : init fixed seed
     if ( rayTracingState.doFrameCoherent ) {
-        srand48(rayTracingState.baseSeed);
+        Rand48::srand48(rayTracingState.baseSeed);
     }
 
     const bool parallelRequested = radianceMethod != nullptr && radianceMethod->className == RANDOM_WALK
@@ -330,7 +331,7 @@ StochasticRaytracer::stochasticRaytracerGetScatteredRadiance(
             bool doRR = thisNode->m_depth >= config->samplerConfig.minDepth;
 
             for ( int i = 0; i < numberOfSamples; i++ ) {
-                stratified.sample(&x1, &x2, config->sampleIndex);
+                stratified.sample(&x1, &x2, config->sampleSequence);
 
                 // Surface sampling
                 if ( config->samplerConfig.surfaceSampler->sample(
@@ -467,7 +468,7 @@ StochasticRaytracer::srGetDirectRadiance(
 
             for ( int i = 0; i < config->nextEventSamples; i++ ) {
                 // Light sampling
-                stratified.sample(&x1, &x2, config->sampleIndex);
+                stratified.sample(&x1, &x2, config->sampleSequence);
 
                 if ( config->samplerConfig.neSampler->sample(
                     camera,
@@ -809,9 +810,9 @@ StochasticRaytracer::calcPixel(
     if ( config->doFrameCoherent || config->doCorrelatedSampling ) {
         if ( config->doCorrelatedSampling ) {
             // Correlated : start each pixel with same seed
-            srand48(config->baseSeed);
+            Rand48::srand48(config->baseSeed);
         }
-        drand48(); // (randomize seed, gives new seed for uncorrelated sampling)
+        Rand48::drand48(); // (randomize seed, gives new seed for uncorrelated sampling)
         config->seedConfig.save(0);
     }
 
@@ -825,7 +826,7 @@ StochasticRaytracer::calcPixel(
 
     // Stratified sampling of the pixel
     for ( int i = 0; i < config->samplesPerPixel; i++ ) {
-        stratified.sample(&x1, &x2, config->sampleIndex);
+        stratified.sample(&x1, &x2, config->sampleSequence);
 
         if ( config->samplerConfig.dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nullptr, &eyeNode, &pixelNode, x1, x2, Numeric::EPSILON)
              && ((pixelNode.m_rayType != PathRayType::ENVIRONMENT) || (config->backgroundDirect)) ) {

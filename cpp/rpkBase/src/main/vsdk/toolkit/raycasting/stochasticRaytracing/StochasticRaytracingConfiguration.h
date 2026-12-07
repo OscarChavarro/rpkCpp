@@ -5,8 +5,6 @@
 
 #ifdef RAYTRACING_ENABLED
 
-#include <cstdint>
-
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
@@ -17,6 +15,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StorageReadout.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h"
 
 class StochasticRaytracingConfiguration {
   private:
@@ -54,7 +53,7 @@ class StochasticRaytracingConfiguration {
     // All variables must not change during raytracing...
     SamplerConfig samplerConfig;
     SeedConfig seedConfig;
-    uint64_t *sampleIndex = nullptr; // Set while tracing a pixel in parallel
+    SplitMix64Sequence *sampleSequence = nullptr; // Set while tracing a pixel in parallel
 
     // Scatter info blocks
 

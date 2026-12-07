@@ -9,6 +9,7 @@
 #include "java/lang/System.h"
 #include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 void
 SamplerConfig::init(bool useQMC, int qmcDepth) {
@@ -19,7 +20,7 @@ SamplerConfig::init(bool useQMC, int qmcDepth) {
         m_qmcSeed = new unsigned[m_qmcDepth];
 
         for ( int i = 0; i < m_qmcDepth; i++ ) {
-            m_qmcSeed[i] = static_cast<unsigned int>(lrand48());
+            m_qmcSeed[i] = static_cast<unsigned int>(Rand48::lrand48());
             java::System::out.printf("Seed %i\n", m_qmcSeed[i]);
 
             // Every possible path depth gets its own qmc seed to prevent correlation
@@ -32,13 +33,13 @@ SamplerConfig::init(bool useQMC, int qmcDepth) {
 void
 SamplerConfig::getRand(int depth, double *x1, double *x2) const {
     if ( !m_useQMC || depth >= m_qmcDepth ) {
-        *x1 = drand48();
-        *x2 = drand48();
+        *x1 = Rand48::drand48();
+        *x2 = Rand48::drand48();
     } else {
         // Niederreiter
         if ( depth == 0 || depth == 2 ) {
-            *x1 = drand48();
-            *x2 = drand48();
+            *x1 = Rand48::drand48();
+            *x2 = Rand48::drand48();
         } else if ( depth == 1 ) {
             const Niederreiter31 niederreiter;
             Niederreiter31::Point nrs;
@@ -47,8 +48,8 @@ SamplerConfig::getRand(int depth, double *x1, double *x2) const {
             *x2 = niederreiter.toUnitInterval(nrs[1]);
         } else {
             java::System::out.printf("Hmmmm MD %i D%i\n", m_qmcDepth, depth);
-            *x1 = drand48();
-            *x2 = drand48();
+            *x1 = Rand48::drand48();
+            *x2 = Rand48::drand48();
         }
     }
 }

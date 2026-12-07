@@ -12,7 +12,7 @@
 
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/raycasting/common/StratifiedSampling2D.h"
+#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
 #include "vsdk/toolkit/raycasting/raytracing/EyeSampler.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightSampler.h"
@@ -21,6 +21,7 @@
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterate.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 char BidirectionalPathRaytracer::name[27] = "Bidirectional Path Tracing";
 
@@ -631,8 +632,8 @@ BidirectionalPathRaytracer::handlePathXx(
             nullptr,
             path->m_eyeEndNode,
             &newLightNode,
-            drand48(),
-            drand48(),
+            Rand48::drand48(),
+            Rand48::drand48(),
             epsilon) ) {
             // No light point sampled, no contribution possible
 

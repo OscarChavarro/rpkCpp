@@ -7,6 +7,7 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sample4d.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 Sample4d::Sample4d(Sampler4DSequence sequence):
     sequence(sequence),
@@ -55,10 +56,10 @@ Sample4d::sample4D(unsigned index, double xi[DIMENSION]) const {
 
     switch ( sequence ) {
         case Sampler4DSequence::RANDOM:
-            xi[0] = drand48();
-            xi[1] = drand48();
-            xi[2] = drand48();
-            xi[3] = drand48();
+            xi[0] = Rand48::drand48();
+            xi[1] = Rand48::drand48();
+            xi[2] = Rand48::drand48();
+            xi[3] = Rand48::drand48();
             break;
         case Sampler4DSequence::HALTON:
             halton.getPoint(index, xi);

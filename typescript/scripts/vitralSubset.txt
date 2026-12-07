@@ -64,6 +64,12 @@
 # VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
 # packages, immutable and re-entrant, with their unit tests (VITRAL
 # base/src/test/vsdk/toolkit/numericalAnalysis), as in C++.
+# RenderPark's drand48 family (the C library functions in C++, its own
+# Random / Random48 classes in Java and TypeScript) gave way to VITRAL's
+# numericalAnalysis/pseudoRandomNumberGeneration/Rand48, bit identical to
+# glibc; its per-pixel sample index gave way to SplitMix64Sequence there, and
+# its StratifiedSampling2D moved to numericalAnalysis/monteCarlo, all with
+# their unit tests.
 # RenderPark's material layer (RpkMaterial and its BSDF/EDF/refraction index
 # helpers) is gone: patches hold VITRAL's PhongMaterial directly, with the
 # ScatteringComponent SCATTERING_* masks and
@@ -359,6 +365,9 @@ vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/NiederreiterCore.ts
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.ts
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.ts
 vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers.ts
+vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.ts
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.ts
+vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.ts
 vsdk/toolkit/processing/ComputationalGeometry.ts
 vsdk/toolkit/processing/Containment.ts
 vsdk/toolkit/processing/ProcessingElement.ts

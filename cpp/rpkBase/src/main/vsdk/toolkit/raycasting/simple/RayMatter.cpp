@@ -14,6 +14,7 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 #include "vsdk/toolkit/raycasting/common/TentFilter.h"
 #include "vsdk/toolkit/raycasting/common/NormalFilter.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatter.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 RayMatter *RayMatter::rayMatter = nullptr;
 constexpr char RayMatter::NAME[];
@@ -138,8 +139,8 @@ RayMatter::doMatting(const CameraRaySampler *camera, const SceneQuery *sceneQuer
 
             for ( int i = 0; i < rayMatterState.samplesPerPixel; i++ ) {
                 // Uniform random var
-                double dx = erand48(rayMatterRngState);
-                double dy = erand48(rayMatterRngState);
+                double dx = Rand48::erand48(rayMatterRngState);
+                double dy = Rand48::erand48(rayMatterRngState);
 
                 // Insert non-uniform sampling here
                 if ( pixelFilter != nullptr ) {

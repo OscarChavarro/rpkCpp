@@ -27,6 +27,7 @@ TODO: lines and line bundles.
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Ccr.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 StochasticJacobi::GetRadianceCallback StochasticJacobi::getRadianceCallback = nullptr;
 StochasticJacobi::GetImportanceCallback StochasticJacobi::getImportanceCallback = nullptr;
@@ -689,7 +690,7 @@ StochasticJacobi::stochasticJacobiShootRays(
     const java::ArrayList<Patch *> *scenePatches,
     double epsilon)
 {
-    double rnd = drand48();
+    double rnd = Rand48::drand48();
     long rayCount = 0;
     double cumulative = 0.0;
 

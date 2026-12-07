@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Seed.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 class SeedConfig {
   private:
@@ -57,7 +58,7 @@ SeedConfig::~SeedConfig() {
 inline void
 SeedConfig::save(int depth) {
     // Save the seed (supply dummy seed to seed48())
-    m_seeds[depth].SetSeed(seed48(m_seeds[depth].GetSeed()));
+    m_seeds[depth].SetSeed(Rand48::seed48(m_seeds[depth].GetSeed()));
 
     //Generate a new seed, dependent on the current seed
     Seed tmpSeed{};
@@ -68,13 +69,13 @@ SeedConfig::save(int depth) {
     // because the supplied random numbers *are* the (truncated) seeds
     tmpSeed.XORSeed(xOrSeed);
     // Set the new seed and drand48 once, to be sure
-    seed48(tmpSeed.GetSeed());
-    drand48();
+    Rand48::seed48(tmpSeed.GetSeed());
+    Rand48::drand48();
 }
 
 inline void
 SeedConfig::Restore(int depth) {
-    seed48(m_seeds[depth].GetSeed());
+    Rand48::seed48(m_seeds[depth].GetSeed());
 }
 
 #endif
