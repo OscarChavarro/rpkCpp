@@ -42,6 +42,15 @@ add_subdirectory(
     ${RPK_RENDERPARK_BINARY_DIR}
 )
 
+# GoogleTest unit tests (scripts/unitTests.sh); off in the regular build
+option(RPK_BUILD_UNIT_TESTS "Build the GoogleTest unit tests in testsuite/unitTests" OFF)
+if(RPK_BUILD_UNIT_TESTS)
+    add_subdirectory(
+        ${RPK_ROOT_DIR}/testsuite/unitTests
+        ${CMAKE_BINARY_DIR}/unitTests
+    )
+endif()
+
 # T0 duplicate-class audit: two definitions of one class name in the link
 # closure fail the build (scripts/classAudit.py; known debt in classAudit.allow)
 find_package(Python3 COMPONENTS Interpreter)

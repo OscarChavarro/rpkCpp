@@ -156,8 +156,8 @@ class StochasticJacobi final {
     static double *stochasticJacobiNextSample(
         StochasticRadiosityElement *elem,
         int nMostSignificantBit,
-        NiederreiterIndex mostSignificantBit1,
-        NiederreiterIndex rMostSignificantBit2,
+        Niederreiter63::Index mostSignificantBit1,
+        Niederreiter63::Index rMostSignificantBit2,
         double *zeta);
     static void stochasticJacobiUniformHitCoordinates(const RpkRayHit *hit, double *uHit, double *vHit, double epsilon);
     static void stochasticJacobiElementShootRay(
@@ -165,8 +165,8 @@ class StochasticJacobi final {
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         StochasticRadiosityElement *src,
         int nMostSignificantBit,
-        NiederreiterIndex mostSignificantBit1,
-        NiederreiterIndex rMostSignificantBit2,
+        Niederreiter63::Index mostSignificantBit1,
+        Niederreiter63::Index rMostSignificantBit2,
         double epsilon);
     static void stochasticJacobiElementShootRays(
         const SceneQuery *sceneQuery,

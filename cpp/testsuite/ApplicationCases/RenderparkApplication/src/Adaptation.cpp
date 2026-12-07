@@ -12,7 +12,7 @@ Estimate static adaptation for tone mapping
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
 #include "Adaptation.h"
 #include "LuminanceArea.h"
 

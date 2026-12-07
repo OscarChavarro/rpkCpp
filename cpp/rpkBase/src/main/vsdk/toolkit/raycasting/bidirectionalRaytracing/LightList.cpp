@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 
 LightListIterator::LightListIterator(const LightList &list):

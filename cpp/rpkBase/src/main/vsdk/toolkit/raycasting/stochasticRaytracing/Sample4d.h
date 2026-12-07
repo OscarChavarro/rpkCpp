@@ -5,11 +5,21 @@
 #ifndef __SAMPLE_4_D__
 #define __SAMPLE_4_D__
 
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.h"
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.h"
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.h"
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sampler4DSequence.h"
 
+/**
+4D samples from the sequence chosen for stochastic relaxation and random walk
+radiosity. Immutable: the stochastic relaxation state holds one, and replaces
+it when the sequence changes
+*/
 class Sample4d final {
   private:
-    static Sampler4DSequence seq;
+    static constexpr int DIMENSION = 4;
     static constexpr const char *RANDOM_NAME = "drand48";
     static constexpr const char *HALTON_NAME = "Halton";
     static constexpr const char *SCRAMBLED_HALTON_NAME = "ScramHalton";
@@ -19,13 +29,21 @@ class Sample4d final {
     static constexpr const char *NIEDERREITER_NAME = "Nied";
     static constexpr const char *UNKNOWN_NAME = "Unknown";
 
-    static const char *sequenceName(Sampler4DSequence sequence);
+    Sampler4DSequence sequence;
+    Halton halton;
+    ScrambledHalton scrambledHalton;
+    Sobol sobol;
+    Faure faure;
+    Niederreiter31 niederreiter;
+
+    const char *sequenceName() const;
 
   public:
-    static void setSequence4D(Sampler4DSequence sequence);
-    static double *sample4D(unsigned index);
-    static void foldSampleU(unsigned *xi1, unsigned *xi2);
-    static void foldSampleF(double *xi1, double *xi2);
+    explicit Sample4d(Sampler4DSequence sequence);
+
+    Sampler4DSequence getSequence() const;
+    void sample4D(unsigned index, double xi[DIMENSION]) const;
+    void foldSample(double *xi1, double *xi2) const;
 };
 
 #endif

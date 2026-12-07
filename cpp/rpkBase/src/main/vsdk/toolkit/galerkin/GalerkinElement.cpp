@@ -6,9 +6,9 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
-#include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
-#include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinElement.h"
 
@@ -605,12 +605,14 @@ GalerkinElement::initPolygon(ConvexPolygon *polygon) const {
 
 void
 GalerkinElement::initializeBasis() {
+    const QuadrilateralCubatureRule quadrilateralRule(CubatureDegree::DEGREE_8, CubatureFamily::NON_PRODUCT);
+    const TriangleCubatureRule triangleRule(CubatureDegree::DEGREE_8, CubatureFamily::NON_PRODUCT);
     GalerkinBasis::computeRegularFilterCoefficients(
         GalerkinBasis::mutableBasisForVertexCount(4),
         quadToParentTransformMatrix,
-        QuadCubatureRule::degree8QuadrilateralRule());
+        &quadrilateralRule);
     GalerkinBasis::computeRegularFilterCoefficients(
         GalerkinBasis::mutableBasisForVertexCount(3),
         triangleToParentTransformMatrix,
-        TriangleCubatureRule::degree8Rule());
+        &triangleRule);
 }

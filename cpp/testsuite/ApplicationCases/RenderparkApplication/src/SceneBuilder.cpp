@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
 #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "Adaptation.h"

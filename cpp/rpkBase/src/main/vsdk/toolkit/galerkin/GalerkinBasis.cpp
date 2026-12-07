@@ -186,12 +186,12 @@ GalerkinBasis::computeFilterCoefficients(
     for ( int alpha = 0; alpha < parentSize; alpha++ ) {
         for ( int beta = 0; beta < childSize; beta++ ) {
             x = 0.0;
-            for ( int k = 0; k < cubatureRule->numberOfNodes; k++ ) {
+            for ( int k = 0; k < cubatureRule->getNumberOfNodes(); k++ ) {
                 Vector2Dd up;
-                up = Vector2Dd(static_cast<double>(cubatureRule->u[k]), static_cast<double>(cubatureRule->v[k]));
+                up = Vector2Dd(static_cast<double>(cubatureRule->getU(k)), static_cast<double>(cubatureRule->getV(k)));
                 up = upTransform->transformPoint(up);
-                x += cubatureRule->w[k] * parentBasis->function[alpha](up.x, up.y) *
-                     childBasis->function[beta](cubatureRule->u[k], cubatureRule->v[k]);
+                x += cubatureRule->getWeight(k) * parentBasis->function[alpha](up.x, up.y) *
+                     childBasis->function[beta](cubatureRule->getU(k), cubatureRule->getV(k));
             }
             filter[alpha][beta] = x;
         }

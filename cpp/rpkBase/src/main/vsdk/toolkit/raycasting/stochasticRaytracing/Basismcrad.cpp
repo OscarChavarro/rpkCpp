@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
-#include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basistrimcrad.h"
 
@@ -146,12 +146,12 @@ Basismcrad::computeFilterCoefficients(
     for ( int a = 0; a < parent_size; a++ ) {
         for ( int b = 0; b < child_size; b++ ) {
             double x = 0.0;
-            for ( int k = 0; k < cr->numberOfNodes; k++ ) {
+            for ( int k = 0; k < cr->getNumberOfNodes(); k++ ) {
                 Vector2Dd up;
-                up = Vector2Dd(static_cast<double>(cr->u[k]), static_cast<double>(cr->v[k]));
+                up = Vector2Dd(static_cast<double>(cr->getU(k)), static_cast<double>(cr->getV(k)));
                 up = upxfm->transformPoint(up);
-                x += cr->w[k] * parent_basis->function[a](up.x, up.y) *
-                     child_basis->function[b](cr->u[k], cr->v[k]);
+                x += cr->getWeight(k) * parent_basis->function[a](up.x, up.y) *
+                     child_basis->function[b](cr->getU(k), cr->getV(k));
             }
             (*filter)[a][b] = x;
         }
@@ -192,14 +192,16 @@ Basismcrad::monteCarloRadiosityInitBasis() {
         return;
     }
 
+    const TriangleCubatureRule triangleRule(CubatureDegree::DEGREE_8, CubatureFamily::NON_PRODUCT);
+    const QuadrilateralCubatureRule quadrilateralRule(CubatureDegree::DEGREE_8, CubatureFamily::NON_PRODUCT);
     basisGalerkinComputeRegularFilterCoefficients(
         &basisState.triBasis,
         basisState.triangleUpTransform,
-        TriangleCubatureRule::degree8Rule());
+        &triangleRule);
     basisGalerkinComputeRegularFilterCoefficients(
         &basisState.quadBasis,
         basisState.quadUpTransform,
-        QuadCubatureRule::degree8QuadrilateralRule());
+        &quadrilateralRule);
 
     for ( int et = 0; et < StochasticRadiosityElementTypeInfo::NUMBER_OF_ELEMENT_TYPES; et++ ) {
         for ( int at = 0; at < StochasticRadiosityBasisState::NUMBER_OF_APPROXIMATION_TYPES; at++ )

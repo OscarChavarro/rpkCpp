@@ -333,7 +333,7 @@ Mcrad::monteCarloRadiosityReInit(Scene *scene, bool backfaceCulling, double epsi
 
     java::System::err.printf("Initialising Monte Carlo radiosity ...\n");
 
-    Sample4d::setSequence4D(StochasticRelaxation::activeState().sequence);
+    StochasticRelaxation::activeState().setSampler4D(Sample4d(StochasticRelaxation::activeState().sequence));
 
     StochasticRelaxation::activeState().inited = true;
     StochasticRelaxation::activeState().cpuSeconds = 0.0;

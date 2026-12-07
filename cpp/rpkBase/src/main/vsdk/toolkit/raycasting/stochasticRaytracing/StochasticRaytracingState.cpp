@@ -4,6 +4,7 @@
 
 StochasticRelaxation::StochasticRelaxation():
     sceneRadiometry(),
+    sampler4D(Sampler4DSequence::RANDOM),
     method(),
     show(),
     inited(),

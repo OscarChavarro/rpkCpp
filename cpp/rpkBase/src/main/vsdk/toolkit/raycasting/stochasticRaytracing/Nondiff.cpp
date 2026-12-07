@@ -12,7 +12,7 @@ Non diffuse first shot
 #ifdef RAYTRACING_ENABLED
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/LightSourceTable.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
@@ -49,12 +49,14 @@ Nondiff::makeLightSourceTable(const java::ArrayList<Patch *> *scenePatches, cons
 
 void
 Nondiff::nextLightSample(const Patch *patch, double *zeta) {
-    const double *xi = Sample4d::sample4D(static_cast<unsigned int>(McradP::topLevelStochasticRadiosityElement(patch)->rayIndex));
+    double xi[4];
+    const Sample4d &sampler4D = StochasticRelaxation::activeState().getSampler4D();
+    sampler4D.sample4D(static_cast<unsigned int>(McradP::topLevelStochasticRadiosityElement(patch)->rayIndex), xi);
     McradP::topLevelStochasticRadiosityElement(patch)->rayIndex++;
     if ( patch->getNumberOfVertices() == 3 ) {
         double u = xi[0];
         double v = xi[1];
-        Sample4d::foldSampleF(&u, &v);
+        sampler4D.foldSample(&u, &v);
         zeta[0] = u;
         zeta[1] = v;
     } else {
