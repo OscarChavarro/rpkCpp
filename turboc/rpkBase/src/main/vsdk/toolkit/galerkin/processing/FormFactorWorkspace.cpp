@@ -12,8 +12,8 @@ FormFactorWorkspace::FormFactorWorkspace(RenderRayStatistics *inShadowStatistics
     visibilityCount(0),
     shadowStatistics(inShadowStatistics)
 {
-    for ( int i = 0; i < CUBATURE_MAXIMUM_NODES; i++ ) {
-        for ( int j = 0; j < CUBATURE_MAXIMUM_NODES; j++ ) {
+    for ( int i = 0; i < FormFactorWorkspace::MAXIMUM_CUBATURE_NODES; i++ ) {
+        for ( int j = 0; j < FormFactorWorkspace::MAXIMUM_CUBATURE_NODES; j++ ) {
             kernel[i][j] = 0.0;
         }
     }

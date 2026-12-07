@@ -6,7 +6,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
@@ -264,26 +264,28 @@ StochasticRadiosityElement::stchsRadElemCreateFromGeom(RpkGeometry *world) {
 /**
 Determine the (u, v) coordinate range of the element w.r.t. the patch to
 which it belongs when using regular quadtree subdivision in
-order to efficiently generate samples with Niederreiter::NextNiedInRange()
-in the Niederreiter core implementation. Niederreiter::NextNiedInRange() creates a sample on a quadrilateral
+order to efficiently generate samples with Niederreiter31::getNextPointInRange(),
+which creates a sample on a quadrilateral
 subdomain, called a "dyadic box" in QMC literature. All samples in
 such a dyadic box have the same most significant bits. This routine
 basically computes what these most significant bits are. The computation
 is based on the regular quadtree subdivision of a quadrilateral, as
 shown above. If a triangular element is to be sampled, the quadrilateral
-sample needs to be "folded" into the triangle. FoldSample() in sample4d.c
-does this
+sample needs to be "folded" into the triangle: Niederreiter31::foldSample()
+does this. The cpp port uses Niederreiter63 here: this port has the 31-bit
+sequence only (no 64-bit integer in Turbo C++)
 */
 void
 StochasticRadiosityElement::stochasticRadiosityElementRange(
         StochasticRadiosityElement *elem,
         int *numberOfBits,
-        NiederreiterIndex *mostSignificantBits1,
-        NiederreiterIndex *rMostSignificantBits2)
+        Niederreiter31::Index *mostSignificantBits1,
+        Niederreiter31::Index *rMostSignificantBits2)
 {
+    const Niederreiter31 niederreiter;
     int nb;
-    NiederreiterIndex b1;
-    NiederreiterIndex b2;
+    Niederreiter31::Index b1;
+    Niederreiter31::Index b2;
 
     nb = 0;
     b1 = 0;
@@ -291,7 +293,7 @@ StochasticRadiosityElement::stochasticRadiosityElementRange(
     while ( elem->childNumber >= 0 ) {
         nb++;
         b1 = (b1 << 1) | ((unsigned long)(elem->childNumber & 1));
-        b2 = (b2 >> 1) | (((unsigned long)(elem->childNumber & 2)) << (NBITS - 2));
+        b2 = (b2 >> 1) | (((unsigned long)(elem->childNumber & 2)) << (niederreiter.getNumberOfBits() - 2));
         elem = ((StochasticRadiosityElement *)(elem->getParent()));
     }
 
@@ -616,9 +618,9 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
     int numberOfSamples;
     bool isTextured;
     int nbits;
-    NiederreiterIndex msb1;
-    NiederreiterIndex rMostSignificantBit2;
-    NiederreiterIndex n;
+    Niederreiter31::Index msb1;
+    Niederreiter31::Index rMostSignificantBit2;
+    Niederreiter31::Index n;
     ColorRgbMutable albedo;
     ColorRgbMutable emittance;
     RpkRayHit hit;
@@ -630,11 +632,17 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
     emittance.clear();
     StochasticRadiosityElement::stochasticRadiosityElementRange(elem, &nbits, &msb1, &rMostSignificantBit2);
 
+    const Niederreiter31 niederreiter;
     n = 1;
     for ( int i = 0; i < numberOfSamples; i++, n++ ) {
         ColorRgbMutable sample;
-        NiederreiterIndex *xi = Niederreiter::NextNiedInRange(&n, +1, nbits, msb1, rMostSignificantBit2);
-        hit.setUv(((double)(xi[0])) * RECIP, ((double)(xi[1])) * RECIP);
+        Niederreiter31::Point xi;
+        if ( !niederreiter.getNextPointInRange(&n, +1, nbits, msb1, rMostSignificantBit2, xi) ) {
+            Logger::reportMessage("StochasticRadiosityElement", Logger::FATAL_ERROR, "mntCarloRadElemCompAvgReflAEmit",
+                "Overflow in Niederreiter sequence: a 31-bit sequence is not enough");
+            return;
+        }
+        hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
         Vector3Dd position = hit.getPoint();
         patch->uniformPoint(hit.getUv().x, hit.getUv().y, &position);
         hit.setPoint(&position);

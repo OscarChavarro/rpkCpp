@@ -6,7 +6,7 @@ Monte Carlo radiosity element type
 #define STCHS_RDSTY_ELMNT
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Niederreiter.h"
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 
@@ -58,7 +58,7 @@ class StochasticRadiosityElement: public Element{
   public:
     Patch *patch;
     RpkGeometry *geometry;
-    NiederreiterIndex rayIndex; // Incremented each time a ray is shot from the element
+    Niederreiter31::Index rayIndex; // Incremented each time a ray is shot from the element
     double quality; // For merging the result of multiple iterations
     double samplingProbability;
     double ng; // Number of samples gathered on the patch
@@ -71,7 +71,7 @@ class StochasticRadiosityElement: public Element{
     double unShotImportance;
     double receivedImportance;
     double sourceImportance;
-    NiederreiterIndex importanceRayIndex; // Ray index for importance propagation
+    Niederreiter31::Index importanceRayIndex; // Ray index for importance propagation
 
     Vector3Dd midPoint;
     RpkVertex *vertices[4]; // Up to 4 vertex pointers for surface elements
@@ -87,8 +87,8 @@ class StochasticRadiosityElement: public Element{
     static void stochasticRadiosityElementRange(
         StochasticRadiosityElement *elem,
         int *numberOfBits,
-        NiederreiterIndex *mostSignificantBits1,
-        NiederreiterIndex *mostSignificantBits2);
+        Niederreiter31::Index *mostSignificantBits1,
+        Niederreiter31::Index *mostSignificantBits2);
     static StochasticRadiosityElement **stchsRadElemRegSbdvdElem(
         StochasticRadiosityElement *element,
         double epsilon);

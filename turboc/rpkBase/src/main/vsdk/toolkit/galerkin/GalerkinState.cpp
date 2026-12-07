@@ -1,8 +1,7 @@
 #include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/numericalAnalysis/QuadCubatureRule.h"
-#include "vsdk/toolkit/numericalAnalysis/TriangleCubatureRule.h"
 #include "vsdk/toolkit/galerkin/GalerkinState.h"
+#include "vsdk/toolkit/galerkin/processing/FormFactorWorkspace.h"
 
 GalerkinState::GalerkinState():
     radianceElements(),
@@ -12,12 +11,13 @@ GalerkinState::GalerkinState():
     sceneRadiometry(),
     directPotentials(),
     shadowStatistics(),
+    receiverTriangleCubatureRule(DEFAULT_GAL_RCV_CUBATURE_DEGREE, DEFAULT_GAL_RCV_CUBATURE_FAMILY),
+    receiverQuadCubatureRule(DEFAULT_GAL_RCV_CUBATURE_DEGREE, DEFAULT_GAL_RCV_CUBATURE_FAMILY),
+    sourceTriangleCubatureRule(DEFAULT_GAL_SRC_CUBATURE_DEGREE, DEFAULT_GAL_SRC_CUBATURE_FAMILY),
+    sourceQuadCubatureRule(DEFAULT_GAL_SRC_CUBATURE_DEGREE, DEFAULT_GAL_SRC_CUBATURE_FAMILY),
+    clusterRule(CubatureDegree::DEGREE_1, CubatureFamily::NON_PRODUCT),
     constantRadiance(),
     ambientRadiance(),
-    receiverTriangleCubatureRule(),
-    receiverQuadCubatureRule(),
-    sourceTriangleCubatureRule(),
-    sourceQuadCubatureRule(),
     topCluster(),
     lastClock(),
     cpuSeconds(),
@@ -38,8 +38,6 @@ GalerkinState::GalerkinState():
     lazyLinking = DEFAULT_GAL_LAZY_LINKING;
     useAmbientRadiance = DEFAULT_GAL_AMBIENT_RADIANCE;
 
-    receiverDegree = DEFAULT_GAL_RCV_CUBATURE_DEGREE;
-    sourceDegree = DEFAULT_GAL_SRC_CUBATURE_DEGREE;
     clusteringStrategy = DEFAULT_GAL_CLUSTERING_STRATEGY;
     shaftCullMode = DEFAULT_GAL_SHAFT_CULL_MODE;
     errorNorm = DEFAULT_GAL_ERROR_NORM;
@@ -53,11 +51,21 @@ GalerkinState::GalerkinState():
     shaftCullStrategy = DEFAULT_GAL_SHAFT_CULL_STRATEGY;
     toneMapOptions = NULL;
 
-    TriangleCubatureRule::setTriangleCubatureRules(&receiverTriangleCubatureRule, receiverDegree);
-    TriangleCubatureRule::setTriangleCubatureRules(&sourceTriangleCubatureRule, sourceDegree);
-    QuadCubatureRule::setQuadCubatureRules(&receiverQuadCubatureRule, receiverDegree);
-    QuadCubatureRule::setQuadCubatureRules(&sourceQuadCubatureRule, sourceDegree);
-    clusterRule = QuadCubatureRule::degree1BoxRule();
+    // The form factor workspace sizes its per-node arrays for at most
+    // MAXIMUM_CUBATURE_NODES nodes per rule
+    const CubatureRule *rules[] = {
+        &receiverTriangleCubatureRule,
+        &receiverQuadCubatureRule,
+        &sourceTriangleCubatureRule,
+        &sourceQuadCubatureRule,
+        &clusterRule
+    };
+    for ( int i = 0; i < (int)(sizeof(rules) / sizeof(rules[0])); i++ ) {
+        if ( rules[i]->getNumberOfNodes() > FormFactorWorkspace::MAXIMUM_CUBATURE_NODES ) {
+            Logger::reportMessage("GalerkinState", Logger::FATAL_ERROR, "GalerkinState",
+                "A cubature rule has more nodes than the form factor workspace holds");
+        }
+    }
 }
 
 GalerkinState::~GalerkinState() {

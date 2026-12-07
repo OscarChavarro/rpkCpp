@@ -1,5 +1,5 @@
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Niederreiter31.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
 
@@ -40,11 +40,13 @@ PatchVisitor::averageNormalAlbedo(const Patch *patch, int components) {
     const Vector3Dd patchNormal = patch->normal;
     hit.init(patch, &patchMidPoint, &patchNormal, patch->material);
 
+    const Niederreiter31 niederreiter;
     const int numberOfSamples = getNumberOfSamples(patch);
     for ( int i = 0; i < numberOfSamples; i++ ) {
         ColorRgb sample(0.0, 0.0, 0.0);
-        const unsigned *xi = Niederreiter31::niederreiter31(i);
-        hit.setUv(xi[0] * Niederreiter31::RECIP, xi[1] * Niederreiter31::RECIP);
+        Niederreiter31::Point xi;
+        niederreiter.getPoint((Niederreiter31::Index)(i), xi);
+        hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
         if ( material->isTextured() ) {
             Vector3Dd texCoord;
             if ( hit.getTexCoord(&texCoord) ) {

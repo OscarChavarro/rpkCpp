@@ -7,7 +7,11 @@
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/color/ColorRgbMutable.h"
-#include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/galerkin/GalerkinBasisType.h"
 #include "vsdk/toolkit/galerkin/GalerkinClusteringStrategy.h"
@@ -37,8 +41,10 @@ class GalerkinState {
     #define DEFAULT_GAL_CLUSTERED true
     #define DEFAULT_GAL_LAZY_LINKING true
     #define DEFAULT_GAL_AMBIENT_RADIANCE false
-    #define DEFAULT_GAL_RCV_CUBATURE_DEGREE DEGREE_5
-    #define DEFAULT_GAL_SRC_CUBATURE_DEGREE DEGREE_4
+    #define DEFAULT_GAL_RCV_CUBATURE_DEGREE CubatureDegree::DEGREE_5
+    #define DEFAULT_GAL_RCV_CUBATURE_FAMILY CubatureFamily::NON_PRODUCT
+    #define DEFAULT_GAL_SRC_CUBATURE_DEGREE CubatureDegree::DEGREE_4
+    #define DEFAULT_GAL_SRC_CUBATURE_FAMILY CubatureFamily::NON_PRODUCT
     #define DEFAULT_GAL_CLUSTERING_STRATEGY ISOTROPIC
     #define DEFAULT_GAL_SHAFT_CULL_MODE NEVER_DO_SHAFT_CULLING
     #define DEFAULT_GAL_ERROR_NORM POWER_ERROR
@@ -64,6 +70,14 @@ class GalerkinState {
     const DirectPotentialTable *directPotentials; // Not owned
     RenderRayStatistics shadowStatistics;
 
+    // Cubature rules for computing form factors: receiver and source rules
+    // per patch shape, and the rule over the bounding box of a cluster
+    const TriangleCubatureRule receiverTriangleCubatureRule;
+    const QuadrilateralCubatureRule receiverQuadCubatureRule;
+    const TriangleCubatureRule sourceTriangleCubatureRule;
+    const QuadrilateralCubatureRule sourceQuadCubatureRule;
+    const BoxCubatureRule clusterRule;
+
   public:
     int iterationNumber;
     bool hierarchical; // Set true for hierarchical refinement
@@ -78,15 +92,6 @@ class GalerkinState {
     ColorRgbMutable constantRadiance;
     ColorRgbMutable ambientRadiance;
     GalerkinShaftCullMode shaftCullMode; // When to do shaft culling
-
-    // Cubature rules for computing form factors
-    CubatureDegree receiverDegree;
-    CubatureDegree sourceDegree;
-    CubatureRule *receiverTriangleCubatureRule;
-    CubatureRule *receiverQuadCubatureRule;
-    CubatureRule *sourceTriangleCubatureRule;
-    CubatureRule *sourceQuadCubatureRule;
-    CubatureRule *clusterRule;
 
     // Global variables concerning clustering
     GalerkinElement *topCluster; // Top level cluster containing the whole scene
@@ -124,6 +129,12 @@ class GalerkinState {
 
     GalerkinState();
     ~GalerkinState();
+
+    const CubatureRule *getReceiverTriangleCubatureRule() const;
+    const CubatureRule *getReceiverQuadCubatureRule() const;
+    const CubatureRule *getSourceTriangleCubatureRule() const;
+    const CubatureRule *getSourceQuadCubatureRule() const;
+    const CubatureRule *getClusterRule() const;
 
     /** Jacobi iterations: gathering with the radiance of the previous iteration */
     inline bool isJacobi() const;
@@ -266,6 +277,31 @@ JACOBI only
 inline bool
 GalerkinState::isJacobi() const {
     return galerkinIterationMethod == JACOBI;
+}
+
+inline const CubatureRule *
+GalerkinState::getReceiverTriangleCubatureRule() const {
+    return &receiverTriangleCubatureRule;
+}
+
+inline const CubatureRule *
+GalerkinState::getReceiverQuadCubatureRule() const {
+    return &receiverQuadCubatureRule;
+}
+
+inline const CubatureRule *
+GalerkinState::getSourceTriangleCubatureRule() const {
+    return &sourceTriangleCubatureRule;
+}
+
+inline const CubatureRule *
+GalerkinState::getSourceQuadCubatureRule() const {
+    return &sourceQuadCubatureRule;
+}
+
+inline const CubatureRule *
+GalerkinState::getClusterRule() const {
+    return &clusterRule;
 }
 
 /**

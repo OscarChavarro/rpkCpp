@@ -63,6 +63,13 @@
 # VITRAL's RendererConfiguration (environment/material, with ShadingType)
 # holds the display options RenderPark shares with VITRAL inside its own
 # options/RpkConfiguration, as in C++.
+# RenderPark's cubature rules and low-discrepancy sequences moved into
+# VITRAL's numericalAnalysis/cubatureRules and numericalAnalysis/lowDiscrepancySequences
+# packages, immutable and re-entrant, with their unit tests (VITRAL
+# base/src/test/vsdk/toolkit/numericalAnalysis), as in C++. VITRAL's turboc
+# port has no Niederreiter63 (no 64-bit integer in Turbo C++ 3.0): where the
+# cpp port uses it (Stochjacobi, StochasticRadiosityElement) this port keeps
+# the 31-bit Niederreiter31.
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
@@ -449,6 +456,29 @@ vsdk/toolkit/media/RGBPixel.cpp
 vsdk/toolkit/media/RGBPixel.h
 vsdk/toolkit/media/RGBProceduralColorPalette.cpp
 vsdk/toolkit/media/RGBProceduralColorPalette.h
+vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp
+vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.h
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree.h
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily.h
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.cpp
+vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h
+vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp
+vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h
+vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.cpp
+vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.cpp
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.h
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureVariant.h
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.cpp
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.h
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/NiederreiterCore.txx
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.h
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.h
+vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers.h
 vsdk/toolkit/processing/ComputationalGeometry.cpp
 vsdk/toolkit/processing/ComputationalGeometry.h
 vsdk/toolkit/processing/Containment.h

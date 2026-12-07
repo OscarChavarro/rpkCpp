@@ -260,6 +260,20 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - Unlike the cpp port, which has an OpenGL viewer: this port's
      `GalerkinElement::renderMode`, which nothing called (the cpp port has it in
      its OpenGL renderer), and the never read `frustumCulling` flag were removed
+27. The cubature rules and low-discrepancy sequences are VITRAL's, as in the cpp
+    port (4ddc8846): `numericalAnalysis/cubatureRules` and
+    `numericalAnalysis/lowDiscrepancySequences` come from VITRAL's turboc port,
+    immutable instances with getters, and RenderPark's `numericalAnalysis/`
+    package was removed; `PatchVisitor` moved to
+    `environment/geometry/elements/`
+   - `GalerkinState` owns its five cubature rules (getters, no public pointers)
+     and checks them against `FormFactorWorkspace::MAXIMUM_CUBATURE_NODES`;
+     `StochasticRelaxation` owns an immutable `Sample4d`
+     (`getSampler4D`/`setSampler4D`), replaced at initialization
+   - Unlike the cpp port: VITRAL's turboc port has no `Niederreiter63` (no 64 bit
+     integer), so `StochasticJacobi` and `StochasticRadiosityElement` keep the
+     31-bit `Niederreiter31` (their overflow error says "a 31-bit sequence");
+     `Sample4d::sample4D` takes an `unsigned long` index (the cpp `unsigned`)
 
 ## Library layout
 

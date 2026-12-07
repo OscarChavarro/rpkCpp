@@ -6,7 +6,7 @@
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "java/lang/System.h"
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Niederreiter31.h"
+#include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
@@ -40,9 +40,11 @@ SamplerConfig::getRand(int depth, double *x1, double *x2) const {
             *x1 = drand48();
             *x2 = drand48();
         } else if ( depth == 1 ) {
-            const unsigned *nrs = Niederreiter31::niederreiter31(m_qmcSeed[1]++);
-            *x1 = nrs[0] * Niederreiter31::RECIP;
-            *x2 = nrs[1] * Niederreiter31::RECIP;
+            const Niederreiter31 niederreiter;
+            Niederreiter31::Point nrs;
+            niederreiter.getPoint(m_qmcSeed[1]++, nrs);
+            *x1 = niederreiter.toUnitInterval(nrs[0]);
+            *x2 = niederreiter.toUnitInterval(nrs[1]);
         } else {
             System::out.printf("Hmmmm MD %i D%i\n", m_qmcDepth, depth);
             *x1 = drand48();

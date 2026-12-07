@@ -17,7 +17,7 @@ FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(
     Interaction *link,
     const CubatureRule *cubatureRuleRcv,
     const CubatureRule *cubatureRuleSrc,
-    double Gxy[CUBATURE_MAXIMUM_NODES][CUBATURE_MAXIMUM_NODES])
+    double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES])
 {
     const GalerkinElement *receiverElement = link->getReceiverElement();
     const GalerkinElement *sourceElement = link->getSourceElement();
@@ -26,14 +26,14 @@ FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(
     double gMin = Numeric::HUGE_DOUBLE_VALUE;
     double gMax = -Numeric::HUGE_DOUBLE_VALUE;
 
-    for ( int k = 0; k < cubatureRuleRcv->numberOfNodes; k++ ) {
+    for ( int k = 0; k < cubatureRuleRcv->getNumberOfNodes(); k++ ) {
         Gx = 0.0;
-        for ( int l = 0; l < cubatureRuleSrc->numberOfNodes; l++ ) {
-            Gx += cubatureRuleSrc->w[l] * Gxy[k][l];
+        for ( int l = 0; l < cubatureRuleSrc->getNumberOfNodes(); l++ ) {
+            Gx += cubatureRuleSrc->getWeight(l) * Gxy[k][l];
         }
         Gx *= sourceElement->getArea();
 
-        G += cubatureRuleRcv->w[k] * Gx;
+        G += cubatureRuleRcv->getWeight(k) * Gx;
 
         if ( Gx > gMax ) {
             gMax = Gx;

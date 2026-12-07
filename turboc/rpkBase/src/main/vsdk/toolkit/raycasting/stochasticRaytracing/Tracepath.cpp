@@ -115,7 +115,9 @@ Tracepath::tracePath(
     pathAddNode(path, origin, birthProb, inPoint, outpoint);
     do {
         StochasticRelaxation::activeState().tracedRays++;
-        ray = Localline::mcrGenerateLocalLine(P, Sample4d::sample4D(((unsigned int)(McradP::topLvlStochRadElem(P)->rayIndex))), epsilon);
+        double xi[4];
+        StochasticRelaxation::activeState().getSampler4D().sample4D(((unsigned long)(McradP::topLvlStochRadElem(P)->rayIndex)), xi);
+        ray = Localline::mcrGenerateLocalLine(P, xi, epsilon);
         McradP::topLvlStochRadElem(P)->rayIndex++;
         if ( path->numberOfNodes > 1 && StochasticRelaxation::activeState().continuousRandomWalk ) {
             // Scattered ray originates at point of incidence of previous ray

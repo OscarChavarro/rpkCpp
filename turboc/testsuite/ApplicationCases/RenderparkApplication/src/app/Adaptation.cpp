@@ -11,7 +11,7 @@ Estimate static adaptation for tone mapping
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/numericalAnalysis/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
 #include "app/Adaptation.h"
 #include "app/LuminanceArea.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"

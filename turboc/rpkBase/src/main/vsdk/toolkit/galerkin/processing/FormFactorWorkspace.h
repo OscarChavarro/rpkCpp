@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
-#include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
 
 class GalerkinElement;
 
@@ -20,14 +20,19 @@ Serial Turbo C++ port: the cpp port's deferred "nodes too close" warnings of
 parallel Jacobi workers are left out, the warning is always reported at once.
 */
 class FormFactorWorkspace {
+  public:
+    // Capacity of the per-node arrays: the largest number of nodes of a
+    // cubature rule the solver may use (GalerkinState checks its rules)
+    enum { MAXIMUM_CUBATURE_NODES = 20 };
+
   private:
     const GalerkinElement *lastReceiver;
     const GalerkinElement *lastSource;
-    CubatureRule *receiverCubatureRule;
-    CubatureRule *sourceCubatureRule;
-    Vector3Dd receiverNodes[CUBATURE_MAXIMUM_NODES];
-    Vector3Dd sourceNodes[CUBATURE_MAXIMUM_NODES];
-    double kernel[CUBATURE_MAXIMUM_NODES][CUBATURE_MAXIMUM_NODES];
+    const CubatureRule *receiverCubatureRule;
+    const CubatureRule *sourceCubatureRule;
+    Vector3Dd receiverNodes[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
+    Vector3Dd sourceNodes[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
+    double kernel[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
     double maximumKernelValue;
     unsigned visibilityCount; // Number of rays that "pass" occluders
     RenderRayStatistics *shadowStatistics; // Not owned
@@ -43,14 +48,14 @@ class FormFactorWorkspace {
     inline const GalerkinElement *getLastSource() const;
     inline void setLastPair(const GalerkinElement *receiver, const GalerkinElement *source);
 
-    inline CubatureRule *getReceiverCubatureRule() const;
-    inline CubatureRule *getSourceCubatureRule() const;
-    inline void setReceiverCubatureRule(CubatureRule *rule);
-    inline void setSourceCubatureRule(CubatureRule *rule);
+    inline const CubatureRule *getReceiverCubatureRule() const;
+    inline const CubatureRule *getSourceCubatureRule() const;
+    inline void setReceiverCubatureRule(const CubatureRule *rule);
+    inline void setSourceCubatureRule(const CubatureRule *rule);
     inline Vector3Dd *getReceiverNodes();
     inline Vector3Dd *getSourceNodes();
 
-    inline double (*getKernel())[CUBATURE_MAXIMUM_NODES];
+    inline double (*getKernel())[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
     inline double getMaximumKernelValue() const;
     inline void setMaximumKernelValue(double value);
     inline unsigned getVisibilityCount() const;
@@ -74,23 +79,23 @@ FormFactorWorkspace::setLastPair(const GalerkinElement *receiver, const Galerkin
     lastSource = source;
 }
 
-inline CubatureRule *
+inline const CubatureRule *
 FormFactorWorkspace::getReceiverCubatureRule() const {
     return receiverCubatureRule;
 }
 
-inline CubatureRule *
+inline const CubatureRule *
 FormFactorWorkspace::getSourceCubatureRule() const {
     return sourceCubatureRule;
 }
 
 inline void
-FormFactorWorkspace::setReceiverCubatureRule(CubatureRule *rule) {
+FormFactorWorkspace::setReceiverCubatureRule(const CubatureRule *rule) {
     receiverCubatureRule = rule;
 }
 
 inline void
-FormFactorWorkspace::setSourceCubatureRule(CubatureRule *rule) {
+FormFactorWorkspace::setSourceCubatureRule(const CubatureRule *rule) {
     sourceCubatureRule = rule;
 }
 
@@ -104,7 +109,7 @@ FormFactorWorkspace::getSourceNodes() {
     return sourceNodes;
 }
 
-inline double (*FormFactorWorkspace::getKernel())[CUBATURE_MAXIMUM_NODES] {
+inline double (*FormFactorWorkspace::getKernel())[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES] {
     return kernel;
 }
 

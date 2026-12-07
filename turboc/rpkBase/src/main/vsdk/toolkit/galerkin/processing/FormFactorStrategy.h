@@ -36,8 +36,8 @@ class FormFactorStrategy {
         const GalerkinElement *element,
         GalerkinRole role,
         const GalerkinState *galerkinState,
-        CubatureRule **cr,
-        Vector3Dd x[CUBATURE_MAXIMUM_NODES]);
+        const CubatureRule **cr,
+        Vector3Dd x[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
 
     static double
     evaluatePointsPairKernel(
@@ -61,7 +61,7 @@ class FormFactorStrategy {
         Interaction *twoPatchesInteraction,
         const CubatureRule *receiverCubatureRule,
         const CubatureRule *sourceCubatureRule,
-        const double Gxy[CUBATURE_MAXIMUM_NODES][CUBATURE_MAXIMUM_NODES],
+        const double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
         const GalerkinState *galerkinState);
 
     static void
@@ -69,7 +69,7 @@ class FormFactorStrategy {
         const CubatureRule *receiverCubatureRule,
         const CubatureRule *sourceCubatureRule,
         double sourceArea,
-        double Gxy[CUBATURE_MAXIMUM_NODES][CUBATURE_MAXIMUM_NODES]);
+        double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
 
     static inline void
     computeInteractionError(
@@ -85,7 +85,7 @@ class FormFactorStrategy {
     computeInteractionFormFactor(
         const CubatureRule *receiverCubatureRule,
         const CubatureRule *sourceCubatureRule,
-        const double Gxy[CUBATURE_MAXIMUM_NODES][CUBATURE_MAXIMUM_NODES],
+        const double Gxy[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
         const GalerkinElement *sourceElement,
         const GalerkinElement *receiverElement,
         const GalerkinBasis *sourceBasis,

@@ -18,6 +18,7 @@ class StochasticRelaxation {
   private:
     static StochasticRelaxation *&activeStatePtr();
     const SceneRadiometry *sceneRadiometry; // Not owned
+    Sample4d sampler4D; // Samples of the sequence of the last initialization
 
   public:
     StochasticRaytracingMethod method; // Stochastic relaxation or random walks
@@ -72,6 +73,10 @@ class StochasticRelaxation {
     /** The radiometric summary of the scene being solved, bound when the method initializes */
     const SceneRadiometry &getSceneRadiometry() const;
     void setSceneRadiometry(const SceneRadiometry *inSceneRadiometry);
+
+    /** The 4D sampler of the sequence chosen at initialization ('random' before) */
+    const Sample4d &getSampler4D() const;
+    void setSampler4D(const Sample4d &inSampler4D);
 };
 
 inline const SceneRadiometry &
@@ -82,6 +87,16 @@ StochasticRelaxation::getSceneRadiometry() const {
 inline void
 StochasticRelaxation::setSceneRadiometry(const SceneRadiometry *inSceneRadiometry) {
     sceneRadiometry = inSceneRadiometry;
+}
+
+inline const Sample4d &
+StochasticRelaxation::getSampler4D() const {
+    return sampler4D;
+}
+
+inline void
+StochasticRelaxation::setSampler4D(const Sample4d &inSampler4D) {
+    sampler4D = inSampler4D;
 }
 
 #endif

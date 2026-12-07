@@ -4,6 +4,7 @@
 
 StochasticRelaxation::StochasticRelaxation():
     sceneRadiometry(),
+    sampler4D(RANDOM),
     method(STCHS_RLXTN_RDSTY_MTHD),
     show(SHOW_TOTAL_RADIANCE),
     inited(),

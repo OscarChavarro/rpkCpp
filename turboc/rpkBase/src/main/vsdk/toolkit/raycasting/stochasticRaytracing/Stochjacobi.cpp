@@ -506,28 +506,33 @@ double *
 StochasticJacobi::stochasticJacobiNextSample(
     StochasticRadiosityElement *elem,
     int nMostSignificantBit,
-    NiederreiterIndex mostSignificantBit1,
-    NiederreiterIndex rMostSignificantBit2,
+    Niederreiter31::Index mostSignificantBit1,
+    Niederreiter31::Index rMostSignificantBit2,
     double *zeta)
 {
-    NiederreiterIndex *xi;
-    NiederreiterIndex u;
-    NiederreiterIndex v;
+    const Niederreiter31 niederreiter;
+    Niederreiter31::Point xi;
+    Niederreiter31::Index u;
+    Niederreiter31::Index v;
     // Use different ray index for propagating importance and radiance
-    NiederreiterIndex *ray_index = getRadianceCallback ? &elem->rayIndex : &elem->importanceRayIndex;
+    Niederreiter31::Index *ray_index = getRadianceCallback ? &elem->rayIndex : &elem->importanceRayIndex;
 
-    xi = Niederreiter::NextNiedInRange(ray_index, +1, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2);
+    if ( !niederreiter.getNextPointInRange(ray_index, +1, nMostSignificantBit, mostSignificantBit1, rMostSignificantBit2, xi) ) {
+        Logger::reportMessage("StochasticJacobi", Logger::FATAL_ERROR, "stochasticJacobiNextSample",
+            "Overflow in Niederreiter sequence: a 31-bit sequence is not enough");
+        return zeta;
+    }
 
     (*ray_index)++;
     u = (xi[0] & ~3) | 1; // Avoid positions on sub-element boundaries
     v = (xi[1] & ~3) | 1;
     if ( elem->numberOfVertices == 3 ) {
-        Niederreiter::foldSample(&u, &v);
+        niederreiter.foldSample(&u, &v);
     }
-    zeta[0] = ((double)(u)) * RECIP;
-    zeta[1] = ((double)(v)) * RECIP;
-    zeta[2] = ((double)(xi[2])) * RECIP;
-    zeta[3] = ((double)(xi[3])) * RECIP;
+    zeta[0] = niederreiter.toUnitInterval(u);
+    zeta[1] = niederreiter.toUnitInterval(v);
+    zeta[2] = niederreiter.toUnitInterval(xi[2]);
+    zeta[3] = niederreiter.toUnitInterval(xi[3]);
     return zeta;
 }
 
@@ -573,8 +578,8 @@ StochasticJacobi::stochasticJacobiElementShootRay(
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
     StochasticRadiosityElement *src,
     int nMostSignificantBit,
-    NiederreiterIndex mostSignificantBit1,
-    NiederreiterIndex rMostSignificantBit2,
+    Niederreiter31::Index mostSignificantBit1,
+    Niederreiter31::Index rMostSignificantBit2,
     double epsilon)
 {
     if ( getRadianceCallback != NULL ) {
@@ -628,8 +633,8 @@ StochasticJacobi::stchsJacElemShtRays(
     double epsilon)
 {
     int sampleRange; // Determines a range in which to generate a sample
-    NiederreiterIndex mostSignificantBit1; // See monteCarloRadiosityElementRange() and NextSample()
-    NiederreiterIndex rMostSignificantBit2;
+    Niederreiter31::Index mostSignificantBit1; // See monteCarloRadiosityElementRange() and NextSample()
+    Niederreiter31::Index rMostSignificantBit2;
 
     // Sample number range for 4D Niederreiter sequence
     StochasticRadiosityElement::stochasticRadiosityElementRange(element, &sampleRange, &mostSignificantBit1, &rMostSignificantBit2);

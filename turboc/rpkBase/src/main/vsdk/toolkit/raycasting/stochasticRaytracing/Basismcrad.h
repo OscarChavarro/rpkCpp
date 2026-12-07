@@ -12,7 +12,7 @@ Higher order approximations for Galerkin radiosity
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/color/ColorRgbMutable.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
-#include "vsdk/toolkit/numericalAnalysis/CubatureRule.h"
+#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Mcrad.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/GalerkinBasis.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/ApproximationTypeDescription.h"

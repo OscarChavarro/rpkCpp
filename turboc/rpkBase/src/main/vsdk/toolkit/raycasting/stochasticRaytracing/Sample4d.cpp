@@ -6,14 +6,8 @@
 
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Faure.h"
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Halton.h"
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Niederreiter31.h"
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/ScrambledHalton.h"
-#include "vsdk/toolkit/numericalAnalysis/quasiMonteCarlo/Sobol.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sample4d.h"
 
-Sampler4DSequence Sample4d::seq = RANDOM;
 const char *Sample4d::RANDOM_NAME = "drand48";
 const char *Sample4d::HALTON_NAME = "Halton";
 const char *Sample4d::SCRAMBLED_HALTON_NAME = "ScramHalton";
@@ -23,8 +17,23 @@ const char *Sample4d::GENERALIZED_FAURE_NAME = "GFaure";
 const char *Sample4d::NIEDERREITER_NAME = "Nied";
 const char *Sample4d::UNKNOWN_NAME = "Unknown";
 
+Sample4d::Sample4d(Sampler4DSequence sequence):
+    sequence(sequence),
+    halton(DIMENSION),
+    scrambledHalton(DIMENSION),
+    sobol(DIMENSION, SobolDirectionNumbers::RENDERPARK),
+    faure(DIMENSION, sequence == GENERALIZED_FAURE ? FaureVariant::GENERALIZED : FaureVariant::ORIGINAL),
+    niederreiter()
+{
+}
+
+Sampler4DSequence
+Sample4d::getSequence() const {
+    return sequence;
+}
+
 const char *
-Sample4d::sequenceName(Sampler4DSequence sequence) {
+Sample4d::sequenceName() const {
     switch ( sequence ) {
         case RANDOM:
             return RANDOM_NAME;
@@ -46,37 +55,14 @@ Sample4d::sequenceName(Sampler4DSequence sequence) {
 }
 
 /**
-Also initialises the sequence
+Writes the 4D sample with the given index of the sequence to xi. When the
+sequence is 'random', the index is not used
 */
 void
-Sample4d::setSequence4D(Sampler4DSequence sequence) {
-    seq = sequence;
-    switch ( seq ) {
-        case SOBOL:
-            Sobol::initSobol(4);
-            break;
-        case ORIGINAL_FAURE:
-            Faure::initOriginalFaureSequence(4);
-            break;
-        case GENERALIZED_FAURE:
-            Faure::initGeneralizedFaureSequence(4);
-            break;
-        default:
-            break;
-    }
-}
+Sample4d::sample4D(unsigned long index, double xi[DIMENSION]) const {
+    Niederreiter31::Point zeta;
 
-/**
-Returns 4D sample with given index from current sequence. When the
-current sequence is 'random', the index is not used
-*/
-double *
-Sample4d::sample4D(unsigned seed) {
-    static double xi[4];
-    const unsigned *zeta;
-    const double *xx;
-
-    switch ( seq ) {
+    switch ( sequence ) {
         case RANDOM:
             xi[0] = drand48();
             xi[1] = drand48();
@@ -84,66 +70,42 @@ Sample4d::sample4D(unsigned seed) {
             xi[3] = drand48();
             break;
         case HALTON:
-            xi[0] = Halton::Halton2(((int)(seed)));
-            xi[1] = Halton::Halton3(((int)(seed)));
-            xi[2] = Halton::Halton5(((int)(seed)));
-            xi[3] = Halton::Halton7(((int)(seed)));
+            halton.getPoint(index, xi);
             break;
         case SCRAMBLED_HALTON:
-            xx = ScrambledHalton::scrambledHalton(seed, 4);
-            xi[0] = xx[0];
-            xi[1] = xx[1];
-            xi[2] = xx[2];
-            xi[3] = xx[3];
+            scrambledHalton.getPoint(index, xi);
             break;
         case SOBOL:
-            xx = Sobol::sobol(((int)(seed)));
-            xi[0] = xx[0];
-            xi[1] = xx[1];
-            xi[2] = xx[2];
-            xi[3] = xx[3];
+            sobol.getPoint((long)(index), xi);
             break;
         case ORIGINAL_FAURE:
         case GENERALIZED_FAURE:
-            xx = Faure::faure(((int)(seed)));
-            xi[0] = xx[0];
-            xi[1] = xx[1];
-            xi[2] = xx[2];
-            xi[3] = xx[3];
+            faure.getPoint((long)(index), xi);
             break;
         case NIEDERREITER:
-            zeta = Niederreiter31::niederreiter31(seed);
-            xi[0] = zeta[0] * Niederreiter31::RECIP;
-            xi[1] = zeta[1] * Niederreiter31::RECIP;
-            xi[2] = zeta[2] * Niederreiter31::RECIP;
-            xi[3] = zeta[3] * Niederreiter31::RECIP;
+            niederreiter.getPoint(index, zeta);
+            xi[0] = niederreiter.toUnitInterval(zeta[0]);
+            xi[1] = niederreiter.toUnitInterval(zeta[1]);
+            xi[2] = niederreiter.toUnitInterval(zeta[2]);
+            xi[3] = niederreiter.toUnitInterval(zeta[3]);
             break;
         default:
-            Logger::reportMessage("Sample4d", Logger::FATAL_ERROR, "Sample4d::sample4D", LoggerFormat::format("QMC Sequence %s not yet implemented", sequenceName(seq)));
+            Logger::reportMessage("Sample4d", Logger::FATAL_ERROR, "Sample4d::sample4D", LoggerFormat::format("QMC Sequence %s not yet implemented", sequenceName()));
     }
-
-    return xi;
 }
 
 /**
-The following routines are safe with Sample4D(), which calls only
-31-bit sequences (including 31-bit Niederreiter sequence). If
-you are looking for such a routine to use directly in conjunction
-with the routine Niederreiter::Nied() or Niederreiter::NextNiedInRange(), you should use
-the Niederreiter::foldSample() routine in Niederreiter.h instead.
-Niederreiter::Nied() and Niederreiter::NextNiedInRange() are 63-bit unless compiled without
-'unsigned long' support
+Folds a sample in [0, 1)^2 to the standard triangle with the 31-bit
+Niederreiter folding, which keeps the dyadic stratification of the 31-bit
+sequences sample4D uses. The 31-bit points of
+Niederreiter31::getNextPointInRange are folded with Niederreiter31::foldSample
+directly (this port has no Niederreiter63)
 */
 void
-Sample4d::foldSampleU(unsigned *xi1, unsigned *xi2) {
-    Niederreiter31::foldSample31(xi1, xi2);
-}
-
-void
-Sample4d::foldSampleF(double *xi1, double *xi2) {
-    unsigned zeta1 = ((unsigned)(*xi1 * Niederreiter31::RECIP1));
-    unsigned zeta2 = ((unsigned)(*xi2 * Niederreiter31::RECIP1));
-    Sample4d::foldSampleU(&zeta1, &zeta2);
-    *xi1 = zeta1 * Niederreiter31::RECIP;
-    *xi2 = zeta2 * Niederreiter31::RECIP;
+Sample4d::foldSample(double *xi1, double *xi2) const {
+    Niederreiter31::Index zeta1 = niederreiter.fromUnitInterval(*xi1);
+    Niederreiter31::Index zeta2 = niederreiter.fromUnitInterval(*xi2);
+    niederreiter.foldSample(&zeta1, &zeta2);
+    *xi1 = niederreiter.toUnitInterval(zeta1);
+    *xi2 = niederreiter.toUnitInterval(zeta2);
 }
