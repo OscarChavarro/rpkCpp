@@ -8,12 +8,17 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
 class ArrayAllocator;
+class Image;
 class Ray;
 class RayHit;
 
 class TriangleMeshGroup : public Surface {
 private:
     ArrayList<TriangleMesh> meshes;
+    /// Materials and textures of the meshes deleted with this group (see
+    /// `takeOwnershipOfMeshResources`); a copy of the group does not own them
+    ArrayList<SimpleMaterial*> ownedMaterials;
+    ArrayList<Image*> ownedTextures;
 
     // Top level ray acceleration over the meshes (the TLAS role of the
     // Vulkan raytracer), see prepareAccelerationStructures. Valid while
@@ -34,6 +39,16 @@ public:
     TriangleMeshGroup();
     TriangleMeshGroup(const ArrayList<TriangleMesh>& meshes);
     TriangleMeshGroup(const TriangleMeshGroup& group);
+    virtual ~TriangleMeshGroup();
+
+    /**
+    Makes this group delete, with itself, the materials and textures its
+    meshes reference now (each one once, also when several meshes share
+    it). Meant for readers that build the meshes of a group: a mesh kept by
+    value in the group does not own its materials, as copies of it are made
+    when the group grows.
+    */
+    void takeOwnershipOfMeshResources();
 
     ArrayList<TriangleMesh>& getMeshes();
     void setMeshes(const ArrayList<TriangleMesh>& meshes);

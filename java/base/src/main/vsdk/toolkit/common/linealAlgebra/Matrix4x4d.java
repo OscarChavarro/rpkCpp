@@ -272,6 +272,14 @@ public final class Matrix4x4d extends FundamentalEntity
     }
 
     /**
+    @return false when invert() would throw, by the same scale-free test
+    */
+    public boolean isInvertible()
+    {
+        return !isSingular(determinant());
+    }
+
+    /**
     The determinant is compared with its Hadamard bounds (the product of the
     lengths of the rows, and the one of the columns), so the scale of the
     matrix does not matter.

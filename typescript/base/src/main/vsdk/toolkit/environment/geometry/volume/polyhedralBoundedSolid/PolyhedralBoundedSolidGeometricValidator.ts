@@ -197,24 +197,52 @@ export class PolyhedralBoundedSolidGeometricValidator {
         numericContext: ToleranceContext | null,
         msg: StringBuilder,
     ): boolean;
+    /**
+    As the overload without the flag; with it, a face without area (below
+    collapsedFaceAreaThreshold) needs no plane.
+    @param acceptingFacesWithoutArea true to let a face whose area is below
+    collapsedFaceAreaThreshold go without a plane: the faces of wires and of
+    isolated vertices, which go and come back along their edges
+    */
+    public static validateAllFacesPlanarityAndPlanes(
+        solid: PolyhedralBoundedSolid,
+        numericContext: ToleranceContext | null,
+        acceptingFacesWithoutArea: boolean,
+        msg: StringBuilder,
+    ): boolean;
     public static validateAllFacesPlanarityAndPlanes(
         solid: PolyhedralBoundedSolid,
         numericContextOrMsg: ToleranceContext | StringBuilder | null,
+        flagOrMsg?: boolean | StringBuilder,
         maybeMsg?: StringBuilder,
     ): boolean {
-        if (maybeMsg === undefined) {
+        if (flagOrMsg === undefined) {
             return PolyhedralBoundedSolidGeometricValidator.validateAllFacesPlanarityAndPlanes(
                 solid,
                 PolyhedralBoundedSolidNumericPolicy.forSolid(solid),
+                false,
                 numericContextOrMsg as StringBuilder,
             );
         }
+        if (maybeMsg === undefined) {
+            return PolyhedralBoundedSolidGeometricValidator.validateAllFacesPlanarityAndPlanes(
+                solid,
+                numericContextOrMsg as ToleranceContext | null,
+                false,
+                flagOrMsg as StringBuilder,
+            );
+        }
         const numericContext = numericContextOrMsg as ToleranceContext | null;
+        const acceptingFacesWithoutArea = flagOrMsg as boolean;
         const msg = maybeMsg;
         let i: number;
         let test = true;
+        const areaThreshold = PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold(numericContext!);
         for (i = 0; i < solid.getPolygonsList().size(); i++) {
             const face = solid.getPolygonsList().get(i)!;
+            if (acceptingFacesWithoutArea && PolyhedralBoundedSolidGeometricValidator.faceArea(face) < areaThreshold) {
+                continue;
+            }
             if (PolyhedralBoundedSolidGeometricValidator.validateFaceIsPlanar(face, numericContext)) {
                 if (face.getContainingPlane() === null) {
                     msg.append("  - Face [")

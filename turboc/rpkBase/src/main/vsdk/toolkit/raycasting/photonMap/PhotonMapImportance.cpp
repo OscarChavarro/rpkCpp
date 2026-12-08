@@ -11,6 +11,7 @@ Importon tracing
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/Importon.h"
 #include "vsdk/toolkit/raycasting/photonMap/ScreenSampler.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 /**
 Store a importon/poton. Some acceptance tests are performed first
 **/
@@ -63,7 +64,7 @@ PhotonMapImportance::tracePotentialPath(
     const SamplerConfig &scfg = photonMapConfig.eyeConfig;
 
     // Eye node
-    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, drand48(), drand48(), ScatteringComponent::SCATTERING_ALL, epsilon);
+    path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, Rand48::drand48(), Rand48::drand48(), ScatteringComponent::SCATTERING_ALL, epsilon);
     if ( path == NULL ) {
         return false;
     }
@@ -89,8 +90,8 @@ PhotonMapImportance::tracePotentialPath(
     double x1;
     double x2;
 
-    x1 = drand48();
-    x2 = drand48();
+    x1 = Rand48::drand48();
+    x2 = Rand48::drand48();
 
     while ( scfg.traceNode(
             camera,
@@ -135,8 +136,8 @@ PhotonMapImportance::tracePotentialPath(
         // New node
         node->ensureNext();
         node = node->next();
-        x1 = drand48();
-        x2 = drand48();
+        x1 = Rand48::drand48();
+        x2 = Rand48::drand48();
     }
 
     return true;

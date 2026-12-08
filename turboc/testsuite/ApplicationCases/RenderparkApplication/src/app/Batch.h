@@ -10,11 +10,16 @@
 #include "vsdk/toolkit/scene/Scene.h"
 #include "app/options/BatchOptions.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
-#include "vsdk/toolkit/io/wrl/VrmlFaceSet.h"
+#include "app/RadianceModelWrl.h"
 
 class Batch {
   private:
-    static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet);
+    /// The significant digits of the numbers of a saved model, as C's %g
+    enum {
+        MODEL_SIGNIFICANT_DIGITS = 6
+    };
+
+    static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
     static BatchOptions batchOptions;
     static const RayTracer *currentRayTracer;
 

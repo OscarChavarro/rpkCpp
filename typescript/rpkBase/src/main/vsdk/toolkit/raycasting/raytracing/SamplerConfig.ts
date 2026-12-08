@@ -1,5 +1,5 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -70,7 +70,7 @@ export class SamplerConfig {
       this.m_qmcSeed = new Array<number>(this.m_qmcDepth);
 
       for (let i = 0; i < this.m_qmcDepth; i++) {
-        this.m_qmcSeed[i] = globalThis.Math.floor(Random48.drand48() * 2147483647.0);
+        this.m_qmcSeed[i] = globalThis.Math.floor(Rand48.drand48() * 2147483647.0);
         process.stdout.write(`Seed ${this.m_qmcSeed[i]}\n`);
       }
     }
@@ -85,13 +85,13 @@ export class SamplerConfig {
     }
 
     if (!this.m_useQMC || depth >= this.m_qmcDepth || this.m_qmcSeed === null) {
-      x1[0] = Random48.drand48();
-      x2[0] = Random48.drand48();
+      x1[0] = Rand48.drand48();
+      x2[0] = Rand48.drand48();
     }
     else {
       if (depth === 0 || depth === 2) {
-        x1[0] = Random48.drand48();
-        x2[0] = Random48.drand48();
+        x1[0] = Rand48.drand48();
+        x2[0] = Rand48.drand48();
       }
       else if (depth === 1) {
         const niederreiter = new Niederreiter31();
@@ -102,8 +102,8 @@ export class SamplerConfig {
       }
       else {
         process.stdout.write(`Hmmmm MD ${this.m_qmcDepth} D${depth}\n`);
-        x1[0] = Random48.drand48();
-        x2[0] = Random48.drand48();
+        x1[0] = Rand48.drand48();
+        x2[0] = Rand48.drand48();
       }
     }
   }

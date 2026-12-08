@@ -842,7 +842,7 @@ public class Tube extends Solid {
             if ( withQuadrilaterals ) {
                 splitFaceIntoFan(solid, 1, new Vector3Dd(0.0, 0.0, h));
                 splitFaceIntoFan(solid, 2, new Vector3Dd(0.0, 0.0, h));
-                PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+                PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
             }
             return solid;
         }
@@ -864,7 +864,7 @@ public class Tube extends Solid {
         if ( withQuadrilaterals ) {
             splitWasherIntoQuadrilaterals(solid, n);
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 

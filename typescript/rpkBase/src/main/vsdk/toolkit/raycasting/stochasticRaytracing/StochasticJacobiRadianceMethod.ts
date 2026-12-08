@@ -1,4 +1,4 @@
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { StringBuilder } from "vitral/dist/java/lang/StringBuilder";
@@ -183,7 +183,7 @@ Randomly returns floor(x) or ceil(x) so that the expected value is equal to x
 */
   private static stochasticRelaxationRadiosityRandomRound(x: number): number {
     let l = globalThis.Math.floor(x);
-    if (Random48.drand48() < (x - l)) {
+    if (Rand48.drand48() < (x - l)) {
       l++;
     }
     return l;

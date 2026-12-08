@@ -6,7 +6,7 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 
@@ -151,7 +151,7 @@ when no longer needed
             P = hit.getPatch();
             survivalProb = survivalProbabilityCallBack.apply(P);
             pathAddNode(path, P, survivalProb, hit.getPoint(), outpoint);
-        } while ( Random.drand48() < survivalProb ); // Repeat until absorption
+        } while ( Rand48.drand48() < survivalProb ); // Repeat until absorption
 
         return path;
     }
@@ -196,7 +196,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
 
         // Fire off paths from the patches, propagate radiance
         initPath(path);
-        rnd = Random.drand48();
+        rnd = Rand48.drand48();
         pathCount = 0;
         pCumulative = 0.0;
         for ( int i = 0; scenePatches != null && i < scenePatches.size(); i++ ) {

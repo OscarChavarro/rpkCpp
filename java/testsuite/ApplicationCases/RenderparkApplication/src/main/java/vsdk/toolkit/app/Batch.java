@@ -1,5 +1,6 @@
 package vsdk.toolkit.app;
 
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -8,8 +9,10 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.galerkin.GalerkinElement;
-import vsdk.toolkit.io.wrl.VrmlFaceSet;
-import vsdk.toolkit.io.wrl.VrmlWriter;
+import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.geometry.vrml.WriterWrl;
+import vsdk.toolkit.io.geometry.vrml.WrlDocument;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.app.options.BatchOptions;
@@ -37,6 +40,9 @@ public final class Batch {
             ToneMappingContext toneMapOptions,
             RpkConfiguration renderOptions);
     }
+
+    /// The significant digits of the numbers of a saved model, as C's %g
+    private static final int MODEL_SIGNIFICANT_DIGITS = 6;
 
     private static final BatchOptions batchOptions = new BatchOptions();
     private static RayTracer currentRayTracer = null;
@@ -141,20 +147,20 @@ This routine was copied from uit.c, leaving out all interface related things
     }
 
     /**
-    Adds the leaf elements of a Galerkin element hierarchy to the face set, each
+    Adds the leaf elements of a Galerkin element hierarchy to the model, each
     one with the tone mapped radiance at its vertices
     */
-    private static void addGalerkinLeafFaces(Element element, ToneMappingContext toneMapOptions, VrmlFaceSet faceSet) {
+    private static void addGalerkinLeafFaces(Element element, ToneMappingContext toneMapOptions, RadianceModelWrl model) {
         final ArrayList<Element> irregularSubElements = element.getIrregularSubElements();
         final Element[] regularSubElements = element.getRegularSubElements();
 
         for ( int i = 0; irregularSubElements != null && i < irregularSubElements.size(); i++ ) {
-            addGalerkinLeafFaces(irregularSubElements.get(i), toneMapOptions, faceSet);
+            addGalerkinLeafFaces(irregularSubElements.get(i), toneMapOptions, model);
         }
 
         if ( regularSubElements != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                addGalerkinLeafFaces(regularSubElements[i], toneMapOptions, faceSet);
+                addGalerkinLeafFaces(regularSubElements[i], toneMapOptions, model);
             }
         }
 
@@ -168,13 +174,14 @@ This routine was copied from uit.c, leaving out all interface related things
             for ( int i = 0; i < numberOfVertices; i++ ) {
                 colors[i] = ToneMap.radianceToRgb(radiances[i], toneMapOptions);
             }
-            faceSet.addFace(numberOfVertices, points, colors);
+            model.addFace(numberOfVertices, points, colors);
         }
     }
 
     /**
     Saves the model of the radiance method as VRML: only the Galerkin method has
-    one, its element hierarchy, which is turned here into the writer's face set
+    one, its element hierarchy, which is turned here into a VRML 97 document
+    that VITRAL's WriterWrl writes
     */
     private static void batchSaveRadianceModel(
         String fileName,
@@ -201,9 +208,31 @@ This routine was copied from uit.c, leaving out all interface related things
         if ( radianceMethod != null
              && radianceMethod.className == RadianceMethodAlgorithm.GALERKIN
              && GalerkinRadianceMethod.galerkinState.topCluster != null ) {
-            VrmlFaceSet faceSet = new VrmlFaceSet();
-            addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, faceSet);
-            VrmlWriter.write(scene.camera, outputStream, renderOptions.isBackfaceCulling(), renderOptions.isSmoothShading(), faceSet, VSDK.EPSILON);
+            if ( !renderOptions.isSmoothShading() ) {
+                Logger.reportMessage("Batch", Logger.WARNING, "", "I assume you want a smooth shaded model ...");
+            }
+            RadianceModelWrl model = new RadianceModelWrl();
+            addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, model);
+            final WrlDocument document = model.toDocument(scene.camera, renderOptions.isBackfaceCulling(), VSDK.EPSILON);
+            // The element closes its stream: the caller's stream gets the bytes
+            ByteArrayOutputStream text = new ByteArrayOutputStream();
+            boolean written;
+            try ( FilePersistenceElement target = new FilePersistenceElement(text) ) {
+                written = WriterWrl.writeDocument(document, target, MODEL_SIGNIFICANT_DIGITS);
+            }
+            catch ( Exception e ) {
+                written = false;
+            }
+            try {
+                if ( written ) {
+                    FilePersistenceElement.writeBytes(outputStream, text.toByteArray(), text.size());
+                } else {
+                    Logger.reportMessage("Batch", Logger.ERROR, "batchSaveRadianceModel", "The VRML model can not be written");
+                }
+            }
+            catch ( Exception e ) {
+                Logger.reportMessage("Batch", Logger.ERROR, "batchSaveRadianceModel", "The VRML model can not be written: " + e.getMessage());
+            }
         }
 
         System.out.printf(Locale.US, "%g secs.\n", (double)(System.nanoTime() - t) / 1000000000.0);

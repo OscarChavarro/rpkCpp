@@ -5,7 +5,7 @@ Non diffuse first shot
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 
@@ -127,7 +127,7 @@ public final class Nondiff {
     }
 
     static void sampleLightSources(SceneQuery sceneQuery, SceneQueryWorkspace sceneWorldSceneQueryWorkspace, int samplesCount, double epsilon) {
-        double rnd = Random.drand48();
+        double rnd = Rand48.drand48();
         int count = 0;
         double pCumulative = 0.0;
         Nondiff.numberOfSamples = samplesCount;

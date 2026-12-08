@@ -5,7 +5,7 @@ procedure of a monte carlo ray tracing like algorithm
 
 package vsdk.toolkit.raycasting.raytracing;
 
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -85,13 +85,13 @@ public class SamplerConfig {
         }
 
         if ( !m_useQMC || depth >= m_qmcDepth ) {
-            x1[0] = Random.drand48();
-            x2[0] = Random.drand48();
+            x1[0] = Rand48.drand48();
+            x2[0] = Rand48.drand48();
         } else {
             // Niederreiter
             if ( depth == 0 || depth == 2 ) {
-                x1[0] = Random.drand48();
-                x2[0] = Random.drand48();
+                x1[0] = Rand48.drand48();
+                x2[0] = Rand48.drand48();
             } else if ( depth == 1 ) {
                 final Niederreiter31 niederreiter = new Niederreiter31();
                 final int[] nrs = new int[niederreiter.getDimension()];
@@ -100,8 +100,8 @@ public class SamplerConfig {
                 x2[0] = niederreiter.toUnitInterval(nrs[1]);
             } else {
                 System.out.printf("Hmmmm MD %d D%d\n", m_qmcDepth, depth);
-                x1[0] = Random.drand48();
-                x2[0] = Random.drand48();
+                x1[0] = Rand48.drand48();
+                x2[0] = Rand48.drand48();
             }
         }
     }

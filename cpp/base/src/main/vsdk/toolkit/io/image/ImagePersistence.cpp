@@ -21,6 +21,7 @@
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/io/image/ImagePersistenceGif.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
 #include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
@@ -278,6 +279,12 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
         return targa.importRGB(inImageFd);
     }
 
+    ImagePersistenceGif gif;
+    if (gif.rgbFormatSupported(*type)) {
+        delete type;
+        return gif.importRGB(inImageFd);
+    }
+
 #ifdef VITRAL_WITH_JPEG
     if (type->equals("jpg") || type->equals("jpeg")) {
         java::String nameStr = inImageFd.getPath();
@@ -433,7 +440,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
 
         do {
             if (lineStr != nullptr) {
-                delete[] lineStr;
+                std::free(lineStr);
             }
             lineStr = FilePersistenceElement::readAsciiLine(bis);
 
@@ -453,7 +460,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
                 case 1:
                     if (strncmp(lineStr, "P6", 2) != 0) {
                         delete type;
-                        delete[] lineStr;
+                        std::free(lineStr);
                         fprintf(stderr, "Error reading internal PPM file subformat\n");
                         return new RGBImageUncompressed();
                     }
@@ -464,7 +471,8 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
                     if (lineStr[0] == '#') {
                     } else {
                         char lineCopy[256];
-                        strcpy(lineCopy, lineStr);
+                        strncpy(lineCopy, lineStr, sizeof(lineCopy) - 1);
+                        lineCopy[sizeof(lineCopy) - 1] = '\0';
 
                         char* token = strtok(lineCopy, " \t");
                         if (token != nullptr) {
@@ -481,7 +489,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
         } while (!exit);
 
         if (lineStr != nullptr) {
-            delete[] lineStr;
+            std::free(lineStr);
         }
 
         if (xSize <= 0 || ySize <= 0) {
@@ -565,6 +573,15 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const java::File& inImageFd)
         delete type;
         if (isTarga) {
             return targa.importRGBA(inImageFd);
+        }
+    }
+    {
+        java::String* type = extractExtensionFromFile(inImageFd);
+        ImagePersistenceGif gif;
+        bool isGif = gif.rgbaFormatSupported(*type);
+        delete type;
+        if (isGif) {
+            return gif.importRGBA(inImageFd);
         }
     }
 #ifdef VITRAL_WITH_PNG
@@ -839,7 +856,7 @@ bool ImagePersistence::exportJPEG(const java::File& fd, Image* img, int quality)
 }
 
 bool ImagePersistence::isPngExportAvailable() {
-#if defined(VITRAL_WITH_PNG) && !defined(VITRAL_PNG_READ_ONLY)
+#ifdef VITRAL_WITH_PNG
     return true;
 #else
     return false;
@@ -847,11 +864,7 @@ bool ImagePersistence::isPngExportAvailable() {
 }
 
 bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
-#if defined(VITRAL_PNG_READ_ONLY)
-    (void)fd;
-    (void)img;
-    return false;
-#elif !defined(VITRAL_WITH_PNG)
+#ifndef VITRAL_WITH_PNG
     (void)fd;
     (void)img;
     fprintf(stderr, "ERROR: ImagePersistence: PNG support not compiled in.\n");
@@ -880,7 +893,7 @@ bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
 #endif
 }
 
-#if defined(VITRAL_WITH_PNG) && !defined(VITRAL_PNG_READ_ONLY)
+#ifdef VITRAL_WITH_PNG
 namespace {
 
 void writePngData(png_structp pngPtr, png_bytep data, png_size_t length) {
@@ -897,11 +910,7 @@ void flushPngData(png_structp pngPtr) {
 #endif
 
 bool ImagePersistence::exportPNG(java::OutputStream& os, Image* img) {
-#if defined(VITRAL_PNG_READ_ONLY)
-    (void)os;
-    (void)img;
-    return false;
-#elif !defined(VITRAL_WITH_PNG)
+#ifndef VITRAL_WITH_PNG
     (void)os;
     (void)img;
     fprintf(stderr, "ERROR: ImagePersistence: PNG support not compiled in.\n");

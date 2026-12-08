@@ -11,6 +11,14 @@ Applies the planar-face consistency expected from the half-edge face model in
 public class _GeometricPlanarityStrategy
     implements _PolyhedralBoundedSolidValidationStrategy
 {
+    private final boolean acceptingFacesWithoutArea;
+
+    /// @param inAcceptingFacesWithoutArea true to let faces without area go without a plane
+    public _GeometricPlanarityStrategy(boolean inAcceptingFacesWithoutArea)
+    {
+        acceptingFacesWithoutArea = inAcceptingFacesWithoutArea;
+    }
+
     /**
     Validates that each face can act as the planar polygon required by
     [MANT1988].10.2.1 and can therefore support the face equation machinery of
@@ -22,6 +30,7 @@ public class _GeometricPlanarityStrategy
         StringBuilder msg)
     {
         return PolyhedralBoundedSolidGeometricValidator
-            .validateAllFacesPlanarityAndPlanes(solid, numericContext, msg);
+            .validateAllFacesPlanarityAndPlanes(solid, numericContext,
+                acceptingFacesWithoutArea, msg);
     }
 }

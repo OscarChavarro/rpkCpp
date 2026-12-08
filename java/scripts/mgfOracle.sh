@@ -28,10 +28,9 @@ if [ -z "${RPK_JAVA_CLASSPATH:-}" ]; then
 fi
 [ -n "${RPK_JAVA_CLASSPATH}" ] || { echo "mgfOracle: no Java runtime classpath (corpusPrepare.sh)" >&2; exit 2; }
 
-# RPK_JAVA_OPTIONS: extra JVM options, such as -Drpk.native.random.library for
-# a build outside this folder
+# RPK_JAVA_OPTIONS: extra JVM options, such as -Xss
 # shellcheck disable=SC2206
-RPK_JAVA=(java -Xmx32g ${RPK_JAVA_OPTIONS:-} --add-modules jdk.incubator.foreign --enable-native-access=ALL-UNNAMED
+RPK_JAVA=(java -Xmx32g ${RPK_JAVA_OPTIONS:-}
     -cp "${RPK_JAVA_CLASSPATH}" vsdk.toolkit.app.Main)
 
 CORPUS_SCENES="../etc/cube.mgf ../etc/corridor.mgf ../etc/floor_gloss.mgf
@@ -54,7 +53,7 @@ record() {
             -iterations 0 -radiance-method Galerkin -batch \
             > "${out}/${name}.raw" 2>&1
         status=$?
-        grep -v -e 'secs' -e 'took' -e 'incubator' "${out}/${name}.raw" \
+        grep -v -e 'secs' -e 'took' "${out}/${name}.raw" \
             > "${out}/${name}.log"
         rm -f "${out}/${name}.raw"
         echo "${status}" > "${out}/${name}.status"

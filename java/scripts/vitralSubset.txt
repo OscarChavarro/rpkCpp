@@ -70,6 +70,12 @@
 # VITRAL's Camera (environment/camera, with CameraSnapshot and the
 # CameraRaySampler that generates its rays) joined the list and replaced
 # RenderPark's own camera; its unused clipping Plane went away.
+# For plan doc/wrlWriterAlignmentPlan.md step V11 (repeated here in V16),
+# RenderPark writes its .wrl output through VITRAL's VRML 97 document model,
+# ReaderWrl, WriterWrl and WrlCameraMapping (io/geometry/vrml), which
+# replaced its io/wrl writer; the scene mapping half of that package is not
+# taken. The V16 changes to Matrix4x4d, QuadMesh, Cone, Torus, Tube and the
+# polyhedral bounded solid validation came with it.
 vsdk/toolkit/common/Entity.java
 vsdk/toolkit/common/EntityEvent.java
 vsdk/toolkit/common/EntityListener.java
@@ -247,6 +253,28 @@ vsdk/toolkit/environment/scene/SceneSolid.java
 vsdk/toolkit/io/FilePersistenceElement.java
 vsdk/toolkit/io/PersistenceElement.java
 vsdk/toolkit/io/PersistenceLabel.java
+vsdk/toolkit/io/geometry/vrml/ReaderWrl.java
+vsdk/toolkit/io/geometry/vrml/WriterWrl.java
+vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.java
+vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.java
+vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.java
+vsdk/toolkit/io/geometry/vrml/WrlDocument.java
+vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration.java
+vsdk/toolkit/io/geometry/vrml/WrlFieldType.java
+vsdk/toolkit/io/geometry/vrml/WrlFieldTypeId.java
+vsdk/toolkit/io/geometry/vrml/WrlFieldValue.java
+vsdk/toolkit/io/geometry/vrml/WrlNode.java
+vsdk/toolkit/io/geometry/vrml/WrlNodeField.java
+vsdk/toolkit/io/geometry/vrml/WrlNodeType.java
+vsdk/toolkit/io/geometry/vrml/WrlPrototype.java
+vsdk/toolkit/io/geometry/vrml/WrlRoute.java
+vsdk/toolkit/io/geometry/vrml/WrlStatement.java
+vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.java
+vsdk/toolkit/io/geometry/vrml/_WrlParser.java
+vsdk/toolkit/io/geometry/vrml/_WrlScope.java
+vsdk/toolkit/io/geometry/vrml/_WrlToken.java
+vsdk/toolkit/io/geometry/vrml/_WrlTokenKind.java
+vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.java
 vsdk/toolkit/io/image/ImageNotRecognizedException.java
 vsdk/toolkit/io/image/ImagePersistence.java
 vsdk/toolkit/io/image/ImagePersistenceHelper.java

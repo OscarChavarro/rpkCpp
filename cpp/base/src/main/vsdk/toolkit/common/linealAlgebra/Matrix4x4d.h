@@ -45,6 +45,8 @@ public:
 
     Matrix4x4d inverse() const;
     Matrix4x4d invert() const;
+    /// False when invert() would throw, by the same scale-free test
+    bool isInvertible() const;
     Matrix4x4d cofactors() const;
     Matrix4x4d transpose() const;
 

@@ -455,7 +455,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
 
         do {
             if (lineStr != NULL) {
-                delete[] lineStr;
+                free(lineStr);
             }
             lineStr = FilePersistenceElement::readAsciiLine(bis);
 
@@ -475,7 +475,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
                 case 1:
                     if (strncmp(lineStr, "P6", 2) != 0) {
                         delete type;
-                        delete[] lineStr;
+                        free(lineStr);
                         fprintf(stderr, "Error reading internal PPM file subformat\n");
                         return new RGBImageUncompressed();
                     }
@@ -486,7 +486,8 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
                     if (lineStr[0] == '#') {
                     } else {
                         char lineCopy[256];
-                        strcpy(lineCopy, lineStr);
+                        strncpy(lineCopy, lineStr, sizeof(lineCopy) - 1);
+                        lineCopy[sizeof(lineCopy) - 1] = '\0';
 
                         char* token = strtok(lineCopy, " \t");
                         if (token != NULL) {
@@ -503,7 +504,7 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
         } while (!exit);
 
         if (lineStr != NULL) {
-            delete[] lineStr;
+            free(lineStr);
         }
 
         if (xSize <= 0 || ySize <= 0) {

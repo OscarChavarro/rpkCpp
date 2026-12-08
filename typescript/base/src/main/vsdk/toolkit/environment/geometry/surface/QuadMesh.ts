@@ -116,6 +116,16 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     }
 
     /**
+    Texture coordinates, two per vertex.
+    C++ port note: the C++ QuadMesh gives its list of coordinates, which its
+    callers fill
+    */
+    public initVertexUvsArray(): void {
+        const n = this.getNumVertices();
+        this.vertexUvs = new Float64Array(n * 2);
+    }
+
+    /**
     This method provides a clear structured form of defining the mesh vertexes,
     but it is inefficient. Its use is discouraged for applications manipulating
     big meshes.

@@ -390,16 +390,22 @@ export class Sphere extends Solid {
         let theta: number;
         const phi = Math.acos(normal!.z());
 
-        if (normal!.x() > VSDK.EPSILON) {
+        // The sign of x picks the half of the atan; on the meridian x = 0 the
+        // limit from x > 0 is taken, and the poles have no longitude (NaN: no UV, no tangent)
+        if (normal!.x() > 0.0) {
             theta = Math.atan(normal!.y() / normal!.x()) + (3 * Math.PI) / 2;
-        } else if (normal!.x() < VSDK.EPSILON) {
+        } else if (normal!.x() < 0.0) {
             theta = Math.atan(normal!.y() / normal!.x()) + (3 * Math.PI) / 2;
             theta += Math.PI;
             if (theta > 2 * Math.PI) {
                 theta -= 2 * Math.PI;
             }
+        } else if (normal!.y() > 0.0) {
+            theta = 2 * Math.PI;
+        } else if (normal!.y() < 0.0) {
+            theta = Math.PI;
         } else {
-            theta = 0.0;
+            theta = Number.NaN;
         }
 
         if (outData.needsTextureCoordinates()) {

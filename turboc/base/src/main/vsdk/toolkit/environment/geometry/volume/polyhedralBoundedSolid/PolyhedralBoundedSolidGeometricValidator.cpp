@@ -709,10 +709,27 @@ BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPl
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
     String* msg)
 {
+    return validateAllFacesPlanarityAndPlanes(solid, numericContext, FALSE, msg);
+}
+
+/**
+As the overload without the flag; with it, a face without area (below
+collapsedFaceAreaThreshold) needs no plane.
+*/
+BOOLEAN PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlanes(
+    PolyhedralBoundedSolid* solid,
+    const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
+    BOOLEAN acceptingFacesWithoutArea,
+    String* msg)
+{
     long int i;
     BOOLEAN test = TRUE;
+    double areaThreshold = collapsedFaceAreaThreshold(numericContext);
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
+        if ( acceptingFacesWithoutArea && faceArea(face) < areaThreshold ) {
+            continue;
+        }
         if ( validateFaceIsPlanar(face, numericContext) ) {
             InfinitePlane* plane = face->getContainingPlane();
             if ( plane == 0 ) {

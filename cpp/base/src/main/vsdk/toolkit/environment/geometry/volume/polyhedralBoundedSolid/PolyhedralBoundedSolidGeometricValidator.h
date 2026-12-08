@@ -41,6 +41,12 @@ public:
 
     static bool validateAllFacesPlanarityAndPlanes(PolyhedralBoundedSolid* solid, java::String* msg);
     static bool validateAllFacesPlanarityAndPlanes(PolyhedralBoundedSolid* solid, const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext, java::String* msg);
+    /**
+    @param acceptingFacesWithoutArea true to let a face whose area is below
+    collapsedFaceAreaThreshold go without a plane: the faces of wires and of
+    isolated vertices, which go and come back along their edges
+    */
+    static bool validateAllFacesPlanarityAndPlanes(PolyhedralBoundedSolid* solid, const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext, bool acceptingFacesWithoutArea, java::String* msg);
 
     static bool validateConsistentFaceOrientations(PolyhedralBoundedSolid* solid, java::String* msg);
     static bool validateConsistentFaceOrientations(PolyhedralBoundedSolid* solid, const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext, java::String* msg);

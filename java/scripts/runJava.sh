@@ -16,5 +16,4 @@ if [ -z "${RPK_JAVA_CLASSPATH:-}" ]; then
     exit 2
 fi
 # Program arguments are split on blanks, as gradle --args does for these scripts
-exec java --add-modules jdk.incubator.foreign --enable-native-access=ALL-UNNAMED \
-    -cp "${RPK_JAVA_CLASSPATH}" vsdk.toolkit.app.Main $1
+exec java -cp "${RPK_JAVA_CLASSPATH}" vsdk.toolkit.app.Main $1

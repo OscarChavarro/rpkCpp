@@ -15,8 +15,12 @@ import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRg
 import { Element } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Element";
 import { GalerkinElement } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinElement";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
-import { VrmlFaceSet } from "rpk-base/dist/vsdk/toolkit/io/wrl/VrmlFaceSet";
-import { VrmlWriter } from "rpk-base/dist/vsdk/toolkit/io/wrl/VrmlWriter";
+import { ByteArrayOutputStream } from "vitral/dist/java/io/ByteArrayOutputStream";
+import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
+import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { FilePersistenceElement } from "vitral/dist/vsdk/toolkit/io/FilePersistenceElement";
+import { WriterWrl } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WriterWrl";
+import { RadianceModelWrl } from "./RadianceModelWrl";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
 import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -34,6 +38,9 @@ type ProcessFileCallback = (
 ) => void;
 
 export class Batch {
+  /// The significant digits of the numbers of a saved model, as C's %g
+  private static readonly MODEL_SIGNIFICANT_DIGITS = 6;
+
   private static readonly batchOptions = new BatchOptions();
   private static currentRayTracer: RayTracer | null = null;
 
@@ -141,21 +148,21 @@ export class Batch {
   }
 
   /**
-  Adds the leaf elements of a Galerkin element hierarchy to the face set, in the
+  Adds the leaf elements of a Galerkin element hierarchy to the model, in the
   order of Element.traverseAllLeafElements: each leaf is one face, with the
   radiance at its vertices mapped to display colors
   */
-  private static addGalerkinLeafFaces(element: Element, toneMapOptions: ToneMappingContext, faceSet: VrmlFaceSet): void {
+  private static addGalerkinLeafFaces(element: Element, toneMapOptions: ToneMappingContext, model: RadianceModelWrl): void {
     const irregularSubElements = element.getIrregularSubElements();
     const regularSubElements = element.getRegularSubElements();
 
     for (let i = 0; irregularSubElements !== null && i < irregularSubElements.length; i++) {
-      Batch.addGalerkinLeafFaces(irregularSubElements[i]!, toneMapOptions, faceSet);
+      Batch.addGalerkinLeafFaces(irregularSubElements[i]!, toneMapOptions, model);
     }
 
     if (regularSubElements !== null) {
       for (let i = 0; i < 4; i++) {
-        Batch.addGalerkinLeafFaces(regularSubElements[i]!, toneMapOptions, faceSet);
+        Batch.addGalerkinLeafFaces(regularSubElements[i]!, toneMapOptions, model);
       }
     }
 
@@ -163,26 +170,27 @@ export class Batch {
       const leaf = element as GalerkinElement;
       const points: Vector3Dd[] = [];
       const radiances: ColorRgbMutable[] = [];
-      const colors: ColorRgbMutable[] = [];
+      const colors: ColorRgb[] = [];
       for (let i = 0; i < 8; i++) {
         points.push(new Vector3Dd());
       }
       for (let i = 0; i < 4; i++) {
         radiances.push(new ColorRgbMutable());
-        colors.push(new ColorRgbMutable());
+        colors.push(new ColorRgb());
       }
       const numberOfVertices = leaf.vertices(points);
       leaf.vertexRadiances(radiances);
       for (let i = 0; i < numberOfVertices; i++) {
-        colors[i]!.setFromImmutable(ToneMap.radianceToRgb(radiances[i]!.toImmutable(), toneMapOptions));
+        colors[i] = ToneMap.radianceToRgb(radiances[i]!.toImmutable(), toneMapOptions);
       }
-      faceSet.addFace(numberOfVertices, points, colors);
+      model.addFace(numberOfVertices, points, colors);
     }
   }
 
   /**
   Saves the model of the radiance method as VRML: only the Galerkin method has
-  one, its element hierarchy, which is turned here into the writer's face set
+  one, its element hierarchy, which is turned here into a VRML 97 document
+  that VITRAL's WriterWrl writes
   */
   private static batchSaveRadianceModel(
     fileName: string,
@@ -209,9 +217,35 @@ export class Batch {
     if (radianceMethod !== null
       && radianceMethod.className === RadianceMethodAlgorithm.GALERKIN
       && GalerkinRadianceMethod.galerkinState.topCluster !== null) {
-      const faceSet = new VrmlFaceSet();
-      Batch.addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, faceSet);
-      VrmlWriter.write(scene.camera!, outputStream, renderOptions.isBackfaceCulling(), renderOptions.isSmoothShading(), faceSet, VSDK.EPSILON);
+      if (!renderOptions.isSmoothShading()) {
+        Logger.reportMessage("Batch", Logger.WARNING, "", "I assume you want a smooth shaded model ...");
+      }
+      const model = new RadianceModelWrl();
+      Batch.addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, model);
+      const document = model.toDocument(scene.camera!, renderOptions.isBackfaceCulling(), VSDK.EPSILON);
+      // The element closes its stream: the caller's stream gets the bytes
+      const text = new ByteArrayOutputStream();
+      let written: boolean;
+      try {
+        const target = new FilePersistenceElement(text);
+        try {
+          written = WriterWrl.writeDocument(document, target, Batch.MODEL_SIGNIFICANT_DIGITS);
+        } finally {
+          target.close();
+        }
+      } catch (_e) {
+        written = false;
+      }
+      try {
+        if (written) {
+          FilePersistenceElement.writeBytes(outputStream, text.toByteArray(), text.size());
+        } else {
+          Logger.reportMessage("Batch", Logger.ERROR, "batchSaveRadianceModel", "The VRML model can not be written");
+        }
+      } catch (e) {
+        Logger.reportMessage("Batch", Logger.ERROR, "batchSaveRadianceModel",
+          "The VRML model can not be written: " + (e instanceof Error ? e.message : String(e)));
+      }
     }
 
     process.stdout.write(`${Number(process.hrtime.bigint() - t) / 1_000_000_000.0} secs.\n`);

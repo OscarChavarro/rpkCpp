@@ -96,9 +96,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
 16. Lineal algebra from VITRAL's turboc port, in double precision
    - RenderPark's mutable `Vector2D`, `Vector3D`, `Vector4D` and `Matrix4x4` were removed,
      as in the cpp port: the port uses VITRAL's immutable `Vector2Dd`, `Vector3Dd`,
-     `Vector4Dd`, `Matrix4x4d` and `Matrix2x2`, and `ScratchVisibilityStrategy::lookAtMatrix`,
-     `Numeric::vectorsEqual` and `VrmlWriter::recoverRotationParameters` hold what
-     RenderPark keeps of its own
+     `Vector4Dd`, `Matrix4x4d` and `Matrix2x2`, and `ScratchVisibilityStrategy::lookAtMatrix`
+     and `Numeric::vectorsEqual` hold what RenderPark keeps of its own
    - As in the cpp port (68cdbb93), every `float` of `rpkBase` and the program is a
      `double`, except `PersistenceElement` (the 4-byte binary model format);
      `Numeric::EPSILON_FLOAT` became `Numeric::EPSILON` and `Float::MAX_VALUE`
@@ -214,9 +213,11 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `PatchVisitor` and the legacy voxel grid, which the cpp port no longer has in
      that form, keep `VSDK::EPSILON` and `Numeric::EPSILON` (the same value)
    - VRML output is decoupled from rendering (73ab46fd): `Batch` turns the Galerkin
-     element hierarchy into a `VrmlFaceSet` (`GalerkinElement::vertices` and
-     `vertexRadiances`) that `VrmlWriter::write` writes, and the radiance methods
-     lost their VRML writers
+     element hierarchy (`GalerkinElement::vertices` and `vertexRadiances`) into a
+     `RadianceModelWrl`, and the radiance methods lost their VRML writers. As in
+     the cpp port (plan `doc/wrlWriterAlignmentPlan.md`, V11), that adapter of the
+     program builds a VRML 97 document of VITRAL's `io/geometry/vrml` package, which
+     `WriterWrl` writes; RenderPark's own `io/wrl` writer was removed
    - The data structures are VITRAL's `ArrayList` (aed1c7b4): RenderPark's
      `CircularList` and `LookUpTable` families (`common/dataStructures`) were
      removed, `PatchSet` moved to `skin/` and `RayExclusionSet` became header
@@ -247,8 +248,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
     `RendererConfiguration` (`environment/material`, with `ShadingType`) for the
     shading type (`-flat-shading` is `SHADING_TYPE_FLAT`), surfaces, outlines
     (wires) and bounding boxes (bounding volumes)
-   - The radiance methods, raytracers, `RadianceImageExporter`, `SoftIds` and
-     `VrmlWriter` take the smooth shading and backface culling values from their
+   - The radiance methods, raytracers, `RadianceImageExporter` and `SoftIds`
+     take the smooth shading and backface culling values from their
      caller instead of the options object; the parameters that were only passed
      on were removed, and so were `Element::traverseQuadTreeLeafs` and the
      `trace` flag (`-raycast` is still accepted and does nothing)

@@ -1,10 +1,10 @@
 import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
-import { SampleIndex } from "../common/SampleIndex";
+import { StratifiedSampling2D } from "vitral/dist/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
+import { SplitMix64Sequence } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
@@ -160,7 +160,7 @@ Raytrace the current scene as seen with the current camera.
   /**
   Parallel final tracing after Random Walk (C++ traceRandomWalkInParallel):
   worker i traces the rows i, i + workers, ... and each pixel takes its
-  samples from its own sequence (see SampleIndex), so the image does not
+  samples from its own sequence (see SplitMix64Sequence), so the image does not
   depend on the scheduling of the workers. Only the main thread touches the
   screen.
 
@@ -240,19 +240,19 @@ Raytrace the current scene as seen with the current camera.
     const rayStatistics = new RenderRayStatistics();
     const previousStatistics = workspace.getRayStatistics();
     workspace.setRayStatistics(rayStatistics);
-    const sampleIndex = new SampleIndex();
-    config.sampleIndex = sampleIndex;
+    const sampleSequence = new SplitMix64Sequence();
+    config.sampleSequence = sampleSequence;
     let position = 1;
     for (let y = worker; y < height; y += workers) {
       for (let x = 0; x < width; x++) {
-        sampleIndex.startPixel(y * width + x, config.baseSeed);
+        sampleSequence.startSequence(((y * width + x) ^ config.baseSeed) >>> 0);
         const pixel = StochasticRaytracer.calcPixel(raySampler, sceneQuery, workspace, scene.background, x, y, callbackData);
         record[position++] = pixel.r;
         record[position++] = pixel.g;
         record[position++] = pixel.b;
       }
     }
-    config.sampleIndex = null;
+    config.sampleSequence = null;
     workspace.setRayStatistics(previousStatistics);
     record[0] = rayStatistics.getRays();
   }
@@ -346,7 +346,7 @@ Raytrace the current scene as seen with the current camera.
         const doRR = thisNode.m_depth >= config.samplerConfig.minDepth;
 
         for (let i = 0; i < numberOfSamples; i++) {
-          stratified.sample(x1, x2, config.sampleIndex);
+          stratified.sample(x1, x2, config.sampleSequence);
 
           if (
             config.samplerConfig.surfaceSampler!.sample(
@@ -467,7 +467,7 @@ Raytrace the current scene as seen with the current camera.
         const stratified = new StratifiedSampling2D(config.nextEventSamples);
 
         for (let i = 0; i < config.nextEventSamples; i++) {
-          stratified.sample(x1, x2, config.sampleIndex);
+          stratified.sample(x1, x2, config.sampleSequence);
 
           if (
             config.samplerConfig.neSampler!.sample(
@@ -804,7 +804,7 @@ Raytrace the current scene as seen with the current camera.
     eyeNode.attach(pixelNode);
 
     for (let i = 0; i < config.samplesPerPixel; i++) {
-      stratified.sample(x1, x2, config.sampleIndex);
+      stratified.sample(x1, x2, config.sampleSequence);
 
       if (config.samplerConfig.dirSampler!.sample(
         camera,
@@ -862,10 +862,10 @@ Raytrace the current scene as seen with the current camera.
   }
 
   private static srand48(seed: number): void {
-    Random48.srand48(seed);
+    Rand48.srand48(seed);
   }
 
   private static drand48(): number {
-    return Random48.drand48();
+    return Rand48.drand48();
   }
 }

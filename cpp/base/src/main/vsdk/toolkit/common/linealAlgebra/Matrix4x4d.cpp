@@ -167,6 +167,11 @@ static bool isSingular(const double m[4][4], double determinant)
     return !(std::abs(determinant) > SINGULARITY_TOLERANCE * bound);
 }
 
+bool Matrix4x4d::isInvertible() const
+{
+    return !isSingular(m_, determinant());
+}
+
 Matrix4x4d Matrix4x4d::invert() const
 {
     double d = determinant();

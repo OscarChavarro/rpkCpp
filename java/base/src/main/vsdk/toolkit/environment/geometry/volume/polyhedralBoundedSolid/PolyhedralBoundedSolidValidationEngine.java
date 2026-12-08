@@ -28,8 +28,18 @@ public class PolyhedralBoundedSolidValidationEngine
     Runs a lightweight validation pass aimed at intermediate models that still
     need to respect the face/loop/half-edge structure of [MANT1988].10.2.1 and
     the planar-face assumptions of [MANT1988].13.1.
+    @param solid solid to validate; its validation state is updated
+    @param acceptingFacesWithoutArea true to accept faces whose area is
+    below `PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold`
+    without a containing plane: the faces of wires and of isolated vertices
+    (`PolylineSet`, `PointCloud`), as viewers and editors such as
+    SceneEditorApplication and PolyhedralBoundedSolidExample show them.
+    False where the solid must be a planar-faced model, as for the set
+    operations, the splitter, the constructions and the STL and STEP files
+    @return true when the solid is valid
     */
-    public static boolean validateIntermediate(PolyhedralBoundedSolid solid)
+    public static boolean validateIntermediate(PolyhedralBoundedSolid solid,
+        boolean acceptingFacesWithoutArea)
     {
         StringBuilder msg = new StringBuilder();
         boolean ok = true;
@@ -38,7 +48,7 @@ public class PolyhedralBoundedSolidValidationEngine
 
         ArrayList<_PolyhedralBoundedSolidValidationStrategy> strategies =
             new ArrayList<_PolyhedralBoundedSolidValidationStrategy>();
-        strategies.add(new _GeometricPlanarityStrategy());
+        strategies.add(new _GeometricPlanarityStrategy(acceptingFacesWithoutArea));
         strategies.add(new _TopologicalIntegrityStrategy());
 
         int i;
@@ -75,11 +85,11 @@ public class PolyhedralBoundedSolidValidationEngine
     {
         boolean ok = true;
 
-        if ( !validateIntermediate(solidA) ) {
+        if ( !validateIntermediate(solidA, false) ) {
             msg.append("solidA failed validateIntermediate\n");
             ok = false;
         }
-        if ( !validateIntermediate(solidB) ) {
+        if ( !validateIntermediate(solidB, false) ) {
             msg.append("solidB failed validateIntermediate\n");
             ok = false;
         }
@@ -142,7 +152,7 @@ public class PolyhedralBoundedSolidValidationEngine
 
         ArrayList<_PolyhedralBoundedSolidValidationStrategy> strategies =
             new ArrayList<_PolyhedralBoundedSolidValidationStrategy>();
-        strategies.add(new _GeometricPlanarityStrategy());
+        strategies.add(new _GeometricPlanarityStrategy(false));
         strategies.add(new _TopologicalIntegrityStrategy());
         strategies.add(new _GeometricStrictLoopsStrategy());
         strategies.add(new _GeometricCollapsedLaminaStrategy());

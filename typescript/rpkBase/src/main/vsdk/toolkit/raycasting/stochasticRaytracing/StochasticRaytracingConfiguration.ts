@@ -1,5 +1,5 @@
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import type { SampleIndex } from "../common/SampleIndex";
+import type { SplitMix64Sequence } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
 import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
@@ -45,7 +45,7 @@ export class StochasticRaytracingConfiguration {
   public baseSeed: number;
 
   public screen: ScreenBuffer | null;
-  public sampleIndex: SampleIndex | null = null; // Set while tracing a pixel in parallel
+  public sampleSequence: SplitMix64Sequence | null = null; // Set while tracing a pixel in parallel
   public toneMapOptions: ToneMappingContext | null;
 
   public samplerConfig: SamplerConfig;

@@ -19,9 +19,16 @@ public:
     need to respect the face/loop/half-edge structure of [MANT1988].10.2.1 and
     the planar-face assumptions of [MANT1988].13.1.
     @param solid solid to validate; its validation state is updated
+    @param acceptingFacesWithoutArea true to accept faces whose area is
+    below `PolyhedralBoundedSolidGeometricValidator::collapsedFaceAreaThreshold`
+    without a containing plane: the faces of wires and of isolated vertices
+    (`PolylineSet`, `PointCloud`), as viewers and editors such as
+    SceneEditorApplication and PolyhedralBoundedSolidExample show them.
+    False where the solid must be a planar-faced model, as for the set
+    operations, the splitter, the constructions and the STL and STEP files
     @return true when the solid is valid
     */
-    static bool validateIntermediate(PolyhedralBoundedSolid* solid);
+    static bool validateIntermediate(PolyhedralBoundedSolid* solid, bool acceptingFacesWithoutArea);
 
     /**
     Validates both operands of a boolean operation before the pipeline

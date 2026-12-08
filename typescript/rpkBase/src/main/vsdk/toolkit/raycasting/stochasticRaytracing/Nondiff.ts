@@ -2,7 +2,7 @@
 Non diffuse first shot
 */
 
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import type { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
@@ -149,7 +149,7 @@ export class Nondiff {
   }
 
   public static sampleLightSources(sceneQuery: SceneQuery, sceneWorldSceneQueryWorkspace: SceneQueryWorkspace, samplesCount: number, epsilon: number): void {
-    let rnd = Random48.drand48();
+    let rnd = Rand48.drand48();
     let count = 0;
     let pCumulative = 0.0;
     Nondiff.numberOfSamples = samplesCount;

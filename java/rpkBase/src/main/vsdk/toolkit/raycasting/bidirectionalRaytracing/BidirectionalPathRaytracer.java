@@ -1,7 +1,7 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import vsdk.toolkit.environment.geometry.elements.Numeric;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -12,7 +12,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.raycasting.common.StratifiedSampling2D;
+import vsdk.toolkit.numericalAnalysis.monteCarlo.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.common.BsdfComp;
@@ -678,8 +678,8 @@ public final class BidirectionalPathRaytracer extends RayTracer {
             // The C++ port passes drand48() twice as arguments and gcc
             // evaluates function arguments right to left, so the first
             // draw is the x2 parameter and the second one is x1.
-            double lneX2 = Random.drand48();
-            double lneX1 = Random.drand48();
+            double lneX2 = Rand48.drand48();
+            double lneX1 = Rand48.drand48();
 
             if ( !config.eyeConfig.neSampler.sample(
                 camera,

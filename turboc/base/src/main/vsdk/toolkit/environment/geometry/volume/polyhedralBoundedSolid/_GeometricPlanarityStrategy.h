@@ -9,7 +9,13 @@ Applies the planar-face consistency expected from the half-edge face model in
 [MANT1988].10.2.1 and from the face-equation discussion of [MANT1988].13.1.
 */
 class _GeometricPlanarityStrategy : public _PolyhedralBoundedSolidValidationStrategy {
+private:
+    BOOLEAN acceptingFacesWithoutArea;
+
 public:
+    /// @param inAcceptingFacesWithoutArea true to let faces without area go without a plane
+    explicit _GeometricPlanarityStrategy(BOOLEAN inAcceptingFacesWithoutArea);
+
     virtual BOOLEAN validate(PolyhedralBoundedSolid* solid,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
         String* msg);

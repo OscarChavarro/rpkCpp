@@ -5,7 +5,7 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 package vsdk.toolkit.raycasting.simple;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -141,8 +141,8 @@ public final class RayMatter extends RayTracer {
 
                 for (int i = 0; i < rayMatterState.samplesPerPixel; i++) {
                     // Uniform random var
-                    double[] dx = new double[] {Random.erand48(rayMatterRngState)};
-                    double[] dy = new double[] {Random.erand48(rayMatterRngState)};
+                    double[] dx = new double[] {Rand48.erand48(rayMatterRngState)};
+                    double[] dy = new double[] {Rand48.erand48(rayMatterRngState)};
 
                     // Insert non-uniform sampling here
                     if (pixelFilter != null) {

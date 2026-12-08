@@ -2,7 +2,7 @@ package vsdk.toolkit.raycasting.photonMap;
 
 import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -501,8 +501,8 @@ Handle one path : store at all end positions and for testing, connect to the eye
         SimpleRaytracingPathNode path = config.biPath.m_lightPath;
 
         // First node
-        double x1 = Random.drand48(); // nrs[0] * RECIP
-        double x2 = Random.drand48(); // nrs[1] * RECIP
+        double x1 = Rand48.drand48(); // nrs[0] * RECIP
+        double x2 = Rand48.drand48(); // nrs[1] * RECIP
 
         path = config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, x1, x2, bsdfFlags, epsilon);
         if ( path == null ) {
@@ -515,8 +515,8 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
         // Second node
         SimpleRaytracingPathNode node = path.next();
-        x1 = Random.drand48(); // nrs[2] * RECIP
-        x2 = Random.drand48(); // nrs[3] * RECIP // 4D Niederreiter...
+        x1 = Rand48.drand48(); // nrs[2] * RECIP
+        x2 = Rand48.drand48(); // nrs[3] * RECIP // 4D Niederreiter...
 
         if ( config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node, x1, x2, bsdfFlags, epsilon) != null ) {
             // Successful trace

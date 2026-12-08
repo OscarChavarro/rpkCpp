@@ -10,7 +10,10 @@
 #include "vsdk/toolkit/render/Canvas.h"
 #include "vsdk/toolkit/render/RadianceImageExporter.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/io/wrl/VrmlWriter.h"
+#include "java/io/ByteArrayOutputStream.h"
+#include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/io/geometry/vrml/WriterWrl.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "app/Batch.h"
 #include "app/options/OptionsGroupBatch.h"
@@ -126,22 +129,22 @@ Batch::batchSaveRadianceImage(
 }
 
 /**
-Adds the leaf elements of a Galerkin element hierarchy to the face set, in the
+Adds the leaf elements of a Galerkin element hierarchy to the model, in the
 order of Element::traverseAllLeafElements: each leaf is one face, with the
 radiance at its vertices mapped to display colors
 */
 void
-Batch::addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, VrmlFaceSet *faceSet) {
+Batch::addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model) {
     const ArrayList<Element *> *irregularSubElements = element->getIrregularSubElements();
     Element **regularSubElements = element->getRegularSubElements();
 
     for ( int i = 0; irregularSubElements != NULL && i < irregularSubElements->size(); i++ ) {
-        addGalerkinLeafFaces(irregularSubElements->get(i), toneMapOptions, faceSet);
+        addGalerkinLeafFaces(irregularSubElements->get(i), toneMapOptions, model);
     }
 
     if ( regularSubElements != NULL ) {
         for ( int i = 0; i < 4; i++ ) {
-            addGalerkinLeafFaces(regularSubElements[i], toneMapOptions, faceSet);
+            addGalerkinLeafFaces(regularSubElements[i], toneMapOptions, model);
         }
     }
 
@@ -155,13 +158,14 @@ Batch::addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapO
         for ( int i = 0; i < numberOfVertices; i++ ) {
             colors[i] = ToneMap::radianceToRgb(radiances[i], toneMapOptions);
         }
-        faceSet->addFace(numberOfVertices, points, colors);
+        model->addFace(numberOfVertices, points, colors);
     }
 }
 
 /**
 Saves the model of the radiance method as VRML: only the Galerkin method has
-one, its element hierarchy, which is turned here into the writer's face set
+one, its element hierarchy, which is turned here into a VRML 97 document
+that VITRAL's WriterWrl writes
 */
 void
 Batch::batchSaveRadianceModel(
@@ -188,9 +192,23 @@ Batch::batchSaveRadianceModel(
     if ( radianceMethod != NULL
          && radianceMethod->className == GALERKIN
          && GalerkinRadianceMethod::galerkinState.topCluster != NULL ) {
-        VrmlFaceSet faceSet;
-        addGalerkinLeafFaces(GalerkinRadianceMethod::galerkinState.topCluster, *toneMapOptions, &faceSet);
-        VrmlWriter::write(scene->camera, outputStream, renderOptions->isBackfaceCulling(), renderOptions->isSmoothShading(), faceSet, VSDK::EPSILON);
+        if ( !renderOptions->isSmoothShading() ) {
+            Logger::reportMessage("Batch", Logger::WARNING, "", "I assume you want a smooth shaded model ...");
+        }
+        RadianceModelWrl model;
+        addGalerkinLeafFaces(GalerkinRadianceMethod::galerkinState.topCluster, *toneMapOptions, &model);
+        const WrlDocument *document = model.toDocument(*scene->camera, renderOptions->isBackfaceCulling(), VSDK::EPSILON);
+        // The element closes its stream: the caller's stream gets the bytes
+        ByteArrayOutputStream text;
+        FilePersistenceElement *target = new FilePersistenceElement(&text);
+        const BOOLEAN written = WriterWrl::writeDocument(*document, target, MODEL_SIGNIFICANT_DIGITS);
+        delete target;
+        delete document;
+        if ( written ) {
+            FilePersistenceElement::writeBytes(*outputStream, text.toByteArray(), (int)text.size());
+        } else {
+            Logger::reportMessage("Batch", Logger::ERROR, "batchSaveRadianceModel", "The VRML model can not be written");
+        }
     }
 
     System::out.printf(

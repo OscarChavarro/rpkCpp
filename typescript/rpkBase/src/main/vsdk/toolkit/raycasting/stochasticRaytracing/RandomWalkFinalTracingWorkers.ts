@@ -6,7 +6,7 @@ import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
 import { SharedRegion } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedRegion";
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import type { Patch } from "../../environment/geometry/elements/Patch";
 import type { Background } from "../../scene/Background";
@@ -84,7 +84,7 @@ its own samplers, light list and traversal workspace.
 
 The rows are those of C++: worker i (the main thread is worker 0) traces the
 rows i, i + workers, ..., and every pixel takes its stratified samples from
-its own sequence (SampleIndex.startPixel(y * width + x, baseSeed)). The
+its own sequence (SplitMix64Sequence.startSequence((y * width + x) ^ baseSeed)). The
 other random numbers come from the drand48 of the thread: C++ threads share
 one, here every worker starts from the main thread's state when the tracing
 starts. Each worker writes its ray count and its
@@ -266,8 +266,8 @@ export class RandomWalkFinalTracingWorkers {
     }
 
     // The main thread's drand48 state, which seed48 gives back when it is set
-    const random48 = Random48.seed48([0, 0, 0]);
-    Random48.seed48(random48);
+    const random48 = Rand48.seed48([0, 0, 0]);
+    Rand48.seed48(random48);
 
     return {
       scene: sharedScene,
@@ -307,7 +307,7 @@ export class RandomWalkFinalTracingWorkers {
       }
     }
 
-    Random48.seed48(input.random48);
+    Rand48.seed48(input.random48);
     return { scene, lights, raySampler, background, state, smoothShading: input.smoothShading, epsilon: input.scene.epsilon };
   }
 

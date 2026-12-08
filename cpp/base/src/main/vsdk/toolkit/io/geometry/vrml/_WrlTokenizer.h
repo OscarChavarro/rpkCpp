@@ -1,0 +1,86 @@
+#ifndef __WRL_TOKENIZER__
+#define __WRL_TOKENIZER__
+
+#include "java/lang/String.h"
+#include "vsdk/toolkit/io/PersistenceElement.h"
+
+enum _WrlTokenKind {
+    /// An Id or a keyword
+    WRL_TOKEN_WORD,
+    /// The text of something that starts like a number; checked by the parser
+    WRL_TOKEN_NUMBER,
+    /// A quoted string, without its quotes and escapes
+    WRL_TOKEN_STRING,
+    /// One of { } [ ] .
+    WRL_TOKEN_SYMBOL,
+    WRL_TOKEN_END,
+    /// A byte that can not start a token, or a string without its end
+    WRL_TOKEN_ERROR
+};
+
+/// One token of a VRML file and the line where it starts
+class _WrlToken {
+  private:
+    _WrlTokenKind kind;
+    java::String text;
+    int line;
+
+  public:
+    _WrlToken();
+    _WrlToken(_WrlTokenKind inKind, const java::String &inText, int inLine);
+
+    _WrlTokenKind getKind() const;
+    const java::String &getText() const;
+    int getLine() const;
+    /// A word or a symbol with exactly that text (never a string)
+    bool is(const char *wordOrSymbol) const;
+};
+
+/**
+Lexical analysis of VRML 97 (Annex A.1): reads the bytes of a
+`PersistenceElement` and gives tokens. Commas, blanks and comments are
+white space; strings may span lines and take the escapes \" and \\. Ids
+may hold any UTF-8 character but the ones the grammar excludes.
+*/
+class _WrlTokenizer {
+  private:
+    static const int BUFFER_SIZE = 8192;
+
+    PersistenceElement *source;
+    unsigned char buffer[BUFFER_SIZE];
+    int bufferLength;
+    int bufferPosition;
+    long remaining;
+    bool lengthKnown;
+    bool exhausted;
+    bool readFailed;
+    int line;
+    _WrlToken lookahead;
+    bool hasLookahead;
+
+    void fill();
+    int peekByte();
+    int nextByte();
+    _WrlToken scan();
+
+    static bool isWhiteSpace(int c);
+    static bool isIdCharacter(int c);
+    static bool isNumberCharacter(int c);
+    static bool isDigit(int c);
+
+  public:
+    explicit _WrlTokenizer(PersistenceElement *inSource);
+    _WrlTokenizer(const _WrlTokenizer &) = delete;
+    _WrlTokenizer &operator=(const _WrlTokenizer &) = delete;
+
+    /// The first line, without its end; call it before any token
+    java::String readFirstLine();
+
+    const _WrlToken &peek();
+    _WrlToken next();
+
+    /// True when the source reported a read error
+    bool hasReadFailed() const;
+};
+
+#endif

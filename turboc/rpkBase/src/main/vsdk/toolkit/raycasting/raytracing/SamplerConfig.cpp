@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 void
 SamplerConfig::init(bool useQMC, int qmcDepth) {
@@ -19,7 +20,7 @@ SamplerConfig::init(bool useQMC, int qmcDepth) {
         m_qmcSeed = new unsigned[m_qmcDepth];
 
         for ( int i = 0; i < m_qmcDepth; i++ ) {
-            m_qmcSeed[i] = ((unsigned int)(lrand48()));
+            m_qmcSeed[i] = ((unsigned int)(Rand48::lrand48()));
             System::out.printf("Seed %i\n", m_qmcSeed[i]);
 
             // Every possible path depth gets its own qmc seed to prevent correlation

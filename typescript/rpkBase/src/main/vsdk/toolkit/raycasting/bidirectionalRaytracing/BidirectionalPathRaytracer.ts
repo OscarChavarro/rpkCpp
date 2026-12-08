@@ -1,8 +1,8 @@
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { StratifiedSampling2D } from "../common/StratifiedSampling2D";
+import { StratifiedSampling2D } from "vitral/dist/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
@@ -706,8 +706,8 @@ export class BidirectionalPathRaytracer extends RayTracer {
       // The C++ port passes drand48() twice as arguments and gcc evaluates
       // function arguments right to left, so the first draw is the x2
       // parameter and the second one is x1.
-      const lneX2 = Random48.drand48();
-      const lneX1 = Random48.drand48();
+      const lneX2 = Rand48.drand48();
+      const lneX1 = Rand48.drand48();
 
       if (!(config.eyeConfig.neSampler as Sampler).sample(
         camera,

@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Sample4d.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 const char *Sample4d::RANDOM_NAME = "drand48";
 const char *Sample4d::HALTON_NAME = "Halton";
@@ -64,10 +65,10 @@ Sample4d::sample4D(unsigned long index, double xi[DIMENSION]) const {
 
     switch ( sequence ) {
         case RANDOM:
-            xi[0] = drand48();
-            xi[1] = drand48();
-            xi[2] = drand48();
-            xi[3] = drand48();
+            xi[0] = Rand48::drand48();
+            xi[1] = Rand48::drand48();
+            xi[2] = Rand48::drand48();
+            xi[3] = Rand48::drand48();
             break;
         case HALTON:
             halton.getPoint(index, xi);

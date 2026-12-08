@@ -1,4 +1,4 @@
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { String as JavaString } from "vitral/dist/java/lang/String";
 import { StringBuilder } from "vitral/dist/java/lang/StringBuilder";
@@ -485,8 +485,8 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
     let path = config.biPath.m_lightPath;
 
-    let x1 = Random48.drand48();
-    let x2 = Random48.drand48();
+    let x1 = Rand48.drand48();
+    let x2 = Rand48.drand48();
 
     path = config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, x1, x2, bsdfFlags, epsilon);
     if (path === null) {
@@ -498,8 +498,8 @@ Handle one path : store at all end positions and for testing, connect to the eye
     path.ensureNext();
 
     const node = path.next() as SimpleRaytracingPathNode;
-    x1 = Random48.drand48();
-    x2 = Random48.drand48();
+    x1 = Rand48.drand48();
+    x2 = Rand48.drand48();
 
     if (config.lightConfig.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, node, x1, x2, bsdfFlags, epsilon) !== null) {
       node.ensureNext();

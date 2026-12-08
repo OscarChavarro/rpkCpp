@@ -2,7 +2,7 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -160,7 +160,7 @@ Randomly returns floor(x) or ceil(x) so that the expected value is equal to x
 */
     private static long stochasticRelaxationRadiosityRandomRound(double x) {
         long l = (long)Math.floor(x);
-        if ( Random.drand48() < (x - (double)l) ) {
+        if ( Rand48.drand48() < (x - (double)l) ) {
             l++;
         }
         return l;

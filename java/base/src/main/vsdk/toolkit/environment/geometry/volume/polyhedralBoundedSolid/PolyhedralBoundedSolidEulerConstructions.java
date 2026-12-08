@@ -57,7 +57,7 @@ public class PolyhedralBoundedSolidEulerConstructions
             PolyhedralBoundedSolidEulerOperators.smev(solid, faceId, prev, nextVertexId, new Vector3Dd(x, y, height));
             prev = nextVertexId;
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 
     /**
@@ -75,7 +75,7 @@ public class PolyhedralBoundedSolidEulerConstructions
         addArcToExistingFace(solid, 1, 1, cx, cy, rad, h, 0,
             (n - 1) * 360.0 / n, n-1);
         PolyhedralBoundedSolidEulerOperators.smef(solid, 1, n, 1, 2);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -118,7 +118,7 @@ public class PolyhedralBoundedSolidEulerConstructions
             PolyhedralBoundedSolidEulerOperators.lmef(solid, scan.previous(), scan.next().next(),
                 solid.getMaxFaceId()+1);
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 
     /**
@@ -178,7 +178,7 @@ public class PolyhedralBoundedSolidEulerConstructions
             newFaces.remove(0);
         }
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 
 }

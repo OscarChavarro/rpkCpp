@@ -2,7 +2,7 @@
 Random walk generation
 */
 
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
@@ -136,7 +136,7 @@ when no longer needed
       P = hit.getPatch()!;
       survivalProb = survivalProbabilityCallBack(P);
       Tracepath.pathAddNode(path, P, survivalProb, hit.getPoint(), outpoint);
-    } while (Random48.drand48() < survivalProb);
+    } while (Rand48.drand48() < survivalProb);
 
     return path;
   }
@@ -179,7 +179,7 @@ Traces 'numberOfPaths' paths with given birth probabilities
     }
 
     Tracepath.initPath(path);
-    rnd = Random48.drand48();
+    rnd = Rand48.drand48();
     pathCount = 0;
     pCumulative = 0.0;
     for (let i = 0; scenePatches !== null && i < scenePatches.size(); i++) {

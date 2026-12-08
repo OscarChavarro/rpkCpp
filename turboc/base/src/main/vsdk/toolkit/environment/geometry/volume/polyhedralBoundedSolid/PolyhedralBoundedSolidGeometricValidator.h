@@ -42,6 +42,12 @@ public:
 
     static BOOLEAN validateAllFacesPlanarityAndPlanes(PolyhedralBoundedSolid* solid, String* msg);
     static BOOLEAN validateAllFacesPlanarityAndPlanes(PolyhedralBoundedSolid* solid, const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext, String* msg);
+    /**
+    @param acceptingFacesWithoutArea true to let a face whose area is below
+    collapsedFaceAreaThreshold go without a plane: the faces of wires and of
+    isolated vertices, which go and come back along their edges
+    */
+    static BOOLEAN validateAllFacesPlanarityAndPlanes(PolyhedralBoundedSolid* solid, const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext, BOOLEAN acceptingFacesWithoutArea, String* msg);
 
     static BOOLEAN validateConsistentFaceOrientations(PolyhedralBoundedSolid* solid, String* msg);
     static BOOLEAN validateConsistentFaceOrientations(PolyhedralBoundedSolid* solid, const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext, String* msg);

@@ -710,10 +710,27 @@ bool PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlane
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
     java::String* msg)
 {
+    return validateAllFacesPlanarityAndPlanes(solid, numericContext, false, msg);
+}
+
+/**
+As the overload without the flag; with it, a face without area (below
+collapsedFaceAreaThreshold) needs no plane.
+*/
+bool PolyhedralBoundedSolidGeometricValidator::validateAllFacesPlanarityAndPlanes(
+    PolyhedralBoundedSolid* solid,
+    const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
+    bool acceptingFacesWithoutArea,
+    java::String* msg)
+{
     long int i;
     bool test = true;
+    double areaThreshold = collapsedFaceAreaThreshold(numericContext);
     for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
         _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
+        if ( acceptingFacesWithoutArea && faceArea(face) < areaThreshold ) {
+            continue;
+        }
         if ( validateFaceIsPlanar(face, numericContext) ) {
             InfinitePlane* plane = face->getContainingPlane();
             if ( plane == 0 ) {

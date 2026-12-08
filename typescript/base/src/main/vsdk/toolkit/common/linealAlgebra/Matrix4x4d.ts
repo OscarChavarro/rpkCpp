@@ -233,6 +233,13 @@ export class Matrix4x4d extends FundamentalEntity {
             .multiply(1 / d);
     }
     /**
+    @return false when invert() would throw, by the same scale-free test
+    */
+    public isInvertible(): boolean {
+        return !this.isSingular(this.determinant());
+    }
+
+    /**
     The determinant is compared with its Hadamard bounds (the product of the
     lengths of the rows, and the one of the columns), so the scale of the
     matrix does not matter.

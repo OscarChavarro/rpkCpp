@@ -58,7 +58,9 @@ static void append(String* msg, const String& text)
 }
 
 
-BOOLEAN PolyhedralBoundedSolidValidationEngine::validateIntermediate(PolyhedralBoundedSolid* solid)
+BOOLEAN PolyhedralBoundedSolidValidationEngine::validateIntermediate(
+    PolyhedralBoundedSolid* solid,
+    BOOLEAN acceptingFacesWithoutArea)
 {
     String msg;
     BOOLEAN ok;
@@ -66,7 +68,7 @@ BOOLEAN PolyhedralBoundedSolidValidationEngine::validateIntermediate(PolyhedralB
         PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
     ArrayList<_PolyhedralBoundedSolidValidationStrategy*> strategies;
 
-    strategies.add(new _GeometricPlanarityStrategy());
+    strategies.add(new _GeometricPlanarityStrategy(acceptingFacesWithoutArea));
     strategies.add(new _TopologicalIntegrityStrategy());
     ok = runStrategies(strategies, solid, numericContext, &msg);
 
@@ -98,11 +100,11 @@ BOOLEAN PolyhedralBoundedSolidValidationEngine::validateBooleanInputs(
 {
     BOOLEAN ok = TRUE;
 
-    if ( !validateIntermediate(solidA) ) {
+    if ( !validateIntermediate(solidA, FALSE) ) {
         append(msg, "solidA failed validateIntermediate\n");
         ok = FALSE;
     }
-    if ( !validateIntermediate(solidB) ) {
+    if ( !validateIntermediate(solidB, FALSE) ) {
         append(msg, "solidB failed validateIntermediate\n");
         ok = FALSE;
     }
@@ -158,7 +160,7 @@ BOOLEAN PolyhedralBoundedSolidValidationEngine::validateStrict(
         PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
     ArrayList<_PolyhedralBoundedSolidValidationStrategy*> strategies;
 
-    strategies.add(new _GeometricPlanarityStrategy());
+    strategies.add(new _GeometricPlanarityStrategy(FALSE));
     strategies.add(new _TopologicalIntegrityStrategy());
     strategies.add(new _GeometricStrictLoopsStrategy());
     strategies.add(new _GeometricCollapsedLaminaStrategy());

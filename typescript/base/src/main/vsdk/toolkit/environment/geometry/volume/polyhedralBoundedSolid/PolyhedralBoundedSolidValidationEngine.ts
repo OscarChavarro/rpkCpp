@@ -31,14 +31,23 @@ export class PolyhedralBoundedSolidValidationEngine {
     Runs a lightweight validation pass aimed at intermediate models that still
     need to respect the face/loop/half-edge structure of [MANT1988].10.2.1 and
     the planar-face assumptions of [MANT1988].13.1.
+    @param solid solid to validate; its validation state is updated
+    @param acceptingFacesWithoutArea true to accept faces whose area is
+    below `PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold`
+    without a containing plane: the faces of wires and of isolated vertices
+    (`PolylineSet`, `PointCloud`), as viewers and editors such as
+    SceneEditorApplication and PolyhedralBoundedSolidExample show them.
+    False where the solid must be a planar-faced model, as for the set
+    operations, the splitter, the constructions and the STL and STEP files
+    @return true when the solid is valid
     */
-    public static validateIntermediate(solid: PolyhedralBoundedSolid): boolean {
+    public static validateIntermediate(solid: PolyhedralBoundedSolid, acceptingFacesWithoutArea: boolean): boolean {
         const msg = new StringBuilder();
         let ok = true;
         const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
 
         const strategies: _PolyhedralBoundedSolidValidationStrategy[] = [];
-        strategies.push(new _GeometricPlanarityStrategy());
+        strategies.push(new _GeometricPlanarityStrategy(acceptingFacesWithoutArea));
         strategies.push(new _TopologicalIntegrityStrategy());
 
         let i: number;
@@ -79,11 +88,11 @@ export class PolyhedralBoundedSolidValidationEngine {
     ): boolean {
         let ok = true;
 
-        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidA)) {
+        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidA, false)) {
             msg.append("solidA failed validateIntermediate\n");
             ok = false;
         }
-        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidB)) {
+        if (!PolyhedralBoundedSolidValidationEngine.validateIntermediate(solidB, false)) {
             msg.append("solidB failed validateIntermediate\n");
             ok = false;
         }
@@ -132,7 +141,7 @@ export class PolyhedralBoundedSolidValidationEngine {
         const numericContext = PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
 
         const strategies: _PolyhedralBoundedSolidValidationStrategy[] = [];
-        strategies.push(new _GeometricPlanarityStrategy());
+        strategies.push(new _GeometricPlanarityStrategy(false));
         strategies.push(new _TopologicalIntegrityStrategy());
         strategies.push(new _GeometricStrictLoopsStrategy());
         strategies.push(new _GeometricCollapsedLaminaStrategy());

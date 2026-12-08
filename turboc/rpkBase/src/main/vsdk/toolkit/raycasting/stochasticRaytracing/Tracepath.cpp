@@ -18,6 +18,7 @@ Random walk generation
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Tracepath.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 Tracepath::PatchProbabilityCallback Tracepath::birthProbability = NULL;
 double Tracepath::sumProbabilities = 0.0;
@@ -134,7 +135,7 @@ Tracepath::tracePath(
         P = hit->getPatch();
         survivalProb = survivalProbabilityCallBack(P);
         pathAddNode(path, P, survivalProb, hit->getPoint(), outpoint);
-    } while ( drand48() < survivalProb ); // Repeat until absorption
+    } while ( Rand48::drand48() < survivalProb ); // Repeat until absorption
 
     return path;
 }
@@ -181,7 +182,7 @@ Tracepath::tracePaths(
 
     // Fire off paths from the patches, propagate radiance
     initPath(&path);
-    rnd = drand48();
+    rnd = Rand48::drand48();
     pathCount = 0;
     pCumulative = 0.0;
     for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {

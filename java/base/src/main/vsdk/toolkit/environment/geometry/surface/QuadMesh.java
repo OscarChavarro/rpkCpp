@@ -136,6 +136,17 @@ public class QuadMesh extends Surface {
     }
 
     /**
+    Texture coordinates, two per vertex.
+    C++ port note: the C++ QuadMesh gives its list of coordinates, which its
+    callers fill
+    */
+    public void initVertexUvsArray()
+    {
+        int n = getNumVertices();
+        vertexUvs = new double[n*2];
+    }
+
+    /**
     This method provides a clear structured form of defining the mesh vertexes,
     but it is inefficient. Its use is discouraged for applications manipulating
     big meshes.

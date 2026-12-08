@@ -11,7 +11,7 @@ import { BoxFilter } from "../common/BoxFilter";
 import { NormalFilter } from "../common/NormalFilter";
 import { PixelFilter } from "../common/PixelFilter";
 import { RayTools } from "../common/RayTools";
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { RayTracer } from "../common/RayTracer";
 import { TentFilter } from "../common/TentFilter";
 import { ScreenBuffer } from "../../render/ScreenBuffer";
@@ -146,8 +146,8 @@ export class RayMatter extends RayTracer {
 
         for (let i = 0; i < this.rayMatterState.samplesPerPixel; i++) {
           // Uniform random var
-          const dx = [Random48.erand48(rayMatterRngState)];
-          const dy = [Random48.erand48(rayMatterRngState)];
+          const dx = [Rand48.erand48(rayMatterRngState)];
+          const dy = [Rand48.erand48(rayMatterRngState)];
 
           // Insert non-uniform sampling here
           if (this.pixelFilter !== null) {

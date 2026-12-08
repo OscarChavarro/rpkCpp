@@ -36,12 +36,17 @@ Validates that each face can act as the planar polygon required by
 [MANT1988].10.2.1 and can therefore support the face equation machinery of
 [MANT1988].13.1.
 */
+_GeometricPlanarityStrategy::_GeometricPlanarityStrategy(bool inAcceptingFacesWithoutArea):
+    acceptingFacesWithoutArea(inAcceptingFacesWithoutArea)
+{
+}
+
 bool _GeometricPlanarityStrategy::validate(PolyhedralBoundedSolid* solid,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
     java::String* msg)
 {
     return PolyhedralBoundedSolidGeometricValidator
-        ::validateAllFacesPlanarityAndPlanes(solid, numericContext, msg);
+        ::validateAllFacesPlanarityAndPlanes(solid, numericContext, acceptingFacesWithoutArea, msg);
 }
 
 /**

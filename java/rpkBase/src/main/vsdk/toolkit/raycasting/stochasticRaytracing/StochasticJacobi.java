@@ -11,7 +11,7 @@ TODO: lines and line bundles.
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.environment.geometry.elements.Numeric;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.util.ArrayList;
 
@@ -735,7 +735,7 @@ Fire off rays from the leaf elements, propagate radiance/importance
         ArrayList<Patch> scenePatches,
         double epsilon)
     {
-        double rnd = Random.drand48();
+        double rnd = Rand48.drand48();
         long[] rayCount = new long[] {0};
         double[] cumulative = new double[] {0.0};
 

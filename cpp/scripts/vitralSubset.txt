@@ -62,6 +62,12 @@
 # glibc; its per-pixel sample index gave way to SplitMix64Sequence there, and
 # its StratifiedSampling2D moved to numericalAnalysis/monteCarlo, all with
 # their unit tests.
+# For plan doc/wrlWriterAlignmentPlan.md step V11, RenderPark writes its
+# .wrl output through VITRAL's VRML 97 document model, ReaderWrl, WriterWrl
+# and WrlCameraMapping (io/geometry/vrml), which replaced its io/wrl writer;
+# the scene mapping half of that package is not taken.
+# Synced with VITRAL d8fffd8d5: ImagePersistence reads GIF through its new
+# ImagePersistenceGif, which joined the list.
 java/io/_FileDescriptorImpl.h
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
@@ -411,8 +417,46 @@ vsdk/toolkit/io/PersistenceElement.cpp
 vsdk/toolkit/io/PersistenceElement.h
 vsdk/toolkit/io/PersistenceLabel.cpp
 vsdk/toolkit/io/PersistenceLabel.h
+vsdk/toolkit/io/geometry/vrml/ReaderWrl.cpp
+vsdk/toolkit/io/geometry/vrml/ReaderWrl.h
+vsdk/toolkit/io/geometry/vrml/WriterWrl.cpp
+vsdk/toolkit/io/geometry/vrml/WriterWrl.h
+vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.cpp
+vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.h
+vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.cpp
+vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.h
+vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.cpp
+vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.h
+vsdk/toolkit/io/geometry/vrml/WrlDocument.cpp
+vsdk/toolkit/io/geometry/vrml/WrlDocument.h
+vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration.cpp
+vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration.h
+vsdk/toolkit/io/geometry/vrml/WrlFieldType.cpp
+vsdk/toolkit/io/geometry/vrml/WrlFieldType.h
+vsdk/toolkit/io/geometry/vrml/WrlFieldValue.cpp
+vsdk/toolkit/io/geometry/vrml/WrlFieldValue.h
+vsdk/toolkit/io/geometry/vrml/WrlNode.cpp
+vsdk/toolkit/io/geometry/vrml/WrlNode.h
+vsdk/toolkit/io/geometry/vrml/WrlNodeField.cpp
+vsdk/toolkit/io/geometry/vrml/WrlNodeField.h
+vsdk/toolkit/io/geometry/vrml/WrlNodeType.cpp
+vsdk/toolkit/io/geometry/vrml/WrlNodeType.h
+vsdk/toolkit/io/geometry/vrml/WrlPrototype.cpp
+vsdk/toolkit/io/geometry/vrml/WrlPrototype.h
+vsdk/toolkit/io/geometry/vrml/WrlRoute.cpp
+vsdk/toolkit/io/geometry/vrml/WrlRoute.h
+vsdk/toolkit/io/geometry/vrml/WrlStatement.cpp
+vsdk/toolkit/io/geometry/vrml/WrlStatement.h
+vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.cpp
+vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.h
+vsdk/toolkit/io/geometry/vrml/_WrlParser.cpp
+vsdk/toolkit/io/geometry/vrml/_WrlParser.h
+vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.cpp
+vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.h
 vsdk/toolkit/io/image/ImagePersistence.cpp
 vsdk/toolkit/io/image/ImagePersistence.h
+vsdk/toolkit/io/image/ImagePersistenceGif.cpp
+vsdk/toolkit/io/image/ImagePersistenceGif.h
 vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
 vsdk/toolkit/io/image/ImagePersistenceRgbe.h
 vsdk/toolkit/io/image/ImagePersistenceTarga.cpp

@@ -115,18 +115,26 @@ Sphere::fillSurfaceDetail(const Ray& inRay, double inT, RayHit* outData) const {
     double theta;
     double phi = std::acos(normal.z());
 
-    if (normal.x() > VSDK::EPSILON) {
+    // The sign of x picks the half of the atan; on the meridian x = 0 the
+    // limit from x > 0 is taken, and the poles have no longitude (NaN: no UV, no tangent)
+    if (normal.x() > 0.0) {
         theta = std::atan(normal.y() / normal.x()) + 3 * M_PI / 2;
     }
-    else if (normal.x() < VSDK::EPSILON) {
+    else if (normal.x() < 0.0) {
         theta = std::atan(normal.y() / normal.x()) + 3 * M_PI / 2;
         theta += M_PI;
         if (theta > 2 * M_PI) {
             theta -= 2 * M_PI;
         }
     }
+    else if (normal.y() > 0.0) {
+        theta = 2 * M_PI;
+    }
+    else if (normal.y() < 0.0) {
+        theta = M_PI;
+    }
     else {
-        theta = 0.0;
+        theta = java::Double::NaN;
     }
 
     if (outData->needsTextureCoordinates()) {

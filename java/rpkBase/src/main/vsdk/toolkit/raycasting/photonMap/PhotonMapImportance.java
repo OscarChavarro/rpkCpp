@@ -1,7 +1,7 @@
 package vsdk.toolkit.raycasting.photonMap;
 
 import vsdk.toolkit.environment.material.PhongMaterial;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.material.ScatteringComponent;
@@ -68,8 +68,8 @@ Store a importon/poton. Some acceptance tests are performed first
         // Eye node
         // The C++ port passes drand48() twice as arguments and gcc evaluates
         // function arguments right to left: first draw is x2, second is x1.
-        double eyeX2 = Random.drand48();
-        double eyeX1 = Random.drand48();
+        double eyeX2 = Rand48.drand48();
+        double eyeX1 = Rand48.drand48();
         path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, ScatteringComponent.SCATTERING_ALL, epsilon);
         if ( path == null ) {
             return false;
@@ -94,8 +94,8 @@ Store a importon/poton. Some acceptance tests are performed first
         double x1;
         double x2;
 
-        x1 = Random.drand48();
-        x2 = Random.drand48();
+        x1 = Rand48.drand48();
+        x2 = Rand48.drand48();
 
         int specFlags = ScatteringComponent.SCATTERING_SPECULAR;
 
@@ -136,8 +136,8 @@ Store a importon/poton. Some acceptance tests are performed first
             // New node
             node.ensureNext();
             node = node.next();
-            x1 = Random.drand48();
-            x2 = Random.drand48();
+            x1 = Rand48.drand48();
+            x2 = Rand48.drand48();
         }
 
         return true;

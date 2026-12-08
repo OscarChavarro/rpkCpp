@@ -76,6 +76,12 @@
 # PhongMaterial.getGeometricRefractionIndex, as in C++. RenderPark's camera is
 # gone too: the scene holds VITRAL's Camera, and the images are traced through
 # a CameraRaySampler (with CameraSnapshot) built at each entry point, as in C++.
+# For plan doc/wrlWriterAlignmentPlan.md step V11 (repeated here in V16),
+# RenderPark writes its .wrl output through VITRAL's VRML 97 document model,
+# ReaderWrl, WriterWrl and WrlCameraMapping (io/geometry/vrml), which
+# replaced its io/wrl writer; the scene mapping half of that package is not
+# taken. The V16 changes to Matrix4x4d, QuadMesh, Cone, Torus, Tube and the
+# polyhedral bounded solid validation came with it.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -328,6 +334,28 @@ vsdk/toolkit/io/FilePersistenceElement.ts
 vsdk/toolkit/io/PersistenceElement.ts
 vsdk/toolkit/io/PersistenceLabel.ts
 vsdk/toolkit/io/PersistenceStatus.ts
+vsdk/toolkit/io/geometry/vrml/ReaderWrl.ts
+vsdk/toolkit/io/geometry/vrml/WriterWrl.ts
+vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.ts
+vsdk/toolkit/io/geometry/vrml/WrlCameraMapping.ts
+vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.ts
+vsdk/toolkit/io/geometry/vrml/WrlDocument.ts
+vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration.ts
+vsdk/toolkit/io/geometry/vrml/WrlFieldType.ts
+vsdk/toolkit/io/geometry/vrml/WrlFieldTypeId.ts
+vsdk/toolkit/io/geometry/vrml/WrlFieldValue.ts
+vsdk/toolkit/io/geometry/vrml/WrlNode.ts
+vsdk/toolkit/io/geometry/vrml/WrlNodeField.ts
+vsdk/toolkit/io/geometry/vrml/WrlNodeType.ts
+vsdk/toolkit/io/geometry/vrml/WrlPrototype.ts
+vsdk/toolkit/io/geometry/vrml/WrlRoute.ts
+vsdk/toolkit/io/geometry/vrml/WrlStatement.ts
+vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.ts
+vsdk/toolkit/io/geometry/vrml/_WrlParser.ts
+vsdk/toolkit/io/geometry/vrml/_WrlScope.ts
+vsdk/toolkit/io/geometry/vrml/_WrlToken.ts
+vsdk/toolkit/io/geometry/vrml/_WrlTokenKind.ts
+vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.ts
 vsdk/toolkit/io/image/ImageNotRecognizedException.ts
 vsdk/toolkit/io/image/ImagePersistence.ts
 vsdk/toolkit/io/image/ImagePersistenceHelper.ts

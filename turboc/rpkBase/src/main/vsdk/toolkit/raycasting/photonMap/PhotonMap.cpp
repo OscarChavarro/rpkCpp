@@ -13,6 +13,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/Photon.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMap.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 bool
 PhotonMap::zeroAlbedo(const PhongMaterial *bsdf, RpkRayHit *hit, int flags, double epsilon) {
     bool shadingPointOk = false;
@@ -173,7 +174,7 @@ Adding photons, returns if photon was added
 */
 bool
 PhotonMap::addPhoton(Photon &photon, Vector3Dd normal, short flags) {
-    drand48(); // Just to keep in sync with density controlled storage
+    Rand48::drand48(); // Just to keep in sync with density controlled storage
 
     doAddPhoton(photon, normal, flags);
     m_nrPhotons++;
@@ -250,7 +251,7 @@ PhotonMap::DC_AddPhoton(
     // Debug trace for acceptance probability and density values.
 
     // Roulette
-    if ( drand48() < acceptProb ) {
+    if ( Rand48::drand48() < acceptProb ) {
         // Store
         doAddPhoton(photon, hit.getNormal(), flags);
         m_nrPhotons++;

@@ -7,7 +7,7 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.ImportantLightSampler;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.UniformLightSampler;
-import vsdk.toolkit.raycasting.common.StratifiedSampling2D.SampleIndex;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.SplitMix64Sequence;
 import vsdk.toolkit.raycasting.photonMap.PhotonMapSampler;
 import vsdk.toolkit.raycasting.raytracing.BsdfSampler;
 import vsdk.toolkit.raycasting.raytracing.EyeSampler;
@@ -48,10 +48,10 @@ public class StochasticRaytracingConfiguration {
     // All variables must not change during raytracing...
     public SamplerConfig samplerConfig;
     public SeedConfig seedConfig;
-    private final SampleIndex sampleIndex;
+    private final SplitMix64Sequence sampleSequence;
 
-    SampleIndex getSampleIndex() {
-        return sampleIndex;
+    SplitMix64Sequence getSampleSequence() {
+        return sampleSequence;
     }
 
     // Scatter info blocks
@@ -106,7 +106,7 @@ public class StochasticRaytracingConfiguration {
         toneMapOptions = null;
         samplerConfig = new SamplerConfig();
         seedConfig = new SeedConfig();
-        sampleIndex = createScreen ? null : new SampleIndex();
+        sampleSequence = createScreen ? null : new SplitMix64Sequence();
         siStorage = new ScatterInfo();
         siOthers = new ScatterInfo[6];
         for ( int i = 0; i < siOthers.length; i++ ) {
@@ -189,7 +189,7 @@ public class StochasticRaytracingConfiguration {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "StochasticRaytracingConfiguration::init", "Tone mapping context not set");
         }
 
-        if ( sampleIndex == null ) {
+        if ( sampleSequence == null ) {
             screen = new ScreenBuffer(null, defaultCamera, toneMapOptions);
             screen.setFactor(1.0); // We're storing plain radiance
         }

@@ -4,7 +4,7 @@
 
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Faure;
@@ -85,10 +85,10 @@ public final class Sample4d {
     public void sample4D(int index, double[] xi, int[] zeta) {
         switch ( sequence ) {
             case RANDOM:
-                xi[0] = Random.drand48();
-                xi[1] = Random.drand48();
-                xi[2] = Random.drand48();
-                xi[3] = Random.drand48();
+                xi[0] = Rand48.drand48();
+                xi[1] = Rand48.drand48();
+                xi[2] = Rand48.drand48();
+                xi[3] = Rand48.drand48();
                 break;
             case HALTON:
                 halton.getPoint(index, xi);

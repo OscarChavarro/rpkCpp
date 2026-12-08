@@ -39,7 +39,7 @@ void PolyhedralBoundedSolidEulerConstructions::addArcToExistingFace(
             nextVertexId, Vector3Dd(x, y, height));
         prev = nextVertexId;
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
 }
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
@@ -53,7 +53,7 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createCircular
     addArcToExistingFace(solid, 1, 1, cx, cy, rad, h, 0,
         (n - 1) * 360.0 / n, n-1);
     PolyhedralBoundedSolidEulerOperators::smef(solid, 1, n, 1, 2);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
     return solid;
 }
 
@@ -89,7 +89,7 @@ void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFace(
         PolyhedralBoundedSolidEulerOperators::lmef(solid, scan->previous(),
             scan->next()->next(), solid->getMaxFaceId()+1);
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
 }
 
 void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
@@ -151,5 +151,5 @@ void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlan
 
     newFaces.clear();
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
 }

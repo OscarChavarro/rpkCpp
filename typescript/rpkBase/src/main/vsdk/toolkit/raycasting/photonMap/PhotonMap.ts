@@ -1,4 +1,4 @@
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { PrintStream } from "vitral/dist/java/io/PrintStream";
 import { StringBuilder } from "vitral/dist/java/lang/StringBuilder";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
@@ -264,7 +264,7 @@ export class PhotonMap {
 Adding photons, returns if photon was added
 */
   public addPhoton(photon: Photon, normal: Vector3Dd, flags: number): boolean {
-    Random48.drand48();
+    Rand48.drand48();
 
     this.doAddPhoton(photon, normal, flags);
     this.m_nrPhotons++;
@@ -313,7 +313,7 @@ Adding photons, returns if photon was added
 
     const acceptProb = PhotonMap.computeAcceptProb(currentD, requiredD, this.photonMapState);
 
-    if (Random48.drand48() < acceptProb) {
+    if (Rand48.drand48() < acceptProb) {
       this.doAddPhoton(photon, hit.getNormal(), flags);
       this.m_nrPhotons++;
       this.m_balanced = false;

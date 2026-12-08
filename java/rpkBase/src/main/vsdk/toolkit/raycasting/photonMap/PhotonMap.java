@@ -1,7 +1,7 @@
 package vsdk.toolkit.raycasting.photonMap;
 
 import vsdk.toolkit.environment.material.PhongMaterial;
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 import java.io.PrintStream;
 
@@ -259,7 +259,7 @@ public class PhotonMap {
 Adding photons, returns if photon was added
 */
     public boolean addPhoton(Photon photon, Vector3Dd normal, short flags) {
-        Random.drand48(); // Just to keep in sync with density controlled storage
+        Rand48.drand48(); // Just to keep in sync with density controlled storage
 
         doAddPhoton(photon, normal, flags);
         m_nrPhotons++;
@@ -336,7 +336,7 @@ Adding photons, returns if photon was added
         // Debug trace for acceptance probability and density values.
 
         // Roulette
-        if ( Random.drand48() < acceptProb ) {
+        if ( Rand48.drand48() < acceptProb ) {
             // Store
             doAddPhoton(photon, hit.getNormal(), flags);
             m_nrPhotons++;

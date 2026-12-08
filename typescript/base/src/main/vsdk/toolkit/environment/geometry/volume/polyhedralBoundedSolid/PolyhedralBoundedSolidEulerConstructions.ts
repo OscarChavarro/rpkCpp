@@ -62,7 +62,7 @@ export class PolyhedralBoundedSolidEulerConstructions {
             PolyhedralBoundedSolidEulerOperators.smev(solid, faceId, prev, nextVertexId, new Vector3Dd(x, y, height));
             prev = nextVertexId;
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 
     /**
@@ -92,7 +92,7 @@ export class PolyhedralBoundedSolidEulerConstructions {
             n - 1,
         );
         PolyhedralBoundedSolidEulerOperators.smef(solid, 1, n, 1, 2);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
     }
 
@@ -148,7 +148,7 @@ export class PolyhedralBoundedSolidEulerConstructions {
                 solid.getMaxFaceId() + 1,
             );
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 
     /**
@@ -213,6 +213,6 @@ export class PolyhedralBoundedSolidEulerConstructions {
             newFaces.splice(0, 1);
         }
 
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 }

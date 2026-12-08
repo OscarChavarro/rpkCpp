@@ -3,7 +3,7 @@
 
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/raycasting/common/StratifiedSampling2D.h"
+#include "vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
 #include "vsdk/toolkit/raycasting/common/Raytools.h"
@@ -11,6 +11,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracerCallbackData.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
+#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 class StochasticPixelCallback : public ScreenPixelCallback {
   private:
@@ -82,7 +83,7 @@ StochasticRaytracer::execute(
 
     // Frame Coherent sampling : init fixed seed
     if ( rayTracingState.doFrameCoherent ) {
-        srand48(rayTracingState.baseSeed);
+        Rand48::srand48(rayTracingState.baseSeed);
     }
 
     if ( !rayTracingState.progressiveTracing ) {
@@ -717,9 +718,9 @@ StochasticRaytracer::calcPixel(
     if ( config->doFrameCoherent || config->doCorrelatedSampling ) {
         if ( config->doCorrelatedSampling ) {
             // Correlated : start each pixel with same seed
-            srand48(config->baseSeed);
+            Rand48::srand48(config->baseSeed);
         }
-        drand48(); // (randomize seed, gives new seed for uncorrelated sampling)
+        Rand48::drand48(); // (randomize seed, gives new seed for uncorrelated sampling)
         config->seedConfig.save(0);
     }
 

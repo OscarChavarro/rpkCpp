@@ -1,4 +1,4 @@
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { Seed } from "./Seed";
 
 export class SeedConfig {
@@ -33,7 +33,7 @@ export class SeedConfig {
 
     // Save the seed (supply dummy seed to seed48())
     const current = this.m_seeds[depth]!;
-    current.SetSeed(Random48.seed48(current.GetSeed()));
+    current.SetSeed(Rand48.seed48(current.GetSeed()));
 
     // Generate a new seed, dependent on the current seed
     const tmpSeed = new Seed();
@@ -44,8 +44,8 @@ export class SeedConfig {
     // because the supplied random numbers *are* the (truncated) seeds
     tmpSeed.XORSeed(SeedConfig.xOrSeed);
     // Set the new seed and drand48 once, to be sure
-    Random48.seed48(tmpSeed.GetSeed());
-    Random48.drand48();
+    Rand48.seed48(tmpSeed.GetSeed());
+    Rand48.drand48();
   }
 
   /**
@@ -55,6 +55,6 @@ export class SeedConfig {
     if (this.m_seeds === null || depth < 0 || depth >= this.m_seeds.length) {
       return;
     }
-    Random48.seed48(this.m_seeds[depth]!.GetSeed());
+    Rand48.seed48(this.m_seeds[depth]!.GetSeed());
   }
 }

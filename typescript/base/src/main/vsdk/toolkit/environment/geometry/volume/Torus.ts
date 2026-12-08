@@ -363,7 +363,7 @@ export class Torus extends Solid {
         const tailFace = solid.findFace(1);
         PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headFace, tailFace);
         PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFace!.id);
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         return solid;
     }

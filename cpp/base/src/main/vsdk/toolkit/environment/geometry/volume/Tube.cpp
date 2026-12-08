@@ -692,7 +692,7 @@ Tube::createWasherLamina(double ri, double re, double h, int n,
         if ( withQuadrilaterals ) {
             splitFaceIntoFan(solid, 1, Vector3Dd(0.0, 0.0, h));
             splitFaceIntoFan(solid, 2, Vector3Dd(0.0, 0.0, h));
-            PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+            PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
         }
         return solid;
     }
@@ -714,7 +714,7 @@ Tube::createWasherLamina(double ri, double re, double h, int n,
     if ( withQuadrilaterals ) {
         splitWasherIntoQuadrilaterals(solid, n);
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
     return solid;
 }
 

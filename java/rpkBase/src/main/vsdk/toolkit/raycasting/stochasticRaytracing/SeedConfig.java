@@ -1,6 +1,6 @@
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 public class SeedConfig {
     private Seed[] m_seeds;
@@ -35,7 +35,7 @@ public class SeedConfig {
 
         // Save the seed (supply dummy seed to seed48())
         Seed current = m_seeds[depth];
-        current.SetSeed(Random.seed48(current.GetSeed()));
+        current.SetSeed(Rand48.seed48(current.GetSeed()));
 
         //Generate a new seed, dependent on the current seed
         Seed tmpSeed = new Seed();
@@ -47,8 +47,8 @@ public class SeedConfig {
         tmpSeed.XORSeed(xOrSeed);
 
         // Set the new seed and drand48 once, to be sure
-        Random.seed48(tmpSeed.GetSeed());
-        Random.drand48();
+        Rand48.seed48(tmpSeed.GetSeed());
+        Rand48.drand48();
     }
 
     // Restores seed for a certain depth
@@ -56,6 +56,6 @@ public class SeedConfig {
         if (m_seeds == null || depth < 0 || depth >= m_seeds.length) {
             return;
         }
-        Random.seed48(m_seeds[depth].GetSeed());
+        Rand48.seed48(m_seeds[depth].GetSeed());
     }
 }

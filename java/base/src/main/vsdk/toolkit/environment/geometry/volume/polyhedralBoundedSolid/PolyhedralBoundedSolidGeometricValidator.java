@@ -208,10 +208,30 @@ public class PolyhedralBoundedSolidGeometricValidator
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
         StringBuilder msg)
     {
+        return validateAllFacesPlanarityAndPlanes(solid, numericContext, false, msg);
+    }
+
+    /**
+    As the overload without the flag; with it, a face without area (below
+    collapsedFaceAreaThreshold) needs no plane.
+    @param acceptingFacesWithoutArea true to let a face whose area is below
+    collapsedFaceAreaThreshold go without a plane: the faces of wires and of
+    isolated vertices, which go and come back along their edges
+    */
+    public static boolean validateAllFacesPlanarityAndPlanes(
+        PolyhedralBoundedSolid solid,
+        PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
+        boolean acceptingFacesWithoutArea,
+        StringBuilder msg)
+    {
         int i;
         boolean test = true;
+        double areaThreshold = collapsedFaceAreaThreshold(numericContext);
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
+            if ( acceptingFacesWithoutArea && faceArea(face) < areaThreshold ) {
+                continue;
+            }
             if ( validateFaceIsPlanar(face, numericContext) ) {
                 if ( face.getContainingPlane() == null ) {
                     msg.append("  - Face [").append(face.id)

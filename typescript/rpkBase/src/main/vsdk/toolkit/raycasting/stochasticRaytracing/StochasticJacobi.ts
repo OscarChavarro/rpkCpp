@@ -9,7 +9,7 @@ TODO: lines and line bundles.
 */
 
 import { String as JavaString } from "vitral/dist/java/lang/String";
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
@@ -753,7 +753,7 @@ Fire off rays from the leaf elements, propagate radiance/importance
     scenePatches: ArrayList<Patch>,
     epsilon: number
   ): void {
-    const rnd = Random48.drand48();
+    const rnd = Rand48.drand48();
     const rayCount = [0];
     const cumulative = [0.0];
 

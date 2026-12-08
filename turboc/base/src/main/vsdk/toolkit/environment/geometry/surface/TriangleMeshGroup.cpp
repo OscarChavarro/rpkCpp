@@ -10,6 +10,8 @@
 #include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
+#include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/media/Image.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 TriangleMeshGroup::TriangleMeshGroup()
     : arrayAllocator(HeapArrayAllocator::getInstance()), preparedMeshCount(-1)
@@ -29,6 +31,39 @@ TriangleMeshGroup::TriangleMeshGroup(const TriangleMeshGroup& group)
       preparedMeshCount(group.preparedMeshCount)
 {
     for (int i = 0; i < 6; i++) preparedBounds[i] = group.preparedBounds[i];
+}
+
+TriangleMeshGroup::~TriangleMeshGroup()
+{
+    long int i;
+    for (i = 0; i < ownedMaterials.size(); i++) {
+        delete ownedMaterials.get(i);
+    }
+    for (i = 0; i < ownedTextures.size(); i++) {
+        delete ownedTextures.get(i);
+    }
+}
+
+void TriangleMeshGroup::takeOwnershipOfMeshResources()
+{
+    long int i;
+    long int j;
+    for (i = 0; i < meshes.size(); i++) {
+        ArrayList<SimpleMaterial*>& materials = meshes.get(i).getMaterials();
+        for (j = 0; j < materials.size(); j++) {
+            SimpleMaterial* material = materials.get(j);
+            if (material != NULL && !ownedMaterials.contains(material)) {
+                ownedMaterials.add(material);
+            }
+        }
+        ArrayList<Image*>& textures = meshes.get(i).getTextures();
+        for (j = 0; j < textures.size(); j++) {
+            Image* texture = textures.get(j);
+            if (texture != NULL && !ownedTextures.contains(texture)) {
+                ownedTextures.add(texture);
+            }
+        }
+    }
 }
 
 void TriangleMeshGroup::setArrayAllocator(ArrayAllocator *inArrayAllocator)

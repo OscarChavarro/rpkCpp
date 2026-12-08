@@ -11,7 +11,7 @@ import { Niederreiter31 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDi
 import { ScrambledHalton } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton";
 import { Sobol } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol";
 import { SobolDirectionNumbers } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolDirectionNumbers";
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { Sampler4DSequence } from "./Sampler4DSequence";
 
 /**
@@ -93,10 +93,10 @@ export class Sample4d {
 
     switch (this.sequence) {
       case Sampler4DSequence.RANDOM:
-        xi[0] = Random48.drand48();
-        xi[1] = Random48.drand48();
-        xi[2] = Random48.drand48();
-        xi[3] = Random48.drand48();
+        xi[0] = Rand48.drand48();
+        xi[1] = Rand48.drand48();
+        xi[2] = Rand48.drand48();
+        xi[3] = Rand48.drand48();
         break;
       case Sampler4DSequence.HALTON:
         this.halton.getPoint(index, xi);

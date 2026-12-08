@@ -162,6 +162,11 @@ static BOOLEAN isSingular(const double m[4][4], double determinant)
     return !(Cpp98Support::abs(determinant) > SINGULARITY_TOLERANCE * bound);
 }
 
+BOOLEAN Matrix4x4d::isInvertible() const
+{
+    return !isSingular(m_, determinant());
+}
+
 Matrix4x4d Matrix4x4d::invert() const
 {
     double d = determinant();

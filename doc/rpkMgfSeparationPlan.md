@@ -189,7 +189,7 @@ scope.
 
 | Gate | Check | When |
 | --- | --- | --- |
-| G-build | Clean build of the port with no errors and no warnings (`-Wall -Wextra -pedantic` in C++ and Turbo C++; the Java incubator warning of the native random generator is accepted, see `java/README.md`); class audit; no `friend` | Every step |
+| G-build | Clean build of the port with no errors and no warnings (`-Wall -Wextra -pedantic` in C++ and Turbo C++; the Java incubator warning of the native random generator was accepted until that generator was removed on 2026-12-08, see `java/README.md`); class audit; no `friend` | Every step |
 | G-model | `-obf` byte-identical against the baseline build of the same port for every fixture of §4 and every corpus scene except `08_soda` | Every step from S2 on |
 | G-errors | One scene per faulty line: same messages, same exported model as the baseline | S2, S3d, end of each port |
 | G-deps | No `rpkBase` model header under `io/mgf` or `io/context` (grep); DGA `analyze_grouping` of the port with 0 red relations, and no edge from the parser groups to the builder or model groups | End of S3, and of each port |

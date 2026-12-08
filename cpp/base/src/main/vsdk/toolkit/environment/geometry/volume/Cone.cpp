@@ -1,9 +1,17 @@
+//= References:                                                             =
+//= [MANT1988] Mantyla Martti. "An Introduction To Solid Modeling",         =
+//=     Computer Science Press, 1988.                                       =
+//= [ROTH1982] Roth Scott D. "Ray Casting for Modeling Solids", Computer    =
+//=     Graphics and Image Processing 18(2), 1982.                          =
+
 #include <cmath>
 
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/element/RaySolidClassification.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/Tube.h"
@@ -21,7 +29,13 @@
 static const double NO_HIT = 1e308;
 
 Cone::Cone(double bottomRadius, double topRadius, double height) :
-    bottomRadius(bottomRadius), topRadius(topRadius), height(height) {
+    Cone(bottomRadius, topRadius, height, true, true, true) {
+}
+
+Cone::Cone(double bottomRadius, double topRadius, double height,
+    bool withSide, bool withBottom, bool withTop) :
+    bottomRadius(bottomRadius), topRadius(topRadius), height(height),
+    withSide(withSide), withBottom(withBottom), withTop(withTop) {
     addControlSpecification("double;bottomRadius;(0, INFINITE)",
         &Cone::getBottomRadius, &Cone::setBottomRadius);
     addControlSpecification("double;topRadius;[0, INFINITE)",
@@ -38,8 +52,23 @@ double Cone::getHeight() const { return height; }
 void Cone::setBottomRadius(double value) { bottomRadius = value; }
 void Cone::setTopRadius(double value) { topRadius = value; }
 void Cone::setHeight(double value) { height = value; }
+bool Cone::hasSide() const { return withSide; }
+bool Cone::hasBottom() const { return withBottom; }
+bool Cone::hasTop() const { return withTop; }
 
-double Cone::lateralSurfaceDistance(const Ray& ray) const {
+bool Cone::isClosed() const {
+    return withSide && (withBottom || !(bottomRadius > 0)) &&
+        (withTop || !(topRadius > 0));
+}
+
+bool Cone::hasValidParameters() const {
+    return java::Double::isFinite(bottomRadius) &&
+        java::Double::isFinite(topRadius) && java::Double::isFinite(height) &&
+        height > 0 && bottomRadius >= 0 && topRadius >= 0 &&
+        (bottomRadius > 0 || topRadius > 0);
+}
+
+double Cone::lateralSurfaceDistance(const Ray& ray, double afterT) const {
     double ox = ray.getOrigin().x(), oy = ray.getOrigin().y(), oz = ray.getOrigin().z();
     double dx = ray.getDirection().x(), dy = ray.getDirection().y(), dz = ray.getDirection().z();
     double slope = (topRadius - bottomRadius) / height;
@@ -62,21 +91,22 @@ double Cone::lateralSurfaceDistance(const Ray& ray) const {
     double t1 = C / q;
     double nearT = t0 < t1 ? t0 : t1;
     double farT = t0 < t1 ? t1 : t0;
-    if (isOnLateralSurface(oz, dz, nearT)) return nearT;
-    return isOnLateralSurface(oz, dz, farT) ? farT : NO_HIT;
+    if (isOnLateralSurface(oz, dz, nearT, afterT)) return nearT;
+    return isOnLateralSurface(oz, dz, farT, afterT) ? farT : NO_HIT;
 }
 
-bool Cone::isOnLateralSurface(double oz, double dz, double t) const {
-    if (!(t > VSDK::EPSILON) || t >= NO_HIT) return false;
+bool Cone::isOnLateralSurface(double oz, double dz, double t, double afterT) const {
+    if (!(t > afterT) || t >= NO_HIT) return false;
     double z = oz + dz*t;
     return z >= 0 && z <= height;
 }
 
-double Cone::capDistance(const Ray& ray, double z, double radius) {
+double Cone::capDistance(const Ray& ray, double z, double radius,
+    double afterT) {
     double dz = ray.getDirection().z();
     if (dz == 0 || !(radius > 0)) return NO_HIT;
     double t = (z - ray.getOrigin().z()) / dz;
-    if (!(t > VSDK::EPSILON)) return NO_HIT;
+    if (!(t > afterT)) return NO_HIT;
     double x = ray.getOrigin().x() + ray.getDirection().x()*t;
     double y = ray.getOrigin().y() + ray.getDirection().y()*t;
     return sq(x) + sq(y) <= sq(radius) ? t : NO_HIT;
@@ -90,15 +120,27 @@ Ray* Cone::doIntersectionFirstHit(const Ray& inOutRay) const {
     return nullptr;
 }
 
-bool Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
-    if (!(height > 0) || !(bottomRadius >= 0) || !(topRadius >= 0)) return false;
-
-    double lateralT = lateralSurfaceDistance(inOutRay);
-    double bottomT = capDistance(inOutRay, 0, bottomRadius);
-    double topT = capDistance(inOutRay, height, topRadius);
+double Cone::firstSurfaceHit(const Ray& ray, double afterT, int& part) const {
+    double lateralT = withSide ? lateralSurfaceDistance(ray, afterT) : NO_HIT;
+    double bottomT = withBottom ? capDistance(ray, 0, bottomRadius, afterT) : NO_HIT;
+    double topT = withTop ? capDistance(ray, height, topRadius, afterT) : NO_HIT;
     double t = lateralT;
     if (bottomT < t) t = bottomT;
     if (topT < t) t = topT;
+
+    // On a tie the disks win, as their normal is exact
+    if (t >= NO_HIT) part = PART_NONE;
+    else if (t == bottomT) part = PART_BOTTOM;
+    else if (t == topT) part = PART_TOP;
+    else part = PART_SIDE;
+    return t;
+}
+
+bool Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
+    if (!(height > 0) || !(bottomRadius >= 0) || !(topRadius >= 0)) return false;
+
+    int part = PART_NONE;
+    double t = firstSurfaceHit(inOutRay, VSDK::EPSILON, part);
 
     if (t >= NO_HIT) return false;
     if (outHit == nullptr) return true;
@@ -112,11 +154,11 @@ bool Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
     double x = inOutRay.getOrigin().x() + inOutRay.getDirection().x()*t;
     double y = inOutRay.getOrigin().y() + inOutRay.getDirection().y()*t;
     double z = inOutRay.getOrigin().z() + inOutRay.getDirection().z()*t;
-    if (t == bottomT) {
+    if (part == PART_BOTTOM) {
         outHit->point = Vector3Dd(x, y, 0);
         outHit->normal = Vector3Dd(0, 0, -1);
     }
-    else if (t == topT) {
+    else if (part == PART_TOP) {
         outHit->point = Vector3Dd(x, y, height);
         outHit->normal = Vector3Dd(0, 0, 1);
     }
@@ -166,6 +208,18 @@ int Cone::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
     double sideCosine = height / std::sqrt(height * height + radiusChange * radiusChange);
     double sideDistance = (radialDistance - radiusAtZ) * sideCosine;
 
+    if ( !isClosed() ) {
+        bool nearSide = withSide && z >= -distanceTolerance &&
+            z <= height + distanceTolerance &&
+            std::fabs(sideDistance) <= distanceTolerance;
+        bool nearBottom = withBottom && bottomRadius > 0 &&
+            std::fabs(z) <= distanceTolerance &&
+            radialDistance <= bottomRadius + distanceTolerance;
+        bool nearTop = withTop && topRadius > 0 &&
+            std::fabs(z - height) <= distanceTolerance &&
+            radialDistance <= topRadius + distanceTolerance;
+        return nearSide || nearBottom || nearTop ? LIMIT : OUTSIDE;
+    }
     if ( z < -distanceTolerance || z > height + distanceTolerance ||
          sideDistance > distanceTolerance ) {
         return OUTSIDE;
@@ -175,6 +229,349 @@ int Cone::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
         return INSIDE;
     }
     return LIMIT;
+}
+
+//= Ray crossing and classification interface ============================
+
+void Cone::fillSurfaceData(const Ray& ray, double t, int part, RayHit* hit) const {
+    hit->beginDetailEvaluation();
+    Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
+    Vector3Dd normal;
+    if (part == PART_BOTTOM) {
+        p = Vector3Dd(p.x(), p.y(), 0);
+        normal = Vector3Dd(0, 0, -1);
+    }
+    else if (part == PART_TOP) {
+        p = Vector3Dd(p.x(), p.y(), height);
+        normal = Vector3Dd(0, 0, 1);
+    }
+    else {
+        double slope = (topRadius - bottomRadius) / height;
+        normal = Vector3Dd(p.x(), p.y(), -slope*(bottomRadius + slope*p.z()));
+    }
+    if (hit->needsPoint()) {
+        hit->point = p;
+        hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    }
+    // The apex has no normal
+    if (hit->needsNormal() && normal.length() > 0) {
+        hit->normal = normal.normalized();
+        hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    }
+}
+
+bool Cone::validateQuery(const Ray& ray, const RayCrossingQuery& query,
+    RayFirstHitStatus& failure) const {
+    if (java::Double::isNaN(query.minT) || java::Double::isNaN(query.maxT) ||
+        query.minT > query.maxT ||
+        !java::Double::isFinite(query.minimumChordSquared) ||
+        query.minimumChordSquared < 0 ||
+        java::Double::isNaN(query.minimumExteriorApproach)) {
+        failure = RayFirstHitStatus::InvalidInput;
+        return true;
+    }
+    if (query.minimumChordSquared != 0 ||
+        query.minimumExteriorApproach != java::Double::NEGATIVE_INFINITY) {
+        failure = RayFirstHitStatus::Unsupported;
+        return true;
+    }
+    Vector3Dd o = ray.getOrigin();
+    Vector3Dd d = ray.getDirection();
+    if (!java::Double::isFinite(o.x()) || !java::Double::isFinite(o.y()) ||
+        !java::Double::isFinite(o.z()) || !java::Double::isFinite(d.x()) ||
+        !java::Double::isFinite(d.y()) || !java::Double::isFinite(d.z()) ||
+        (d.x() == 0 && d.y() == 0 && d.z() == 0) || !hasValidParameters()) {
+        failure = RayFirstHitStatus::InvalidInput;
+        return true;
+    }
+    return false;
+}
+
+bool Cone::interiorInterval(const Ray& ray, double* start, double* end) const {
+    const double infinity = java::Double::POSITIVE_INFINITY;
+    double ox = ray.getOrigin().x(), oy = ray.getOrigin().y(), oz = ray.getOrigin().z();
+    double dx = ray.getDirection().x(), dy = ray.getDirection().y(), dz = ray.getDirection().z();
+
+    // Slab 0 <= z <= height
+    double slabStart = -infinity;
+    double slabEnd = infinity;
+    if (dz == 0) {
+        if (oz < 0 || oz > height) return false;
+    }
+    else {
+        double t0 = -oz / dz;
+        double t1 = (height - oz) / dz;
+        slabStart = t0 < t1 ? t0 : t1;
+        slabEnd = t0 < t1 ? t1 : t0;
+    }
+
+    // Inside the quadric of the side: A*t^2 + 2*B*t + C <= 0. Between both
+    // caps the radius is not negative, so only the nappe of the cone is there
+    double slope = (topRadius - bottomRadius) / height;
+    double radiusAtOrigin = bottomRadius + slope*oz;
+    double radiusChange = slope*dz;
+    double A = sq(dx) + sq(dy) - sq(radiusChange);
+    double B = dx*ox + dy*oy - radiusChange*radiusAtOrigin;
+    double C = sq(ox) + sq(oy) - sq(radiusAtOrigin);
+    double pieces[2][2];
+    int count = 1;
+    pieces[0][0] = -infinity;
+    pieces[0][1] = infinity;
+    if (A == 0) {
+        if (B == 0) {
+            if (C > 0) return false;
+        }
+        else if (B > 0) {
+            pieces[0][1] = -C / (2*B);
+        }
+        else {
+            pieces[0][0] = -C / (2*B);
+        }
+    }
+    else {
+        double discriminant = sq(B) - A*C;
+        if (!(discriminant >= 0)) {
+            if (A > 0) return false;
+        }
+        else {
+            double root = std::sqrt(discriminant);
+            double q = B > 0 ? -B - root : root - B;
+            double r0 = q / A;
+            double r1 = q != 0 ? C / q : r0;
+            double low = r0 < r1 ? r0 : r1;
+            double high = r0 < r1 ? r1 : r0;
+            if (A > 0) {
+                pieces[0][0] = low;
+                pieces[0][1] = high;
+            }
+            else {
+                pieces[0][1] = low;
+                pieces[1][0] = high;
+                pieces[1][1] = infinity;
+                count = 2;
+            }
+        }
+    }
+
+    // The cone is convex: of the two pieces outside a steep line's roots,
+    // only one keeps a length inside the slab
+    bool found = false;
+    for (int i = 0; i < count; i++) {
+        double s = pieces[i][0] > slabStart ? pieces[i][0] : slabStart;
+        double e = pieces[i][1] < slabEnd ? pieces[i][1] : slabEnd;
+        if (!(s <= e)) continue;
+        if (!found || e - s > *end - *start) {
+            *start = s;
+            *end = e;
+            found = true;
+        }
+    }
+    return found;
+}
+
+int Cone::surfaceHits(const Ray& ray, double hits[4]) const {
+    const double infinity = java::Double::POSITIVE_INFINITY;
+    double oz = ray.getOrigin().z();
+    double dz = ray.getDirection().z();
+    int count = 0;
+
+    if (withSide) {
+        double ox = ray.getOrigin().x(), oy = ray.getOrigin().y();
+        double dx = ray.getDirection().x(), dy = ray.getDirection().y();
+        double slope = (topRadius - bottomRadius) / height;
+        double radiusAtOrigin = bottomRadius + slope*oz;
+        double radiusChange = slope*dz;
+        double A = sq(dx) + sq(dy) - sq(radiusChange);
+        double B = dx*ox + dy*oy - radiusChange*radiusAtOrigin;
+        double C = sq(ox) + sq(oy) - sq(radiusAtOrigin);
+        double roots[2];
+        int rootCount = 0;
+        if (A == 0) {
+            if (B != 0) roots[rootCount++] = -C / (2*B);
+        }
+        else {
+            double discriminant = sq(B) - A*C;
+            if (discriminant >= 0) {
+                double root = std::sqrt(discriminant);
+                double q = B > 0 ? -B - root : root - B;
+                roots[rootCount++] = q / A;
+                if (q != 0) roots[rootCount++] = C / q;
+            }
+        }
+        for (int i = 0; i < rootCount; i++) {
+            double z = oz + dz*roots[i];
+            if (z >= 0 && z <= height && roots[i] > -infinity && roots[i] < infinity) {
+                hits[count++] = roots[i];
+            }
+        }
+    }
+    double caps[2][3] = {
+        { withBottom ? 1.0 : 0.0, 0.0, bottomRadius },
+        { withTop ? 1.0 : 0.0, height, topRadius }
+    };
+    for (int i = 0; i < 2; i++) {
+        if (caps[i][0] == 0 || dz == 0 || !(caps[i][2] > 0)) continue;
+        double t = (caps[i][1] - oz) / dz;
+        double x = ray.getOrigin().x() + ray.getDirection().x()*t;
+        double y = ray.getOrigin().y() + ray.getDirection().y()*t;
+        if (sq(x) + sq(y) <= sq(caps[i][2])) hits[count++] = t;
+    }
+
+    // Insertion sort, dropping repeated parameters (a rim hit twice)
+    int unique = 0;
+    for (int i = 0; i < count; i++) {
+        double t = hits[i];
+        int j = unique;
+        bool repeated = false;
+        for (int k = 0; k < unique; k++) {
+            if (hits[k] == t) repeated = true;
+        }
+        if (repeated) continue;
+        while (j > 0 && hits[j - 1] > t) {
+            hits[j] = hits[j - 1];
+            j--;
+        }
+        hits[j] = t;
+        unique++;
+    }
+    return unique;
+}
+
+RayCrossingSupport Cone::emitRayCrossings(const Ray& ray,
+    const RayCrossingQuery& query, RayCrossingSink& sink) const {
+    RayFirstHitStatus invalid;
+    if (validateQuery(ray, query, invalid)) {
+        return invalid == RayFirstHitStatus::Unsupported ?
+            RayCrossingSupport::Unsupported : RayCrossingSupport::InvalidInput;
+    }
+    if (isClosed()) {
+        double start = 0;
+        double end = 0;
+        if (!interiorInterval(ray, &start, &end)) {
+            return RayCrossingSupport::Supported;
+        }
+        if (!java::Double::isFinite(start) || !java::Double::isFinite(end)) {
+            return RayCrossingSupport::Indeterminate;
+        }
+        if (start == end) {
+            if (start >= query.minT && start <= query.maxT) {
+                sink.crossing(RayCrossing(start, this, RayCrossingKind::Tangent));
+            }
+            return RayCrossingSupport::Supported;
+        }
+        if (start >= query.minT && start <= query.maxT) {
+            sink.crossing(RayCrossing(start, this, RayCrossingKind::Entering));
+        }
+        if (end >= query.minT && end <= query.maxT) {
+            sink.crossing(RayCrossing(end, this, RayCrossingKind::Leaving));
+        }
+        return RayCrossingSupport::Supported;
+    }
+
+    double hits[4];
+    int count = surfaceHits(ray, hits);
+    for (int i = 0; i < count; i++) {
+        if (!java::Double::isFinite(hits[i])) return RayCrossingSupport::Indeterminate;
+    }
+    for (int i = 0; i < count; i++) {
+        if (hits[i] >= query.minT && hits[i] <= query.maxT) {
+            sink.crossing(RayCrossing(hits[i], this, RayCrossingKind::Tangent));
+        }
+    }
+    return RayCrossingSupport::Supported;
+}
+
+RayFirstHitStatus Cone::queryFirstHit(const Ray& ray,
+    const RayCrossingQuery& query, RayHit* result, RayBoundary* boundary) const {
+    if (result != nullptr) result->clear();
+    if (boundary != nullptr) *boundary = RayBoundary();
+    RayFirstHitStatus invalid;
+    if (validateQuery(ray, query, invalid)) return invalid;
+
+    // The first hit at or after minT: searched strictly after the parameter
+    // just below minT
+    int part = PART_NONE;
+    double t = firstSurfaceHit(ray,
+        java::Math::nextAfter(query.minT, java::Double::NEGATIVE_INFINITY), part);
+    if (t >= NO_HIT || t > query.maxT) return RayFirstHitStatus::Miss;
+    if (boundary != nullptr) *boundary = RayBoundary(t, this);
+    if (result != nullptr) {
+        result->setHitDistance(t);
+        if (result->shouldStoreRay()) result->setRay(ray.withT(t));
+        if (result->needsAnySurfaceData()) fillSurfaceData(ray, t, part, result);
+    }
+    return RayFirstHitStatus::Hit;
+}
+
+RayFirstHitStatus Cone::querySurfaceDetail(const Ray& ray,
+    const RayBoundary& boundary, RayHit* hit) const {
+    if (hit != nullptr) hit->clear();
+    if (hit == nullptr || boundary.geometry != this ||
+        !java::Double::isFinite(boundary.t)) {
+        return RayFirstHitStatus::InvalidInput;
+    }
+    if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
+    RayFirstHitStatus invalid;
+    if (validateQuery(ray, RayCrossingQuery(boundary.t, boundary.t), invalid)) {
+        return invalid;
+    }
+    int part = PART_NONE;
+    double t = firstSurfaceHit(ray,
+        java::Math::nextAfter(boundary.t, java::Double::NEGATIVE_INFINITY), part);
+    if (t != boundary.t) return RayFirstHitStatus::Miss;
+    hit->setHitDistance(t);
+    if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
+    fillSurfaceData(ray, t, part, hit);
+    if (boundary.normalReversed && hit->needsNormal() &&
+        (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0) {
+        hit->normal = hit->normal.multiply(-1);
+    }
+    return RayFirstHitStatus::Hit;
+}
+
+RaySolidQueryStatus Cone::classifyRay(const Ray& ray,
+    const RayCrossingQuery& query, RaySolidClassification& result) const {
+    result.clear();
+    if (query.minT >= query.maxT) return RaySolidQueryStatus::InvalidInput;
+    RayFirstHitStatus invalid;
+    if (validateQuery(ray, query, invalid)) {
+        return invalid == RayFirstHitStatus::Unsupported ?
+            RaySolidQueryStatus::Unsupported : RaySolidQueryStatus::InvalidInput;
+    }
+    // An open cone bounds no volume: no interior is guessed
+    if (!isClosed()) return RaySolidQueryStatus::Unsupported;
+
+    double start = 0;
+    double end = 0;
+    // A line that only touches the cone has no interior along it
+    bool crosses = interiorInterval(ray, &start, &end) && start < end;
+    if (crosses && (!java::Double::isFinite(start) || !java::Double::isFinite(end))) {
+        return RaySolidQueryStatus::Indeterminate;
+    }
+    result.insideSegments.add(crosses && query.minT > start && query.minT <= end);
+    if (crosses && start >= query.minT && start <= query.maxT) {
+        result.boundaries.add(RaySolidBoundary(start, this));
+        result.insideSegments.add(true);
+    }
+    if (crosses && end >= query.minT && end <= query.maxT) {
+        result.boundaries.add(RaySolidBoundary(end, this));
+        result.insideSegments.add(false);
+    }
+    return RaySolidQueryStatus::Supported;
+}
+
+GeometryContainment Cone::classifyPoint(const Vector3Dd& p,
+    double distanceTolerance) const {
+    if (!java::Double::isFinite(distanceTolerance) || distanceTolerance < 0 ||
+        !java::Double::isFinite(p.x()) || !java::Double::isFinite(p.y()) ||
+        !java::Double::isFinite(p.z()) || !hasValidParameters()) {
+        return GeometryContainment::InvalidInput;
+    }
+    if (!isClosed()) return GeometryContainment::Unsupported;
+    int c = const_cast<Cone*>(this)->doContainmentTest(p, distanceTolerance);
+    if (c == INSIDE) return GeometryContainment::Inside;
+    if (c == LIMIT) return GeometryContainment::Boundary;
+    return GeometryContainment::Outside;
 }
 
 void Cone::getBounds(GeometryBounds& result) const {
@@ -193,8 +590,8 @@ double* Cone::getMinMax() const {
 
 PolyhedralBoundedSolid* Cone::exportToPolyhedralBoundedSolid()
 {
-    return buildPolyhedralBoundedSolid(
-        DEFAULT_CIRCUMFERENCE_DIVISIONS, DEFAULT_HEIGHT_DIVISIONS);
+    return exportToPolyhedralBoundedSolid(DEFAULT_CIRCUMFERENCE_DIVISIONS,
+        DEFAULT_HEIGHT_DIVISIONS, true);
 }
 
 PolyhedralBoundedSolid* Cone::exportToPolyhedralBoundedSolid(
@@ -207,16 +604,22 @@ PolyhedralBoundedSolid* Cone::exportToPolyhedralBoundedSolid(
         heightDivisions > MIN_HEIGHT_DIVISIONS ?
         heightDivisions : MIN_HEIGHT_DIVISIONS;
 
-    if ( !withCaps ) {
+    bool bottomDisk = withCaps && withBottom && bottomRadius > VSDK::EPSILON;
+    bool topDisk = withCaps && withTop && topRadius > VSDK::EPSILON;
+
+    if ( !withSide ) {
+        return buildDiskLaminae(normalizedCircumferenceDivisions, bottomDisk,
+            topDisk);
+    }
+    if ( (bottomDisk || bottomRadius <= VSDK::EPSILON) &&
+         (topDisk || topRadius <= VSDK::EPSILON) ) {
+        return buildPolyhedralBoundedSolid(normalizedCircumferenceDivisions,
+            normalizedHeightDivisions);
+    }
+    if ( !bottomDisk && !topDisk ) {
         return buildOpenLamina(normalizedCircumferenceDivisions);
     }
-    if ( normalizedCircumferenceDivisions == DEFAULT_CIRCUMFERENCE_DIVISIONS &&
-         normalizedHeightDivisions == DEFAULT_HEIGHT_DIVISIONS ) {
-        return exportToPolyhedralBoundedSolid();
-    }
-
-    return buildPolyhedralBoundedSolid(normalizedCircumferenceDivisions,
-        normalizedHeightDivisions);
+    return buildCupLamina(normalizedCircumferenceDivisions, bottomDisk);
 }
 
 void Cone::closeFaceToApex(PolyhedralBoundedSolid* solid, int faceId,
@@ -307,7 +710,7 @@ PolyhedralBoundedSolid* Cone::buildOpenLamina(int nsides)
             true);
         solid->findVertex(nsides + 1)->position = Vector3Dd(0.0, 0.0, apexZ);
         solid->findVertex(nsides + 2)->position = Vector3Dd(0.0, 0.0, apexZ);
-        PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
         return solid;
     }
 
@@ -327,6 +730,56 @@ PolyhedralBoundedSolid* Cone::buildOpenLamina(int nsides)
         top->position = Vector3Dd(bottom->position.x() * scale,
             bottom->position.y() * scale, height);
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
+    return solid;
+}
+
+PolyhedralBoundedSolid* Cone::buildCupLamina(int nsides, bool bottomDisk)
+{
+    double rimRadius = bottomDisk ? topRadius : bottomRadius;
+    double rimZ = bottomDisk ? height : 0.0;
+    double diskRadius = bottomDisk ? bottomRadius : topRadius;
+    PolyhedralBoundedSolid* solid =
+        PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
+            0.0, 0.0, rimRadius, rimZ, nsides);
+    Matrix4x4d T;
+    Matrix4x4d S;
+    T = T.translation(0.0, 0.0, bottomDisk ? -height : height);
+    S = S.scale(diskRadius / rimRadius, diskRadius / rimRadius, 1.0);
+    Matrix4x4d M = T.multiply(S);
+
+    // Face 1 of the rim lamina looks at +Z and face 2 at -Z. The face that
+    // looks at the disk is swept first: its sweep is the outer sheet (side
+    // and disk looking out); the sweep of the other face, against its
+    // normal, is the inner sheet on the same places
+    int outerFace = bottomDisk ? 2 : 1;
+    PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
+        solid, solid->findFace(outerFace), M);
+    PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlanar(
+        solid, solid->findFace(3 - outerFace), M);
+    return solid;
+}
+
+PolyhedralBoundedSolid* Cone::buildDiskLaminae(int nsides, bool bottomDisk,
+    bool topDisk)
+{
+    if ( !bottomDisk && !topDisk ) {
+        return new PolyhedralBoundedSolid();
+    }
+    PolyhedralBoundedSolid* solid =
+        PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
+            0.0, 0.0, bottomDisk ? bottomRadius : topRadius,
+            bottomDisk ? 0.0 : height, nsides);
+    if ( bottomDisk && topDisk ) {
+        //- Second shell, built as the first one: vertices n+1..2n, faces 3, 4
+        PolyhedralBoundedSolidEulerOperators::mvfs(solid,
+            Vector3Dd(topRadius, 0.0, height), nsides + 1, 3);
+        PolyhedralBoundedSolidEulerConstructions::addArcToExistingFace(solid,
+            3, nsides + 1, 0.0, 0.0, topRadius, height, 0.0,
+            (nsides - 1) * 360.0 / nsides, nsides - 1);
+        PolyhedralBoundedSolidEulerOperators::smef(solid, 3, 2 * nsides,
+            nsides + 1, 4);
+        PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
+    }
     return solid;
 }

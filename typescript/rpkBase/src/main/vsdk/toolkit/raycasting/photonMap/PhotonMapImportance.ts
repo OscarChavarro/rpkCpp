@@ -1,4 +1,4 @@
-import { Random48 } from "../../common/Random48";
+import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Background } from "../../scene/Background";
 import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
@@ -65,8 +65,8 @@ Store a importon/poton. Some acceptance tests are performed first
 
     // The C++ port passes drand48() twice as arguments and gcc evaluates
     // function arguments right to left: first draw is x2, second is x1.
-    const eyeX2 = Random48.drand48();
-    const eyeX1 = Random48.drand48();
+    const eyeX2 = Rand48.drand48();
+    const eyeX1 = Rand48.drand48();
     path = scfg.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, path, eyeX1, eyeX2, ScatteringComponent.SCATTERING_ALL, epsilon);
     if (path === null) {
       return false;
@@ -84,8 +84,8 @@ Store a importon/poton. Some acceptance tests are performed first
     path.ensureNext();
     let node = path.next() as SimpleRaytracingPathNode;
 
-    let x1 = Random48.drand48();
-    let x2 = Random48.drand48();
+    let x1 = Rand48.drand48();
+    let x2 = Rand48.drand48();
 
 
     while (
@@ -120,8 +120,8 @@ Store a importon/poton. Some acceptance tests are performed first
 
       node.ensureNext();
       node = node.next() as SimpleRaytracingPathNode;
-      x1 = Random48.drand48();
-      x2 = Random48.drand48();
+      x1 = Rand48.drand48();
+      x2 = Rand48.drand48();
     }
 
     return true;

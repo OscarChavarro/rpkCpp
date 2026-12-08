@@ -8,14 +8,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-import vsdk.toolkit.common.Random;
+import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.raycasting.common.StratifiedSampling2D;
+import vsdk.toolkit.numericalAnalysis.monteCarlo.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
@@ -106,7 +106,7 @@ public final class StochasticRaytracer extends RayTracer {
                     }
                     for ( int x = 0; x < width; x++ ) {
                         int pixel = y * width + x;
-                        config.getSampleIndex().reset(pixel, config.baseSeed);
+                        config.getSampleSequence().startSequence(pixel ^ (int)config.baseSeed);
                         pixels[pixel] = calcPixel(raySampler, query, workspace, scene.background, x, y, callback);
                     }
                 }
@@ -185,7 +185,7 @@ pointed to by 'fp'
 
         // Frame Coherent sampling : init fixed seed
         if ( rayTracingState.doFrameCoherent != 0 ) {
-            Random.srand48(rayTracingState.baseSeed);
+            Rand48.srand48(rayTracingState.baseSeed);
         }
 
         boolean parallelRequested = radianceMethod != null && radianceMethod.className == RadianceMethodAlgorithm.RANDOM_WALK
@@ -329,7 +329,7 @@ pointed to by 'fp'
                 boolean doRR = thisNode.m_depth >= config.samplerConfig.minDepth;
 
                 for ( int i = 0; i < numberOfSamples; i++ ) {
-                    stratified.sample(x1, x2, config.getSampleIndex());
+                    stratified.sample(x1, x2, config.getSampleSequence());
 
                     // Surface sampling
                     if ( config.samplerConfig.surfaceSampler.sample(
@@ -460,7 +460,7 @@ pointed to by 'fp'
 
                 for ( int i = 0; i < config.nextEventSamples; i++ ) {
                     // Light sampling
-                    stratified.sample(x1, x2, config.getSampleIndex());
+                    stratified.sample(x1, x2, config.getSampleSequence());
 
                     if ( config.samplerConfig.neSampler.sample(
                         camera,
@@ -795,9 +795,9 @@ pointed to by 'fp'
         if ( config.doFrameCoherent != 0 || config.doCorrelatedSampling != 0 ) {
             if ( config.doCorrelatedSampling != 0 ) {
                 // Correlated : start each pixel with same seed
-                Random.srand48(config.baseSeed);
+                Rand48.srand48(config.baseSeed);
             }
-            Random.drand48(); // (randomize seed, gives new seed for uncorrelated sampling)
+            Rand48.drand48(); // (randomize seed, gives new seed for uncorrelated sampling)
             config.seedConfig.save(0);
         }
 
@@ -811,7 +811,7 @@ pointed to by 'fp'
 
         // Stratified sampling of the pixel
         for ( int i = 0; i < config.samplesPerPixel; i++ ) {
-            stratified.sample(x1, x2, config.getSampleIndex());
+            stratified.sample(x1, x2, config.getSampleSequence());
 
             if ( config.samplerConfig.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, eyeNode, pixelNode, x1[0], x2[0], Numeric.EPSILON)
                  && ((pixelNode.m_rayType != PathRayType.ENVIRONMENT) || (config.backgroundDirect)) ) {
