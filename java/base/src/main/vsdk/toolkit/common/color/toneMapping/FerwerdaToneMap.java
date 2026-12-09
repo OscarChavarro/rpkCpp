@@ -93,7 +93,7 @@ public final class FerwerdaToneMap extends ToneMap
     private ColorRgb map(ColorRgb radiance, double photopicScale, double scotopicScale)
     {
         // Photometric values (cd/m^2) of the radiance (W/sr/m^2)
-        final ColorRgb p = radiance.multiply(getColorSpace().getLuminousEfficacy());
+        final ColorRgb p = radiance.multiply(getColorSpace().getEfficacyInLumensPerWatt());
 
         // k(L_a) L_ds: the scotopic grayscale shift
         final double sl = scotopicScale * msf * (p.getR() * scotopicWeights.getR() + p.getG() * scotopicWeights.getG() + p.getB() * scotopicWeights.getB());

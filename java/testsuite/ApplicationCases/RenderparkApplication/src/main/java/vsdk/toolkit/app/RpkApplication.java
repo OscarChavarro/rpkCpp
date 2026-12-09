@@ -3,7 +3,7 @@ package vsdk.toolkit.app;
 import vsdk.toolkit.app.options.OptionsGroupCore;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
-import vsdk.toolkit.io.context.ParseRuntimeContext;
+import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
 import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BidirectionalPathTracingState;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
@@ -31,7 +31,6 @@ import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 import vsdk.toolkit.common.color.toneMapping.TumblinRushmeierToneMap;
 import vsdk.toolkit.common.color.toneMapping.WardToneMap;
 import vsdk.toolkit.options.RpkConfiguration;
-import vsdk.toolkit.io.mgf.MgfParserLoader;
 
 public class RpkApplication {
     private static final boolean DEFAULT_MONOCHROME = false;
@@ -42,7 +41,7 @@ public class RpkApplication {
     private int imageOutputWidth;
     private int imageOutputHeight;
     private Scene scene;
-    private ParseRuntimeContext mgfContext;
+    private MgfReaderConfiguration mgfConfiguration;
     private MgfRpkSceneBuilder mgfSceneBuilder;
     private RadianceMethod selectedRadianceMethod;
     private ToneMap selectedToneMap;
@@ -61,7 +60,7 @@ public class RpkApplication {
         glutDebugEnabled = false;
 
         scene = new Scene();
-        mgfContext = new ParseRuntimeContext();
+        mgfConfiguration = new MgfReaderConfiguration();
         mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
         renderOptions = new RpkConfiguration();
     }
@@ -125,7 +124,7 @@ Processes command line arguments
         OptionsGroupCore.parse(
             argc,
             argv,
-            mgfContext,
+            mgfConfiguration,
             scene,
             renderOptions,
             toneMapOptions,
@@ -186,9 +185,8 @@ Processes command line arguments
         Batch.batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, toneMapOptions, renderOptions, epsilon);
     }
 
-    private static void freeMemory(ParseRuntimeContext mgfContext, MgfRpkSceneBuilder mgfSceneBuilder) {
+    private static void freeMemory(MgfRpkSceneBuilder mgfSceneBuilder) {
         mgfSceneBuilder.freeModel();
-        MgfParserLoader.mgfFreeMemory(mgfContext);
         GalerkinRadianceMethod.freeMemory();
         PatchClusterOctreeNode.deleteCachedGeometries();
         ClusterCreationStrategy.freeClusterElements();
@@ -234,13 +232,11 @@ Processes command line arguments
             stochasticRayTracingState, epsilon);
 
         // 3. Load scene elements from MGF file
-        mgfContext.monochrome = DEFAULT_MONOCHROME;
-        mgfContext.parserConfig.monochrome = DEFAULT_MONOCHROME;
-        mgfContext.materialState.setInitialMaterial(INITIAL_MATERIAL_NAME, INITIAL_MATERIAL_SIDED);
-        mgfContext.currentMaterial = mgfContext.materialState.currentMaterial;
-        mgfContext.parserConfig.setColorSpace(toneMapOptions.getColorSpace());
+        mgfConfiguration.setInitialMaterial(INITIAL_MATERIAL_NAME, INITIAL_MATERIAL_SIDED);
+        mgfSceneBuilder.getMaterialConverter().setMonochrome(DEFAULT_MONOCHROME);
+        mgfSceneBuilder.getMaterialConverter().setColorSpace(toneMapOptions.getColorSpace());
         selectToneMapByName(initializationToneMapName[0]); // Note this is used for basic Galerkin model initialization
-        SceneBuilder.sceneBuilderCreateModel(argcRef, argv, mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
+        SceneBuilder.sceneBuilderCreateModel(argcRef, argv, mgfConfiguration, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
         selectToneMapByName(renderToneMapName[0]);
 
         // 4. Run main radiosity simulation and export result
@@ -266,7 +262,7 @@ Processes command line arguments
         }
 
         // 5. Free used memory
-        freeMemory(mgfContext, mgfSceneBuilder);
+        freeMemory(mgfSceneBuilder);
 
         if ( rayTracer != null ) {
             rayTracer.terminate();

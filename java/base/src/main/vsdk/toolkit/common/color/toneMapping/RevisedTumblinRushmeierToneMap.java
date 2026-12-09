@@ -89,8 +89,8 @@ public final class RevisedTumblinRushmeierToneMap extends ToneMap
     public ColorRgb scaleForDisplay(ColorRgb radiance)
     {
         final double rwl = Math.PI * getColorSpace().spectrumLuminance(radiance.getR(), radiance.getG(), radiance.getB());
-        final double eff = getColorSpace().getLuminousEfficacy();
-        final ColorRgb photometric = radiance.multiply(eff * Math.PI);
+        final double efficacyInLumensPerWatt = getColorSpace().getEfficacyInLumensPerWatt();
+        final ColorRgb photometric = radiance.multiply(efficacyInLumensPerWatt * Math.PI);
 
         double scale;
         if ( rwl > 0.0 ) {

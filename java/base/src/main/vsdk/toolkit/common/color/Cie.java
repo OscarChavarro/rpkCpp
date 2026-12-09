@@ -56,13 +56,13 @@ Traceability:
   itself is discussed in [MEYE1991].
 - Tone mapping operators such as [TUMB1993] and [FERW1996] (see also
   [COHE1993] Sec. 9.5.2) are the consumers of `spectrumLuminance` and
-  `getLuminousEfficacy`: they need the real-world luminance of a radiance.
+  `getEfficacyInLumensPerWatt`: they need the real-world luminance of a radiance.
 */
 public final class Cie
 {
     /**
     `MAX_EFFICACY'
-    `WHITE_EFFICACY'
+    `WHITE_EFFICACY_LUMENS_PER_WATT'
 
     Luminous efficacies [lm/W] for conversion between radiometric and
     photometric units (in our case, for conversion between radiance and
@@ -71,7 +71,7 @@ public final class Cie
     over the visible spectrum; the result multiplied by MAX_EFFICACY would
     give the appropriate photometric value. Without knowing the spectral
     representation, it is generally impossible to perform correct
-    radometric->photometric conversion. The "WHITE_EFFICACY" factor is the
+    radometric->photometric conversion. The "WHITE_EFFICACY_LUMENS_PER_WATT" factor is the
     ratio between the luminour powers of the uniform equal-energy white
     spectrum of 1W and its radiant power (which is, surprisingly, 1W). The
     corrected CIE 1988 standard observer curve has been used in this case -
@@ -83,7 +83,7 @@ public final class Cie
     [WARD1996] uses 683 lm/W as its peak lumens per watt multiplier
     (`C_CMAXV`). The value 183.07 below comes from neither reference.
     */
-    private static final double WHITE_EFFICACY = 183.07;
+    private static final double WHITE_EFFICACY_LUMENS_PER_WATT = 183.07;
 
     private final double redX;
     private final double redY;
@@ -94,7 +94,7 @@ public final class Cie
     private final double whiteX;
     private final double whiteY;
 
-    private final double luminousEfficacy;
+    private final double efficacyInLumensPerWatt;
     private double redGrayFactor;
     private double greenGrayFactor;
     private double blueGrayFactor;
@@ -140,7 +140,7 @@ public final class Cie
         blueY = yb;
         whiteX = xw;
         whiteY = yw;
-        luminousEfficacy = WHITE_EFFICACY;
+        efficacyInLumensPerWatt = WHITE_EFFICACY_LUMENS_PER_WATT;
         redGrayFactor = 0.0;
         greenGrayFactor = 0.0;
         blueGrayFactor = 0.0;
@@ -157,7 +157,7 @@ public final class Cie
     public double getBlueY() { return blueY; }
     public double getWhiteX() { return whiteX; }
     public double getWhiteY() { return whiteY; }
-    public double getLuminousEfficacy() { return luminousEfficacy; }
+    public double getEfficacyInLumensPerWatt() { return efficacyInLumensPerWatt; }
 
     /**
     `CIE_D` of [WARD1996] Sec. 6.1.2: the determinant of the matrix whose
@@ -325,6 +325,6 @@ public final class Cie
     */
     public double spectrumLuminance(double r, double g, double b)
     {
-        return luminousEfficacy * spectrumGray(r, g, b);
+        return efficacyInLumensPerWatt * spectrumGray(r, g, b);
     }
 }

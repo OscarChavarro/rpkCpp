@@ -372,6 +372,34 @@ public final class Matrix4x4d extends FundamentalEntity
         return new Matrix4x4d(r, false);
     }
 
+    /**
+    The point as a row vector (x, y, z, 1) multiplied on the left of this
+    matrix: the translation is its last row
+    */
+    public Vector3Dd transformPoint(Vector3Dd v)
+    {
+        double vx = v.x(), vy = v.y(), vz = v.z();
+        return new Vector3Dd(
+            m[0][0]*vx + m[1][0]*vy + m[2][0]*vz + m[3][0],
+            m[0][1]*vx + m[1][1]*vy + m[2][1]*vz + m[3][1],
+            m[0][2]*vx + m[1][2]*vy + m[2][2]*vz + m[3][2]
+        );
+    }
+
+    /**
+    The direction as a row vector (x, y, z, 0) multiplied on the left of
+    this matrix: the translation does not apply
+    */
+    public Vector3Dd transformDirection(Vector3Dd v)
+    {
+        double vx = v.x(), vy = v.y(), vz = v.z();
+        return new Vector3Dd(
+            m[0][0]*vx + m[1][0]*vy + m[2][0]*vz,
+            m[0][1]*vx + m[1][1]*vy + m[2][1]*vz,
+            m[0][2]*vx + m[1][2]*vy + m[2][2]*vz
+        );
+    }
+
     public double determinant()
     {
         double[] minor3x3 = new double[9];

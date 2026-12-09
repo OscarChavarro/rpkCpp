@@ -7,8 +7,10 @@ import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.PhongLobe;
 import vsdk.toolkit.environment.material.PhongMaterial;
-import vsdk.toolkit.io.mgfBuilder.MgfMaterialDefinition;
-import vsdk.toolkit.io.mgfBuilder.MgfSceneBuilder;
+import vsdk.toolkit.io.geometry.mgf.MgfMaterialConverter;
+import vsdk.toolkit.io.geometry.mgf.MgfMaterialDefinition;
+import vsdk.toolkit.io.geometry.mgf.MgfSceneBuilder;
+import vsdk.toolkit.io.geometry.mgf.MgfWarningReporter;
 import vsdk.toolkit.skin.MaterialColorFlags;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.GeometryClassId;
@@ -19,12 +21,15 @@ import vsdk.toolkit.skin.RpkGeometry;
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and
 its back face twin, MeshSurface per surface and Compound per object. It owns
-every geometry and material it creates.
+every geometry and material it creates. Materials are converted by its
+MgfMaterialConverter, whose color space and monochrome option the application
+sets before reading.
 */
 public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
     public static final int MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
     private final double epsilon;
+    private final MgfMaterialConverter materialConverter;
 
     // Materials defined, in definition order (handles), and the selected one:
     // null (no material) for the faces read before any material is selected
@@ -53,6 +58,7 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
 
     public MgfRpkSceneBuilder(double inEpsilon) {
         epsilon = inEpsilon;
+        materialConverter = new MgfMaterialConverter();
         materials = null;
         currentMaterial = null;
         vertices = new ArrayList<>();
@@ -79,23 +85,17 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
         geometryStackHeadIndex = 0;
     }
 
+    public MgfMaterialConverter getMaterialConverter() {
+        return materialConverter;
+    }
+
     @Override
-    public int defineMaterial(MgfMaterialDefinition definition) {
-        PhongLobe emission = definition.getEmission();
-        PhongLobe reflection = definition.getReflection();
-        PhongLobe transmission = definition.getTransmission();
+    public int defineMaterial(MgfMaterialDefinition definition, MgfWarningReporter warnings) {
+        PhongMaterial material = materialConverter.convert(definition, warnings);
+        PhongLobe emission = material.getEmission();
         if ( emission != null && !emission.getNonDiffuse().isBlack() ) {
             Logger.reportMessage("MgfRpkSceneBuilder", Logger.WARNING, "defineMaterial", "Non-diffuse light sources not yet implemented");
         }
-        PhongMaterial material = new PhongMaterial(
-            definition.getName(),
-            reflection != null ? new PhongLobe(reflection) : null,
-            transmission != null ? new PhongLobe(transmission) : null,
-            emission != null ? new PhongLobe(emission) : null,
-            null,
-            definition.isSided(),
-            definition.getRefractionIndexReal(),
-            definition.getRefractionIndexImaginary());
         materials.add(material);
         return materials.size() - 1;
     }

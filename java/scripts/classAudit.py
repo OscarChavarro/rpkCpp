@@ -31,6 +31,7 @@ SOURCE_ROOTS = [
     os.path.join(PROJECT_DIR, 'rpkBase', 'src', 'main'),
     os.path.join(PROJECT_DIR, 'rpkOpenGL1', 'src', 'main'),
     os.path.join(PROJECT_DIR, 'testsuite', 'ApplicationCases', 'RenderparkApplication', 'src', 'main', 'java'),
+    os.path.join(PROJECT_DIR, 'testsuite', 'MgfReaderTrace', 'src', 'main', 'java'),
 ]
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
 STRING = re.compile(r'"(?:\\.|[^"\\])*"')

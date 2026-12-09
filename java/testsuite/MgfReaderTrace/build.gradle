@@ -1,0 +1,27 @@
+plugins {
+    id "application"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+// Trace of the MGF reader's scene builder calls (doc/mgfPortsPlan.md, gate
+// G-trace), as cpp/testsuite/MgfReaderTrace
+dependencies {
+    implementation(project(":rpkBase"))
+}
+
+application {
+    mainClass = "vsdk.toolkit.mgfReaderTrace.MgfReaderTrace"
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ["src/main/java"]
+        }
+    }
+}

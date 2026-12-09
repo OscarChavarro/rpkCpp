@@ -67,7 +67,7 @@ public final class LightnessToneMap extends ToneMap
 
         // Multiply by WHITE EFFICACY to convert W/m^2sr to nits
         // (reference luminance is also in nits)
-        final double scaleFactor = lightness(getColorSpace().getLuminousEfficacy() * max);
+        final double scaleFactor = lightness(getColorSpace().getEfficacyInLumensPerWatt() * max);
         if ( scaleFactor == 0.0 ) {
             return radiance;
         }

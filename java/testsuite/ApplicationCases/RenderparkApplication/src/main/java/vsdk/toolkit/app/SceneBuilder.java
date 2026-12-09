@@ -9,9 +9,11 @@ import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.io.context.ParseRuntimeContext;
+import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.io.geometry.mgf.MgfFileIncludeResolver;
+import vsdk.toolkit.io.geometry.mgf.MgfReader;
+import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
 import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
-import vsdk.toolkit.io.mgf.MgfParserLoader;
 import vsdk.toolkit.skin.MeshSurfaceVisitor;
 import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
 import vsdk.toolkit.scene.Background;
@@ -242,7 +244,7 @@ Returns true if successful
 */
     private static boolean sceneBuilderReadFile(
         String fileName,
-        ParseRuntimeContext mgfContext,
+        MgfReaderConfiguration mgfConfiguration,
         MgfRpkSceneBuilder mgfSceneBuilder,
         RadianceMethod radianceMethod,
         Scene scene,
@@ -250,10 +252,8 @@ Returns true if successful
         double epsilon)
     {
         // Check whether the file can be opened/read
-        if (fileName != null && !fileName.isEmpty() && fileName.charAt(0) != '#') {
-            if (!SceneBuilder.sceneBuilderValidateReadableFile(fileName, "scene")) {
-                return false;
-            }
+        if ( !SceneBuilder.sceneBuilderValidateReadableFile(fileName, "scene") ) {
+            return false;
         }
 
         // Prepare if errors occur when reading the new scene will abort
@@ -265,7 +265,17 @@ Returns true if successful
         // Read the MGF scene through the RenderPark scene builder
         System.err.printf("Reading the scene from file '%s' ... \n", fileName);
         long last = System.nanoTime();
-        MgfParserLoader.readMgf(fileName, mgfContext, mgfSceneBuilder);
+        MgfFileIncludeResolver files = new MgfFileIncludeResolver();
+        PersistenceElement sceneFile = files.open(fileName);
+        MgfReader.read(sceneFile, fileName, files, mgfConfiguration, mgfSceneBuilder);
+        if ( sceneFile != null ) {
+            try {
+                sceneFile.close();
+            }
+            catch ( java.io.IOException e ) {
+                Logger.reportMessage("SceneBuilder", Logger.WARNING, "sceneBuilderReadFile", "Can not close the scene file");
+            }
+        }
         scene.geometryList = mgfSceneBuilder.getGeometries();
         SceneBuilder.sceneBuilderFillFacesBackPointers(scene.geometryList);
 
@@ -395,7 +405,7 @@ Returns true if successful
     public static void sceneBuilderCreateModel(
         int[] argc,
         String[] argv,
-        ParseRuntimeContext mgfContext,
+        MgfReaderConfiguration mgfConfiguration,
         MgfRpkSceneBuilder mgfSceneBuilder,
         RadianceMethod radianceMethod,
         Scene scene,
@@ -407,7 +417,7 @@ Returns true if successful
             if ( argv[1] != null && argv[1].startsWith("-") ) {
                 Logger.reportMessage(null, Logger.ERROR, "", String.format("Unrecognized option '%s'", argv[1]));
             }
-            else if ( !SceneBuilder.sceneBuilderReadFile(argv[1], mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
+            else if ( !SceneBuilder.sceneBuilderReadFile(argv[1], mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
                 System.exit(1);
             }
         }

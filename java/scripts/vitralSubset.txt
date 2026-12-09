@@ -76,6 +76,14 @@
 # replaced its io/wrl writer; the scene mapping half of that package is not
 # taken. The V16 changes to Matrix4x4d, QuadMesh, Cone, Torus, Tube and the
 # polyhedral bounded solid validation came with it.
+# For plan doc/mgfPortsPlan.md step P-J2, the MGF reader (io/geometry/mgf,
+# with GzipPersistenceElement for its compressed includes) is VITRAL's:
+# RenderPark keeps only its builder, io/mgfRpk/MgfRpkSceneBuilder. The
+# transformPoint and transformDirection of Matrix4x4d came with it.
+# Synced with VITRAL 6f822e38c (Java port: geometry persistence revisited):
+# ImagePersistence decodes PNG and JPEG with VITRAL's own readers
+# (ImagePersistencePngReader, ImagePersistenceJpegReader and their
+# _DecodedImage) when the native reader is not available.
 vsdk/toolkit/common/Entity.java
 vsdk/toolkit/common/EntityEvent.java
 vsdk/toolkit/common/EntityListener.java
@@ -251,8 +259,49 @@ vsdk/toolkit/environment/scene/AffineToleranceMap.java
 vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.java
 vsdk/toolkit/environment/scene/SceneSolid.java
 vsdk/toolkit/io/FilePersistenceElement.java
+vsdk/toolkit/io/GzipPersistenceElement.java
 vsdk/toolkit/io/PersistenceElement.java
 vsdk/toolkit/io/PersistenceLabel.java
+vsdk/toolkit/io/geometry/mgf/MgfColor.java
+vsdk/toolkit/io/geometry/mgf/MgfError.java
+vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.java
+vsdk/toolkit/io/geometry/mgf/MgfIncludeResolver.java
+vsdk/toolkit/io/geometry/mgf/MgfMaterial.java
+vsdk/toolkit/io/geometry/mgf/MgfMaterialComponent.java
+vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.java
+vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.java
+vsdk/toolkit/io/geometry/mgf/MgfReader.java
+vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.java
+vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.java
+vsdk/toolkit/io/geometry/mgf/MgfWarningReporter.java
+vsdk/toolkit/io/geometry/mgf/_MgfBoundaryFaceEmitter.java
+vsdk/toolkit/io/geometry/mgf/_MgfColorEntitySupport.java
+vsdk/toolkit/io/geometry/mgf/_MgfColorRegistry.java
+vsdk/toolkit/io/geometry/mgf/_MgfEntity.java
+vsdk/toolkit/io/geometry/mgf/_MgfEntityControl.java
+vsdk/toolkit/io/geometry/mgf/_MgfGeometryAssembly.java
+vsdk/toolkit/io/geometry/mgf/_MgfInput.java
+vsdk/toolkit/io/geometry/mgf/_MgfInputStack.java
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialContext.java
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialEntitySupport.java
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialRegistry.java
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialSelection.java
+vsdk/toolkit/io/geometry/mgf/_MgfObjectContexts.java
+vsdk/toolkit/io/geometry/mgf/_MgfObjectNameSupport.java
+vsdk/toolkit/io/geometry/mgf/_MgfReaderState.java
+vsdk/toolkit/io/geometry/mgf/_MgfSurfaceNormalModel.java
+vsdk/toolkit/io/geometry/mgf/_MgfTessellationMath.java
+vsdk/toolkit/io/geometry/mgf/_MgfTokenValidator.java
+vsdk/toolkit/io/geometry/mgf/_MgfTransform.java
+vsdk/toolkit/io/geometry/mgf/_MgfTransformArray.java
+vsdk/toolkit/io/geometry/mgf/_MgfTransformArrayDimension.java
+vsdk/toolkit/io/geometry/mgf/_MgfTransformContext.java
+vsdk/toolkit/io/geometry/mgf/_MgfTransformStack.java
+vsdk/toolkit/io/geometry/mgf/_MgfTransformationSupport.java
+vsdk/toolkit/io/geometry/mgf/_MgfVertexContext.java
+vsdk/toolkit/io/geometry/mgf/_MgfVertexFaceEntitySupport.java
+vsdk/toolkit/io/geometry/mgf/_MgfVertexRegistry.java
+vsdk/toolkit/io/geometry/mgf/_MgfVitralPrimitiveTessellator.java
 vsdk/toolkit/io/geometry/vrml/ReaderWrl.java
 vsdk/toolkit/io/geometry/vrml/WriterWrl.java
 vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.java
@@ -278,9 +327,12 @@ vsdk/toolkit/io/geometry/vrml/_WrlTokenizer.java
 vsdk/toolkit/io/image/ImageNotRecognizedException.java
 vsdk/toolkit/io/image/ImagePersistence.java
 vsdk/toolkit/io/image/ImagePersistenceHelper.java
+vsdk/toolkit/io/image/ImagePersistenceJpegReader.java
+vsdk/toolkit/io/image/ImagePersistencePngReader.java
 vsdk/toolkit/io/image/ImagePersistenceRgbe.java
 vsdk/toolkit/io/image/ImagePersistenceSGI.java
 vsdk/toolkit/io/image/NativeImageReaderWrapper.java
+vsdk/toolkit/io/image/_DecodedImage.java
 vsdk/toolkit/io/image/_NativeImageReaderWrapperHeaderInfo.java
 vsdk/toolkit/io/wrapper/FileUncompressWrapper.java
 vsdk/toolkit/io/wrapper/Matrix2x2Printer.java

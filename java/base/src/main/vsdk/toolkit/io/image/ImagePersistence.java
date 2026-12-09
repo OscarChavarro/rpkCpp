@@ -6,6 +6,7 @@ import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
@@ -272,6 +273,11 @@ public class ImagePersistence extends FilePersistenceElement
             }
         }
 
+        //- Without the native library nor a helper: Vitral's own decoders -
+        if ( type.equals("png") || type.equals("jpg") || type.equals("jpeg") ) {
+            return toRGBA(decodeOwn(inImageFd, type), inImageFd);
+        }
+
         if( type.equals("dds") ) {
             //delete retImage;
             return importDDSRGBA(inImageFd);
@@ -281,10 +287,72 @@ public class ImagePersistence extends FilePersistenceElement
     }
 
     /**
+    Decodes a png or jpeg file with Vitral's own readers
+    (`ImagePersistencePngReader` and `ImagePersistenceJpegReader`), as the
+    C++ port does with its own libpng and libjpeg. A file that can not be
+    read throws its IOException, and one that is not a supported image an
+    ImageNotRecognizedException, as the native reader does.
+    */
+    private static _DecodedImage decodeOwn(File inImageFd, String type)
+        throws ImageNotRecognizedException, IOException
+    {
+        byte[] data = Files.readAllBytes(inImageFd.toPath());
+        _DecodedImage decoded = type.equals("png") ?
+            ImagePersistencePngReader.decode(data) :
+            ImagePersistenceJpegReader.decode(data);
+        if ( decoded == null ) {
+            throw new ImageNotRecognizedException("Image not recognized", inImageFd);
+        }
+        return decoded;
+    }
+
+    private static RGBImageUncompressed toRGB(_DecodedImage decoded, File inImageFd)
+        throws ImageNotRecognizedException
+    {
+        RGBImageUncompressed image = new RGBImageUncompressed();
+        if ( !image.initNoFill(decoded.getWidth(), decoded.getHeight()) ) {
+            throw new ImageNotRecognizedException("Not enough memory for the image", inImageFd);
+        }
+        // png_set_strip_alpha: the color of the samples, without compositing
+        byte[] pixels = decoded.getPixels();
+        int channels = decoded.getChannels();
+        int position = 0;
+        for ( int y = 0; y < decoded.getHeight(); y++ ) {
+            for ( int x = 0; x < decoded.getWidth(); x++ ) {
+                image.putPixel(x, y, pixels[position], pixels[position + 1], pixels[position + 2]);
+                position += channels;
+            }
+        }
+        return image;
+    }
+
+    private static RGBAImageUncompressed toRGBA(_DecodedImage decoded, File inImageFd)
+        throws ImageNotRecognizedException
+    {
+        RGBAImageUncompressed image = new RGBAImageUncompressed();
+        if ( !image.initNoFill(decoded.getWidth(), decoded.getHeight()) ) {
+            throw new ImageNotRecognizedException("Not enough memory for the image", inImageFd);
+        }
+        // Formats without transparency give opaque images
+        byte[] pixels = decoded.getPixels();
+        int channels = decoded.getChannels();
+        int position = 0;
+        for ( int y = 0; y < decoded.getHeight(); y++ ) {
+            for ( int x = 0; x < decoded.getWidth(); x++ ) {
+                byte alpha = channels == 4 ? pixels[position + 3] : (byte)255;
+                image.putPixel(x, y, pixels[position], pixels[position + 1], pixels[position + 2], alpha);
+                position += channels;
+            }
+        }
+        return image;
+    }
+
+    /**
     Reports, only once and as a single informative line, that png images are
-    being read with the slow AWT based path because the NativeImageReader
-    native library is not available. Build it with the CMake project in
-    pkgs/NativeImageReader to enable the fast path.
+    being read with a slower path (an image helper such as the AWT one, or
+    Vitral's own decoder) because the NativeImageReader native library is not
+    available. Build it with the CMake project in pkgs/NativeImageReader to
+    enable the fast path.
     */
     private static void reportMissingNativeReader(String type)
     {
@@ -300,7 +368,8 @@ public class ImagePersistence extends FilePersistenceElement
         System.err.println(
             "ImagePersistence: NativeImageReader library not available" +
             (diagnostic != null ? " (" + diagnostic + ")" : "") +
-            ", using the AWT based png reader, which can be slow. Build " +
+            ", using the AWT based png reader (or Vitral's own one without " +
+            "AWT), which can be slow. Build " +
             "pkgs/NativeImageReader to enable the native reader.");
     }
 
@@ -403,6 +472,11 @@ public class ImagePersistence extends FilePersistenceElement
             if ( helpers.get(i).rgbFormatSupported(type) ) {
                 return (T)helpers.get(i).importRGB(inImageFd);
             }
+        }
+
+        //- Without the native library nor a helper: Vitral's own decoders -
+        if ( type.equals("png") || type.equals("jpg") || type.equals("jpeg") ) {
+            return (T)toRGB(decodeOwn(inImageFd, type), inImageFd);
         }
 
         if( type.equals("ppm") )  {

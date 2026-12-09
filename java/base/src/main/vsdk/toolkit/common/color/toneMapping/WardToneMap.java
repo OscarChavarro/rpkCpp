@@ -75,8 +75,8 @@ public final class WardToneMap extends ToneMap
     @Override
     public ColorRgb scaleForDisplay(ColorRgb radiance)
     {
-        final double eff = getColorSpace().getLuminousEfficacy();
+        final double efficacyInLumensPerWatt = getColorSpace().getEfficacyInLumensPerWatt();
 
-        return radiance.multiply(eff * display);
+        return radiance.multiply(efficacyInLumensPerWatt * display);
     }
 }

@@ -7,7 +7,7 @@ import vsdk.toolkit.common.commandLineOptions.OptionBase;
 import vsdk.toolkit.common.commandLineOptions.OptionGroup;
 import vsdk.toolkit.common.commandLineOptions.OptionParser;
 import vsdk.toolkit.common.commandLineOptions.TypedOption;
-import vsdk.toolkit.io.context.ParseRuntimeContext;
+import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.ConstantColorBackground;
 import vsdk.toolkit.scene.Scene;
@@ -53,7 +53,7 @@ public final class OptionsGroupCore {
     public static void parse(
         int[] argc,
         String[] argv,
-        ParseRuntimeContext parseSession,
+        MgfReaderConfiguration sceneReading,
         Scene scene,
         RpkConfiguration renderOptions,
         ToneMappingContext toneMapOptions,
@@ -63,23 +63,19 @@ public final class OptionsGroupCore {
         String[] toneMapNameOut,
         double epsilon)
     {
-        boolean[] oneSidedSurfaces = new boolean[] {parseSession.singleSided};
-        int[] conicSubDivisions = new int[] {parseSession.numberOfQuarterCircleDivisions};
-
+        boolean[] oneSidedSurfaces = new boolean[] {sceneReading.isSingleSided()};
+        int[] quarterCircleDivisions = new int[] {sceneReading.getQuarterCircleDivisions()};
         OptionsGroupCore.commandLineGeneralProgramParseOptions(
             argc,
             argv,
             oneSidedSurfaces,
-            conicSubDivisions,
+            quarterCircleDivisions,
             imageOutputWidth,
             imageOutputHeight,
             glutDebugEnabledOut);
+        sceneReading.setSingleSided(oneSidedSurfaces[0]);
+        sceneReading.setQuarterCircleDivisions(quarterCircleDivisions[0]);
         scene.setAccelerationMethod(sceneAccelerationMethod);
-
-        parseSession.singleSided = oneSidedSurfaces[0];
-        parseSession.parserConfig.singleSided = oneSidedSurfaces[0];
-        parseSession.numberOfQuarterCircleDivisions = conicSubDivisions[0];
-        parseSession.parserConfig.numberOfQuarterCircleDivisions = conicSubDivisions[0];
 
         OptionsGroupRender.renderParseOptions(argc, argv, renderOptions);
         OptionsGroupToneMapping.toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions, epsilon);
