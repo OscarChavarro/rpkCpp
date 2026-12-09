@@ -50,6 +50,11 @@ target_include_directories(vitral PRIVATE ${PNG_INCLUDE_DIRS})
 target_link_libraries(vitral PRIVATE ${PNG_LIBRARIES})
 target_compile_definitions(vitral PRIVATE VITRAL_WITH_PNG)
 
+# Gzip-compressed scenes (GzipPersistenceElement), read by the MGF reader
+find_package(ZLIB REQUIRED)
+target_link_libraries(vitral PRIVATE ZLIB::ZLIB)
+target_compile_definitions(vitral PRIVATE VITRAL_WITH_ZLIB)
+
 target_include_directories(vitral
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/main

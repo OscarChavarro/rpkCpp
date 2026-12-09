@@ -4,7 +4,7 @@
 #include "options/EnumBackgroundMode.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/options/RpkConfiguration.h"
-#include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
@@ -39,7 +39,7 @@ class OptionsGroupCore final {
     static void parse(
         int *argc,
         char **argv,
-        ParseRuntimeContext &parseSession,
+        MgfReaderConfiguration &sceneReading,
         Scene &scene,
         RpkConfiguration &renderOptions,
         ToneMappingContext &toneMapOptions,

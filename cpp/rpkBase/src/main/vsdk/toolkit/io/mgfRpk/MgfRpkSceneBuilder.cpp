@@ -10,6 +10,7 @@
 
 MgfRpkSceneBuilder::MgfRpkSceneBuilder(const double inEpsilon):
     epsilon(inEpsilon),
+    materialConverter(),
     materials(nullptr),
     currentMaterial(nullptr),
     vertices(new java::ArrayList<RpkVertex *>()),
@@ -45,23 +46,18 @@ MgfRpkSceneBuilder::beginScene() {
     geometryStackHeadIndex = 0;
 }
 
+MgfMaterialConverter &
+MgfRpkSceneBuilder::getMaterialConverter() {
+    return materialConverter;
+}
+
 int
-MgfRpkSceneBuilder::defineMaterial(const MgfMaterialDefinition *definition) {
-    const PhongLobe *emission = definition->getEmission();
-    const PhongLobe *reflection = definition->getReflection();
-    const PhongLobe *transmission = definition->getTransmission();
+MgfRpkSceneBuilder::defineMaterial(const MgfMaterialDefinition *definition, MgfWarningReporter *warnings) {
+    PhongMaterial *material = materialConverter.convert(definition, warnings);
+    const PhongLobe *emission = material->getEmission();
     if ( emission != nullptr && !emission->getNonDiffuse().isBlack() ) {
         Logger::reportMessage("MgfRpkSceneBuilder", Logger::WARNING, "defineMaterial", "Non-diffuse light sources not yet implemented");
     }
-    PhongMaterial *material = new PhongMaterial(
-        definition->getName().c_str(),
-        reflection != nullptr ? new PhongLobe(*reflection) : nullptr,
-        transmission != nullptr ? new PhongLobe(*transmission) : nullptr,
-        emission != nullptr ? new PhongLobe(*emission) : nullptr,
-        nullptr,
-        definition->isSided(),
-        definition->getRefractionIndexReal(),
-        definition->getRefractionIndexImaginary());
     materials->add(material);
     return static_cast<int>(materials->size() - 1);
 }

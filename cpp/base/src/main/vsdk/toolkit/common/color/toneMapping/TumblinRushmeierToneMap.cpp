@@ -93,8 +93,8 @@ such factor
 ColorRgb
 TumblinRushmeierToneMap::scaleForDisplay(const ColorRgb &radiance) const {
     const double rwl = static_cast<double>(M_PI) * static_cast<double>(getColorSpace().spectrumLuminance(radiance.getR(), radiance.getG(), radiance.getB()));
-    const double eff = static_cast<double>(getColorSpace().getLuminousEfficacy());
-    const ColorRgb photometric = radiance.multiply(eff * static_cast<double>(M_PI));
+    const double efficacyInLumensPerWatt = static_cast<double>(getColorSpace().getEfficacyInLumensPerWatt());
+    const ColorRgb photometric = radiance.multiply(efficacyInLumensPerWatt * static_cast<double>(M_PI));
 
     double scale;
     if ( rwl > 0.0 ) {

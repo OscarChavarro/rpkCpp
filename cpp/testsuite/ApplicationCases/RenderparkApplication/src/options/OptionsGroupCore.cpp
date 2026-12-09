@@ -62,7 +62,7 @@ void
 OptionsGroupCore::parse(
     int *argc,
     char **argv,
-    ParseRuntimeContext &parseSession,
+    MgfReaderConfiguration &sceneReading,
     Scene &scene,
     RpkConfiguration &renderOptions,
     ToneMappingContext &toneMapOptions,
@@ -72,14 +72,18 @@ OptionsGroupCore::parse(
     char *toneMapNameOut,
     double epsilon)
 {
+    bool oneSidedSurfaces = sceneReading.isSingleSided();
+    int quarterCircleDivisions = sceneReading.getQuarterCircleDivisions();
     OptionsGroupCore::commandLineGeneralProgramParseOptions(
         argc,
         argv,
-        &parseSession.singleSided,
-        &parseSession.numberOfQuarterCircleDivisions,
+        &oneSidedSurfaces,
+        &quarterCircleDivisions,
         &imageOutputWidth,
         &imageOutputHeight,
         &glutDebugEnabled);
+    sceneReading.setSingleSided(oneSidedSurfaces);
+    sceneReading.setQuarterCircleDivisions(quarterCircleDivisions);
     scene.setAccelerationMethod(sceneAccelerationMethod);
 
     OptionsGroupRender::renderParseOptions(argc, argv, &renderOptions);

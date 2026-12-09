@@ -85,7 +85,7 @@ the multipliers m_p and m_s, with or without the division by L_dmax
 ColorRgb
 FerwerdaToneMap::map(const ColorRgb &radiance, double photopicScale, double scotopicScale) const {
     // Photometric values (cd/m^2) of the radiance (W/sr/m^2)
-    const ColorRgb p = radiance.multiply(getColorSpace().getLuminousEfficacy());
+    const ColorRgb p = radiance.multiply(getColorSpace().getEfficacyInLumensPerWatt());
 
     // k(L_a) L_ds: the scotopic grayscale shift
     const double sl = scotopicScale * msf * (p.getR() * scotopicWeights.getR() + p.getG() * scotopicWeights.getG() + p.getB() * scotopicWeights.getB());

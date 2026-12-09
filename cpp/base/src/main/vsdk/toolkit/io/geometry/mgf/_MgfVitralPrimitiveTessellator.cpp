@@ -1,0 +1,334 @@
+#include <cstdlib>
+
+#include "java/lang/Math.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/environment/geometry/volume/Cone.h"
+#include "vsdk/toolkit/environment/geometry/volume/Prism.h"
+#include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
+#include "vsdk/toolkit/environment/geometry/volume/Torus.h"
+#include "vsdk/toolkit/environment/geometry/volume/Tube.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfError.h"
+#include "vsdk/toolkit/io/geometry/mgf/_MgfTokenValidator.h"
+#include "vsdk/toolkit/io/geometry/mgf/_MgfBoundaryFaceEmitter.h"
+#include "vsdk/toolkit/io/geometry/mgf/_MgfEntityControl.h"
+#include "vsdk/toolkit/io/geometry/mgf/_MgfSurfaceNormalModel.h"
+#include "vsdk/toolkit/io/geometry/mgf/_MgfTessellationMath.h"
+#include "vsdk/toolkit/io/geometry/mgf/_MgfVertexFaceEntitySupport.h"
+#include "vsdk/toolkit/io/geometry/mgf/_MgfVitralPrimitiveTessellator.h"
+
+int
+_MgfVitralPrimitiveTessellator::circleDivisions(const _MgfReaderState *state) {
+    return 4 * java::Math::max(1, state->getConfiguration().getQuarterCircleDivisions());
+}
+
+/**
+sph center radius
+*/
+int
+_MgfVitralPrimitiveTessellator::handleSphere(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
+    if ( argumentCount != 3 ) {
+        return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+    }
+    const _MgfVertexContext *center = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
+    if ( center == nullptr ) {
+        return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
+    }
+    if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) ) {
+        return MgfError::MGF_ERROR_ARGUMENT_TYPE;
+    }
+    double radius = strtod(argumentValues.get(2).c_str(), nullptr);
+    if ( java::Math::abs(radius) <= VSDK::EPSILON ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+
+    // As the classic tessellation, the axis of the sphere is +Z
+    Vector3Dd u;
+    Vector3Dd v;
+    Vector3Dd w(0.0, 0.0, 1.0);
+    _MgfTessellationMath::mgfMakeAxes(&u, &v, &w, VSDK::EPSILON);
+
+    int n = circleDivisions(state);
+    Sphere sphere(java::Math::abs(radius));
+    PolyhedralBoundedSolid *solid = sphere.exportToPolyhedralBoundedSolid(n, n / 2);
+    _MgfBoundaryFaceEmitter emitter(center->getPoint(), u, v, w, radius < 0.0);
+    int errorCode = emitter.emitSolid(solid, _MgfSurfaceNormalModel::sphere(), state, VSDK::EPSILON);
+    delete solid;
+    return errorCode;
+}
+
+/**
+cyl bottomCenter radius topCenter: a cone with equal radii
+*/
+int
+_MgfVitralPrimitiveTessellator::handleCylinder(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
+    if ( argumentCount != 4 ) {
+        return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+    }
+    java::ArrayList<java::String> coneArguments;
+    coneArguments.ensureCapacity(5);
+    coneArguments.add(_MgfEntity::name(_MgfEntity::CONE));
+    coneArguments.add(argumentValues.get(1));
+    coneArguments.add(argumentValues.get(2));
+    coneArguments.add(argumentValues.get(3));
+    coneArguments.add(argumentValues.get(2));
+    return handleCone(coneArguments, state);
+}
+
+/**
+cone center1 radius1 center2 radius2: the open lateral surface of a cone.
+Radii of opposite signs are illegal, one radius may be 0 (the apex) and
+negative radii turn the surface inwards
+*/
+int
+_MgfVitralPrimitiveTessellator::handleCone(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
+    if ( argumentCount != 5 ) {
+        return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+    }
+    const _MgfVertexContext *v1Context = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
+    const _MgfVertexContext *v2Context = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(3), state);
+    if ( v1Context == nullptr || v2Context == nullptr ) {
+        return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
+    }
+    if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) || !_MgfTokenValidator::isFloat(argumentValues.get(4)) ) {
+        return MgfError::MGF_ERROR_ARGUMENT_TYPE;
+    }
+    double radius1 = strtod(argumentValues.get(2).c_str(), nullptr);
+    _MgfTessellationMath::roundDeltaToZero(radius1, VSDK::EPSILON);
+    double radius2 = strtod(argumentValues.get(4).c_str(), nullptr);
+    _MgfTessellationMath::roundDeltaToZero(radius2, VSDK::EPSILON);
+
+    if ( radius1 == 0.0 && radius2 == 0.0 ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+    if ( radius1 != 0.0 && radius2 != 0.0 && ((radius1 < 0.0) != (radius2 < 0.0)) ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+
+    // The base of the VITRAL cone is the end with the non zero radius,
+    // the classic tessellation took the end 2 when it could
+    if ( radius2 == 0.0 ) {
+        return emitCone(v1Context->getPoint(), radius1, v2Context->getPoint(), radius2, state, VSDK::EPSILON);
+    }
+    return emitCone(v2Context->getPoint(), radius2, v1Context->getPoint(), radius1, state, VSDK::EPSILON);
+}
+
+int
+_MgfVitralPrimitiveTessellator::emitCone(
+    const Vector3Dd &bottomCenter,
+    double bottomRadius,
+    const Vector3Dd &topCenter,
+    double topRadius,
+    _MgfReaderState *state,
+    double epsilon)
+{
+    Vector3Dd w(topCenter.x() - bottomCenter.x(), topCenter.y() - bottomCenter.y(), topCenter.z() - bottomCenter.z());
+    double height = _MgfTessellationMath::normalizeAndGivePreviousNorm(&w, epsilon);
+    if ( _MgfTessellationMath::doubleEqual(height, 0.0, epsilon) ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+    Vector3Dd u;
+    Vector3Dd v;
+    _MgfTessellationMath::mgfMakeAxes(&u, &v, &w, epsilon);
+
+    bool inwards = bottomRadius < 0.0;
+    double bottom = java::Math::abs(bottomRadius);
+    double top = java::Math::abs(topRadius);
+    Cone cone(bottom, top, height);
+    PolyhedralBoundedSolid *solid = cone.exportToPolyhedralBoundedSolid(circleDivisions(state), 1, false);
+    _MgfBoundaryFaceEmitter emitter(bottomCenter, u, v, w, inwards);
+    int errorCode = emitter.emitSolid(solid, _MgfSurfaceNormalModel::coneLamina(bottom, top, height), state, epsilon);
+    delete solid;
+    return errorCode;
+}
+
+/**
+torus center minorRadius maxRadius: the center vertex gives the axis as its
+normal. The distance from the axis goes from the first radius to the second
+one; both negative turn the surface inwards
+*/
+int
+_MgfVitralPrimitiveTessellator::handleTorus(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
+    if ( argumentCount != 4 ) {
+        return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+    }
+    const _MgfVertexContext *center = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
+    if ( center == nullptr ) {
+        return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
+    }
+    if ( _MgfTessellationMath::isNull(center->getNormal(), VSDK::EPSILON) ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+    if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) || !_MgfTokenValidator::isFloat(argumentValues.get(3)) ) {
+        return MgfError::MGF_ERROR_ARGUMENT_TYPE;
+    }
+    double minRadius = strtod(argumentValues.get(2).c_str(), nullptr);
+    _MgfTessellationMath::roundDeltaToZero(minRadius, VSDK::EPSILON);
+    double maxRadius = strtod(argumentValues.get(3).c_str(), nullptr);
+    if ( minRadius == 0.0 || (minRadius > 0.0 ? maxRadius - minRadius : minRadius - maxRadius) <= 0.0 ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+
+    Vector3Dd u;
+    Vector3Dd v;
+    _MgfTessellationMath::mgfMakeAxes(&u, &v, &center->getNormal(), VSDK::EPSILON);
+
+    double majorRadius = java::Math::abs(0.5 * (minRadius + maxRadius));
+    double tubeRadius = java::Math::abs(0.5 * (maxRadius - minRadius));
+    int n = circleDivisions(state);
+    Torus torus(majorRadius, tubeRadius);
+    PolyhedralBoundedSolid *solid = torus.exportToPolyhedralBoundedSolid(n, n);
+    _MgfBoundaryFaceEmitter emitter(center->getPoint(), u, v, center->getNormal(), minRadius < 0.0);
+    int errorCode = emitter.emitSolid(solid, _MgfSurfaceNormalModel::torus(majorRadius), state, VSDK::EPSILON);
+    delete solid;
+    return errorCode;
+}
+
+/**
+ring center innerRadius outerRadius: a planar disk (inner radius 0) or
+annulus facing the normal of the center vertex
+*/
+int
+_MgfVitralPrimitiveTessellator::handleRing(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
+    if ( argumentCount != 4 ) {
+        return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+    }
+    const _MgfVertexContext *center = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(1), state);
+    if ( center == nullptr ) {
+        return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
+    }
+    if ( _MgfTessellationMath::isNull(center->getNormal(), VSDK::EPSILON) ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+    if ( !_MgfTokenValidator::isFloat(argumentValues.get(2)) || !_MgfTokenValidator::isFloat(argumentValues.get(3)) ) {
+        return MgfError::MGF_ERROR_ARGUMENT_TYPE;
+    }
+    double minRadius = strtod(argumentValues.get(2).c_str(), nullptr);
+    _MgfTessellationMath::roundDeltaToZero(minRadius, VSDK::EPSILON);
+    double maxRadius = strtod(argumentValues.get(3).c_str(), nullptr);
+    if ( minRadius < 0.0 || maxRadius <= minRadius ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+
+    Vector3Dd u;
+    Vector3Dd v;
+    _MgfTessellationMath::mgfMakeAxes(&u, &v, &center->getNormal(), VSDK::EPSILON);
+
+    double innerRadius = _MgfTessellationMath::doubleEqual(minRadius, 0.0, VSDK::EPSILON) ? 0.0 : minRadius;
+    PolyhedralBoundedSolid *solid = Tube::createWasherLamina(innerRadius, maxRadius, 0.0, circleDivisions(state), true);
+    _MgfBoundaryFaceEmitter emitter(center->getPoint(), u, v, center->getNormal(), false);
+    int errorCode = emitter.emitSolid(solid, _MgfSurfaceNormalModel::flatLamina(), state, VSDK::EPSILON);
+    delete solid;
+    return errorCode;
+}
+
+/**
+prism v1 v2 ... vn length: the polygon v1 .. vn (counterclockwise around its
+normal) extruded `length` units against its normal; a negative length
+extrudes it along the normal, with the surface facing inwards. The walls
+take the normals of the vertices of the polygon, if any of them has one
+*/
+int
+_MgfVitralPrimitiveTessellator::handlePrism(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state) {
+    const int argumentCount = static_cast<int>(argumentValues.size());
+    const int maximumVertices = _MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES;
+    const _MgfVertexContext *polygon[_MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES];
+
+    if ( argumentCount < 5 || argumentCount - 2 > maximumVertices ) {
+        return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
+    }
+    if ( !_MgfTokenValidator::isFloat(argumentValues.get(argumentCount - 1)) ) {
+        return MgfError::MGF_ERROR_ARGUMENT_TYPE;
+    }
+    double length = strtod(argumentValues.get(argumentCount - 1).c_str(), nullptr);
+    if ( length <= VSDK::EPSILON && length >= -VSDK::EPSILON ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+
+    // Normal of the polygon, as the classic tessellation
+    int numberOfVertices = argumentCount - 2;
+    bool hasNormals = false;
+    Vector3Dd normal(0.0, 0.0, 0.0);
+    Vector3Dd previous(0.0, 0.0, 0.0);
+    for ( int i = 0; i < numberOfVertices; i++ ) {
+        polygon[i] = _MgfVertexFaceEntitySupport::getNamedVertex(argumentValues.get(i + 1), state);
+        if ( polygon[i] == nullptr ) {
+            return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
+        }
+        if ( i == 0 ) {
+            continue;
+        }
+        if ( !_MgfTessellationMath::isNull(polygon[i]->getNormal(), VSDK::EPSILON) ) {
+            hasNormals = true;
+        }
+        Vector3Dd current = polygon[i]->getPoint().subtract(polygon[0]->getPoint());
+        normal = normal.add(previous.crossProduct(current));
+        previous = current;
+    }
+    if ( _MgfTessellationMath::normalizeAndGivePreviousNorm(&normal, VSDK::EPSILON) == 0.0 ) {
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+
+    // Local frame: the polygon on z = 0, extruded along +Z
+    Vector3Dd w = length > 0.0 ? normal.multiply(-1.0) : normal;
+    Vector3Dd u;
+    Vector3Dd v;
+    _MgfTessellationMath::mgfMakeAxes(&u, &v, &w, VSDK::EPSILON);
+    _MgfBoundaryFaceEmitter emitter(polygon[0]->getPoint(), u, v, w, length < 0.0);
+
+    java::ArrayList<Vector2Dd> base;
+    for ( int i = 0; i < numberOfVertices; i++ ) {
+        Vector3Dd d = polygon[i]->getPoint().subtract(polygon[0]->getPoint());
+        base.add(Vector2Dd(d.dotProduct(u), d.dotProduct(v)));
+    }
+    Prism prism(base, java::Math::abs(length));
+    if ( !prism.hasValidParameters() ) {
+        _MgfEntityControl::doWarning("prism base is not a simple polygon", state);
+        return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+    }
+    PolyhedralBoundedSolid *solid = prism.exportToPolyhedralBoundedSolid();
+
+    Vector3Dd points[_MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES];
+    Vector3Dd normals[_MgfBoundaryFaceEmitter::MAXIMUM_FACE_VERTICES];
+    int errorCode = MgfError::MGF_OK;
+    for ( long f = 0; f < solid->getPolygonsList().size() && errorCode == MgfError::MGF_OK; f++ ) {
+        int faceSize = _MgfBoundaryFaceEmitter::faceVertices(solid, f, points, maximumVertices);
+        if ( faceSize < 3 ) {
+            errorCode = MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
+            break;
+        }
+        Vector3Dd faceNormal = _MgfBoundaryFaceEmitter::polygonNormal(faceSize, points);
+        bool wall = java::Math::abs(faceNormal.z()) < 0.5 * faceNormal.length();
+        const Vector3Dd *faceNormals = nullptr;
+        if ( hasNormals && wall ) {
+            // Each wall vertex takes the normal of its polygon vertex
+            for ( int k = 0; k < faceSize; k++ ) {
+                int closest = 0;
+                double closestDistance = -1.0;
+                for ( int i = 0; i < numberOfVertices; i++ ) {
+                    double dx = points[k].x() - base.get(i).x;
+                    double dy = points[k].y() - base.get(i).y;
+                    double distance = dx * dx + dy * dy;
+                    if ( closestDistance < 0.0 || distance < closestDistance ) {
+                        closest = i;
+                        closestDistance = distance;
+                    }
+                }
+                // The classic tessellation kept them as given, also when
+                // the faces are reversed (and so their normals negated)
+                normals[k] = length < 0.0 ? polygon[closest]->getNormal().multiply(-1.0) : polygon[closest]->getNormal();
+            }
+            faceNormals = normals;
+        }
+        errorCode = emitter.emitFace(faceSize, points, faceNormals, state);
+    }
+    delete solid;
+    return errorCode;
+}

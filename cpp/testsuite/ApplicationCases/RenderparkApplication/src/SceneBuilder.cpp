@@ -10,7 +10,8 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
 #include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
-#include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfReader.h"
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "Adaptation.h"
 #include "options/OptionsGroupCore.h"
@@ -234,7 +235,7 @@ Returns true if successful
 bool
 SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
-    ParseRuntimeContext *mgfContext,
+    const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
     Scene *scene,
@@ -242,7 +243,7 @@ SceneBuilder::sceneBuilderReadFile(
     double epsilon)
 {
     // Check whether the file can be opened/read
-    if ( fileName[0] != '#' && !SceneBuilder::sceneBuilderValidateReadableFile(fileName, "scene") ) {
+    if ( !SceneBuilder::sceneBuilderValidateReadableFile(fileName, "scene") ) {
         return false;
     }
 
@@ -258,7 +259,10 @@ SceneBuilder::sceneBuilderReadFile(
     // Read the MGF scene through the RenderPark scene builder
     java::System::err.printf("Reading the scene from file '%s' ... \n", fileName);
     long long last = java::System::nanoTime();
-    MgfParserLoader::readMgf(fileName, mgfContext, mgfSceneBuilder);
+    MgfFileIncludeResolver files;
+    PersistenceElement *sceneFile = files.open(java::String(fileName));
+    MgfReader::read(sceneFile, java::String(fileName), &files, mgfConfiguration, mgfSceneBuilder);
+    delete sceneFile;
     scene->geometryList = mgfSceneBuilder->getGeometries();
     SceneBuilder::sceneBuilderFillFacesBackPointers(scene->geometryList);
 
@@ -404,7 +408,7 @@ void
 SceneBuilder::sceneBuilderCreateModel(
     const int *argc,
     char *const *argv,
-    ParseRuntimeContext *mgfContext,
+    const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
     Scene *scene,
@@ -415,7 +419,7 @@ SceneBuilder::sceneBuilderCreateModel(
     if ( *argc > 1 ) {
         if ( *argv[1] == '-' ) {
             Logger::reportMessage("SceneBuilder", Logger::ERROR, "", java::String::format("Unrecognized option '%s'", argv[1]));
-        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
+        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
             java::System::exit(1);
         }
     }

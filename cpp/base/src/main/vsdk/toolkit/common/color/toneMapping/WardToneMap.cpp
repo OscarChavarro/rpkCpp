@@ -65,7 +65,7 @@ channel, so it keeps colour and image contrast (p. 419, "Conclusion")
 */
 ColorRgb
 WardToneMap::scaleForDisplay(const ColorRgb &radiance) const {
-    const double eff = getColorSpace().getLuminousEfficacy();
+    const double efficacyInLumensPerWatt = getColorSpace().getEfficacyInLumensPerWatt();
 
-    return radiance.multiply(eff * display);
+    return radiance.multiply(efficacyInLumensPerWatt * display);
 }

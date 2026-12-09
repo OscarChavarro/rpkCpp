@@ -21,7 +21,7 @@ cd "${PROJECT_DIR}" || exit 1
 
 CORPUS_SCENES="../etc/cube.mgf ../etc/corridor.mgf ../etc/floor_gloss.mgf
 ../etc/hospital/hosp.mgf ../etc/office1/graz.mgf ../etc/office2/office2.mgf
-../etc/office3/office.mgf ../etc/salon/classroom.mgf"
+../etc/office3/office.mgf ../etc/salon/classroom.mgf ../etc/macbeth.mgf"
 
 usage() {
     echo "usage: $0 --record <dir> | --compare <baseline dir>" >&2

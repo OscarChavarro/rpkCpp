@@ -4,12 +4,15 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
 #include "vsdk/toolkit/common/linealAlgebra/Quaternionf.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Df.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
 Vector2Df::Vector2Df(const Vector2Dd& other) : x_((float)other.x), y_((float)other.y) {}
@@ -123,6 +126,27 @@ bool Quaternionf::epsilonEquals(const Quaternionf& other, float epsilon) const
 java::String* Vector2Dd::toString() const
 {
     return new java::String(("<" + VSDK::formatDouble(x) + ", " + VSDK::formatDouble(y) + ">").c_str());
+}
+
+java::String* Vector2Di::toString() const
+{
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "<%d, %d>", x_, y_);
+    return new java::String(buf);
+}
+
+java::String* Vector3Di::toString() const
+{
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "<%d, %d, %d>", x_, y_, z_);
+    return new java::String(buf);
+}
+
+java::String* Bounds2Di::toString() const
+{
+    char buf[160];
+    std::snprintf(buf, sizeof(buf), "[<%d, %d>, <%d, %d>]", minimum.x(), minimum.y(), maximum.x(), maximum.y());
+    return new java::String(buf);
 }
 
 float* Vector3Dd::exportToFloatArrayVector() const

@@ -60,7 +60,7 @@ Cie::Cie(
     blueY(yb),
     whiteX(xw),
     whiteY(yw),
-    luminousEfficacy(WHITE_EFFICACY),
+    efficacyInLumensPerWatt(WHITE_EFFICACY_LUMENS_PER_WATT),
     redGrayFactor(),
     greenGrayFactor(),
     blueGrayFactor(),
@@ -232,5 +232,5 @@ radiance of the given spectrum ([COHE1993] Sec. 2.3).
 */
 double
 Cie::spectrumLuminance(double r, double g, double b) const {
-    return luminousEfficacy * spectrumGray(r, g, b);
+    return efficacyInLumensPerWatt * spectrumGray(r, g, b);
 }

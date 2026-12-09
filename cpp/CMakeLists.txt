@@ -16,6 +16,7 @@ set(RPK_VITRAL_BINARY_DIR "${RPK_ROOT_DIR}/base/build" CACHE PATH "Binary direct
 set(RPK_BASE_BINARY_DIR "${RPK_ROOT_DIR}/rpkBase/build" CACHE PATH "Binary directory for the rpkBase library build")
 set(RPK_OPENGL1_BINARY_DIR "${RPK_ROOT_DIR}/rpkOpenGL1/build" CACHE PATH "Binary directory for the rpkOpenGL1 library build")
 set(RPK_RENDERPARK_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/ApplicationCases/RenderparkApplication/build" CACHE PATH "Binary directory for the Renderpark application build")
+set(RPK_MGF_READER_TRACE_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/MgfReaderTrace/build" CACHE PATH "Binary directory for the MGF reader trace build")
 
 # Layers: base/ (vitral, the byte-identical VITRAL subset) <- rpkBase/
 # (RenderPark's radiosity, raytracing and scene classes) <- rpkOpenGL1/
@@ -40,6 +41,12 @@ endif()
 add_subdirectory(
     ${RPK_ROOT_DIR}/testsuite/ApplicationCases/RenderparkApplication
     ${RPK_RENDERPARK_BINARY_DIR}
+)
+
+# Trace of the MGF reader's scene builder calls (doc/mgfPlan.md, gate G-trace)
+add_subdirectory(
+    ${RPK_ROOT_DIR}/testsuite/MgfReaderTrace
+    ${RPK_MGF_READER_TRACE_BINARY_DIR}
 )
 
 # T0 duplicate-class audit: two definitions of one class name in the link

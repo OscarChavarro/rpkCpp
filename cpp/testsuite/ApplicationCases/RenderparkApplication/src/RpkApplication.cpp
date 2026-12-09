@@ -34,7 +34,6 @@
     #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
 #endif
 
-#include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
@@ -81,7 +80,7 @@ RpkApplication::RpkApplication(double epsilon):
     glutDebugEnabled(false)
 {
     scene = new Scene();
-    mgfContext = new ParseRuntimeContext();
+    mgfConfiguration = new MgfReaderConfiguration();
     mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
     renderOptions = new RpkConfiguration();
 }
@@ -94,7 +93,7 @@ RpkApplication::~RpkApplication() {
     ToneMap::setActiveToneMap(nullptr);
     delete scene;
     delete mgfSceneBuilder;
-    delete mgfContext;
+    delete mgfConfiguration;
     delete renderOptions;
     if ( rayTracer != nullptr ) {
         rayTracer->terminate();
@@ -168,7 +167,7 @@ RpkApplication::mainParseOptions(
     OptionsGroupCore::parse(
         argc,
         argv,
-        *mgfContext,
+        *mgfConfiguration,
         *scene,
         *renderOptions,
         toneMapOptions,
@@ -241,9 +240,8 @@ RpkApplication::executeRendering(
 }
 
 void
-RpkApplication::freeMemory(ParseRuntimeContext *mgfContext, MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
+RpkApplication::freeMemory(MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
     mgfSceneBuilder->freeModel();
-    MgfParserLoader::mgfFreeMemory(mgfContext);
     GalerkinRadianceMethod::freeMemory();
     PatchClusterOctreeNode::deleteCachedGeometries();
     ClusterCreationStrategy::freeClusterElements();
@@ -296,11 +294,11 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
         );
 
     // 3. Load scene elements from MGF file
-    mgfContext->monochrome = DEFAULT_MONOCHROME;
-    mgfContext->materialState.setInitialMaterial(java::String(INITIAL_MATERIAL_NAME), INITIAL_MATERIAL_SIDED);
-    mgfContext->parserConfig.setColorSpace(toneMapOptions.getColorSpace());
+    mgfConfiguration->setInitialMaterial(java::String(INITIAL_MATERIAL_NAME), INITIAL_MATERIAL_SIDED);
+    mgfSceneBuilder->getMaterialConverter().setMonochrome(DEFAULT_MONOCHROME);
+    mgfSceneBuilder->getMaterialConverter().setColorSpace(toneMapOptions.getColorSpace());
     selectToneMapByName(initializationToneMapName); // Note this is used for basic Galerkin model initialization
-    SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
+    SceneBuilder::sceneBuilderCreateModel(&argc, argv, *mgfConfiguration, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
     selectToneMapByName(renderToneMapName);
 
     // 4. Run main radiosity simulation and export result
@@ -334,7 +332,7 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
     #endif
 
     // 5. Free used memory
-    freeMemory(mgfContext, mgfSceneBuilder, selectedRadianceMethod);
+    freeMemory(mgfSceneBuilder, selectedRadianceMethod);
 
 #ifdef RAYTRACING_ENABLED
     if ( rayTracer != nullptr ) {

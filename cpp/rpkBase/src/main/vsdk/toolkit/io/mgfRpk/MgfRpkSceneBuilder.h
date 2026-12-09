@@ -3,7 +3,8 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -12,7 +13,9 @@
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and
 its back face twin, MeshSurface per surface and Compound per object. It owns
-every geometry and material it creates.
+every geometry and material it creates. Materials are converted by its
+MgfMaterialConverter, whose color space and monochrome option the application
+sets before reading.
 */
 class MgfRpkSceneBuilder final : public MgfSceneBuilder {
   public:
@@ -20,6 +23,7 @@ class MgfRpkSceneBuilder final : public MgfSceneBuilder {
 
   private:
     double epsilon;
+    MgfMaterialConverter materialConverter;
 
     // Materials defined, in definition order (handles), and the selected one:
     // null (no material) for the faces read before any material is selected
@@ -58,8 +62,10 @@ class MgfRpkSceneBuilder final : public MgfSceneBuilder {
     explicit MgfRpkSceneBuilder(double epsilon);
     ~MgfRpkSceneBuilder() override;
 
+    MgfMaterialConverter &getMaterialConverter();
+
     // MgfSceneBuilder
-    int defineMaterial(const MgfMaterialDefinition *definition) override;
+    int defineMaterial(const MgfMaterialDefinition *definition, MgfWarningReporter *warnings) override;
     void selectMaterial(int materialHandle) override;
     void beginSurface() override;
     bool endSurface(const java::String &objectName) override;

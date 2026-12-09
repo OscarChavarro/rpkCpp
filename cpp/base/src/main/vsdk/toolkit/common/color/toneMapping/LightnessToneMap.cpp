@@ -60,7 +60,7 @@ LightnessToneMap::scaleForDisplay(const ColorRgb &radiance) const {
 
     // Multiply by WHITE EFFICACY to convert W/m^2sr to nits
     // (reference luminance is also in nits)
-    const double scaleFactor = lightness(getColorSpace().getLuminousEfficacy() * max);
+    const double scaleFactor = lightness(getColorSpace().getEfficacyInLumensPerWatt() * max);
     if ( scaleFactor == 0.0 ) {
         return radiance;
     }
