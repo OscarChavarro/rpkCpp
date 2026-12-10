@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/Cpp98Support.h"
 #include <math.h>
 #include <stdio.h>
 #include "java/lang/Double.h"
@@ -43,7 +44,7 @@ String
 WriterWrl::formatNumber(double value, int significantDigits)
 {
     String number;
-    if ( significantDigits > 0 && isfinite(value) ) {
+    if ( significantDigits > 0 && Cpp98Support::isFinite(value) ) {
         char buffer[40];
         snprintf(buffer, sizeof(buffer), "%.*g", significantDigits > 17 ? 17 : significantDigits, value);
         number = buffer;

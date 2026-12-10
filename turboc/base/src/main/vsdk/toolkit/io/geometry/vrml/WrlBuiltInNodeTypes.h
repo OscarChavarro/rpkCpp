@@ -22,13 +22,16 @@ class WrlBuiltInNodeTypes {
     ArrayList<WrlNodeType *> types;
 
     WrlBuiltInNodeTypes();
-    ~WrlBuiltInNodeTypes();
     WrlBuiltInNodeTypes(const WrlBuiltInNodeTypes &);
     WrlBuiltInNodeTypes &operator=(const WrlBuiltInNodeTypes &);
 
     static const WrlBuiltInNodeTypes &getInstance();
 
   public:
+    // Public: gcc 2.7.2 destroys the static instance of getInstance()
+    // outside the scope of the class
+    ~WrlBuiltInNodeTypes();
+
     /// The built-in type of that name, or nullptr
     static const WrlNodeType *find(const String &name);
     static int getCount();

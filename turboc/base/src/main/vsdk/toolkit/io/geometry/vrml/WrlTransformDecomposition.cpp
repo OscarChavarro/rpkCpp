@@ -1,6 +1,7 @@
 #include <math.h>
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/Cpp98Support.h"
 #include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.h"
 
@@ -47,8 +48,8 @@ WrlTransformDecomposition::WrlTransformDecomposition(const Matrix4x4d &map):
             return;
         }
     }
-    double largest = fmax(s[0], fmax(s[1], s[2]));
-    double smallest = fmin(s[0], fmin(s[1], s[2]));
+    double largest = Cpp98Support::fmax(s[0], Cpp98Support::fmax(s[1], s[2]));
+    double smallest = Cpp98Support::fmin(s[0], Cpp98Support::fmin(s[1], s[2]));
     if ( largest - smallest <= EQUAL_SCALE_TOLERANCE * largest ) {
         // Any orientation fits a uniform scale: the identity is the simplest one
         double mean = (s[0] + s[1] + s[2]) / 3.0;

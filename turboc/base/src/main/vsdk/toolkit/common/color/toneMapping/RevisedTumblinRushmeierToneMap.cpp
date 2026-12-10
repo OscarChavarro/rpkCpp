@@ -83,8 +83,8 @@ RenderPark code and has no source in [TUMB1999b]
 ColorRgb
 RevisedTumblinRushmeierToneMap::scaleForDisplay(const ColorRgb &radiance) const {
     const double rwl = ((double)M_PI) * (double)(getColorSpace().spectrumLuminance(radiance.getR(), radiance.getG(), radiance.getB()));
-    const double eff = (double)(getColorSpace().getLuminousEfficacy());
-    const ColorRgb photometric = radiance.multiply(eff * ((double)M_PI));
+    const double efficacyInLumensPerWatt = (double)(getColorSpace().getEfficacyInLumensPerWatt());
+    const ColorRgb photometric = radiance.multiply(efficacyInLumensPerWatt * ((double)M_PI));
 
     double scale;
     if ( rwl > 0.0 ) {

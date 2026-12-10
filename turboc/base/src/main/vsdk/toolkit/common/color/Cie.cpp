@@ -31,7 +31,7 @@ This code is a modified version of the CIE XYZ<->RGB code
 in the mgf documentation ([WARD1996] Sec. 6.1.2)
 */
 
-const double Cie::WHITE_EFFICACY = 183.07;
+const double Cie::WHITE_EFFICACY_LUMENS_PER_WATT = 183.07;
 
 /**
 The "nominal CRT primaries" and the monitor white point of [WARD1996]
@@ -80,7 +80,7 @@ Cie::init(
     blueY = yb;
     whiteX = xw;
     whiteY = yw;
-    luminousEfficacy = WHITE_EFFICACY;
+    efficacyInLumensPerWatt = WHITE_EFFICACY_LUMENS_PER_WATT;
     redGrayFactor = 0.0;
     greenGrayFactor = 0.0;
     blueGrayFactor = 0.0;
@@ -255,5 +255,5 @@ radiance of the given spectrum ([COHE1993] Sec. 2.3).
 */
 double
 Cie::spectrumLuminance(double r, double g, double b) const {
-    return luminousEfficacy * spectrumGray(r, g, b);
+    return efficacyInLumensPerWatt * spectrumGray(r, g, b);
 }

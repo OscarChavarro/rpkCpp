@@ -57,14 +57,14 @@ Traceability:
   itself is discussed in [MEYE1991].
 - Tone mapping operators such as [TUMB1993] and [FERW1996] (see also
   [COHE1993] Sec. 9.5.2) are the consumers of `spectrumLuminance` and
-  `getLuminousEfficacy`: they need the real-world luminance of a radiance.
+  `getEfficacyInLumensPerWatt`: they need the real-world luminance of a radiance.
 */
 // C++ port note: no `final` class specifier in the legacy compilers
 class Cie {
   private:
     /**
     `MAX_EFFICACY'
-    `WHITE_EFFICACY'
+    `WHITE_EFFICACY_LUMENS_PER_WATT'
 
     Luminous efficacies [lm/W] for conversion between radiometric and
     photometric units (in our case, for conversion between radiance and
@@ -73,7 +73,7 @@ class Cie {
     over the visible spectrum; the result multiplied by MAX_EFFICACY would
     give the appropriate photometric value. Without knowing the spectral
     representation, it is generally impossible to perform correct
-    radometric->photometric conversion. The "WHITE_EFFICACY" factor is the
+    radometric->photometric conversion. The "WHITE_EFFICACY_LUMENS_PER_WATT" factor is the
     ratio between the luminour powers of the uniform equal-energy white
     spectrum of 1W and its radiant power (which is, surprisingly, 1W). The
     corrected CIE 1988 standard observer curve has been used in this case -
@@ -87,7 +87,7 @@ class Cie {
     */
     // C++ port note: no in-class initializers for static members in the
     // legacy compilers: the value is defined in Cie.cpp
-    static const double WHITE_EFFICACY;
+    static const double WHITE_EFFICACY_LUMENS_PER_WATT;
 
     double redX;
     double redY;
@@ -98,7 +98,7 @@ class Cie {
     double whiteX;
     double whiteY;
 
-    double luminousEfficacy;
+    double efficacyInLumensPerWatt;
     double redGrayFactor;
     double greenGrayFactor;
     double blueGrayFactor;
@@ -141,7 +141,7 @@ class Cie {
     double getBlueY() const { return blueY; }
     double getWhiteX() const { return whiteX; }
     double getWhiteY() const { return whiteY; }
-    double getLuminousEfficacy() const { return luminousEfficacy; }
+    double getEfficacyInLumensPerWatt() const { return efficacyInLumensPerWatt; }
 
     void transformColorFromXYZ2RGB(const double *xyz, double *rgb) const;
     void transformColorFromRGB2XYZ(const double *rgb, double *xyz) const;

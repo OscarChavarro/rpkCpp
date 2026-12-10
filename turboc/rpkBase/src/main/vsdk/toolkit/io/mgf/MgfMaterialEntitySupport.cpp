@@ -194,7 +194,7 @@ MgfMaterialEntitySupport::mgfGetCurrentMaterial(bool allSurfacesSided, ParseRunt
     }
 
     // Convert lumen / m^2 to W / m^2
-    Ed = scaleColor(Ed, 1.0 / context->parserConfig.getColorSpace().getLuminousEfficacy());
+    Ed = scaleColor(Ed, 1.0 / context->parserConfig.getColorSpace().getEfficacyInLumensPerWatt());
     Es = ColorRgb(0.0, 0.0, 0.0);
 
     double Nr;
