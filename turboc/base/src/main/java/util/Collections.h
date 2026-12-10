@@ -26,8 +26,10 @@ class Collections {
     static void reverse(ArrayList<T> &list);
 
     /**
-    Emulation of `Collections.nCopies(int, T)`, as a list that can be
-    modified.
+    Emulation of `Collections.nCopies(int, T)`. The JDK list is immutable;
+    here it is returned by value, so the caller gets its own copy, as
+    `new ArrayList<>(Collections.nCopies(n, value))` in Java.
+    @throws IllegalArgumentException when `n` is negative, as Java
     */
     static ArrayList<T> nCopies(long int n, const T &value);
 };

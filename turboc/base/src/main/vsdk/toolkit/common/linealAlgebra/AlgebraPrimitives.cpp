@@ -3,10 +3,12 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
 #include "vsdk/toolkit/common/linealAlgebra/Quaternionf.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Df.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
@@ -124,6 +126,30 @@ BOOLEAN Quaternionf::epsilonEquals(const Quaternionf& other, float epsilon) cons
 String* Vector2Dd::toString() const
 {
     return new String(("<" + VSDK::formatDouble(x) + ", " + VSDK::formatDouble(y) + ">").c_str());
+}
+
+String* Vector2Di::toString() const
+{
+    char buf[64];
+    sprintf(buf, "<%ld, %ld>", x_, y_);
+    return new String(buf);
+}
+
+/**
+C++ port note: 31 * min + max wrapped in 32 bits, as the int of the cpp port
+*/
+long Bounds2Di::hashCode() const
+{
+    unsigned long result = ((unsigned long)minimum.hashCode()) & 0xFFFFFFFFUL;
+    result = (31UL * result + (((unsigned long)maximum.hashCode()) & 0xFFFFFFFFUL)) & 0xFFFFFFFFUL;
+    return result >= 0x80000000UL ? -((long)(0xFFFFFFFFUL - result)) - 1L : (long)result;
+}
+
+String* Bounds2Di::toString() const
+{
+    char buf[160];
+    sprintf(buf, "[<%ld, %ld>, <%ld, %ld>]", minimum.x(), minimum.y(), maximum.x(), maximum.y());
+    return new String(buf);
 }
 
 float* Vector3Dd::exportToFloatArrayVector() const

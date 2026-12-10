@@ -162,8 +162,12 @@ template <class T> void
 ArrayList<T>::ensureCapacity(long int n) {
     if (n <= maxSize) return;
     T* newData = new T[n];
-    for (long int i = 0; i < currentSize; i++) {
-        newData[i] = Data[i];
+    // The array and the size in local variables: a store of a char may
+    // change any memory, so the fields would be read again for each element
+    const T *oldData = Data;
+    const long int count = currentSize;
+    for (long int i = 0; i < count; i++) {
+        newData[i] = oldData[i];
     }
     delete[] Data;
     Data = newData;
@@ -260,15 +264,27 @@ ArrayList<T>::contains(const T &elem) const {
 
 template <class T> bool
 ArrayList<T>::addAll(const ArrayList<T> &other) {
-    if ( this == &other ) {
-        ArrayList<T> copy(other);
-        return addAll(copy);
+    const long int count = other.currentSize;
+    if ( count == 0 ) {
+        return false;
     }
-    ensureCapacity(currentSize + other.currentSize);
-    for ( long int i = 0; i < other.currentSize; i++ ) {
-        add(other.Data[i]);
+    const long int needed = currentSize + count;
+    if ( needed > maxSize ) {
+        // As java.util.ArrayList: to the size needed, and at least by half
+        // of the capacity, so that a series of addAll takes O(n) time
+        const long int grown = maxSize + maxSize / 2;
+        ensureCapacity(needed > grown ? needed : grown);
     }
-    return other.currentSize > 0;
+    // Read after ensureCapacity: when other is this list, its elements are
+    // copied after themselves, into the free part of the same array. The
+    // arrays in local variables, as in ensureCapacity
+    const T *source = other.Data;
+    T *target = Data + currentSize;
+    for ( long int i = 0; i < count; i++ ) {
+        target[i] = source[i];
+    }
+    currentSize = needed;
+    return true;
 }
 
 template <class T> bool

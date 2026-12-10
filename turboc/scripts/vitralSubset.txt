@@ -79,6 +79,8 @@
 # VITRAL's Camera (environment/camera, with CameraSnapshot and the
 # CameraRaySampler that generates its rays) joined the list and replaced
 # RenderPark's own camera; its unused clipping Plane went away, as in C++.
+# Bounds2Di and Vector2Di (common/linealAlgebra) joined the list when VITRAL's
+# AlgebraPrimitives.cpp started to include them (VITRAL cc5c9a95).
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
@@ -217,6 +219,7 @@ vsdk/toolkit/common/dataStructures/KDTree.h
 vsdk/toolkit/common/dataStructures/KDTree.txx
 vsdk/toolkit/common/dataStructures/KDTreeNode.h
 vsdk/toolkit/common/linealAlgebra/AlgebraPrimitives.cpp
+vsdk/toolkit/common/linealAlgebra/Bounds2Di.h
 vsdk/toolkit/common/linealAlgebra/CoordinateAxis.h
 vsdk/toolkit/common/linealAlgebra/CoordinateSystem.cpp
 vsdk/toolkit/common/linealAlgebra/CoordinateSystem.h
@@ -229,6 +232,7 @@ vsdk/toolkit/common/linealAlgebra/Quaterniond.h
 vsdk/toolkit/common/linealAlgebra/Quaternionf.h
 vsdk/toolkit/common/linealAlgebra/Vector2Dd.h
 vsdk/toolkit/common/linealAlgebra/Vector2Df.h
+vsdk/toolkit/common/linealAlgebra/Vector2Di.h
 vsdk/toolkit/common/linealAlgebra/Vector3Dd.h
 vsdk/toolkit/common/linealAlgebra/Vector3Df.h
 vsdk/toolkit/common/linealAlgebra/Vector4Dd.h

@@ -1,3 +1,4 @@
+import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { UnsupportedOperationException } from "../lang/UnsupportedOperationException.js";
 import { ArrayList } from "./ArrayList.js";
 import type { Comparator } from "./Comparator.js";
@@ -53,6 +54,20 @@ export class Collections {
         for (let i = 0, mid = size >> 1, j = size - 1; i < mid; i++, j--) {
             Collections.swap(list, i, j);
         }
+    }
+
+    /**
+    Emulation of `Collections.nCopies(int, T)`: an immutable list of `n`
+    copies of `value`, as JDK 17 (its mutators throw
+    `UnsupportedOperationException`; `new ArrayList(nCopies(n, value))`
+    gives a list that can be modified). The array is filled at once.
+    @throws IllegalArgumentException when `n` is negative, as Java
+    */
+    public static nCopies<T>(n: number, value: T): ArrayList<T> {
+        if (n < 0) {
+            throw new IllegalArgumentException("List length = " + n);
+        }
+        return Collections.unmodifiableList(new ArrayList<T>(new Array<T>(n).fill(value)));
     }
 
     /**

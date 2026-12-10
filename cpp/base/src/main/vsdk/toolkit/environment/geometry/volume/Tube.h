@@ -175,6 +175,8 @@ public:
     @return a new ray with the distance to the hit (owned by the caller), or
     null if the ray does not hit current Tube
     */
+    // The other overloads of the base (the one with the workspace) stay visible
+    using Solid::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
     bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
 

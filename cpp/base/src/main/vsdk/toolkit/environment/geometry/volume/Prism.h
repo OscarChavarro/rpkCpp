@@ -181,6 +181,8 @@ public:
     int triangulateBase(java::ArrayList<int>& outTriangles) const;
 
     //= Classic ray intersection interface ==============================
+    // The other overloads of the base (the one with the workspace) stay visible
+    using Solid::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
     bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     void doExtraInformation(const Ray& inRay, double inT,

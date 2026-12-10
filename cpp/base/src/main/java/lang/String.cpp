@@ -405,7 +405,8 @@ String::replace(const String &target, const String &replacement) const {
 String
 String::toUpperCase() const {
     String result(*this);
-    for ( int i = 0; i < result.length(); i++ ) {
+    const int resultLength = result.length();
+    for ( int i = 0; i < resultLength; i++ ) {
         char c = result.value[i];
         if ( c >= 'a' && c <= 'z' ) {
             result.value[i] = static_cast<char>(c - 'a' + 'A');
@@ -417,7 +418,8 @@ String::toUpperCase() const {
 String
 String::toLowerCase() const {
     String result(*this);
-    for ( int i = 0; i < result.length(); i++ ) {
+    const int resultLength = result.length();
+    for ( int i = 0; i < resultLength; i++ ) {
         char c = result.value[i];
         if ( c >= 'A' && c <= 'Z' ) {
             result.value[i] = static_cast<char>(c - 'A' + 'a');
@@ -426,9 +428,30 @@ String::toLowerCase() const {
     return result;
 }
 
+/**
+The same as toLowerCase().equals(other.toLowerCase()), without the copies:
+the characters are compared one by one, the letters A to Z as a to z.
+*/
 bool
 String::equalsIgnoreCase(const String &other) const {
-    return toLowerCase().equals(other.toLowerCase());
+    const char *left = c_str();
+    const char *right = other.c_str();
+    for ( int i = 0; ; i++ ) {
+        char a = left[i];
+        char b = right[i];
+        if ( a >= 'A' && a <= 'Z' ) {
+            a = static_cast<char>(a - 'A' + 'a');
+        }
+        if ( b >= 'A' && b <= 'Z' ) {
+            b = static_cast<char>(b - 'A' + 'a');
+        }
+        if ( a != b ) {
+            return false;
+        }
+        if ( a == '\0' ) {
+            return true;
+        }
+    }
 }
 
 String

@@ -66,9 +66,14 @@ export class ArrayList<T> implements Iterable<T> {
         this.requirePositionIndex(index);
         // Java's `c.toArray()` on a null collection
         if (source === undefined || source === null) throw new NullPointerException();
+        // A copy first, so that list.addAll(list) appends a copy of the list
         const additions = Array.from(source);
         if (additions.length === 0) return false;
-        this.elements.splice(index, 0, ...additions);
+        // Element by element, not as arguments of splice, whose count the
+        // engine limits (about 10^5)
+        const tail = index === this.elements.length ? [] : this.elements.splice(index);
+        for (let i = 0; i < additions.length; i++) this.elements.push(additions[i] as T);
+        for (let i = 0; i < tail.length; i++) this.elements.push(tail[i] as T);
         this.modificationCount++;
         return true;
     }

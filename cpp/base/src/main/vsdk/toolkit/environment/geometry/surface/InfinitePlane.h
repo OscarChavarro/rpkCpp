@@ -40,6 +40,8 @@ public:
         double parallelTolerance, double minT, double maxT, bool checkArithmetic,
         double& depth);
 
+    // The other overloads of the base (the one with the workspace) stay visible
+    using HalfSpace::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& inout_rayo) const;
     bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
 

@@ -55,12 +55,15 @@ ArrayList<T>::copyFrom(const ArrayList<T>& other)
     increaseChunk = other.increaseChunk;
     currentSize = other.currentSize;
     maxSize = other.maxSize;
-    Data = NULL;
-    if (maxSize > 0) {
-        Data = new T[maxSize];
-        for (long int i = 0; i < currentSize; i++) {
-            Data[i] = other.Data[i];
-        }
+    Data = newArrayListStorage((T *)NULL, maxSize);
+    // new without exceptions (Turbo C++): without storage, an empty list
+    if (maxSize > 0 && !Data) {
+        currentSize = 0;
+        maxSize = 0;
+        return;
+    }
+    for (long int i = 0; i < currentSize; i++) {
+        Data[i] = other.Data[i];
     }
 }
 
@@ -132,8 +135,12 @@ ArrayList<T>::ensureCapacity(long int n) {
     T* newData = new T[n];
     // new without exceptions (Turbo C++): the list is left unchanged
     if (newData == NULL) return;
-    for (long int i = 0; i < currentSize; i++) {
-        newData[i] = Data[i];
+    // The array and the size in local variables: a store of a char may
+    // change any memory, so the fields would be read again for each element
+    const T *oldData = Data;
+    const long int count = currentSize;
+    for (long int i = 0; i < count; i++) {
+        newData[i] = oldData[i];
     }
     delete[] Data;
     Data = newData;
@@ -287,17 +294,41 @@ ArrayList<T>::equals(const ArrayList<T> &other) const {
     return TRUE;
 }
 
+/**
+C++ port note: new gives NULL, without exceptions (Turbo C++ 3.0), when
+there is no memory: without room for half of the capacity more, the list
+grows to the size needed only, and without that either it is left
+unchanged (false).
+*/
 template <class T> BOOLEAN
 ArrayList<T>::addAll(const ArrayList<T> &other) {
-    if ( this == &other ) {
-        ArrayList<T> copy(other);
-        return addAll(copy);
+    const long int count = other.currentSize;
+    if ( count == 0 ) {
+        return FALSE;
     }
-    ensureCapacity(currentSize + other.currentSize);
-    for ( long int i = 0; i < other.currentSize; i++ ) {
-        add(other.Data[i]);
+    const long int needed = currentSize + count;
+    if ( needed > maxSize ) {
+        // As java.util.ArrayList: to the size needed, and at least by half
+        // of the capacity, so that a series of addAll takes O(n) time
+        const long int grown = maxSize + maxSize / 2;
+        ensureCapacity(needed > grown ? needed : grown);
+        if ( needed > maxSize ) {
+            ensureCapacity(needed);
+        }
+        if ( needed > maxSize ) {
+            return FALSE;
+        }
     }
-    return other.currentSize > 0;
+    // Read after ensureCapacity: when other is this list, its elements are
+    // copied after themselves, into the free part of the same array. The
+    // arrays in local variables, as in ensureCapacity
+    const T *source = other.Data;
+    T *target = Data + currentSize;
+    for ( long int i = 0; i < count; i++ ) {
+        target[i] = source[i];
+    }
+    currentSize = needed;
+    return TRUE;
 }
 
 template <class T> void

@@ -60,6 +60,8 @@ public:
 
     TriangleMeshGroup* exportToTriangleMeshGroup() const;
 
+    // The other overloads of the base (the one with the workspace) stay visible
+    using Surface::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;

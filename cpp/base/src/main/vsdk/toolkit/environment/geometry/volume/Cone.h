@@ -169,6 +169,8 @@ public:
     void setTopRadius(double value);
     void setHeight(double value);
 
+    // The other overloads of the base (the one with the workspace) stay visible
+    using Solid::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;

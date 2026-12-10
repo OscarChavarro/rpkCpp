@@ -116,6 +116,8 @@ namespace java {
         long int indexOf(const T &elem) const;
         bool contains(const T &elem) const;
         /**
+        As Java `ArrayList.addAll(Collection)`: appends the elements of
+        `other` in their order; `list.addAll(list)` appends a copy of the list.
         @return true if this list changed
         */
         bool addAll(const ArrayList &other);

@@ -128,6 +128,8 @@ public:
     long int indexOf(const T &elem) const;
     BOOLEAN contains(const T &elem) const;
     /**
+    As Java `ArrayList.addAll(Collection)`: appends the elements of
+    `other` in their order; `list.addAll(list)` appends a copy of the list.
     @return true if this list changed
     */
     BOOLEAN addAll(const ArrayList &other);

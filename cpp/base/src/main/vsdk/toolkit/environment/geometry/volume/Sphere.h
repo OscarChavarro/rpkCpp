@@ -41,6 +41,8 @@ public:
 
     virtual ~Sphere() {}
 
+    // The other overloads of the base (the one with the workspace) stay visible
+    using Solid::doIntersectionFirstHit;
     Ray* doIntersectionFirstHit(const Ray& inoutRay) const;
     bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
     // Explicit inclusive interval; the legacy overload queries [0,+infinity).
