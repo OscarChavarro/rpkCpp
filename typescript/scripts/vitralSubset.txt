@@ -34,6 +34,8 @@
 # the separate @vitral/fs package, with another API), java/lang/System (it
 # needs FileOutputStream), MemoryPool and the io/wrapper pipe classes (VITRAL's
 # TypeScript port does not have them). They are RenderPark's, in rpkBase/.
+# (Since P-T1, below, fs/ also takes VITRAL's java/io/File, FileInputStream
+# and FileOutputStream from @vitral/fs, for the MGF include resolver only.)
 # Then VITRAL ace00725 (TypeScript port: 1 to 1 migration from java port, with
 # the immutable Ray of the Java port: withOrigin/withDirection/fromAffine) and
 # the TypeScript side of VITRAL Java 7662979b, pending its VITRAL commit: the
@@ -82,6 +84,13 @@
 # replaced its io/wrl writer; the scene mapping half of that package is not
 # taken. The V16 changes to Matrix4x4d, QuadMesh, Cone, Torus, Tube and the
 # polyhedral bounded solid validation came with it.
+# For plan doc/mgfPortsPlan.md step P-T1, RenderPark reads its MGF scenes
+# with VITRAL's MGF reader (io/geometry/mgf: MgfReader, the MgfSceneBuilder
+# interface, MgfMaterialConverter and the reader's internal classes), which
+# replaced the io/mgf, io/context and io/mgfBuilder packages of rpkBase; the
+# included files are opened by MgfFileIncludeResolver of VITRAL's fs package
+# (fs/, list vitralFsSubset.txt), which needs java/io/FileNotFoundException
+# here. The new Matrix4x4d transformPoint and transformDirection came with it.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -94,6 +103,7 @@ java/io/ByteArrayOutputStream.ts
 java/io/Closeable.ts
 java/io/EOFException.ts
 java/io/FileDescriptor.ts
+java/io/FileNotFoundException.ts
 java/io/Flushable.ts
 java/io/IOException.ts
 java/io/InputStream.ts
@@ -334,6 +344,45 @@ vsdk/toolkit/io/FilePersistenceElement.ts
 vsdk/toolkit/io/PersistenceElement.ts
 vsdk/toolkit/io/PersistenceLabel.ts
 vsdk/toolkit/io/PersistenceStatus.ts
+vsdk/toolkit/io/geometry/mgf/MgfColor.ts
+vsdk/toolkit/io/geometry/mgf/MgfError.ts
+vsdk/toolkit/io/geometry/mgf/MgfIncludeResolver.ts
+vsdk/toolkit/io/geometry/mgf/MgfMaterial.ts
+vsdk/toolkit/io/geometry/mgf/MgfMaterialComponent.ts
+vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.ts
+vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.ts
+vsdk/toolkit/io/geometry/mgf/MgfReader.ts
+vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.ts
+vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.ts
+vsdk/toolkit/io/geometry/mgf/MgfWarningReporter.ts
+vsdk/toolkit/io/geometry/mgf/_MgfBoundaryFaceEmitter.ts
+vsdk/toolkit/io/geometry/mgf/_MgfColorEntitySupport.ts
+vsdk/toolkit/io/geometry/mgf/_MgfColorRegistry.ts
+vsdk/toolkit/io/geometry/mgf/_MgfEntity.ts
+vsdk/toolkit/io/geometry/mgf/_MgfEntityControl.ts
+vsdk/toolkit/io/geometry/mgf/_MgfGeometryAssembly.ts
+vsdk/toolkit/io/geometry/mgf/_MgfInput.ts
+vsdk/toolkit/io/geometry/mgf/_MgfInputStack.ts
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialContext.ts
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialEntitySupport.ts
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialRegistry.ts
+vsdk/toolkit/io/geometry/mgf/_MgfMaterialSelection.ts
+vsdk/toolkit/io/geometry/mgf/_MgfObjectContexts.ts
+vsdk/toolkit/io/geometry/mgf/_MgfObjectNameSupport.ts
+vsdk/toolkit/io/geometry/mgf/_MgfReaderState.ts
+vsdk/toolkit/io/geometry/mgf/_MgfSurfaceNormalModel.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTessellationMath.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTokenValidator.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTransform.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTransformArray.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTransformArrayDimension.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTransformContext.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTransformStack.ts
+vsdk/toolkit/io/geometry/mgf/_MgfTransformationSupport.ts
+vsdk/toolkit/io/geometry/mgf/_MgfVertexContext.ts
+vsdk/toolkit/io/geometry/mgf/_MgfVertexFaceEntitySupport.ts
+vsdk/toolkit/io/geometry/mgf/_MgfVertexRegistry.ts
+vsdk/toolkit/io/geometry/mgf/_MgfVitralPrimitiveTessellator.ts
 vsdk/toolkit/io/geometry/vrml/ReaderWrl.ts
 vsdk/toolkit/io/geometry/vrml/WriterWrl.ts
 vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.ts

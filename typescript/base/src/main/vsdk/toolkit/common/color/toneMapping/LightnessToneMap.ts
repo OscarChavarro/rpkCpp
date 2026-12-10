@@ -64,7 +64,7 @@ export class LightnessToneMap extends ToneMap {
 
         // Multiply by WHITE EFFICACY to convert W/m^2sr to nits
         // (reference luminance is also in nits)
-        const scaleFactor = this.lightness(this.getColorSpace().getLuminousEfficacy() * max);
+        const scaleFactor = this.lightness(this.getColorSpace().getEfficacyInLumensPerWatt() * max);
         if (scaleFactor === 0.0) {
             return radiance;
         }

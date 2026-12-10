@@ -1,0 +1,18 @@
+{
+  "name": "vitral-fs",
+  "version": "0.7.0",
+  "private": true,
+  "description": "VITRAL file system library: the files of VITRAL's @vitral/fs package RenderPark takes, byte-identical to the VITRAL checkout",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vitral/base": "file:../base"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

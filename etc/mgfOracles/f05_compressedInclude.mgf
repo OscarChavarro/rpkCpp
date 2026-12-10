@@ -1,0 +1,3 @@
+# Oracle fixture: an include of a gzip file (known by its magic number), plain and with a transform
+i f05_part.mgf.gz
+i f05_part.mgf.gz -t 0 0 3

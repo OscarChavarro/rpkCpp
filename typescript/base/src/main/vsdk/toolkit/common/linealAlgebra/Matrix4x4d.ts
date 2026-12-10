@@ -194,6 +194,34 @@ export class Matrix4x4d extends FundamentalEntity {
         );
         return o instanceof Vector4Dd ? new Vector4Dd(v[0]!, v[1]!, v[2]!, v[3]!) : new Vector3Dd(v[0]!, v[1]!, v[2]!);
     }
+    /**
+    The point as a row vector (x, y, z, 1) multiplied on the left of this
+    matrix: the translation is its last row
+    */
+    public transformPoint(v: Vector3Dd): Vector3Dd {
+        const vx = v.x(),
+            vy = v.y(),
+            vz = v.z();
+        return new Vector3Dd(
+            this.m[0]![0]! * vx + this.m[1]![0]! * vy + this.m[2]![0]! * vz + this.m[3]![0]!,
+            this.m[0]![1]! * vx + this.m[1]![1]! * vy + this.m[2]![1]! * vz + this.m[3]![1]!,
+            this.m[0]![2]! * vx + this.m[1]![2]! * vy + this.m[2]![2]! * vz + this.m[3]![2]!,
+        );
+    }
+    /**
+    The direction as a row vector (x, y, z, 0) multiplied on the left of
+    this matrix: the translation does not apply
+    */
+    public transformDirection(v: Vector3Dd): Vector3Dd {
+        const vx = v.x(),
+            vy = v.y(),
+            vz = v.z();
+        return new Vector3Dd(
+            this.m[0]![0]! * vx + this.m[1]![0]! * vy + this.m[2]![0]! * vz,
+            this.m[0]![1]! * vx + this.m[1]![1]! * vy + this.m[2]![1]! * vz,
+            this.m[0]![2]! * vx + this.m[1]![2]! * vy + this.m[2]![2]! * vz,
+        );
+    }
     public transpose(): Matrix4x4d {
         return new Matrix4x4d(this.m[0]!.map((_, j) => this.m.map((r) => r[j]!)));
     }

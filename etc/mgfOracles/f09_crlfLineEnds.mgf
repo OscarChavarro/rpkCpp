@@ -1,0 +1,24 @@
+# Oracle fixture: f07_continuation.mgf with CRLF line ends; a comment \
+	continued
+m continued =
+	c
+	rd \
+	0.5
+v a =
+	p 0 \
+	0 0
+v b =
+	p 1 0 0
+v c =
+	p 0 1 0
+f a \
+b \
+c
+o \
+continued
+f a c b
+o
+xf -a 2 \
+-t 0 0 1
+f a b c
+xf

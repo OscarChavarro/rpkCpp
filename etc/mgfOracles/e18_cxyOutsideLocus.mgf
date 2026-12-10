@@ -1,0 +1,15 @@
+# Oracle error scene: a cxy inside the triangle x, y >= 0, x + y <= 1 but
+# outside the spectral locus. A warning that keeps the color; an error only
+# in strict mode (doc/mgfPlan.md, D8)
+c outside =
+	cxy 0 0.38
+m base =
+	c outside
+	rd 0.5
+v a =
+	p 0 0 0
+v b =
+	p 1 0 0
+v c =
+	p 0 1 0
+f a b c

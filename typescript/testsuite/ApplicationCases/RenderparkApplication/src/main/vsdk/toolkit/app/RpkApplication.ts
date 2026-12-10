@@ -1,7 +1,7 @@
 import { OptionsGroupCore } from "./options/OptionsGroupCore";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
 import { ClusterCreationStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/ClusterCreationStrategy";
-import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
+import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
 import { BidirectionalPathTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState";
 import { LightList } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList";
@@ -26,7 +26,6 @@ import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMa
 import { TumblinRushmeierToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap";
 import { WardToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/WardToneMap";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
-import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
 import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinIterationMethod";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
 import { SharedMemorySupport } from "vitral/dist/java/concurrent/SharedMemorySupport";
@@ -46,7 +45,7 @@ export class RpkApplication {
   private imageOutputWidth: number;
   private imageOutputHeight: number;
   private scene: Scene;
-  private mgfContext: ParseRuntimeContext;
+  private mgfConfiguration: MgfReaderConfiguration;
   private mgfSceneBuilder: MgfRpkSceneBuilder;
   private selectedRadianceMethod: RadianceMethod | null;
   private selectedToneMap: ToneMap | null;
@@ -65,7 +64,7 @@ export class RpkApplication {
     this.glutDebugEnabled = false;
 
     this.scene = new Scene();
-    this.mgfContext = new ParseRuntimeContext();
+    this.mgfConfiguration = new MgfReaderConfiguration();
     this.mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
     this.renderOptions = new RpkConfiguration();
   }
@@ -129,7 +128,7 @@ export class RpkApplication {
     OptionsGroupCore.parse(
       argc,
       argv,
-      this.mgfContext,
+      this.mgfConfiguration,
       this.scene,
       this.renderOptions,
       this.toneMapOptions,
@@ -213,9 +212,8 @@ export class RpkApplication {
     Batch.batchExecuteRadianceSimulation(this.scene, this.selectedRadianceMethod, this.rayTracer, this.toneMapOptions, this.renderOptions, epsilon);
   }
 
-  private static freeMemory(mgfContext: ParseRuntimeContext, mgfSceneBuilder: MgfRpkSceneBuilder): void {
+  private static freeMemory(mgfSceneBuilder: MgfRpkSceneBuilder): void {
     mgfSceneBuilder.freeModel();
-    MgfParserLoader.mgfFreeMemory(mgfContext);
     GalerkinRadianceMethod.freeMemory();
     PatchClusterOctreeNode.deleteCachedGeometries();
     ClusterCreationStrategy.freeClusterElements();
@@ -262,18 +260,16 @@ export class RpkApplication {
     );
 
     // 3. Load scene elements from MGF file
-    this.mgfContext.monochrome = RpkApplication.DEFAULT_MONOCHROME;
-    this.mgfContext.parserConfig.monochrome = RpkApplication.DEFAULT_MONOCHROME;
-    this.mgfContext.materialState.setInitialMaterial(RpkApplication.INITIAL_MATERIAL_NAME, RpkApplication.INITIAL_MATERIAL_SIDED);
-    this.mgfContext.currentMaterial = this.mgfContext.materialState.currentMaterial;
-    this.mgfContext.parserConfig.setColorSpace(this.toneMapOptions.getColorSpace());
+    this.mgfConfiguration.setInitialMaterial(RpkApplication.INITIAL_MATERIAL_NAME, RpkApplication.INITIAL_MATERIAL_SIDED);
+    this.mgfSceneBuilder.getMaterialConverter().setMonochrome(RpkApplication.DEFAULT_MONOCHROME);
+    this.mgfSceneBuilder.getMaterialConverter().setColorSpace(this.toneMapOptions.getColorSpace());
     this.selectToneMapByName(initializationToneMapName[0]!); // Note this is used for basic Galerkin model initialization
     if (this.workersAttachSceneIndex()) {
       // Built in shared memory, so that the workers attach it (same values,
       // so the same queries as a heap index)
       this.scene.setQueryArrayAllocator(new SharedArrayAllocator(new SharedRegion()));
     }
-    SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfContext, this.mgfSceneBuilder, this.selectedRadianceMethod, this.scene, this.toneMapOptions, epsilon);
+    SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfConfiguration, this.mgfSceneBuilder, this.selectedRadianceMethod, this.scene, this.toneMapOptions, epsilon);
     this.selectToneMapByName(renderToneMapName[0]!);
 
     // 4. Run main radiosity simulation and export result
@@ -291,7 +287,7 @@ export class RpkApplication {
     }
 
     // 5. Free used memory
-    RpkApplication.freeMemory(this.mgfContext, this.mgfSceneBuilder);
+    RpkApplication.freeMemory(this.mgfSceneBuilder);
 
     if (this.rayTracer !== null) {
       this.rayTracer.terminate();

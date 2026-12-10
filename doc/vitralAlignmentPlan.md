@@ -42,6 +42,18 @@ measurements, precision decisions, replay results and accepted image changes.
   removed from all four ports by owner decision on 2026-12-06. MGF is now
   the required scene reader. Moving the parser into VITRAL `io` remains
   the second half of step 7 of VITRAL's rendering convergence roadmap.
+- The C++ MGF reader moved into VITRAL (`mgfPlan.md`, 2026-12-09): it is
+  VITRAL's `io/geometry/mgf`, which RenderPark takes in its subset; only
+  `io/mgfRpk/MgfRpkSceneBuilder` stays here. Before the move, `io/context`
+  and `io/mgfBuilder` were merged into it; it reads through
+  `PersistenceElement` and an `MgfIncludeResolver`, has VITRAL's naming
+  (`MgfReader`, the model it delivers, `_Mgf*` internal classes), and gives
+  the builder the full MGF material record, which `MgfMaterialConverter`
+  turns into a `PhongMaterial`. Its unit tests are VITRAL's; RenderPark keeps
+  the trace and oracle gates. The Java port followed on 2026-12-09
+  (`mgfPortsPlan.md` P-J1, P-J2: VITRAL Java's `io/geometry/mgf`, its trace
+  byte-identical to the C++ one); the TypeScript and Turbo C++ readers
+  follow later.
 
 ## Ground rules
 

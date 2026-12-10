@@ -1,0 +1,23 @@
+# Files of typescript/fs/src/main that the TypeScript port takes from VITRAL's
+# @vitral/fs package (VITRAL typescript/fs/src/main) unchanged: the Node file
+# system half of VITRAL, which a browser can not use, so VITRAL keeps it out
+# of @vitral/base. fs/ holds exactly these files and nothing else; the script
+# vitralSubset.sh checks them as it checks base/.
+# The list is the closure, by imports, of MgfFileIncludeResolver, the
+# resolver of the files that the "i" entities of an MGF scene include (owner
+# decision P1 of doc/mgfPortsPlan.md): VITRAL's FilePersistenceElement of a
+# local file with java/io/File, FileInputStream and FileOutputStream, and
+# GzipPersistenceElement for compressed includes. RenderPark's own
+# java/io/File, FileInputStream and FileOutputStream (rpkBase/) stay for the
+# rest of the program. The imports of @vitral/base resolve to base/ (see
+# fs/package.json and the exports of base/package.json).
+# Pin: VITRAL TypeScript with the MGF reader port of 2026-12-09 (P-T1).
+java/io/File.ts
+java/io/FileInputStream.ts
+java/io/FileOutputStream.ts
+java/io/_FileDescriptorImpl.ts
+java/nio/channels/_FileChannelImpl.ts
+java/nio/file/Path.ts
+vsdk/toolkit/io/FilePersistenceElement.ts
+vsdk/toolkit/io/GzipPersistenceElement.ts
+vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.ts

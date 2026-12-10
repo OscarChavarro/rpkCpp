@@ -66,8 +66,8 @@ export class WardToneMap extends ToneMap {
     channel, so it keeps colour and image contrast (p. 419, "Conclusion")
     */
     public override scaleForDisplay(radiance: ColorRgb): ColorRgb {
-        const eff = this.getColorSpace().getLuminousEfficacy();
+        const efficacyInLumensPerWatt = this.getColorSpace().getEfficacyInLumensPerWatt();
 
-        return radiance.multiply(eff * this.display);
+        return radiance.multiply(efficacyInLumensPerWatt * this.display);
     }
 }

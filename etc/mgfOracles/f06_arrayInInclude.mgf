@@ -1,0 +1,7 @@
+# Oracle fixture: a nested array inside an included file, an include inside
+# an array body, and an include whose transform is an array
+i f06_arrayPart.inc
+xf -a 2 -t 0 5 0
+i f06_arrayPart.inc
+xf
+i f06_arrayPart.inc -a 2 -t 0 0 7

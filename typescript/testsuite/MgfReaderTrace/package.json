@@ -1,0 +1,18 @@
+{
+  "name": "mgf-reader-trace",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Trace of the MGF reader's scene builder calls (doc/mgfPortsPlan.md, gate G-trace), as cpp/testsuite/MgfReaderTrace",
+  "main": "dist/vsdk/toolkit/mgfReaderTrace/MgfReaderTrace.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "vitral": "file:../../base",
+    "vitral-fs": "file:../../fs",
+    "rpk-base": "file:../../rpkBase"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

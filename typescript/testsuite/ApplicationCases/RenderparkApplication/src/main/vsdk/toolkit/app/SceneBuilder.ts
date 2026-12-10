@@ -5,9 +5,10 @@ import { System } from "rpk-base/dist/java/lang/System";
 import { OptionsGroupCore } from "./options/OptionsGroupCore";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
+import { MgfReader } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReader";
+import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
+import { MgfFileIncludeResolver } from "vitral-fs/dist/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
-import { MgfParserLoader } from "rpk-base/dist/vsdk/toolkit/io/mgf/MgfParserLoader";
 import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurfaceVisitor";
 import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchVisitor";
 import { RenderHookList } from "rpk-base/dist/vsdk/toolkit/render/RenderHookList";
@@ -256,7 +257,7 @@ export class SceneBuilder {
   */
   private static sceneBuilderReadFile(
     fileName: string,
-    mgfContext: ParseRuntimeContext,
+    mgfConfiguration: MgfReaderConfiguration,
     mgfSceneBuilder: MgfRpkSceneBuilder,
     radianceMethod: RadianceMethod | null,
     scene: Scene,
@@ -264,10 +265,8 @@ export class SceneBuilder {
     epsilon: number
   ): boolean {
     // Check whether the file can be opened/read
-    if (fileName !== null && fileName.length > 0 && fileName.charAt(0) !== "#") {
-      if (!SceneBuilder.sceneBuilderValidateReadableFile(fileName, "scene")) {
-        return false;
-      }
+    if (!SceneBuilder.sceneBuilderValidateReadableFile(fileName, "scene")) {
+      return false;
     }
 
     // Prepare if errors occur when reading the new scene will abort
@@ -279,7 +278,16 @@ export class SceneBuilder {
     // Read the MGF scene through the RenderPark scene builder
     process.stderr.write(`Reading the scene from file '${fileName}' ... \n`);
     let last = process.hrtime.bigint();
-    MgfParserLoader.readMgf(fileName, mgfContext, mgfSceneBuilder);
+    const files = new MgfFileIncludeResolver();
+    const sceneFile = files.open(fileName);
+    MgfReader.read(sceneFile, fileName, files, mgfConfiguration, mgfSceneBuilder);
+    if (sceneFile !== null) {
+      try {
+        sceneFile.close();
+      } catch (e) {
+        VsdkLogger.reportMessage("SceneBuilder", VsdkLogger.WARNING, "sceneBuilderReadFile", "Can not close the scene file");
+      }
+    }
     scene.geometryList = mgfSceneBuilder.getGeometries();
     SceneBuilder.sceneBuilderFillFacesBackPointers(scene.geometryList);
 
@@ -421,7 +429,7 @@ export class SceneBuilder {
   public static sceneBuilderCreateModel(
     argc: number[],
     argv: string[],
-    mgfContext: ParseRuntimeContext,
+    mgfConfiguration: MgfReaderConfiguration,
     mgfSceneBuilder: MgfRpkSceneBuilder,
     radianceMethod: RadianceMethod | null,
     scene: Scene,
@@ -433,7 +441,7 @@ export class SceneBuilder {
       if (argv[1] !== null && argv[1]!.startsWith("-")) {
         VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Unrecognized option '%s'", argv[1]).toString());
       }
-      else if (!SceneBuilder.sceneBuilderReadFile(argv[1]!, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon)) {
+      else if (!SceneBuilder.sceneBuilderReadFile(argv[1]!, mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon)) {
         process.exit(1);
       }
     }

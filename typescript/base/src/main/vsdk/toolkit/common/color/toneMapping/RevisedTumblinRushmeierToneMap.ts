@@ -81,8 +81,8 @@ export class RevisedTumblinRushmeierToneMap extends ToneMap {
     public override scaleForDisplay(radiance: ColorRgb): ColorRgb {
         const rwl =
             JavaMath.PI * this.getColorSpace().spectrumLuminance(radiance.getR(), radiance.getG(), radiance.getB());
-        const eff = this.getColorSpace().getLuminousEfficacy();
-        const photometric = radiance.multiply(eff * JavaMath.PI);
+        const efficacyInLumensPerWatt = this.getColorSpace().getEfficacyInLumensPerWatt();
+        const photometric = radiance.multiply(efficacyInLumensPerWatt * JavaMath.PI);
 
         let scale: number;
         if (rwl > 0.0) {

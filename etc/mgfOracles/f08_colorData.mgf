@@ -1,0 +1,53 @@
+# Every color path into every material component (doc/mgfPlan.md, f08):
+# named and template colors, cxy on the edge of the triangle, a spectrum cut
+# at 380 and 780 nm, a black body, cmix of xy colors and of a spectral and an
+# xy color, ir with an imaginary part on an opaque material, and ies
+c red =
+	cxy 0.64 0.33
+c green =
+	cxy 0.3 0.6
+c edge =
+	cxy 0 1
+c wide =
+	cspec 360 800 0.1 0.15 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.85 0.9 0.9 0.85 0.8 0.7 0.6 0.5 0.4 0.3 0.25 0.2 0.15 0.1
+c blackBody =
+	cct 3000
+c mixXy =
+	cmix 0.5 red 0.5 green
+c mixSpectral =
+	cmix 0.3 wide 0.7 red
+c tinted = red
+c
+ies lamp.ies -m 2
+m pane =
+	c tinted
+	rd 0.2
+	c mixSpectral
+	rs 0.1 0.05
+	c blackBody
+	ed 10
+	c wide
+	td 0.3
+	c mixXy
+	ts 0.2 0.1
+	ir 1.5 0.2
+	sides 1
+m metal =
+	c edge
+	rd 0.1
+	c green
+	rs 0.5 0.02
+	ir 0.2 3.0
+	sides 2
+v a =
+	p 0 0 0
+v b =
+	p 1 0 0
+v c =
+	p 0 1 0
+v d =
+	p 1 1 0
+m pane
+f a b c
+m metal
+f b d c

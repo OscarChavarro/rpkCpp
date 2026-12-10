@@ -82,7 +82,7 @@ export class FerwerdaToneMap extends ToneMap {
     */
     private map(radiance: ColorRgb, photopicScale: number, scotopicScale: number): ColorRgb {
         // Photometric values (cd/m^2) of the radiance (W/sr/m^2)
-        const p = radiance.multiply(this.getColorSpace().getLuminousEfficacy());
+        const p = radiance.multiply(this.getColorSpace().getEfficacyInLumensPerWatt());
 
         // k(L_a) L_ds: the scotopic grayscale shift
         const sl =

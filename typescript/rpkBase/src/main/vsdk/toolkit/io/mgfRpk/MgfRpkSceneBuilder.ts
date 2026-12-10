@@ -1,8 +1,10 @@
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
-import { MgfMaterialDefinition } from "../mgfBuilder/MgfMaterialDefinition";
-import { MgfSceneBuilder } from "../mgfBuilder/MgfSceneBuilder";
+import { MgfMaterialConverter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter";
+import type { MgfMaterialDefinition } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition";
+import { MgfSceneBuilder } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder";
+import type { MgfWarningReporter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
 import { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { MaterialColorFlags } from "../../skin/MaterialColorFlags";
 import { MeshSurfaceVisitor } from "../../skin/MeshSurfaceVisitor";
@@ -10,18 +12,20 @@ import { Compound } from "../../skin/Compound";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { GeometryClassId } from "../../skin/GeometryClassId";
 import { MeshSurface } from "../../skin/MeshSurface";
-import { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and its
 back face twin, MeshSurface per surface and Compound per object. It owns
-every geometry and material it creates.
+every geometry and material it creates. Materials are converted by its
+MgfMaterialConverter, whose color space and monochrome option the application
+sets before reading.
 */
-export class MgfRpkSceneBuilder extends MgfSceneBuilder {
+export class MgfRpkSceneBuilder implements MgfSceneBuilder {
   public static readonly MAXIMUM_GEOMETRY_STACK_DEPTH = 100;
 
   private readonly epsilon: number;
+  private readonly materialConverter: MgfMaterialConverter;
 
   // Materials defined, in definition order (handles), and the selected one:
   // null (no material) for the faces read before any material is selected
@@ -49,8 +53,8 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
   private geometries: RpkGeometry[] | null;
 
   public constructor(epsilon: number) {
-    super();
     this.epsilon = epsilon;
+    this.materialConverter = new MgfMaterialConverter();
     this.materials = null;
     this.currentMaterial = null;
     this.vertices = [];
@@ -73,23 +77,16 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
     this.geometryStackHeadIndex = 0;
   }
 
-  public defineMaterial(definition: MgfMaterialDefinition): number {
-    const emission = definition.getEmission();
-    const reflection = definition.getReflection();
-    const transmission = definition.getTransmission();
+  public getMaterialConverter(): MgfMaterialConverter {
+    return this.materialConverter;
+  }
+
+  public defineMaterial(definition: MgfMaterialDefinition, warnings: MgfWarningReporter): number {
+    const material = this.materialConverter.convert(definition, warnings);
+    const emission = material.getEmission();
     if (emission !== null && !emission.getNonDiffuse().isBlack()) {
       Logger.reportMessage("MgfRpkSceneBuilder", Logger.WARNING, "defineMaterial", "Non-diffuse light sources not yet implemented");
     }
-    const material = new PhongMaterial(
-      definition.getName(),
-      reflection !== null ? new PhongLobe(reflection) : null,
-      transmission !== null ? new PhongLobe(transmission) : null,
-      emission !== null ? new PhongLobe(emission) : null,
-      null,
-      definition.isSided(),
-      definition.getRefractionIndexReal(),
-      definition.getRefractionIndexImaginary(),
-    );
     const materials = this.materials as PhongMaterial[];
     materials.push(material);
     return materials.length - 1;
@@ -338,6 +335,7 @@ export class MgfRpkSceneBuilder extends MgfSceneBuilder {
   */
   public freeModel(): void {
     if (this.currentGeometryList !== null) {
+      process.stdout.write(`Freeing ${this.currentGeometryList.length} geometries\n`);
       let surfaces = 0;
       let patchSets = 0;
       let compounds = 0;

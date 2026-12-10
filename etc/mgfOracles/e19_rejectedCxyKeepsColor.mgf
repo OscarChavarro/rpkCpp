@@ -1,0 +1,18 @@
+# Oracle error scene: a cxy outside the triangle x, y >= 0, x + y <= 1 is an
+# error, and the color it names is not changed
+c named =
+	cxy 0.3 0.3
+m base =
+	c named
+	rd 0.5
+v a =
+	p 0 0 0
+v b =
+	p 1 0 0
+v c =
+	p 0 1 0
+f a b c
+c named
+	cxy 0.8 0.8
+m base
+f a c b

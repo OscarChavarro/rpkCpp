@@ -4,7 +4,7 @@ import { OptionBase } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions
 import { OptionGroup } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionGroup";
 import { OptionParser } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/OptionParser";
 import { TypedOption } from "rpk-base/dist/vsdk/toolkit/common/commandLineOptions/TypedOption";
-import { ParseRuntimeContext } from "rpk-base/dist/vsdk/toolkit/io/context/ParseRuntimeContext";
+import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
 import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
 import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
 import { ConstantColorBackground } from "rpk-base/dist/vsdk/toolkit/scene/ConstantColorBackground";
@@ -45,7 +45,7 @@ export class OptionsGroupCore {
   public static parse(
     argc: number[],
     argv: string[],
-    parseSession: ParseRuntimeContext,
+    sceneReading: MgfReaderConfiguration,
     scene: Scene,
     renderOptions: RpkConfiguration,
     toneMapOptions: ToneMappingContext,
@@ -55,24 +55,20 @@ export class OptionsGroupCore {
     toneMapNameOut: string[],
     epsilon: number
   ): void {
-    const oneSidedSurfaces = [parseSession.singleSided];
-    const conicSubDivisions = [parseSession.numberOfQuarterCircleDivisions];
-
+    const oneSidedSurfaces = [sceneReading.isSingleSided()];
+    const quarterCircleDivisions = [sceneReading.getQuarterCircleDivisions()];
     OptionsGroupCore.commandLineGeneralProgramParseOptions(
       argc,
       argv,
       oneSidedSurfaces,
-      conicSubDivisions,
+      quarterCircleDivisions,
       imageOutputWidth,
       imageOutputHeight,
       glutDebugEnabledOut
     );
+    sceneReading.setSingleSided(oneSidedSurfaces[0]!);
+    sceneReading.setQuarterCircleDivisions(quarterCircleDivisions[0]!);
     scene.setAccelerationMethod(OptionsGroupCore.sceneAccelerationMethod);
-
-    parseSession.singleSided = oneSidedSurfaces[0]!;
-    parseSession.parserConfig.singleSided = oneSidedSurfaces[0]!;
-    parseSession.numberOfQuarterCircleDivisions = conicSubDivisions[0]!;
-    parseSession.parserConfig.numberOfQuarterCircleDivisions = conicSubDivisions[0]!;
 
     OptionsGroupRender.renderParseOptions(argc, argv, renderOptions);
     OptionsGroupToneMapping.toneMapParseOptions(argc, argv, toneMapNameOut, toneMapOptions, epsilon);
