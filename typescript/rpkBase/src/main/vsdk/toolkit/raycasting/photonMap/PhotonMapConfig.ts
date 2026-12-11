@@ -2,7 +2,7 @@
 Photon map configuration structure, used during construction
 */
 
-import { ScreenBuffer } from "../../render/ScreenBuffer";
+import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { BiPath } from "../bidirectionalRaytracing/BiPath";
 import { LightList } from "../bidirectionalRaytracing/LightList";
 import { SamplerConfig } from "../raytracing/SamplerConfig";

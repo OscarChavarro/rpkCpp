@@ -1,7 +1,7 @@
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import type { SplitMix64Sequence } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { ScreenBuffer } from "../../render/ScreenBuffer";
+import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";

@@ -7,12 +7,12 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { MgfReader } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReader";
 import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
 import { MgfFileIncludeResolver } from "vitral-fs/dist/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver";
-import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
-import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurfaceVisitor";
+import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/scene/builder/MgfRpkSceneBuilder";
+import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/scene/builder/MeshSurfaceVisitor";
 import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchVisitor";
 import { RenderHookList } from "rpk-base/dist/vsdk/toolkit/render/RenderHookList";
 import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
-import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/PatchClusterOctreeNode";
+import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/builder/PatchClusterOctreeNode";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { SceneQuery } from "rpk-base/dist/vsdk/toolkit/scene/SceneQuery";

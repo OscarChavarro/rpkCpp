@@ -1,6 +1,6 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { ScreenBuffer } from "../../render/ScreenBuffer";
+import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { BidirectionalPathRaytracerConfig } from "./BidirectionalPathRaytracerConfig";
 import { DensityHit } from "./DensityHit";
 import { DensityHitList } from "./DensityHitList";

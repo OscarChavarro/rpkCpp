@@ -1,7 +1,7 @@
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
 import { ClusterCreationStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/ClusterCreationStrategy";
 import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
-import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder";
+import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/scene/builder/MgfRpkSceneBuilder";
 import { BidirectionalPathTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState";
 import { LightList } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList";
 import { RayTracer } from "rpk-base/dist/vsdk/toolkit/raycasting/common/RayTracer";
@@ -12,7 +12,7 @@ import { ElementHierarchyState } from "rpk-base/dist/vsdk/toolkit/raycasting/sto
 import { StochasticRadiosityBasisState } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityBasisState";
 import { StochasticRayTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState";
 import { StochasticRelaxation } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation";
-import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/PatchClusterOctreeNode";
+import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/builder/PatchClusterOctreeNode";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { RpkVertex } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/RpkVertex";

@@ -6,7 +6,7 @@ import { FlagOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/F
 import { IntegerOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/IntegerOption";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
-import { ConstantColorBackground } from "rpk-base/dist/vsdk/toolkit/scene/ConstantColorBackground";
+import { ConstantColorBackground } from "rpk-base/dist/vsdk/toolkit/scene/builder/ConstantColorBackground";
 import { SceneAccelerationMethod } from "rpk-base/dist/vsdk/toolkit/scene/SceneAccelerationMethod";
 
 /**

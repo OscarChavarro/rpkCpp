@@ -13,7 +13,7 @@ import type { Background } from "../../scene/Background";
 import type { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
 import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { CameraSnapshot } from "vitral/dist/vsdk/toolkit/environment/camera/CameraSnapshot";
-import { ConstantColorBackground } from "../../scene/ConstantColorBackground";
+import { ConstantColorBackground } from "../../scene/builder/ConstantColorBackground";
 import type { Scene } from "../../scene/Scene";
 import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
 import type { RpkGeometry } from "../../skin/RpkGeometry";

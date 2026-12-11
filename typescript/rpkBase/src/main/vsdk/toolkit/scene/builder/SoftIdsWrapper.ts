@@ -1,8 +1,8 @@
 import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
-import { Scene } from "../scene/Scene";
-import { Patch } from "../environment/geometry/elements/Patch";
-import { FaceIndexSample, type FaceVisibilityBuffer } from "./FaceVisibilityBuffer";
-import { SoftIds } from "./SoftIds";
+import { Scene } from "../Scene";
+import { Patch } from "../../environment/geometry/elements/Patch";
+import { FaceIndexSample, type FaceVisibilityBuffer } from "../../render/FaceVisibilityBuffer";
+import { SoftIds } from "../../render/SoftIds";
 
 export class SoftIdsWrapper {
   private readonly scene: Scene;

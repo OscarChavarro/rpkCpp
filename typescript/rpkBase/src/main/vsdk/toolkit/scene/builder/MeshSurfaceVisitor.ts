@@ -1,5 +1,5 @@
-import { MeshSurface } from "./MeshSurface";
-import { Patch } from "../environment/geometry/elements/Patch";
+import { MeshSurface } from "../../skin/MeshSurface";
+import { Patch } from "../../environment/geometry/elements/Patch";
 
 export class MeshSurfaceVisitor {
   /**

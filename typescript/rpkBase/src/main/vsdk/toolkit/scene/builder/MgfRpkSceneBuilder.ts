@@ -7,7 +7,7 @@ import { MgfSceneBuilder } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfSce
 import type { MgfWarningReporter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
 import { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { MaterialColorFlags } from "../../skin/MaterialColorFlags";
-import { MeshSurfaceVisitor } from "../../skin/MeshSurfaceVisitor";
+import { MeshSurfaceVisitor } from "./MeshSurfaceVisitor";
 import { Compound } from "../../skin/Compound";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { GeometryClassId } from "../../skin/GeometryClassId";

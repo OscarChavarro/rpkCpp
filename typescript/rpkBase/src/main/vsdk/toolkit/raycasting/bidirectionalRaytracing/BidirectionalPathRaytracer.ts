@@ -6,7 +6,7 @@ import { StratifiedSampling2D } from "vitral/dist/vsdk/toolkit/numericalAnalysis
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
-import { ScreenBuffer } from "../../render/ScreenBuffer";
+import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { Background } from "../../scene/Background";
 import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";

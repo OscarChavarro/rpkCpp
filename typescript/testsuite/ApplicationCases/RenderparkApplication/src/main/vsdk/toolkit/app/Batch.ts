@@ -5,7 +5,7 @@ import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutput
 import { FileUncompressWrapper } from "rpk-base/dist/vsdk/toolkit/io/wrapper/FileUncompressWrapper";
 import { RayTracer } from "rpk-base/dist/vsdk/toolkit/raycasting/common/RayTracer";
 import { Canvas } from "rpk-base/dist/vsdk/toolkit/render/Canvas";
-import { RadianceImageExporter } from "rpk-base/dist/vsdk/toolkit/render/RadianceImageExporter";
+import { RadianceImageExporter } from "rpk-base/dist/vsdk/toolkit/scene/builder/RadianceImageExporter";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";

@@ -1,17 +1,17 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Numeric } from "../environment/geometry/elements/Numeric";
+import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { ImageOutputTarget } from "./ImageOutputTarget";
+import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RGBImageFloatUncompressed } from "vitral/dist/vsdk/toolkit/media/RGBImageFloatUncompressed";
 import { RGBImageUncompressed } from "vitral/dist/vsdk/toolkit/media/RGBImageUncompressed";
-import { FileUncompressWrapper } from "../io/wrapper/FileUncompressWrapper";
+import { FileUncompressWrapper } from "../../io/wrapper/FileUncompressWrapper";
 import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { SoftIds } from "./SoftIds";
+import { SoftIds } from "../../render/SoftIds";
 
 /**
 Screen coordinates are taken on the plane at distance 1 from the eye: x to the

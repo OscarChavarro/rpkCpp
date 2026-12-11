@@ -1,6 +1,6 @@
-import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Background } from "./Background";
+import { Background } from "../Background";
 
 export class ConstantColorBackground extends Background {
   private static readonly FOUR_PI = 12.56637061435917295385;
