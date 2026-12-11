@@ -20,15 +20,16 @@
 #include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
+#include "app/options/RpkCommandLine.h"
 
 class RpkApplication {
-    #define DEFAULT_MONOCHROME false
-
   private:
     // MGF initial material context: faces read before any material is
     // selected get no material (a null PhongMaterial)
     static const char *const INITIAL_MATERIAL_NAME;
     static const bool INITIAL_MATERIAL_SIDED;
+    // Tone map of the Galerkin model initialization, before --tone-map applies
+    static const char *const INITIAL_TONE_MAP_NAME;
     int imageOutputWidth;
     int imageOutputHeight;
     Scene *scene;
@@ -39,15 +40,12 @@ class RpkApplication {
     ToneMappingContext toneMapOptions;
     RpkConfiguration *renderOptions;
     RayTracer *rayTracer;
-    bool glutDebugEnabled;
+    RpkCommandLine *commandLine;
 
     void selectToneMapByName(const char *name);
     static void mainInitApplication();
-    void mainParseOptions(
-            int *argc,
-            char **argv,
-            char *rayTracerName,
-            char *toneMapName,
+    void applyOptions(
+            double epsilon,
             StochasticRelaxation &stochasticRelaxationState,
             ElementHierarchyState &elementHierarchyState,
             StochasticRadiosityBasisState &stochasticRadiosityBasisState,
@@ -55,14 +53,14 @@ class RpkApplication {
             PhotonMapConfig &photonMapConfig,
             RayMatterState &rayMatterState,
             BidirectionalPathTracingState &bidirectionalPathState,
-            StochasticRayTracingState &stochasticRayTracingState, double epsilon );
+            StochasticRayTracingState &stochasticRayTracingState);
     void mainCreateOffscreenCanvasWindow() const;
     void executeRendering(
-        const char *rayTracerName,
+        double epsilon,
         RayMatterState &rayMatterState,
         BidirectionalPathTracingState &bidirectionalPathState,
         StochasticRayTracingState &stochasticRayTracingState,
-        LightList *&lightList, double epsilon );
+        LightList *&lightList);
     static void freeMemory(ParseRuntimeContext *mgfContext, MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod);
 
   public:

@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/scene/Scene.h"
-#include "options/BatchOptions.h"
+#include "options/BatchOutputOptions.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "RadianceModelWrl.h"
 
@@ -17,7 +17,6 @@ class Batch final {
     static const int MODEL_SIGNIFICANT_DIGITS = 6;
 
     static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
-    static BatchOptions batchOptions;
     static const RayTracer *currentRayTracer;
 
 
@@ -74,9 +73,8 @@ class Batch final {
         const RayTracer *rayTracer,
         ToneMappingContext *toneMapOptions,
         RpkConfiguration *renderOptions,
+        const BatchOutputOptions &batchOptions,
         double epsilon);
-    static void generalParseOptions(int *argc, char **argv);
-    static const BatchOptions *batchGetOptions();
 };
 
 #endif

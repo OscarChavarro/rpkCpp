@@ -58,7 +58,6 @@ class StochasticJacobiRadianceMethod: public RadianceMethod{
     explicit StochasticJacobiRadianceMethod( StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState, StochasticRadiosityBasisState &stochasticRadiosityBasisState);
     ~StochasticJacobiRadianceMethod();
     const char *getRadianceMethodName() const;
-    void parseOptions(int *argc, char **argv);
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);

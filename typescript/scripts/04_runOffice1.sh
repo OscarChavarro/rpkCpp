@@ -8,8 +8,8 @@ mkdir -p output
 
 node scripts/runNodeProgram.mjs --build --entry testsuite/ApplicationCases/RenderparkApplication/dist/vsdk/toolkit/app/Main.js -- \
   ../etc/office1/graz.mgf \
-  -raytracing-method none -iterations 11 -radiance-method Galerkin -gr-iteration-method parallel-jacobi \
-  -eyepoint 3.7311 -0.011 2.3034 -center 1.0023 8.9229 -1.113 \
-  -dont-force-onesided \
-  -raycast -save-last-only -radiance-image-savefile ./output/04_office1.png \
+  --raytracing-method none --iterations 11 --radiance-method galerkin --galerkin-iteration-method parallel-jacobi \
+  --camera-position 3.7311 -0.011 2.3034 --camera-focus 1.0023 8.9229 -1.113 \
+  --no-force-one-sided \
+  --save-last-only --radiance-image-output ./output/04_office1.png \
   "$@"

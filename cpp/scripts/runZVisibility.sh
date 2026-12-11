@@ -4,16 +4,17 @@
 #   runZVisibility.sh [--serial | --threads N] [--reference DIR] [image or script name ...]
 #
 # Runs every Galerkin scene of the corpus (or the ones named) as its script
-# gives it, with -gr-clustering-strategy z-visibility appended, so that the
-# cluster interactions are evaluated with the scratch visibility buffer
+# gives it, with --galerkin-clustering-strategy z-visibility appended, so that
+# the cluster interactions are evaluated with the scratch visibility buffer
 # (ScratchVisibilityStrategy and the render/raster/polygonScanConverter rasterizer) instead
 # of the default isotropic clustering. The scenes run one after the other, as
 # in runAllParallel.sh, and each one uses the machine in parallel: the runs
-# that iterate with Jacobi run with -gr-iteration-method parallel-jacobi
-# -gr-threads N, N being --threads, $RPK_THREADS or, by default, the number of
+# that iterate with Jacobi run with --galerkin-iteration-method parallel-jacobi
+# --threads N, N being --threads, $RPK_THREADS or, by default, the number of
 # online processors (nproc); Gauss-Seidel and Southwell runs are unchanged.
 # Parallel Jacobi gives the serial result bit for bit, Z-visibility included.
-# With --serial the Jacobi runs are serial (-gr-iteration-method jacobi).
+# With --serial the Jacobi runs are serial (--galerkin-iteration-method
+# jacobi).
 #
 # Outputs and logs go to output/zVisibility/ (output/zVisibilitySerial/ with
 # --serial). These images have no golden images: a scene passes when its run
@@ -66,9 +67,9 @@ mkdir -p "$output_dir"
 
 program="${RPK_BIN:-$(pwd)/testsuite/ApplicationCases/RenderparkApplication/build/rpk}"
 if [ $serial -eq 1 ]; then
-    jacobi_options="-gr-iteration-method jacobi"
+    jacobi_options="--galerkin-iteration-method jacobi"
 else
-    jacobi_options="-gr-iteration-method parallel-jacobi -gr-threads $threads"
+    jacobi_options="--galerkin-iteration-method parallel-jacobi --threads $threads"
 fi
 
 # The program as seen by the scene scripts: the real one, with the
@@ -83,22 +84,22 @@ galerkin=0
 jacobi=1
 previous=""
 for argument in "\$@"; do
-    if [ "\$previous" = "-radiance-image-savefile" ] || [ "\$previous" = "-raytracing-image-savefile" ]; then
+    if [ "\$previous" = "--radiance-image-output" ] || [ "\$previous" = "--raytracing-image-output" ]; then
         argument="$output_dir/\$(basename "\$argument")"
     fi
-    if [ "\$previous" = "-radiance-method" ] && [ "\$argument" = "Galerkin" ]; then
+    if [ "\$previous" = "--radiance-method" ] && [ "\$argument" = "galerkin" ]; then
         galerkin=1
     fi
-    if [ "\$previous" = "-gr-iteration-method" ]; then
+    if [ "\$previous" = "--galerkin-iteration-method" ]; then
         case "\$argument" in
-            ja*|JA*|Ja*|parallel-jacobi) jacobi=1 ;;
+            jacobi|parallel-jacobi) jacobi=1 ;;
             *) jacobi=0 ;;
         esac
     fi
     arguments+=("\$argument")
     previous="\$argument"
 done
-arguments+=(-gr-clustering-strategy z-visibility)
+arguments+=(--galerkin-clustering-strategy z-visibility)
 if [ \$galerkin -eq 1 ] && [ \$jacobi -eq 1 ]; then
     arguments+=($jacobi_options)
 fi
@@ -112,7 +113,7 @@ selection=$(corpusSelect "$@" | while IFS='|' read -r image script log; do
     if [ "$#" -eq 0 ] && isOptional "$image|$script|$log"; then
         continue
     fi
-    if grep -q -- '-radiance-method Galerkin' "$SCRIPT_DIR/$script.sh"; then
+    if grep -q -- '--radiance-method galerkin' "$SCRIPT_DIR/$script.sh"; then
         echo "$image|$script|$log"
     fi
 done)

@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
+#include "options/RpkCommandLine.h"
 
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
@@ -22,11 +23,12 @@
 
 class RpkApplication {
   private:
-    static constexpr bool DEFAULT_MONOCHROME = false;
     // MGF initial material context: faces read before any material is
     // selected get no material (a null PhongMaterial)
     static constexpr const char *INITIAL_MATERIAL_NAME = "(default)";
     static constexpr bool INITIAL_MATERIAL_SIDED = false;
+    // Tone map of the Galerkin model initialization, before --tone-map applies
+    static constexpr const char *INITIAL_TONE_MAP_NAME = "Lightness";
     int imageOutputWidth;
     int imageOutputHeight;
     Scene *scene;
@@ -37,17 +39,11 @@ class RpkApplication {
     ToneMappingContext toneMapOptions;
     RpkConfiguration *renderOptions;
     RayTracer *rayTracer;
-    bool glutDebugEnabled;
+    RpkCommandLine *commandLine;
 
     void selectToneMapByName(const char *name);
-    static bool isRaytracingDependentOption(const char *argument);
-    static void failIfUnsupportedRaytracingOptionRequested(int argc, char **argv);
     static void mainInitApplication();
-    void mainParseOptions(
-            int *argc,
-            char **argv,
-            char *rayTracerName,
-            char *toneMapName,
+    void applyOptions(
             double epsilon
 #ifdef RAYTRACING_ENABLED
             ,
@@ -63,7 +59,6 @@ class RpkApplication {
             );
     void mainCreateOffscreenCanvasWindow() const;
     void executeRendering(
-        const char *rayTracerName,
         double epsilon
 #ifdef RAYTRACING_ENABLED
         ,

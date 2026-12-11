@@ -31,7 +31,7 @@
 #   With the default shaft culling for refinement, the full-scene index answers
 #   no Galerkin shadow ray in the cube or the corridor; all go to the shadow
 #   cache or a restricted list. Entries 16 and 18 (the cube and the corridor
-#   with -gr-shaft-culling never) supply the Galerkin full-scene queries; they
+#   with --galerkin-shaft-culling never) supply the Galerkin full-scene queries; they
 #   were captured from the rpkCpp a4d00720 tree plus the face-index exclusion
 #   ranges (D5, alternative A), with images AE=0 against
 #   their etc/goldenImagesForTests. Entries 12 and 14 were captured again from the same
@@ -41,7 +41,7 @@
 #   supply the raytracer closest-hit and visibility queries.
 #
 # Shaft culling off by default (2026-11-21, owner decision): 01 and 02 now run
-# with -gr-shaft-culling never, the options of the former entries
+# with --galerkin-shaft-culling never, the options of the former entries
 # 16_cubeJacobiNoShaftCulling and 18_corridorNoShaftCulling, which were
 # removed as duplicates (images AE=0 against 01 and 02 in all four ports).
 # Their captures became the 01 and 02 entries below (renamed, not captured

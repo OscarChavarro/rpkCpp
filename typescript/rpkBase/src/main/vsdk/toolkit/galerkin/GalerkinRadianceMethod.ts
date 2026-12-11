@@ -95,12 +95,6 @@ export class GalerkinRadianceMethod extends RadianceMethod {
     }
   }
 
-  public override parseOptions(argc: number[], argv: string[]): void {
-    if (argc !== null || argv !== null) {
-      // Nothing to parse in this migration step.
-    }
-  }
-
   private static patchInit(patch: Patch, directPotentials: DirectPotentialTable, faceColors: FaceColorTable): void {
     if (patch === null || !(GalerkinRadianceMethod.galerkinState.boundElement(patch) instanceof GalerkinElement)) {
       return;

@@ -2,6 +2,7 @@
 #define __GLUT_DEBUG_TOOLS__
 
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/environment/geometry/elements/Element.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsModel.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyLink.h"
@@ -64,7 +65,11 @@ class GlutDebugTools final {
     explicit GlutDebugTools(const GlutDebugToolsModel &initialModel);
     ~GlutDebugTools();
 
-    void executeGlutGui(int argc, char *argv[]);
+    /**
+    @param programName the name GLUT reports in its messages
+    @param windowOptions the window system options of the command line
+    */
+    void executeGlutGui(const char *programName, const WindowSystemOptions &windowOptions);
 };
 
 #endif

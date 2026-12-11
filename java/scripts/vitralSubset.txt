@@ -84,6 +84,10 @@
 # ImagePersistence decodes PNG and JPEG with VITRAL's own readers
 # (ImagePersistencePngReader, ImagePersistenceJpegReader and their
 # _DecodedImage) when the native reader is not available.
+# The command line framework (common/commandLineOptions) and the window system
+# options (gui/WindowGeometry, WindowGeometryOption, WindowSystemOptions) joined
+# the list with doc/optionsManagementPlan.md step P1: RenderPark's own option
+# parser (rpkBase common/commandLineOptions) was removed.
 vsdk/toolkit/common/Entity.java
 vsdk/toolkit/common/EntityEvent.java
 vsdk/toolkit/common/EntityListener.java
@@ -103,6 +107,27 @@ vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod.java
 vsdk/toolkit/common/color/toneMapping/ToneMappingContext.java
 vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.java
 vsdk/toolkit/common/color/toneMapping/WardToneMap.java
+vsdk/toolkit/common/commandLineOptions/ChoiceListOption.java
+vsdk/toolkit/common/commandLineOptions/ChoiceOption.java
+vsdk/toolkit/common/commandLineOptions/ColorRgbOption.java
+vsdk/toolkit/common/commandLineOptions/CommandLineChoice.java
+vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.java
+vsdk/toolkit/common/commandLineOptions/CommandLineDiagnostics.java
+vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.java
+vsdk/toolkit/common/commandLineOptions/CommandLineOption.java
+vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.java
+vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.java
+vsdk/toolkit/common/commandLineOptions/CommandLineParser.java
+vsdk/toolkit/common/commandLineOptions/CommandLineStandardOptions.java
+vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.java
+vsdk/toolkit/common/commandLineOptions/DoubleOption.java
+vsdk/toolkit/common/commandLineOptions/FileOption.java
+vsdk/toolkit/common/commandLineOptions/FlagOption.java
+vsdk/toolkit/common/commandLineOptions/IntegerOption.java
+vsdk/toolkit/common/commandLineOptions/LongOption.java
+vsdk/toolkit/common/commandLineOptions/StringOption.java
+vsdk/toolkit/common/commandLineOptions/Vector2DdOption.java
+vsdk/toolkit/common/commandLineOptions/Vector3DdOption.java
 vsdk/toolkit/common/dataStructures/ArrayLinkable.java
 vsdk/toolkit/common/dataStructures/ArrayListOfDoubles.java
 vsdk/toolkit/common/dataStructures/ArrayListOfInts.java
@@ -258,6 +283,9 @@ vsdk/toolkit/environment/scene/AffinePlacementStatus.java
 vsdk/toolkit/environment/scene/AffineToleranceMap.java
 vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.java
 vsdk/toolkit/environment/scene/SceneSolid.java
+vsdk/toolkit/gui/WindowGeometry.java
+vsdk/toolkit/gui/WindowGeometryOption.java
+vsdk/toolkit/gui/WindowSystemOptions.java
 vsdk/toolkit/io/FilePersistenceElement.java
 vsdk/toolkit/io/GzipPersistenceElement.java
 vsdk/toolkit/io/PersistenceElement.java

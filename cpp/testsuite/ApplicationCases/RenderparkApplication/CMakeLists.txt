@@ -38,14 +38,6 @@ file(GLOB_RECURSE RPK_SRC CONFIGURE_DEPENDS
 
 if(NOT WITH_RAYCASTING)
     list(FILTER RPK_SRC EXCLUDE REGEX "/Raytrace\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupRaytracing\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupRaytracingMethod\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupStochasticRelaxationRadiosity\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupRandomWalkRadiosity\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupStochasticRaytracing\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupBidirectionalRaytracing\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupPhotonMap\\.cpp$")
-    list(FILTER RPK_SRC EXCLUDE REGEX "/OptionsGroupRayMatter\\.cpp$")
 endif()
 
 add_executable(rpk ${RPK_SRC})

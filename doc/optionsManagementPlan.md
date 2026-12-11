@@ -684,20 +684,19 @@ only at the end of the port plan.
 
 | Step | State |
 |---|---|
-| O0 Baseline | pending |
-| O1 Framework in VITRAL | pending |
-| O1b Window system options | pending |
-| O2 Pilot programs | pending |
-| O3 Scene Editor | pending |
-| O4 Other testsuite programs | pending |
-| O5 RenderPark on the framework, old names | pending |
-| O6 RenderPark names | pending |
-| O7 Layering check | pending |
-| O8 Documentation | pending |
-| O9 Owner verifies and commits the C++ port | pending |
-| P1 Three port agents (Turbo C++, Java, TypeScript) | pending |
-| P2 Integration and gates, one port at a time | pending |
-| P3 Owner verifies and commits each port | pending |
+| O0 Baseline | done 2026-12-11: G3 dumps of the 24 corpus scripts and 7 extended cases; B7 and B10 checked; pilot outputs recorded |
+| O1 Framework in VITRAL | done 2026-12-11: package `commandLineOptions`, golden texts in `etc/commandLineOptions`, G1 (kernel included, 2081 tests; 2088 after the later additions) |
+| O1b Window system options | done 2026-12-11: base classes and the xt, glut, glfw, gtk4 and xlib adapters (OpenCV preview in O4) |
+| O2 Pilot programs | done 2026-12-11: G5 byte-identical (31 scenes, 590 triangulations); API additions `setMinimum`, wrapped choice tables; `PolygonTriangulation` drops `--input` (the input is the operand, D9) and its algorithm names come from a private table of `TriangulatorFactory` |
+| O3 Scene Editor | done 2026-12-11: `SceneEditorOptions` shared by the six variants and the kernel `sceneEditor` (`--video-mode`); G5 on all six variants (window check 400x300+50+60 except GTK 4: place ignored, width raised to the editor's minimum) and the kernel under QEMU; Xt application name fixed to `sceneEditor` (`-geometry` and `-title` never reached the Athena shells) |
+| O4 Other testsuite programs | done 2026-12-11: OpenGL4Examples, OfflineExamples, Tools, kernel `vga`, `vitralRasterizer`, `vitralRaytracer`; G5 byte-identical outputs and window checks; OpenCV preview adapter; deviations: ShadersExample `--offline` flag plus `--output`, creators' output as `--output` (S7), `--fixture-index` dropped |
+| O5+O6 RenderPark on the framework, new names (merged, see O5) | done 2026-12-11: G2 23/23 MATCH (13 within its parallel random walk bound); `--monochrome` smoke image all gray (unit test `MgfReaderSpecification.MonochromeOption`); G3 equal but the documented cases (script 12; extended cases B3, B9, B10), `--print-configuration` feed-back equal in all 31 cases; G4 subset and DGA `renderpark` clean; builds without raytracing and without OpenGL checked; API additions `setRequired`, `ColorRgbOption` without default |
+| O7 Layering check | done 2026-12-11 (after O3/O4): `renderpark` and `vitralCpp` 0 backward, 0 orphans, 0 stale (the `vitralCpp` mutual pair GUI_GIZMO/GUI_VIEWPORT predates this plan) |
+| O8 Documentation | done 2026-12-11: VITRAL `doc/commandLineOptions.md`, `AGENTS.md` line, `scripts/usageDocs.sh` (19 README usage sections generated from `--help`, old-name grep); RenderPark `scripts/usageDocs.sh`, `doc/man.txt`, `AGENTS.md` line; G6 passes in both; framework follow-ups: enum `ParseStatus` (Xlib `Status` macro), `isPresent` (no "missing required" after a bad value), choice descriptions under very long names; G1 again 2088 tests, kernel included |
+| O9 Owner verifies and commits the C++ port | done 2026-12-11 (VITRAL 7115cb80e) |
+| P1 Three port agents (Turbo C++, Java, TypeScript) | done 2026-12-12: the three ports build with 0 warnings, framework tests equal the C++ goldens, `--print-configuration` equal to C++ for every corpus script (GP3, ports' missing options excepted), DGA clean but the pre-existing RayCrossing→SceneSolid edge in Java/TS |
+| P2 Integration and gates, one port at a time | Java done 2026-12-12 (GP2 23/23 MATCH); TypeScript: every gate but GP2, whose corpus run brings the machine down (owner: skipped until the port's memory use is analyzed); Turbo C++: gates by its agent, tests at the end of the plan |
+| P3 Owner verifies and commits each port | VITRAL committed 2026-12-11 (cpp 35e3f403d, Java e8f9bab9e, Turbo C++ d9601c6c9, TypeScript cb05716fe); RenderPark pending |
 
 ### O0. Baseline
 
@@ -770,6 +769,36 @@ unknown options become errors, abbreviations are no longer accepted, one
 pass, no static state, `--monochrome` works. If a corpus script relies on
 an abbreviation, the script is corrected. Gate: G2, G3, G4.
 
+Done merged with O6 (2026-12-11): RenderPark went to the framework with
+the names of Appendix A directly, as two passes over the same files would
+have rewritten every group twice. G3 compares the old program with the old
+names against the new program with the new names (the translation of the
+names is mechanical, `scratchpad g3/translate.py`); the old names were
+never accepted by the new program. Notes of the implementation:
+
+- The batch group is `BatchOutputOptions` (the name `BatchOptions` was the
+  value class read by `Batch`, which is gone: `Batch` reads the group's
+  getters, no static state).
+- The radiance method's options are applied after the method is created
+  (the stochastic relaxation methods set their defaults in their
+  constructors), and Galerkin's `setStrategy` after the Galerkin options
+  (it reads `--galerkin-clustering`). `--threads` is applied for every
+  method, as `-gr-threads` was.
+- `RadianceMethod::parseOptions(argc, argv)`, empty in the four methods,
+  is removed; `SceneBuilder` takes the scene file and the background
+  instead of `argv`.
+- The visual debugger's GLUT window takes `WindowSystemOptions` and builds
+  the arguments of `glutInit` itself (`-display`, `-iconic`), as VITRAL's
+  `GlutSystem` does, and sets size, place and title from the options;
+  nothing is written back to `argv`.
+- Camera checks (B13) and the length of the bidirectional path tracing
+  expressions are command line errors, added after the parse.
+- G3 differences, all expected: script 12 loses
+  `-rts-samples-per-pixel 100`, which bidirectional path tracing never
+  read (B10); extended case c3 `-rwr-score Last-N` was taken as
+  `Last-but-N` by the old prefix match (B3); c4 to c7 pass options of
+  methods that are not selected, now warnings without effect (B9, B10).
+
 ### O6. RenderPark names
 
 The names and values of Appendix A; `cpp/scripts`, `README.md`,
@@ -823,11 +852,9 @@ Taken on 2026-12-10:
   `PolyhedralBoundedSolidExample` loses its `poly.*` properties, keeping
   only its options.
 
-Open:
-
 - D10. **The standard window set of §5.7** (`-display`, `-geometry`,
   `-title`, `-iconic`, and `-fn` where fonts come from the window system).
-  Proposed as above; to confirm before O1b.
+  Taken as proposed in O1b (2026-12-11).
 
 ## 9. Risks
 
@@ -1038,7 +1065,7 @@ negatable flag. Values are listed where they change.
 | `-srr-clustering M` | `--stochastic-jacobi-clustering {none,isotropic,oriented}` |
 | `-srr-epsilon F` | `--stochastic-jacobi-hierarchy-epsilon F` |
 | `-srr-minarea F` | `--stochastic-jacobi-min-element-area F` |
-| `-srr-display W` | `--stochastic-jacobi-display {total-radiance,indirect-radiance,weighting-gain,importance}` |
+| `-srr-display W` | `--stochastic-jacobi-display {total-radiance,indirect-radiance,importance}` |
 | `-srr-discard-incremental yes/no` | `--[no-]stochastic-jacobi-discard-incremental` |
 | `-srr-incremental-uses-importance yes/no` | `--[no-]stochastic-jacobi-incremental-uses-importance` |
 | `-srr-naive-merging yes/no` | `--[no-]stochastic-jacobi-naive-merging` |

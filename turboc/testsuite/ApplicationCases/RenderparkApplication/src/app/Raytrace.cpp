@@ -14,7 +14,6 @@
 #include "vsdk/toolkit/raycasting/simple/RayCaster.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatter.h"
 #include "app/Raytrace.h"
-#include "app/options/OptionsGroupRaytracing.h"
 
 /**
 This routine sets the current raytracing method to be used
@@ -120,15 +119,6 @@ Raytrace::rayTraceSaveImage(
     System::out.printf(
         "Raytrace save image: %g secs.\n",
         ((double)(((double)(System::nanoTime() - t)) / 1000000000.0)));
-}
-
-void
-Raytrace::rayTraceParseOptions(
-        int *argc,
-        char **argv,
-        char *rayTracerName)
-{
-    OptionsGroupRaytracing::parse(argc, argv, rayTracerName);
 }
 
 void

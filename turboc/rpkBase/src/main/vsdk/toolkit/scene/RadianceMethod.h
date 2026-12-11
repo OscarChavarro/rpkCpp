@@ -19,9 +19,6 @@ class RadianceMethod {
 
     virtual const char *getRadianceMethodName() const = 0;
 
-    // A function to parse command line arguments for the method
-    virtual void parseOptions(int *argc, char **argv) = 0;
-
     // Initializes the current scene for radiance computations. Called when a new
     // scene is loaded or when selecting a particular radiance algorithm
     virtual void initialize(Scene *scene, ToneMappingContext *toneMapOptions) = 0;

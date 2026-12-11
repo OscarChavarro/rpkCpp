@@ -141,7 +141,7 @@ Expect a small CPU cost from the lost shadow cache and last-pair cache and from 
 | T3 bounded | Ray query backend, and alternative C | RMSE against the golden image within a bound recorded per scene in `goldenBounds.txt`; difference image kept on failure. A new bound is an owner decision |
 | T4 | Every step | Wall clock, GPU time, peak host and device memory for corridor and soda against parallel Jacobi at N threads |
 
-The GPU path is an option beside the existing ones (for instance `-gr-visibility-backend cpu|vulkan-software|vulkan-rayquery`), never a replacement, and it falls back to the CPU in the cases where parallel Jacobi falls back to serial today.
+The GPU path is an option beside the existing ones (for instance `--galerkin-visibility-backend {cpu,vulkan-software,vulkan-rayquery}`), never a replacement, and it falls back to the CPU in the cases where parallel Jacobi falls back to serial today.
 
 ## 7. Comparison and recommendation
 

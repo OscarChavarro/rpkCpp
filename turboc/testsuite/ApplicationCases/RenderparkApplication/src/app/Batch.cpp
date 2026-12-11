@@ -16,7 +16,6 @@
 #include "vsdk/toolkit/io/geometry/vrml/WriterWrl.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "app/Batch.h"
-#include "app/options/OptionsGroupBatch.h"
 
 #ifdef OPEN_GL_ENABLED
     #include "vsdk/toolkit/render/opengl/RenderOpenGL.h"
@@ -26,18 +25,7 @@
     #include "app/Raytrace.h"
 #endif
 
-BatchOptions Batch::batchOptions;
 const RayTracer *Batch::currentRayTracer = NULL;
-
-const BatchOptions *
-Batch::batchGetOptions() {
-    return &batchOptions;
-}
-
-void
-Batch::generalParseOptions(int *argc, char **argv) {
-    OptionsGroupBatch::parse(argc, argv, batchOptions);
-}
 
 #ifdef RAYTRACING_ENABLED
 void
@@ -224,6 +212,7 @@ Batch::batchExecuteRadianceSimulation(
     const RayTracer *rayTracer,
     ToneMappingContext *toneMapOptions,
     RpkConfiguration *renderOptions,
+    const BatchOutputOptions &batchOptions,
     double epsilon)
 {
     long startTime;
@@ -251,7 +240,7 @@ Batch::batchExecuteRadianceSimulation(
 
         bool done = false;
         for ( int iterationNumber = 0;
-              iterationNumber < batchOptions.iterations && !done;
+              iterationNumber < batchOptions.getIterations() && !done;
               iterationNumber++ ) {
             System::out.printf("-----------------------------------\n"
                "radiance iteration %04d\n"
@@ -276,17 +265,17 @@ Batch::batchExecuteRadianceSimulation(
             // With -save-last-only, the image and the model are saved only
             // after the last iteration (the last one asked for, or the one
             // after which the method is done)
-            const bool lastIteration = done || iterationNumber == batchOptions.iterations - 1;
-            const bool saveImage = batchOptions.saveLastOnly ? lastIteration : !(iterationNumber % batchOptions.saveModulo);
-            const bool saveModel = !batchOptions.saveLastOnly || lastIteration;
+            const bool lastIteration = done || iterationNumber == batchOptions.getIterations() - 1;
+            const bool saveImage = batchOptions.isSaveLastOnly() ? lastIteration : !(iterationNumber % batchOptions.getSaveEvery());
+            const bool saveModel = !batchOptions.isSaveLastOnly() || lastIteration;
 
-            if ( saveImage && *batchOptions.radianceImageFileNameFormat ) {
-                int n = ((int)(strlen(batchOptions.radianceImageFileNameFormat))) + 1;
+            if ( saveImage && *batchOptions.getRadianceImageOutput() ) {
+                int n = ((int)(strlen(batchOptions.getRadianceImageOutput()))) + 1;
                 char *fileName = new char[n];
                 snprintf(
                     fileName,
                     n,
-                    batchOptions.radianceImageFileNameFormat,
+                    batchOptions.getRadianceImageOutput(),
                     iterationNumber);
                 Batch::batchProcessFile(
                     fileName,
@@ -299,13 +288,13 @@ Batch::batchExecuteRadianceSimulation(
                 delete[] fileName;
             }
 
-            if ( saveModel && *batchOptions.radianceModelFileNameFormat ) {
-                int n = ((int)(strlen(batchOptions.radianceModelFileNameFormat))) + 1;
+            if ( saveModel && *batchOptions.getRadianceModelOutput() ) {
+                int n = ((int)(strlen(batchOptions.getRadianceModelOutput()))) + 1;
                 char *fileName = new char[n];
                 snprintf(
                     fileName,
                     n,
-                    batchOptions.radianceModelFileNameFormat,
+                    batchOptions.getRadianceModelOutput(),
                     iterationNumber);
                 Batch::batchProcessFile(
                     fileName,
@@ -328,7 +317,7 @@ Batch::batchExecuteRadianceSimulation(
         System::out.printf("(No world-space radiance computations are being done)\n");
     }
 
-    if ( batchOptions.timings ) {
+    if ( batchOptions.isTimingsEnabled() ) {
         System::out.printf("Radiance total time %g secs.\n",
                 ((double)(((double)(System::nanoTime() - startTime)) / 1000000000.0)) - wastedSecs);
     }
@@ -349,13 +338,13 @@ Batch::batchExecuteRadianceSimulation(
                 renderOptions,
                 epsilon);
 
-            if ( batchOptions.timings ) {
+            if ( batchOptions.isTimingsEnabled() ) {
                 System::out.printf("Raytracing total time %g secs.\n",
                         ((double)(((double)(System::nanoTime() - startTime)) / 1000000000.0)));
             }
 
             Batch::batchProcessFile(
-                batchOptions.raytracingImageFileName,
+                batchOptions.getRaytracingImageOutput(),
                 Batch::batchRayTraceSaveImage,
                 scene,
                 radianceMethod,

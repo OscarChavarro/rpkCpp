@@ -3,11 +3,11 @@
 # returns when the last one ends, so the whole suite can be timed:
 #   time scripts/runAllParallel.sh
 # Each run is blocking, but uses the machine in parallel: the Galerkin runs
-# that iterate with Jacobi (given with -gr-iteration-method jacobi, or by
-# default) run with -gr-iteration-method parallel-jacobi -gr-threads N, N being
-# $RPK_THREADS or, by default, the number of online processors (nproc).
-# Gauss-Seidel and Southwell runs are unchanged. Random Walk with
-# StochasticRaytracing receives the same worker count for its final image.
+# that iterate with Jacobi (given with --galerkin-iteration-method jacobi, or
+# by default) run with --galerkin-iteration-method parallel-jacobi --threads N,
+# N being $RPK_THREADS or, by default, the number of online processors (nproc).
+# Gauss-Seidel and Southwell runs are unchanged. Random walk with stochastic
+# raytracing receives the same worker count for its final image.
 # Parallel Jacobi gives the serial result bit for bit, so the outputs, in
 # output/ as with runAll.sh, are checked against the same references
 # (scripts/testReviewResults.sh). Parallel Random Walk uses a different random
@@ -40,28 +40,28 @@ random_walk=0
 stochastic=0
 previous=""
 for argument in "\$@"; do
-    if [ "\$previous" = "-radiance-method" ] && [ "\$argument" = "Galerkin" ]; then
+    if [ "\$previous" = "--radiance-method" ] && [ "\$argument" = "galerkin" ]; then
         galerkin=1
     fi
-    if [ "\$previous" = "-gr-iteration-method" ]; then
+    if [ "\$previous" = "--galerkin-iteration-method" ]; then
         case "\$argument" in
-            ja*|JA*|Ja*|parallel-jacobi) jacobi=1 ;;
+            jacobi|parallel-jacobi) jacobi=1 ;;
             *) jacobi=0 ;;
         esac
     fi
-    if [ "\$previous" = "-radiance-method" ] && [ "\$argument" = "RandomWalk" ]; then
+    if [ "\$previous" = "--radiance-method" ] && [ "\$argument" = "random-walk" ]; then
         random_walk=1
     fi
-    if [ "\$previous" = "-raytracing-method" ] && [ "\$argument" = "StochasticRaytracing" ]; then
+    if [ "\$previous" = "--raytracing-method" ] && [ "\$argument" = "stochastic-raytracing" ]; then
         stochastic=1
     fi
     previous="\$argument"
 done
 if [ \$galerkin -eq 1 ] && [ \$jacobi -eq 1 ]; then
-    rpk_parallel_exec "$program" "\$@" -gr-iteration-method parallel-jacobi -gr-threads $threads
+    rpk_parallel_exec "$program" "\$@" --galerkin-iteration-method parallel-jacobi --threads $threads
 fi
 if [ \$random_walk -eq 1 ] && [ \$stochastic -eq 1 ]; then
-    rpk_parallel_exec "$program" "\$@" -gr-threads $threads
+    rpk_parallel_exec "$program" "\$@" --threads $threads
 fi
 rpk_parallel_exec "$program" "\$@"
 EOF

@@ -93,11 +93,6 @@ export class StochasticJacobiRadianceMethod extends RadianceMethod {
     return "Stochastic Jacobi";
   }
 
-  public override parseOptions(argc: number[], argv: string[]): void {
-    void argc;
-    void argv;
-  }
-
   private static toArrayList(scenePatches: Patch[] | null): ArrayList<Patch> {
     const out = new ArrayList<Patch>();
     for (let i = 0; scenePatches !== null && i < scenePatches.length; i++) {

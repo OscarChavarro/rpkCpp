@@ -83,7 +83,6 @@ class PhotonMapRadianceMethod final : public RadianceMethod {
     explicit PhotonMapRadianceMethod(PhotonMapState &photonMapState, PhotonMapConfig &photonMapConfig);
     ~PhotonMapRadianceMethod() final;
     const char *getRadianceMethodName() const final;
-    void parseOptions(int *argc, char **argv) final;
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions) final;
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon) final;
     void terminate(java::ArrayList<Patch *> *scenePatches) final;

@@ -15,7 +15,6 @@
 #include "vsdk/toolkit/render/ScreenBuffer.h"
 #include "app/Adaptation.h"
 #include "app/Batch.h"
-#include "app/options/OptionsGroupCore.h"
 #include "app/Radiance.h"
 #include "app/SceneBuilder.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
@@ -270,6 +269,7 @@ Returns true if successful
 bool
 SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
+    Background *background,
     ParseRuntimeContext *mgfContext,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
@@ -279,6 +279,7 @@ SceneBuilder::sceneBuilderReadFile(
 {
     // Check whether the file can be opened/read
     if ( fileName[0] != '#' && !SceneBuilder::sceneBldValReadFile(fileName, "scene") ) {
+        delete background;
         return false;
     }
 
@@ -289,7 +290,7 @@ SceneBuilder::sceneBuilderReadFile(
     if ( scene->background != NULL ) {
         delete scene->background;
     }
-    scene->background = OptionsGroupCore::createBackground();
+    scene->background = background;
 
     // Read the MGF scene through the RenderPark scene builder
     System::err.printf("Reading the scene from file '%s' ... \n", fileName);
@@ -447,8 +448,8 @@ SceneBuilder::sceneBuilderReadFile(
 
 void
 SceneBuilder::sceneBuilderCreateModel(
-    const int *argc,
-    char *const *argv,
+    const char *sceneFile,
+    Background *background,
     ParseRuntimeContext *mgfContext,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
@@ -456,12 +457,7 @@ SceneBuilder::sceneBuilderCreateModel(
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    // All options should have disappeared from argv now
-    if ( *argc > 1 ) {
-        if ( *argv[1] == '-' ) {
-            Logger::reportMessage("SceneBuilder", Logger::ERROR, "", LoggerFormat::format("Unrecognized option '%s'", argv[1]));
-        } else if ( !SceneBuilder::sceneBuilderReadFile(argv[1], mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
-            System::exit(1);
-        }
+    if ( !SceneBuilder::sceneBuilderReadFile(sceneFile, background, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
+        System::exit(1);
     }
 }

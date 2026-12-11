@@ -4,8 +4,8 @@
 #   runZVisibility.sh [--reference DIR] [image or script name ...]
 #
 # Runs every Galerkin scene of the corpus (or the ones named) as its script
-# gives it, with -gr-clustering-strategy z-visibility appended, so that the
-# cluster interactions are evaluated with the scratch visibility buffer
+# gives it, with --galerkin-clustering-strategy z-visibility appended, so that
+# the cluster interactions are evaluated with the scratch visibility buffer
 # (ScratchVisibilityStrategy and the render/raster/polygonScanConverter rasterizer) instead
 # of the default isotropic clustering. The scenes run one after the other.
 # Turbo C++ port note: this port has no parallel Jacobi, so the cpp port's
@@ -62,13 +62,13 @@ cat > "$wrapper" <<WRAPPER
 arguments=()
 previous=""
 for argument in "\$@"; do
-    if [ "\$previous" = "-radiance-image-savefile" ] || [ "\$previous" = "-raytracing-image-savefile" ]; then
+    if [ "\$previous" = "--radiance-image-output" ] || [ "\$previous" = "--raytracing-image-output" ]; then
         argument="$output_dir/\$(basename "\$argument")"
     fi
     arguments+=("\$argument")
     previous="\$argument"
 done
-arguments+=(-gr-clustering-strategy z-visibility)
+arguments+=(--galerkin-clustering-strategy z-visibility)
 exec "$program" "\${arguments[@]}"
 WRAPPER
 chmod +x "$wrapper"
@@ -79,7 +79,7 @@ selection=$(corpusSelect "$@" | while IFS='|' read -r image script log; do
     if [ "$#" -eq 0 ] && isOptional "$image|$script|$log"; then
         continue
     fi
-    if grep -q -- '-radiance-method Galerkin' "$SCRIPT_DIR/$script.sh"; then
+    if grep -q -- '--radiance-method galerkin' "$SCRIPT_DIR/$script.sh"; then
         echo "$image|$script|$log"
     fi
 done)

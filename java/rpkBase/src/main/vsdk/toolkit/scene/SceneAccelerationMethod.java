@@ -1,7 +1,7 @@
 package vsdk.toolkit.scene;
 
 /**
-The spatial index behind the scene query (option -scene-acceleration):
+The spatial index behind the scene query (option --scene-acceleration):
 - VOXEL_ACCELERATION: VITRAL's GridSpatialIndex, the port of RenderPark's
   voxel grid ([SNYD1987]; the original VoxelGrid was retired in step 6 of
   the VITRAL alignment plan);

@@ -64,10 +64,6 @@ PhotonMapRadianceMethod::getRadianceMethodName() const {
     return "Photon map";
 }
 
-void
-PhotonMapRadianceMethod::parseOptions(int */*argc*/, char **/*argv*/) {
-}
-
 /**
 For counting how much CPU time was used for the computations
 */

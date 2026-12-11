@@ -8,8 +8,8 @@ mkdir -p output
 
 node scripts/runNodeProgram.mjs --build --entry testsuite/ApplicationCases/RenderparkApplication/dist/vsdk/toolkit/app/Main.js -- \
   ../etc/cube.mgf \
-  -raytracing-method none -iterations 11 -radiance-method Galerkin \
-  -gr-iteration-method parallel-jacobi -gr-importance \
-  -eyepoint 4.78 -10.7 8 -center 4.8 -1 5.62 \
-  -raycast -save-last-only -radiance-image-savefile ./output/15_cubeJacobiImportance.png \
+  --raytracing-method none --iterations 11 --radiance-method galerkin \
+  --galerkin-iteration-method parallel-jacobi --galerkin-importance \
+  --camera-position 4.78 -10.7 8 --camera-focus 4.8 -1 5.62 \
+  --save-last-only --radiance-image-output ./output/15_cubeJacobiImportance.png \
   "$@"

@@ -3,34 +3,31 @@
 
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
+#include "options/GeneralOptions.h"
 
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
     #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
-    #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState.h"
-    #include "vsdk/toolkit/raycasting/simple/RayMatterState.h"
     #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
     #include "vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState.h"
-    #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState.h"
     #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 #endif
 
 class Radiance final {
   public:
-    static void radianceParseOptions(
-            int *argc,
-            char **argv,
-            RadianceMethod **newRadianceMethod
+    /**
+    Creates the radiance method of --radiance-method; the stochastic
+    relaxation methods set the defaults of their states here
+    */
+    static RadianceMethod *createRadianceMethod(
+            GeneralOptions::RadianceMethodChoice method
 #ifdef RAYTRACING_ENABLED
             ,
             StochasticRelaxation &stochasticRelaxationState,
             ElementHierarchyState &elementHierarchyState,
             StochasticRadiosityBasisState &stochasticRadiosityBasisState,
             PhotonMapState &photonMapState,
-            PhotonMapConfig &photonMapConfig,
-            RayMatterState &rayMatterState,
-            BidirectionalPathTracingState &bidirectionalPathState,
-            StochasticRayTracingState &stochasticRayTracingState
+            PhotonMapConfig &photonMapConfig
 #endif
             );
     static void setRadianceMethod(RadianceMethod *radianceMethod, Scene *scene, ToneMappingContext *toneMapOptions);

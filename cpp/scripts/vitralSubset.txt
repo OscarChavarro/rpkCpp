@@ -70,6 +70,10 @@
 # ImagePersistenceGif, which joined the list.
 # For plan doc/mgfPlan.md step M8, the MGF reader (io/geometry/mgf) is
 # VITRAL's: RenderPark keeps only its builder, io/mgfRpk/MgfRpkSceneBuilder.
+# The command line framework (common/commandLineOptions) and the window system
+# options (gui/WindowGeometry, WindowGeometryOption, WindowSystemOptions) joined
+# the list with doc/optionsManagementPlan.md step O5: RenderPark's own option
+# parser (rpkBase common/commandLineOptions) was removed.
 java/io/_FileDescriptorImpl.h
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
@@ -165,6 +169,47 @@ java/util/concurrent/atomic/AtomicLong.h
 java/util/concurrent/locks/Condition.h
 java/util/concurrent/locks/ReentrantLock.h
 java/util/function/_LambdaHolder.h
+vsdk/toolkit/common/commandLineOptions/ChoiceListOption.cpp
+vsdk/toolkit/common/commandLineOptions/ChoiceListOption.h
+vsdk/toolkit/common/commandLineOptions/ChoiceOption.cpp
+vsdk/toolkit/common/commandLineOptions/ChoiceOption.h
+vsdk/toolkit/common/commandLineOptions/ColorRgbOption.cpp
+vsdk/toolkit/common/commandLineOptions/ColorRgbOption.h
+vsdk/toolkit/common/commandLineOptions/CommandLineChoice.h
+vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.h
+vsdk/toolkit/common/commandLineOptions/CommandLineDiagnostics.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineDiagnostics.h
+vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.h
+vsdk/toolkit/common/commandLineOptions/CommandLineOption.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineOption.h
+vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.h
+vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.h
+vsdk/toolkit/common/commandLineOptions/CommandLineParser.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineParser.h
+vsdk/toolkit/common/commandLineOptions/CommandLineStandardOptions.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineStandardOptions.h
+vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.cpp
+vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h
+vsdk/toolkit/common/commandLineOptions/DoubleOption.cpp
+vsdk/toolkit/common/commandLineOptions/DoubleOption.h
+vsdk/toolkit/common/commandLineOptions/FileOption.cpp
+vsdk/toolkit/common/commandLineOptions/FileOption.h
+vsdk/toolkit/common/commandLineOptions/FlagOption.cpp
+vsdk/toolkit/common/commandLineOptions/FlagOption.h
+vsdk/toolkit/common/commandLineOptions/IntegerOption.cpp
+vsdk/toolkit/common/commandLineOptions/IntegerOption.h
+vsdk/toolkit/common/commandLineOptions/LongOption.cpp
+vsdk/toolkit/common/commandLineOptions/LongOption.h
+vsdk/toolkit/common/commandLineOptions/StringOption.cpp
+vsdk/toolkit/common/commandLineOptions/StringOption.h
+vsdk/toolkit/common/commandLineOptions/Vector2DdOption.cpp
+vsdk/toolkit/common/commandLineOptions/Vector2DdOption.h
+vsdk/toolkit/common/commandLineOptions/Vector3DdOption.cpp
+vsdk/toolkit/common/commandLineOptions/Vector3DdOption.h
 vsdk/toolkit/common/dataStructures/ArrayListStorage.h
 vsdk/toolkit/common/Entity.cpp
 vsdk/toolkit/common/Entity.h
@@ -416,6 +461,12 @@ vsdk/toolkit/environment/material/SimpleMaterial.h
 vsdk/toolkit/environment/material/SurfaceShadingPoint.h
 vsdk/toolkit/environment/material/Texture.cpp
 vsdk/toolkit/environment/material/Texture.h
+vsdk/toolkit/gui/WindowGeometry.cpp
+vsdk/toolkit/gui/WindowGeometry.h
+vsdk/toolkit/gui/WindowGeometryOption.cpp
+vsdk/toolkit/gui/WindowGeometryOption.h
+vsdk/toolkit/gui/WindowSystemOptions.cpp
+vsdk/toolkit/gui/WindowSystemOptions.h
 vsdk/toolkit/io/FilePersistenceElement.cpp
 vsdk/toolkit/io/FilePersistenceElement.h
 vsdk/toolkit/io/GzipPersistenceElement.cpp

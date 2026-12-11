@@ -58,7 +58,7 @@ record() {
         name=$(echo "${scene#../etc/}" | tr '/' '_')
         name="${name%.mgf}"
         runScene "${out}/${name}.log" "${scene}" \
-            -iterations 0 -radiance-method Galerkin -batch
+            --iterations 0 --radiance-method galerkin
         status=$?
         echo "${status}" > "${out}/${name}.status"
     done

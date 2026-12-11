@@ -3,6 +3,9 @@
 This document contains the C++-specific checklist and modernization notes.
 For program usage, screenshots and run/build examples, see the main README:
 [../README.md](../README.md).
+The command line of `rpk` (every option, its default and the module it
+belongs to) is in the manual, [../doc/man.txt](../doc/man.txt), whose option
+reference is generated from `rpk --help` (`scripts/usageDocs.sh --refresh`).
 
 ## Library layout
 
@@ -28,19 +31,19 @@ example `scripts/runAllParallel.sh --threads 72 08_soda`. Check its completion
 status and include it in the image and timing reports. Its earlier serial
 runtime does not describe the 72-worker run.
 
-With `-radiance-method RandomWalk -raytracing-method StochasticRaytracing`,
-`-gr-threads N` enables parallel final image tracing when `N > 1`. For example,
+With `--radiance-method random-walk --raytracing-method stochastic-raytracing`,
+`--threads N` enables parallel final image tracing when `N > 1`. For example,
 on Linux with the first socket mapped to CPUs 0–17 and 36–53, run from `cpp/`:
 
 ```bash
-taskset -c 0-17,36-53 ./scripts/13_floorStochasticRaytracingRandomWalk.sh -gr-threads 36
+taskset -c 0-17,36-53 ./scripts/13_floorStochasticRaytracingRandomWalk.sh --threads 36
 ```
 
 The radiosity iterations run serially. The parallel tracer requires BRDF
 sampling and falls back to serial tracing when stored radiance, or coherent or
 correlated sampling, is requested. Parallel results are
 reproducible across worker counts, but use a different random sequence from
-the serial golden image. Omit the option or use `-gr-threads 1` for the
+the serial golden image. Omit the option or use `--threads 1` for the
 historical serial result.
 
 For test 13, `scripts/testReviewResults.sh` detects parallel final tracing in

@@ -16,7 +16,7 @@ export class Main {
     }
 
     const application = new RpkApplication(VSDK.EPSILON);
-    const result = application.entryPoint(argv.length, argv, VSDK.EPSILON);
+    const result = application.entryPoint(argv, VSDK.EPSILON);
     process.exit(result);
   }
 }

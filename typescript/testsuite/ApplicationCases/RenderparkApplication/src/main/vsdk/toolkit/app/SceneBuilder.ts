@@ -2,7 +2,6 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { File } from "rpk-base/dist/java/io/File";
 import { FileInputStream } from "rpk-base/dist/java/io/FileInputStream";
 import { System } from "rpk-base/dist/java/lang/System";
-import { OptionsGroupCore } from "./options/OptionsGroupCore";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { MgfReader } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReader";
@@ -257,6 +256,7 @@ export class SceneBuilder {
   */
   private static sceneBuilderReadFile(
     fileName: string,
+    background: Background | null,
     mgfConfiguration: MgfReaderConfiguration,
     mgfSceneBuilder: MgfRpkSceneBuilder,
     radianceMethod: RadianceMethod | null,
@@ -273,7 +273,7 @@ export class SceneBuilder {
     scene.geometryList = null;
 
     Patch.setNextId(1);
-    scene.background = OptionsGroupCore.createBackground();
+    scene.background = background;
 
     // Read the MGF scene through the RenderPark scene builder
     process.stderr.write(`Reading the scene from file '${fileName}' ... \n`);
@@ -427,8 +427,8 @@ export class SceneBuilder {
   }
 
   public static sceneBuilderCreateModel(
-    argc: number[],
-    argv: string[],
+    sceneFile: string,
+    background: Background | null,
     mgfConfiguration: MgfReaderConfiguration,
     mgfSceneBuilder: MgfRpkSceneBuilder,
     radianceMethod: RadianceMethod | null,
@@ -436,14 +436,8 @@ export class SceneBuilder {
     toneMapOptions: ToneMappingContext,
     epsilon: number
   ): void {
-    // All options should have disappeared from argv now
-    if (argc !== null && argc.length > 0 && argc[0]! > 1) {
-      if (argv[1] !== null && argv[1]!.startsWith("-")) {
-        VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "", JavaString.format("Unrecognized option '%s'", argv[1]).toString());
-      }
-      else if (!SceneBuilder.sceneBuilderReadFile(argv[1]!, mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon)) {
-        process.exit(1);
-      }
+    if (!SceneBuilder.sceneBuilderReadFile(sceneFile, background, mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon)) {
+      process.exit(1);
     }
   }
 }

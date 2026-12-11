@@ -69,10 +69,6 @@ StochasticJacobiRadianceMethod::getRadianceMethodName() const {
 }
 
 void
-StochasticJacobiRadianceMethod::parseOptions(int */*argc*/, char **/*argv*/) {
-}
-
-void
 StochasticJacobiRadianceMethod::terminate(java::ArrayList<Patch *> *scenePatches) {
     StochasticRelaxation::setActiveState(stochasticRelaxationState);
     ElementHierarchyState::setActiveState(elementHierarchyState);

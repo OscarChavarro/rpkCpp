@@ -80,10 +80,6 @@ public final class RandomWalkRadianceMethod extends RadianceMethod {
     }
 
     @Override
-    public void parseOptions(int[] argc, String[] argv) {
-    }
-
-    @Override
     public ColorRgb getRadiance(
         CameraRaySampler camera,
         Patch patch,

@@ -8,7 +8,7 @@ mkdir -p output
 
 node scripts/runNodeProgram.mjs --build --entry testsuite/ApplicationCases/RenderparkApplication/dist/vsdk/toolkit/app/Main.js -- \
   ../etc/salon/classroom.mgf \
-  -raytracing-method none -iterations 11 -radiance-method Galerkin -gr-iteration-method parallel-jacobi \
-  -eyepoint 3.2 12.5 2.3 -center 4.5 2.9 0.15 \
-  -raycast -save-last-only -radiance-image-savefile ./output/07_classroom.png \
+  --raytracing-method none --iterations 11 --radiance-method galerkin --galerkin-iteration-method parallel-jacobi \
+  --camera-position 3.2 12.5 2.3 --camera-focus 4.5 2.9 0.15 \
+  --save-last-only --radiance-image-output ./output/07_classroom.png \
   "$@"

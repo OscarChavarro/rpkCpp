@@ -4,7 +4,11 @@ Stuff common to all radiance methods
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "options/OptionsGroupRadiance.h"
+#ifdef RAYTRACING_ENABLED
+    #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
+    #include "vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkRadianceMethod.h"
+    #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticJacobiRadianceMethod.h"
+#endif
 #include "Radiance.h"
 
 /**
@@ -31,50 +35,35 @@ Radiance::setRadianceMethod(RadianceMethod *radianceMethod, Scene *scene, ToneMa
     }
 }
 
-/**
-Parses (and consumes) command line options for radiance
-computation
-*/
-void
-Radiance::radianceParseOptions(
-        int *argc,
-        char **argv,
-        RadianceMethod **newRadianceMethod
+RadianceMethod *
+Radiance::createRadianceMethod(
+        GeneralOptions::RadianceMethodChoice method
 #ifdef RAYTRACING_ENABLED
         ,
         StochasticRelaxation &stochasticRelaxationState,
         ElementHierarchyState &elementHierarchyState,
         StochasticRadiosityBasisState &stochasticRadiosityBasisState,
         PhotonMapState &photonMapState,
-        PhotonMapConfig &photonMapConfig,
-        RayMatterState &rayMatterState,
-        BidirectionalPathTracingState &bidirectionalPathState,
-        StochasticRayTracingState &stochasticRayTracingState
+        PhotonMapConfig &photonMapConfig
 #endif
         )
 {
-    OptionsGroupRadiance::parse(
-        argc,
-        argv,
-        newRadianceMethod
+    switch ( method ) {
 #ifdef RAYTRACING_ENABLED
-        ,
-        stochasticRelaxationState,
-        elementHierarchyState,
-        stochasticRadiosityBasisState,
-        photonMapState,
-        photonMapConfig,
-        rayMatterState,
-        bidirectionalPathState,
-        stochasticRayTracingState
+        case GeneralOptions::STOCHASTIC_JACOBI:
+            return new StochasticJacobiRadianceMethod(
+                stochasticRelaxationState,
+                elementHierarchyState,
+                stochasticRadiosityBasisState);
+        case GeneralOptions::RANDOM_WALK:
+            return new RandomWalkRadianceMethod(
+                stochasticRelaxationState,
+                elementHierarchyState,
+                stochasticRadiosityBasisState);
+        case GeneralOptions::PHOTON_MAP:
+            return new PhotonMapRadianceMethod(photonMapState, photonMapConfig);
 #endif
-        );
-
-    if ( *newRadianceMethod != nullptr ) {
-        if ( (*newRadianceMethod)->className == RadianceMethodAlgorithm::GALERKIN ) {
-            GalerkinRadianceMethod *galerkinRadianceMethod = static_cast<GalerkinRadianceMethod *>(*newRadianceMethod);
-            galerkinRadianceMethod->setStrategy();
-        }
-        (*newRadianceMethod)->parseOptions(argc, argv);
+        default:
+            return new GalerkinRadianceMethod();
     }
 }

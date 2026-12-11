@@ -16,8 +16,6 @@ export abstract class RadianceMethod {
 
   public abstract getRadianceMethodName(): string;
 
-  public abstract parseOptions(argc: number[], argv: string[]): void;
-
   public abstract initialize(scene: Scene, toneMapOptions: ToneMappingContext): void;
 
   /**

@@ -1,6 +1,7 @@
 package vsdk.toolkit.app;
 
-import vsdk.toolkit.app.options.OptionsGroupCore;
+import vsdk.toolkit.app.options.GeneralOptions;
+import vsdk.toolkit.app.options.RpkCommandLine;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
 import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
@@ -33,11 +34,12 @@ import vsdk.toolkit.common.color.toneMapping.WardToneMap;
 import vsdk.toolkit.options.RpkConfiguration;
 
 public class RpkApplication {
-    private static final boolean DEFAULT_MONOCHROME = false;
     // MGF initial material context: faces read before any material is
     // selected get no material (a null PhongMaterial)
     private static final String INITIAL_MATERIAL_NAME = "(default)";
     private static final boolean INITIAL_MATERIAL_SIDED = false;
+    private static final String INITIAL_TONE_MAP_NAME = "Lightness";
+    private final RpkCommandLine commandLine;
     private int imageOutputWidth;
     private int imageOutputHeight;
     private Scene scene;
@@ -48,7 +50,6 @@ public class RpkApplication {
     private ToneMappingContext toneMapOptions;
     private RpkConfiguration renderOptions;
     private RayTracer rayTracer;
-    private boolean glutDebugEnabled;
 
     public RpkApplication(double epsilon) {
         imageOutputWidth = 0;
@@ -57,8 +58,8 @@ public class RpkApplication {
         selectedToneMap = null;
         toneMapOptions = new ToneMappingContext(epsilon);
         rayTracer = null;
-        glutDebugEnabled = false;
 
+        commandLine = new RpkCommandLine();
         scene = new Scene();
         mgfConfiguration = new MgfReaderConfiguration();
         mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
@@ -100,13 +101,13 @@ Global initializations
     }
 
     /**
-Processes command line arguments
-*/
-    private void mainParseOptions(
-        int[] argc,
-        String[] argv,
-        String[] rayTracerName,
-        String[] toneMapName,
+    Sets the state of the program from the command line options, in the order
+    that keeps the defaults of each module: the radiance method is created
+    before its options are applied, as the stochastic relaxation methods set
+    their defaults when they are created
+    */
+    private void applyOptions(
+        double epsilon,
         StochasticRelaxation stochasticRelaxationState,
         ElementHierarchyState elementHierarchyState,
         StochasticRadiosityBasisState stochasticRadiosityBasisState,
@@ -114,46 +115,59 @@ Processes command line arguments
         PhotonMapConfig photonMapConfig,
         RayMatterState rayMatterState,
         BidirectionalPathTracingState bidirectionalPathState,
-        StochasticRayTracingState stochasticRayTracingState,
-        double epsilon)
+        StochasticRayTracingState stochasticRayTracingState)
     {
-        int[] widthRef = new int[] {imageOutputWidth};
-        int[] heightRef = new int[] {imageOutputHeight};
-        boolean[] glutDebugRef = new boolean[] {glutDebugEnabled};
+        final GeneralOptions general = commandLine.getGeneralOptions();
+        mgfConfiguration.setSingleSided(general.isForceOneSided());
+        mgfConfiguration.setQuarterCircleDivisions(general.getQuarterCircleDivisions());
+        mgfSceneBuilder.getMaterialConverter().setMonochrome(general.isMonochrome());
+        scene.setAccelerationMethod(general.getSceneAcceleration());
+        imageOutputWidth = general.getWidth();
+        imageOutputHeight = general.getHeight();
 
-        OptionsGroupCore.parse(
-            argc,
-            argv,
-            mgfConfiguration,
-            scene,
-            renderOptions,
-            toneMapOptions,
-            widthRef,
-            heightRef,
-            glutDebugRef,
-            toneMapName, epsilon);
-        imageOutputWidth = widthRef[0];
-        imageOutputHeight = heightRef[0];
-        glutDebugEnabled = glutDebugRef[0];
+        commandLine.getRenderOptions().applyTo(renderOptions);
+        commandLine.getToneMapOptions().applyTo(toneMapOptions, epsilon);
+        commandLine.getCameraOptions().applyTo(scene.camera, imageOutputWidth, imageOutputHeight);
 
-        RadianceMethod[] selectedMethodRef = new RadianceMethod[] {selectedRadianceMethod};
-        Radiance.radianceParseOptions(
-            argc,
-            argv,
-            selectedMethodRef,
+        selectedRadianceMethod = Radiance.createRadianceMethod(
+            general.getRadianceMethod(),
             stochasticRelaxationState,
             elementHierarchyState,
             stochasticRadiosityBasisState,
             photonMapState,
-            photonMapConfig,
-            rayMatterState,
-            bidirectionalPathState,
-            stochasticRayTracingState);
-        selectedRadianceMethod = selectedMethodRef[0];
+            photonMapConfig);
+        GalerkinRadianceMethod.galerkinState.numberOfThreads = general.getThreads();
+        switch ( general.getRadianceMethod() ) {
+            case STOCHASTIC_JACOBI:
+                commandLine.getStochasticJacobiOptions().applyTo(stochasticRelaxationState, elementHierarchyState);
+                break;
+            case RANDOM_WALK:
+                commandLine.getRandomWalkOptions().applyTo(stochasticRelaxationState);
+                break;
+            case PHOTON_MAP:
+                commandLine.getPhotonMapOptions().applyTo(photonMapState);
+                break;
+            default:
+                commandLine.getGalerkinOptions().applyTo(GalerkinRadianceMethod.galerkinState);
+                // The gathering strategy follows --galerkin-clustering
+                ((GalerkinRadianceMethod)selectedRadianceMethod).setStrategy();
+                break;
+        }
 
-        Raytrace.rayTraceParseOptions(argc, argv, rayTracerName);
-
-        Batch.generalParseOptions(argc, argv);
+        switch ( general.getRaytracingMethod() ) {
+            case RAY_MATTING:
+                commandLine.getRayMattingOptions().applyTo(rayMatterState);
+                break;
+            case STOCHASTIC_RAYTRACING:
+                commandLine.getStochasticRaytracingOptions().applyTo(stochasticRayTracingState);
+                break;
+            case BIDIRECTIONAL_PATH_TRACING:
+                commandLine.getBidirectionalPathTracingOptions().applyTo(bidirectionalPathState);
+                break;
+            default:
+                break;
+        }
+        stochasticRayTracingState.setRandomWalkFinalThreads(general.getThreads());
     }
 
     private void mainCreateOffscreenCanvasWindow() {
@@ -162,7 +176,6 @@ Processes command line arguments
     }
 
     private void executeRendering(
-        String rayTracerName,
         RayMatterState rayMatterState,
         BidirectionalPathTracingState bidirectionalPathState,
         StochasticRayTracingState stochasticRayTracingState,
@@ -172,17 +185,18 @@ Processes command line arguments
         // Create the window in which to render (canvas window)
         mainCreateOffscreenCanvasWindow();
 
-        stochasticRayTracingState.setRandomWalkFinalThreads(GalerkinRadianceMethod.galerkinState.numberOfThreads);
         rayTracer = Raytrace.rayTraceCreate(
             scene,
             toneMapOptions,
-            rayTracerName,
+            commandLine.getGeneralOptions().getRaytracerName(),
             rayMatterState,
             bidirectionalPathState,
             stochasticRayTracingState,
             lightList);
 
-        Batch.batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, toneMapOptions, renderOptions, epsilon);
+        Batch.batchExecuteRadianceSimulation(
+            scene, selectedRadianceMethod, rayTracer, toneMapOptions, renderOptions, commandLine.getBatchOptions(),
+            epsilon);
     }
 
     private static void freeMemory(MgfRpkSceneBuilder mgfSceneBuilder) {
@@ -213,15 +227,12 @@ Processes command line arguments
         StochasticRadiosityBasisState.setActiveState(stochasticRadiosityBasisState);
 
         // 2. Set model elements from command line options
-        String[] rayTracerName = new String[] {"none"};
-        String[] initializationToneMapName = new String[] {"Lightness"};
-        String[] renderToneMapName = new String[] {"Lightness"};
-        int[] argcRef = new int[] {argc};
-        mainParseOptions(
-            argcRef,
-            argv,
-            rayTracerName,
-            renderToneMapName,
+        int[] exitCode = new int[] {0};
+        if ( commandLine.parse(argc, argv, epsilon, exitCode) ) {
+            return exitCode[0];
+        }
+        applyOptions(
+            epsilon,
             stochasticRelaxationState,
             elementHierarchyState,
             stochasticRadiosityBasisState,
@@ -229,26 +240,26 @@ Processes command line arguments
             photonMapConfig,
             rayMatterState,
             bidirectionalPathState,
-            stochasticRayTracingState, epsilon);
+            stochasticRayTracingState);
+        final GeneralOptions general = commandLine.getGeneralOptions();
+        final String renderToneMapName = commandLine.getToneMapOptions().getToneMapName();
 
         // 3. Load scene elements from MGF file
         mgfConfiguration.setInitialMaterial(INITIAL_MATERIAL_NAME, INITIAL_MATERIAL_SIDED);
-        mgfSceneBuilder.getMaterialConverter().setMonochrome(DEFAULT_MONOCHROME);
         mgfSceneBuilder.getMaterialConverter().setColorSpace(toneMapOptions.getColorSpace());
-        selectToneMapByName(initializationToneMapName[0]); // Note this is used for basic Galerkin model initialization
-        SceneBuilder.sceneBuilderCreateModel(argcRef, argv, mgfConfiguration, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
-        selectToneMapByName(renderToneMapName[0]);
+        selectToneMapByName(INITIAL_TONE_MAP_NAME);
+        SceneBuilder.sceneBuilderCreateModel(commandLine.getSceneFile(), general.createBackground(), mgfConfiguration, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
+        selectToneMapByName(renderToneMapName);
 
         // 4. Run main radiosity simulation and export result
         executeRendering(
-            rayTracerName[0],
             rayMatterState,
             bidirectionalPathState,
             stochasticRayTracingState,
             lightList, epsilon);
 
         // X. Interactive visual debug GUI tool (JOGL + Swing)
-        if ( glutDebugEnabled ) {
+        if ( general.isVisualDebuggerEnabled() ) {
             GlutDebugState debugState = new GlutDebugState();
             GlutDebugToolsModel debugToolsModel = new GlutDebugToolsModel();
             debugToolsModel.scene = scene;
@@ -258,7 +269,7 @@ Processes command line arguments
             debugToolsModel.debugState = debugState;
 
             GlutDebugTools glutDebugTools = new GlutDebugTools(debugToolsModel);
-            glutDebugTools.executeGlutGui(argc, argv);
+            glutDebugTools.executeGlutGui(argv[0], commandLine.getWindowOptions());
         }
 
         // 5. Free used memory

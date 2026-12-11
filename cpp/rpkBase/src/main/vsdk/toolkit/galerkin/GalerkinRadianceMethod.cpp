@@ -186,10 +186,6 @@ GalerkinRadianceMethod::setStrategy() {
 }
 
 void
-GalerkinRadianceMethod::parseOptions(int * /*argc*/, char ** /*argv*/) {
-}
-
-void
 GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
     galerkinState.setRadianceElements(scene->getRadianceElements());
     galerkinState.setSceneRadiometry(&scene->getRadiometry());

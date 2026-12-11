@@ -11,9 +11,10 @@
 #   tonemapFerwerdaLevel.sh <lwa> <image name>
 #
 # The scene is lit for a world adaptation of 1 cd/m^2. The radiance solution
-# is linear in the emission, so -brightness-adjust log2(<lwa>) stands for the
-# same room lit <lwa> times brighter, and -adapt none -lwa <lwa> fixes the
-# adaptation the paper names instead of estimating it.
+# is linear in the emission, so --tone-map-brightness log2(<lwa>) stands for
+# the same room lit <lwa> times brighter, and --tone-map-adaptation none
+# --tone-map-world-adaptation-luminance <lwa> fixes the adaptation the paper
+# names instead of estimating it.
 source "$(dirname "$0")/renderpark_env.sh"
 
 lwa="$1"
@@ -23,9 +24,9 @@ brightness=$(awk -v l="$lwa" 'BEGIN { printf "%.6f", log(l) / log(2) }')
 mkdir -p output
 
 "${RPK_GRADLE}" "${RPK_GRADLE_QUIET}" "${RPK_APP_TASK}" --args "${RPK_ETC_DIR}/macbeth.mgf \
-    -raytracing-method none -iterations 10 -radiance-method Galerkin \
-    -gr-iteration-method parallel-jacobi -gr-threads 72 \
-    -gr-min-elem-area 1e-6 -gr-link-error-threshold 1e-6 \
-    -eyepoint 2 1.6 1.5 -center 2 4 1.5 -updir 0 0 1 -fov 30 -width 800 -height 600 \
-    -raycast -save-last-only -radiance-image-savefile ./output/${image}.png \
-    -tonemapping Ferwerda -adapt none -lwa ${lwa} -brightness-adjust ${brightness}"
+    --raytracing-method none --iterations 10 --radiance-method galerkin \
+    --galerkin-iteration-method parallel-jacobi --threads 72 \
+    --galerkin-min-element-area 1e-6 --galerkin-link-error-threshold 1e-6 \
+    --camera-position 2 1.6 1.5 --camera-focus 2 4 1.5 --camera-up 0 0 1 --camera-fov 30 --width 800 --height 600 \
+    --save-last-only --radiance-image-output ./output/${image}.png \
+    --tone-map ferwerda --tone-map-adaptation none --tone-map-world-adaptation-luminance ${lwa} --tone-map-brightness ${brightness}"

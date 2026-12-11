@@ -1,15 +1,14 @@
-import { OptionsGroupRadiance } from "./options/OptionsGroupRadiance";
+import { GeneralOptions } from "./options/GeneralOptions";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
-import { BidirectionalPathTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState";
 import { PhotonMapConfig } from "rpk-base/dist/vsdk/toolkit/raycasting/photonMap/PhotonMapConfig";
+import { PhotonMapRadianceMethod } from "rpk-base/dist/vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod";
 import { PhotonMapState } from "rpk-base/dist/vsdk/toolkit/raycasting/photonMap/PhotonMapState";
-import { RayMatterState } from "rpk-base/dist/vsdk/toolkit/raycasting/simple/RayMatterState";
 import { ElementHierarchyState } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/ElementHierarchyState";
+import { RandomWalkRadianceMethod } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkRadianceMethod";
+import { StochasticJacobiRadianceMethod } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticJacobiRadianceMethod";
 import { StochasticRadiosityBasisState } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityBasisState";
-import { StochasticRayTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRayTracingState";
 import { StochasticRelaxation } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
-import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 
@@ -51,46 +50,34 @@ export class Radiance {
   }
 
   /**
-  Parses (and consumes) command line options for radiance
-  computation
+  Creates the radiance method of --radiance-method (a value of
+  GeneralOptions)
   */
-  public static radianceParseOptions(
-    argc: number[],
-    argv: string[],
-    newRadianceMethod: Array<RadianceMethod | null>,
+  public static createRadianceMethod(
+    method: number,
     stochasticRelaxationState: StochasticRelaxation,
     elementHierarchyState: ElementHierarchyState,
     stochasticRadiosityBasisState: StochasticRadiosityBasisState,
     photonMapState: PhotonMapState,
-    photonMapConfig: PhotonMapConfig,
-    rayMatterState: RayMatterState,
-    bidirectionalPathState: BidirectionalPathTracingState,
-    stochasticRayTracingState: StochasticRayTracingState
-  ): void {
-    OptionsGroupRadiance.parse(
-      argc,
-      argv,
-      newRadianceMethod,
-      stochasticRelaxationState,
-      elementHierarchyState,
-      stochasticRadiosityBasisState,
-      photonMapState,
-      photonMapConfig,
-      rayMatterState,
-      bidirectionalPathState,
-      stochasticRayTracingState
-    );
-
-    if (
-      newRadianceMethod !== null
-      && newRadianceMethod.length > 0
-      && newRadianceMethod[0] !== null
-    ) {
-      if (newRadianceMethod[0]!.className === RadianceMethodAlgorithm.GALERKIN) {
-        const galerkinRadianceMethod = newRadianceMethod[0] as GalerkinRadianceMethod;
-        galerkinRadianceMethod.setStrategy();
-      }
-      newRadianceMethod[0]!.parseOptions(argc, argv);
+    photonMapConfig: PhotonMapConfig
+  ): RadianceMethod {
+    switch (method) {
+      case GeneralOptions.STOCHASTIC_JACOBI:
+        return new StochasticJacobiRadianceMethod(
+          stochasticRelaxationState,
+          elementHierarchyState,
+          stochasticRadiosityBasisState
+        );
+      case GeneralOptions.RANDOM_WALK:
+        return new RandomWalkRadianceMethod(
+          stochasticRelaxationState,
+          elementHierarchyState,
+          stochasticRadiosityBasisState
+        );
+      case GeneralOptions.PHOTON_MAP:
+        return new PhotonMapRadianceMethod(photonMapState, photonMapConfig);
+      default:
+        return new GalerkinRadianceMethod();
     }
   }
 }

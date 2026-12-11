@@ -101,11 +101,6 @@ export class RandomWalkRadianceMethod extends RadianceMethod {
     return "Random walk";
   }
 
-  public override parseOptions(argc: number[], argv: string[]): void {
-    void argc;
-    void argv;
-  }
-
   public override getRadiance(
     camera: CameraRaySampler,
     patch: Patch,

@@ -55,7 +55,6 @@ class RandomWalkRadianceMethod: public RadianceMethod{
     explicit RandomWalkRadianceMethod( StochasticRelaxation &stochasticRelaxationState, ElementHierarchyState &elementHierarchyState, StochasticRadiosityBasisState &stochasticRadiosityBasisState);
     ~RandomWalkRadianceMethod();
     const char *getRadianceMethodName() const;
-    void parseOptions(int *argc, char **argv);
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);

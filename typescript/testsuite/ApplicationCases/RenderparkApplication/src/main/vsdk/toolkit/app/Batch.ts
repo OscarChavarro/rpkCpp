@@ -1,6 +1,5 @@
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { BatchOptions } from "./options/BatchOptions";
-import { OptionsGroupBatch } from "./options/OptionsGroupBatch";
+import { BatchOutputOptions } from "./options/BatchOutputOptions";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutputTarget";
 import { FileUncompressWrapper } from "rpk-base/dist/vsdk/toolkit/io/wrapper/FileUncompressWrapper";
@@ -41,18 +40,9 @@ export class Batch {
   /// The significant digits of the numbers of a saved model, as C's %g
   private static readonly MODEL_SIGNIFICANT_DIGITS = 6;
 
-  private static readonly batchOptions = new BatchOptions();
   private static currentRayTracer: RayTracer | null = null;
 
   private constructor() {
-  }
-
-  public static batchGetOptions(): BatchOptions {
-    return Batch.batchOptions;
-  }
-
-  public static generalParseOptions(argc: number[], argv: string[]): void {
-    OptionsGroupBatch.parse(argc, argv, Batch.batchOptions);
   }
 
   private static batchRayTraceSaveImage(
@@ -274,6 +264,7 @@ export class Batch {
     rayTracer: RayTracer | null,
     toneMapOptions: ToneMappingContext,
     renderOptions: RpkConfiguration,
+    batchOptions: BatchOutputOptions,
     epsilon: number
   ): void {
     if (scene === null || scene.geometryList === null || scene.geometryList.length === 0) {
@@ -295,7 +286,7 @@ export class Batch {
       let done = false;
       for (
         let iterationNumber = 0;
-        iterationNumber < Batch.batchOptions.iterations && !done;
+        iterationNumber < batchOptions.getIterations() && !done;
         iterationNumber++
       ) {
         process.stdout.write(
@@ -317,19 +308,18 @@ export class Batch {
         // With -save-last-only, the image and the model are saved only
         // after the last iteration (the last one asked for, or the one
         // after which the method is done)
-        const lastIteration = done || iterationNumber === Batch.batchOptions.iterations - 1;
+        const lastIteration = done || iterationNumber === batchOptions.getIterations() - 1;
 
-        const saveImage = Batch.batchOptions.saveLastOnly !== 0
+        const saveImage = batchOptions.isSaveLastOnly()
           ? lastIteration
-          : Batch.batchOptions.saveModulo !== 0 && (iterationNumber % Batch.batchOptions.saveModulo) === 0;
-        const saveModel = Batch.batchOptions.saveLastOnly === 0 || lastIteration;
+          : (iterationNumber % batchOptions.getSaveEvery()) === 0;
+        const saveModel = !batchOptions.isSaveLastOnly() || lastIteration;
 
         if (
           saveImage
-          && Batch.batchOptions.radianceImageFileNameFormat !== null
-          && Batch.batchOptions.radianceImageFileNameFormat.length > 0
+          && batchOptions.getRadianceImageOutput().length > 0
         ) {
-          const fileName = Batch.formatFileName(Batch.batchOptions.radianceImageFileNameFormat, iterationNumber);
+          const fileName = Batch.formatFileName(batchOptions.getRadianceImageOutput(), iterationNumber);
           Batch.batchProcessFile(
             fileName,
             Batch.batchSaveRadianceImage,
@@ -343,10 +333,9 @@ export class Batch {
 
         if (
           saveModel
-          && Batch.batchOptions.radianceModelFileNameFormat !== null
-          && Batch.batchOptions.radianceModelFileNameFormat.length > 0
+          && batchOptions.getRadianceModelOutput().length > 0
         ) {
-          const fileName = Batch.formatFileName(Batch.batchOptions.radianceModelFileNameFormat, iterationNumber);
+          const fileName = Batch.formatFileName(batchOptions.getRadianceModelOutput(), iterationNumber);
           Batch.batchProcessFile(
             fileName,
             Batch.batchSaveRadianceModel,
@@ -365,7 +354,7 @@ export class Batch {
       process.stdout.write("(No world-space radiance computations are being done)\n");
     }
 
-    if (Batch.batchOptions.timings !== 0) {
+    if (batchOptions.isTimingsEnabled()) {
       process.stdout.write(
         `Radiance total time ${Number(process.hrtime.bigint() - startTime) / 1_000_000_000.0 - wastedSecs} secs.\n`
       );
@@ -386,14 +375,14 @@ export class Batch {
         renderOptions, epsilon
       );
 
-      if (Batch.batchOptions.timings !== 0) {
+      if (batchOptions.isTimingsEnabled()) {
         process.stdout.write(
           `Raytracing total time ${Number(process.hrtime.bigint() - startTime) / 1_000_000_000.0} secs.\n`
         );
       }
 
       Batch.batchProcessFile(
-        Batch.batchOptions.raytracingImageFileName,
+        batchOptions.getRaytracingImageOutput(),
         Batch.batchRayTraceSaveImage,
         scene,
         radianceMethod,

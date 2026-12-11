@@ -4,7 +4,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.Locale;
-import vsdk.toolkit.app.options.OptionsGroupCore;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
@@ -244,6 +243,7 @@ Returns true if successful
 */
     private static boolean sceneBuilderReadFile(
         String fileName,
+        Background background,
         MgfReaderConfiguration mgfConfiguration,
         MgfRpkSceneBuilder mgfSceneBuilder,
         RadianceMethod radianceMethod,
@@ -260,7 +260,7 @@ Returns true if successful
         scene.geometryList = null;
 
         Patch.setNextId(1);
-        scene.background = OptionsGroupCore.createBackground();
+        scene.background = background;
 
         // Read the MGF scene through the RenderPark scene builder
         System.err.printf("Reading the scene from file '%s' ... \n", fileName);
@@ -337,7 +337,7 @@ Returns true if successful
         System.err.printf( Locale.US, "%g secs.\n", (double)(t - last) / 1000000000.0);
         last = t;
 
-        // Create the scene query, over the index the -scene-acceleration option chose
+        // Create the scene query, over the index the --scene-acceleration option chose
         scene.buildSceneQuery();
 
         t = System.nanoTime();
@@ -402,9 +402,12 @@ Returns true if successful
         return true;
     }
 
+    /**
+    Reads the scene file; the scene takes the background (null: none)
+    */
     public static void sceneBuilderCreateModel(
-        int[] argc,
-        String[] argv,
+        String sceneFile,
+        Background background,
         MgfReaderConfiguration mgfConfiguration,
         MgfRpkSceneBuilder mgfSceneBuilder,
         RadianceMethod radianceMethod,
@@ -412,14 +415,8 @@ Returns true if successful
         ToneMappingContext toneMapOptions,
         double epsilon)
     {
-        // All options should have disappeared from argv now
-        if ( argc != null && argc.length > 0 && argc[0] > 1 ) {
-            if ( argv[1] != null && argv[1].startsWith("-") ) {
-                Logger.reportMessage(null, Logger.ERROR, "", String.format("Unrecognized option '%s'", argv[1]));
-            }
-            else if ( !SceneBuilder.sceneBuilderReadFile(argv[1], mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
-                System.exit(1);
-            }
+        if ( !SceneBuilder.sceneBuilderReadFile(sceneFile, background, mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
+            System.exit(1);
         }
     }
 }

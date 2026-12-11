@@ -19,16 +19,9 @@
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "vsdk/toolkit/galerkin/processing/ClusterCreationStrategy.h"
 #include "app/Batch.h"
-#include "app/options/OptionsGroupCore.h"
 #include "app/Radiance.h"
 #include "app/RpkApplication.h"
 #include "app/SceneBuilder.h"
-
-#ifdef OPEN_GL_ENABLED
-    #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugTools.h"
-    #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsModel.h"
-    #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugState.h"
-#endif
 
 #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 
@@ -39,6 +32,7 @@
 
 const char *const RpkApplication::INITIAL_MATERIAL_NAME = "(default)";
 const bool RpkApplication::INITIAL_MATERIAL_SIDED = false;
+const char *const RpkApplication::INITIAL_TONE_MAP_NAME = "Lightness";
 
 RpkApplication::RpkApplication(double epsilon):
     imageOutputWidth(),
@@ -46,9 +40,9 @@ RpkApplication::RpkApplication(double epsilon):
     selectedRadianceMethod(),
     selectedToneMap(NULL),
     toneMapOptions(epsilon),
-    rayTracer(),
-    glutDebugEnabled(false)
+    rayTracer()
 {
+    commandLine = new RpkCommandLine();
     scene = new Scene();
     mgfContext = new ParseRuntimeContext();
     mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
@@ -69,6 +63,7 @@ RpkApplication::~RpkApplication() {
         rayTracer->terminate();
         delete rayTracer;
     }
+    delete commandLine;
 }
 
 /**
@@ -107,14 +102,11 @@ RpkApplication::selectToneMapByName(const char *name) {
 }
 
 /**
-Processes command line arguments
+Applies the parsed command line options to the application state
 */
 void
-RpkApplication::mainParseOptions(
-        int *argc,
-        char **argv,
-        char *rayTracerName,
-        char *toneMapName,
+RpkApplication::applyOptions(
+        double epsilon,
         StochasticRelaxation &stochasticRelaxationState,
         ElementHierarchyState &elementHierarchyState,
         StochasticRadiosityBasisState &stochasticRadiosityBasisState,
@@ -122,38 +114,65 @@ RpkApplication::mainParseOptions(
         PhotonMapConfig &photonMapConfig,
         RayMatterState &rayMatterState,
         BidirectionalPathTracingState &bidirectionalPathState,
-        StochasticRayTracingState &stochasticRayTracingState, double epsilon )
+        StochasticRayTracingState &stochasticRayTracingState)
 {
-    OptionsGroupCore::parse(
-        argc,
-        argv,
-        *mgfContext,
-        *scene,
-        *renderOptions,
-        toneMapOptions,
-        imageOutputWidth,
-        imageOutputHeight,
-        glutDebugEnabled,
-        toneMapName,
-        epsilon);
-    Radiance::radianceParseOptions(
-        argc,
-        argv,
-        &selectedRadianceMethod,
+    const GeneralOptions &general = commandLine->getGeneralOptions();
+    mgfContext->singleSided = general.isForceOneSided();
+    mgfContext->numberOfQuarterCircleDivisions = general.getQuarterCircleDivisions();
+    mgfContext->monochrome = general.isMonochrome();
+    scene->setAccelerationMethod(general.getSceneAcceleration());
+    imageOutputWidth = general.getWidth();
+    imageOutputHeight = general.getHeight();
+
+    commandLine->getRenderOptions().applyTo(*renderOptions);
+    commandLine->getToneMapOptions().applyTo(toneMapOptions, epsilon);
+    commandLine->getCameraOptions().applyTo(scene->camera, imageOutputWidth, imageOutputHeight);
+
+    selectedRadianceMethod = Radiance::createRadianceMethod(
+        general.getRadianceMethod(),
         stochasticRelaxationState,
         elementHierarchyState,
         stochasticRadiosityBasisState,
         photonMapState,
-        photonMapConfig,
-        rayMatterState,
-        bidirectionalPathState,
-        stochasticRayTracingState);
+        photonMapConfig);
+    switch ( general.getRadianceMethod() ) {
+#ifdef RAYTRACING_ENABLED
+        case GeneralOptions::STOCHASTIC_JACOBI:
+            commandLine->getStochasticJacobiOptions().applyTo(stochasticRelaxationState, elementHierarchyState);
+            break;
+        case GeneralOptions::RANDOM_WALK:
+            commandLine->getRandomWalkOptions().applyTo(stochasticRelaxationState);
+            break;
+        case GeneralOptions::PHOTON_MAP:
+            commandLine->getPhotonMapOptions().applyTo(photonMapState);
+            break;
+#endif
+        default:
+            commandLine->getGalerkinOptions().applyTo(GalerkinRadianceMethod::galerkinState);
+            // The gathering strategy follows --galerkin-clustering
+            ((GalerkinRadianceMethod *)selectedRadianceMethod)->setStrategy();
+            break;
+    }
 
 #ifdef RAYTRACING_ENABLED
-    Raytrace::rayTraceParseOptions(argc, argv, rayTracerName);
+    switch ( general.getRaytracingMethod() ) {
+        case GeneralOptions::RAY_MATTING:
+            commandLine->getRayMattingOptions().applyTo(rayMatterState);
+            break;
+        case GeneralOptions::STOCHASTIC_RAYTRACING:
+            commandLine->getStochasticRaytracingOptions().applyTo(stochasticRayTracingState);
+            break;
+        case GeneralOptions::BIDIRECTIONAL_PATH_TRACING:
+            commandLine->getBidirPathTracingOptions().applyTo(bidirectionalPathState);
+            break;
+        default:
+            break;
+    }
+#else
+    (void) rayMatterState;
+    (void) bidirectionalPathState;
+    (void) stochasticRayTracingState;
 #endif
-
-    Batch::generalParseOptions(argc, argv);
 }
 
 void
@@ -164,11 +183,11 @@ RpkApplication::mainCreateOffscreenCanvasWindow() const {
 
 void
 RpkApplication::executeRendering(
-    const char *rayTracerName,
+    double epsilon,
     RayMatterState &rayMatterState,
     BidirectionalPathTracingState &bidirectionalPathState,
     StochasticRayTracingState &stochasticRayTracingState,
-    LightList *&lightList, double epsilon )
+    LightList *&lightList)
 {
     // Create the window in which to render (canvas window)
     mainCreateOffscreenCanvasWindow();
@@ -177,20 +196,21 @@ RpkApplication::executeRendering(
         rayTracer = Raytrace::rayTraceCreate(
             scene,
             &toneMapOptions,
-            rayTracerName,
+            commandLine->getGeneralOptions().getRaytracerName(),
             rayMatterState,
             bidirectionalPathState,
             stochasticRayTracingState,
             lightList);
     #else
-        (void) rayTracerName;
         (void) rayMatterState;
         (void) bidirectionalPathState;
         (void) stochasticRayTracingState;
         (void) lightList;
     #endif
 
-    Batch::batchExecuteRadianceSimulation(scene, selectedRadianceMethod, rayTracer, &toneMapOptions, renderOptions, epsilon);
+    Batch::batchExecuteRadianceSimulation(
+        scene, selectedRadianceMethod, rayTracer, &toneMapOptions, renderOptions, commandLine->getBatchOptions(),
+        epsilon);
 }
 
 void
@@ -224,14 +244,12 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
     StochasticRadiosityBasisState::setActiveState(stochasticRadiosityBasisState);
 
     // 2. Set model elements from command line options
-    char rayTracerName[256];
-    char initializationToneMapName[256] = "Lightness";
-    char renderToneMapName[256] = "Lightness";
-    mainParseOptions(
-        &argc,
-        argv,
-        rayTracerName,
-        renderToneMapName,
+    int exitCode = 0;
+    if ( commandLine->parse(argc, argv, epsilon, &exitCode) ) {
+        return exitCode;
+    }
+    applyOptions(
+        epsilon,
         stochasticRelaxationState,
         elementHierarchyState,
         stochasticRadiosityBasisState,
@@ -239,42 +257,24 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
         photonMapConfig,
         rayMatterState,
         bidirectionalPathState,
-        stochasticRayTracingState, epsilon );
+        stochasticRayTracingState);
+    const GeneralOptions &general = commandLine->getGeneralOptions();
+    const char *renderToneMapName = commandLine->getToneMapOptions().getToneMapName();
 
     // 3. Load scene elements from MGF file
-    mgfContext->monochrome = DEFAULT_MONOCHROME;
     mgfContext->materialState.setInitialMaterial(String(INITIAL_MATERIAL_NAME), INITIAL_MATERIAL_SIDED);
     mgfContext->parserConfig.setColorSpace(toneMapOptions.getColorSpace());
-    selectToneMapByName(initializationToneMapName); // Note this is used for basic Galerkin model initialization
-    SceneBuilder::sceneBuilderCreateModel(&argc, argv, mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
+    selectToneMapByName(INITIAL_TONE_MAP_NAME); // Note this is used for basic Galerkin model initialization
+    SceneBuilder::sceneBuilderCreateModel(commandLine->getSceneFile().c_str(), general.createBackground(), mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
     selectToneMapByName(renderToneMapName);
 
     // 4. Run main radiosity simulation and export result
     executeRendering(
-        rayTracerName,
+        epsilon,
         rayMatterState,
         bidirectionalPathState,
         stochasticRayTracingState,
-        lightList, epsilon );
-
-    // X. Interactive visual debug GUI tool
-    #ifdef OPEN_GL_ENABLED
-        if ( glutDebugEnabled ) {
-            GlutDebugState debugState;
-            GlutDebugToolsModel debugToolsModel;
-            debugToolsModel.scene = scene;
-            debugToolsModel.radianceMethod = selectedRadianceMethod;
-            debugToolsModel.renderOptions = renderOptions;
-            debugToolsModel.toneMapOptions = &toneMapOptions;
-            debugToolsModel.debugState = &debugState;
-            debugToolsModel.memoryFreeCallBack = RpkApplication::freeMemory;
-            debugToolsModel.mgfContext = mgfContext;
-
-            GlutDebugTools *glutDebugTools = new GlutDebugTools(debugToolsModel);
-            glutDebugTools->executeGlutGui(argc, argv);
-            delete glutDebugTools;
-        }
-    #endif
+        lightList);
 
     // 5. Free used memory
     freeMemory(mgfContext, mgfSceneBuilder, selectedRadianceMethod);

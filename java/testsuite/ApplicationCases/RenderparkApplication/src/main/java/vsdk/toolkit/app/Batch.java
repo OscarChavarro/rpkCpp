@@ -15,8 +15,7 @@ import vsdk.toolkit.io.geometry.vrml.WriterWrl;
 import vsdk.toolkit.io.geometry.vrml.WrlDocument;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
-import vsdk.toolkit.app.options.BatchOptions;
-import vsdk.toolkit.app.options.OptionsGroupBatch;
+import vsdk.toolkit.app.options.BatchOutputOptions;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
@@ -44,18 +43,9 @@ public final class Batch {
     /// The significant digits of the numbers of a saved model, as C's %g
     private static final int MODEL_SIGNIFICANT_DIGITS = 6;
 
-    private static final BatchOptions batchOptions = new BatchOptions();
     private static RayTracer currentRayTracer = null;
 
     private Batch() {
-    }
-
-    public static BatchOptions batchGetOptions() {
-        return batchOptions;
-    }
-
-    public static void generalParseOptions(int[] argc, String[] argv) {
-        OptionsGroupBatch.parse(argc, argv, batchOptions);
     }
 
     private static void batchRayTraceSaveImage(
@@ -256,6 +246,7 @@ This routine was copied from uit.c, leaving out all interface related things
         RayTracer rayTracer,
         ToneMappingContext toneMapOptions,
         RpkConfiguration renderOptions,
+        BatchOutputOptions batchOptions,
         double epsilon)
     {
         if ( scene == null || scene.geometryList == null || scene.geometryList.size() == 0 ) {
@@ -279,7 +270,7 @@ This routine was copied from uit.c, leaving out all interface related things
 
             boolean done = false;
             for ( int iterationNumber = 0;
-                  iterationNumber < batchOptions.iterations && !done;
+                  iterationNumber < batchOptions.getIterations() && !done;
                   iterationNumber++ ) {
                 System.out.printf(
                     "-----------------------------------\n"
@@ -301,19 +292,19 @@ This routine was copied from uit.c, leaving out all interface related things
 
                 long wastedStart = System.nanoTime();
 
-                // With -save-last-only, the image and the model are saved only
+                // With --save-last-only, the image and the model are saved only
                 // after the last iteration (the last one asked for, or the one
                 // after which the method is done)
-                final boolean lastIteration = done || iterationNumber == batchOptions.iterations - 1;
-                final boolean saveImage = batchOptions.saveLastOnly != 0
+                final boolean lastIteration = done || iterationNumber == batchOptions.getIterations() - 1;
+                final boolean saveImage = batchOptions.isSaveLastOnly()
                     ? lastIteration
-                    : batchOptions.saveModulo != 0 && (iterationNumber % batchOptions.saveModulo) == 0;
-                final boolean saveModel = batchOptions.saveLastOnly == 0 || lastIteration;
+                    : (iterationNumber % batchOptions.getSaveEvery()) == 0;
+                final boolean saveModel = !batchOptions.isSaveLastOnly() || lastIteration;
 
                 if ( saveImage
-                     && batchOptions.radianceImageFileNameFormat != null
-                     && !batchOptions.radianceImageFileNameFormat.isEmpty() ) {
-                    String fileName = formatFileName(batchOptions.radianceImageFileNameFormat, iterationNumber);
+                     && batchOptions.getRadianceImageOutput() != null
+                     && !batchOptions.getRadianceImageOutput().isEmpty() ) {
+                    String fileName = formatFileName(batchOptions.getRadianceImageOutput(), iterationNumber);
                     Batch.batchProcessFile(
                         fileName,
                         Batch::batchSaveRadianceImage,
@@ -325,9 +316,9 @@ This routine was copied from uit.c, leaving out all interface related things
                 }
 
                 if ( saveModel
-                     && batchOptions.radianceModelFileNameFormat != null
-                     && !batchOptions.radianceModelFileNameFormat.isEmpty() ) {
-                    String fileName = formatFileName(batchOptions.radianceModelFileNameFormat, iterationNumber);
+                     && batchOptions.getRadianceModelOutput() != null
+                     && !batchOptions.getRadianceModelOutput().isEmpty() ) {
+                    String fileName = formatFileName(batchOptions.getRadianceModelOutput(), iterationNumber);
                     Batch.batchProcessFile(
                         fileName,
                         Batch::batchSaveRadianceModel,
@@ -348,7 +339,7 @@ This routine was copied from uit.c, leaving out all interface related things
             System.out.printf("(No world-space radiance computations are being done)\n");
         }
 
-        if ( batchOptions.timings != 0 ) {
+        if ( batchOptions.isTimingsEnabled() ) {
             System.out.printf(
                 Locale.US,
                 "Radiance total time %g secs.\n",
@@ -370,7 +361,7 @@ This routine was copied from uit.c, leaving out all interface related things
                 renderOptions,
                 epsilon);
 
-            if ( batchOptions.timings != 0 ) {
+            if ( batchOptions.isTimingsEnabled() ) {
                 System.out.printf(
                     Locale.US,
                     "Raytracing total time %g secs.\n",
@@ -378,7 +369,7 @@ This routine was copied from uit.c, leaving out all interface related things
             }
 
             Batch.batchProcessFile(
-                batchOptions.raytracingImageFileName,
+                batchOptions.getRaytracingImageOutput(),
                 Batch::batchRayTraceSaveImage,
                 scene,
                 radianceMethod,

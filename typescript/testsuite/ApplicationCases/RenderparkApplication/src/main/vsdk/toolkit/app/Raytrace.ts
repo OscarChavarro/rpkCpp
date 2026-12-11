@@ -2,7 +2,6 @@ import { String as JavaString } from "vitral/dist/java/lang/String";
 import { OutputStream } from "vitral/dist/java/io/OutputStream";
 import { System } from "rpk-base/dist/java/lang/System";
 import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { OptionsGroupRaytracing } from "./options/OptionsGroupRaytracing";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutputTarget";
@@ -143,10 +142,6 @@ export class Raytrace {
       "Raytrace save image: %g secs.\n",
       Number(process.hrtime.bigint() - t) / 1_000_000_000.0
     );
-  }
-
-  public static rayTraceParseOptions(argc: number[], argv: string[], rayTracerName: string[]): void {
-    OptionsGroupRaytracing.parse(argc, argv, rayTracerName);
   }
 
   public static rayTraceExecute(

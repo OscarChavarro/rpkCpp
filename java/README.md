@@ -18,6 +18,20 @@ any file of their `src/main` that is not in its list; a VITRAL file changes in V
 with `--refresh`. No VITRAL JOGL file (`java/jogl2`, `java/jogl4` in VITRAL) is used, so there is no
 VITRAL OpenGL copy here.
 
+## Command line
+
+The program declares its options with VITRAL's `vsdk.toolkit.common.commandLineOptions` (in `base/`,
+see VITRAL's `doc/commandLineOptions.md`), in the option groups of
+`testsuite/ApplicationCases/RenderparkApplication/src/main/java/vsdk/toolkit/app/options/`
+(`RpkCommandLine` and one `*Options` class per module), the classes, names, help texts and defaults
+of the C++ port. `RpkApplication.applyOptions` writes the values into the modules in the C++ order,
+and the window system options (`-display`, `-geometry`, `-title`, `-iconic`) reach the visual
+debugger through `GlutDebugTools.executeGlutGui`; AWT can not open another display, so `-display` is
+reported and ignored. `rpk --help` and `--print-configuration` print the same text as the C++
+program; the manual is [../doc/man.txt](../doc/man.txt). The scene scripts pass the options as one
+`--args` string (split on blanks), so an option value can not contain a blank and a shell comment
+must stay outside the quotes.
+
 RenderPark's lineal algebra is VITRAL's: the immutable `Vector2Df`, `Vector3Df`, `Vector4Df`,
 `Matrix4x4f` and `Matrix2x2`. A method that the C++ port writes with a vector output pointer either
 returns the vector or takes a one-element array as output holder.
@@ -38,8 +52,8 @@ corpus writes `output/<image>.png`, compared with the PNG golden images of the C
 
 ## Parallel final tracing after Random Walk
 
-`-gr-threads N` enables parallel final tracing with `RandomWalk` and
-`StochasticRaytracing` when `N > 1`. To run the corpus case from `java/`:
+`--threads N` enables parallel final tracing with `--radiance-method random-walk` and
+`--raytracing-method stochastic-raytracing` when `N > 1`. To run the corpus case from `java/`:
 
 ```bash
 ./scripts/runAllParallel.sh --threads 4 13_floorStochasticRaytracingRandomWalk

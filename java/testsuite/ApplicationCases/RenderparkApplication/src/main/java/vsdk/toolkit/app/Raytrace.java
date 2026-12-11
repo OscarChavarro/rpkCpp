@@ -3,7 +3,6 @@ package vsdk.toolkit.app;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import java.io.OutputStream;
 import java.util.Locale;
-import vsdk.toolkit.app.options.OptionsGroupRaytracing;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
@@ -131,14 +130,6 @@ This routine sets the current raytracing method to be used
             Locale.US,
             "Raytrace save image: %g secs.\n",
             (double)(System.nanoTime() - t) / 1000000000.0);
-    }
-
-    public static void rayTraceParseOptions(
-        int[] argc,
-        String[] argv,
-        String[] rayTracerName)
-    {
-        OptionsGroupRaytracing.parse(argc, argv, rayTracerName);
     }
 
     public static void rayTraceExecute(

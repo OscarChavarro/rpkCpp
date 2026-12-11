@@ -16,9 +16,6 @@ public abstract class RadianceMethod {
 
     public abstract String getRadianceMethodName();
 
-    // A function to parse command line arguments for the method
-    public abstract void parseOptions(int[] argc, String[] argv);
-
     // Initializes the current scene for radiance computations. Called when a new
     // scene is loaded or when selecting a particular radiance algorithm
     public abstract void initialize(Scene scene, ToneMappingContext toneMapOptions);

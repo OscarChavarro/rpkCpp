@@ -26,6 +26,7 @@ class SceneBuilder final {
     static bool sceneBuilderValidateReadableFile(const char *fileName, const char *fileRole);
     static bool sceneBuilderReadFile(
         const char *fileName,
+        Background *background,
         const MgfReaderConfiguration &mgfConfiguration,
         MgfRpkSceneBuilder *mgfSceneBuilder,
         RadianceMethod *radianceMethod,
@@ -34,9 +35,12 @@ class SceneBuilder final {
         double epsilon);
 
   public:
+    /**
+    Reads the scene file; the scene takes the background (null: none)
+    */
     static void sceneBuilderCreateModel(
-        const int *argc,
-        char *const *argv,
+        const char *sceneFile,
+        Background *background,
         const MgfReaderConfiguration &mgfConfiguration,
         MgfRpkSceneBuilder *mgfSceneBuilder,
         RadianceMethod *radianceMethod,

@@ -54,10 +54,6 @@ class Raytrace final {
         ToneMappingContext *toneMapOptions,
         RpkConfiguration *renderOptions,
         double epsilon);
-    static void rayTraceParseOptions(
-            int *argc,
-            char **argv,
-            char *rayTracerName);
 };
 #endif
 

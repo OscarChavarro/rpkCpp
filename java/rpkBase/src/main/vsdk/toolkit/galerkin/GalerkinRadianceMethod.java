@@ -88,13 +88,6 @@ public final class GalerkinRadianceMethod extends RadianceMethod {
         }
     }
 
-    @Override
-    public void parseOptions(int[] argc, String[] argv) {
-        if ( argc != null || argv != null ) {
-            // Nothing to parse in this migration step.
-        }
-    }
-
     private static void patchInit(Patch patch, DirectPotentialTable directPotentials, FaceColorTable faceColors) {
         if ( galerkinState.useConstantRadiance != 0 ) {
             // See Neumann et-al, "The Constant Radiosity Step", Euro-graphics Rendering Workshop

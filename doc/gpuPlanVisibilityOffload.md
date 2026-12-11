@@ -38,7 +38,7 @@ One compute invocation per candidate, looping over its node pairs, or one per no
 
 The cosine tests of `evaluatePointsPairKernel` stay on the CPU, which ignores the bit of a pair whose cosines are not positive. Skipping those rays on the GPU as well is an optimisation that needs the two normals in the candidate record.
 
-Ray query backend: `rayQueryInitializeEXT` with `gl_RayFlagsCullBackFacingTrianglesEXT`, geometry flagged non-opaque so that each candidate hit is inspected, `rayQueryProceedEXT` in a loop, `rayQueryConfirmIntersectionEXT` on the first candidate that is not excluded, then terminate. Winding must match RenderPark's front side, and a two-sided surface must be present as it is in the scene (twin patches, option `-dont-force-onesided`).
+Ray query backend: `rayQueryInitializeEXT` with `gl_RayFlagsCullBackFacingTrianglesEXT`, geometry flagged non-opaque so that each candidate hit is inspected, `rayQueryProceedEXT` in a loop, `rayQueryConfirmIntersectionEXT` on the first candidate that is not excluded, then terminate. Winding must match RenderPark's front side, and a two-sided surface must be present as it is in the scene (twin patches, option `--no-force-one-sided`).
 
 Software backend: the any-hit traversal of the flat tree with a GLSL port of `PlanarFace::rayHit`, every expression `precise`, 64-bit floats where the C++ uses `double`.
 

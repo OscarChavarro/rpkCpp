@@ -74,8 +74,8 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
     `scripts/captureRays.sh`, `WITH_RAY_CAPTURE`/`RAY_CAPTURE` and every
     `RPK_RAY_CAPTURE` block are gone
 15. Galerkin refinement stays serial: no parallel Jacobi
-   - The cpp port's `-gr-iteration-method parallel-jacobi` (`PARALLEL_JACOBI`) and
-     `-gr-threads` are not offered: Turbo C++ 3.0 under DOS has no threads
+   - The cpp port's `--galerkin-iteration-method parallel-jacobi` (`PARALLEL_JACOBI`)
+     and `--threads` are not offered: Turbo C++ 3.0 under DOS has no threads
    - The serial structure of the cpp port is kept: light transport split into
      `receiverLightTransport` and `sourceLightTransport`, the four subdivisions calling
      `refineSubInteraction`, `RefinementWorkspace` passed down the refinement,
@@ -130,7 +130,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      port: no member templates)
    - The cpp port's `ClusterTransportPlan`, with which parallel Jacobi workers
      render ahead what Z-visibility light transport needs, is left out (item 15)
-   - `-gr-clustering-strategy isotropic|oriented|z-visibility` selects the clustering
+   - `--galerkin-clustering-strategy isotropic|oriented|z-visibility` selects the clustering
      strategy, and `scripts/runZVisibility.sh` runs the Galerkin scenes with
      Z-visibility (serially: no `--serial` or `--threads`)
 20. Per-face solver and display data live in tables the scene owns, as in the cpp
@@ -237,22 +237,24 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - Unlike the cpp port: VITRAL's turboc `ToneMappingContext` keeps its gamma
      tables in the heap (96 KB exceed a DOS segment), with a copy constructor and
      assignment
-   - `-adapt none` keeps the world adaptation luminance given with `-lwa`;
+   - `--tone-map-adaptation none` keeps the world adaptation luminance given with
+     `--tone-map-world-adaptation-luminance`;
      `scripts/23a..23d_tonemap_Ferwerda*.sh` (through `tonemapFerwerdaLevel.sh`,
      the Macbeth chart of `etc/macbeth.mgf`) and
      `scripts/24_tonemap_RevisedTumblinRushmeier.sh` join the corpus, without the
-     cpp port's `-gr-iteration-method parallel-jacobi -gr-threads` (item 15)
+     cpp port's `--galerkin-iteration-method parallel-jacobi --threads` (item 15)
 26. The display options are `options/RpkConfiguration`, as in the cpp port
     (2e1ccfd0): RenderPark's `RenderOptions` (`render/RendererConfiguration`)
     was removed, and `RpkConfiguration` holds VITRAL's turboc
     `RendererConfiguration` (`environment/material`, with `ShadingType`) for the
-    shading type (`-flat-shading` is `SHADING_TYPE_FLAT`), surfaces, outlines
+    shading type (`--flat-shading` is `SHADING_TYPE_FLAT`), surfaces, outlines
     (wires) and bounding boxes (bounding volumes)
    - The radiance methods, raytracers, `RadianceImageExporter` and `SoftIds`
      take the smooth shading and backface culling values from their
      caller instead of the options object; the parameters that were only passed
      on were removed, and so were `Element::traverseQuadTreeLeafs` and the
-     `trace` flag (`-raycast` is still accepted and does nothing)
+     `trace` flag (the old `-raycast`, which did nothing, left with the old
+     command line, item 29)
    - Unlike the cpp port, which has an OpenGL viewer: this port's
      `GalerkinElement::renderMode`, which nothing called (the cpp port has it in
      its OpenGL renderer), and the never read `frustumCulling` flag were removed
@@ -284,9 +286,30 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `CameraRaySampler` built from it at each entry point;
      `Scene::fitCameraClippingPlanes` sets the near and far planes, called by
      `Batch` before and after each step as in the cpp port (no longer by
-     `RadianceImageExporter`). `OptionsGroupCamera::setCamera` turns the
+     `RadianceImageExporter`). `CameraOptions::applyTo` turns the
      RenderPark field of view (half the angle on the smaller image side) into the
      camera's full vertical angle
+29. The command line is VITRAL's `common/commandLineOptions` framework, as in the
+    cpp port (`doc/optionsManagementPlan.md` step P1; `doc/man.txt` has the
+    options, GNU style: `--radiance-method galerkin`, `--camera-position X Y Z`)
+   - RenderPark's own parser (`rpkBase` `common/commandLineOptions`: `OptionParser`,
+     `OptionGroup`, `TypedOption`, `DefaultParser`), the `app/options/OptionsGroup*`
+     classes, `BatchOptions`, `EnumDesc`, `EnumAppOptions`, `EnumBackgroundMode`
+     and `RadianceMethod::parseOptions` were removed. The groups are the cpp port's,
+     in `app/options/`: `GeneralOptions`, `CameraOptions`, `RenderOptions`,
+     `ToneMapOptions`, `BatchOutputOptions`, `GalerkinOptions`,
+     `StochasticJacobiOptions`, `RandomWalkOptions`, `PhotonMapOptions`,
+     `RayMattingOptions`, `StochasticRaytracingOptions`,
+     `BidirectionalPathTracingOptions`, put together by `RpkCommandLine`;
+     `RpkApplication::applyOptions` hands their values to the states
+   - The framework comes from VITRAL's turboc port with the shared subset
+     (`scripts/vitralSubset.txt`); its window system options
+     (`gui/WindowSystemOptions`) are not taken: this port has no window
+   - Unlike the cpp port: no `--threads` and no `parallel-jacobi` (item 15), no
+     `--visual-debugger` and no window options (`-display`, `-geometry`, `-title`,
+     `-iconic`: no OpenGL viewer); they are unknown options (exit status 2).
+     `--scene-acceleration` offers `legacy` too, the voxel grid this port keeps
+     (item 16). The corpus scripts are the cpp port's, without those options
 
 ## Library layout
 

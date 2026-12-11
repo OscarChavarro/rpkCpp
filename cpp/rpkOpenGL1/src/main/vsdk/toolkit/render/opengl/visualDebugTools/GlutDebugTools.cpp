@@ -637,19 +637,41 @@ Runs the GUI until the escape key is pressed or the window is closed, then
 returns (except with Apple GLUT, see leaveGlutGui)
 */
 void
-GlutDebugTools::executeGlutGui(int argc, char *argv[]) {
+GlutDebugTools::executeGlutGui(const char *programName, const WindowSystemOptions &windowOptions) {
     model.fullScreenApplied = false;
 
     activeGlutDebugToolsInstance() = this;
 
-    glutInit(&argc, argv);
+    // GLUT reads -display and -iconic itself; the size, place and title are
+    // set below
+    char *arguments[5];
+    int count = 0;
+    arguments[count++] = const_cast<char *>(programName);
+    if ( windowOptions.isDisplayGiven() ) {
+        arguments[count++] = const_cast<char *>("-display");
+        arguments[count++] = const_cast<char *>(windowOptions.getDisplayName().c_str());
+    }
+    if ( windowOptions.isIconic() ) {
+        arguments[count++] = const_cast<char *>("-iconic");
+    }
+    arguments[count] = nullptr;
+    glutInit(&count, arguments);
 #ifndef __APPLE__
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
 #endif
-    glutInitWindowPosition(0, 0);
+    model.width = windowOptions.getWindowWidth();
+    model.height = windowOptions.getWindowHeight();
+    const WindowGeometry &geometry = windowOptions.getGeometry();
+    int x = 0;
+    int y = 0;
+    if ( geometry.isPositionGiven() ) {
+        x = geometry.resolveX(glutGet(GLUT_SCREEN_WIDTH), model.width, 0);
+        y = geometry.resolveY(glutGet(GLUT_SCREEN_HEIGHT), model.height, 0);
+    }
+    glutInitWindowPosition(x, y);
     glutInitWindowSize(model.width, model.height);
     glutInitDisplayMode(GLUT_RGB | GLUT_DOUBLE | GLUT_DEPTH);
-    int windowHandle = glutCreateWindow("RPK");
+    int windowHandle = glutCreateWindow(windowOptions.getTitle().c_str());
     if ( windowHandle == GL_FALSE ) {
         java::System::out.printf("ERROR: Can not open GLUT window, check OpenGL/GLUT setup.\n");
         java::System::exit(1);

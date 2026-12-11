@@ -62,10 +62,6 @@ RandomWalkRadianceMethod::getRadianceMethodName() const {
     return "Random walk";
 }
 
-void
-RandomWalkRadianceMethod::parseOptions(int */*argc*/, char **/*argv*/) {
-}
-
 ColorRgbMutable
 RandomWalkRadianceMethod::getRadiance(
     const CameraRaySampler */*camera*/,

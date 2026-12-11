@@ -66,7 +66,7 @@ OpenGL support is controlled from CMake with `OPEN_GL_ENABLED` (default: `ON`).
 
 - If `OPEN_GL_ENABLED=OFF`, OpenGL-dependent modules are not compiled and not linked into `rpk`.
 - If `OPEN_GL_ENABLED=ON` but required OpenGL/GLUT libraries are not found, CMake automatically disables OpenGL support for that build.
-- The runtime debug window option `-glutDebug` requires OpenGL support.
+- The interactive viewer option `--visual-debugger` (and the window system options `-display`, `-geometry`, `-title`, `-iconic` of its window) requires OpenGL support.
 
 Examples:
 
@@ -82,11 +82,11 @@ cmake -S . -B build -DOPEN_GL_ENABLED=OFF
 cmake --build build -j
 ```
 
-If a binary compiled without OpenGL support is run with `-glutDebug`, the program exits with an error message asking to recompile with `-DOPEN_GL_ENABLED=ON`.
+A binary compiled without OpenGL support does not have these options: it reports them as unknown and exits with status 2. In the same way, a binary built without raytracing (`-DWITH_RAYTRACING=OFF`) offers only `--radiance-method galerkin` and has no raytracing options. `rpk --help` lists the options of each build.
 
 ## Selecting the scene index (C++ port)
 
-The C++ port answers every visibility and ray-casting query of the scene through one scene query, whose spatial index is chosen with `-scene-acceleration`:
+The C++ port answers every visibility and ray-casting query of the scene through one scene query, whose spatial index is chosen with `--scene-acceleration`:
 
 - `wald2007` (default): VITRAL's binned SAH hierarchy (`BinnedSahSpatialIndex`).
 - `voxel`: VITRAL's port of RenderPark's hierarchical voxel grid (`GridSpatialIndex`, after Snyder and Barr 1987, `doc/references/[SNYD1987]_*.pdf`).
@@ -98,16 +98,16 @@ Every index only prunes; RenderPark's exact face test decides each hit, so with 
 
 ## Shaft culling off by default (Galerkin)
 
-RenderPark's Galerkin radiosity culls the candidate occluders of each interaction with a shaft (`-gr-shaft-culling refinement`, RenderPark's default), so that a shadow ray is tested against a short list instead of the whole scene. With a fast scene index this no longer pays: building a candidate list per interaction costs more than sending every shadow ray to the whole-scene query, which the WALD2007 hierarchy answers in logarithmic time. Measured on the C++ port (CPU time, `/usr/bin/time`, 2026-11-21):
+RenderPark's Galerkin radiosity culls the candidate occluders of each interaction with a shaft (`--galerkin-shaft-culling refinement`, RenderPark's default), so that a shadow ray is tested against a short list instead of the whole scene. With a fast scene index this no longer pays: building a candidate list per interaction costs more than sending every shadow ray to the whole-scene query, which the WALD2007 hierarchy answers in logarithmic time. Measured on the C++ port (CPU time, `/usr/bin/time`, 2026-11-21):
 
 | Scene | `wald2007` + shaft culling | `wald2007`, no shaft culling | Change |
 | --- | --- | --- | --- |
 | 08 soda (11 iterations) | 3079 s, 4.8 GB | 1249 s, 4.7 GB | 2.5x faster |
 | 02 corridor | 245 s | 202 s | -18 % |
 
-Without shaft culling more shadow rays are traced (soda: 1.53 against 1.40 billion), but each one is cheap. The default is therefore `-scene-acceleration wald2007` with `-gr-shaft-culling never`, in all four ports; `-gr-shaft-culling refinement` (or `always`) gives back RenderPark's original method (with `-scene-acceleration voxel` for its grid traversal; `legacy` in the ports that still have it).
+Without shaft culling more shadow rays are traced (soda: 1.53 against 1.40 billion), but each one is cheap. The default is therefore `--scene-acceleration wald2007` with `--galerkin-shaft-culling never`, in all four ports; `--galerkin-shaft-culling refinement` (or `always`) gives back RenderPark's original method (with `--scene-acceleration voxel` for its grid traversal; `legacy` in the ports that still have it). These are the option names of the C++ port; the Java, TypeScript and Turbo C++ ports keep RenderPark's old single-dash names until their port plan (`doc/optionsManagementPlan.md`, Appendix A).
 
-The results are not bit-identical to the original method. In the `refinement` mode the shaft also enters the error estimate that decides which interactions are refined, so the element and interaction counts differ slightly from the first iteration on (soda after 11 iterations: 320,451 against 321,619 elements, 21,928,099 against 21,938,082 interactions), and so do the images: for soda, 8,925 of 2,073,600 pixels differ, RMSE 0.00015 (normalized). The golden images (then in `doc/testBaseImages`) and the C++ references were captured again with the new default (2026-11-21), so the golden tests check the new method from now on; the other ports record their bounds against them when they are synchronized. The corpus entries `16_cubeJacobiNoShaftCulling` and `18_corridorNoShaftCulling`, which ran the cube and the corridor with `-gr-shaft-culling never`, were removed: with the new default they repeat `01_cubeJacobi` and `02_corridor` (identical images in all four ports). The corpus has therefore no scene with shaft culling; the mode stays available through the option. Shaft culling still pays in small scenes refined very finely: the cube of `21_tonemapWard` takes 33 s with `refinement` and 129 s with `never` (C++, CPU time), because the shaft spares 186 million of its 298 million shadow rays.
+The results are not bit-identical to the original method. In the `refinement` mode the shaft also enters the error estimate that decides which interactions are refined, so the element and interaction counts differ slightly from the first iteration on (soda after 11 iterations: 320,451 against 321,619 elements, 21,928,099 against 21,938,082 interactions), and so do the images: for soda, 8,925 of 2,073,600 pixels differ, RMSE 0.00015 (normalized). The golden images (then in `doc/testBaseImages`) and the C++ references were captured again with the new default (2026-11-21), so the golden tests check the new method from now on; the other ports record their bounds against them when they are synchronized. The corpus entries `16_cubeJacobiNoShaftCulling` and `18_corridorNoShaftCulling`, which ran the cube and the corridor with `--galerkin-shaft-culling never`, were removed: with the new default they repeat `01_cubeJacobi` and `02_corridor` (identical images in all four ports). The corpus has therefore no scene with shaft culling; the mode stays available through the option. Shaft culling still pays in small scenes refined very finely: the cube of `21_tonemapWard` takes 33 s with `refinement` and 129 s with `never` (C++, CPU time), because the shaft spares 186 million of its 298 million shadow rays.
 
 
 ## Selecting Niederreiter variant (31-bit vs 63-bit)

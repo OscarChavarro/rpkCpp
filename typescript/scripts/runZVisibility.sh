@@ -4,16 +4,17 @@
 #   runZVisibility.sh [--serial | --threads N] [--reference DIR] [image or script name ...]
 #
 # Runs every Galerkin scene of the corpus (or the ones named) as its script
-# gives it, with -gr-clustering-strategy z-visibility appended, so that the
-# cluster interactions are evaluated with the scratch visibility buffer
+# gives it, with --galerkin-clustering-strategy z-visibility appended, so that
+# the cluster interactions are evaluated with the scratch visibility buffer
 # (ScratchVisibilityStrategy and the render/raster/polygonScanConverter rasterizer) instead
 # of the default isotropic clustering. The scenes run one after the other, as
 # in runAllParallel.sh, and each one uses the machine in parallel: the runs
-# that iterate with Jacobi run with -gr-iteration-method parallel-jacobi
-# -gr-threads N, N being --threads, $RPK_THREADS or, by default, the number of
+# that iterate with Jacobi run with --galerkin-iteration-method parallel-jacobi
+# --threads N, N being --threads, $RPK_THREADS or, by default, the number of
 # online processors (nproc); Gauss-Seidel and Southwell runs are unchanged.
 # Parallel Jacobi gives the serial result bit for bit, Z-visibility included.
-# With --serial the Jacobi runs are serial (-gr-iteration-method jacobi).
+# With --serial the Jacobi runs are serial (--galerkin-iteration-method
+# jacobi).
 #
 # Outputs and logs go to output/zVisibility/ (output/zVisibilitySerial/ with
 # --serial). These images have no golden images: a scene passes when its run
@@ -70,9 +71,9 @@ golden_dir="etc/goldenImagesForTests"
 mkdir -p "$output_dir"
 
 if [ $serial -eq 1 ]; then
-    jacobi_options="-gr-iteration-method jacobi"
+    jacobi_options="--galerkin-iteration-method jacobi"
 else
-    jacobi_options="-gr-iteration-method parallel-jacobi -gr-threads $threads"
+    jacobi_options="--galerkin-iteration-method parallel-jacobi --threads $threads"
 fi
 
 # Build once; the scene scripts then skip their own build
@@ -86,7 +87,7 @@ selection=$(corpusSelect "$@" | while IFS='|' read -r image script log; do
     if [ "$#" -eq 0 ] && isOptional "$image|$script|$log"; then
         continue
     fi
-    if grep -q -- '-radiance-method Galerkin' "$SCRIPT_DIR/$script.sh"; then
+    if grep -q -- '--radiance-method galerkin' "$SCRIPT_DIR/$script.sh"; then
         echo "$image|$script|$log"
     fi
 done)
@@ -103,12 +104,12 @@ for line in $selection; do
 
     # The scene iterates with Jacobi when its script says so, or says nothing
     # (the default iteration method is Jacobi)
-    method=$(sed -n 's/.*-gr-iteration-method \([^ ]*\).*/\1/p' "$SCRIPT_DIR/$script.sh" | tail -1)
-    extra=(-gr-clustering-strategy z-visibility)
+    method=$(sed -n 's/.*--galerkin-iteration-method \([^ ]*\).*/\1/p' "$SCRIPT_DIR/$script.sh" | tail -1)
+    extra=(--galerkin-clustering-strategy z-visibility)
     case "$method" in
-        ''|ja*|JA*|Ja*|parallel-jacobi) extra+=($jacobi_options) ;;
+        ''|jacobi|parallel-jacobi) extra+=($jacobi_options) ;;
     esac
-    extra+=(-radiance-image-savefile "./$output_dir/$image.png")
+    extra+=(--radiance-image-output "./$output_dir/$image.png")
 
     # A run that crashes must not leave the previous run's results to be compared
     rm -f "$output_dir/$image.png" "$output_dir/$log.log" "$output_dir/$log.err" "$output_dir/$log.time"

@@ -11,6 +11,7 @@ import com.jogamp.opengl.GLProfile;
 import com.jogamp.opengl.awt.GLJPanel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Frame;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.awt.MouseInfo;
@@ -31,11 +32,14 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.elements.Element;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.render.jogl.Opengl;
 import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.gui.WindowGeometry;
+import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.scene.RadianceHierarchyLink;
 import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.Scene;
@@ -825,19 +829,45 @@ public final class GlutDebugTools implements GLEventListener {
         syncCameraToViewport(epsilon);
     }
 
-    public void executeGlutGui(int argc, String[] argv) {
+    /**
+    Runs the GUI until the escape key is pressed or the window is closed.
+    The frame takes the size, place, title and initial state of the window
+    system options; AWT can not open another display, so -display is
+    reported and ignored.
+    @param programName the name of the program in the messages
+    @param windowOptions the window system options of the command line
+    */
+    public void executeGlutGui(String programName, WindowSystemOptions windowOptions) {
         model.fullScreenApplied = false;
+        if ( windowOptions.isDisplayGiven() ) {
+            Logger.reportMessage(null, Logger.WARNING, programName,
+                "option '-display' is not supported by AWT (the Java virtual machine reads DISPLAY when it "
+                + "starts), ignored");
+        }
+        model.width = windowOptions.getWindowWidth();
+        model.height = windowOptions.getWindowHeight();
 
         Runnable createUi = () -> {
             GLProfile profile = GLProfile.get(GLProfile.GL2);
             panelCapabilities = new GLCapabilities(profile);
             panel = createConfiguredPanel();
 
-            frame = new JFrame("RPK");
+            frame = new JFrame(windowOptions.getWindowTitle());
             frame.setLayout(new BorderLayout());
             frame.add(panel, BorderLayout.CENTER);
             frame.setSize(model.width, model.height);
-            frame.setLocation(0, 0);
+            final WindowGeometry geometry = windowOptions.getGeometry();
+            int x = 0;
+            int y = 0;
+            if ( geometry.isPositionGiven() ) {
+                final Rectangle screen = frame.getGraphicsConfiguration().getBounds();
+                x = screen.x + geometry.resolveX(screen.width, model.width, 0);
+                y = screen.y + geometry.resolveY(screen.height, model.height, 0);
+            }
+            frame.setLocation(x, y);
+            if ( windowOptions.isIconic() ) {
+                frame.setExtendedState(frame.getExtendedState() | Frame.ICONIFIED);
+            }
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.addComponentListener(new ComponentAdapter() {
                 @Override

@@ -84,10 +84,6 @@ public class PhotonMapRadianceMethod extends RadianceMethod {
         return "Photon map";
     }
 
-    @Override
-    public void parseOptions(int[] argc, String[] argv) {
-    }
-
     /**
 For counting how much CPU time was used for the computations
 */

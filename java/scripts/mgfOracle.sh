@@ -50,7 +50,7 @@ record() {
         name=$(echo "${scene#../etc/}" | tr '/' '_')
         name="${name%.mgf}"
         timeout 600 "${RPK_JAVA[@]}" "${scene}" \
-            -iterations 0 -radiance-method Galerkin -batch \
+            --iterations 0 --radiance-method galerkin \
             > "${out}/${name}.raw" 2>&1
         status=$?
         grep -v -e 'secs' -e 'took' "${out}/${name}.raw" \

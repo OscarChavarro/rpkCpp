@@ -1,4 +1,3 @@
-import { OptionsGroupCore } from "./options/OptionsGroupCore";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
 import { ClusterCreationStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/ClusterCreationStrategy";
 import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
@@ -35,9 +34,11 @@ import { Batch } from "./Batch";
 import { Radiance } from "./Radiance";
 import { Raytrace } from "./Raytrace";
 import { SceneBuilder } from "./SceneBuilder";
+import { GeneralOptions } from "./options/GeneralOptions";
+import { RpkCommandLine } from "./options/RpkCommandLine";
 
 export class RpkApplication {
-  private static readonly DEFAULT_MONOCHROME = false;
+  private static readonly INITIAL_TONE_MAP_NAME = "Lightness";
   // MGF initial material context: faces read before any material is
   // selected get no material (a null PhongMaterial)
   private static readonly INITIAL_MATERIAL_NAME = "(default)";
@@ -52,7 +53,7 @@ export class RpkApplication {
   private toneMapOptions: ToneMappingContext;
   private renderOptions: RpkConfiguration;
   private rayTracer: RayTracer | null;
-  private glutDebugEnabled: boolean;
+  private commandLine: RpkCommandLine;
 
   public constructor(epsilon: number) {
     this.imageOutputWidth = 0;
@@ -61,7 +62,7 @@ export class RpkApplication {
     this.selectedToneMap = null;
     this.toneMapOptions = new ToneMappingContext(epsilon);
     this.rayTracer = null;
-    this.glutDebugEnabled = false;
+    this.commandLine = new RpkCommandLine();
 
     this.scene = new Scene();
     this.mgfConfiguration = new MgfReaderConfiguration();
@@ -104,13 +105,11 @@ export class RpkApplication {
   }
 
   /**
-  Processes command line arguments
+  Sets the options of the command line into the model and the states of
+  the methods
   */
-  private mainParseOptions(
-    argc: number[],
-    argv: string[],
-    rayTracerName: string[],
-    toneMapName: string[],
+  private applyOptions(
+    epsilon: number,
     stochasticRelaxationState: StochasticRelaxation,
     elementHierarchyState: ElementHierarchyState,
     stochasticRadiosityBasisState: StochasticRadiosityBasisState,
@@ -118,48 +117,60 @@ export class RpkApplication {
     photonMapConfig: PhotonMapConfig,
     rayMatterState: RayMatterState,
     bidirectionalPathState: BidirectionalPathTracingState,
-    stochasticRayTracingState: StochasticRayTracingState,
-    epsilon: number
+    stochasticRayTracingState: StochasticRayTracingState
   ): void {
-    const widthRef = [this.imageOutputWidth];
-    const heightRef = [this.imageOutputHeight];
-    const glutDebugRef = [this.glutDebugEnabled];
+    const general = this.commandLine.getGeneralOptions();
+    this.mgfConfiguration.setSingleSided(general.isForceOneSided());
+    this.mgfConfiguration.setQuarterCircleDivisions(general.getQuarterCircleDivisions());
+    this.mgfSceneBuilder.getMaterialConverter().setMonochrome(general.isMonochrome());
+    this.scene.setAccelerationMethod(general.getSceneAcceleration());
+    this.imageOutputWidth = general.getWidth();
+    this.imageOutputHeight = general.getHeight();
 
-    OptionsGroupCore.parse(
-      argc,
-      argv,
-      this.mgfConfiguration,
-      this.scene,
-      this.renderOptions,
-      this.toneMapOptions,
-      widthRef,
-      heightRef,
-      glutDebugRef,
-      toneMapName, epsilon
-    );
-    this.imageOutputWidth = widthRef[0]!;
-    this.imageOutputHeight = heightRef[0]!;
-    this.glutDebugEnabled = glutDebugRef[0]!;
+    this.commandLine.getRenderOptions().applyTo(this.renderOptions);
+    this.commandLine.getToneMapOptions().applyTo(this.toneMapOptions, epsilon);
+    this.commandLine.getCameraOptions().applyTo(this.scene.camera!, this.imageOutputWidth, this.imageOutputHeight);
 
-    const selectedMethodRef = [this.selectedRadianceMethod] as Array<RadianceMethod | null>;
-    Radiance.radianceParseOptions(
-      argc,
-      argv,
-      selectedMethodRef,
+    this.selectedRadianceMethod = Radiance.createRadianceMethod(
+      general.getRadianceMethod(),
       stochasticRelaxationState,
       elementHierarchyState,
       stochasticRadiosityBasisState,
       photonMapState,
-      photonMapConfig,
-      rayMatterState,
-      bidirectionalPathState,
-      stochasticRayTracingState
+      photonMapConfig
     );
-    this.selectedRadianceMethod = selectedMethodRef[0]!;
+    GalerkinRadianceMethod.galerkinState.numberOfThreads = general.getThreads();
+    switch (general.getRadianceMethod()) {
+      case GeneralOptions.STOCHASTIC_JACOBI:
+        this.commandLine.getStochasticJacobiOptions().applyTo(stochasticRelaxationState, elementHierarchyState);
+        break;
+      case GeneralOptions.RANDOM_WALK:
+        this.commandLine.getRandomWalkOptions().applyTo(stochasticRelaxationState);
+        break;
+      case GeneralOptions.PHOTON_MAP:
+        this.commandLine.getPhotonMapOptions().applyTo(photonMapState);
+        break;
+      default:
+        this.commandLine.getGalerkinOptions().applyTo(GalerkinRadianceMethod.galerkinState);
+        // The gathering strategy follows --galerkin-clustering
+        (this.selectedRadianceMethod as GalerkinRadianceMethod).setStrategy();
+        break;
+    }
 
-    Raytrace.rayTraceParseOptions(argc, argv, rayTracerName);
-
-    Batch.generalParseOptions(argc, argv);
+    switch (general.getRaytracingMethod()) {
+      case GeneralOptions.RAY_MATTING:
+        this.commandLine.getRayMattingOptions().applyTo(rayMatterState);
+        break;
+      case GeneralOptions.STOCHASTIC_RAYTRACING:
+        this.commandLine.getStochasticRaytracingOptions().applyTo(stochasticRayTracingState);
+        break;
+      case GeneralOptions.BIDIRECTIONAL_PATH_TRACING:
+        this.commandLine.getBidirectionalPathTracingOptions().applyTo(bidirectionalPathState);
+        break;
+      default:
+        break;
+    }
+    stochasticRayTracingState.randomWalkFinalThreads = general.getThreads();
   }
 
   /**
@@ -188,7 +199,6 @@ export class RpkApplication {
   }
 
   private executeRendering(
-    rayTracerName: string,
     rayMatterState: RayMatterState,
     bidirectionalPathState: BidirectionalPathTracingState,
     stochasticRayTracingState: StochasticRayTracingState,
@@ -198,18 +208,25 @@ export class RpkApplication {
     // Create the window in which to render (canvas window)
     this.mainCreateOffscreenCanvasWindow();
 
-    stochasticRayTracingState.randomWalkFinalThreads = GalerkinRadianceMethod.galerkinState.numberOfThreads;
     this.rayTracer = Raytrace.rayTraceCreate(
       this.scene,
       this.toneMapOptions,
-      rayTracerName,
+      this.commandLine.getGeneralOptions().getRaytracerName(),
       rayMatterState,
       bidirectionalPathState,
       stochasticRayTracingState,
       lightList
     );
 
-    Batch.batchExecuteRadianceSimulation(this.scene, this.selectedRadianceMethod, this.rayTracer, this.toneMapOptions, this.renderOptions, epsilon);
+    Batch.batchExecuteRadianceSimulation(
+      this.scene,
+      this.selectedRadianceMethod,
+      this.rayTracer,
+      this.toneMapOptions,
+      this.renderOptions,
+      this.commandLine.getBatchOptions(),
+      epsilon
+    );
   }
 
   private static freeMemory(mgfSceneBuilder: MgfRpkSceneBuilder): void {
@@ -222,7 +239,7 @@ export class RpkApplication {
   /**
   Runs the program for the given command line
   */
-  public entryPoint(argc: number, argv: string[], epsilon: number): number {
+  public entryPoint(argv: string[], epsilon: number): number {
     // 1. Default empty scene
     RpkApplication.mainInitApplication();
 
@@ -240,15 +257,12 @@ export class RpkApplication {
     StochasticRadiosityBasisState.setActiveState(stochasticRadiosityBasisState);
 
     // 2. Set model elements from command line options
-    const rayTracerName = ["none"];
-    const initializationToneMapName = ["Lightness"];
-    const renderToneMapName = ["Lightness"];
-    const argcRef = [argc];
-    this.mainParseOptions(
-      argcRef,
-      argv,
-      rayTracerName,
-      renderToneMapName,
+    const exitCode = this.commandLine.parse(argv, epsilon);
+    if (exitCode !== null) {
+      return exitCode;
+    }
+    this.applyOptions(
+      epsilon,
       stochasticRelaxationState,
       elementHierarchyState,
       stochasticRadiosityBasisState,
@@ -256,35 +270,39 @@ export class RpkApplication {
       photonMapConfig,
       rayMatterState,
       bidirectionalPathState,
-      stochasticRayTracingState, epsilon
+      stochasticRayTracingState
     );
+    const general = this.commandLine.getGeneralOptions();
+    const renderToneMapName = this.commandLine.getToneMapOptions().getToneMapName();
 
     // 3. Load scene elements from MGF file
     this.mgfConfiguration.setInitialMaterial(RpkApplication.INITIAL_MATERIAL_NAME, RpkApplication.INITIAL_MATERIAL_SIDED);
-    this.mgfSceneBuilder.getMaterialConverter().setMonochrome(RpkApplication.DEFAULT_MONOCHROME);
     this.mgfSceneBuilder.getMaterialConverter().setColorSpace(this.toneMapOptions.getColorSpace());
-    this.selectToneMapByName(initializationToneMapName[0]!); // Note this is used for basic Galerkin model initialization
+    this.selectToneMapByName(RpkApplication.INITIAL_TONE_MAP_NAME);
     if (this.workersAttachSceneIndex()) {
       // Built in shared memory, so that the workers attach it (same values,
       // so the same queries as a heap index)
       this.scene.setQueryArrayAllocator(new SharedArrayAllocator(new SharedRegion()));
     }
-    SceneBuilder.sceneBuilderCreateModel(argcRef, argv, this.mgfConfiguration, this.mgfSceneBuilder, this.selectedRadianceMethod, this.scene, this.toneMapOptions, epsilon);
-    this.selectToneMapByName(renderToneMapName[0]!);
+    SceneBuilder.sceneBuilderCreateModel(
+      this.commandLine.getSceneFile(),
+      general.createBackground(),
+      this.mgfConfiguration,
+      this.mgfSceneBuilder,
+      this.selectedRadianceMethod,
+      this.scene,
+      this.toneMapOptions,
+      epsilon
+    );
+    this.selectToneMapByName(renderToneMapName);
 
     // 4. Run main radiosity simulation and export result
     this.executeRendering(
-      rayTracerName[0]!,
       rayMatterState,
       bidirectionalPathState,
       stochasticRayTracingState,
       lightList, epsilon
     );
-
-    // X. Interactive visual debug GUI tool (JOGL + Swing)
-    if (this.glutDebugEnabled) {
-      process.stderr.write("Glut debug tools are not available in the TypeScript build (render without OpenGL).\n");
-    }
 
     // 5. Free used memory
     RpkApplication.freeMemory(this.mgfSceneBuilder);

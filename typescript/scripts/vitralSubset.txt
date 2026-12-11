@@ -91,6 +91,14 @@
 # included files are opened by MgfFileIncludeResolver of VITRAL's fs package
 # (fs/, list vitralFsSubset.txt), which needs java/io/FileNotFoundException
 # here. The new Matrix4x4d transformPoint and transformDirection came with it.
+# For plan doc/optionsManagementPlan.md (phase 2, TypeScript), RenderPark
+# reads its command line with VITRAL's framework (common/commandLineOptions),
+# which replaced the OptionParser/TypedOption classes of rpkBase, as in C++.
+# The framework prints through java/lang/_PlatformConsole, so it does not
+# need VITRAL's java/lang/System (RenderPark keeps its own, see above). The
+# window system classes of C++ (gui/WindowSystemOptions, WindowGeometry,
+# WindowGeometryOption) are not ported to TypeScript: the Node program has no
+# window, so it registers no window options.
 java/concurrent/SharedBarrier.ts
 java/concurrent/SharedCondition.ts
 java/concurrent/SharedCounter.ts
@@ -140,6 +148,7 @@ java/lang/StringIndexOutOfBoundsException.ts
 java/lang/Throwable.ts
 java/lang/UnsupportedOperationException.ts
 java/lang/_FloatingDecimal.ts
+java/lang/_PlatformConsole.ts
 java/lang/_PlatformProperties.ts
 java/nio/channels/FileChannel.ts
 java/util/ArrayList.ts
@@ -179,6 +188,27 @@ vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod.ts
 vsdk/toolkit/common/color/toneMapping/ToneMappingContext.ts
 vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.ts
 vsdk/toolkit/common/color/toneMapping/WardToneMap.ts
+vsdk/toolkit/common/commandLineOptions/ChoiceListOption.ts
+vsdk/toolkit/common/commandLineOptions/ChoiceOption.ts
+vsdk/toolkit/common/commandLineOptions/ColorRgbOption.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineChoice.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineDiagnostics.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineHelpFormatter.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineOption.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineParser.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineStandardOptions.ts
+vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.ts
+vsdk/toolkit/common/commandLineOptions/DoubleOption.ts
+vsdk/toolkit/common/commandLineOptions/FileOption.ts
+vsdk/toolkit/common/commandLineOptions/FlagOption.ts
+vsdk/toolkit/common/commandLineOptions/IntegerOption.ts
+vsdk/toolkit/common/commandLineOptions/LongOption.ts
+vsdk/toolkit/common/commandLineOptions/StringOption.ts
+vsdk/toolkit/common/commandLineOptions/Vector2DdOption.ts
+vsdk/toolkit/common/commandLineOptions/Vector3DdOption.ts
 vsdk/toolkit/common/dataStructures/ArrayLinkable.ts
 vsdk/toolkit/common/dataStructures/ArrayListOfDoubles.ts
 vsdk/toolkit/common/dataStructures/ArrayListOfInts.ts

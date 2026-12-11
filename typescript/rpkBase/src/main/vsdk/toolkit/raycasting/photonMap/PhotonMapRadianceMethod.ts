@@ -93,11 +93,6 @@ export class PhotonMapRadianceMethod extends RadianceMethod {
     return "Photon map";
   }
 
-  public override parseOptions(argc: number[], argv: string[]): void {
-    void argc;
-    void argv;
-  }
-
   /**
 For counting how much CPU time was used for the computations
 */

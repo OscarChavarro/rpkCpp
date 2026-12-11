@@ -77,10 +77,6 @@ public final class StochasticJacobiRadianceMethod extends RadianceMethod {
     }
 
     @Override
-    public void parseOptions(int[] argc, String[] argv) {
-    }
-
-    @Override
     public void terminate(ArrayList<Patch> scenePatches) {
         StochasticRelaxation.setActiveState(stochasticRelaxationState);
         ElementHierarchyState.setActiveState(elementHierarchyState);
