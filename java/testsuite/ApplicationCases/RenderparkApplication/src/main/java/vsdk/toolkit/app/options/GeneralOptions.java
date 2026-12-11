@@ -7,7 +7,7 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineOptionGroup;
 import vsdk.toolkit.common.commandLineOptions.FlagOption;
 import vsdk.toolkit.common.commandLineOptions.IntegerOption;
 import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.scene.ConstantColorBackground;
+import vsdk.toolkit.scene.builder.ConstantColorBackground;
 import vsdk.toolkit.scene.SceneAccelerationMethod;
 
 /**

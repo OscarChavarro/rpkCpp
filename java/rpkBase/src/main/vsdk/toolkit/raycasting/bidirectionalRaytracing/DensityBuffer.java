@@ -6,7 +6,7 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.render.ScreenBuffer;
+import vsdk.toolkit.scene.builder.ScreenBuffer;
 
 public class DensityBuffer {
     private static final int DHA_X_RES = 50;

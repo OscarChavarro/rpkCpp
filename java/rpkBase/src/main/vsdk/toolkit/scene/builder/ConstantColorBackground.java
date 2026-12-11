@@ -1,7 +1,8 @@
-package vsdk.toolkit.scene;
+package vsdk.toolkit.scene.builder;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.scene.Background;
 
 public class ConstantColorBackground extends Background {
     private static final double FOUR_PI = 12.56637061435917295385;

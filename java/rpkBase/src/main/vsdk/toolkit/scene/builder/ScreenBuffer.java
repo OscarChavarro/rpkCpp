@@ -1,4 +1,4 @@
-package vsdk.toolkit.render;
+package vsdk.toolkit.scene.builder;
 
 import java.io.OutputStream;
 
@@ -12,6 +12,8 @@ import vsdk.toolkit.media.RGBImageUncompressed;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
+import vsdk.toolkit.render.ImageOutputTarget;
+import vsdk.toolkit.render.SoftIds;
 
 /**
 Class for storing pixel radiance/fluxes

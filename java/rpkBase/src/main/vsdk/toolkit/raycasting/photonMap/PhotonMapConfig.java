@@ -7,7 +7,7 @@ package vsdk.toolkit.raycasting.photonMap;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BiPath;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.LightList;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
-import vsdk.toolkit.render.ScreenBuffer;
+import vsdk.toolkit.scene.builder.ScreenBuffer;
 
 public class PhotonMapConfig {
     public SamplerConfig lightConfig;

@@ -5,7 +5,7 @@ Options and runtime state for stochastic raytracing.
 package vsdk.toolkit.raycasting.stochasticRaytracing;
 
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
-import vsdk.toolkit.render.ScreenBuffer;
+import vsdk.toolkit.scene.builder.ScreenBuffer;
 
 public class StochasticRayTracingState {
     public StochasticRayTracingState() {

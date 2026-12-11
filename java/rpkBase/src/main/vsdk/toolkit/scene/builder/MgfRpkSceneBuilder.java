@@ -1,4 +1,4 @@
-package vsdk.toolkit.io.mgfRpk;
+package vsdk.toolkit.scene.builder;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -15,7 +15,6 @@ import vsdk.toolkit.skin.MaterialColorFlags;
 import vsdk.toolkit.skin.Compound;
 import vsdk.toolkit.skin.GeometryClassId;
 import vsdk.toolkit.skin.MeshSurface;
-import vsdk.toolkit.skin.MeshSurfaceVisitor;
 import vsdk.toolkit.skin.RpkGeometry;
 
 /**

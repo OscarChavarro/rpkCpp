@@ -1,6 +1,6 @@
 package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 
-import vsdk.toolkit.render.ScreenBuffer;
+import vsdk.toolkit.scene.builder.ScreenBuffer;
 
 /**
 Persistent BPT state

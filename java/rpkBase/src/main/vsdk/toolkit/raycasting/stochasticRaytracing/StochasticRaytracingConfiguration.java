@@ -13,7 +13,7 @@ import vsdk.toolkit.raycasting.raytracing.BsdfSampler;
 import vsdk.toolkit.raycasting.raytracing.EyeSampler;
 import vsdk.toolkit.raycasting.raytracing.PixelSampler;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
-import vsdk.toolkit.render.ScreenBuffer;
+import vsdk.toolkit.scene.builder.ScreenBuffer;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;

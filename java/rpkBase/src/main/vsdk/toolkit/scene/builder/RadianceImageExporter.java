@@ -1,4 +1,4 @@
-package vsdk.toolkit.render;
+package vsdk.toolkit.scene.builder;
 
 import java.io.OutputStream;
 
@@ -10,6 +10,7 @@ import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
+import vsdk.toolkit.render.ImageOutputTarget;
 
 public final class RadianceImageExporter {
     public static void exportImage(

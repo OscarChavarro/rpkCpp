@@ -29,7 +29,7 @@ import vsdk.toolkit.raycasting.raytracing.PixelSampler;
 import vsdk.toolkit.raycasting.raytracing.SampleConnectionFlags;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.raycasting.raytracing.ScreenIterate;
-import vsdk.toolkit.render.ScreenBuffer;
+import vsdk.toolkit.scene.builder.ScreenBuffer;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;

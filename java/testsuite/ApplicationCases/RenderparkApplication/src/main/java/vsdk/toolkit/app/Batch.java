@@ -20,7 +20,7 @@ import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.io.wrapper.FileUncompressWrapper;
 import vsdk.toolkit.raycasting.common.RayTracer;
-import vsdk.toolkit.render.RadianceImageExporter;
+import vsdk.toolkit.scene.builder.RadianceImageExporter;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;

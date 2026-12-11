@@ -78,7 +78,8 @@
 # polyhedral bounded solid validation came with it.
 # For plan doc/mgfPortsPlan.md step P-J2, the MGF reader (io/geometry/mgf,
 # with GzipPersistenceElement for its compressed includes) is VITRAL's:
-# RenderPark keeps only its builder, io/mgfRpk/MgfRpkSceneBuilder. The
+# RenderPark keeps only its builder, io/mgfRpk/MgfRpkSceneBuilder
+# (scene/builder/MgfRpkSceneBuilder since 2026-12-11). The
 # transformPoint and transformDirection of Matrix4x4d came with it.
 # Synced with VITRAL 6f822e38c (Java port: geometry persistence revisited):
 # ImagePersistence decodes PNG and JPEG with VITRAL's own readers

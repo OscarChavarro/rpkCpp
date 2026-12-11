@@ -1,7 +1,10 @@
-package vsdk.toolkit.render;
+package vsdk.toolkit.scene.builder;
 
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.Patch;
+import vsdk.toolkit.render.FaceIndexSample;
+import vsdk.toolkit.render.FaceVisibilityBuffer;
+import vsdk.toolkit.render.SoftIds;
 
 public class SoftIdsWrapper {
     private final Scene scene;

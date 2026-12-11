@@ -1,5 +1,6 @@
-package vsdk.toolkit.skin;
+package vsdk.toolkit.scene.builder;
 
+import vsdk.toolkit.skin.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
 public class MeshSurfaceVisitor {

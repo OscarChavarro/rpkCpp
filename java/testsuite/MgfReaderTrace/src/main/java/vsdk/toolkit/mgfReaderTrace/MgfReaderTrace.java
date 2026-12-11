@@ -10,7 +10,7 @@ import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.geometry.mgf.MgfFileIncludeResolver;
 import vsdk.toolkit.io.geometry.mgf.MgfReader;
 import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
-import vsdk.toolkit.io.mgfRpk.MgfRpkSceneBuilder;
+import vsdk.toolkit.scene.builder.MgfRpkSceneBuilder;
 
 /**
 Reads one MGF scene as RenderPark does and writes the trace of the scene

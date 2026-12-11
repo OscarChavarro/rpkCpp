@@ -1,4 +1,4 @@
-package vsdk.toolkit.scene;
+package vsdk.toolkit.scene.builder;
 
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
