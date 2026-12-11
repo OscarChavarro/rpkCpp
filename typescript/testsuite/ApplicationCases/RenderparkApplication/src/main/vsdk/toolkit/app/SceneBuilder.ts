@@ -8,8 +8,8 @@ import { MgfReader } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReader";
 import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
 import { MgfFileIncludeResolver } from "vitral-fs/dist/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/scene/builder/MgfRpkSceneBuilder";
-import { MeshSurfaceVisitor } from "rpk-base/dist/vsdk/toolkit/scene/builder/MeshSurfaceVisitor";
-import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchVisitor";
+import { MeshSurfaceInitializer } from "rpk-base/dist/vsdk/toolkit/scene/builder/MeshSurfaceInitializer";
+import { PatchRadiometry } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchRadiometry";
 import { RenderHookList } from "rpk-base/dist/vsdk/toolkit/render/RenderHookList";
 import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
 import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/builder/PatchClusterOctreeNode";
@@ -42,8 +42,8 @@ export class SceneBuilder {
     maxSelfEmittedRadiance: ColorRgbMutable,
     maxSelfEmittedPower: ColorRgbMutable
   ): void {
-    const E = PatchVisitor.averageEmittance(patch, ScatteringComponent.ALL);
-    const R = PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.SCATTERING_ALL);
+    const E = PatchRadiometry.averageEmittance(patch, ScatteringComponent.ALL);
+    const R = PatchRadiometry.averageNormalAlbedo(patch, ScatteringComponent.SCATTERING_ALL);
     const area = patch.getArea();
     const power = new ColorRgbMutable(area * E.r, area * E.g, area * E.b);
 
@@ -204,7 +204,7 @@ export class SceneBuilder {
         continue;
       }
       if (geometry.className === GeometryClassId.SURFACE_MESH) {
-        MeshSurfaceVisitor.fillFacesBackPointers(geometry as MeshSurface);
+        MeshSurfaceInitializer.fillFacesBackPointers(geometry as MeshSurface);
       }
     }
   }

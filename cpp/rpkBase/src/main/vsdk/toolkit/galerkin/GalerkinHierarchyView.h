@@ -18,7 +18,6 @@ class GalerkinHierarchyView final : public RadianceHierarchyView {
     static const GalerkinElement *galerkinElement(const Element *element);
     const Element *topLevelElementOf(const GalerkinElement *element) const;
 
-    // Not copyable: declared, not defined
     GalerkinHierarchyView(const GalerkinHierarchyView &);
     GalerkinHierarchyView &operator=(const GalerkinHierarchyView &);
 

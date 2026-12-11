@@ -8,7 +8,7 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
+import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Potential } from "../../render/Potential";
 import { Scene } from "../../scene/Scene";
 import type { FaceColorTable } from "../../environment/geometry/elements/FaceColorTable";

@@ -3,7 +3,7 @@ import type { Cie } from "vitral/dist/vsdk/toolkit/common/color/Cie";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Numeric";
-import { PatchVisitor } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchVisitor";
+import { PatchRadiometry } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchRadiometry";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
 import { ToneMapAdaptationMethod } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
 import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
@@ -41,8 +41,8 @@ export class Adaptation {
       | ScatteringComponent.TRANSMISSION_GLOSSY
       | ScatteringComponent.TRANSMISSION_SPECULAR;
 
-    const E = PatchVisitor.averageEmittance(patch, allXxdfComponents);
-    const R = PatchVisitor.averageNormalAlbedo(patch, allBsdfComponents);
+    const E = PatchRadiometry.averageEmittance(patch, allXxdfComponents);
+    const R = PatchRadiometry.averageNormalAlbedo(patch, allBsdfComponents);
     const radiance = new ColorRgbMutable();
 
     radiance.scalarProduct(R, Adaptation.sceneRadiometry!.getEstimatedAverageRadiance());

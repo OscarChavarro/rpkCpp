@@ -1,5 +1,5 @@
-#include "vsdk/toolkit/galerkin/GalerkinBasis.h"
-#include "vsdk/toolkit/galerkin/GalerkinElement.h"
+#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinBasis.h"
+#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinElement.h"
 #include "vsdk/toolkit/galerkin/GalerkinHierarchyView.h"
 
 GalerkinHierarchyView::GalerkinHierarchyView(const GalerkinState *inGalerkinState):

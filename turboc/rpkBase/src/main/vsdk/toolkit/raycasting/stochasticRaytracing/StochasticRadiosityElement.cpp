@@ -6,7 +6,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
@@ -138,11 +138,11 @@ StochasticRadiosityElement::stchsRadElemCreateFromPtch(Patch *patch) {
     Coefficientsmcrad::stchsRadClearCoeff(elem->getUnShotRadiance(), elem->basis);
     Coefficientsmcrad::stchsRadClearCoeff(elem->getReceivedRadiance(), elem->basis);
 
-    elem->setEd(PatchVisitor::averageEmittance(patch, ScatteringComponent::DIFFUSE));
+    elem->setEd(PatchRadiometry::averageEmittance(patch, ScatteringComponent::DIFFUSE));
     ColorRgbMutable emittance = elem->getEd();
     emittance.scaleInverse(((double)(M_PI)), emittance);
     elem->setEd(emittance);
-    elem->setRd(PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
+    elem->setRd(PatchRadiometry::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
 
     return elem;
 }

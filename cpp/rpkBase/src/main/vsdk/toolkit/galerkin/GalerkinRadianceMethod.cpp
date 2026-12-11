@@ -1,13 +1,5 @@
 #include <cstdarg>
 #include <cstdio>
-/**
-Galerkin radiosity, with the following variants:
-- With or without hierarchical refinement
-- With or without clusters
-- With Jacobi, Gauss-Seidel or South well iterations
-- With potential-driven or not
-*/
-
 #include <cstring>
 
 #include "java/lang/Double.h"
@@ -16,13 +8,21 @@ Galerkin radiosity, with the following variants:
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/galerkin/GalerkinBasis.h"
+#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/processing/ClusterCreationStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/GatheringClusteredStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/GatheringSimpleStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/ScratchVisibilityStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/ShootingStrategy.h"
+#include "vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy.h"
+#include "vsdk/toolkit/galerkin/GatheringClusteredStrategy.h"
+#include "vsdk/toolkit/galerkin/GatheringSimpleStrategy.h"
+#include "vsdk/toolkit/galerkin/clustering/ScratchVisibilityStrategy.h"
+#include "vsdk/toolkit/galerkin/ShootingStrategy.h"
+
+/**
+Galerkin radiosity, with the following variants:
+- With or without hierarchical refinement
+- With or without clusters
+- With Jacobi, Gauss-Seidel or South well iterations
+- With potential-driven or not
+*/
 
 GalerkinState GalerkinRadianceMethod::galerkinState;
 
@@ -231,8 +231,7 @@ GalerkinRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilo
     galerkinState.iterationNumber++;
     galerkinState.lastClock = java::System::nanoTime();
 
-    // And now the real work
-    int done = 1;
+    bool done = true;
 
     switch ( galerkinState.galerkinIterationMethod ) {
         case GalerkinIterationMethod::JACOBI:

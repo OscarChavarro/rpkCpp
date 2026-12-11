@@ -6,7 +6,7 @@ import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMapAdaptationMethod;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
@@ -46,8 +46,8 @@ A-priori estimate of a patch's radiance
             | ScatteringComponent.TRANSMISSION_GLOSSY
             | ScatteringComponent.TRANSMISSION_SPECULAR;
 
-        ColorRgb E = PatchVisitor.averageEmittance(patch, allXxdfComponents);
-        ColorRgb R = PatchVisitor.averageNormalAlbedo(patch, allBsdfComponents);
+        ColorRgb E = PatchRadiometry.averageEmittance(patch, allXxdfComponents);
+        ColorRgb R = PatchRadiometry.averageNormalAlbedo(patch, allBsdfComponents);
         ColorRgb radiance = new ColorRgb();
 
         radiance = R.multiply(sceneRadiometry.getEstimatedAverageRadiance());

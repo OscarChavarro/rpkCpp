@@ -1,11 +1,11 @@
 // Must be the first import: a worker writes nothing
 import "./WorkerSandbox";
 import { createWorkerMessageHandler } from "vitral/dist/java/concurrent/WorkerProtocol";
-import { RefinementWorkerRuntime } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/RefinementWorkerRuntime";
+import { RefinementWorkerRuntime } from "rpk-base/dist/vsdk/toolkit/galerkin/refinement/RefinementWorkerRuntime";
 import {
   RefinementWorkers,
   type RefinementWorkerRequest,
-} from "rpk-base/dist/vsdk/toolkit/galerkin/processing/RefinementWorkers";
+} from "rpk-base/dist/vsdk/toolkit/galerkin/refinement/RefinementWorkers";
 import { WorkerMemory } from "./WorkerMemory";
 
 /*

@@ -8,8 +8,8 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/scene/builder/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/scene/builder/MeshSurfaceVisitor.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/scene/builder/MeshSurfaceInitializer.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfReader.h"
 #include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
@@ -26,8 +26,8 @@ SceneBuilder::sceneBuilderPatchAccumulateStats(
     ColorRgb *maxSelfEmittedRadiance,
     ColorRgb *maxSelfEmittedPower)
 {
-    const ColorRgb E = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
-    const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
+    const ColorRgb E = PatchRadiometry::averageEmittance(patch, ScatteringComponent::ALL);
+    const ColorRgb R = PatchRadiometry::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     const double area = patch->getArea();
     const ColorRgb power(area * E.getR(), area * E.getG(), area * E.getB());
 
@@ -191,7 +191,7 @@ SceneBuilder::sceneBuilderFillFacesBackPointers(const java::ArrayList<RpkGeometr
             continue;
         }
         if ( geometry->className == GeometryClassId::SURFACE_MESH ) {
-            MeshSurfaceVisitor::fillFacesBackPointers(static_cast<MeshSurface *>(geometry));
+            MeshSurfaceInitializer::fillFacesBackPointers(static_cast<MeshSurface *>(geometry));
         }
     }
 }

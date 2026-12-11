@@ -11,7 +11,7 @@ Estimate static adaptation for tone mapping
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "Adaptation.h"
 #include "LuminanceArea.h"
 
@@ -29,8 +29,8 @@ A-priori estimate of a patch's radiance
 */
 ColorRgb
 Adaptation::initRadianceEstimate(Patch *patch) {
-    const ColorRgb E = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
-    const ColorRgb R = PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
+    const ColorRgb E = PatchRadiometry::averageEmittance(patch, ScatteringComponent::ALL);
+    const ColorRgb R = PatchRadiometry::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     const ColorRgb &average = sceneRadiometry->getEstimatedAverageRadiance();
     const double scale = 1.0 / static_cast<double>(M_PI);
     return ColorRgb(R.getR() * average.getR() + scale * E.getR(),

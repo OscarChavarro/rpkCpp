@@ -12,7 +12,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.elements.Numeric;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
@@ -59,7 +59,7 @@ public class LightList {
                     }
                     info.emittedFlux = (double)e.average();
                 } else {
-                    lightColor = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
+                    lightColor = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
                     info.emittedFlux = (double)(lightColor.average() * light.getArea());
                 }
 
@@ -156,7 +156,7 @@ public class LightList {
         ColorRgb color;
         double pdf;
 
-        color = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
+        color = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
 
         // Prob for choosing this light
         pdf = color.average() * light.getArea() / totalFlux;

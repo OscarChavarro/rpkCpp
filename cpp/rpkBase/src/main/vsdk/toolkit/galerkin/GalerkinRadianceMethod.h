@@ -9,9 +9,9 @@
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
-#include "vsdk/toolkit/galerkin/GalerkinState.h"
+#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinState.h"
 #include "vsdk/toolkit/galerkin/GalerkinHierarchyView.h"
-#include "vsdk/toolkit/galerkin/processing/GatheringStrategy.h"
+#include "vsdk/toolkit/galerkin/GatheringStrategy.h"
 
 class GalerkinRadianceMethod final : public RadianceMethod {
   private:

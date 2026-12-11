@@ -1,0 +1,32 @@
+#ifndef __GATHERING_SIMPLE_STRATEGY__
+#define __GATHERING_SIMPLE_STRATEGY__
+
+#include "vsdk/toolkit/galerkin/GatheringStrategy.h"
+
+class GatheringSimpleStrategy: public GatheringStrategy{
+  private:
+    static void patchUpdatePotential(const Patch *patch, const DirectPotentialTable *directPotentials, const GalerkinState *galerkinState);
+    static void patchUpdateRadiance(Patch *patch, GalerkinState *galerkinState, FaceColorTable *faceColors, double epsilon);
+
+    static void
+    patchLazyCreateInteractions(
+        const Scene *scene,
+        const Patch *patch,
+        const GalerkinState *galerkinState,
+        double epsilon);
+
+    static void
+    patchGather(
+        Patch *patch,
+        const Scene *scene,
+        GalerkinState *galerkinState,
+        double epsilon);
+
+  public:
+    GatheringSimpleStrategy();
+    ~GatheringSimpleStrategy();
+
+    bool doGatheringIteration(Scene *scene, GalerkinState *galerkinState, bool backfaceCulling, double epsilon);
+};
+
+#endif

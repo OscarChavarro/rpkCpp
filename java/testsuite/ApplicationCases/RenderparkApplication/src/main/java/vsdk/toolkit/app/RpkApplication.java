@@ -3,7 +3,7 @@ package vsdk.toolkit.app;
 import vsdk.toolkit.app.options.GeneralOptions;
 import vsdk.toolkit.app.options.RpkCommandLine;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
-import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
+import vsdk.toolkit.galerkin.clustering.ClusterCreationStrategy;
 import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
 import vsdk.toolkit.scene.builder.MgfRpkSceneBuilder;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BidirectionalPathTracingState;

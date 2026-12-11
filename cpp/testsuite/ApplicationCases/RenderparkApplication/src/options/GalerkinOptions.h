@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.h"
 #include "vsdk/toolkit/common/commandLineOptions/DoubleOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/FlagOption.h"
-#include "vsdk/toolkit/galerkin/GalerkinState.h"
+#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinState.h"
 
 /**
 The options of --radiance-method galerkin

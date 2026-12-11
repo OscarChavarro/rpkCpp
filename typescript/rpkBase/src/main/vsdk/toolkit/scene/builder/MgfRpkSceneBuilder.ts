@@ -7,7 +7,7 @@ import { MgfSceneBuilder } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfSce
 import type { MgfWarningReporter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
 import { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
 import { MaterialColorFlags } from "../../skin/MaterialColorFlags";
-import { MeshSurfaceVisitor } from "./MeshSurfaceVisitor";
+import { MeshSurfaceInitializer } from "./MeshSurfaceInitializer";
 import { Compound } from "../../skin/Compound";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { GeometryClassId } from "../../skin/GeometryClassId";
@@ -249,7 +249,7 @@ export class MgfRpkSceneBuilder implements MgfSceneBuilder {
       this.currentFaceList,
       MaterialColorFlags.NO_COLORS, this.epsilon
     );
-    MeshSurfaceVisitor.initializeFacesDefaults(newGeometry);
+    MeshSurfaceInitializer.initializeFacesDefaults(newGeometry);
     this.currentGeometryList.push(newGeometry);
     this.allGeometries.push(newGeometry);
     this.currentPointList = null;

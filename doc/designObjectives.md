@@ -32,7 +32,7 @@ class-by-class comparison.
      workflow (`turboc/mappings.csv`).
    Parity is verified by comparing rendered output images across ports against
    the golden references in `cpp/etc/goldenImagesForTests` (see also
-   `typescript/parity-report.json` and `cpp/scripts/delta/`).
+   `cpp/scripts/delta/`).
 4. **Parallel/concurrent readiness** — keep the pure (no external dependency)
    CPU engine compatible with serial and future concurrent multi-thread
    implementations: re-entrant code, no global variables, mutable state owned

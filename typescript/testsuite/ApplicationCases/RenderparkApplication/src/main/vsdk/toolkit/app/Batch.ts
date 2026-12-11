@@ -12,7 +12,7 @@ import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMa
 import { Raytrace } from "./Raytrace";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Element } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Element";
-import { GalerkinElement } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinElement";
+import { GalerkinElement } from "rpk-base/dist/vsdk/toolkit/galerkin/hierarchicalModel/GalerkinElement";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
 import { ByteArrayOutputStream } from "vitral/dist/java/io/ByteArrayOutputStream";
 import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";

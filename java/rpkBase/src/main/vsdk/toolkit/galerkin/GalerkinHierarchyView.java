@@ -8,6 +8,10 @@ import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.scene.RadianceHierarchyLink;
 import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
+import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinBasis;
+import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinElement;
+import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinState;
+import vsdk.toolkit.galerkin.hierarchicalModel.Interaction;
 
 /**
 Read-only view of the Galerkin element hierarchy of a solve (see

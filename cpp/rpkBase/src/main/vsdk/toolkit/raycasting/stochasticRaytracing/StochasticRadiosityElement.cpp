@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityElement.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Hierarchy.h"
 
@@ -136,9 +136,9 @@ StochasticRadiosityElement::stochasticRadiosityElementCreateFromPatch(Patch *pat
     Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getUnShotRadiance(), elem->basis);
     Coefficientsmcrad::stochasticRadiosityClearCoefficients(elem->getReceivedRadiance(), elem->basis);
 
-    elem->setEd(PatchVisitor::averageEmittance(patch, ScatteringComponent::DIFFUSE));
+    elem->setEd(PatchRadiometry::averageEmittance(patch, ScatteringComponent::DIFFUSE));
     elem->setEd(elem->getEd().scaleInverse(static_cast<double>(M_PI)));
-    elem->setRd(PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
+    elem->setRd(PatchRadiometry::averageNormalAlbedo(patch, ScatteringComponent::REFLECTION_DIFFUSE));
 
     return elem;
 }

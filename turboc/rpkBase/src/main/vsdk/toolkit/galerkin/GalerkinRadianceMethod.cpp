@@ -17,13 +17,13 @@ Galerkin radiosity, with the following variants:
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/galerkin/GalerkinBasis.h"
+#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/processing/ClusterCreationStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/GatheringClusteredStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/GatheringSimpleStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/ScratchVisibilityStrategy.h"
-#include "vsdk/toolkit/galerkin/processing/ShootingStrategy.h"
+#include "vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy.h"
+#include "vsdk/toolkit/galerkin/GatheringClusteredStrategy.h"
+#include "vsdk/toolkit/galerkin/GatheringSimpleStrategy.h"
+#include "vsdk/toolkit/galerkin/clustering/ScratchVisibilityStrategy.h"
+#include "vsdk/toolkit/galerkin/ShootingStrategy.h"
 
 #ifndef va_copy
 #if defined(__va_copy)
@@ -234,7 +234,7 @@ GalerkinRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilo
     galerkinState.lastClock = System::nanoTime();
 
     // And now the real work
-    int done = 1;
+    bool done = true;
 
     switch ( galerkinState.galerkinIterationMethod ) {
         case JACOBI:

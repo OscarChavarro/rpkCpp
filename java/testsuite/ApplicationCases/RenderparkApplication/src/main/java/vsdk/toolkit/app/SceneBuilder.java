@@ -13,8 +13,8 @@ import vsdk.toolkit.io.geometry.mgf.MgfFileIncludeResolver;
 import vsdk.toolkit.io.geometry.mgf.MgfReader;
 import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
 import vsdk.toolkit.scene.builder.MgfRpkSceneBuilder;
-import vsdk.toolkit.scene.builder.MeshSurfaceVisitor;
-import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
+import vsdk.toolkit.scene.builder.MeshSurfaceInitializer;
+import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.scene.builder.PatchClusterOctreeNode;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -41,8 +41,8 @@ public final class SceneBuilder {
         ColorRgb[] maxSelfEmittedRadiance,
         ColorRgb[] maxSelfEmittedPower)
     {
-        final ColorRgb E = PatchVisitor.averageEmittance(patch, ScatteringComponent.ALL);
-        final ColorRgb R = PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.SCATTERING_ALL);
+        final ColorRgb E = PatchRadiometry.averageEmittance(patch, ScatteringComponent.ALL);
+        final ColorRgb R = PatchRadiometry.averageNormalAlbedo(patch, ScatteringComponent.SCATTERING_ALL);
         final double area = patch.getArea();
         final ColorRgb power = new ColorRgb(area * E.getR(), area * E.getG(), area * E.getB());
 
@@ -199,7 +199,7 @@ they are primitive or not
                 continue;
             }
             if ( geometry.className == GeometryClassId.SURFACE_MESH ) {
-                MeshSurfaceVisitor.fillFacesBackPointers((MeshSurface)geometry);
+                MeshSurfaceInitializer.fillFacesBackPointers((MeshSurface)geometry);
             }
         }
     }

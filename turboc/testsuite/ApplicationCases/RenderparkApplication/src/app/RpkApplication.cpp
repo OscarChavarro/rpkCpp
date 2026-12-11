@@ -17,7 +17,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/processing/ClusterCreationStrategy.h"
+#include "vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy.h"
 #include "app/Batch.h"
 #include "app/Radiance.h"
 #include "app/RpkApplication.h"

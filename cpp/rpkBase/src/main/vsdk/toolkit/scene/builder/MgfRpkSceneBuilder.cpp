@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
-#include "vsdk/toolkit/scene/builder/MeshSurfaceVisitor.h"
+#include "vsdk/toolkit/scene/builder/MeshSurfaceInitializer.h"
 #include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 
 MgfRpkSceneBuilder::MgfRpkSceneBuilder(const double inEpsilon):
@@ -247,7 +247,7 @@ MgfRpkSceneBuilder::endSurface(const java::String &objectName) {
         currentFaceList,
         MaterialColorFlags::NO_COLORS,
         epsilon);
-    MeshSurfaceVisitor::initializeFacesDefaults(newGeometry);
+    MeshSurfaceInitializer::initializeFacesDefaults(newGeometry);
     currentGeometryList->add(newGeometry);
     allGeometries->add(newGeometry);
     currentPointList = nullptr;

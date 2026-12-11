@@ -1,5 +1,5 @@
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
-import { ClusterCreationStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/processing/ClusterCreationStrategy";
+import { ClusterCreationStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy";
 import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/scene/builder/MgfRpkSceneBuilder";
 import { BidirectionalPathTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState";
@@ -25,7 +25,7 @@ import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMa
 import { TumblinRushmeierToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap";
 import { WardToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/WardToneMap";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
-import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinIterationMethod";
+import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/configuration/GalerkinIterationMethod";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
 import { SharedMemorySupport } from "vitral/dist/java/concurrent/SharedMemorySupport";
 import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";

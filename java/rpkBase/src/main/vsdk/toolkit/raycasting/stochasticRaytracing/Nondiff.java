@@ -13,7 +13,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
@@ -41,7 +41,7 @@ public final class Nondiff {
 
         for ( int i = 0; lightPatches != null && i < lightPatches.size(); i++ ) {
             Patch light = lightPatches.get(i);
-            ColorRgb emittedRadiance = PatchVisitor.averageEmittance(light, 0x01 | 0x02 | 0x04);
+            ColorRgb emittedRadiance = PatchRadiometry.averageEmittance(light, 0x01 | 0x02 | 0x04);
             double flux = Math.PI * light.getArea() * emittedRadiance.sumAbsComponents();
             totalFlux += flux;
             lights[i] = new LightSourceTable(light, flux);

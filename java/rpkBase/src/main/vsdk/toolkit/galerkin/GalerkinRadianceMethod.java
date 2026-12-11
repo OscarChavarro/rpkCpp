@@ -16,12 +16,13 @@ import java.util.Locale;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.galerkin.processing.ClusterCreationStrategy;
-import vsdk.toolkit.galerkin.processing.GatheringClusteredStrategy;
-import vsdk.toolkit.galerkin.processing.GatheringSimpleStrategy;
-import vsdk.toolkit.galerkin.processing.GatheringStrategy;
-import vsdk.toolkit.galerkin.processing.ScratchVisibilityStrategy;
-import vsdk.toolkit.galerkin.processing.ShootingStrategy;
+import vsdk.toolkit.galerkin.clustering.ClusterCreationStrategy;
+import vsdk.toolkit.galerkin.clustering.ScratchVisibilityStrategy;
+import vsdk.toolkit.galerkin.configuration.GalerkinClusteringStrategy;
+import vsdk.toolkit.galerkin.configuration.GalerkinIterationMethod;
+import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinElement;
+import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinState;
+import vsdk.toolkit.galerkin.hierarchicalModel.Interaction;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.RadianceMethod;
@@ -243,7 +244,7 @@ Disposes of the cluster hierarchy
         double[] uu = new double[] {u};
         double[] vv = new double[] {v};
         GalerkinElement leaf = topLevelElement.regularLeafAtPoint(uu, vv);
-        ColorRgb rad = vsdk.toolkit.galerkin.GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0], vv[0]);
+        ColorRgb rad = vsdk.toolkit.galerkin.hierarchicalModel.GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0], vv[0]);
 
         if ( galerkinState.useAmbientRadiance != 0 ) {
             // Add ambient radiance

@@ -8,8 +8,8 @@
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/scene/builder/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/scene/builder/MeshSurfaceVisitor.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/scene/builder/MeshSurfaceInitializer.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
 #include "vsdk/toolkit/render/RenderHookList.h"
 #include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
@@ -28,8 +28,8 @@ SceneBuilder::sceneBldPtchAccumStats(
     ColorRgb *maxSelfEmittedRadiance,
     ColorRgb *maxSelfEmittedPower)
 {
-    ColorRgb emittance = PatchVisitor::averageEmittance(patch, ScatteringComponent::ALL);
-    ColorRgb reflectance = PatchVisitor::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
+    ColorRgb emittance = PatchRadiometry::averageEmittance(patch, ScatteringComponent::ALL);
+    ColorRgb reflectance = PatchRadiometry::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     ColorRgb power(
         patch->area * emittance.getR(),
         patch->area * emittance.getG(),
@@ -226,7 +226,7 @@ SceneBuilder::sceneBldFillFcsBackPntrs(const ArrayList<RpkGeometry *> *geometryL
             continue;
         }
         if ( geometry->className == SURFACE_MESH ) {
-            MeshSurfaceVisitor::fillFacesBackPointers(((MeshSurface *)(geometry)));
+            MeshSurfaceInitializer::fillFacesBackPointers(((MeshSurface *)(geometry)));
         }
     }
 }

@@ -7,7 +7,7 @@ import { ArrayList } from "vitral/dist/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import type { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
 import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
+import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import type { FaceColorTable } from "../../environment/geometry/elements/FaceColorTable";
@@ -48,7 +48,7 @@ export class Nondiff {
 
     for (let i = 0; lightPatches !== null && i < lightPatches.size(); i++) {
       const light = lightPatches.get(i)!;
-      const emittedRadiance = PatchVisitor.averageEmittance(light, 0x01 | 0x02 | 0x04);
+      const emittedRadiance = PatchRadiometry.averageEmittance(light, 0x01 | 0x02 | 0x04);
       const flux = globalThis.Math.PI * light.getArea() * emittedRadiance.sumAbsComponents();
       Nondiff.totalFlux += flux;
       Nondiff.lights[i] = new LightSourceTable(light, flux);

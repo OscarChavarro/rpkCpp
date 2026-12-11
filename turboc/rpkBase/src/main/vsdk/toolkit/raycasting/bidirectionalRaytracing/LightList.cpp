@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 
@@ -52,7 +52,7 @@ LightList::LightList(const ArrayList<Patch *> *list, bool includeVirtualPatches)
                 }
                 info.emittedFlux = ColorRgbMutable(e).average();
             } else {
-                lightColor = PatchVisitor::averageEmittance(light, ScatteringComponent::DIFFUSE);
+                lightColor = PatchRadiometry::averageEmittance(light, ScatteringComponent::DIFFUSE);
                 info.emittedFlux = ColorRgbMutable(lightColor).average() * light->area;
             }
 
@@ -152,7 +152,7 @@ LightList::evalPdfReal(const Patch *light, const Vector3Dd */*point*/) const {
     ColorRgb color;
     double pdf;
 
-    color = PatchVisitor::averageEmittance(light, ScatteringComponent::DIFFUSE);
+    color = PatchRadiometry::averageEmittance(light, ScatteringComponent::DIFFUSE);
 
     // Prob for choosing this light
     pdf = ColorRgbMutable(color).average() * light->area / totalFlux;

@@ -10,7 +10,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.PatchVisitor;
+import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
 import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter63;
 import vsdk.toolkit.scene.Background;
 import vsdk.toolkit.environment.geometry.elements.Element;
@@ -196,9 +196,9 @@ public final class StochasticRadiosityElement extends Element {
         Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
         Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
 
-        elem.setEd(PatchVisitor.averageEmittance(patch, ScatteringComponent.DIFFUSE));
+        elem.setEd(PatchRadiometry.averageEmittance(patch, ScatteringComponent.DIFFUSE));
         elem.setEd(elem.getEd().scaleInverse((double)Math.PI));
-        elem.setRd(PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
+        elem.setRd(PatchRadiometry.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
 
         return elem;
     }

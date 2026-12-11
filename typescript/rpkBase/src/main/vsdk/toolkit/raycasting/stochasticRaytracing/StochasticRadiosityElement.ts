@@ -9,7 +9,7 @@ import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Lo
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
+import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Niederreiter63 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Element } from "../../environment/geometry/elements/Element";
@@ -153,9 +153,9 @@ export class StochasticRadiosityElement extends Element {
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
 
-    elem.setEd(PatchVisitor.averageEmittance(patch, ScatteringComponent.DIFFUSE));
+    elem.setEd(PatchRadiometry.averageEmittance(patch, ScatteringComponent.DIFFUSE));
     elem.getEd().scaleInverse(globalThis.Math.PI, elem.getEd());
-    elem.setRd(PatchVisitor.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
+    elem.setRd(PatchRadiometry.averageNormalAlbedo(patch, ScatteringComponent.REFLECTION_DIFFUSE));
 
     return elem;
   }

@@ -258,7 +258,7 @@ public final class MgfRpkSceneBuilder implements MgfSceneBuilder {
             currentFaceList,
             MaterialColorFlags.NO_COLORS,
             epsilon);
-        MeshSurfaceVisitor.initializeFacesDefaults(newGeometry);
+        MeshSurfaceInitializer.initializeFacesDefaults(newGeometry);
         currentGeometryList.add(newGeometry);
         allGeometries.add(newGeometry);
         currentPointList = null;

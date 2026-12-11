@@ -8,7 +8,7 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.Element;
-import vsdk.toolkit.galerkin.GalerkinElement;
+import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.geometry.vrml.WriterWrl;

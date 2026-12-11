@@ -210,7 +210,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - The geometric tolerance is a parameter (8c083427): `Main` passes
      `VSDK::EPSILON` to `RpkApplication` and down to the solvers, ray hits
      (`RpkRayHit::shadingContext(ok, epsilon)`), shafts and patches.
-     `PatchVisitor` and the legacy voxel grid, which the cpp port no longer has in
+     `PatchRadiometry` and the legacy voxel grid, which the cpp port no longer has in
      that form, keep `VSDK::EPSILON` and `Numeric::EPSILON` (the same value)
    - VRML output is decoupled from rendering (73ab46fd): `Batch` turns the Galerkin
      element hierarchy (`GalerkinElement::vertices` and `vertexRadiances`) into a
@@ -262,7 +262,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
     port (4ddc8846): `numericalAnalysis/cubatureRules` and
     `numericalAnalysis/lowDiscrepancySequences` come from VITRAL's turboc port,
     immutable instances with getters, and RenderPark's `numericalAnalysis/`
-    package was removed; `PatchVisitor` moved to
+    package was removed; `PatchVisitor` (now `PatchRadiometry`) moved to
     `environment/geometry/elements/`
    - `GalerkinState` owns its five cubature rules (getters, no public pointers)
      and checks them against `FormFactorWorkspace::MAXIMUM_CUBATURE_NODES`;

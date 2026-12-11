@@ -12,7 +12,7 @@ Non diffuse first shot
 #ifdef RAYTRACING_ENABLED
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/geometry/elements/PatchVisitor.h"
+#include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/LightSourceTable.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Localline.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/McradP.h"
@@ -33,7 +33,7 @@ Nondiff::makeLightSourceTable(const java::ArrayList<Patch *> *scenePatches, cons
 
     for ( int i = 0; lightPatches != nullptr && i < lightPatches->size(); i++ ) {
         Patch *light = lightPatches->get(i);
-        const ColorRgb emittedRadiance = PatchVisitor::averageEmittance(light, ScatteringComponent::ALL);
+        const ColorRgb emittedRadiance = PatchRadiometry::averageEmittance(light, ScatteringComponent::ALL);
         double flux = M_PI * light->getArea() * (java::Math::abs(emittedRadiance.getR()) + java::Math::abs(emittedRadiance.getG()) + java::Math::abs(emittedRadiance.getB()));
         totalFlux += flux;
         lights[i] = LightSourceTable(light, flux);

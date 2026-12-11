@@ -3,7 +3,7 @@ import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PatchVisitor } from "../../environment/geometry/elements/PatchVisitor";
+import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { LightInfo } from "./LightInfo";
 import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
@@ -48,7 +48,7 @@ export class LightList {
           info.emittedFlux = e.average();
         }
         else {
-          const lightColor = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
+          const lightColor = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
           info.emittedFlux = lightColor.average() * light.getArea();
         }
 
@@ -138,7 +138,7 @@ export class LightList {
 
   private evalPdfReal(light: Patch, point: Vector3Dd): number {
     void point;
-    const color = PatchVisitor.averageEmittance(light, ScatteringComponent.DIFFUSE);
+    const color = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
 
     return color.average() * light.getArea() / this.totalFlux;
   }
