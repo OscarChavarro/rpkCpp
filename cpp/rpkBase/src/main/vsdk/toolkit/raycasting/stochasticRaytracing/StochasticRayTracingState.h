@@ -6,7 +6,7 @@ Options and runtime state for stochastic raytracing.
 #define __STOCHASTIC_RAY_TRACING_STATE__
 
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingLightMode.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingRadMode.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingSamplingMode.h"

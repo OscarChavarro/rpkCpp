@@ -69,7 +69,8 @@
 # Synced with VITRAL d8fffd8d5: ImagePersistence reads GIF through its new
 # ImagePersistenceGif, which joined the list.
 # For plan doc/mgfPlan.md step M8, the MGF reader (io/geometry/mgf) is
-# VITRAL's: RenderPark keeps only its builder, io/mgfRpk/MgfRpkSceneBuilder.
+# VITRAL's: RenderPark keeps only its builder, io/mgfRpk/MgfRpkSceneBuilder
+# (scene/builder/MgfRpkSceneBuilder in the C++ port since 2026-12-11).
 # The command line framework (common/commandLineOptions) and the window system
 # options (gui/WindowGeometry, WindowGeometryOption, WindowSystemOptions) joined
 # the list with doc/optionsManagementPlan.md step O5: RenderPark's own option

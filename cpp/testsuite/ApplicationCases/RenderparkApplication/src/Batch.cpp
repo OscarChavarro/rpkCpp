@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
-#include "vsdk/toolkit/render/RadianceImageExporter.h"
+#include "vsdk/toolkit/scene/builder/RadianceImageExporter.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"

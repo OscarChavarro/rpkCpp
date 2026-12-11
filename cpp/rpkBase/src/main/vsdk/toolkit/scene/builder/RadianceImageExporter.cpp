@@ -3,9 +3,9 @@
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "vsdk/toolkit/render/ImageOutputTarget.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
-#include "vsdk/toolkit/render/RadianceImageExporter.h"
-#include "vsdk/toolkit/render/ScreenBuffer.h"
-#include "vsdk/toolkit/render/SoftIdsWrapper.h"
+#include "vsdk/toolkit/scene/builder/RadianceImageExporter.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/SoftIdsWrapper.h"
 
 void
 RadianceImageExporter::exportImage(

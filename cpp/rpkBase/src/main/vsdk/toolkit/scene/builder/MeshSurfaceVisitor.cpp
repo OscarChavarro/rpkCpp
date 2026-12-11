@@ -1,5 +1,5 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
+#include "vsdk/toolkit/scene/builder/MeshSurfaceVisitor.h"
 
 /**
 Gives every face of the mesh the material of the mesh

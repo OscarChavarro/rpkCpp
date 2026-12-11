@@ -18,7 +18,7 @@ Reference:
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
-#include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
+#include "vsdk/toolkit/scene/builder/PatchClusterOctreeNode.h"
 
 java::ArrayList<RpkGeometry *> *PatchClusterOctreeNode::clusterNodeGeometriesToDelete = nullptr;
 

@@ -1,5 +1,5 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/scene/ConstantColorBackground.h"
+#include "vsdk/toolkit/scene/builder/ConstantColorBackground.h"
 
 ConstantColorBackground::ConstantColorBackground():
     color()

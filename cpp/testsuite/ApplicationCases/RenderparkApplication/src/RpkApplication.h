@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.h"
-#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
+#include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "options/RpkCommandLine.h"

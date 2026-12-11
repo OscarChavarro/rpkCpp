@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfReader.h"
-#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
+#include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 #include "MgfTraceSceneBuilder.h"
 
 /**

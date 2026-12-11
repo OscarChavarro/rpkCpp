@@ -7,7 +7,7 @@ Many routines borrowed from Density Estimation master thesis by Olivier Ceuleman
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 
 class Kernel2D final {
   private:
