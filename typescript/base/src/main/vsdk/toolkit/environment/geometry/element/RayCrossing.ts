@@ -1,13 +1,13 @@
 import type { Geometry } from "../Geometry.js";
-import type { SceneSolid } from "../../scene/SceneSolid.js";
 import type { Material } from "../../material/Material.js";
+import type { RayCrossingBody } from "./RayCrossingBody.js";
 import type { RayCrossingKind } from "./RayCrossingKind.js";
 import { RayBoundary } from "./RayBoundary.js";
 
 // Leaf identity and optional instance/material attribution; pointers are borrowed.
 export class RayCrossing extends RayBoundary {
     public kind: RayCrossingKind;
-    public body: SceneSolid | null = null;
+    public body: RayCrossingBody | null = null;
     public material: Material | null = null;
     public constructor(t: number, geometry: Geometry | null, kind: RayCrossingKind);
     /** C++ copy constructor. */

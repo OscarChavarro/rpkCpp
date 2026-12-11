@@ -193,6 +193,7 @@ vsdk/toolkit/environment/geometry/element/PlanarFace.java
 vsdk/toolkit/environment/geometry/element/Ray.java
 vsdk/toolkit/environment/geometry/element/RayBoundary.java
 vsdk/toolkit/environment/geometry/element/RayCrossing.java
+vsdk/toolkit/environment/geometry/element/RayCrossingBody.java
 vsdk/toolkit/environment/geometry/element/RayCrossingKind.java
 vsdk/toolkit/environment/geometry/element/RayCrossingQuery.java
 vsdk/toolkit/environment/geometry/element/RayCrossingSink.java

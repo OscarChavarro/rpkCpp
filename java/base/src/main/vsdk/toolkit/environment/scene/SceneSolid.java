@@ -10,6 +10,7 @@ import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.GeometryContainment;
 import vsdk.toolkit.environment.geometry.element.GeometryDistanceStatus;
 import vsdk.toolkit.environment.geometry.element.Ray;
+import vsdk.toolkit.environment.geometry.element.RayCrossingBody;
 import vsdk.toolkit.environment.geometry.element.RayCrossingQuery;
 import vsdk.toolkit.environment.geometry.element.RayCrossingSink;
 import vsdk.toolkit.environment.geometry.element.RayCrossingSupport;
@@ -25,7 +26,7 @@ import vsdk.toolkit.environment.geometry.volume.Solid;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
 import vsdk.toolkit.environment.material.Material;
 
-public abstract class SceneSolid extends Entity {
+public abstract class SceneSolid extends Entity implements RayCrossingBody {
     protected Geometry geometry;
 
     /// False when the geometry is shared (see `setGeometryReference`)
@@ -269,6 +270,7 @@ public abstract class SceneSolid extends Entity {
 
     public void setName(String n) { name = n; markModified(); }
 
+    @Override
     public Geometry getGeometry() { return geometry; }
 
     // Whether a CSG traversal may descend into this body's geometry as its

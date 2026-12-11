@@ -281,6 +281,7 @@ vsdk/toolkit/environment/geometry/element/PlanarFace.ts
 vsdk/toolkit/environment/geometry/element/Ray.ts
 vsdk/toolkit/environment/geometry/element/RayBoundary.ts
 vsdk/toolkit/environment/geometry/element/RayCrossing.ts
+vsdk/toolkit/environment/geometry/element/RayCrossingBody.ts
 vsdk/toolkit/environment/geometry/element/RayCrossingKind.ts
 vsdk/toolkit/environment/geometry/element/RayCrossingQuery.ts
 vsdk/toolkit/environment/geometry/element/RayCrossingSink.ts

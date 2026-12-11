@@ -3,6 +3,7 @@ package vsdk.toolkit.environment.scene;
 import java.util.ArrayList;
 import vsdk.toolkit.environment.geometry.element.RayBoundary;
 import vsdk.toolkit.environment.geometry.element.RayCrossing;
+import vsdk.toolkit.environment.geometry.element.RayCrossingBody;
 import vsdk.toolkit.environment.geometry.element.RayCrossingKind;
 import vsdk.toolkit.environment.geometry.element.RayCrossingSink;
 import vsdk.toolkit.environment.geometry.element.RayInstanceStep;
@@ -16,7 +17,7 @@ public class InstanceRayCrossingBuffer implements RayCrossingSink {
 
     private final ArrayList<RayCrossingKind> kinds = new ArrayList<RayCrossingKind>();
 
-    private final ArrayList<SceneSolid> bodies = new ArrayList<SceneSolid>();
+    private final ArrayList<RayCrossingBody> bodies = new ArrayList<RayCrossingBody>();
 
     private final ArrayList<Material> materials = new ArrayList<Material>();
 

@@ -2,6 +2,7 @@ import { ArrayList } from "../../../../java/util/ArrayList.js";
 import type { Material } from "../material/Material.js";
 import { RayBoundary } from "../geometry/element/RayBoundary.js";
 import { RayCrossing } from "../geometry/element/RayCrossing.js";
+import type { RayCrossingBody } from "../geometry/element/RayCrossingBody.js";
 import type { RayCrossingKind } from "../geometry/element/RayCrossingKind.js";
 import type { RayCrossingSink } from "../geometry/element/RayCrossingSink.js";
 import { RayInstanceStep } from "../geometry/element/RayInstanceStep.js";
@@ -11,7 +12,7 @@ import type { SceneSolid } from "./SceneSolid.js";
 export class InstanceRayCrossingBuffer implements RayCrossingSink {
     private readonly boundaries = new ArrayList<RayBoundary>();
     private readonly kinds = new ArrayList<RayCrossingKind>();
-    private readonly bodies = new ArrayList<SceneSolid | null>();
+    private readonly bodies = new ArrayList<RayCrossingBody | null>();
     private readonly materials = new ArrayList<Material | null>();
     private readonly instance: RayInstanceStep;
     private readonly body: SceneSolid | null;

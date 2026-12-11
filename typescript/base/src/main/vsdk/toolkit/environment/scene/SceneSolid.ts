@@ -9,6 +9,7 @@ import { GeometryBounds } from "../geometry/element/GeometryBounds.js";
 import { GeometryContainment } from "../geometry/element/GeometryContainment.js";
 import { GeometryDistanceStatus } from "../geometry/element/GeometryDistanceStatus.js";
 import { Ray } from "../geometry/element/Ray.js";
+import type { RayCrossingBody } from "../geometry/element/RayCrossingBody.js";
 import type { RayCrossingQuery } from "../geometry/element/RayCrossingQuery.js";
 import type { RayCrossingSink } from "../geometry/element/RayCrossingSink.js";
 import { RayCrossingSupport } from "../geometry/element/RayCrossingSupport.js";
@@ -44,7 +45,7 @@ opt in through `denotesPlacedGeometry`.
 Output arguments follow the port conventions: matrices, vectors and primitive
 values are returned through one-element arrays.
 */
-export abstract class SceneSolid extends Entity {
+export abstract class SceneSolid extends Entity implements RayCrossingBody {
     protected geometry: Geometry | null;
     /// False when the geometry is shared (see `setGeometryReference`)
     private ownsGeometry: boolean;
