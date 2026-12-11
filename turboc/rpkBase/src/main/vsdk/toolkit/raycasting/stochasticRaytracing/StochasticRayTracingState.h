@@ -5,7 +5,7 @@ Options and runtime state for stochastic raytracing.
 #ifndef STCHS_RYTRC_OPTNS
 #define STCHS_RYTRC_OPTNS
 
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingLightMode.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingRadMode.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingSamplingMode.h"

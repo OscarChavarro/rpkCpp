@@ -5,7 +5,7 @@ Photon map configuration structure, used during construction
 #ifndef __PHOTON_MAP_CONFIG__
 #define __PHOTON_MAP_CONFIG__
 
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BiPath.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"

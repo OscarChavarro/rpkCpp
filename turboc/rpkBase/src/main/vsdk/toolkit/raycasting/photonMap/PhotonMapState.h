@@ -6,7 +6,7 @@
 #define __PHOTON_MAP_STATE__
 
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapDCAcceptPDFType.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapDensityControlOption.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapImportanceOption.h"

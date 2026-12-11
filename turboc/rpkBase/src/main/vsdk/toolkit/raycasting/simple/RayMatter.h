@@ -9,7 +9,7 @@
 #ifdef RAYTRACING_ENABLED
 
 #include "vsdk/toolkit/raycasting/common/PixelFilter.h"
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatterState.h"
 #include "vsdk/toolkit/raycasting/simple/RayMatterFilterType.h"

@@ -9,7 +9,7 @@ Encapsulates option handling for bidirectional path tracing
 #ifndef __BI_DIR_OPTIONS__
 #define __BI_DIR_OPTIONS__
 
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 
 /**
 Contains basic config options used throughout the complete BPT code. typically two

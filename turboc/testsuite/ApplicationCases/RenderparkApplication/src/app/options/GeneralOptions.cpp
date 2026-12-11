@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/scene/ConstantColorBackground.h"
+#include "vsdk/toolkit/scene/builder/ConstantColorBackground.h"
 #include "app/options/GeneralOptions.h"
 
 #ifdef RAYTRACING_ENABLED

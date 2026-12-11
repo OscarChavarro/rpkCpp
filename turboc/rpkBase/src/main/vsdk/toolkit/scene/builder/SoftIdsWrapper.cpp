@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/render/SoftIdsWrapper.h"
+#include "vsdk/toolkit/scene/builder/SoftIdsWrapper.h"
 #include "vsdk/toolkit/render/Softids.h"
 
 SoftIdsWrapper::SoftIdsWrapper(const Scene *inScene, bool backfaceCulling, double epsilon):

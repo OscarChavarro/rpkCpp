@@ -4,7 +4,7 @@
 
 #ifdef RAYTRACING_ENABLED
 
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/raytracing/SamplerConfig.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/DensityBuffer.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/Kernel2D.h"

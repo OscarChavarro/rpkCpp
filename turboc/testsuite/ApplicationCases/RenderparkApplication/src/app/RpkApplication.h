@@ -17,7 +17,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
-#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
+#include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/raycasting/common/RayTracer.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "app/options/RpkCommandLine.h"

@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
-#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
+#include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 
 class SceneBuilder {

@@ -1,5 +1,5 @@
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/scene/ConstantColorBackground.h"
+#include "vsdk/toolkit/scene/builder/ConstantColorBackground.h"
 
 const double ConstantColorBackground::FOUR_PI = ((double)12.56637061435917295385);
 const double ConstantColorBackground::INV_FOUR_PI = ((double)0.07957747154594766788);

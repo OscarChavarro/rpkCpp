@@ -5,8 +5,8 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
-#include "vsdk/toolkit/skin/MeshSurfaceVisitor.h"
-#include "vsdk/toolkit/io/mgfRpk/MgfRpkSceneBuilder.h"
+#include "vsdk/toolkit/scene/builder/MeshSurfaceVisitor.h"
+#include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 
 MgfRpkSceneBuilder::MgfRpkSceneBuilder(const double inEpsilon):
     epsilon(inEpsilon),

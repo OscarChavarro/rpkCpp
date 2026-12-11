@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "vsdk/toolkit/options/RpkConfiguration.h"
-#include "vsdk/toolkit/scene/PatchClusterOctreeNode.h"
+#include "vsdk/toolkit/scene/builder/PatchClusterOctreeNode.h"
 #include "vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/LightnessToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.h"

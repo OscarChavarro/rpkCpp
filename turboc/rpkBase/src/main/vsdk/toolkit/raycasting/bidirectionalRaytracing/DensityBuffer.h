@@ -10,7 +10,7 @@ Density estimation on screen
 #define __DENSITY_BUFFER__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/render/ScreenBuffer.h"
+#include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracerConfig.h"
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/DensityHitList.h"
 
