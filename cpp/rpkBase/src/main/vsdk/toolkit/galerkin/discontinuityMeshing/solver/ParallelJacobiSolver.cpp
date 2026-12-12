@@ -1,0 +1,536 @@
+#include "java/lang/System.h"
+#include "java/lang/Thread.h"
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/discontinuities/DiscontinuityLocator.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/linking/InitialLinker.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/reconstruction/LocalMesh.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/TriangleFormFactor.h"
+
+ParallelJacobiSolver::PhaseWorker::PhaseWorker(ParallelJacobiSolver *inSolver, Phase inPhase, int inWorker):
+    java::Runnable(),
+    solver(inSolver),
+    phase(inPhase),
+    worker(inWorker)
+{
+}
+
+void
+ParallelJacobiSolver::PhaseWorker::run() {
+    solver->workOnPhase(phase, worker);
+}
+
+ParallelJacobiSolver::ParallelJacobiSolver(
+    const DiscontinuityMeshingConfiguration &inConfiguration,
+    const java::ArrayList<PatchMesh *> *inMeshes,
+    const SceneQuery *inSceneQuery,
+    const SceneRadiometry *radiometry,
+    int firstElementId):
+    configuration(inConfiguration),
+    meshes(inMeshes),
+    sceneQuery(inSceneQuery),
+    receiverRule(RECEIVER_CUBATURE_DEGREE, CubatureFamily::NON_PRODUCT),
+    sourceRule(SOURCE_CUBATURE_DEGREE, CubatureFamily::NON_PRODUCT),
+    numberOfThreads(inConfiguration.resolveNumberOfThreads()),
+    minimumArea(radiometry->getTotalArea() * inConfiguration.getMinimumElementArea()),
+    powerErrorThresholdNumerator(
+        radiometry->getMaxSelfEmittedPower().maximumComponent() * inConfiguration.getLinkErrorThreshold()),
+    classifier(inConfiguration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES),
+    scratch(),
+    sources(),
+    currentLevel(0),
+    nextMesh(0),
+    nextElementId(firstElementId),
+    iterationNumber(0),
+    refinementRounds(0),
+    numberOfLinks(0),
+    epsilon(0.0),
+    locationSeconds(0.0),
+    globalSeconds(0.0),
+    localSeconds(0.0),
+    localTriangles(0)
+{
+    for ( int w = 0; w < numberOfThreads; w++ ) {
+        scratch.add(new WorkerScratch(sceneQuery));
+    }
+}
+
+ParallelJacobiSolver::~ParallelJacobiSolver() {
+    for ( int i = 0; i < scratch.size(); i++ ) {
+        delete scratch.get(i);
+    }
+    for ( int i = 0; i < sources.size(); i++ ) {
+        delete sources.get(i);
+    }
+}
+
+/**
+Runs one phase over every patch, on the workers, and waits for its end
+*/
+void
+ParallelJacobiSolver::runPhase(Phase phase) {
+    nextMesh.set(0);
+    if ( numberOfThreads == 1 ) {
+        workOnPhase(phase, 0);
+        return;
+    }
+    java::ArrayList<PhaseWorker *> tasks;
+    java::ArrayList<java::Thread *> threads;
+    for ( int w = 0; w < numberOfThreads; w++ ) {
+        tasks.add(new PhaseWorker(this, phase, w));
+        threads.add(new java::Thread(tasks.get(w)));
+    }
+    for ( int w = 0; w < numberOfThreads; w++ ) {
+        threads.get(w)->start();
+    }
+    for ( int w = 0; w < numberOfThreads; w++ ) {
+        threads.get(w)->join();
+        delete threads.get(w);
+        delete tasks.get(w);
+    }
+}
+
+void
+ParallelJacobiSolver::workOnPhase(Phase phase, int worker) {
+    WorkerScratch *workerScratch = scratch.get(worker);
+    for ( long long i = nextMesh.getAndIncrement(); i < meshes->size(); i = nextMesh.getAndIncrement() ) {
+        processMesh(phase, meshes->get(i), workerScratch);
+    }
+}
+
+void
+ParallelJacobiSolver::processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *workerScratch) {
+    const ColorRgb black(0.0, 0.0, 0.0);
+    switch ( phase ) {
+        case Phase::SOURCE_LEVELS:
+            findDirectLight(mesh, workerScratch);
+            break;
+        case Phase::LOCATION:
+            DiscontinuityLocator::locate(
+                mesh,
+                meshes,
+                &sources,
+                configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES,
+                workerScratch->getClipper());
+            mesh->assignSegmentsToRoots();
+            break;
+        case Phase::INITIAL_LINKING:
+            InitialLinker::linkReceiver(
+                mesh, meshes, receiverRule, sourceRule, classifier, sceneQuery, workerScratch, epsilon);
+            break;
+        case Phase::EVALUATE:
+            for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
+                evaluateTree(mesh->getRoot(i), workerScratch);
+            }
+            break;
+        case Phase::RELINK:
+            for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
+                relinkTree(mesh->getRoot(i), workerScratch);
+            }
+            break;
+        case Phase::GATHER:
+            for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
+                gatherTree(mesh->getRoot(i));
+            }
+            break;
+        case Phase::PUSH_PULL:
+            for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
+                pushPullTree(mesh->getRoot(i), black, mesh);
+            }
+            break;
+        case Phase::LOCAL_PASS:
+            buildLocalMesh(mesh, workerScratch);
+            break;
+    }
+}
+
+/**
+Phase SOURCE_LEVELS: whether a reflecting patch that is not yet a source
+receives light directly from a patch of the previous level (some cubature
+node pair of their root elements is unoccluded)
+*/
+void
+ParallelJacobiSolver::findDirectLight(PatchMesh *mesh, WorkerScratch *workerScratch) const {
+    bool lit = false;
+    if ( mesh->getSourceLevel() == 0 && mesh->getReflectance().maximumComponent() > 0.0 ) {
+        for ( int s = 0; s < meshes->size() && !lit; s++ ) {
+            PatchMesh *source = meshes->get(s);
+            if ( source->getSourceLevel() != currentLevel - 1 || !mesh->getPatch()->facing(source->getPatch()) ) {
+                continue;
+            }
+            for ( int i = 0; i < mesh->getNumberOfRoots() && !lit; i++ ) {
+                for ( int j = 0; j < source->getNumberOfRoots() && !lit; j++ ) {
+                    // Before the location: always with shadow rays
+                    TriangleLink *link = TriangleFormFactor::createLink(
+                        mesh->getRoot(i), source->getRoot(j), receiverRule, sourceRule, VisibilityClassifier(false),
+                        sceneQuery, workerScratch, epsilon);
+                    lit = link != nullptr;
+                    delete link;
+                }
+            }
+        }
+    }
+    mesh->setDirectlyLit(lit);
+}
+
+/**
+Source levels (doc/discontinuityMeshing.md, "Source levels"), source
+polygons and discontinuity location
+*/
+void
+ParallelJacobiSolver::prepareDiscontinuities() {
+    if ( configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::NO_DISCONTINUITIES ) {
+        return;
+    }
+    if ( configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES ) {
+        for ( int m = 0; m < meshes->size(); m++ ) {
+            if ( meshes->get(m)->getSelfEmittedRadiance().maximumComponent() > 0.0 ) {
+                meshes->get(m)->setSourceLevel(1);
+            }
+        }
+        for ( currentLevel = 2; currentLevel <= configuration.getSourceLevels(); currentLevel++ ) {
+            runPhase(Phase::SOURCE_LEVELS);
+            for ( int m = 0; m < meshes->size(); m++ ) {
+                if ( meshes->get(m)->isDirectlyLit() ) {
+                    meshes->get(m)->setSourceLevel(currentLevel);
+                    meshes->get(m)->setDirectlyLit(false);
+                }
+            }
+        }
+        SourcePolygonBuilder::build(meshes, configuration.getSourceLevels(), &sources);
+    }
+    runPhase(Phase::LOCATION);
+}
+
+/**
+Constant basis error of the link, the bound of [LISC1993] equation 2 with a
+constant source radiance: rho_r B_s (F_max - F_min), F the point-to-source
+form factor at the receiver nodes, against the power error threshold of the
+Galerkin engine, relative max self-emitted power / (pi A_r). A partially
+visible receiver that holds discontinuity segments is split (along one of
+them, [LISC1993] section 5); otherwise, as the Galerkin engine, the larger
+element is split while above the minimum area
+*/
+ParallelJacobiSolver::LinkDecision
+ParallelJacobiSolver::decide(const TriangleLink *link) const {
+    const TriangleElement *receiver = link->getReceiver();
+    const TriangleElement *source = link->getSource();
+    const ColorRgb error = receiver->getMesh()->getReflectance()
+        .multiply(source->getRadiance())
+        .multiply(link->getMaximumPointFormFactor() - link->getMinimumPointFormFactor())
+        .absolute();
+    const double threshold = powerErrorThresholdNumerator / (M_PI * receiver->getArea());
+    if ( error.maximumComponent() <= threshold ) {
+        return LinkDecision::KEEP;
+    }
+    if ( link->getVisibility() == ShadowRegions::PARTIAL
+      && receiver->getNumberOfSegments() > 0
+      && receiver->getArea() > minimumArea ) {
+        return LinkDecision::SPLIT_RECEIVER;
+    }
+    if ( receiver->getArea() > source->getArea() ) {
+        return receiver->getArea() > minimumArea ? LinkDecision::SPLIT_RECEIVER : LinkDecision::KEEP;
+    }
+    return source->getArea() > minimumArea ? LinkDecision::SPLIT_SOURCE : LinkDecision::KEEP;
+}
+
+/**
+Phase A over one tree: the elements that the links ask to split go to the
+worker's requests
+*/
+void
+ParallelJacobiSolver::evaluateTree(const TriangleElement *element, WorkerScratch *workerScratch) const {
+    for ( int i = 0; i < element->getNumberOfLinks(); i++ ) {
+        const TriangleLink *link = element->getLink(i);
+        switch ( decide(link) ) {
+            case LinkDecision::SPLIT_RECEIVER:
+                workerScratch->countLinkToRefine();
+                if ( link->getReceiver()->isLeaf() ) {
+                    workerScratch->getSplitRequests()->add(link->getReceiver());
+                }
+                break;
+            case LinkDecision::SPLIT_SOURCE:
+                workerScratch->countLinkToRefine();
+                if ( link->getSource()->isLeaf() ) {
+                    workerScratch->getSplitRequests()->add(link->getSource());
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
+        evaluateTree(element->getChild(i), workerScratch);
+    }
+}
+
+/**
+Phase B: marks the requested leaves, then splits them in tree order. Returns
+whether any link asked for a split (of a leaf, or of an element already
+split, whose children take the link in phase C)
+*/
+bool
+ParallelJacobiSolver::splitRequested() {
+    bool anyLink = false;
+    bool anyLeaf = false;
+    for ( int w = 0; w < scratch.size(); w++ ) {
+        if ( scratch.get(w)->getLinksToRefine() > 0 ) {
+            anyLink = true;
+        }
+        scratch.get(w)->clearLinksToRefine();
+        java::ArrayList<TriangleElement *> *requests = scratch.get(w)->getSplitRequests();
+        for ( int i = 0; i < requests->size(); i++ ) {
+            requests->get(i)->setSplitRequested(true);
+            anyLeaf = true;
+        }
+        requests->clear();
+    }
+    if ( anyLeaf ) {
+        for ( int m = 0; m < meshes->size(); m++ ) {
+            for ( int i = 0; i < meshes->get(m)->getNumberOfRoots(); i++ ) {
+                splitTree(meshes->get(m)->getRoot(i));
+            }
+        }
+    }
+    return anyLink;
+}
+
+void
+ParallelJacobiSolver::splitTree(TriangleElement *element) {
+    if ( element->isLeaf() ) {
+        if ( element->isSplitRequested() ) {
+            element->setSplitRequested(false);
+            TriangleSplitter::split(element, &nextElementId, minimumArea, element->getMesh()->getLengthTolerance());
+        }
+        return;
+    }
+    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
+        splitTree(element->getChild(i));
+    }
+}
+
+/**
+Phase C over one tree: the children first, so that the links an element
+hands down to its children wait for the next round. The decision of a link
+is the one of phase A (same inputs)
+*/
+void
+ParallelJacobiSolver::relinkTree(TriangleElement *element, WorkerScratch *workerScratch) {
+    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
+        relinkTree(element->getChild(i), workerScratch);
+    }
+    if ( element->getNumberOfLinks() == 0 ) {
+        return;
+    }
+    java::ArrayList<TriangleLink *> links;
+    element->releaseLinks(&links);
+    for ( int i = 0; i < links.size(); i++ ) {
+        TriangleLink *link = links.get(i);
+        const LinkDecision decision = decide(link);
+        TriangleElement *receiver = link->getReceiver();
+        TriangleElement *source = link->getSource();
+        if ( decision == LinkDecision::SPLIT_RECEIVER && !receiver->isLeaf() ) {
+            for ( int c = 0; c < receiver->getNumberOfChildren(); c++ ) {
+                TriangleLink *child = TriangleFormFactor::createLink(
+                    receiver->getChild(c), source, receiverRule, sourceRule, classifier, sceneQuery, workerScratch,
+                    epsilon);
+                if ( child != nullptr ) {
+                    receiver->getChild(c)->addLink(child);
+                }
+            }
+            delete link;
+        } else if ( decision == LinkDecision::SPLIT_SOURCE && !source->isLeaf() ) {
+            for ( int c = 0; c < source->getNumberOfChildren(); c++ ) {
+                TriangleLink *child = TriangleFormFactor::createLink(
+                    receiver, source->getChild(c), receiverRule, sourceRule, classifier, sceneQuery, workerScratch,
+                    epsilon);
+                if ( child != nullptr ) {
+                    element->addLink(child);
+                }
+            }
+            delete link;
+        } else {
+            element->addLink(link);
+        }
+    }
+}
+
+/**
+Received radiance of every element of the tree: the sum over its links, in
+list order, of the form factor times the source radiance of the previous
+iteration
+*/
+void
+ParallelJacobiSolver::gatherTree(TriangleElement *element) {
+    ColorRgb received(0.0, 0.0, 0.0);
+    for ( int i = 0; i < element->getNumberOfLinks(); i++ ) {
+        const TriangleLink *link = element->getLink(i);
+        received = received.addScaled(link->getFormFactor(), link->getSource()->getRadiance());
+    }
+    element->setReceivedRadiance(received);
+    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
+        gatherTree(element->getChild(i));
+    }
+}
+
+/**
+Constant basis push-pull: the received radiance is pushed down to the
+leaves, where B = E + rho (received), and the area average is pulled up
+*/
+ColorRgb
+ParallelJacobiSolver::pushPullTree(TriangleElement *element, const ColorRgb &receivedAbove, const PatchMesh *mesh) {
+    const ColorRgb received = receivedAbove.add(element->getReceivedRadiance());
+    ColorRgb radiance;
+    if ( element->isLeaf() ) {
+        radiance = mesh->getSelfEmittedRadiance().add(mesh->getReflectance().multiply(received));
+    } else {
+        ColorRgb sum(0.0, 0.0, 0.0);
+        for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
+            TriangleElement *child = element->getChild(i);
+            sum = sum.addScaled(child->getArea(), pushPullTree(child, received, mesh));
+        }
+        radiance = sum.multiply(1.0 / element->getArea());
+    }
+    element->setRadiance(radiance);
+    return radiance;
+}
+
+long long
+ParallelJacobiSolver::countLinks(const TriangleElement *element) {
+    long long count = element->getNumberOfLinks();
+    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
+        count += countLinks(element->getChild(i));
+    }
+    return count;
+}
+
+void
+ParallelJacobiSolver::buildLocalMesh(PatchMesh *mesh, WorkerScratch *workerScratch) const {
+    LinkShader::Method method = LinkShader::METHOD_D;
+    if ( configuration.getShading() == DiscontinuityMeshingConfiguration::SHADING_A ) {
+        method = LinkShader::METHOD_A;
+    } else if ( configuration.getShading() == DiscontinuityMeshingConfiguration::SHADING_B ) {
+        method = LinkShader::METHOD_B;
+    }
+    const bool recomputeVisibility =
+        configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES;
+    const DelaunayTriangulator delaunay;
+    const ConformingTriangulator conforming;
+    const RefinedTriangulator refined;
+    const PolygonTriangulator *triangulator = &delaunay;
+    if ( configuration.getLocalPass() == DiscontinuityMeshingConfiguration::CONFORMING_LOCAL_PASS ) {
+        triangulator = &conforming;
+    } else if ( configuration.getLocalPass() == DiscontinuityMeshingConfiguration::REFINED_LOCAL_PASS ) {
+        triangulator = &refined;
+    }
+    mesh->setLocalMesh(
+        new LocalMesh(mesh, *triangulator, method, recomputeVisibility, sceneQuery, workerScratch, epsilon));
+}
+
+void
+ParallelJacobiSolver::iterate(double inEpsilon) {
+    epsilon = inEpsilon;
+    long long start = java::System::nanoTime();
+    if ( iterationNumber == 0 ) {
+        prepareDiscontinuities();
+        locationSeconds = static_cast<double>(java::System::nanoTime() - start) * 1.0e-9;
+        start = java::System::nanoTime();
+        runPhase(Phase::INITIAL_LINKING);
+    }
+    iterationNumber++;
+
+    refinementRounds = 0;
+    bool refining = true;
+    while ( refining && refinementRounds < MAXIMUM_REFINEMENT_ROUNDS ) {
+        runPhase(Phase::EVALUATE);
+        refining = splitRequested();
+        if ( refining ) {
+            runPhase(Phase::RELINK);
+            refinementRounds++;
+        }
+    }
+
+    runPhase(Phase::GATHER);
+    runPhase(Phase::PUSH_PULL);
+
+    numberOfLinks = 0;
+    for ( int m = 0; m < meshes->size(); m++ ) {
+        for ( int i = 0; i < meshes->get(m)->getNumberOfRoots(); i++ ) {
+            numberOfLinks += countLinks(meshes->get(m)->getRoot(i));
+        }
+    }
+    globalSeconds += static_cast<double>(java::System::nanoTime() - start) * 1.0e-9;
+}
+
+void
+ParallelJacobiSolver::buildLocalPass() {
+    if ( configuration.getLocalPass() == DiscontinuityMeshingConfiguration::NO_LOCAL_PASS ) {
+        return;
+    }
+    const long long start = java::System::nanoTime();
+    runPhase(Phase::LOCAL_PASS);
+    localSeconds = static_cast<double>(java::System::nanoTime() - start) * 1.0e-9;
+    localTriangles = 0;
+    for ( int m = 0; m < meshes->size(); m++ ) {
+        localTriangles += meshes->get(m)->getLocalMesh()->getNumberOfTriangles();
+    }
+}
+
+double
+ParallelJacobiSolver::getLocationSeconds() const {
+    return locationSeconds;
+}
+
+double
+ParallelJacobiSolver::getGlobalSeconds() const {
+    return globalSeconds;
+}
+
+double
+ParallelJacobiSolver::getLocalSeconds() const {
+    return localSeconds;
+}
+
+long long
+ParallelJacobiSolver::getLocalTriangles() const {
+    return localTriangles;
+}
+
+int
+ParallelJacobiSolver::getIterationNumber() const {
+    return iterationNumber;
+}
+
+int
+ParallelJacobiSolver::getNumberOfElements() const {
+    return nextElementId;
+}
+
+long long
+ParallelJacobiSolver::getNumberOfLinks() const {
+    return numberOfLinks;
+}
+
+int
+ParallelJacobiSolver::getRefinementRounds() const {
+    return refinementRounds;
+}
+
+long long
+ParallelJacobiSolver::getShadowRays() const {
+    long long rays = 0;
+    for ( int i = 0; i < scratch.size(); i++ ) {
+        rays += scratch.get(i)->getShadowRays();
+    }
+    return rays;
+}
+
+const java::ArrayList<SourcePolygon *> &
+ParallelJacobiSolver::getSources() const {
+    return sources;
+}

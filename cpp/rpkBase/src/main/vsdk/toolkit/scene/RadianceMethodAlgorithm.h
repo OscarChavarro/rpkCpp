@@ -3,7 +3,8 @@
 
 
 enum RadianceMethodAlgorithm {
-    GALERKIN
+    GALERKIN,
+    DISCONTINUITY_MESHING
 #ifdef RAYTRACING_ENABLED
     ,
     STOCHASTIC_JACOBI,

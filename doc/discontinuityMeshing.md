@@ -1,0 +1,535 @@
+# Discontinuity meshing radiosity
+
+## Decisions
+
+Owner, 2026-12-12:
+
+1. **The existing Galerkin engine is kept as it is**, for historical reasons
+   (`galerkin/` and its eight sub-packages). The new algorithm is a
+   separate, generalized one, in `galerkin/discontinuityMeshing`. Outside
+   that package only the application wiring changes (section "Touch
+   points").
+2. **Elements are triangles.**
+3. **Parallel Jacobi is the solver**, and it is the reason for the work.
+4. **VITRAL's polygon triangulators are assumed generic enough**: interior
+   constraint segments and points, with edge provenance, in all seven
+   methods (VITRAL `doc/polygonTriangulationConstraintsPlan.md`, executed
+   separately by another agent). This plan has no step for it; step DM0b
+   waits for the owner's confirmation that VITRAL is ready.
+5. **Simplicity first**: where the paper and simplicity differ, simplicity
+   wins, and the plan says so.
+6. **Discontinuity source levels are a command line option**,
+   `--discontinuity-meshing-source-levels N`, so that the user decides
+   whether discontinuities come from the primary sources only (level 1, the
+   default) or also from the sources of the following levels, up to the
+   i-th (section "Source levels").
+7. **First version without clustering, without importance and without
+   shooting**: gathering with Jacobi iterations and initial links between
+   patches. Its efficiency is measured on the scenes of the corpus from
+   `01` (cube) to `08` (soda). Only after that first version is closed and
+   committed, a second phase activates each of those features in turn and
+   measures whether it brings a gain; then the owner decides which
+   implementation stays (section "Steps").
+
+Confirmed by the owner on 2026-12-12 (following [LISC1993]):
+
+8. **One radiance value per element in the global pass (constant basis).**
+   The existing Galerkin engine can represent the radiance over an element
+   with 1, 3, 6 or 10 coefficients (constant, linear, quadratic, cubic
+   polynomials). [LISC1993] keeps one value per element in the hierarchical
+   solution, because the smooth image is produced afterwards by the local
+   pass (quadratic triangles over the discontinuity mesh). The proposal is
+   the same: one value per element, which keeps push-pull and the error
+   bound simple. Higher order can be studied in the second phase.
+9. **Only the shadow boundaries made by an edge and a vertex (EV and VE
+   events).** The boundaries of umbra and penumbra are lines where a vertex
+   of the source and an edge of an occluder (or an edge of the source and a
+   vertex of an occluder) line up: they lie on planes, and their trace on a
+   receiver is a straight segment. A third kind, made by three edges of
+   different occluders lining up (EEE), lies on curved surfaces and traces
+   curves inside the penumbra; it never bounds the outer edge of a shadow.
+   [LISC1993] leaves it out, and so does this plan. D0 discontinuities
+   (contact lines, [BAUM1991]) are computed in general; in `cube.mgf` they
+   already are patch edges (the floor is meshed with the footprints of the
+   boxes).
+
+Status: in progress (DM0b to DM6 done 2026-12-12). C++ only until phase 2 closes (step DM12);
+the ports follow afterwards by owner decision.
+
+A new radiance method, `--radiance-method discontinuity-meshing`, that
+combines hierarchical radiosity with discontinuity meshing as [LISC1993]
+does, over triangle elements, solved with parallel Jacobi iterations. It
+lives in its own package, `cpp/rpkBase/src/main/vsdk/toolkit/galerkin/discontinuityMeshing`,
+next to the existing Galerkin engine, which it does not change. The first
+target scene is `etc/cube.mgf`.
+
+## References
+
+In `doc/references` (the ones marked * copied on 2026-12-12 from
+`/download/doc`):
+
+- [LISC1993]* Lischinski, D., Tampieri, F., Greenberg, D. P. "Combining
+  Hierarchical Radiosity and Discontinuity Meshing". SIGGRAPH 93,
+  pp. 199-208. The algorithm of this plan: global pass (section 5, figure 2),
+  local pass (section 6, figure 5, methods A to D).
+- [LISC1992]* Lischinski, D., Tampieri, F., Greenberg, D. P. "Discontinuity
+  Meshing for Accurate Radiosity". IEEE CG&A 12(6), 1992. The discontinuity
+  location algorithm that [LISC1993] uses (its reference [18]).
+- [BAUM1991]* Baum, D. R. et al. "Making Radiosity Usable: Automatic
+  Preprocessing and Meshing Techniques for the Generation of Accurate
+  Radiosity Solutions". SIGGRAPH 91. D0 discontinuities, meshing.
+- [CAMP1990]* Campbell, A. T., Fussell, D. S. "Adaptive Mesh Generation for
+  Global Diffuse Illumination". SIGGRAPH 90. Shadow boundaries of area
+  sources as mesh edges, BSP of shadow volumes.
+- [NISH1985a]* Nishita, T., Nakamae, E. "Continuous Tone Representation of
+  Three-Dimensional Objects Taking Account of Shadows and Interreflection".
+  SIGGRAPH 85. Umbra and penumbra of polygonal area sources by projection.
+- [ATHE1978]* Atherton, P., Weiler, K., Greenberg, D. "Polygon Shadow
+  Generation". SIGGRAPH 78. Shadows as polygons projected from the source
+  and clipped with the Weiler-Atherton algorithm: the basis of the location
+  step of this plan.
+- [WEIL1977]* Weiler, K., Atherton, P. "Hidden Surface Removal Using Polygon
+  Area Sorting". SIGGRAPH 77. The clipper of VITRAL's `genericPolygonClipper`.
+- [WEIL1980]* Weiler, K. "Polygon Comparison Using a Graph Representation".
+  SIGGRAPH 80. Union, intersection and difference of polygons.
+- [TELL1992]* Teller, S. "Computing the Antipenumbra of an Area Light
+  Source". SIGGRAPH 92. EEE events (left out, decision 9).
+- [TELL1993]* Teller, S., Hanrahan, P. "Global Visibility Algorithms for
+  Illumination Computations". SIGGRAPH 93. Exact visibility between
+  polygons ([LISC1993] section 8).
+- [DRET1994]* Drettakis, G., Fiume, E. "A Fast Shadow Algorithm for Area
+  Light Sources Using Backprojection". SIGGRAPH 94. Exact visible part of a
+  source from a point (step DM7).
+- [STEW1994]* Stewart, A. J., Ghali, S. "Fast Computation of Shadow
+  Boundaries Using Spatial Coherence and Backprojections". SIGGRAPH 94.
+- [HANR1991] hierarchical radiosity, [HAIN1991] shaft culling, [SMIT1992]
+  importance, [SILL1995a] and [SILL1995b] clustering, [COHE1993] meshing,
+  [ZAT1993] Galerkin radiosity: already in `doc/references`.
+
+Cited by [LISC1993] but not found in `/download/doc`: Heckbert's
+discontinuity meshing papers (1991, 1992), Tampieri's thesis (1993),
+Salesin et al. (1992), Chin and Feiner (1992), Bern and Eppstein (1992).
+
+## What stays unchanged
+
+Gate of every step: `git diff --stat` shows no change in
+`cpp/rpkBase/src/main/vsdk/toolkit/galerkin/` outside `discontinuityMeshing/`,
+and every corpus image equals its golden image (AE = 0). The new package may
+call existing classes whose interface is not Galerkin-typed, without
+changing them (`Patch`, `Scene`, `SceneQuery`, `ShadowCache`, the VITRAL
+geometry and cubature rules, `java::Thread`). It does not use
+`GalerkinElement`, `Interaction`, `GalerkinState`, the Galerkin strategies,
+or `RefinementScheduler`: those are tied to the regular quadtree and to the
+serial replay of the existing parallel Jacobi.
+
+### Touch points (application wiring only)
+
+- `scene/RadianceMethodAlgorithm.h`: one new constant, `DISCONTINUITY_MESHING`.
+- `RenderparkApplication/src/options/GeneralOptions`: the radiance method
+  choice `discontinuity-meshing`.
+- `RenderparkApplication/src/Radiance.cpp`: one case in
+  `createRadianceMethod`.
+- `RenderparkApplication/src/RpkApplication.cpp`: apply the new option group
+  and `--threads` to the method instance (no static state, unlike
+  `GalerkinRadianceMethod::galerkinState`).
+- `RenderparkApplication/src/options/DiscontinuityMeshingOptions`: the new
+  option group, declared with VITRAL's `commandLineOptions`.
+- `doc/man.txt`, checked with `scripts/usageDocs.sh --check`.
+- `cpp/scripts/vitralSubset.txt`: VITRAL's `genericPolygonClipper` and
+  `polygonTriangulation` packages with their closure (`vitralClosure.py`),
+  refreshed and checked with `scripts/vitralSubset.sh`.
+- `rpkBase/CMakeLists.txt` takes the sources by `GLOB_RECURSE`: no change.
+
+The radiance image needs no change: `RadianceImageExporter` asks the method
+for `getRadiance(patch, u, v, ...)` at every pixel. The VRML model export of
+`Batch` is Galerkin-only and stays so; `getHierarchyView` returns `nullptr`
+(the default) until a view is wanted for the OpenGL viewer (out of scope).
+
+## Package layout
+
+`galerkin/discontinuityMeshing/` and sub-packages, every class with private
+attributes, getters, no `friend`, no mutable statics, private static
+constants (ground rules of `vitralAlignmentPlan.md`). Names are indicative.
+
+| Sub-package | Classes | Role |
+|---|---|---|
+| (root) | `DiscontinuityMeshingRadianceMethod`, `DiscontinuityMeshingConfiguration` | The `RadianceMethod`; option values, immutable during a solve |
+| `geometry` | `PatchFrame`, `SourcePolygon`, `CentralProjection` | Orthonormal 2D frame of a patch; source polygons (merged coplanar patches) and their levels; projection of a polygon from a point onto a plane |
+| `discontinuities` | `DiscontinuitySegment`, `DiscontinuityTable`, `DiscontinuityLocator`, `ShadowRegions` | Segments per patch (immutable, built before the solve); umbra and penumbra regions per (receiver patch, source) |
+| `hierarchy` | `TriangleElement`, `TriangleSplitter` | The element tree of each patch; splitting along a line or by bisection |
+| `linking` | `TriangleLink`, `InitialLinker` | Links stored with their receiver; initial patch-to-patch links |
+| `transport` | `PointFormFactor`, `TriangleFormFactor`, `VisibilityClassifier` | Analytic point-to-polygon form factor; element-to-element form factor and error bounds; exact visibility class from the shadow regions |
+| `solver` | `ParallelJacobiSolver`, `WorkerScratch` | The phases of an iteration; per-worker buffers (one Weiler-Atherton clipper, ray hit store, shadow cache, cubature buffers) |
+| `reconstruction` | `LocalMesh`, `QuadraticTriangle`, `LinkShader` | Local pass: constrained triangulation per patch, quadratic interpolation, shading methods A, B, D |
+
+## Algorithm
+
+### Geometry in the patch plane
+
+Every computation on a patch is done in a 2D orthonormal frame of its plane
+(`PatchFrame`: origin at vertex 0, x along edge 0, y = n × x), not in its
+(u, v) parameters. Delaunay quality is metric, the frame keeps lengths, and
+quadrilateral patches have a non-affine uniform parametrization in which
+straight lines bend. `getRadiance(patch, u, v)` goes through
+`Patch::uniformPoint` and the frame.
+
+The root of a triangle patch is a triangle element. The root of a
+quadrilateral patch is split at creation along its shorter diagonal into two
+triangles; from there on every element is a triangle.
+
+### Sources
+
+Patches are merged into source polygons with
+`WeilerAthertonPolygonClipper::unionPolygons`: adjacent, coplanar patches
+of the same material form one polygon (possibly non-convex). In `cube.mgf`
+the two triangles of `bovenlicht` become one square, and at level 2 the 31
+triangles of the floor become one floor polygon: without the merge their
+shared edges would create false events.
+
+### Source levels
+
+Decision 6. `--discontinuity-meshing-source-levels N` (default 1, minimum
+1) says which source polygons cast discontinuities:
+
+- Level 1: the primary sources, the emitting patches (`Ed > 0`).
+- Level k ≥ 2: the reflecting patches (`Rd > 0`) that receive light directly
+  from a source of level k - 1 (they face it and some point of it is not
+  occluded), and are not sources of a lower level.
+
+The levels are geometric: they are computed before the solve, without
+radiance values, in a fixed order, so they do not depend on the iteration
+or on the threads. Every segment records the level of its source. The
+location below runs for every source polygon of level ≤ N, and the
+visibility classes and shading method D apply to the links whose source
+lies on a source polygon of level ≤ N.
+
+The default is level 1 because the cost grows fast: in `cube.mgf` level 2
+already makes sources of all the walls, the floor and the faces of the
+boxes, large sources with wide penumbrae and many segments. A threshold
+that keeps only the dominant secondary sources ([LISC1993] section 8,
+"choice of sources") is not in the first version.
+
+### Discontinuity location (before the solve)
+
+For each receiver patch r and each source polygon s of level ≤ N that face
+each other (r not part of s):
+
+1. Occluders: the patches with a part strictly between s and r (each
+   occluder polygon clipped by the plane of r and the plane of s; a first
+   version tests all patches, `cube.mgf` has 66; shaft culling may come
+   later).
+2. VE events: for each vertex v of s, project the occluders from v onto the
+   plane of r (`CentralProjection`, after clipping each occluder to the side
+   of v's plane parallel to r that faces r) and merge the projections with
+   `unionPolygons`: the shadow S_v. The union also removes the diagonals of
+   triangulated occluders (the boxes of `cube.mgf` are triangles). The
+   boundary edges of S_v are VE segments.
+3. Shadow regions: umbra = intersection of all S_v (`clipPolygons`),
+   penumbra = union of all S_v minus the umbra, both clipped to r. Kept in
+   `ShadowRegions` as `Polygon2D` in the frame of r.
+4. EV events: for each occluder vertex w between s and r, the projection of
+   s through w onto r; its edges, clipped to the closed penumbra, are EV
+   segments. Clipping to the penumbra drops the events that are not real
+   discontinuities on r (simplification of the exact visibility of each
+   critical line).
+5. D0: the edges of other patches that lie on the plane of r, clipped to r,
+   and the intersection segments of patches that cross r ([BAUM1991]).
+6. Every segment is clipped to the patch polygon; segments lying on the
+   patch boundary are dropped, overlapping collinear ones merged. Segments
+   are sorted in a canonical order (type, level, source, occluder,
+   coordinates), so that the table does not depend on the thread that
+   computed it.
+
+The receivers are independent: the location runs in parallel over receiver
+patches, one Weiler-Atherton clipper per worker (the clipper has mutable
+state). If a clip is abandoned (`isLastClipAbandoned()`, degenerate
+contacts), the pair (r, s) is marked unclassified: its elements are always
+treated as partially visible (sampled with rays) and a warning is counted.
+
+### Global pass: hierarchical radiosity over triangles
+
+- Initial links: between every pair of root elements that face each other,
+  stored with the receiver. [LISC1993]'s culling of small non-primary links
+  is an option, off by default.
+- Link oracle: the constant-basis error bound
+  ρ_r (B_s^max F^max V^max - B_s^min F^min V^min) of [LISC1993] equation 2,
+  with the form factors at the cubature nodes of the receiver triangle
+  (VITRAL triangle cubature rules) and the visibility class:
+  - receiver element inside the umbra of s: V = 0, the link carries nothing
+    and is dropped;
+  - outside the penumbra: V = 1, no shadow ray;
+  - otherwise partial: point visibility by rays through `SceneQuery`, as
+    Galerkin does.
+  A leaf with no segment left inside it lies in one region, so its class is
+  the class of its centroid (point in polygon); a leaf still crossed by a
+  segment is partial. No polygon clip is needed during the solve. The
+  regions are those of the whole source polygon s, and they are valid for
+  a link whose source element is only a part of s: inside the umbra of all
+  of s means seeing none of the part, outside the penumbra of all of s
+  means seeing all of the part. Links whose source is not on a source
+  polygon of level ≤ N are always sampled with rays.
+- Refinement: when the error is above the threshold, a partial receiver that
+  still holds segments of s is split along one of them; otherwise the larger
+  of receiver and source is split, while above the minimum area; otherwise
+  the link is kept.
+- Splitting (`TriangleSplitter`, [LISC1993] figure 2 with triangles): the
+  segment is chosen D0 first, then by ascending source level, then the one
+  that splits the area most evenly, ties by segment index. The line cuts the triangle into a triangle and a
+  quadrilateral (or two triangles); the quadrilateral is split along its
+  shorter diagonal, so an element has 2 or 3 children. An element without
+  segments is bisected from the midpoint of its longest edge (2 children).
+  The segments of the parent are clipped to each child. The split depends
+  only on the element and its segments, never on the link that asked for
+  it, so it is idempotent and deterministic.
+- Sliver guard: a cut that would leave a child below the minimum area or
+  with a degenerate angle falls back to bisection.
+
+### Parallel Jacobi, deterministic by construction
+
+The existing `parallel-jacobi` replays the serial order because refinement
+and light transport are interleaved in one recursion. Here the iteration is
+split into phases in which every value is written by one task in a fixed
+order, so the result is the same for any number of threads without replay:
+
+| Phase | Work | Parallel over | Writes |
+|---|---|---|---|
+| A. Evaluate | Error and decision of every link (keep, split receiver, split source) | Receiver root patches | The link's decision; the split requests, per worker |
+| B. Split | The requested splits, in ascending element id; new ids in that order | Serial (cheap) | Element trees |
+| C. Relink | Replace each refined link by the links of the children, with their form factors (the expensive part) | Receiver root patches | The link lists of the receiver's own tree |
+| (repeat A–C) | Until no link is refined, or the depth limit | | |
+| D. Gather | Received radiance = sum over the links, in list order | Receiver root patches | The receiver tree |
+| E. Push-pull | Constant basis: push the received radiance down, pull the area average up | Root patches | Each tree |
+| F. Swap | Radiance of the next iteration; convergence measure in patch order | Serial | |
+
+A link always stays with a receiver of the same root patch (splitting the
+receiver moves its links to children of the same tree; splitting the source
+adds links to the same receiver), so the owner of a root patch is the only
+writer of its links in phases A, C and D. Items are handed out through an
+atomic counter; who computes an item does not change its value. Workers are
+`java::Thread`s, as `HierarchicalRefinementStrategy::runWorkers` does, with
+a `WorkerScratch` each. With `--threads 1` the same phases run serially:
+there is one code path.
+
+### Local pass: reconstruction (after the last iteration)
+
+For each patch, in parallel:
+
+1. Triangulate the patch polygon in its frame with VITRAL
+   `PolygonTriangulator::triangulate(polygon, constraints)`: the
+   discontinuity segments as constraint segments, the corners of the leaf
+   elements as constraint points ([LISC1993] section 6). `delaunay` by
+   default; any VITRAL method by option (the API is generic).
+2. Quadratic triangles: values at the 3 vertices and the 3 edge midpoints,
+   shared between neighbor triangles except across D0 segment edges (known
+   from the edge provenance of the triangulation).
+3. Node values (`LinkShader`, [LISC1993] figure 5): method A (value of the
+   leaf containing the node, averaged on leaf boundaries), method B
+   (point form factor to each link source × the link's visibility), method
+   D (method B, with the visibility recomputed at the node, by rays to
+   stratified points of the source, for the links whose source lies on a
+   source polygon of level ≤ N; [LISC1993] does it for the primary
+   sources, the default level). Each node is computed once, from read-only
+   data.
+4. `getRadiance(patch, u, v)`: frame point, triangle lookup (uniform grid
+   over the local mesh of the patch), quadratic interpolation; without
+   smooth shading, the value of the leaf (method A, flat).
+
+An exact method C/D for the sources of level ≤ N (visible part of the
+source from the node = source polygon minus the union of the occluders
+projected from the node, with Weiler-Atherton, then the analytic form
+factor of the visible pieces, [DRET1994]) is step DM7, optional.
+
+## Options
+
+`--radiance-method discontinuity-meshing`, with `--iterations` and
+`--threads` as for Galerkin, and the group `--discontinuity-meshing-*`
+(defaults to be fixed in DM1):
+
+- `--discontinuity-meshing-link-error-threshold F`
+- `--discontinuity-meshing-min-element-area F`
+- `--discontinuity-meshing-discontinuities none|d0|events` (`none`:
+  triangle hierarchical radiosity with bisection only, the "regular"
+  reference of [LISC1993] figure 3; `d0`: contact lines only; `events`, the
+  default: contact lines and the EV and VE events of the sources of the
+  selected levels)
+- `--discontinuity-meshing-source-levels N` (default 1: primary sources
+  only; N: sources up to the N-th level, section "Source levels")
+- `--discontinuity-meshing-local-pass none|delaunay|conforming|refined`
+- `--discontinuity-meshing-shading a|b|d`
+- `--discontinuity-meshing-segments-output FILE` (the segments of every
+  patch, as text, for inspection and tests)
+
+## Test scenes and scripts
+
+- `etc/cube.mgf`: `cpp/scripts/25_cubeDiscontinuityMeshing.sh`, parallel,
+  with the camera of `01_runCubeJacobi.sh`.
+- `etc/discontinuityMeshing/squareOccluder.mgf` (new): a square source, a
+  parallel square occluder and a floor, whose umbra and penumbra boundaries
+  are known in closed form. The segments output is compared with the
+  expected lines by a script (RenderPark has no unit test tree).
+- Convergence, as [LISC1993] figure 3: RMS and maximum error of the direct
+  illumination on the floor of `squareOccluder.mgf` against the closed-form
+  value, versus element count, for `none` and `events`.
+- Efficiency (end of phase 1): the scenes of the corpus scripts `01` to
+  `08` (`cube`, `corridor`, `hospital`, `office1`, `office2`, `office3`,
+  `classroom`, `soda`) with the new method, at source levels 1 and 2.
+
+## Steps
+
+### Phase 1: first version (decision 7)
+
+| Step | Content | Gate |
+|---|---|---|
+| DM0a | References into `doc/references` | Done 2026-12-12 (12 PDFs, marked * above) |
+| DM0b | VITRAL subset extended with `genericPolygonClipper` and `polygonTriangulation`, from the VITRAL revision that completes its plan | Done 2026-12-12: VITRAL d7b515866 plus an unused-parameter fix in `_MarkDomainInTriangulation.h`; 135 files added (739 in the subset); `--check` identical; T0 without warnings; corpus TEST PASS |
+| DM1 | Method skeleton and wiring: options, root elements, initial links, constant-basis Jacobi without refinement, serial | Done 2026-12-12: T0 without warnings; `usageDocs.sh --check`; `galerkin/` unchanged; corpus TEST PASS; flat cube image (66 patches, 67 root triangles, 1434 links) |
+| DM2 | Phased solver with bisection only (`--discontinuity-meshing-discontinuities none`), one thread | Done 2026-12-12: options `-link-error-threshold` (power norm, default 1e-5) and `-min-element-area` (default 1e-6), as Galerkin; cube, 11 iterations: 13161 elements, 105516 links, RMSE 0.0133 against the `01_cubeJacobi` golden (flat against smooth shading) |
+| DM3 | Phases in parallel | Done 2026-12-12: cube images at `--threads 1`, 2 and 72 identical (`cmp`); ThreadSanitizer build (scratch tree), cube at 8 threads: no report; corpus |
+| DM4 | Source polygons and levels, discontinuity location, shadow regions, segments output | Done 2026-12-12: `squareOccluder.mgf` gives exactly its 8 closed-form lines (`scripts/discontinuityMeshingSegments.sh`, against `etc/discontinuityMeshing/squareOccluder.segments`, at 1 and N threads); cube level 1: 1 source polygon, 125 segments (95 VE, 30 EV, D0 none); level 2: 10 source polygons, 691 segments, 2 unclassified pairs; segments and image identical at 1 and 72 threads |
+| DM5 | Discontinuity-driven splitting and visibility classes | Done 2026-12-12: convergence table below; cube, 11 iterations: 12398 elements, 105606 links, 7.28 M shadow rays (bisection: 13161, 105516, 8.83 M), RMSE 0.0130 against the `01_cubeJacobi` golden; identical at 1, 2 and 72 threads |
+| DM6 | Local pass: constrained triangulation, quadratic triangles, methods A, B, D | Done 2026-12-12: cube RMSE against the `01_cubeJacobi` golden A 0.0122, B 0.0111, D 0.0109 (flat leaves 0.0130); images identical at 1, 2 and 72 threads, per method; 7910 local triangles; local pass 1.1 s at 1 thread, 0.17 s at 72 (global pass 3.6 s and 2.1 s); `squareOccluder.mgf` with events and D: clean penumbra |
+| DM7 | (Optional) exact visibility for the sources of level ≤ N with Weiler-Atherton | Against DM6 method D on both scenes |
+| DM8 | Efficiency on scenes `01` to `08`: CPU time, wall time, peak RSS, links, elements and segments, for source levels 1 and 2, against Galerkin `parallel-jacobi` on the same scenes. Corpus script 25 and its golden image (owner decision); README and `doc/man.txt`. Phase 1 is closed and committed | Corpus AE = 0 with the new golden; measurements table recorded in this plan; owner's approval of the commit |
+
+### Phase 1 notes
+
+- **Deviations from the text above.** Source polygons are merged by
+  cancelling the edges two members share and chaining the rest (exact on
+  conforming meshes), not with `unionPolygons`; a non-conforming group
+  falls back to one polygon per patch. D0 does not take the edges of
+  coplanar patches (they continue the surface). The option
+  `--discontinuity-meshing-elements-output FILE` (leaf elements and their
+  radiance, for inspection and tests) was added.
+- **VITRAL clipper robustness (to report to VITRAL).** The cube at level 2
+  stopped the program with "Circ double linked list error: index out of
+  bounds for remove operation" (fatal `Logger` message, `exit(1)`):
+  `_Polygon2DWA(const Polygon2D &, bool copyClean)` merges vertices closer
+  than an absolute 1e-4 and then removes a vertex that does not exist when a
+  loop is degenerate (spikes, collinear vertices, loops thinner than that).
+  The location works around it without touching VITRAL: every polygon given
+  to the clipper is cleaned first (`PlanarClipping::sanitizePolygon`:
+  vertices closer than 2e-4 merged, collinear vertices removed, loops
+  thinner than 1e-3 dropped), and shadow pieces thinner than 1e-3 are
+  dropped. A fix in VITRAL (a guard on the removal, and a tolerance relative
+  to the polygon size) is for the owner to decide.
+- **Convergence on `squareOccluder.mgf`** (one iteration, direct light;
+  `scripts/discontinuityMeshingConvergence.py`; RMS (area weighted) and
+  maximum error of the floor elements against the closed form, relative to
+  the largest exact value; 72 threads):
+
+  | Discontinuities | Threshold | Floor elements | RMS, \|x\|,\|y\| ≤ 3 | Max | RMS, shadow square \|x\|,\|y\| ≤ 1.6 | Max | Shadow rays |
+  |---|---|---|---|---|---|---|---|
+  | none | 1e-3 | 128 | 0.0336 | 0.069 | 0.0430 | 0.051 | 23 184 |
+  | none | 1e-4 | 400 | 0.0165 | 0.069 | 0.0309 | 0.069 | 132 048 |
+  | none | 1e-5 | 1136 | 0.0146 | 0.061 | 0.0253 | 0.061 | 817 824 |
+  | none | 1e-6 | 2728 | 0.0074 | 0.041 | 0.0089 | 0.041 | 5 164 320 |
+  | events | 1e-3 | 126 | 0.0079 | 0.036 | 0.0142 | 0.036 | 4 872 |
+  | events | 1e-4 | 412 | 0.0104 | 0.057 | 0.0165 | 0.057 | 39 648 |
+  | events | 1e-5 | 1153 | 0.0089 | 0.042 | 0.0152 | 0.040 | 250 824 |
+  | events | 1e-6 | 2928 | 0.0085 | 0.052 | 0.0129 | 0.052 | 1 505 532 |
+
+  In the shadow the discontinuities divide the error by 2 to 3 at the same
+  element count down to 1e-5, with 3 to 6 times fewer shadow rays. They
+  level off near 1.3 %: the visibility of the elements still crossed by a
+  segment (partial) is sampled by the 6 source nodes of the cubature, a
+  sixth of the source each; the exact visibility of step DM7 targets that.
+  The maximum errors come from the lit region: the power error norm
+  (Galerkin's default) lets small elements keep a link of a coarser level.
+
+- **Local pass on request.** The local meshes are built by the first
+  smooth radiance query after an iteration (`getRadiance` with smooth
+  shading; the solver's workers build them, the other queries wait on a
+  lock), not after every iteration: a batch run with 11 iterations pays one
+  local pass, not 11. Flat shading never builds them. Options
+  `--discontinuity-meshing-local-pass none|delaunay|conforming|refined`
+  (default `delaunay`) and `--discontinuity-meshing-shading a|b|d` (default
+  `d`, as [LISC1993]).
+- **Link visibility for methods B and D.** A link keeps its unoccluded form
+  factor too; method B multiplies the point form factor by the visible
+  fraction of the link (form factor over unoccluded form factor); method D
+  replaces it, for a link whose source is on a source polygon, by the
+  fraction of 16 stratified points of the source element (centroids of a
+  4 × 4 subdivision) seen from the node. The point form factor is Lambert's
+  contour integral of the source triangle clipped to the tangent half
+  space of the node (`PointFormFactor`).
+
+### DM8 measurements (in progress)
+
+72 threads, the cameras and iterations of the corpus scripts, smooth
+shading (local pass `delaunay`, method D), image written; `/usr/bin/time`.
+
+| Scene | Patches | Method | Wall (s) | CPU (s) | Peak RSS (MB) | Elements | Links | Segments |
+|---|---|---|---|---|---|---|---|---|
+| 01 cube | 66 | Galerkin `parallel-jacobi` | 1.18 | 5.9 | 147 | 5364 | 41 105 | |
+| 01 cube | 66 | DM level 1 | 3.08 | 13.5 | 139 | 12 398 | 105 606 | 125 |
+| 01 cube | 66 | DM level 2 | 3.86 | 18.1 | 145 | 12 964 | 119 876 | 691 |
+| 05 office2 | 422 | Galerkin `parallel-jacobi` | 2.13 | 19.3 | 175 | 12 472 | 166 082 | |
+| 05 office2 | 422 | DM level 1 | 6.94 | 54.0 | 176 | 23 754 | 385 980 | 1567 |
+| 05 office2 | 422 | DM level 2 | stopped after 10 min in the local pass (global pass 8.8 s, 3.7 GB) | | | 36 663 | 406 201 | 164 806 |
+| 07 classroom | 5250 | Galerkin `parallel-jacobi` | 27.0 | 452 | 1294 | 115 822 | 4 227 737 | |
+| 07 classroom | 5250 | DM level 1, flat (no local pass) | 68.0 | 3059 | 1803 | 314 089 | 18 197 759 | 278 395 |
+| 07 classroom | 5250 | DM level 1, smooth | stopped after 9 min in the local pass (global pass 52 s) | | | | | |
+| 07 classroom | 5250 | DM level 2, flat | stopped after 10 min in the location (13.5 GB) | | | | | |
+| 02 corridor | 15 984 | DM, events or none | no first iteration in 10 min | | | | | |
+| 03 hospital | 24 980 | DM, none | no first iteration in 5 min | | | | | |
+
+Findings:
+
+- **Without clustering the initial linking is quadratic in the patches**
+  (every facing pair of roots gets a link with 42 kernel samples): scenes
+  02, 03, 04 (27 896 patches), 06 (12 609) and 08 (53 134) are out of
+  reach in phase 1. Clustering is phase 2 here; bringing it forward is the
+  owner's decision.
+- **The VITRAL triangulator marks the edge provenance in O(edges ×
+  constraint pieces)** (`_TriangulationBuilder::markEdges`, loop over every
+  piece for every candidate edge, with `isOnPiece`): with the thousands of
+  segments per patch of level 2 the local pass does not end. A fix belongs
+  to VITRAL (pieces indexed by vertex, or a grid); the owner decides.
+- **Local pass cost without clustering**: methods B and D evaluate the
+  analytic point form factor of every link of the leaf and of its
+  ancestors at every node; without clustering a root has a link to almost
+  every patch, so the classroom (18 M links) needs thousands of point form
+  factors per node.
+- **Level 2 location** in the classroom: hundreds of secondary source
+  polygons times 5250 receivers; the segment cleaning and the VITRAL
+  clipper (`PolygonTopologicalMerger::mergeInPlace`) dominate.
+- The segment cleaning of the location was cubic (restart after every
+  merge, `remove` in the middle of the list, insertion sort); it is now a
+  sweep in x order with marks and merge sorts. Cube level 1: same image;
+  level 2: same 691 segments, image RMSE 3.6e-4 against the previous one
+  (with the tolerance, the merge order of nearly collinear segments
+  changes), identical at 1 and 72 threads.
+
+### Phase 2: features, one at a time (after the phase 1 commit)
+
+Each feature is added to the new method behind its own option, off by
+default, and measured on the same scenes `01` to `08` against the phase 1
+results (time, memory, links, image difference):
+
+| Step | Feature | Question |
+|---|---|---|
+| DM9 | Clustering (as [SILL1995a], [SILL1995b]) | Does it reduce the initial links and the time on the large scenes? |
+| DM10 | Importance ([SMIT1992]) | Does it reduce the work for a given view without visible loss? |
+| DM11 | Shooting (progressive refinement) | Does it reach a useful image sooner than Jacobi gathering? |
+| DM12 | Owner's decision: which features stay, and which implementation is kept | Recorded in this plan |
+
+Ports (Java, TypeScript, Turbo C++) come after phase 2, by owner decision.
+
+## Risks
+
+- Weiler-Atherton and degenerate contacts: in `cube.mgf` the box footprints
+  coincide with floor edges and the shadows from the source vertices touch
+  the box bases. Mitigation: the unclassified fallback (rays), and the
+  synthetic scene before the cube.
+- Slivers from cuts along nearly parallel segments: sliver guard, and the
+  local pass does not depend on the shape of the global elements.
+- Many segments: EV segments clipped to the penumbra; [LISC1993] section
+  7.1 found the worst case pessimistic (about 11 segments per polygon).
+- Cost of shading method D: rays only to the sources of level ≤ N
+  ([LISC1993] table 1: at level 1, D costs little more than B).
+- Large scenes without clustering: the initial links grow with the square
+  of the number of patches, so the larger scenes of the efficiency set
+  (`soda` above all) may exceed time or memory in phase 1. That result is
+  recorded as such; it is the measurement that phase 2 (DM9) answers.
+- Source levels ≥ 2: many large secondary sources; measured in DM8, not
+  optimized in phase 1.

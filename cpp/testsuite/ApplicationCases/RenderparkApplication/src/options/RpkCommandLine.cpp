@@ -15,6 +15,8 @@ RpkCommandLine::RpkCommandLine():
     toneMap(),
     batch(),
     galerkin(general.getRadianceMethodOption(), GeneralOptions::GALERKIN),
+    discontinuityMeshing(general.getRadianceMethodOption(), GeneralOptions::DISCONTINUITY_MESHING,
+        DiscontinuityMeshingConfiguration()),
 #ifdef RAYTRACING_ENABLED
     stochasticJacobi(general.getRadianceMethodOption(), GeneralOptions::STOCHASTIC_JACOBI),
     randomWalk(general.getRadianceMethodOption(), GeneralOptions::RANDOM_WALK),
@@ -37,6 +39,7 @@ RpkCommandLine::RpkCommandLine():
     parser.addGroup(toneMap);
     parser.addGroup(batch);
     parser.addGroup(galerkin);
+    parser.addGroup(discontinuityMeshing);
 #ifdef RAYTRACING_ENABLED
     parser.addGroup(stochasticJacobi);
     parser.addGroup(randomWalk);
@@ -113,6 +116,11 @@ RpkCommandLine::getBatchOptions() const {
 const GalerkinOptions &
 RpkCommandLine::getGalerkinOptions() const {
     return galerkin;
+}
+
+const DiscontinuityMeshingOptions &
+RpkCommandLine::getDiscontinuityMeshingOptions() const {
+    return discontinuityMeshing;
 }
 
 #ifdef RAYTRACING_ENABLED

@@ -4,16 +4,18 @@
 #ifdef RAYTRACING_ENABLED
 const CommandLineChoice GeneralOptions::RADIANCE_METHODS[] = {
     {"galerkin", GALERKIN, "Galerkin radiosity"},
+    {"discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing"},
     {"stochastic-jacobi", STOCHASTIC_JACOBI, "Stochastic Jacobi radiosity"},
     {"random-walk", RANDOM_WALK, "Random walk radiosity"},
     {"photon-map", PHOTON_MAP, "Photon map"}
 };
-const int GeneralOptions::RADIANCE_METHOD_COUNT = 4;
+const int GeneralOptions::RADIANCE_METHOD_COUNT = 5;
 #else
 const CommandLineChoice GeneralOptions::RADIANCE_METHODS[] = {
-    {"galerkin", GALERKIN, "Galerkin radiosity"}
+    {"galerkin", GALERKIN, "Galerkin radiosity"},
+    {"discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing"}
 };
-const int GeneralOptions::RADIANCE_METHOD_COUNT = 1;
+const int GeneralOptions::RADIANCE_METHOD_COUNT = 2;
 #endif
 
 // The names in the second column of the comments are the ones of Raytrace::rayTraceCreate
@@ -26,12 +28,12 @@ const CommandLineChoice GeneralOptions::RAYTRACING_METHODS[] = {
 };
 
 #ifdef RAYTRACING_ENABLED
-const char *const GeneralOptions::THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi (0: "
-    "one per processor) and of the final pass of --raytracing-method stochastic-raytracing over a random walk "
+const char *const GeneralOptions::THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi and "
+    "of --radiance-method discontinuity-meshing (0: one per processor) and of the final pass of --raytracing-method stochastic-raytracing over a random walk "
     "solution (0 or 1: none).";
 #else
-const char *const GeneralOptions::THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi (0: "
-    "one per processor).";
+const char *const GeneralOptions::THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi and "
+    "of --radiance-method discontinuity-meshing (0: one per processor).";
 #endif
 
 const CommandLineChoice GeneralOptions::SCENE_ACCELERATIONS[] = {

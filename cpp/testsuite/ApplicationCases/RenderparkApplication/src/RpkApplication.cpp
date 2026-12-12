@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/WardToneMap.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/DiscontinuityMeshingRadianceMethod.h"
 #include "vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy.h"
 #include "Batch.h"
 #include "Radiance.h"
@@ -153,6 +154,10 @@ RpkApplication::applyOptions(
         );
     GalerkinRadianceMethod::galerkinState.numberOfThreads = general.getThreads();
     switch ( general.getRadianceMethod() ) {
+        case GeneralOptions::DISCONTINUITY_MESHING:
+            static_cast<DiscontinuityMeshingRadianceMethod *>(selectedRadianceMethod)->setConfiguration(
+                commandLine->getDiscontinuityMeshingOptions().createConfiguration(general.getThreads()));
+            break;
 #ifdef RAYTRACING_ENABLED
         case GeneralOptions::STOCHASTIC_JACOBI:
             commandLine->getStochasticJacobiOptions().applyTo(stochasticRelaxationState, elementHierarchyState);

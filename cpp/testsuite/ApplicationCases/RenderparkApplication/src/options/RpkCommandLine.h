@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.h"
 #include "options/BatchOutputOptions.h"
 #include "options/CameraOptions.h"
+#include "options/DiscontinuityMeshingOptions.h"
 #include "options/GalerkinOptions.h"
 #include "options/GeneralOptions.h"
 #include "options/RenderOptions.h"
@@ -41,6 +42,7 @@ class RpkCommandLine {
     ToneMapOptions toneMap;
     BatchOutputOptions batch;
     GalerkinOptions galerkin;
+    DiscontinuityMeshingOptions discontinuityMeshing;
 #ifdef RAYTRACING_ENABLED
     StochasticJacobiOptions stochasticJacobi;
     RandomWalkOptions randomWalk;
@@ -81,6 +83,7 @@ class RpkCommandLine {
     const ToneMapOptions &getToneMapOptions() const;
     const BatchOutputOptions &getBatchOptions() const;
     const GalerkinOptions &getGalerkinOptions() const;
+    const DiscontinuityMeshingOptions &getDiscontinuityMeshingOptions() const;
 #ifdef RAYTRACING_ENABLED
     const StochasticJacobiOptions &getStochasticJacobiOptions() const;
     const RandomWalkOptions &getRandomWalkOptions() const;

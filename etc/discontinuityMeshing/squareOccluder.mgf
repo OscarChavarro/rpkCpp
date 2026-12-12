@@ -1,0 +1,49 @@
+# Test scene of doc/discontinuityMeshing.md: a square source of side 1 at
+# height 4 facing down, a parallel square occluder of side 1 at height 2
+# facing the source, and a square floor of side 10 at height 0, all centered
+# on the z axis. Seen from a source vertex v, the occluder projects onto the
+# floor as the square [-1 - v, 1 - v] on each axis, so the umbra is
+# [-0.5, 0.5]^2 and the penumbra [-1.5, 1.5]^2 minus the umbra; every
+# shadow boundary lies on one of the lines x, y = -1.5, -0.5, 0.5, 1.5.
+o floor
+m floorGrey =
+	c
+	rd 0.5
+v f0 =
+	p -5 -5 0
+v f1 =
+	p 5 -5 0
+v f2 =
+	p 5 5 0
+v f3 =
+	p -5 5 0
+f f0 f1 f2 f3
+o
+o occluder
+m occluderGrey =
+	c
+	rd 0.5
+v o0 =
+	p -0.5 -0.5 2
+v o1 =
+	p 0.5 -0.5 2
+v o2 =
+	p 0.5 0.5 2
+v o3 =
+	p -0.5 0.5 2
+f o0 o1 o2 o3
+o
+o source
+m sourceWhite =
+	c
+	ed 1000
+v s0 =
+	p -0.5 -0.5 4
+v s1 =
+	p -0.5 0.5 4
+v s2 =
+	p 0.5 0.5 4
+v s3 =
+	p 0.5 -0.5 4
+f s0 s1 s2 s3
+o

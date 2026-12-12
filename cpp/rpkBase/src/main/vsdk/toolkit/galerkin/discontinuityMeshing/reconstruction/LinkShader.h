@@ -1,0 +1,66 @@
+#ifndef __LINK_SHADER__
+#define __LINK_SHADER__
+
+#include "java/util/ArrayList.h"
+#include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/scene/SceneQuery.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
+
+/**
+The radiance at a node of the local mesh ([LISC1993] section 6, figure 5):
+
+- A: the radiance of the leaf element that contains the node, averaged over
+  the leaves that share it when it lies on their boundary;
+- B: E + rho sum, over the links of the leaf containing the node and of its
+  ancestors, of the analytic point form factor to the link's source element
+  times the visible fraction of the link times the source radiance;
+- D: B, with the visibility of the links that may be partial and whose
+  source is on a source polygon recomputed at the node with shadow rays to
+  stratified points of the source element.
+
+Reads only data that the solve no longer changes. Stateless.
+*/
+class LinkShader {
+  public:
+    enum Method {
+        METHOD_A = 0,
+        METHOD_B = 1,
+        METHOD_D = 2
+    };
+
+  private:
+    // Stratified points of method D: the centroids of the 16 triangles of a 4 x 4 subdivision
+    static constexpr int STRATIFICATION = 4;
+
+    static void collectLeaves(
+        const TriangleElement *element,
+        const Vector2Dd &point,
+        double tolerance,
+        java::ArrayList<const TriangleElement *> *leaves);
+    static double nodeVisibility(
+        const Vector3Dd &point,
+        const TriangleElement *receiver,
+        const TriangleElement *source,
+        const SceneQuery *sceneQuery,
+        WorkerScratch *scratch,
+        double epsilon);
+
+  public:
+    /**
+    @param leaf the leaf of the node, for methods B and D
+    @param recomputeVisibility for method D: whether the source polygons
+    have shadow regions (the solve located the events)
+    */
+    static ColorRgb radianceAt(
+        Method method,
+        const PatchMesh *mesh,
+        const TriangleElement *leaf,
+        const Vector2Dd &point,
+        bool recomputeVisibility,
+        const SceneQuery *sceneQuery,
+        WorkerScratch *scratch,
+        double epsilon);
+};
+
+#endif

@@ -21,7 +21,8 @@ class GeneralOptions : public CommandLineOptionGroup {
         GALERKIN = 0,
         STOCHASTIC_JACOBI = 1,
         RANDOM_WALK = 2,
-        PHOTON_MAP = 3
+        PHOTON_MAP = 3,
+        DISCONTINUITY_MESHING = 4
     };
 
     /// Values of --raytracing-method
