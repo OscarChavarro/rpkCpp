@@ -321,6 +321,15 @@ public:
 
     Zone zone = conflictsZone(p, e);
 
+    // Rounding can put a constructed point outside the circumcircles of both
+    // faces of the edge being refined. In that case there is no hole to star.
+    // Restore any state changed before the search and report the failure.
+    if(zone.locateType != Triangulation::VERTEX && zone.boundaryEdges.size() < 3) {
+      afterNoInsertion(e, p, zone, visitor);
+      throw VSDKFatalException(
+        "_MesherLevel::tryToRefineElement(): invalid conflict zone for refinement point");
+    }
+
     const _RefinementPointStatus result = checkRefinementPointByAllLevels(p, zone);
 
     if(result == PERMITTED)

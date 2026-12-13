@@ -2,16 +2,28 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.h"
-_Polygon2DWA::_Polygon2DWA() : currentLoop(0) { nextLoop(); }
+const double _Polygon2DWA::MERGE_FRACTION = 0.0001;
+const double _Polygon2DWA::COLLINEARITY_FRACTION = 0.000001;
 
-_Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, bool copyClean) : currentLoop(0)
+_Polygon2DWA::_Polygon2DWA()
+    : currentLoop(0), mergeDistance(MERGE_FRACTION), collinearityDistance(COLLINEARITY_FRACTION) { nextLoop(); }
+
+_Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, bool copyClean, double scale)
+    : currentLoop(0), mergeDistance(MERGE_FRACTION * scale), collinearityDistance(COLLINEARITY_FRACTION * scale)
 {
     bool oneOrMoreLoops = false;
     for (long int i = 0; i < polyToCopy.loops.size(); ++i) {
         _Polygon2DContour* contourToCopy = polyToCopy.loops.get(i);
         oneOrMoreLoops = true;
         nextLoop();
-        if (contourToCopy->vertices.size() == 0) continue;
+        if (contourToCopy->vertices.size() == 0) {
+            if (copyClean) {
+                loops.remove(loops.size() - 1);
+                delete currentLoop;
+                currentLoop = 0;
+            }
+            continue;
+        }
         if (contourToCopy->vertices.size() == 1) {
             Vertex2D prevV = contourToCopy->vertices.get(0);
             addVertex(prevV.x, prevV.y, prevV.color.r(), prevV.color.g(), prevV.color.b());
@@ -24,11 +36,13 @@ _Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, bool copyClean) : curren
             for (long int j = 0; j < contourToCopy->vertices.size(); ++j) {
                 Vertex2D v = contourToCopy->vertices.get(j);
                 if (copyClean) {
-                    if (std::fabs(prevV.x-v.x) > 0.0001 || std::fabs(prevV.y-v.y) > 0.0001) {
+                    if (std::fabs(prevV.x-v.x) > mergeDistance || std::fabs(prevV.y-v.y) > mergeDistance) {
                         addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
                         if (areCollinearAndOposite2DVectors(prevPV, prevV, v)) {
                             if (isFirst) removeLast = true;
-                            else currentLoop->removeVertex(currentLoop->vertices.size()-2);
+                            else if (currentLoop->vertices.size() >= 2) {
+                                currentLoop->removeVertex(currentLoop->vertices.size()-2);
+                            }
                         }
                         else prevPV = prevV;
                         prevV = v;
@@ -37,10 +51,29 @@ _Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, bool copyClean) : curren
                 }
                 else addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
             }
-            if (removeLast) currentLoop->removeVertex(currentLoop->vertices.size()-1);
-            if (currentLoop->vertices.size() == 0) {
+            if (removeLast && currentLoop->vertices.size() > 0) {
+                currentLoop->removeVertex(currentLoop->vertices.size()-1);
+            }
+            if (!copyClean && currentLoop->vertices.size() == 0) {
                 Vertex2D p = contourToCopy->vertices.get(0);
                 addVertex(p.x, p.y, p.color.r(), p.color.g(), p.color.b());
+            }
+        }
+        if (copyClean) {
+            double area = 0.0;
+            _DoubleLinkedListNode<_VertexNode2D>* head = currentLoop->vertices.getHead();
+            if (head) {
+                _DoubleLinkedListNode<_VertexNode2D>* node = head;
+                do {
+                    area += (node->data.x - head->data.x) * (node->next->data.y - head->data.y) -
+                        (node->data.y - head->data.y) * (node->next->data.x - head->data.x);
+                    node = node->next;
+                } while (node != head);
+            }
+            if (currentLoop->vertices.size() < 3 || area == 0.0) {
+                loops.remove(loops.size() - 1);
+                delete currentLoop;
+                currentLoop = 0;
             }
         }
     }
@@ -64,7 +97,7 @@ bool _Polygon2DWA::areCollinearAndOposite2DVectors(const Vertex2D& vEndA, const 
     double bx = vEndB.x - vStartAB.x;
     double by = vEndB.y - vStartAB.y;
     double length = std::sqrt((bx - ax)*(bx - ax) + (by - ay)*(by - ay));
-    return ax*bx + ay*by < 0 && std::fabs(ax*by - ay*bx) <= 0.000001*length;
+    return ax*bx + ay*by < 0 && std::fabs(ax*by - ay*bx) <= collinearityDistance*length;
 }
 
 void _Polygon2DWA::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }

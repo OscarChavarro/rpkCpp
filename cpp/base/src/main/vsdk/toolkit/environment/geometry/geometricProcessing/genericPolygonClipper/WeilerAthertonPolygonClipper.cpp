@@ -2,8 +2,33 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
+const double WeilerAthertonPolygonClipper::CONTACT_FRACTION = 0.0001;
+
+static double clippingScale(const Polygon2D& a, const Polygon2D& b)
+{
+    bool found = false;
+    double minX = 0, minY = 0, maxX = 0, maxY = 0;
+    const Polygon2D* polygons[] = {&a, &b};
+    for (int p = 0; p < 2; ++p) {
+        for (long i = 0; i < polygons[p]->loops.size(); ++i) {
+            const _Polygon2DContour* loop = polygons[p]->loops.get(i);
+            for (long j = 0; j < loop->vertices.size(); ++j) {
+                const Vertex2D& v = loop->vertices.get(j);
+                if (!found) { minX = maxX = v.x; minY = maxY = v.y; found = true; }
+                else {
+                    if (v.x < minX) minX = v.x;
+                    if (v.x > maxX) maxX = v.x;
+                    if (v.y < minY) minY = v.y;
+                    if (v.y > maxY) maxY = v.y;
+                }
+            }
+        }
+    }
+    return std::sqrt((maxX - minX)*(maxX - minX) + (maxY - minY)*(maxY - minY));
+}
+
 WeilerAthertonPolygonClipper::WeilerAthertonPolygonClipper()
-    : clipPolyWA(0), subjectPolyWA(0), lastClipAbandoned(false)
+    : contactDistance(CONTACT_FRACTION), clipPolyWA(0), subjectPolyWA(0), lastClipAbandoned(false)
 {
     coincidentPoints[0] = coincidentPoints[1] = coincidentPoints[2] = coincidentPoints[3] = false;
 }
@@ -39,8 +64,10 @@ void WeilerAthertonPolygonClipper::clipPolygons(Polygon2D* clipPoly, Polygon2D* 
     lastClipAbandoned = false;
     if (clipPolyWA) { delete clipPolyWA; clipPolyWA = 0; }
     if (subjectPolyWA) { delete subjectPolyWA; subjectPolyWA = 0; }
-    clipPolyWA = new _Polygon2DWA(*clipPoly, true);
-    subjectPolyWA = new _Polygon2DWA(*subjectPoly, true);
+    const double scale = clippingScale(*clipPoly, *subjectPoly);
+    contactDistance = CONTACT_FRACTION * scale;
+    clipPolyWA = new _Polygon2DWA(*clipPoly, true, scale);
+    subjectPolyWA = new _Polygon2DWA(*subjectPoly, true, scale);
 
     resetOutputPolygon(innerPolyOut);
     resetOutputPolygon(outerPolyOut);
@@ -152,6 +179,11 @@ void WeilerAthertonPolygonClipper::clipPolygons(Polygon2D* clipPoly, Polygon2D* 
         }
     }
 
+    if (lastClipAbandoned) {
+        resetOutputPolygon(innerPolyOut);
+        resetOutputPolygon(outerPolyOut);
+        return;
+    }
     classifyHolesAndContours(getClipPolyWA());
     classifyHolesAndContours(getSubjectPolyWA());
 
@@ -349,7 +381,7 @@ bool WeilerAthertonPolygonClipper::areCoincident(const _VertexNode2D& a, const _
 {
     double dx = a.x - b.x;
     double dy = a.y - b.y;
-    return dx*dx + dy*dy < 0.0001*0.0001;
+    return dx*dx + dy*dy < contactDistance*contactDistance;
 }
 
 bool WeilerAthertonPolygonClipper::haveSameDirection(const _VertexNode2D& a, const _VertexNode2D& b)
@@ -557,14 +589,14 @@ signed char WeilerAthertonPolygonClipper::isPointInPolygon2D(const _VertexNode2D
     bool isInside = false;
     do {
         double temp = dllnNode->data.y - dllnNode->next->data.y;
-        if (std::fabs(temp) < 0.0001) {
-            if (std::fabs(point.y - (dllnNode->next->data.y + temp/2)) < 0.0001) {
+        if (std::fabs(temp) < contactDistance) {
+            if (std::fabs(point.y - (dllnNode->next->data.y + temp/2)) < contactDistance) {
                 if ((dllnNode->next->data.x - point.x) * (point.x - dllnNode->data.x) >= 0) return 0;
             }
         }
         if (((point.y < dllnNode->data.y) != (point.y < dllnNode->next->data.y))) {
             temp = ((dllnNode->next->data.x - dllnNode->data.x) * (point.y - dllnNode->data.y) / (dllnNode->next->data.y - dllnNode->data.y) + dllnNode->data.x);
-            if (std::fabs(point.x - temp) < 0.0001) return 0;
+            if (std::fabs(point.x - temp) < contactDistance) return 0;
             if (point.x < temp) isInside = !isInside;
         }
         dllnNode = dllnNode->next;
@@ -586,7 +618,7 @@ bool WeilerAthertonPolygonClipper::isPointNearSegment(const _VertexNode2D& point
     }
     dx = a.x + t*dx - point.x;
     dy = a.y + t*dy - point.y;
-    return dx*dx + dy*dy < 0.0001*0.0001;
+    return dx*dx + dy*dy < contactDistance*contactDistance;
 }
 
 /**
@@ -624,7 +656,7 @@ _VertexNode2D WeilerAthertonPolygonClipper::findInteriorPoint(_CircularDoubleLin
         dllnNode = dllnNode->next;
     } while (dllnNode != head);
     do {
-        if (dllnNode->data.y > lowest + 0.0001 && dllnNode->data.y < next) next = dllnNode->data.y;
+        if (dllnNode->data.y > lowest + contactDistance && dllnNode->data.y < next) next = dllnNode->data.y;
         dllnNode = dllnNode->next;
     } while (dllnNode != head);
     if (next == UNDEFINED) return head->data; // Contour without area.

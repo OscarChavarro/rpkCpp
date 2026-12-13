@@ -9,8 +9,12 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DContourWA.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_VertexNode2D.h"
+/** Distances for vertex merging, collinearity and contact tests are fractions
+ *  of the diagonal of the combined bounding box of the operands. */
 class WeilerAthertonPolygonClipper {
 private:
+    static const double CONTACT_FRACTION;
+    double contactDistance;
     _Polygon2DWA* clipPolyWA;
     _Polygon2DWA* subjectPolyWA;
     bool coincidentPoints[4];

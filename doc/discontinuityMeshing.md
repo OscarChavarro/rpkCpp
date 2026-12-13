@@ -29,7 +29,7 @@ Owner, 2026-12-12:
    `01` (cube) to `08` (soda). Only after that first version is closed and
    committed, a second phase activates each of those features in turn and
    measures whether it brings a gain; then the owner decides which
-   implementation stays (section "Steps").
+   implementation stays (section "Steps"). Amended by decisions 10 to 13.
 
 Confirmed by the owner on 2026-12-12 (following [LISC1993]):
 
@@ -40,7 +40,7 @@ Confirmed by the owner on 2026-12-12 (following [LISC1993]):
    solution, because the smooth image is produced afterwards by the local
    pass (quadratic triangles over the discontinuity mesh). The proposal is
    the same: one value per element, which keeps push-pull and the error
-   bound simple. Higher order can be studied in the second phase.
+   bound simple. Higher order can be studied in phase 3.
 9. **Only the shadow boundaries made by an edge and a vertex (EV and VE
    events).** The boundaries of umbra and penumbra are lines where a vertex
    of the source and an edge of an occluder (or an edge of the source and a
@@ -53,8 +53,28 @@ Confirmed by the owner on 2026-12-12 (following [LISC1993]):
    already are patch edges (the floor is meshed with the footprints of the
    boxes).
 
-Status: in progress (DM0b to DM6 done 2026-12-12). C++ only until phase 2 closes (step DM12);
-the ports follow afterwards by owner decision.
+Owner, 2026-12-12, after the phase 1 measurements (step DM8):
+
+10. **Phase 1 is approved for very small experimental scenes**, such as
+    `cube.mgf`, **and is not viable for everyday use**: without clustering
+    the initial linking grows with the square of the number of patches, and
+    the corpus scenes with thousands of patches do not finish.
+11. **Clustering comes next, as phase 2, and is always on**: the method
+    has no option to run without clustering. The former phase 2 (importance,
+    shooting) becomes phase 3.
+12. **The triangulator problems get study and analysis steps.** First,
+    VITRAL's clipper and edge marking are fixed by another agent
+    (`/tmp/clipperAndMarkEdgesOptimizationPlan.md`, step DM9, before any
+    clustering work); then phase 2 measures how far the clustered method
+    goes; only then a study decides whether VITRAL's triangulators need
+    more changes (step DM14).
+13. **No golden images yet**: script 25 and its golden image wait until
+    clustering is implemented (step DM15).
+
+Status: phase 1 done 2026-12-12 (DM0b to DM6, DM8 measurements; DM7
+deferred), approved for very small experimental scenes only (decision 10);
+phase 2 starts with the RenderPark integration of VITRAL in DM9. C++ only until phase 3 closes
+(step DM18); the ports follow afterwards by owner decision.
 
 A new radiance method, `--radiance-method discontinuity-meshing`, that
 combines hierarchical radiosity with discontinuity meshing as [LISC1993]
@@ -161,6 +181,7 @@ constants (ground rules of `vitralAlignmentPlan.md`). Names are indicative.
 | `transport` | `PointFormFactor`, `TriangleFormFactor`, `VisibilityClassifier` | Analytic point-to-polygon form factor; element-to-element form factor and error bounds; exact visibility class from the shadow regions |
 | `solver` | `ParallelJacobiSolver`, `WorkerScratch` | The phases of an iteration; per-worker buffers (one Weiler-Atherton clipper, ray hit store, shadow cache, cubature buffers) |
 | `reconstruction` | `LocalMesh`, `QuadraticTriangle`, `LinkShader` | Local pass: constrained triangulation per patch, quadratic interpolation, shading methods A, B, D |
+| `clustering` (phase 2) | Indicative: `ClusterNode`, `ClusterBuilder`, `ClusterTransport` | Cluster hierarchy over the patch roots, cluster error bounds and transport (step DM10) |
 
 ## Algorithm
 
@@ -362,7 +383,8 @@ factor of the visible pieces, [DRET1994]) is step DM7, optional.
 ## Test scenes and scripts
 
 - `etc/cube.mgf`: `cpp/scripts/25_cubeDiscontinuityMeshing.sh`, parallel,
-  with the camera of `01_runCubeJacobi.sh`.
+  with the camera of `01_runCubeJacobi.sh`, and its golden image: only after
+  clustering is implemented (decision 13, step DM15).
 - `etc/discontinuityMeshing/squareOccluder.mgf` (new): a square source, a
   parallel square occluder and a floor, whose umbra and penumbra boundaries
   are known in closed form. The segments output is compared with the
@@ -370,9 +392,10 @@ factor of the visible pieces, [DRET1994]) is step DM7, optional.
 - Convergence, as [LISC1993] figure 3: RMS and maximum error of the direct
   illumination on the floor of `squareOccluder.mgf` against the closed-form
   value, versus element count, for `none` and `events`.
-- Efficiency (end of phase 1): the scenes of the corpus scripts `01` to
-  `08` (`cube`, `corridor`, `hospital`, `office1`, `office2`, `office3`,
-  `classroom`, `soda`) with the new method, at source levels 1 and 2.
+- Efficiency (end of phase 1, and again in phase 2, step DM13): the scenes
+  of the corpus scripts `01` to `08` (`cube`, `corridor`, `hospital`,
+  `office1`, `office2`, `office3`, `classroom`, `soda`) with the new
+  method, at source levels 1 and 2.
 
 ## Steps
 
@@ -388,8 +411,8 @@ factor of the visible pieces, [DRET1994]) is step DM7, optional.
 | DM4 | Source polygons and levels, discontinuity location, shadow regions, segments output | Done 2026-12-12: `squareOccluder.mgf` gives exactly its 8 closed-form lines (`scripts/discontinuityMeshingSegments.sh`, against `etc/discontinuityMeshing/squareOccluder.segments`, at 1 and N threads); cube level 1: 1 source polygon, 125 segments (95 VE, 30 EV, D0 none); level 2: 10 source polygons, 691 segments, 2 unclassified pairs; segments and image identical at 1 and 72 threads |
 | DM5 | Discontinuity-driven splitting and visibility classes | Done 2026-12-12: convergence table below; cube, 11 iterations: 12398 elements, 105606 links, 7.28 M shadow rays (bisection: 13161, 105516, 8.83 M), RMSE 0.0130 against the `01_cubeJacobi` golden; identical at 1, 2 and 72 threads |
 | DM6 | Local pass: constrained triangulation, quadratic triangles, methods A, B, D | Done 2026-12-12: cube RMSE against the `01_cubeJacobi` golden A 0.0122, B 0.0111, D 0.0109 (flat leaves 0.0130); images identical at 1, 2 and 72 threads, per method; 7910 local triangles; local pass 1.1 s at 1 thread, 0.17 s at 72 (global pass 3.6 s and 2.1 s); `squareOccluder.mgf` with events and D: clean penumbra |
-| DM7 | (Optional) exact visibility for the sources of level ≤ N with Weiler-Atherton | Against DM6 method D on both scenes |
-| DM8 | Efficiency on scenes `01` to `08`: CPU time, wall time, peak RSS, links, elements and segments, for source levels 1 and 2, against Galerkin `parallel-jacobi` on the same scenes. Corpus script 25 and its golden image (owner decision); README and `doc/man.txt`. Phase 1 is closed and committed | Corpus AE = 0 with the new golden; measurements table recorded in this plan; owner's approval of the commit |
+| DM7 | (Optional) exact visibility for the sources of level ≤ N with Weiler-Atherton | Deferred (decision 12: the clipper is fixed first, DM9; reconsidered after DM14) |
+| DM8 | Efficiency on scenes `01` to `08`: CPU time, wall time, peak RSS, links, elements and segments, for source levels 1 and 2, against Galerkin `parallel-jacobi` on the same scenes; `doc/man.txt` | Done 2026-12-12: section "DM8 measurements"; `usageDocs.sh --check`; corpus TEST PASS (DM6 build). Owner: approved for very small experimental scenes, not viable for everyday use (decision 10). No golden image (decision 13); commit by the owner |
 
 ### Phase 1 notes
 
@@ -478,12 +501,13 @@ Findings:
 - **Without clustering the initial linking is quadratic in the patches**
   (every facing pair of roots gets a link with 42 kernel samples): scenes
   02, 03, 04 (27 896 patches), 06 (12 609) and 08 (53 134) are out of
-  reach in phase 1. Clustering is phase 2 here; bringing it forward is the
-  owner's decision.
+  reach in phase 1. Decided: clustering is the new phase 2, always on
+  (decision 11).
 - **The VITRAL triangulator marks the edge provenance in O(edges ×
   constraint pieces)** (`_TriangulationBuilder::markEdges`, loop over every
   piece for every candidate edge, with `isOnPiece`): with the thousands of
-  segments per patch of level 2 the local pass does not end. A fix belongs
+  segments per patch of level 2 the local pass does not end. Decided: the
+  VITRAL plan of step DM9 fixes it before phase 2. A fix belongs
   to VITRAL (pieces indexed by vertex, or a grid); the owner decides.
 - **Local pass cost without clustering**: methods B and D evaluate the
   analytic point form factor of every link of the leaf and of its
@@ -500,20 +524,60 @@ Findings:
   (with the tolerance, the merge order of nearly collinear segments
   changes), identical at 1 and 72 threads.
 
-### Phase 2: features, one at a time (after the phase 1 commit)
+### Phase 2: clustering, always on (decisions 11 to 13)
 
-Each feature is added to the new method behind its own option, off by
-default, and measured on the same scenes `01` to `08` against the phase 1
+Clustering is part of the method from here on: no option turns it off, and
+the phase 1 path (links between every pair of patch roots) is replaced, not
+kept beside it. Galerkin stays unchanged (decision 1): the clustered method
+does not use the `galerkin/clustering` classes; it may read the scene's
+cluster octree (`Scene::clusteredRootGeometry`, built by `SceneBuilder`
+from the patches), which is scene data, or build its own.
+
+| Step | Work | Gate |
+|---|---|---|
+| DM9 | **Prerequisite, in VITRAL, by another agent**: `/tmp/clipperAndMarkEdgesOptimizationPlan.md` (Weiler-Atherton clipper without fatal aborts and with relative tolerances, union cost, `markEdges` near linear, profile of the constrained triangulation). Then here: `scripts/vitralSubset.sh --refresh` and `--check`; review whether `PlanarClipping::sanitizePolygon` before every clip is still needed | VITRAL plan's acceptance met and approved by the owner; subset identical; T0 without warnings; `discontinuityMeshingSegments.sh`; cube images at 1/2/72 threads identical; corpus TEST PASS |
+| DM10 | Clustering design, written in this plan before code: cluster hierarchy over the patch roots; links between clusters and elements, stored with the receiver; cluster error bound and transport (isotropic, as [SILL1995a]; the oriented variant of [SILL1995b] only if the measurements ask for it); visibility of cluster links (rays; shadow regions only for element receivers whose source element lies on a source polygon); which task owns which links in each phase so that parallel Jacobi stays deterministic (receivers are no longer only patch roots); how the local pass treats links whose source or receiver is a cluster | Design section reviewed by the owner |
+| DM11 | Clustered global pass: initial link(s) at the top of the hierarchy, refinement down through clusters to the triangle elements, gather and push-pull through clusters, in phases | Cube: image against the phase 1 image and the `01_cubeJacobi` golden, links and time; 1/2/72 threads identical; ThreadSanitizer without reports |
+| DM12 | Local pass with clusters: node values from the links of the leaf, its ancestors and its clusters, without one analytic point form factor per far link | Cube and classroom images (smooth shading); local pass time |
+| DM13 | Measurements on scenes `01` to `08`, levels 1 and 2, against Galerkin `parallel-jacobi` (the DM8 columns, plus clusters and the time of every pass) | Table in this plan; where the method stops (time, memory) and why |
+| DM14 | **Study and analysis of the triangulator** with the DM13 numbers: profile the location and the local pass; decide, with evidence, whether VITRAL's clipper or triangulators need more changes than DM9's; if so, a new VITRAL plan for the owner | Analysis section in this plan; owner's decision |
+| DM15 | Owner's decision to close phase 2: corpus script 25 and its golden image start here (decision 13); README and `doc/man.txt`; commit by the owner | Corpus AE = 0 with the new golden; owner's approval |
+
+#### DM9 integration notes
+
+The VITRAL C++ subset was refreshed from commit `82a901161` and checked
+byte-identical (739 files). VITRAL `cpp/scripts/compile.sh` passed; RenderPark
+T0 built with and without raytracing, with no warnings or duplicate classes.
+`discontinuityMeshingSegments.sh` passed, the cube images at 1, 2 and 72
+threads were byte-identical, and the 23-scene corpus passed with exact image
+matches. The optional soda image checked by `testReviewResults.sh` was from an
+earlier run and was within its existing tolerance, not rerun for DM9.
+
+The existing `sanitizePolygon` calls are retained:
+besides working around the former clipper abort, they remove narrow shadow
+pieces and merge nearby vertices using RenderPark's own absolute thresholds.
+The clipper fix alone does not establish that removing this geometry policy
+preserves discontinuity and visibility classification. Revisit it with the
+location and triangulator analysis in DM14.
+
+The VITRAL report records incomplete large-case before/after comparisons and
+explicit errors in some conforming and refined cases; edge marking is
+output-sensitive rather than guaranteed near-linear. Those limits are not
+resolved by the RenderPark integration.
+
+### Phase 3: features, one at a time (after the phase 2 commit)
+
+Each feature is added to the clustered method behind its own option, off by
+default, and measured on the same scenes `01` to `08` against the phase 2
 results (time, memory, links, image difference):
 
 | Step | Feature | Question |
 |---|---|---|
-| DM9 | Clustering (as [SILL1995a], [SILL1995b]) | Does it reduce the initial links and the time on the large scenes? |
-| DM10 | Importance ([SMIT1992]) | Does it reduce the work for a given view without visible loss? |
-| DM11 | Shooting (progressive refinement) | Does it reach a useful image sooner than Jacobi gathering? |
-| DM12 | Owner's decision: which features stay, and which implementation is kept | Recorded in this plan |
+| DM16 | Importance ([SMIT1992]) | Does it reduce the work for a given view without visible loss? |
+| DM17 | Shooting (progressive refinement) | Does it reach a useful image sooner than Jacobi gathering? |
+| DM18 | Owner's decision: which features stay, and which implementation is kept | Recorded in this plan |
 
-Ports (Java, TypeScript, Turbo C++) come after phase 2, by owner decision.
+Ports (Java, TypeScript, Turbo C++) come after phase 3, by owner decision.
 
 ## Risks
 
@@ -530,6 +594,7 @@ Ports (Java, TypeScript, Turbo C++) come after phase 2, by owner decision.
 - Large scenes without clustering: the initial links grow with the square
   of the number of patches, so the larger scenes of the efficiency set
   (`soda` above all) may exceed time or memory in phase 1. That result is
-  recorded as such; it is the measurement that phase 2 (DM9) answers.
+  recorded as such; it is the measurement that phase 2 (DM13) answers.
+  Measured in DM8: confirmed (decision 10).
 - Source levels ≥ 2: many large secondary sources; measured in DM8, not
   optimized in phase 1.

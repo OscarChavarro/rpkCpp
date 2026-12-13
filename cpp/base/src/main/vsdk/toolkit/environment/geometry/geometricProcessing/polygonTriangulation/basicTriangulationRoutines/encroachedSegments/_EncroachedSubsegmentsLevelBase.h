@@ -24,6 +24,7 @@
 
 #include "java/util/ArrayDeque.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarConstructions.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_MesherLevelDefaultImplementations.h"
@@ -302,10 +303,29 @@ protected:
     const auto va = f->vertex(Tr::ccw(i));
     const auto vb = f->vertex(Tr:: cw(i));
 
-    zone.locatedFace = triangulationRefImpl().locate(p, zone.locateType,
-                                                     zone.locatedIndex, edge.first);
-
     const FaceHandle n = f->neighbor(i);
+
+    // A refinement point may have snapped to a vertex opposite the edge.
+    // Locate it locally first: in a nearly flat configuration the general
+    // walk may end in an overlapping face despite the exact vertex match.
+    const FaceHandle adjacent[2] = {f, n};
+    bool foundVertex = false;
+    for(int side = 0; side < 2 && !foundVertex; ++side) {
+      for(int vertex = 0; vertex < 3; ++vertex) {
+        const VertexHandle candidate = adjacent[side]->vertex(vertex);
+        if(!triangulationRefImpl().isInfinite(candidate) && candidate->point() == p) {
+          zone.locatedFace = adjacent[side];
+          zone.locatedIndex = vertex;
+          zone.locateType = Tr::VERTEX;
+          foundVertex = true;
+          break;
+        }
+      }
+    }
+    if(!foundVertex) {
+      zone.locatedFace = triangulationRefImpl().locate(p, zone.locateType,
+                                                       zone.locatedIndex, edge.first);
+    }
 
     const bool fDoesConflict = (zone.locateType == Tr::EDGE) ||
       triangulationRefImpl().testConflict(p, f);
@@ -504,6 +524,40 @@ protected:
       auto va = edge.first->vertex(constrainedTriangulation.cw (edge.second));
       auto vb = edge.first->vertex(constrainedTriangulation.ccw(edge.second));
 
+      // When the split is only a few representable coordinates from an
+      // opposite vertex, retain that vertex if it also lies on the segment
+      // within the same rounding bound. Do not merge either endpoint.
+      Edge side = edge;
+      const FaceHandle opposite = side.first->neighbor(side.second);
+      if(!constrainedTriangulation.testConflict(p, side.first) &&
+         !constrainedTriangulation.testConflict(p, opposite)) {
+        double bestDistance = _PlanarConstructions::squaredDistance(p, va->point());
+        const double endDistance = _PlanarConstructions::squaredDistance(p, vb->point());
+        if(endDistance < bestDistance) bestDistance = endDistance;
+        Point bestPoint = p;
+        bool found = false;
+        for(int i = 0; i < 2; ++i, side = constrainedTriangulation.mirrorEdge(side)) {
+          if(constrainedTriangulation.isInfinite(side.first)) continue;
+          const VertexHandle candidate = side.first->vertex(side.second);
+          if(candidate == va || candidate == vb || constrainedTriangulation.isInfinite(candidate)) continue;
+          _PlanarBox candidateBox(candidate->point());
+          candidateBox.dilate(4);
+          _PlanarBox pointBox(p);
+          pointBox.dilate(4);
+          const double candidateDistance = _PlanarConstructions::squaredDistance(p, candidate->point());
+          if(_PlanarPredicates::intersects(candidateBox, _PlanarSegment(va->point(), vb->point())) &&
+             pointBox.xMin <= candidateBox.xMax && pointBox.xMax >= candidateBox.xMin &&
+             pointBox.yMin <= candidateBox.yMax && pointBox.yMax >= candidateBox.yMin &&
+             (candidateDistance < bestDistance || (found && candidateDistance == bestDistance &&
+              _PlanarPredicates::compareXY(candidate->point(), bestPoint) < 0))) {
+            bestDistance = candidateDistance;
+            bestPoint = candidate->point();
+            found = true;
+          }
+        }
+        if(found) return bestPoint;
+      }
+
       const EncroachingVertex closestEncroachingVertex = getClosestEncroachingVertex(edge);
       if(closestEncroachingVertex.vertex == VertexHandle()) {
         return p;
@@ -573,13 +627,23 @@ protected:
                    // We know that isEdge must return true, and isEdge will assign something to index
                    // but the compiler does not so it will issue a maybe-uninitialized warning
 
-    constrainedTriangulation.isEdge(startVertex, v, fh, index);
+    if(!constrainedTriangulation.isEdge(startVertex, v, fh, index)) {
+      throw VSDKFatalException(
+        "_EncroachedSubsegmentsLevelBase::afterInsertionImpl(): refinement point did not split the segment");
+    }
+
+    FaceHandle otherFace;
+    int otherIndex = 0;
+    if(!constrainedTriangulation.isEdge(endVertex, v, otherFace, otherIndex)) {
+      throw VSDKFatalException(
+        "_EncroachedSubsegmentsLevelBase::afterInsertionImpl(): refinement point did not split the segment");
+    }
 
     fh->setConstraint(index, true);
     fh->neighbor(index)->setConstraint(triangulationRefImpl().tds().mirrorIndex(fh, index), true);
 
-    constrainedTriangulation.isEdge(endVertex, v, fh, index);
-
+    fh = otherFace;
+    index = otherIndex;
     fh->setConstraint(index, true);
     fh->neighbor(index)->setConstraint(triangulationRefImpl().tds().mirrorIndex(fh, index), true);
 

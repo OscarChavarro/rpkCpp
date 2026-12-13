@@ -200,6 +200,40 @@ static java::ArrayList<SplitPoint> dedupSplitPoints(const java::ArrayList<SplitP
     return out;
 }
 
+struct MergerVertexIndex {
+    double x;
+    double y;
+    long order;
+};
+
+static void sortMergerVertices(MergerVertexIndex* values, MergerVertexIndex* scratch, long begin, long end)
+{
+    if (end - begin < 2) return;
+    const long middle = begin + (end - begin) / 2;
+    sortMergerVertices(values, scratch, begin, middle);
+    sortMergerVertices(values, scratch, middle, end);
+    long a = begin, b = middle;
+    for (long i = begin; i < end; ++i) {
+        if (b == end || (a < middle && values[a].x <= values[b].x)) scratch[i] = values[a++];
+        else scratch[i] = values[b++];
+    }
+    for (long i = begin; i < end; ++i) values[i] = scratch[i];
+}
+
+static void sortMergerOrders(long* values, long* scratch, long begin, long end)
+{
+    if (end - begin < 2) return;
+    const long middle = begin + (end - begin) / 2;
+    sortMergerOrders(values, scratch, begin, middle);
+    sortMergerOrders(values, scratch, middle, end);
+    long a = begin, b = middle;
+    for (long i = begin; i < end; ++i) {
+        if (b == end || (a < middle && values[a] <= values[b])) scratch[i] = values[a++];
+        else scratch[i] = values[b++];
+    }
+    for (long i = begin; i < end; ++i) values[i] = scratch[i];
+}
+
 /**
 Gives the pieces of the segments, without repeated ones, and for each one the
 times it is used in its direction minus the times in the opposite one.
@@ -209,14 +243,43 @@ static void splitAndAccumulateSegments(
     java::ArrayList<DirectedEdge>& edges, java::ArrayList<int>& balances)
 {
     java::HashMap<EdgeKey, int> positions;
+    const long vertexCount = 2 * segments.size();
+    MergerVertexIndex* vertices = new MergerVertexIndex[vertexCount];
+    MergerVertexIndex* scratch = new MergerVertexIndex[vertexCount];
+    long* candidates = new long[vertexCount];
+    long* candidateScratch = new long[vertexCount];
+    for (long i = 0; i < vertexCount; ++i) {
+        const Vertex2D& p = i % 2 == 0 ? segments.get(i / 2).start : segments.get(i / 2).end;
+        vertices[i].x = p.x;
+        vertices[i].y = p.y;
+        vertices[i].order = i;
+    }
+    sortMergerVertices(vertices, scratch, 0, vertexCount);
     for (size_t i = 0; i < static_cast<size_t>(segments.size()); ++i) {
         const Segment2D& seg = segments.get(i);
         java::ArrayList<SplitPoint> splitPoints;
         splitPoints.add(SplitPoint(0.0, seg.start));
         splitPoints.add(SplitPoint(1.0, seg.end));
-        for (size_t j = 0; j < static_cast<size_t>(segments.size()); ++j) {
-            maybeAddPointOnSegment(seg, segments.get(j).start, epsilon, splitPoints);
-            maybeAddPointOnSegment(seg, segments.get(j).end, epsilon, splitPoints);
+        const double minX = (seg.start.x < seg.end.x ? seg.start.x : seg.end.x) - epsilon;
+        const double maxX = (seg.start.x > seg.end.x ? seg.start.x : seg.end.x) + epsilon;
+        const double minY = (seg.start.y < seg.end.y ? seg.start.y : seg.end.y) - epsilon;
+        const double maxY = (seg.start.y > seg.end.y ? seg.start.y : seg.end.y) + epsilon;
+        long low = 0, high = vertexCount;
+        while (low < high) {
+            const long middle = low + (high - low) / 2;
+            if (vertices[middle].x < minX) low = middle + 1;
+            else high = middle;
+        }
+        long candidateCount = 0;
+        for (long j = low; j < vertexCount && vertices[j].x <= maxX; ++j) {
+            if (vertices[j].y >= minY && vertices[j].y <= maxY) candidates[candidateCount++] = vertices[j].order;
+        }
+        // Keep the original order for equal split parameters and coordinates.
+        sortMergerOrders(candidates, candidateScratch, 0, candidateCount);
+        for (long j = 0; j < candidateCount; ++j) {
+            const long order = candidates[j];
+            const Segment2D& source = segments.get(order / 2);
+            maybeAddPointOnSegment(seg, order % 2 == 0 ? source.start : source.end, epsilon, splitPoints);
         }
         sortSplitPoints(splitPoints);
         java::ArrayList<SplitPoint> dedup = dedupSplitPoints(splitPoints, epsilon);
@@ -241,6 +304,10 @@ static void splitAndAccumulateSegments(
             }
         }
     }
+    delete[] candidateScratch;
+    delete[] candidates;
+    delete[] scratch;
+    delete[] vertices;
 }
 
 static int chooseNextEdge(
@@ -361,20 +428,58 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
 {
     if (polygon == 0) return;
     java::ArrayList< java::ArrayList<Vertex2D> > canonicalContours;
+    java::HashMap<long long, java::ArrayList<int> > contourBins;
+    java::ArrayList<int> unindexedContours;
 
     for (long int i = 0; i < polygon->loops.size(); ++i) {
         _Polygon2DContour* contour = polygon->loops.get(i);
         java::ArrayList<Vertex2D> normalized = normalizeContour(contour, epsilon);
         if (normalized.size() < 3) continue;
 
+        double minX = normalized.get(0).x;
+        for (long j = 1; j < normalized.size(); ++j) {
+            if (normalized.get(j).x < minX) minX = normalized.get(j).x;
+        }
+        const double cell = epsilon > 0 ? minX / epsilon : 0;
+        // Outside this range floating-point bin numbers can no longer resolve
+        // adjacent cells reliably. Compare those contours without an index.
+        const bool indexed = epsilon > 0 && cell > -1.0e15 && cell < 1.0e15;
+        const long long bin = indexed ? static_cast<long long>(std::floor(cell)) : 0;
         bool duplicate = false;
-        for (size_t j = 0; j < static_cast<size_t>(canonicalContours.size()); ++j) {
-            if (areEquivalentContours(canonicalContours.get(j), normalized, epsilon)) {
-                duplicate = true;
-                break;
+        if (indexed) {
+            for (int offset = -2; offset <= 2 && !duplicate; ++offset) {
+                const java::ArrayList<int>* indices = contourBins.get(bin + offset);
+                if (!indices) continue;
+                for (long j = 0; j < indices->size(); ++j) {
+                    if (areEquivalentContours(canonicalContours.get(indices->get(j)), normalized, epsilon)) {
+                        duplicate = true;
+                        break;
+                    }
+                }
+            }
+            for (long j = 0; j < unindexedContours.size() && !duplicate; ++j) {
+                duplicate = areEquivalentContours(canonicalContours.get(unindexedContours.get(j)), normalized, epsilon);
             }
         }
-        if (!duplicate) canonicalContours.add(normalized);
+        else {
+            for (long j = 0; j < canonicalContours.size() && !duplicate; ++j) {
+                duplicate = areEquivalentContours(canonicalContours.get(j), normalized, epsilon);
+            }
+        }
+        if (!duplicate) {
+            const int index = static_cast<int>(canonicalContours.size());
+            canonicalContours.add(normalized);
+            if (indexed) {
+                java::ArrayList<int>* indices = contourBins.get(bin);
+                if (indices) indices->add(index);
+                else {
+                    java::ArrayList<int> values;
+                    values.add(index);
+                    contourBins.put(bin, values);
+                }
+            }
+            else unindexedContours.add(index);
+        }
     }
 
     canonicalContours = weldInternalEdges(canonicalContours, epsilon);

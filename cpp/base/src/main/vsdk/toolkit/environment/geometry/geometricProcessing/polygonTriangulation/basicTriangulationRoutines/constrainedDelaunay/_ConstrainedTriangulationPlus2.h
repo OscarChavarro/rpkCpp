@@ -20,6 +20,7 @@
 
 #include "java/util/ArrayDeque.h"
 #include "java/util/TreeMap.txx"
+#include "java/util/HashMap.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedTriangulation2.h"
 
@@ -44,26 +45,35 @@ private:
   // vertex at each position.
   class Subconstraint {
   public:
-    Vector2Dd first;
-    Vector2Dd second;
+    double firstX;
+    double firstY;
+    double secondX;
+    double secondY;
 
     Subconstraint(const Vector2Dd& p, const Vector2Dd& q)
-      : first(_PlanarPredicates::compareXY(p, q) < 0 ? p : q)
-      , second(_PlanarPredicates::compareXY(p, q) < 0 ? q : p)
-    { }
-
-    int compareTo(const Subconstraint& other) const
+      : firstX(0), firstY(0), secondX(0), secondY(0)
     {
-      const int order = _PlanarPredicates::compareXY(first, other.first);
-      return order != 0 ? order : _PlanarPredicates::compareXY(second, other.second);
+      const bool forward = _PlanarPredicates::compareXY(p, q) < 0;
+      const Vector2Dd& first = forward ? p : q;
+      const Vector2Dd& second = forward ? q : p;
+      // HashMap hashes the key bytes: canonicalize signed zero.
+      firstX = first.x == 0 ? 0 : first.x;
+      firstY = first.y == 0 ? 0 : first.y;
+      secondX = second.x == 0 ? 0 : second.x;
+      secondY = second.y == 0 ? 0 : second.y;
+    }
+
+    bool operator==(const Subconstraint& other) const {
+      return firstX == other.firstX && firstY == other.firstY &&
+        secondX == other.secondX && secondY == other.secondY;
     }
   };
 
   // Number of constraints that cover each subconstraint.
-  java::TreeMap<Subconstraint, long> multiplicities;
+  java::HashMap<Subconstraint, long> multiplicities;
 
   // Lowest segment that covers each subconstraint, if one does.
-  java::TreeMap<Subconstraint, int> lowestSegments;
+  java::HashMap<Subconstraint, int> lowestSegments;
 
 public:
   // type aliases (aka type defs)
@@ -133,15 +143,18 @@ protected:
 private:
   void addMultiplicity(VertexHandle va, VertexHandle vb, long count)
   {
-    multiplicities.putIfAbsent(Subconstraint(va->point(), vb->point()), 0) += count;
+    const Subconstraint key(va->point(), vb->point());
+    long* value = multiplicities.get(key);
+    if(value) *value += count;
+    else multiplicities.put(key, count);
   }
 
   void addSegment(VertexHandle va, VertexHandle vb, int segment)
   {
-    int& lowest = lowestSegments.putIfAbsent(Subconstraint(va->point(), vb->point()), segment);
-    if(segment < lowest) {
-      lowest = segment;
-    }
+    const Subconstraint key(va->point(), vb->point());
+    int* lowest = lowestSegments.get(key);
+    if(!lowest) lowestSegments.put(key, segment);
+    else if(segment < *lowest) *lowest = segment;
   }
 
   // Replaces the subconstraint [va, vb], if there is one, by [va, vc] and [vc, vb].
