@@ -33,6 +33,7 @@ class TriangleElement {
     double area;
     ColorRgb radiance;
     ColorRgb receivedRadiance;
+    ColorRgb clusterReceived;
     bool splitRequested; // Written only by the serial split phase
     java::ArrayList<DiscontinuitySegment> segments;
     java::ArrayList<TriangleLink *> links; // Owned; this element is their receiver
@@ -84,6 +85,8 @@ class TriangleElement {
     void setRadiance(const ColorRgb &value);
     const ColorRgb &getReceivedRadiance() const;
     void setReceivedRadiance(const ColorRgb &value);
+    const ColorRgb &getClusterReceived() const;
+    void setClusterReceived(const ColorRgb &value);
 
     Vector2Dd getPlaneCentroid() const;
 

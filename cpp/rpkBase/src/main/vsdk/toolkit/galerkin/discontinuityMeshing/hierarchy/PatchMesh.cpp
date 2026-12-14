@@ -20,7 +20,8 @@ PatchMesh::PatchMesh(Patch *inPatch, int inIndex, int *nextElementId):
     directlyLit(false),
     sourcePolygonIndex(-1),
     discontinuities(),
-    localMesh(nullptr)
+    localMesh(nullptr),
+    clusterNode(nullptr)
 {
     if ( patch->getMaterial() != nullptr && patch->getMaterial()->hasEmission() ) {
         selfEmittedRadiance = PatchRadiometry::averageEmittance(patch, ScatteringComponent::DIFFUSE).scaleInverse(M_PI);
@@ -69,6 +70,9 @@ Patch *
 PatchMesh::getPatch() const {
     return patch;
 }
+
+ClusterNode *PatchMesh::getClusterNode() const { return clusterNode; }
+void PatchMesh::setClusterNode(ClusterNode *node) { clusterNode = node; }
 
 int
 PatchMesh::getIndex() const {

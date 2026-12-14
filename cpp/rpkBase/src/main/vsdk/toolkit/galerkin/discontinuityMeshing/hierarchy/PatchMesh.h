@@ -18,6 +18,7 @@ the discontinuities are set before the solve, each by the task that owns
 the patch.
 */
 class LocalMesh;
+class ClusterNode;
 
 class PatchMesh {
   private:
@@ -38,6 +39,7 @@ class PatchMesh {
     int sourcePolygonIndex; // -1: not a source
     DiscontinuityTable discontinuities;
     LocalMesh *localMesh; // Owned; null without a local pass
+    ClusterNode *clusterNode; // Borrowed from the solver's hierarchy
 
     // Not copyable: declared, not defined
     PatchMesh(const PatchMesh &);
@@ -77,6 +79,8 @@ class PatchMesh {
 
     /** The local pass of the last iteration, or null */
     const LocalMesh *getLocalMesh() const;
+    ClusterNode *getClusterNode() const;
+    void setClusterNode(ClusterNode *node);
 
     /** Replaces the local mesh (taking it) */
     void setLocalMesh(LocalMesh *value);

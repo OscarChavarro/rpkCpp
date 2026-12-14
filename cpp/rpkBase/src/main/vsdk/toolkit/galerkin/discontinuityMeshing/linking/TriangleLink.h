@@ -11,7 +11,8 @@ source element through the form factor
 F = 1 / A_r integral over the receiver of the point-to-source form factor
 (visibility included), the coefficient of the constant basis. The minimum
 and maximum of the point-to-source form factor over the cubature nodes of the
-receiver bound its variation, for the error estimate of the refinement
+receiver estimate its variation for refinement; sampling does not provide a
+guaranteed mathematical bound on the variation over the whole receiver
 ([LISC1993] equation 2). Its visibility class says whether the form
 factor was computed with shadow rays (PARTIAL) or without (VISIBLE). Stored with the receiver, which owns it. Immutable.
 */

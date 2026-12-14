@@ -74,7 +74,8 @@ DiscontinuityMeshingRadianceMethod::initialize(Scene *scene, ToneMappingContext 
         meshByFaceIndex.set(meshes.get(i)->getPatch()->getFaceIndex(), meshes.get(i));
     }
     solver = new ParallelJacobiSolver(
-        configuration, &meshes, scene->getSceneQuery(), &scene->getRadiometry(), nextElementId);
+        configuration, &meshes, scene->clusteredRootGeometry, meshByFaceIndex,
+        scene->getSceneQuery(), &scene->getRadiometry(), nextElementId);
     localPassIteration.set(-1);
     updateStats();
 }
@@ -240,8 +241,10 @@ DiscontinuityMeshingRadianceMethod::updateStats() const {
         "Iteration: %d\n"
         "Threads: %d\n"
         "Patches: %ld\n"
+        "Clusters: %d\n"
         "Elements: %d\n"
         "Links: %lld\n"
+        "Cluster links: %lld\n"
         "Refinement rounds: %d\n"
         "Source polygons: %ld\n"
         "Discontinuity segments: %ld\n"
@@ -255,8 +258,10 @@ DiscontinuityMeshingRadianceMethod::updateStats() const {
         solver != nullptr ? solver->getIterationNumber() : 0,
         configuration.resolveNumberOfThreads(),
         meshes.size(),
+        solver != nullptr ? solver->getNumberOfClusters() : 0,
         solver != nullptr ? solver->getNumberOfElements() : numberOfElements,
         solver != nullptr ? solver->getNumberOfLinks() : 0LL,
+        solver != nullptr ? solver->getNumberOfClusterLinks() : 0LL,
         solver != nullptr ? solver->getRefinementRounds() : 0,
         solver != nullptr ? solver->getSources().size() : 0L,
         countSegments(),

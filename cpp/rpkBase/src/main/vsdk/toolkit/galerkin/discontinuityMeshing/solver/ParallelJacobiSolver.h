@@ -8,6 +8,9 @@
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/scene/SceneRadiometry.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/DiscontinuityMeshingConfiguration.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterHierarchy.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterLink.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterRelinkResult.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/geometry/SourcePolygon.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/linking/TriangleLink.h"
@@ -35,10 +38,11 @@ the initial links. Every iteration:
 The local pass (the local mesh of every patch) is built on request, after
 an iteration, by buildLocalPass.
 
-Phases A, C, D and E run over the patches (each patch's trees and the links
-they receive belong to one task); the patches are handed out to the workers
-by an atomic counter, and who computes a patch does not change its values.
-With one thread the same phases run in the calling thread.
+Triangle-link phases run over patches, handed out to workers by an atomic
+counter. Cluster-link evaluation and relinking use worker-owned requests and
+outputs, with an ordered merge. Cluster gathering gives each receiver one
+writer and preserves its link order. With one thread the same phases run in
+the calling thread.
 */
 class ParallelJacobiSolver {
   private:
@@ -50,8 +54,8 @@ class ParallelJacobiSolver {
     enum class Phase {
         SOURCE_LEVELS,
         LOCATION,
-        INITIAL_LINKING,
         EVALUATE,
+        EVALUATE_CLUSTERS,
         RELINK,
         GATHER,
         PUSH_PULL,
@@ -80,6 +84,13 @@ class ParallelJacobiSolver {
 
     const DiscontinuityMeshingConfiguration configuration;
     const java::ArrayList<PatchMesh *> *meshes;
+    ClusterHierarchy clusters;
+    java::ArrayList<ClusterLink> clusterLinks;
+    ClusterRelinkResult *clusterRelinkResults;
+    int *clusterGatherHeads;
+    int *clusterGatherNext;
+    int *clusterGatherTasks;
+    int clusterGatherTaskCount;
     const SceneQuery *sceneQuery;
     const TriangleCubatureRule receiverRule;
     const TriangleCubatureRule sourceRule;
@@ -91,6 +102,7 @@ class ParallelJacobiSolver {
     java::ArrayList<SourcePolygon *> sources; // Owned
     int currentLevel; // Level whose sources the SOURCE_LEVELS phase looks for
     java::AtomicLong nextMesh;
+    java::AtomicLong nextClusterLink;
     int nextElementId;
     int iterationNumber;
     int refinementRounds;
@@ -116,8 +128,17 @@ class ParallelJacobiSolver {
     void relinkTree(TriangleElement *element, WorkerScratch *workerScratch);
     bool splitRequested();
     void splitTree(TriangleElement *element);
+    void addPair(const ClusterPair &pair, java::ArrayList<ClusterLink> *output);
+    void initialClusterLinks();
+    void evaluateClusterLink(int index, WorkerScratch *work);
+    void relinkClusterLinks();
+    void relinkClusterLink(int index, WorkerScratch *work);
+    void addRelinkedPair(const ClusterPair &pair, ClusterRelinkResult *output, WorkerScratch *work);
+    void gatherClusterLinks();
+    void gatherClusterReceiver(int index);
+    static void clearClusterReceived(ClusterNode *node);
 
-    static void gatherTree(TriangleElement *element);
+    void gatherTree(TriangleElement *element);
     static ColorRgb pushPullTree(TriangleElement *element, const ColorRgb &receivedAbove, const PatchMesh *mesh);
     static long long countLinks(const TriangleElement *element);
     void buildLocalMesh(PatchMesh *mesh, WorkerScratch *workerScratch) const;
@@ -129,6 +150,8 @@ class ParallelJacobiSolver {
     ParallelJacobiSolver(
         const DiscontinuityMeshingConfiguration &inConfiguration,
         const java::ArrayList<PatchMesh *> *inMeshes,
+        const RpkGeometry *clusteredGeometry,
+        const java::ArrayList<PatchMesh *> &meshesByFace,
         const SceneQuery *inSceneQuery,
         const SceneRadiometry *radiometry,
         int firstElementId);
@@ -142,7 +165,9 @@ class ParallelJacobiSolver {
 
     int getIterationNumber() const;
     int getNumberOfElements() const;
+    int getNumberOfClusters() const;
     long long getNumberOfLinks() const;
+    long long getNumberOfClusterLinks() const;
     int getRefinementRounds() const;
     long long getShadowRays() const;
     const java::ArrayList<SourcePolygon *> &getSources() const;

@@ -1,5 +1,6 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/linking/TriangleLink.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/reconstruction/LinkShader.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/PointFormFactor.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/TriangleFormFactor.h"
@@ -83,8 +84,10 @@ LinkShader::radianceAt(
 
     const Vector3Dd spacePoint = mesh->getFrame().toSpace(point);
     const Vector3Dd &normal = mesh->getFrame().getNormal();
-    ColorRgb received(0.0, 0.0, 0.0);
+    ColorRgb received = mesh->getClusterNode() != nullptr
+        ? mesh->getClusterNode()->getAccumulatedReceived() : ColorRgb();
     for ( const TriangleElement *element = leaf; element != nullptr; element = element->getParent() ) {
+        received = received.add(element->getClusterReceived());
         for ( int i = 0; i < element->getNumberOfLinks(); i++ ) {
             const TriangleLink *link = element->getLink(i);
             const TriangleElement *source = link->getSource();

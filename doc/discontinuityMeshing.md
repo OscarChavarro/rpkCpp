@@ -73,8 +73,8 @@ Owner, 2026-12-12, after the phase 1 measurements (step DM8):
 
 Status: phase 1 done 2026-12-12 (DM0b to DM6, DM8 measurements; DM7
 deferred), approved for very small experimental scenes only (decision 10);
-phase 2 starts with the RenderPark integration of VITRAL in DM9. C++ only until phase 3 closes
-(step DM18); the ports follow afterwards by owner decision.
+phase 2 has completed DM9 to DM11 and continues with DM12. C++ only until
+phase 3 closes (step DM18); the ports follow afterwards by owner decision.
 
 A new radiance method, `--radiance-method discontinuity-meshing`, that
 combines hierarchical radiosity with discontinuity meshing as [LISC1993]
@@ -537,7 +537,7 @@ from the patches), which is scene data, or build its own.
 |---|---|---|
 | DM9 | **Prerequisite, in VITRAL, by another agent**: `/tmp/clipperAndMarkEdgesOptimizationPlan.md` (Weiler-Atherton clipper without fatal aborts and with relative tolerances, union cost, `markEdges` near linear, profile of the constrained triangulation). Then here: `scripts/vitralSubset.sh --refresh` and `--check`; review whether `PlanarClipping::sanitizePolygon` before every clip is still needed | VITRAL plan's acceptance met and approved by the owner; subset identical; T0 without warnings; `discontinuityMeshingSegments.sh`; cube images at 1/2/72 threads identical; corpus TEST PASS |
 | DM10 | Clustering design, written in this plan before code: cluster hierarchy over the patch roots; links between clusters and elements, stored with the receiver; cluster error bound and transport (isotropic, as [SILL1995a]; the oriented variant of [SILL1995b] only if the measurements ask for it); visibility of cluster links (rays; shadow regions only for element receivers whose source element lies on a source polygon); which task owns which links in each phase so that parallel Jacobi stays deterministic (receivers are no longer only patch roots); how the local pass treats links whose source or receiver is a cluster | Design section reviewed by the owner |
-| DM11 | Clustered global pass: initial link(s) at the top of the hierarchy, refinement down through clusters to the triangle elements, gather and push-pull through clusters, in phases | Cube: image against the phase 1 image and the `01_cubeJacobi` golden, links and time; 1/2/72 threads identical; ThreadSanitizer without reports |
+| DM11 | Clustered global pass: initial link(s) at the top of the hierarchy, refinement down through clusters to the triangle elements, gather and push-pull through clusters, in phases | Done: cube comparison and measurements below; 1/2/72 threads identical; ThreadSanitizer without reports. Owner approved the measured CPU and memory cost on 2026-12-14 |
 | DM12 | Local pass with clusters: node values from the links of the leaf, its ancestors and its clusters, without one analytic point form factor per far link | Cube and classroom images (smooth shading); local pass time |
 | DM13 | Measurements on scenes `01` to `08`, levels 1 and 2, against Galerkin `parallel-jacobi` (the DM8 columns, plus clusters and the time of every pass) | Table in this plan; where the method stops (time, memory) and why |
 | DM14 | **Study and analysis of the triangulator** with the DM13 numbers: profile the location and the local pass; decide, with evidence, whether VITRAL's clipper or triangulators need more changes than DM9's; if so, a new VITRAL plan for the owner | Analysis section in this plan; owner's decision |
@@ -564,6 +564,219 @@ The VITRAL report records incomplete large-case before/after comparisons and
 explicit errors in some conforming and refined cases; edge marking is
 output-sensitive rather than guaranteed near-linear. Those limits are not
 resolved by the RenderPark integration.
+
+#### DM10: clustering design (approved by the owner)
+
+This section defines the phase 2 algorithm and supersedes the phase 1
+descriptions of initial links, receiver ownership and the local pass above.
+The cluster hierarchy, links and gather are connected; DM11 is not yet closed.
+The existing Galerkin package is neither modified nor used by the new solver.
+
+DM11 progress: the solver owns a tree built from the scene hierarchy and dense
+face indices, with bounds, areas, four deterministic area samples and
+area-weighted radiance and leaf extrema updated after each iteration. Patch
+nodes reference their existing triangle roots. The focused hierarchy test is
+`cpp/scripts/discontinuityClusterTest.sh`. `ClusterPair` builds the directed
+non-overlapping initial frontier; `ClusterTransport` estimates sampled
+coupling and flags coincident samples. A two-surface test covers the directed
+frontier, geometric factor and coincident-sample flag. `ClusterRefinement`
+provides a sampled decision for cluster pairs, including forced splits for
+overlapping bounds and missed light samples. Cluster links are evaluated and
+relinked in parallel with worker-owned requests and per-link outputs. A serial
+merge follows input and child order; triangle links are attached during that
+merge. Gathering groups links by receiver in input order: each cluster has one
+worker and triangle receivers are handled by the worker of their patch.
+Cluster received light is pushed down to patch roots before the triangle
+push-pull. The smooth local pass includes the stored cluster contributions.
+The ordered merge and receiver grouping are serial; transport evaluation and
+receiver gathering run in the workers alongside triangle work.
+
+On the square occluder, `cpp/scripts/discontinuityClusterConvergence.sh`
+checks 1 and 2 threads and gives 1153 floor elements, RMS 0.008898 and
+maximum error 0.041828. The cube at 1, 2 and 72 threads is identical across
+threads. Initially, repeated centroid samples hid variation within a triangle:
+the smooth cube had normalized RMSE 0.05416 against phase 1. Four distinct
+interior sample positions reduced that RMSE to 0.000976 and the RMSE against
+the Galerkin golden to 0.010949. At 72 threads the cube had 12394 elements,
+105748 links (1329 cluster links) and 7.32 million shadow rays. This result is
+not evidence of a speedup or of a reliable error bound. ThreadSanitizer reported
+no races in the square occluder (one iteration) or cube (11 iterations) with
+8 threads. The convergence script also checks a nonzero cluster-link gather
+and identical floor elements at 1 and 2 threads. Both T0 configurations built
+without warnings and the 23-scene corpus matched its golden images exactly.
+The optional soda output checked by the image gate was not rerun here.
+
+Relink/gather parallelization measurements (three runs per version, 72
+threads, no image output, `/usr/bin/time`, medians; compared with the build
+immediately before parallelizing those phases):
+
+| Scene and options | Version | Wall (s) | CPU user + system (s) | Peak RSS (MB, 1024 KiB) |
+|---|---|---:|---:|---:|
+| cube, 11 iterations, events | previous | 2.66 | 13.59 | 8.44 |
+| cube, 11 iterations, events | parallel | 2.52 | 14.87 | 8.44 |
+| office2, 11 iterations, no discontinuities | previous | 9.47 | 64.11 | 31.71 |
+| office2, 11 iterations, no discontinuities | parallel | 7.20 | 103.44 | 45.14 |
+
+The office2 runs ended with the same 22627 elements, 239922 links, 47111
+cluster links and 17726961 shadow rays. Its wall time fell by about 24%,
+while CPU time rose by about 61% and peak RSS by about 42%. The cube's CPU
+time rose by about 9%. These increases exceed the observed three-run spread;
+on 2026-12-14 the owner approved the measured CPU and memory cost in exchange
+for the reduction in wall time, under the ground rules of
+`vitralAlignmentPlan.md`. On corridor (72 threads, one iteration, no
+discontinuities), neither build completed the first iteration within 40 seconds
+and a 12 GiB virtual-memory limit. Their incomplete-run CPU and peak RSS are
+not comparable as completed workloads; no corridor performance conclusion is
+drawn.
+
+For this relink/gather change, the cube images match the preceding build and
+each other exactly at 1, 2 and 72 threads. The focused hierarchy, cluster
+gather/convergence and segment tests pass. ThreadSanitizer reports no races on
+the cube at 8 threads and 11 iterations. Both T0 configurations build without
+warnings and the 23 corpus images match exactly; the optional soda output was
+not rerun. The owner approved the measured cost on 2026-12-14.
+
+**Hierarchy and state.** Build a solver-owned hierarchy once per solve from
+`Scene::clusteredRootGeometry`. Traverse its children in their existing order,
+and its faces in ascending dense face index. A cluster with one child can be
+collapsed; a primitive containing several patches gets a deterministic binary
+subtree, split at the median face index, down to individual patches. Attach
+each patch's existing one or two triangle roots under its patch node. A patch
+node is a grouping node, not an additional radiating surface. Every triangle
+root occurs exactly once; empty geometries are skipped. The result is a tree
+even when the scene's primitive has many patches, and it does not depend on
+worker scheduling. The scene's face table already checks for missing or
+duplicate patches. An empty scene has no root and no links.
+
+Each cluster stores the union of descendant triangle bounds, total descendant
+surface area, and a stable preorder id. Triangle ids and cluster ids use
+separate namespaces. Children and links have stable order. Cluster bounds and
+the area-weighted representative samples below are built serially in that
+order; they do not depend on radiance. A cluster has no material or normal.
+It stores an area-weighted mean radiance and componentwise minimum and maximum
+of descendant leaf radiances from the previous completed iteration, plus a
+received-light accumulator for the current iteration. Patch reflectance and
+emission stay on the patches and are applied only at triangle leaves. Area
+averaging gives the same answer when a constant field is pulled up, regardless
+of how a triangle is split. Zero-area or degenerate patches must be rejected
+or skipped consistently with the existing mesh builder, never divided by zero.
+
+**Directed links and coverage.** A link is a directed receiver/source pair;
+either endpoint can be a cluster or a triangle element. Store it only on its
+receiver. Start with one root-to-root pair, then expand overlapping pairs
+before evaluating transport: if endpoints have common descendant patches,
+split a cluster endpoint, receiver first on ties, in child order until the
+descendant sets are disjoint or both endpoints are triangles. Drop pairs of
+triangles on the same patch, just as phase 1 does, including the two roots of
+a quadrilateral. Treat facing and twin/exclusion rules exactly as the existing
+triangle path once both endpoints are triangles. No cluster-level facing or
+occlusion sample alone can discard a pair. A receiver split replaces a link by
+one link per receiver child; a source split replaces it by one per source
+child. This partition maintains exactly one representation of each eligible
+ordered leaf pair, with no self-interaction or double counting. A split
+triangle retains its place in this tree; do not rebuild cluster membership.
+
+**Transport and refinement.** For a triangle/triangle link retain the
+existing cubature, visibility classifier, form factor and error decision. For
+any cluster endpoint use a fixed, bounded set of area-weighted representative
+surface samples, selected deterministically from the descendant triangle roots
+by cumulative area in face-index and root order; each sample carries its
+surface position, normal, patch and weight. Precompute this set per cluster,
+using the same fixed sample count at every thread count. Compute the weighted
+pair kernel `max(0,n_r·d) max(0,-n_s·d)/(pi |d|^2)` with the source area,
+normalizing receiver weights to sum to one. This is an isotropic aggregate:
+one area-mean radiance per source cluster, with sampled surface orientations,
+not an oriented radiance basis. Trace visibility through `SceneQuery` between
+the sampled surfaces, with the same endpoint patch and twin exclusions as
+triangle rays. The samples are deterministic and worker scratch is private.
+Never trace to an arbitrary point in empty cluster space. Near-coincident
+samples, overlapping bounds, or an endpoint inside the other's bounds force
+cluster subdivision before the kernel is evaluated.
+
+Use the receiver samples' minimum and maximum visible point form factors,
+and the source cluster's componentwise radiance extrema, in the nonnegative
+estimate `rho_max * (B_max F_max - B_min F_min)`; use the patch reflectance
+for a triangle receiver and the componentwise maximum descendant reflectance
+for a cluster receiver. Compare the maximum color component with the existing
+power threshold `maxSelfEmittedPower * linkErrorThreshold / (pi * receiverArea)`.
+Use total descendant area for a receiver cluster. Clamp sampled factors to the
+same physical range as the triangle path. These are sample-based estimates,
+not mathematically conservative visibility or form-factor bounds: in
+particular a thin occluder or an unsampled light can be missed. Do not delete
+a cluster link solely because its sampled factor is zero. If the source has
+nonzero maximum radiance but the selected samples miss all emitting/radiating
+descendants, force source subdivision; if cluster samples all return zero
+while the source maximum is nonzero, force a cluster endpoint to subdivide.
+This avoids treating an unobserved light as proven invisible, but does not
+remove the general sampling limitation. Retain zero-contribution links for
+later iterations, since source radiance can change. A fully triangle pair may
+use the existing visibility classification and culling behavior.
+
+When the estimate exceeds the threshold, split the larger endpoint by surface
+area, receiver on a tie, except that a partial triangle receiver with relevant
+discontinuity segments takes the existing discontinuity split first. If the
+chosen endpoint cannot split, try the other; triangle subdivision obeys the
+existing minimum area and sliver guard. Clusters always split until their
+children are exposed; the minimum triangle area does not suppress cluster
+splits. The existing round limit remains a hard stop, with a reported count of
+links still requesting refinement. Shadow regions are used only when both
+endpoints are triangles and the source lies on a source polygon; cluster links
+always sample rays. The fixed sample count, link count, rays, unresolved links,
+and time of each pass are reported for DM13. Accuracy and the cost of this
+sampled approximation must be checked against phase 1 and the golden image in
+DM11; no claim of an exact error bound or guaranteed speedup is made.
+
+**Parallel ownership and Jacobi.** The immutable previous-iteration radiances,
+extrema, topology and sample sets are shared during evaluate and gather. In
+each round assign one task per receiver node with links, in stable node-id
+order. A task alone writes that node's decisions and gather result; worker
+request buffers are private. At the barrier, merge split requests, deduplicate
+and create requested triangle children serially in stable tree order. Cluster
+children already exist. For relinking, a receiver task writes only a private
+ordered output buffer, including entries destined for child receivers; after
+the barrier a deterministic serial merge orders entries by destination id,
+parent link order and child order. Thus simultaneous parent and child tasks
+never append to the same list. Newly created links are evaluated in the next
+round. Gather sums each receiver's links in their stable order using only the
+previous radiances; visibility and form factors are not recomputed in gather.
+
+After gather, push accumulated received light from the cluster root to the
+patch roots in parent-to-child order, then through each triangle tree. At a
+triangle leaf compute `new = emission + reflectance * received`; pull the new
+area-weighted means and componentwise extrema up through triangle and cluster
+nodes in fixed child order. Use separate old and new buffers until all gather
+tasks finish and the complete pull is done; swap at a barrier. Patch subtrees
+can be pushed and pulled in parallel after the cluster prefix has been pushed;
+cluster reductions occur in deterministic postorder. This prevents in-place
+updates from mixing Jacobi iterations and gives the same arithmetic order at
+1, 2 and 72 threads. Each worker owns its `WorkerScratch`, including clipper,
+ray hit store and scene-query workspace.
+
+**Local reconstruction.** Method A continues to use the solved triangle leaf
+values. For B and D, sum the node's triangle-leaf and triangle-ancestor links
+as before. Also walk its patch and cluster ancestors once and add the gathered
+contribution of each ancestor's own links, stored before the final swap. That
+contribution is constant over the receiver cluster: it is not recomputed once
+per local node or expanded into all descendant source triangles. A link from a
+triangle receiver to a source cluster likewise uses its stored cluster
+contribution, constant over that receiver triangle. Triangle-to-triangle links
+retain the point form factor and method D visibility resampling. Apply the
+patch's emission and reflectance once after summing all incoming terms. Each
+link appears at exactly one receiver level and is included once, so receiver
+and source cluster links are neither omitted nor double counted. The stored
+contributions correspond to the same source-radiance snapshot used for the
+last gather, rather than a mixture of iterations. This is an approximation for
+far links; DM12 compares smooth cube and classroom images and local-pass time.
+
+**Implementation checks.** Alongside the gates in DM11 and DM12, exercise an
+empty scene, one patch, two roots on one quadrilateral, overlapping hierarchy
+bounds, an emissive patch hidden among dark cluster members, an occluder, and
+multiple reflectances. Check coverage of directed leaf pairs after exhaustive
+refinement on a small scene, energy averaging for a constant field, no
+self-links, stable ordered links and images across thread counts, and that
+cluster contributions in the local pass occur exactly once. Compare to the
+phase 1 solver and report image differences and timings; the sample-based
+estimate must not be presented as a proven bound.
 
 ### Phase 3: features, one at a time (after the phase 2 commit)
 

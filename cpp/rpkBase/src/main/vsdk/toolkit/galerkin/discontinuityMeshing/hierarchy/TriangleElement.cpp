@@ -22,6 +22,7 @@ TriangleElement::TriangleElement(
     area(0.0),
     radiance(),
     receivedRadiance(),
+    clusterReceived(),
     splitRequested(false),
     segments(),
     links()
@@ -166,6 +167,9 @@ void
 TriangleElement::setReceivedRadiance(const ColorRgb &value) {
     receivedRadiance = value;
 }
+
+const ColorRgb &TriangleElement::getClusterReceived() const { return clusterReceived; }
+void TriangleElement::setClusterReceived(const ColorRgb &value) { clusterReceived = value; }
 
 Vector2Dd
 TriangleElement::getPlaneCentroid() const {

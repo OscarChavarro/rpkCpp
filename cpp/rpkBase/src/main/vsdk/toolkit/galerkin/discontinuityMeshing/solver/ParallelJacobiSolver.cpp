@@ -3,11 +3,12 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/discontinuities/DiscontinuityLocator.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterRefinement.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/linking/InitialLinker.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/reconstruction/LocalMesh.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/TriangleFormFactor.h"
@@ -28,11 +29,20 @@ ParallelJacobiSolver::PhaseWorker::run() {
 ParallelJacobiSolver::ParallelJacobiSolver(
     const DiscontinuityMeshingConfiguration &inConfiguration,
     const java::ArrayList<PatchMesh *> *inMeshes,
+    const RpkGeometry *clusteredGeometry,
+    const java::ArrayList<PatchMesh *> &meshesByFace,
     const SceneQuery *inSceneQuery,
     const SceneRadiometry *radiometry,
     int firstElementId):
     configuration(inConfiguration),
     meshes(inMeshes),
+    clusters(clusteredGeometry, meshesByFace),
+    clusterLinks(),
+    clusterRelinkResults(nullptr),
+    clusterGatherHeads(nullptr),
+    clusterGatherNext(nullptr),
+    clusterGatherTasks(nullptr),
+    clusterGatherTaskCount(0),
     sceneQuery(inSceneQuery),
     receiverRule(RECEIVER_CUBATURE_DEGREE, CubatureFamily::NON_PRODUCT),
     sourceRule(SOURCE_CUBATURE_DEGREE, CubatureFamily::NON_PRODUCT),
@@ -45,6 +55,7 @@ ParallelJacobiSolver::ParallelJacobiSolver(
     sources(),
     currentLevel(0),
     nextMesh(0),
+    nextClusterLink(0),
     nextElementId(firstElementId),
     iterationNumber(0),
     refinementRounds(0),
@@ -58,6 +69,147 @@ ParallelJacobiSolver::ParallelJacobiSolver(
     for ( int w = 0; w < numberOfThreads; w++ ) {
         scratch.add(new WorkerScratch(sceneQuery));
     }
+}
+
+void
+ParallelJacobiSolver::addPair(const ClusterPair &pair, java::ArrayList<ClusterLink> *output) {
+    TriangleElement *receiver = pair.getReceiver().getTriangle();
+    TriangleElement *source = pair.getSource().getTriangle();
+    if ( receiver != nullptr && source != nullptr ) {
+        if ( receiver->getMesh() == source->getMesh()
+          || !receiver->getMesh()->getPatch()->facing(source->getMesh()->getPatch()) ) return;
+        TriangleLink *link = TriangleFormFactor::createLink(receiver, source, receiverRule, sourceRule,
+            classifier, sceneQuery, scratch.get(0), epsilon);
+        if ( link != nullptr ) receiver->addLink(link);
+    } else {
+        output->add(ClusterLink(pair, sceneQuery, scratch.get(0), epsilon));
+    }
+}
+
+void
+ParallelJacobiSolver::initialClusterLinks() {
+    java::ArrayList<ClusterPair> pairs;
+    ClusterPair::buildInitial(clusters.getRoot(), &pairs);
+    for ( int i = 0; i < pairs.size(); i++ ) addPair(pairs.get(i), &clusterLinks);
+}
+
+void
+ParallelJacobiSolver::evaluateClusterLink(int index, WorkerScratch *work) {
+    const ClusterLink &link = clusterLinks.get(index);
+    const ClusterRefinement::Decision decision = ClusterRefinement::decide(
+        link.getPair(), link.getTransport(), minimumArea, powerErrorThresholdNumerator);
+    if ( decision == ClusterRefinement::KEEP ) return;
+    work->countLinkToRefine();
+    const ClusterEndpoint &endpoint = decision == ClusterRefinement::SPLIT_RECEIVER
+        ? link.getPair().getReceiver() : link.getPair().getSource();
+    TriangleElement *element = endpoint.getTriangle();
+    if ( element != nullptr && element->isLeaf() ) work->getSplitRequests()->add(element);
+}
+
+void
+ParallelJacobiSolver::addRelinkedPair(const ClusterPair &pair, ClusterRelinkResult *output, WorkerScratch *work) {
+    TriangleElement *receiver = pair.getReceiver().getTriangle();
+    TriangleElement *source = pair.getSource().getTriangle();
+    if ( receiver != nullptr && source != nullptr ) {
+        if ( receiver->getMesh() == source->getMesh()
+          || !receiver->getMesh()->getPatch()->facing(source->getMesh()->getPatch()) ) return;
+        TriangleLink *link = TriangleFormFactor::createLink(receiver, source, receiverRule, sourceRule,
+            classifier, sceneQuery, work, epsilon);
+        if ( link != nullptr ) output->addTriangle(link);
+    } else {
+        output->addCluster(ClusterLink(pair, sceneQuery, work, epsilon));
+    }
+}
+
+void
+ParallelJacobiSolver::relinkClusterLink(int index, WorkerScratch *work) {
+    const ClusterLink &link = clusterLinks.get(index);
+    const ClusterPair &pair = link.getPair();
+    ClusterRelinkResult *output = &clusterRelinkResults[index];
+    const ClusterRefinement::Decision decision = ClusterRefinement::decide(
+        pair, link.getTransport(), minimumArea, powerErrorThresholdNumerator);
+    const ClusterEndpoint &endpoint = decision == ClusterRefinement::SPLIT_RECEIVER
+        ? pair.getReceiver() : pair.getSource();
+    if ( decision == ClusterRefinement::KEEP || endpoint.getNumberOfChildren() == 0 ) {
+        output->keep(&link);
+        return;
+    }
+    for ( int j = 0; j < endpoint.getNumberOfChildren(); j++ ) {
+        addRelinkedPair(decision == ClusterRefinement::SPLIT_RECEIVER
+            ? ClusterPair(endpoint.getChild(j), pair.getSource())
+            : ClusterPair(pair.getReceiver(), endpoint.getChild(j)), output, work);
+    }
+}
+
+void
+ParallelJacobiSolver::relinkClusterLinks() {
+    const int count = static_cast<int>(clusterLinks.size());
+    clusterRelinkResults = new ClusterRelinkResult[count];
+    runPhase(Phase::RELINK);
+    java::ArrayList<ClusterLink> next;
+    for ( int i = 0; i < count; i++ ) clusterRelinkResults[i].mergeInto(&next);
+    delete[] clusterRelinkResults;
+    clusterRelinkResults = nullptr;
+    clusterLinks = next;
+}
+
+void
+ParallelJacobiSolver::clearClusterReceived(ClusterNode *node) {
+    if ( node == nullptr ) return;
+    node->setReceivedRadiance(ColorRgb());
+    for ( int i = 0; i < node->getNumberOfChildren(); i++ ) clearClusterReceived(node->getChild(i));
+}
+
+void
+ParallelJacobiSolver::gatherClusterReceiver(int index) {
+    for ( int i = clusterGatherHeads[index]; i >= 0; i = clusterGatherNext[i] ) {
+        const ClusterLink &link = clusterLinks.get(i);
+        const ClusterEndpoint &source = link.getPair().getSource();
+        const ClusterEndpoint &receiver = link.getPair().getReceiver();
+        const ColorRgb &radiance = source.getCluster() != nullptr ? source.getCluster()->getRadiance()
+            : source.getTriangle()->getRadiance();
+        const ColorRgb contribution = radiance.multiply(link.getTransport().getFormFactor());
+        if ( receiver.getCluster() != nullptr ) {
+            ClusterNode *node = receiver.getCluster();
+            node->setReceivedRadiance(node->getReceivedRadiance().add(contribution));
+        } else {
+            TriangleElement *element = receiver.getTriangle();
+            element->setReceivedRadiance(element->getReceivedRadiance().add(contribution));
+            element->setClusterReceived(element->getClusterReceived().add(contribution));
+        }
+    }
+}
+
+void
+ParallelJacobiSolver::gatherClusterLinks() {
+    clearClusterReceived(clusters.getRoot());
+    const int keyCount = clusters.getNumberOfClusters() + nextElementId;
+    clusterGatherHeads = new int[keyCount];
+    int *tails = new int[keyCount];
+    clusterGatherNext = new int[clusterLinks.size()];
+    clusterGatherTasks = new int[clusters.getNumberOfClusters()];
+    clusterGatherTaskCount = 0;
+    for ( int i = 0; i < keyCount; i++ ) clusterGatherHeads[i] = tails[i] = -1;
+    for ( int i = 0; i < clusterLinks.size(); i++ ) {
+        const ClusterEndpoint &receiver = clusterLinks.get(i).getPair().getReceiver();
+        const int id = receiver.getCluster() != nullptr ? receiver.getCluster()->getId()
+            : clusters.getNumberOfClusters() + receiver.getTriangle()->getId();
+        clusterGatherNext[i] = -1;
+        if ( tails[id] < 0 ) clusterGatherHeads[id] = i;
+        else clusterGatherNext[tails[id]] = i;
+        tails[id] = i;
+    }
+    delete[] tails;
+    for ( int i = 0; i < clusters.getNumberOfClusters(); i++ ) {
+        if ( clusterGatherHeads[i] >= 0 ) clusterGatherTasks[clusterGatherTaskCount++] = i;
+    }
+    runPhase(Phase::GATHER);
+    delete[] clusterGatherHeads;
+    delete[] clusterGatherNext;
+    delete[] clusterGatherTasks;
+    clusterGatherHeads = clusterGatherNext = nullptr;
+    clusterGatherTasks = nullptr;
+    clusterGatherTaskCount = 0;
 }
 
 ParallelJacobiSolver::~ParallelJacobiSolver() {
@@ -75,6 +227,7 @@ Runs one phase over every patch, on the workers, and waits for its end
 void
 ParallelJacobiSolver::runPhase(Phase phase) {
     nextMesh.set(0);
+    nextClusterLink.set(0);
     if ( numberOfThreads == 1 ) {
         workOnPhase(phase, 0);
         return;
@@ -98,15 +251,30 @@ ParallelJacobiSolver::runPhase(Phase phase) {
 void
 ParallelJacobiSolver::workOnPhase(Phase phase, int worker) {
     WorkerScratch *workerScratch = scratch.get(worker);
+    if ( phase == Phase::EVALUATE_CLUSTERS ) {
+        for ( long long i = nextClusterLink.getAndIncrement(); i < clusterLinks.size();
+              i = nextClusterLink.getAndIncrement() ) {
+            evaluateClusterLink(static_cast<int>(i), workerScratch);
+        }
+        return;
+    }
     for ( long long i = nextMesh.getAndIncrement(); i < meshes->size(); i = nextMesh.getAndIncrement() ) {
         processMesh(phase, meshes->get(i), workerScratch);
+    }
+    if ( phase == Phase::RELINK || phase == Phase::GATHER ) {
+        const long count = phase == Phase::RELINK ? clusterLinks.size() : clusterGatherTaskCount;
+        for ( long long i = nextClusterLink.getAndIncrement(); i < count; i = nextClusterLink.getAndIncrement() ) {
+            if ( phase == Phase::RELINK ) relinkClusterLink(static_cast<int>(i), workerScratch);
+            else gatherClusterReceiver(clusterGatherTasks[i]);
+        }
     }
 }
 
 void
 ParallelJacobiSolver::processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *workerScratch) {
-    const ColorRgb black(0.0, 0.0, 0.0);
     switch ( phase ) {
+        case Phase::EVALUATE_CLUSTERS:
+            break; // Handled by workOnPhase
         case Phase::SOURCE_LEVELS:
             findDirectLight(mesh, workerScratch);
             break;
@@ -118,10 +286,6 @@ ParallelJacobiSolver::processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *w
                 configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES,
                 workerScratch->getClipper());
             mesh->assignSegmentsToRoots();
-            break;
-        case Phase::INITIAL_LINKING:
-            InitialLinker::linkReceiver(
-                mesh, meshes, receiverRule, sourceRule, classifier, sceneQuery, workerScratch, epsilon);
             break;
         case Phase::EVALUATE:
             for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
@@ -140,7 +304,7 @@ ParallelJacobiSolver::processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *w
             break;
         case Phase::PUSH_PULL:
             for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
-                pushPullTree(mesh->getRoot(i), black, mesh);
+                pushPullTree(mesh->getRoot(i), clusters.getReceivedForFace(mesh->getPatch()->getFaceIndex()), mesh);
             }
             break;
         case Phase::LOCAL_PASS:
@@ -208,7 +372,7 @@ ParallelJacobiSolver::prepareDiscontinuities() {
 }
 
 /**
-Constant basis error of the link, the bound of [LISC1993] equation 2 with a
+Constant basis error estimate of the link, based on [LISC1993] equation 2 with a
 constant source radiance: rho_r B_s (F_max - F_min), F the point-to-source
 form factor at the receiver nodes, against the power error threshold of the
 Galerkin engine, relative max self-emitted power / (pi A_r). A partially
@@ -220,6 +384,8 @@ ParallelJacobiSolver::LinkDecision
 ParallelJacobiSolver::decide(const TriangleLink *link) const {
     const TriangleElement *receiver = link->getReceiver();
     const TriangleElement *source = link->getSource();
+    // The extrema are taken at cubature samples. They do not guarantee a
+    // mathematical bound on form-factor or visibility variation between samples.
     const ColorRgb error = receiver->getMesh()->getReflectance()
         .multiply(source->getRadiance())
         .multiply(link->getMaximumPointFormFactor() - link->getMinimumPointFormFactor())
@@ -368,11 +534,14 @@ iteration
 void
 ParallelJacobiSolver::gatherTree(TriangleElement *element) {
     ColorRgb received(0.0, 0.0, 0.0);
+    element->setClusterReceived(ColorRgb());
     for ( int i = 0; i < element->getNumberOfLinks(); i++ ) {
         const TriangleLink *link = element->getLink(i);
         received = received.addScaled(link->getFormFactor(), link->getSource()->getRadiance());
     }
     element->setReceivedRadiance(received);
+    const int clusterKey = clusters.getNumberOfClusters() + element->getId();
+    if ( clusterGatherHeads[clusterKey] >= 0 ) gatherClusterReceiver(clusterKey);
     for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
         gatherTree(element->getChild(i));
     }
@@ -440,7 +609,7 @@ ParallelJacobiSolver::iterate(double inEpsilon) {
         prepareDiscontinuities();
         locationSeconds = static_cast<double>(java::System::nanoTime() - start) * 1.0e-9;
         start = java::System::nanoTime();
-        runPhase(Phase::INITIAL_LINKING);
+        initialClusterLinks();
     }
     iterationNumber++;
 
@@ -448,17 +617,20 @@ ParallelJacobiSolver::iterate(double inEpsilon) {
     bool refining = true;
     while ( refining && refinementRounds < MAXIMUM_REFINEMENT_ROUNDS ) {
         runPhase(Phase::EVALUATE);
+        runPhase(Phase::EVALUATE_CLUSTERS);
         refining = splitRequested();
         if ( refining ) {
-            runPhase(Phase::RELINK);
+            relinkClusterLinks();
             refinementRounds++;
         }
     }
 
-    runPhase(Phase::GATHER);
+    gatherClusterLinks();
+    clusters.pushReceived();
     runPhase(Phase::PUSH_PULL);
+    clusters.updateRadiance();
 
-    numberOfLinks = 0;
+    numberOfLinks = clusterLinks.size();
     for ( int m = 0; m < meshes->size(); m++ ) {
         for ( int i = 0; i < meshes->get(m)->getNumberOfRoots(); i++ ) {
             numberOfLinks += countLinks(meshes->get(m)->getRoot(i));
@@ -511,9 +683,19 @@ ParallelJacobiSolver::getNumberOfElements() const {
     return nextElementId;
 }
 
+int
+ParallelJacobiSolver::getNumberOfClusters() const {
+    return clusters.getNumberOfClusters();
+}
+
 long long
 ParallelJacobiSolver::getNumberOfLinks() const {
     return numberOfLinks;
+}
+
+long long
+ParallelJacobiSolver::getNumberOfClusterLinks() const {
+    return clusterLinks.size();
 }
 
 int
