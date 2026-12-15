@@ -43,6 +43,27 @@ SourcePolygonBuilder::mergeable(const PatchMesh *a, const PatchMesh *b) {
     return shared >= 2;
 }
 
+/**
+Same material and a shared vertex
+*/
+bool
+SourcePolygonBuilder::touching(const PatchMesh *a, const PatchMesh *b) {
+    const Patch *p = a->getPatch();
+    const Patch *q = b->getPatch();
+    if ( p->getMaterial() != q->getMaterial() ) {
+        return false;
+    }
+    const double tolerance = toleranceOf(a, b);
+    for ( int i = 0; i < p->getNumberOfVertices(); i++ ) {
+        for ( int j = 0; j < q->getNumberOfVertices(); j++ ) {
+            if ( samePoint(*p->getVertices()[i]->point, *q->getVertices()[j]->point, tolerance) ) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 int
 SourcePolygonBuilder::findRoot(java::ArrayList<int> *parent, int i) {
     while ( parent->get(i) != i ) {
@@ -198,9 +219,34 @@ SourcePolygonBuilder::build(
                 }
             }
         }
+        // Luminaires of the emitters, and the number of polygons (groups) of each
+        java::ArrayList<int> luminaire;
+        java::ArrayList<int> polygonsOfLuminaire;
+        for ( long i = 0; i < n; i++ ) {
+            luminaire.add(static_cast<int>(i));
+            polygonsOfLuminaire.add(0);
+        }
+        if ( level == 1 ) {
+            for ( long i = 0; i < n; i++ ) {
+                for ( long j = i + 1; j < n; j++ ) {
+                    const int a = findRoot(&luminaire, static_cast<int>(i));
+                    const int b = findRoot(&luminaire, static_cast<int>(j));
+                    if ( a != b && touching(candidates.get(i), candidates.get(j)) ) {
+                        luminaire.set(a < b ? b : a, a < b ? a : b);
+                    }
+                }
+            }
+        }
+        for ( long i = 0; i < n; i++ ) {
+            if ( findRoot(&parent, static_cast<int>(i)) == i ) {
+                const int root = findRoot(&luminaire, static_cast<int>(i));
+                polygonsOfLuminaire.set(root, polygonsOfLuminaire.get(root) + 1);
+            }
+        }
         // Groups in the order of their first member
         for ( long i = 0; i < n; i++ ) {
-            if ( findRoot(&parent, static_cast<int>(i)) != i ) {
+            if ( findRoot(&parent, static_cast<int>(i)) != i
+              || polygonsOfLuminaire.get(findRoot(&luminaire, static_cast<int>(i))) > MAXIMUM_POLYGONS_PER_LUMINAIRE ) {
                 continue;
             }
             java::ArrayList<PatchMesh *> members;

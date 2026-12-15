@@ -65,3 +65,7 @@ ColorRgb ClusterHierarchy::getReceivedForFace(int faceIndex) const {
     if ( faceIndex < 0 || faceIndex >= patchNodes.size() || patchNodes.get(faceIndex) == nullptr ) return ColorRgb();
     return patchNodes.get(faceIndex)->getAccumulatedReceived();
 }
+
+void ClusterHierarchy::markDiscontinuities() {
+    if ( root != nullptr ) root->markDiscontinuities();
+}

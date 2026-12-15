@@ -198,6 +198,11 @@ PatchMesh::getLocalMesh() const {
     return localMesh;
 }
 
+LocalMesh *
+PatchMesh::getLocalMeshForUpdate() {
+    return localMesh;
+}
+
 void
 PatchMesh::setLocalMesh(LocalMesh *value) {
     delete localMesh;

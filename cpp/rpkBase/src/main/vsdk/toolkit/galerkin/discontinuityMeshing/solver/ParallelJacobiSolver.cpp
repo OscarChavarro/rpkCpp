@@ -1,3 +1,5 @@
+#include <cstdio>
+
 #include "java/lang/System.h"
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
@@ -13,16 +15,15 @@
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/TriangleFormFactor.h"
 
-ParallelJacobiSolver::PhaseWorker::PhaseWorker(ParallelJacobiSolver *inSolver, Phase inPhase, int inWorker):
-    java::Runnable(),
+ParallelJacobiSolver::PhaseTask::PhaseTask(ParallelJacobiSolver *inSolver, Phase inPhase):
+    WorkerPool::Task(),
     solver(inSolver),
-    phase(inPhase),
-    worker(inWorker)
+    phase(inPhase)
 {
 }
 
 void
-ParallelJacobiSolver::PhaseWorker::run() {
+ParallelJacobiSolver::PhaseTask::work(int worker) {
     solver->workOnPhase(phase, worker);
 }
 
@@ -52,10 +53,15 @@ ParallelJacobiSolver::ParallelJacobiSolver(
         radiometry->getMaxSelfEmittedPower().maximumComponent() * inConfiguration.getLinkErrorThreshold()),
     classifier(inConfiguration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES),
     scratch(),
+    pool(nullptr),
+    memoryGuard(inConfiguration.resolveMemoryLimitBytes(MemoryGuard::physicalBytes())),
     sources(),
+    occluderIndex(nullptr),
     currentLevel(0),
     nextMesh(0),
     nextClusterLink(0),
+    nextLocalNode(0),
+    localNodeStart(nullptr),
     nextElementId(firstElementId),
     iterationNumber(0),
     refinementRounds(0),
@@ -69,6 +75,7 @@ ParallelJacobiSolver::ParallelJacobiSolver(
     for ( int w = 0; w < numberOfThreads; w++ ) {
         scratch.add(new WorkerScratch(sceneQuery));
     }
+    pool = new WorkerPool(numberOfThreads);
 }
 
 void
@@ -213,6 +220,9 @@ ParallelJacobiSolver::gatherClusterLinks() {
 }
 
 ParallelJacobiSolver::~ParallelJacobiSolver() {
+    // The pool threads end before the scratch they use is deleted
+    delete pool;
+    delete occluderIndex;
     for ( int i = 0; i < scratch.size(); i++ ) {
         delete scratch.get(i);
     }
@@ -228,44 +238,83 @@ void
 ParallelJacobiSolver::runPhase(Phase phase) {
     nextMesh.set(0);
     nextClusterLink.set(0);
-    if ( numberOfThreads == 1 ) {
-        workOnPhase(phase, 0);
+    nextLocalNode.set(0);
+    PhaseTask task(this, phase);
+    pool->run(&task);
+    memoryGuard.checkNow();
+    stopIfOutOfMemory();
+}
+
+/**
+A phase cut short by the memory guard leaves the solution inconsistent: the
+process ends, with the reason, before the machine runs out of memory
+*/
+void
+ParallelJacobiSolver::stopIfOutOfMemory() const {
+    if ( !memoryGuard.isTripped() ) {
         return;
     }
-    java::ArrayList<PhaseWorker *> tasks;
-    java::ArrayList<java::Thread *> threads;
-    for ( int w = 0; w < numberOfThreads; w++ ) {
-        tasks.add(new PhaseWorker(this, phase, w));
-        threads.add(new java::Thread(tasks.get(w)));
-    }
-    for ( int w = 0; w < numberOfThreads; w++ ) {
-        threads.get(w)->start();
-    }
-    for ( int w = 0; w < numberOfThreads; w++ ) {
-        threads.get(w)->join();
-        delete threads.get(w);
-        delete tasks.get(w);
-    }
+    fprintf(stderr,
+        "Discontinuity meshing: resident memory %.3f GiB over the limit of %.3f GiB "
+        "(--discontinuity-meshing-memory-limit); the solve stops\n",
+        static_cast<double>(memoryGuard.getTrippedBytes()) / BYTES_PER_GIB,
+        static_cast<double>(memoryGuard.getLimitBytes()) / BYTES_PER_GIB);
+    fflush(stdout);
+    fflush(stderr);
+    java::System::exit(OUT_OF_MEMORY_EXIT_STATUS);
 }
 
 void
 ParallelJacobiSolver::workOnPhase(Phase phase, int worker) {
     WorkerScratch *workerScratch = scratch.get(worker);
+    // Work is handed out in blocks of consecutive indices: one shared atomic
+    // counter per item stalls the workers on its cache line. Every item
+    // writes only its own results, so the blocks do not change them
     if ( phase == Phase::EVALUATE_CLUSTERS ) {
-        for ( long long i = nextClusterLink.getAndIncrement(); i < clusterLinks.size();
-              i = nextClusterLink.getAndIncrement() ) {
-            evaluateClusterLink(static_cast<int>(i), workerScratch);
+        const long long count = clusterLinks.size();
+        for ( long long first = nextClusterLink.getAndAdd(CLUSTER_LINK_BLOCK); first < count;
+              first = nextClusterLink.getAndAdd(CLUSTER_LINK_BLOCK) ) {
+            const long long last = first + CLUSTER_LINK_BLOCK < count ? first + CLUSTER_LINK_BLOCK : count;
+            if ( memoryGuard.check() ) {
+                return;
+            }
+            for ( long long i = first; i < last; i++ ) {
+                evaluateClusterLink(static_cast<int>(i), workerScratch);
+            }
+        }
+        return;
+    }
+    if ( phase == Phase::LOCAL_SHADE ) {
+        const long long count = localNodeStart[meshes->size()];
+        for ( long long first = nextLocalNode.getAndAdd(LOCAL_NODE_BLOCK); first < count;
+              first = nextLocalNode.getAndAdd(LOCAL_NODE_BLOCK) ) {
+            if ( memoryGuard.check() ) {
+                return;
+            }
+            shadeLocalNodes(first, first + LOCAL_NODE_BLOCK < count ? first + LOCAL_NODE_BLOCK : count,
+                workerScratch);
         }
         return;
     }
     for ( long long i = nextMesh.getAndIncrement(); i < meshes->size(); i = nextMesh.getAndIncrement() ) {
+        if ( memoryGuard.check() ) {
+            return;
+        }
         processMesh(phase, meshes->get(i), workerScratch);
     }
     if ( phase == Phase::RELINK || phase == Phase::GATHER ) {
-        const long count = phase == Phase::RELINK ? clusterLinks.size() : clusterGatherTaskCount;
-        for ( long long i = nextClusterLink.getAndIncrement(); i < count; i = nextClusterLink.getAndIncrement() ) {
-            if ( phase == Phase::RELINK ) relinkClusterLink(static_cast<int>(i), workerScratch);
-            else gatherClusterReceiver(clusterGatherTasks[i]);
+        const long long count = phase == Phase::RELINK ? clusterLinks.size() : clusterGatherTaskCount;
+        const long long block = phase == Phase::RELINK ? CLUSTER_LINK_BLOCK : CLUSTER_GATHER_BLOCK;
+        for ( long long first = nextClusterLink.getAndAdd(block); first < count;
+              first = nextClusterLink.getAndAdd(block) ) {
+            const long long last = first + block < count ? first + block : count;
+            if ( memoryGuard.check() ) {
+                return;
+            }
+            for ( long long i = first; i < last; i++ ) {
+                if ( phase == Phase::RELINK ) relinkClusterLink(static_cast<int>(i), workerScratch);
+                else gatherClusterReceiver(clusterGatherTasks[i]);
+            }
         }
     }
 }
@@ -274,6 +323,7 @@ void
 ParallelJacobiSolver::processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *workerScratch) {
     switch ( phase ) {
         case Phase::EVALUATE_CLUSTERS:
+        case Phase::LOCAL_SHADE:
             break; // Handled by workOnPhase
         case Phase::SOURCE_LEVELS:
             findDirectLight(mesh, workerScratch);
@@ -283,6 +333,7 @@ ParallelJacobiSolver::processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *w
                 mesh,
                 meshes,
                 &sources,
+                occluderIndex,
                 configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES,
                 workerScratch->getClipper());
             mesh->assignSegmentsToRoots();
@@ -308,7 +359,10 @@ ParallelJacobiSolver::processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *w
             }
             break;
         case Phase::LOCAL_PASS:
-            buildLocalMesh(mesh, workerScratch);
+            buildLocalMesh(mesh);
+            break;
+        case Phase::LOCAL_FINISH:
+            mesh->getLocalMeshForUpdate()->finish();
             break;
     }
 }
@@ -368,7 +422,11 @@ ParallelJacobiSolver::prepareDiscontinuities() {
         }
         SourcePolygonBuilder::build(meshes, configuration.getSourceLevels(), &sources);
     }
+    // Only needed by the location
+    occluderIndex = new OccluderIndex(meshes);
     runPhase(Phase::LOCATION);
+    delete occluderIndex;
+    occluderIndex = nullptr;
 }
 
 /**
@@ -376,8 +434,8 @@ Constant basis error estimate of the link, based on [LISC1993] equation 2 with a
 constant source radiance: rho_r B_s (F_max - F_min), F the point-to-source
 form factor at the receiver nodes, against the power error threshold of the
 Galerkin engine, relative max self-emitted power / (pi A_r). A partially
-visible receiver that holds discontinuity segments is split (along one of
-them, [LISC1993] section 5); otherwise, as the Galerkin engine, the larger
+visible receiver that holds discontinuity segments of the source (or contact
+lines) is split (along one of them, [LISC1993] section 5); otherwise, as the Galerkin engine, the larger
 element is split while above the minimum area
 */
 ParallelJacobiSolver::LinkDecision
@@ -395,8 +453,8 @@ ParallelJacobiSolver::decide(const TriangleLink *link) const {
         return LinkDecision::KEEP;
     }
     if ( link->getVisibility() == ShadowRegions::PARTIAL
-      && receiver->getNumberOfSegments() > 0
-      && receiver->getArea() > minimumArea ) {
+      && receiver->getArea() > minimumArea
+      && receiver->hasRelevantSegments(source->getMesh()->getSourcePolygonIndex()) ) {
         return LinkDecision::SPLIT_RECEIVER;
     }
     if ( receiver->getArea() > source->getArea() ) {
@@ -579,15 +637,7 @@ ParallelJacobiSolver::countLinks(const TriangleElement *element) {
 }
 
 void
-ParallelJacobiSolver::buildLocalMesh(PatchMesh *mesh, WorkerScratch *workerScratch) const {
-    LinkShader::Method method = LinkShader::METHOD_D;
-    if ( configuration.getShading() == DiscontinuityMeshingConfiguration::SHADING_A ) {
-        method = LinkShader::METHOD_A;
-    } else if ( configuration.getShading() == DiscontinuityMeshingConfiguration::SHADING_B ) {
-        method = LinkShader::METHOD_B;
-    }
-    const bool recomputeVisibility =
-        configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES;
+ParallelJacobiSolver::buildLocalMesh(PatchMesh *mesh) const {
     const DelaunayTriangulator delaunay;
     const ConformingTriangulator conforming;
     const RefinedTriangulator refined;
@@ -597,8 +647,44 @@ ParallelJacobiSolver::buildLocalMesh(PatchMesh *mesh, WorkerScratch *workerScrat
     } else if ( configuration.getLocalPass() == DiscontinuityMeshingConfiguration::REFINED_LOCAL_PASS ) {
         triangulator = &refined;
     }
-    mesh->setLocalMesh(
-        new LocalMesh(mesh, *triangulator, method, recomputeVisibility, sceneQuery, workerScratch, epsilon));
+    mesh->setLocalMesh(new LocalMesh(mesh, *triangulator));
+}
+
+/**
+Phase LOCAL_SHADE over the global node indices first to last - 1, which may
+span several patches. Each node value depends only on the solved hierarchy,
+so the blocks give the same values at any number of workers
+*/
+void
+ParallelJacobiSolver::shadeLocalNodes(long long first, long long last, WorkerScratch *workerScratch) const {
+    LinkShader::Method method = LinkShader::METHOD_D;
+    if ( configuration.getShading() == DiscontinuityMeshingConfiguration::SHADING_A ) {
+        method = LinkShader::METHOD_A;
+    } else if ( configuration.getShading() == DiscontinuityMeshingConfiguration::SHADING_B ) {
+        method = LinkShader::METHOD_B;
+    }
+    const bool recomputeVisibility =
+        configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES;
+    // The patch of the first node: the last start not after it
+    long low = 0;
+    long high = meshes->size() - 1;
+    while ( low < high ) {
+        const long middle = (low + high + 1) / 2;
+        if ( localNodeStart[middle] <= first ) {
+            low = middle;
+        } else {
+            high = middle - 1;
+        }
+    }
+    for ( long m = low; m < meshes->size() && localNodeStart[m] < last; m++ ) {
+        const long long from = first > localNodeStart[m] ? first : localNodeStart[m];
+        const long long to = last < localNodeStart[m + 1] ? last : localNodeStart[m + 1];
+        if ( from < to ) {
+            meshes->get(m)->getLocalMeshForUpdate()->shadeNodes(
+                static_cast<int>(from - localNodeStart[m]), static_cast<int>(to - localNodeStart[m]),
+                method, recomputeVisibility, sceneQuery, workerScratch, epsilon);
+        }
+    }
 }
 
 void
@@ -607,6 +693,7 @@ ParallelJacobiSolver::iterate(double inEpsilon) {
     long long start = java::System::nanoTime();
     if ( iterationNumber == 0 ) {
         prepareDiscontinuities();
+        clusters.markDiscontinuities();
         locationSeconds = static_cast<double>(java::System::nanoTime() - start) * 1.0e-9;
         start = java::System::nanoTime();
         initialClusterLinks();
@@ -646,6 +733,15 @@ ParallelJacobiSolver::buildLocalPass() {
     }
     const long long start = java::System::nanoTime();
     runPhase(Phase::LOCAL_PASS);
+    localNodeStart = new long long[meshes->size() + 1];
+    localNodeStart[0] = 0;
+    for ( long m = 0; m < meshes->size(); m++ ) {
+        localNodeStart[m + 1] = localNodeStart[m] + meshes->get(m)->getLocalMesh()->getNumberOfNodes();
+    }
+    runPhase(Phase::LOCAL_SHADE);
+    delete[] localNodeStart;
+    localNodeStart = nullptr;
+    runPhase(Phase::LOCAL_FINISH);
     localSeconds = static_cast<double>(java::System::nanoTime() - start) * 1.0e-9;
     localTriangles = 0;
     for ( int m = 0; m < meshes->size(); m++ ) {

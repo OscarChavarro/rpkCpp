@@ -196,6 +196,17 @@ TriangleElement::hasSegmentsOf(int source) const {
     return false;
 }
 
+bool
+TriangleElement::hasRelevantSegments(int source) const {
+    for ( long i = 0; i < segments.size(); i++ ) {
+        const DiscontinuitySegment &segment = segments.get(i);
+        if ( segment.getType() == DiscontinuitySegment::D0 || (source >= 0 && segment.getSource() == source) ) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void
 TriangleElement::setSegments(const java::ArrayList<DiscontinuitySegment> &candidates, double tolerance) {
     java::ArrayList<Vector2Dd> outline;

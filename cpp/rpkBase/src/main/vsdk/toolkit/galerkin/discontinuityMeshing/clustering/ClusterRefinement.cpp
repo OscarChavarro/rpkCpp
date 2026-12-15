@@ -15,14 +15,22 @@ static bool canSplit(const ClusterEndpoint &e, double minimumArea) {
         : (!e.getTriangle()->isLeaf() || e.getTriangle()->getArea() > minimumArea);
 }
 
-static bool hasDiscontinuities(const ClusterNode *node) {
-    if ( node->getMesh() != nullptr ) {
-        return node->getMesh()->getDiscontinuities().getNumberOfSegments() > 0;
+/**
+Whether the error of the link may be due to a shadow boundary that the
+discontinuity location has found on the receiver: the source holds a patch on
+a source polygon (or, for a triangle, is on one) and the receiver holds
+segments of it (or contact lines)
+*/
+static bool relevantDiscontinuities(const ClusterEndpoint &receiver, const ClusterEndpoint &source) {
+    if ( source.getCluster() != nullptr ) {
+        if ( !source.getCluster()->containsSourcePolygon() ) return false;
+        return receiver.getCluster() != nullptr ? receiver.getCluster()->hasDiscontinuities()
+            : receiver.getTriangle()->getNumberOfSegments() > 0;
     }
-    for ( int i = 0; i < node->getNumberOfChildren(); i++ ) {
-        if ( hasDiscontinuities(node->getChild(i)) ) return true;
-    }
-    return false;
+    const int sourcePolygon = source.getTriangle()->getMesh()->getSourcePolygonIndex();
+    if ( sourcePolygon < 0 ) return false;
+    return receiver.getCluster() != nullptr ? receiver.getCluster()->hasDiscontinuities()
+        : receiver.getTriangle()->hasRelevantSegments(sourcePolygon);
 }
 
 static bool boxesOverlap(const ClusterEndpoint &a, const ClusterEndpoint &b) {
@@ -57,6 +65,16 @@ static bool boxesOverlap(const ClusterEndpoint &a, const ClusterEndpoint &b) {
     return true;
 }
 
+/**
+Refinement of a link with a cluster endpoint, as hierarchical radiosity with
+clustering ([SILL1995a]): structural splits first (overlapping endpoints),
+then the error estimate decides. A sampled transport of zero gives a zero
+estimate, and the link is kept: the sampled extrema are an estimate, not a
+mathematical bound (doc/discontinuityMeshing.md, decision 14). When the
+estimate is too large and the receiver holds discontinuities relevant to the
+source, the endpoints are split towards triangles, so that the triangle
+links can use the shadow regions and the discontinuity split
+*/
 ClusterRefinement::Decision ClusterRefinement::decide(const ClusterPair &pair, const ClusterTransport &transport,
     double minimumArea, double thresholdNumerator)
 {
@@ -66,37 +84,16 @@ ClusterRefinement::Decision ClusterRefinement::decide(const ClusterPair &pair, c
     if ( receiverArea <= 0.0 || areaOf(source) <= 0.0 ) return KEEP;
     const bool receiverCluster = receiver.getCluster() != nullptr && canSplit(receiver, minimumArea);
     const bool sourceCluster = source.getCluster() != nullptr && canSplit(source, minimumArea);
-    const double sourceMaximum = source.getCluster() != nullptr
-        ? source.getCluster()->getMaximumRadiance().maximumComponent()
-        : source.getTriangle()->getRadiance().maximumComponent();
-    // Sampled cluster factors cannot classify a receiver's shadow boundary.
-    // Expose its triangles and keep splitting crossed triangles before gathering.
-    if ( sourceMaximum > 0.0 ) {
-        const bool crossed = receiver.getCluster() != nullptr
-            ? hasDiscontinuities(receiver.getCluster())
-            : receiver.getTriangle()->getNumberOfSegments() > 0;
-        if ( crossed && sourceCluster ) return SPLIT_SOURCE;
-        if ( crossed && receiverCluster ) return SPLIT_RECEIVER;
-        if ( receiver.getTriangle() != nullptr && receiver.getTriangle()->getNumberOfSegments() > 0
-          && canSplit(receiver, minimumArea) ) return SPLIT_RECEIVER;
-    }
     if ( transport.hasCoincidentSamples() || boxesOverlap(receiver, source) ) {
         if ( receiverCluster ) return SPLIT_RECEIVER;
         if ( sourceCluster ) return SPLIT_SOURCE;
     }
-    if ( sourceCluster && source.getCluster()->getMaximumRadiance().maximumComponent() > 0.0 ) {
-        bool anySampleLit = false;
-        for ( int i = 0; i < source.getCluster()->getNumberOfSamples(); i++ ) {
-            if ( source.getCluster()->getSample(i)->getRadiance().maximumComponent() > 0.0 ) anySampleLit = true;
-        }
-        if ( !anySampleLit ) return SPLIT_SOURCE;
-    }
-    if ( transport.getMaximumFactor() <= 0.0 && sourceMaximum > 0.0 ) {
-        if ( receiverCluster ) return SPLIT_RECEIVER;
-        if ( sourceCluster ) return SPLIT_SOURCE;
-    }
-    // The sample-based extrema do not establish a mathematical error bound.
     if ( transport.estimateError(pair).maximumComponent() <= thresholdNumerator / (M_PI * receiverArea) ) return KEEP;
+    if ( relevantDiscontinuities(receiver, source) ) {
+        if ( sourceCluster ) return SPLIT_SOURCE;
+        if ( receiverCluster ) return SPLIT_RECEIVER;
+        if ( receiver.getTriangle() != nullptr && canSplit(receiver, minimumArea) ) return SPLIT_RECEIVER;
+    }
     const bool splitReceiver = canSplit(receiver, minimumArea);
     const bool splitSource = canSplit(source, minimumArea);
     if ( splitReceiver && (!splitSource || receiverArea >= areaOf(source)) ) return SPLIT_RECEIVER;

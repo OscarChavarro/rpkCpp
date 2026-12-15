@@ -1,7 +1,6 @@
 #ifndef __PARALLEL_JACOBI_SOLVER__
 #define __PARALLEL_JACOBI_SOLVER__
 
-#include "java/lang/Runnable.h"
 #include "java/util/ArrayList.h"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 #include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
@@ -11,9 +10,12 @@
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterHierarchy.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterLink.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterRelinkResult.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/discontinuities/OccluderIndex.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/geometry/SourcePolygon.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/linking/TriangleLink.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/MemoryGuard.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/WorkerPool.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/VisibilityClassifier.h"
 
@@ -38,8 +40,10 @@ the initial links. Every iteration:
 The local pass (the local mesh of every patch) is built on request, after
 an iteration, by buildLocalPass.
 
-Triangle-link phases run over patches, handed out to workers by an atomic
-counter. Cluster-link evaluation and relinking use worker-owned requests and
+The phases run on a WorkerPool created with the solver, whose threads live
+as long as it. Triangle-link phases run over patches, handed out to workers
+by an atomic counter. A MemoryGuard stops the solve when the resident
+memory goes over the limit of the configuration. Cluster-link evaluation and relinking use worker-owned requests and
 outputs, with an ordered merge. Cluster gathering gives each receiver one
 writer and preserves its link order. With one thread the same phases run in
 the calling thread.
@@ -50,6 +54,13 @@ class ParallelJacobiSolver {
     static constexpr CubatureDegree SOURCE_CUBATURE_DEGREE = CubatureDegree::DEGREE_4;
     // Guard against a refinement that would not end
     static constexpr int MAXIMUM_REFINEMENT_ROUNDS = 64;
+    // Items a worker takes at once from the shared counters of the cluster phases
+    static constexpr long long CLUSTER_LINK_BLOCK = 1024;
+    static constexpr long long CLUSTER_GATHER_BLOCK = 16;
+    static constexpr long long LOCAL_NODE_BLOCK = 64;
+    // Exit status of a solve stopped by the memory guard
+    static constexpr int OUT_OF_MEMORY_EXIT_STATUS = 3;
+    static constexpr double BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0;
 
     enum class Phase {
         SOURCE_LEVELS,
@@ -59,7 +70,9 @@ class ParallelJacobiSolver {
         RELINK,
         GATHER,
         PUSH_PULL,
-        LOCAL_PASS
+        LOCAL_PASS, // Triangulation and nodes of each patch
+        LOCAL_SHADE, // Node values, in blocks over the nodes of all the patches
+        LOCAL_FINISH // Quadratic triangles and grid of each patch
     };
 
     enum class LinkDecision {
@@ -69,17 +82,16 @@ class ParallelJacobiSolver {
     };
 
     /**
-    The task of one worker in one phase: takes patches from the counter of
-    the phase until there are none left
+    The task of one phase on the pool: every worker takes patches (or blocks)
+    from the counters of the phase until there are none left
     */
-    class PhaseWorker final : public java::Runnable {
+    class PhaseTask final : public WorkerPool::Task {
       private:
         ParallelJacobiSolver *solver;
         Phase phase;
-        int worker;
       public:
-        PhaseWorker(ParallelJacobiSolver *inSolver, Phase inPhase, int inWorker);
-        void run() final;
+        PhaseTask(ParallelJacobiSolver *inSolver, Phase inPhase);
+        void work(int worker) final;
     };
 
     const DiscontinuityMeshingConfiguration configuration;
@@ -99,10 +111,15 @@ class ParallelJacobiSolver {
     const double powerErrorThresholdNumerator;
     const VisibilityClassifier classifier;
     java::ArrayList<WorkerScratch *> scratch; // One per worker, owned
+    WorkerPool *pool; // Owned
+    MemoryGuard memoryGuard;
     java::ArrayList<SourcePolygon *> sources; // Owned
+    OccluderIndex *occluderIndex; // Owned, during the location only
     int currentLevel; // Level whose sources the SOURCE_LEVELS phase looks for
     java::AtomicLong nextMesh;
     java::AtomicLong nextClusterLink;
+    java::AtomicLong nextLocalNode;
+    long long *localNodeStart; // Of the LOCAL_SHADE phase: first global node index of each patch, and the total
     int nextElementId;
     int iterationNumber;
     int refinementRounds;
@@ -118,6 +135,7 @@ class ParallelJacobiSolver {
     ParallelJacobiSolver &operator=(const ParallelJacobiSolver &);
 
     void runPhase(Phase phase);
+    void stopIfOutOfMemory() const;
     void prepareDiscontinuities();
     void findDirectLight(PatchMesh *mesh, WorkerScratch *workerScratch) const;
     void workOnPhase(Phase phase, int worker);
@@ -141,7 +159,8 @@ class ParallelJacobiSolver {
     void gatherTree(TriangleElement *element);
     static ColorRgb pushPullTree(TriangleElement *element, const ColorRgb &receivedAbove, const PatchMesh *mesh);
     static long long countLinks(const TriangleElement *element);
-    void buildLocalMesh(PatchMesh *mesh, WorkerScratch *workerScratch) const;
+    void buildLocalMesh(PatchMesh *mesh) const;
+    void shadeLocalNodes(long long first, long long last, WorkerScratch *workerScratch) const;
 
   public:
     /**

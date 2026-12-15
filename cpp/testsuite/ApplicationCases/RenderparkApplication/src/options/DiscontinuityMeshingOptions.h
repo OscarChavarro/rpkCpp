@@ -28,6 +28,7 @@ class DiscontinuityMeshingOptions : public CommandLineOptionGroup {
     IntegerOption sourceLevels;
     FileOption segmentsOutput;
     FileOption elementsOutput;
+    DoubleOption memoryLimit;
 
   public:
     /**

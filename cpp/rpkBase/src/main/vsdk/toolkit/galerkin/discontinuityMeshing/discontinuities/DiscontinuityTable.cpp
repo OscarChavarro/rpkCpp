@@ -4,8 +4,12 @@
 DiscontinuityTable::DiscontinuityTable():
     segments(),
     regions(),
-    unclassifiedPairs(0)
+    unclassifiedPairs(0),
+    unclassifiedByCause()
 {
+    for ( int i = 0; i < NUMBER_OF_UNCLASSIFIED_CAUSES; i++ ) {
+        unclassifiedByCause[i] = 0;
+    }
 }
 
 DiscontinuityTable::~DiscontinuityTable() {
@@ -49,7 +53,18 @@ DiscontinuityTable::setRegions(int source, ShadowRegions *newRegions) {
     }
 }
 
+void
+DiscontinuityTable::setUnclassified(int source, UnclassifiedCause cause) {
+    setRegions(source, new ShadowRegions());
+    unclassifiedByCause[cause]++;
+}
+
 int
 DiscontinuityTable::getUnclassifiedPairs() const {
     return unclassifiedPairs;
+}
+
+int
+DiscontinuityTable::getUnclassifiedPairs(UnclassifiedCause cause) const {
+    return unclassifiedByCause[cause];
 }

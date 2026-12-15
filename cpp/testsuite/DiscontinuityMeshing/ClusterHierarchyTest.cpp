@@ -3,12 +3,18 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
+#include "vsdk/toolkit/environment/material/PhongLobe.h"
+#include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterHierarchy.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterPair.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterTransport.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterRefinement.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/linking/TriangleLink.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/reconstruction/LinkShader.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/PointFormFactor.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
@@ -31,9 +37,12 @@ int main() {
     RpkVertex v3(&q0, nullptr, new java::ArrayList<Patch *>());
     RpkVertex v4(&q1, nullptr, new java::ArrayList<Patch *>());
     RpkVertex v5(&q2, nullptr, new java::ArrayList<Patch *>());
+    PhongMaterial material("diffuse", new PhongLobe(ColorRgb(0.5, 0.5, 0.5), ColorRgb(), 1.0),
+        nullptr, nullptr, nullptr, false);
     Patch first(3, &v0, &v1, &v2, nullptr, 1.0e-9);
     Patch second(3, &v3, &v4, &v5, nullptr, 1.0e-9);
     first.setFaceIndex(0);
+    first.setMaterial(&material);
     second.setFaceIndex(1);
     java::ArrayList<Patch *> patches;
     patches.add(&first);
@@ -94,6 +103,34 @@ int main() {
     if ( !near(hierarchy.getReceivedForFace(0).r(), 1)
       || !near(hierarchy.getReceivedForFace(1).r(), 5)
       || !near(hierarchy.getReceivedForFace(1).b(), 9) ) return 7;
+    TriangleElement *triangle = firstMesh.getRoot(0);
+    triangle->setClusterReceived(ColorRgb(7, 8, 9));
+    TriangleSplitter::split(triangle, &nextId, 0.0, firstMesh.getLengthTolerance());
+    TriangleElement *leaf = triangle->getChild(0);
+    leaf->setClusterReceived(ColorRgb(0.5, 0.5, 0.5));
+    const Vector2Dd point = leaf->getPlaneCentroid();
+    for ( int method = LinkShader::METHOD_B; method <= LinkShader::METHOD_D; method++ ) {
+        const ColorRgb value = LinkShader::radianceAt(static_cast<LinkShader::Method>(method), &firstMesh,
+            leaf, point, true, nullptr, nullptr, 1.0e-9);
+        if ( !near(value.r(), 4.25) || !near(value.g(), 5.25) || !near(value.b(), 6.25) ) return 10;
+    }
+    const ColorRgb flat = LinkShader::radianceAt(LinkShader::METHOD_A, &firstMesh, leaf, point,
+        false, nullptr, nullptr, 1.0e-9);
+    if ( !near(flat.r(), 1) || !near(flat.g(), 2) || !near(flat.b(), 3) ) return 11;
+    TriangleElement *source = secondMesh.getRoot(0);
+    leaf->addLink(new TriangleLink(leaf, source, 0.1, 0.1, 0.1, 0.2, ShadowRegions::PARTIAL));
+    Vector3Dd corners[3];
+    for ( int i = 0; i < 3; i++ ) corners[i] = source->getSpaceVertex(i);
+    const double factor = PointFormFactor::toTriangle(firstMesh.getFrame().toSpace(point),
+        firstMesh.getFrame().getNormal(), corners, secondMesh.getFrame().getNormal());
+    if ( factor <= 0.0 ) return 12;
+    for ( int method = LinkShader::METHOD_B; method <= LinkShader::METHOD_D; method++ ) {
+        const ColorRgb value = LinkShader::radianceAt(static_cast<LinkShader::Method>(method), &firstMesh,
+            leaf, point, false, nullptr, nullptr, 1.0e-9);
+        if ( !near(value.r(), 4.25 + 0.25 * factor * 5)
+          || !near(value.g(), 5.25 + 0.25 * factor * 6)
+          || !near(value.b(), 6.25 + 0.25 * factor * 7) ) return 13;
+    }
     std::puts("ClusterHierarchyTest: PASS");
     return 0;
 }

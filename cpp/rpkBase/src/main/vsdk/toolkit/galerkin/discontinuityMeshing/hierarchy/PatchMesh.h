@@ -79,6 +79,7 @@ class PatchMesh {
 
     /** The local pass of the last iteration, or null */
     const LocalMesh *getLocalMesh() const;
+    LocalMesh *getLocalMeshForUpdate();
     ClusterNode *getClusterNode() const;
     void setClusterNode(ClusterNode *node);
 

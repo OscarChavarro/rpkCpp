@@ -18,14 +18,7 @@ LocalMesh::collectCorners(const TriangleElement *element, java::ArrayList<Vector
     }
 }
 
-LocalMesh::LocalMesh(
-    const PatchMesh *inMesh,
-    const PolygonTriangulator &triangulator,
-    LinkShader::Method method,
-    bool recomputeVisibility,
-    const SceneQuery *sceneQuery,
-    WorkerScratch *scratch,
-    double epsilon):
+LocalMesh::LocalMesh(const PatchMesh *inMesh, const PolygonTriangulator &triangulator):
     mesh(inMesh),
     triangles(),
     minimumX(0.0),
@@ -35,7 +28,13 @@ LocalMesh::LocalMesh(
     columns(0),
     rows(0),
     cellStart(),
-    cellTriangles()
+    cellTriangles(),
+    nodePoint(),
+    nodeLeaf(),
+    nodeShared(),
+    nodeValue(),
+    triangleNodes(),
+    triangleCorners()
 {
     Polygon2D polygon;
     PlanarClipping::setPolygon(mesh->getOutline(), &polygon);
@@ -57,10 +56,6 @@ LocalMesh::LocalMesh(
     const long numberOfVertices = triangulation.getVertexCount();
 
     // Nodes: one per vertex and one per edge, but per triangle when on a D0 segment
-    java::ArrayList<Vector2Dd> nodePoint;
-    java::ArrayList<const TriangleElement *> nodeLeaf;
-    java::ArrayList<bool> nodeShared;
-    java::ArrayList<int> triangleNodes; // 6 per triangle
     java::ArrayList<bool> vertexOnContact;
     java::ArrayList<int> vertexNode;
     // Edges from a vertex to a higher one: the other vertex and the node of the midpoint
@@ -86,6 +81,7 @@ LocalMesh::LocalMesh(
         Vector2Dd centroid(0.0, 0.0);
         for ( int k = 0; k < 3; k++ ) {
             centroid = centroid.add(triangulation.getTriangleVertex(t, k));
+            triangleCorners.add(triangulation.getTriangleVertex(t, k));
         }
         centroid = centroid.multiply(1.0 / 3.0);
         for ( int k = 0; k < 6; k++ ) {
@@ -144,27 +140,58 @@ LocalMesh::LocalMesh(
         delete edgeNode.get(v);
     }
 
-    java::ArrayList<ColorRgb> nodeValue;
     for ( int n = 0; n < nodePoint.size(); n++ ) {
+        nodeValue.add(ColorRgb());
+    }
+}
+
+int
+LocalMesh::getNumberOfNodes() const {
+    return static_cast<int>(nodePoint.size());
+}
+
+void
+LocalMesh::shadeNodes(
+    int first,
+    int last,
+    LinkShader::Method method,
+    bool recomputeVisibility,
+    const SceneQuery *sceneQuery,
+    WorkerScratch *scratch,
+    double epsilon)
+{
+    for ( int n = first; n < last; n++ ) {
         if ( method == LinkShader::METHOD_A && !nodeShared.get(n) ) {
-            nodeValue.add(nodeLeaf.get(n)->getRadiance());
+            nodeValue.set(n, nodeLeaf.get(n)->getRadiance());
         } else {
-            nodeValue.add(LinkShader::radianceAt(
+            nodeValue.set(n, LinkShader::radianceAt(
                 method, mesh, nodeLeaf.get(n), nodePoint.get(n), recomputeVisibility, sceneQuery, scratch, epsilon));
         }
     }
+}
+
+void
+LocalMesh::finish() {
+    const long numberOfTriangles = triangleNodes.size() / 6;
     for ( long t = 0; t < numberOfTriangles; t++ ) {
         ColorRgb values[6];
         for ( int k = 0; k < 6; k++ ) {
             values[k] = nodeValue.get(triangleNodes.get(static_cast<int>(6 * t + k)));
         }
         triangles.add(new QuadraticTriangle(
-            triangulation.getTriangleVertex(t, 0),
-            triangulation.getTriangleVertex(t, 1),
-            triangulation.getTriangleVertex(t, 2),
+            triangleCorners.get(3 * t),
+            triangleCorners.get(3 * t + 1),
+            triangleCorners.get(3 * t + 2),
             values));
     }
     buildGrid();
+    // Fresh empty lists release the memory (clear keeps the capacity)
+    nodePoint = java::ArrayList<Vector2Dd>();
+    nodeLeaf = java::ArrayList<const TriangleElement *>();
+    nodeShared = java::ArrayList<bool>();
+    nodeValue = java::ArrayList<ColorRgb>();
+    triangleNodes = java::ArrayList<int>();
+    triangleCorners = java::ArrayList<Vector2Dd>();
 }
 
 LocalMesh::~LocalMesh() {

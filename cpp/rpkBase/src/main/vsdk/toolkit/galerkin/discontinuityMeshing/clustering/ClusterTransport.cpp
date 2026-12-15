@@ -52,6 +52,10 @@ void ClusterTransport::evaluate(const ClusterPair &pair, const SceneQuery *scene
                 continue;
             }
             direction = direction.multiply(1.0 / distance);
+            // The cosines of the sample triangles, not the isotropic 1/4 of
+            // [SILL1995a]: tried on the cube (decision 15), the isotropic term
+            // underestimates the error of the cluster links of flat clusters
+            // facing each other and stops their refinement early
             const double cs = direction.dotProduct(s->getMesh()->getFrame().getNormal());
             const double cr = -direction.dotProduct(r->getMesh()->getFrame().getNormal());
             if ( cs <= 0.0 || cr <= 0.0 ) continue;

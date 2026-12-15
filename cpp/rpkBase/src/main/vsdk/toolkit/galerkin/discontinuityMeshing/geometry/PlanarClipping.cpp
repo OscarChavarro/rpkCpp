@@ -346,3 +346,64 @@ PlanarClipping::sanitizePolygon(const Polygon2D &source, double mergeDistance, d
         }
     }
 }
+
+bool
+PlanarClipping::lexicographicallyBefore(const Vector2Dd &a, const Vector2Dd &b) {
+    return a.x < b.x || (a.x == b.x && a.y < b.y);
+}
+
+void
+PlanarClipping::convexHull(const java::ArrayList<Vector2Dd> &points, java::ArrayList<Vector2Dd> *hull) {
+    hull->clear();
+    const long n = points.size();
+    // Bottom-up merge sort by x, then y
+    java::ArrayList<Vector2Dd> sorted;
+    java::ArrayList<Vector2Dd> buffer;
+    for ( long i = 0; i < n; i++ ) {
+        sorted.add(points.get(i));
+        buffer.add(points.get(i));
+    }
+    for ( long width = 1; width < n; width *= 2 ) {
+        for ( long low = 0; low < n; low += 2 * width ) {
+            const long middle = low + width < n ? low + width : n;
+            const long high = low + 2 * width < n ? low + 2 * width : n;
+            long i = low;
+            long j = middle;
+            for ( long k = low; k < high; k++ ) {
+                if ( i < middle && (j >= high || !lexicographicallyBefore(sorted.get(j), sorted.get(i))) ) {
+                    buffer.set(k, sorted.get(i++));
+                } else {
+                    buffer.set(k, sorted.get(j++));
+                }
+            }
+        }
+        for ( long k = 0; k < n; k++ ) {
+            sorted.set(k, buffer.get(k));
+        }
+    }
+    if ( n < 3 ) {
+        for ( long i = 0; i < n; i++ ) {
+            hull->add(sorted.get(i));
+        }
+        return;
+    }
+    // Lower chain, then upper chain; a point making no left turn is dropped
+    java::ArrayList<Vector2Dd> chain;
+    for ( int pass = 0; pass < 2; pass++ ) {
+        const long start = static_cast<long>(chain.size());
+        for ( long k = 0; k < n; k++ ) {
+            const Vector2Dd &p = sorted.get(pass == 0 ? k : n - 1 - k);
+            while ( static_cast<long>(chain.size()) >= start + 2
+              && cross(chain.get(chain.size() - 1).subtract(chain.get(chain.size() - 2)),
+                       p.subtract(chain.get(chain.size() - 2))) <= 0.0 ) {
+                chain.remove(chain.size() - 1);
+            }
+            chain.add(p);
+        }
+        // The last point of a chain is the first of the other
+        chain.remove(chain.size() - 1);
+    }
+    for ( long i = 0; i < chain.size(); i++ ) {
+        hull->add(chain.get(i));
+    }
+}

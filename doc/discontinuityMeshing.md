@@ -71,10 +71,45 @@ Owner, 2026-12-12, after the phase 1 measurements (step DM8):
 13. **No golden images yet**: script 25 and its golden image wait until
     clustering is implemented (step DM15).
 
+Owner, 2026-12-15, after the DM13 memory investigation (two system freezes):
+
+14. **Cluster links follow classic clustered hierarchical radiosity
+    ([SILL1995a]).** A sampled cluster transport of zero gives a zero error
+    estimate and the link is kept; it no longer forces a subdivision (the
+    former "unobserved light" rules of DM10, which expanded mutually hidden
+    clusters down to triangles once every surface radiates). The
+    discontinuity-driven split is applied only after the error estimate
+    exceeds the threshold, and only for discontinuities relevant to the
+    source (its own VE and EV segments, and contact lines), as the DM10 text
+    already required. Work in the cluster phases is handed out in blocks,
+    and every large run is made under a cgroup memory limit
+    (`cpp/scripts/dm13Run.sh`). The owner has no technical preference beyond
+    a successful, parallel and robust implementation of [LISC1993].
+15. **Bounded location, worker pool and memory guard** (owner order
+    2026-12-15, steps 1 to 4 of "DM13 crash investigation 2"; only the cube
+    and a few corridor iterations may run until further notice). The
+    location takes its candidate occluders and contact patches from an
+    `OccluderIndex` (a box tree over the patches, queried with the box of
+    the source and the receiver, in patch order) instead of every patch,
+    and keeps only the occluders that meet the shaft, the convex hull of
+    the source and the receiver. A
+    (receiver, source) pair with more than 128 occluders or more than 2048
+    VE and EV segments is left unclassified, without segments (shadow
+    rays). The emitters of one material that touch each other form a
+    luminaire; one with more than 12 source polygons (a tessellated sphere
+    or cylinder) gets no source polygons. The phases run on a `WorkerPool`
+    created once per solver. A `MemoryGuard` stops the solve, exit status
+    3, when the resident memory passes
+    `--discontinuity-meshing-memory-limit` (default half of the physical
+    memory). Step 4, the isotropic cluster transport (cosine 1/4 at the
+    cluster endpoints), was tried and rejected: it made the cube worse
+    (see "Steps 1 to 4 results").
+
 Status: phase 1 done 2026-12-12 (DM0b to DM6, DM8 measurements; DM7
 deferred), approved for very small experimental scenes only (decision 10);
-phase 2 has completed DM9 to DM11 and continues with DM12. C++ only until
-phase 3 closes (step DM18); the ports follow afterwards by owner decision.
+phase 2 has completed DM9 to DM11 and measured DM12; DM13 runs were interrupted,
+and visible classroom artifacts need further analysis during DM13/DM14. C++ only until phase 3
+closes (step DM18); the ports follow afterwards by owner decision.
 
 A new radiance method, `--radiance-method discontinuity-meshing`, that
 combines hierarchical radiosity with discontinuity meshing as [LISC1993]
@@ -175,11 +210,11 @@ constants (ground rules of `vitralAlignmentPlan.md`). Names are indicative.
 |---|---|---|
 | (root) | `DiscontinuityMeshingRadianceMethod`, `DiscontinuityMeshingConfiguration` | The `RadianceMethod`; option values, immutable during a solve |
 | `geometry` | `PatchFrame`, `SourcePolygon`, `CentralProjection` | Orthonormal 2D frame of a patch; source polygons (merged coplanar patches) and their levels; projection of a polygon from a point onto a plane |
-| `discontinuities` | `DiscontinuitySegment`, `DiscontinuityTable`, `DiscontinuityLocator`, `ShadowRegions` | Segments per patch (immutable, built before the solve); umbra and penumbra regions per (receiver patch, source) |
+| `discontinuities` | `DiscontinuitySegment`, `DiscontinuityTable`, `DiscontinuityLocator`, `ShadowRegions`, `OccluderIndex` | Segments per patch (immutable, built before the solve); umbra and penumbra regions per (receiver patch, source); box tree of the patches for the location (decision 15) |
 | `hierarchy` | `TriangleElement`, `TriangleSplitter` | The element tree of each patch; splitting along a line or by bisection |
 | `linking` | `TriangleLink`, `InitialLinker` | Links stored with their receiver; initial patch-to-patch links |
 | `transport` | `PointFormFactor`, `TriangleFormFactor`, `VisibilityClassifier` | Analytic point-to-polygon form factor; element-to-element form factor and error bounds; exact visibility class from the shadow regions |
-| `solver` | `ParallelJacobiSolver`, `WorkerScratch` | The phases of an iteration; per-worker buffers (one Weiler-Atherton clipper, ray hit store, shadow cache, cubature buffers) |
+| `solver` | `ParallelJacobiSolver`, `WorkerScratch`, `WorkerPool`, `MemoryGuard` | The phases of an iteration; per-worker buffers (one Weiler-Atherton clipper, ray hit store, shadow cache, cubature buffers); the threads of the phases, created once; the resident memory budget (decision 15) |
 | `reconstruction` | `LocalMesh`, `QuadraticTriangle`, `LinkShader` | Local pass: constrained triangulation per patch, quadratic interpolation, shading methods A, B, D |
 | `clustering` (phase 2) | Indicative: `ClusterNode`, `ClusterBuilder`, `ClusterTransport` | Cluster hierarchy over the patch roots, cluster error bounds and transport (step DM10) |
 
@@ -379,6 +414,9 @@ factor of the visible pieces, [DRET1994]) is step DM7, optional.
 - `--discontinuity-meshing-shading a|b|d`
 - `--discontinuity-meshing-segments-output FILE` (the segments of every
   patch, as text, for inspection and tests)
+- `--discontinuity-meshing-memory-limit GIB` (resident memory beyond which
+  the solve stops with exit status 3; 0, the default: half of the physical
+  memory; decision 15)
 
 ## Test scenes and scripts
 
@@ -538,7 +576,7 @@ from the patches), which is scene data, or build its own.
 | DM9 | **Prerequisite, in VITRAL, by another agent**: `/tmp/clipperAndMarkEdgesOptimizationPlan.md` (Weiler-Atherton clipper without fatal aborts and with relative tolerances, union cost, `markEdges` near linear, profile of the constrained triangulation). Then here: `scripts/vitralSubset.sh --refresh` and `--check`; review whether `PlanarClipping::sanitizePolygon` before every clip is still needed | VITRAL plan's acceptance met and approved by the owner; subset identical; T0 without warnings; `discontinuityMeshingSegments.sh`; cube images at 1/2/72 threads identical; corpus TEST PASS |
 | DM10 | Clustering design, written in this plan before code: cluster hierarchy over the patch roots; links between clusters and elements, stored with the receiver; cluster error bound and transport (isotropic, as [SILL1995a]; the oriented variant of [SILL1995b] only if the measurements ask for it); visibility of cluster links (rays; shadow regions only for element receivers whose source element lies on a source polygon); which task owns which links in each phase so that parallel Jacobi stays deterministic (receivers are no longer only patch roots); how the local pass treats links whose source or receiver is a cluster | Design section reviewed by the owner |
 | DM11 | Clustered global pass: initial link(s) at the top of the hierarchy, refinement down through clusters to the triangle elements, gather and push-pull through clusters, in phases | Done: cube comparison and measurements below; 1/2/72 threads identical; ThreadSanitizer without reports. Owner approved the measured CPU and memory cost on 2026-12-14 |
-| DM12 | Local pass with clusters: node values from the links of the leaf, its ancestors and its clusters, without one analytic point form factor per far link | Cube and classroom images (smooth shading); local pass time |
+| DM12 | Local pass with clusters: node values from the links of the leaf, its ancestors and its clusters, without one analytic point form factor per far link | Measurement gate met: cube and classroom smooth images and local-pass times below; classroom has visible triangular artifacts whose cause remains to be investigated |
 | DM13 | Measurements on scenes `01` to `08`, levels 1 and 2, against Galerkin `parallel-jacobi` (the DM8 columns, plus clusters and the time of every pass) | Table in this plan; where the method stops (time, memory) and why |
 | DM14 | **Study and analysis of the triangulator** with the DM13 numbers: profile the location and the local pass; decide, with evidence, whether VITRAL's clipper or triangulators need more changes than DM9's; if so, a new VITRAL plan for the owner | Analysis section in this plan; owner's decision |
 | DM15 | Owner's decision to close phase 2: corpus script 25 and its golden image start here (decision 13); README and `doc/man.txt`; commit by the owner | Corpus AE = 0 with the new golden; owner's approval |
@@ -708,7 +746,10 @@ nonzero maximum radiance but the selected samples miss all emitting/radiating
 descendants, force source subdivision; if cluster samples all return zero
 while the source maximum is nonzero, force a cluster endpoint to subdivide.
 This avoids treating an unobserved light as proven invisible, but does not
-remove the general sampling limitation. Retain zero-contribution links for
+remove the general sampling limitation. (Superseded by decision 14 on 2026-12-15: these
+forced subdivisions made the cluster links grow threefold per refinement
+round from the second iteration on; a zero sampled transport now keeps the
+link.) Retain zero-contribution links for
 later iterations, since source radiance can change. A fully triangle pair may
 use the existing visibility classification and culling behavior.
 
@@ -777,6 +818,455 @@ self-links, stable ordered links and images across thread counts, and that
 cluster contributions in the local pass occur exactly once. Compare to the
 phase 1 solver and report image differences and timings; the sample-based
 estimate must not be presented as a proven bound.
+
+#### DM12: local-pass measurements
+
+On the 72-thread Xeon Gold 6154, with the corpus cameras, 11 iterations,
+source level 1, Delaunay local triangulation and shading D, both images were
+rendered at 1920 × 1080. The local-pass time is the solver's
+`getLocalSeconds()`, read after `buildLocalPass()` by a temporary Linux
+`LD_PRELOAD` timing wrapper. The cube image was byte-identical with and
+without the wrapper. CPU is user plus system; peak RSS and wall time include
+the entire process and image output. These are single runs, not a benchmark
+distribution.
+
+| Scene | Global pass (s) | Local pass (s) | Local triangles | Wall (s) | CPU (s) | Peak RSS (GiB) | Normalized RMSE vs Galerkin golden |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 01 cube | 2.505 | 0.178 | 7907 | 3.51 | 17.77 | 0.137 | 0.010949 |
+| 07 classroom | 197.001 | 258.534 | 2704263 | 468.56 | 12259.27 | 9.301 | 0.015083 |
+
+The classroom finished all 11 iterations with 310792 elements, 14988150
+links (374465 cluster links), 273487 discontinuity segments and 1971
+unclassified receiver/source pairs. The unclassified pairs fall back to ray
+sampling; no causal link between them and the image artifacts has been
+established. Triangular intensity artifacts are visible on the classroom walls
+and ceiling compared with the Galerkin golden. Investigate their cause with the
+DM13 measurements and DM14 profiling before the phase 2 acceptance decision;
+the aggregate RMSE does not establish that the image is visually acceptable.
+The previous non-clustered classroom smooth run was stopped in its local pass
+after nine minutes, so it is not a completed like-for-like timing baseline.
+The generated images and logs are under `cpp/output/dm12/` and are not golden
+references.
+
+`cpp/scripts/discontinuityClusterTest.sh` now checks that methods B and D add
+the inherited cluster contribution, triangle-ancestor contribution and leaf
+contribution once, and combine them with a triangle link; it also checks that
+method A returns the leaf value. The cluster convergence/gather and segment
+tests pass. No production code was changed in this measurement step.
+
+#### DM13: measurements in progress
+
+Started 2026-12-14. A sequential queue runs the eight corpus scenes with
+Galerkin `parallel-jacobi` and discontinuity meshing at source levels 1 and
+2, using 72 threads, the corpus cameras and iteration counts, smooth image
+output and a 600-second, 24-GiB virtual-memory limit per run. The queue
+snapshots the executable, libraries and complete `etc` scene tree; their hashes,
+the Git revision, run logs, images, per-run status, `/usr/bin/time` results and
+image RMSE against the corresponding Galerkin run are in
+`cpp/output/dm13-20261214T083322Z-QzcW1E/`. A Linux-only interposer reads the
+solver's local-pass time and triangle count without modifying the image. Each
+run's status is written separately, including failures and timeouts. This is
+an initial observation, not the completed DM13 comparison table.
+
+| Scene | Method | Wall (s) | CPU (s) | Peak RSS (MiB) | Elements | Links | Clusters | Segments | Local pass (s) | RMSE vs Galerkin |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 01 cube | Galerkin | 1.22 | 14.50 | 141.86 | 5364 | 41105 | 34 | — | — | — |
+| 01 cube | DM level 1 | 3.50 | 17.81 | 140.21 | 12394 | 105748 | 132 | 125 | 0.179 | 0.010949 |
+| 01 cube | DM level 2 | 4.23 | 21.57 | 143.68 | 12966 | 119932 | 132 | 693 | 1.065 | 0.012136 |
+
+Each CPU value is user plus system time for the complete run; values are
+single runs and include image output. For a live queue see `queue.status` in
+the output directory. Remaining scenes and conclusions are pending.
+
+#### DM13 sequential rerun (100 GB RSS guard)
+
+Each scene runs its Galerkin, level 1 and level 2 measurements sequentially,
+with the existing 600-second limit per measurement. The process-group RSS is
+sampled every 0.2 s and the group is killed above 100,000,000,000 bytes;
+peak RSS below is the sampled aggregate. Run logs and individual `/usr/bin/time`
+measurements are in `cpp/output/dm13-sequential-20261214/`. The executable and
+inputs are the snapshot documented above. A killed scene is recorded before
+advancing to the next scene.
+
+| Sub-phase | Status | Wall (s) | Peak aggregate RSS (GiB) | Individual results |
+|---|---|---:|---:|---|
+| DM13.01 | completed | 9.28 | 0.147 | galerkin: 0; level1: 0; level2: 0 |
+| DM13.02 | finished with failures | 1241.07 | 80.402 | galerkin: 0; level1: 124; level2: 124 |
+| DM13.03 | finished with failures | 1227.99 | 75.904 | galerkin: 0; level1: 124; level2: 124 |
+
+Review of the surviving sequential-run records after the system failure:
+
+| Scene | Started | Completed | Interrupted or missing |
+|---|---|---|---|
+| 01 cube | Yes | All three methods exited 0 and produced images. | No interruption recorded. |
+| 02 corridor | Yes | Galerkin exited 0. | Levels 1 and 2 timed out after 600 seconds (status 124). |
+| 03 hospital | Yes | Galerkin exited 0. | Levels 1 and 2 timed out after 600 seconds (status 124). |
+| 04 office 1 | Yes | Galerkin exited 0. | Level 1 started but has no exit status; level 2 has no start record. |
+| 05 office 2 | No evidence in this run. | No evidence. | No evidence. |
+| 06 office 3 | No evidence in this run. | No evidence. | No evidence. |
+| 07 classroom | No evidence in this run. | No evidence. | No evidence. |
+| 08 soda | No evidence in this run. | No evidence. | No evidence. |
+
+The last recorded run was `04_level1`: its log reports one completed
+iteration and the start of the next, but its timing file is empty and no
+status was recorded. This identifies where the records stopped, not the cause
+of the system failure. The level 1 `/usr/bin/time` records for scenes 02 and
+03 report peak RSS of 84,301,636 and 79,835,592 KiB respectively. The actual
+`scene-runner.sh` used for this rerun did not apply the 24 GiB virtual-memory
+limit mentioned in its comment. No kernel out-of-memory, killed-process,
+panic or lockup message was found in the preceding boot's journal; the cause
+remains unconfirmed. Results from the earlier DM13 queue are separate from
+this rerun.
+
+The owner instructed us not to run these tests again after the system failure.
+Investigate the existing logs and resource behavior before proposing any
+further execution.
+
+#### DM13 memory investigation (2026-12-15)
+
+**Safety.** The machine freezes, without any kernel out-of-memory message,
+when the allocated RAM approaches its 196 GB (no swap). `ulimit -v` and a
+sampling supervisor are not reliable guards. Every run below was started
+under a kernel-enforced cgroup limit,
+`systemd-run --user --scope -p MemoryMax=<n>G -p MemorySwapMax=0`, with a
+`timeout`. A test allocation over the limit was killed at once. The corridor
+run that reached the limit was killed by the cgroup's out-of-memory killer at
+48 GiB, and the rest of the system was unaffected.
+
+**Leaks and memory errors: none found.** Valgrind memcheck on the cube
+(level 2, 3 iterations, 1 thread, local pass and image included): 0 errors,
+"All heap blocks were freed -- no leaks are possible" (1,216,888 allocations,
+333 MB in total). The same on office2 (level 1, 2 iterations, 1 thread, no
+image; 15,555 elements, 65,582 cluster links): 0 errors, no leaks
+(1,608,873 allocations, 1.23 GB in total). Valgrind massif on the cube (level 2, 11 iterations): a peak
+of 148 MB, flat after the first iteration, dominated by the screen buffers.
+Valgrind is not usable on corridor or office1 (a single iteration needs
+about 13,000 CPU seconds without instrumentation), so the large scenes were
+measured with a temporary, uncommitted per-round instrumentation in a copy of
+the sources (scratchpad build; production code unchanged). It reports, after
+every refinement round, the resident memory, elements, triangle and cluster
+links, stored segments and which rule of `ClusterRefinement::decide` and of
+the triangle `decide` took each decision.
+
+**Every scene completes iteration 1; the growth is in iteration 2.** In
+iteration 1 only the emitters have radiance; from iteration 2 every
+reflecting surface does. Corridor, level 1, 72 threads, current code:
+
+| Point | Time (s) | RSS (GB) | Elements | Triangle links | Cluster links | Rule 1 | Rule 6 | Error rule KEEP |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| after location | 145 | 0.6 | 31,662 | 0 | 1,043,064 | — | — | — |
+| end of iteration 1 (29 rounds) | 182 | 1.6 | 155,264 | 1,991,467 | 1,945,662 | 0 | 0 | 1,945,662 |
+| iteration 2, round 1 | 187 | 2.1 | 155,305 | 2,043,692 | 5,846,799 | 1,083,761 | 484,885 | 309,704 |
+| iteration 2, round 2 | 203 | 5.1 | 155,512 | 2,110,743 | 19,709,686 | 3,496,449 | 1,530,179 | 647,097 |
+| iteration 2, round 3 | 261 | 15.1 | 156,183 | 2,191,342 | 54,466,150 | 12,511,495 | 5,470,122 | 1,280,614 |
+| killed by the 48 GiB cgroup | 396 | 48 | | | | | | |
+
+The cluster links triple every round while the elements barely change. The
+stored discontinuity segments, over every node of every element tree, are
+2.7 million (about 130 MB): the per-node segment copies are not the cause.
+
+**Cause 1, an implementation bug against the approved DM10 design.**
+`ClusterRefinement::decide` splits a link, before any error test, whenever
+the source has nonzero radiance and the receiver (a cluster with any
+descendant patch holding segments, or a triangle holding segments) is
+"crossed" by discontinuities of any source (rules 1 to 3). DM10 says the
+opposite: "When the estimate exceeds the threshold, split the larger
+endpoint ..., except that a partial triangle receiver with relevant
+discontinuity segments takes the existing discontinuity split first." With
+every surface radiating, every link towards any patch with segments is
+expanded to triangles regardless of its error. Moving rules 1 to 3 after the
+error test (experiment A) reduced rule 1 to a few thousand decisions per round,
+but the links still tripled:
+
+| Corridor, experiment A | Cluster links | Rule 5 | Rule 6 |
+|---|---:|---:|---:|
+| iteration 2, round 1 | 4,857,216 | 116,216 | 1,076,696 |
+| iteration 2, round 2 | 14,923,088 | 335,547 | 3,086,586 |
+| iteration 2, round 3 | 40,978,335 | 840,981 | 11,728,739 |
+| iteration 2, round 4 | 72,518,411 | 1,882,190 | 35,405,385 |
+
+**Cause 2, a defect of the DM10 design itself (not in [LISC1993]).** Rule 6
+("if cluster samples all return zero while the source maximum is nonzero,
+force a cluster endpoint to subdivide") and rule 5 ("if the selected samples
+miss all emitting/radiating descendants, force source subdivision") never
+accept a zero sampled transport. With 4 samples per cluster, a zero is the
+normal result for clusters that face away from each other or are mutually
+hidden (separate rooms, the back of furniture), and after iteration 1 every
+source has nonzero radiance. Such pairs are expanded until both ends are
+triangles, where facing and visibility finally drop them: the clustering
+degenerates into the quadratic pairing it was introduced to avoid. In
+hierarchical radiosity with clustering ([SILL1995a]), a zero sampled
+transport gives a zero error estimate and the link is kept. [LISC1993] has no
+clustering at all; neither rule comes from it.
+
+**Experiment B (rules 1 to 3 after the error test, rules 5 and 6 removed),
+temporary build only:**
+
+| Scene | Iterations | Result | Global pass (s) | Peak RSS (GB) | Elements | Links (cluster) |
+|---|---:|---|---:|---:|---:|---:|
+| 02 corridor | 3 | completed | 106 (+138 location) | 1.2 before the local pass | 210,051 | 6,356,191 (2,139,225) |
+| 04 office1 | 11 | completed | 421 (+38 location) | 2.8 | 79,054 | 6,987,556 (6,346,716) |
+
+office1 at level 1 is the run that was active when the machine failed on
+2026-12-14. With experiment B its memory stays flat from iteration 2 to 11.
+The images of experiment B have not been checked for missing light; the
+removed rules exist to avoid an unobserved light being treated as invisible.
+
+**CPU, measured with `perf` (the memory is solved, the time is not).**
+
+- Global pass, office1, iteration 3, 30 s sample: 63% of the user time is
+  in `ParallelJacobiSolver::workOnPhase`, on the instruction after the
+  `lock xadd` of `nextClusterLink.getAndIncrement()`. The 72 workers
+  contend for one atomic counter, once per cluster link (6.3 million links,
+  every round). Work should be handed out in blocks.
+- Local pass, corridor (experiment B, one iteration): about 55% shadow rays
+  (BVH traversal and patch tests, from method D's 16 rays per partial link per
+  node) and about 27% VITRAL's constrained Delaunay
+  (`insertBoundary` 12%, `CsgDyadic` exact arithmetic 15%). Its memory was
+  stable at 7.3 GB, but it did not finish within 950 s. This is DM14
+  material.
+
+**Minor findings.** The triangle `decide` splits a partial receiver
+along its segments even when they belong to another source polygon
+(`getNumberOfSegments() > 0` instead of the link's source); the counts are
+small (at most a few thousand per round). The DM13 sequential runner had no
+memory limit at all (`scene-runner.sh` dropped the `ulimit -v` of
+`dm13Run.sh`, and its supervisor log is empty).
+
+#### DM13 crash investigation 2 (2026-12-15, afternoon)
+
+**What happened.** With the decision 14 fixes, `dm13Run.sh` ran the global
+pass (level 1, no local pass, 64 GiB cgroup cap per run) of scenes 01-07
+to completion. The machine then froze at 13:00:42, 41 s after 08 (soda) had
+started its iteration 0 (discontinuity location), while two office1 runs
+(32 GiB caps each) were also running: the caps added up to 128 GiB, far
+below the 196.7 GB of RAM. A cgroup cap does kill an anonymous
+over-allocation at once (verified again), so the freezing mechanism is
+still unproven. The journal holds nothing but "perf: interrupt took too
+long" (the NMI handler, a sign of extreme interrupt latency) shortly before
+this freeze and the one of 2026-12-14; the evidence in `/tmp` was lost (it
+is wiped at boot). There are no ECC errors (EDAC, 12 x 16 GB DIMMs, all
+counters 0) and no thermal throttling; the cores idle at 63-65 C.
+
+**Owner order (2026-12-15): scenes 02-08 are not run again until further
+notice; only scene 01 (cube).** Every cube run now goes through
+`cpp/output/dmCubeInvestigation/cubeRun.sh`: one run at a time, cgroup
+`MemoryMax` without swap, `prlimit --as` (an over-allocation fails in
+`malloc` at once, with no reclaim), a task limit and a timeout, and a
+system recording with marks by mcpOsview (`/usr/local/src/mcpOsview`: a
+recorder that writes `current.log` with `fdatasync` every 2 s, and every
+sample when memory is short, plus an MCP server and a playback viewer).
+
+Global pass of scenes 01-07 before the freeze (level 1, 11 iterations, 72
+threads; RMSE against Galerkin; mean grey level of the images):
+
+| Scene | Galerkin s | DM s | DM max RSS | RMSE | Mean grey Galerkin / DM |
+|---|---|---|---|---|---|
+| 01 cube | 1.3 | 3.9 | 0.13 GB | 0.0128 | 0.292 / 0.291 |
+| 02 corridor | 40.6 | 343 | 1.75 GB | 0.0442 | 0.589 / 0.571 |
+| 03 hospital | 24.1 | 527 | 2.92 GB | 0.1243 | 0.571 / 0.477 |
+| 04 office1 | 14.7 | 402 | 2.82 GB | 0.3062 | 0.654 / 0.378 |
+| 05 office2 | 2.1 | 7.2 | 0.15 GB | 0.0404 | 0.699 / 0.686 |
+| 06 office3 | 5.2 | 174 | 1.28 GB | 0.0259 | 0.504 / 0.499 |
+| 07 classroom | 29.8 | 127 | 1.07 GB | 0.0279 | 0.683 / 0.663 |
+
+The memory of the global pass is under control. Office1 and the hospital
+lose light, though (see "cluster transport bias" below).
+
+**Cube measurements (main build, 2026-12-15).**
+
+| Run | Elapsed | User / sys CPU | Max RSS | Notes |
+|---|---|---|---|---|
+| level 1, 1 thread | 6.0 s | 5.8 / 0.13 s | 150 MB | image identical to 72 threads |
+| level 1, 72 threads | 3.6 s | 15.7 / 2.4 s | 141 MB | 12435 elements, 108317 links, converged by iteration 5 |
+| level 2, 72 threads | 5.6 s | 130 / 2.6 s | 145 MB | 10 source polygons, 778 segments |
+| level 3, 72 threads | 5.1 s | 93 / 2.5 s | 149 MB | 18 source polygons, 957 segments |
+| level 2, 1 thread, 3 iterations | 25.9 s | 25.7 / 0.1 s | 153 MB | local pass alone 22.0 s |
+| memcheck, level 2, 2 threads, 3 iterations | 19 min | | 320 MB | 0 errors; 1,566,160 allocations, all freed |
+
+There is no leak and no growth on the cube. Two defects that the cube shows
+only in miniature can explain failures on larger scenes:
+
+1. **The location is brute force, and soda is the worst case.** For every
+   (receiver, source polygon) pair, `DiscontinuityLocator::locateSource`
+   scans every mesh of the scene for occluders, and emits an EV segment for
+   every occluder vertex between the source and the receiver times every
+   source edge, with no silhouette or visibility test; the VE segments are
+   the edges of the unions of all occluders projected from each source
+   vertex. The cost is O(sources x patches^2) tests, and the segments of a
+   receiver grow as occluder vertices x source edges x sources, all built by
+   72 workers at once. Soda (read statically, not run) has about 77,000
+   patches (575 cylinders, 461 cones and 274 spheres tessellated with the
+   default 5 divisions per quarter circle) and 5 spherical luminaires of
+   about 200 non-coplanar quads each, so about 1,000 source polygons and
+   77 million pairs: a receiver under the luminaires, behind some 10,000
+   occluders, could produce on the order of 10^8 segments. Scenes 02-07
+   have 1-130 source polygons. LISC1993 works with a few area sources and
+   keeps only the significant events; it does not enumerate every occluder
+   vertex for every source polygon.
+2. **Thread churn.** `ParallelJacobiSolver::runPhase` creates and joins
+   `numberOfThreads` threads for every phase of every round. A cube run at
+   72 threads makes 25,920 `clone3` calls (strace), each with a stack
+   `mmap`, `mprotect`, `madvise` and `munmap`: 71,419 TLB shootdowns and
+   48,964 function-call IPIs, against 1 and 104 with one thread. Every
+   shootdown interrupts all the cores that run the process. Each new thread
+   also picks one of up to 576 glibc arenas, which fragments the heap
+   across phases. Soda's Galerkin run (a different solver) spent 4209 s of
+   system time against 3189 s of user time, which points the same way.
+
+**Cluster transport bias (why office1 is dark).** `ClusterTransport` takes
+the cosine of the sampled triangle at both endpoints, with 4 samples per
+cluster, and its error estimate is the spread of the sampled values. A
+cluster pair whose receiver samples face away (or are all hidden) gets
+F = 0 and error 0 and is kept forever, while a pair with lit samples has a
+large spread and is refined into accurate links: refinement selects the
+underestimates, so light is lost in cluttered scenes. A receiver cluster
+pushes what it gathers uniformly to its elements, which is the isotropic
+model of [SILL1995a]; that model (and Galerkin's isotropic clusters) uses
+the mean cosine, 1/4, at a cluster endpoint, so that only visibility can
+make a sample zero.
+
+**Shadow regions (uncommitted, cube only).** The penumbra used to be the
+union of the vertex shadows S_v minus their intersection; with a large
+source or a near occluder the vertex shadows do not overlap, and points
+that see part of the source were classified as fully lit. The outer bound
+of the penumbra is now, per convex occluder patch, the convex hull of the
+occluder projected from every source vertex in front of the receiver; the
+umbra stays the intersection of the S_v. The region classification is
+trusted only for level 1 sources: the level 2 and higher sources are large
+reflectors, often touched by their occluders, and use shadow rays. Cube,
+shading D: level 1 RMSE against Galerkin 0.01087 (was 0.01089), level 2
+0.01132 (was 0.01194), and the image is identical at 1 and 72 threads.
+
+**Proposed next steps (for the owner).**
+
+1. Bound the location: occluders through the scene index (a shaft between
+   source and receiver) instead of every mesh; per pair, a limit on the
+   occluders and on the EV segments, beyond which the pair is
+   unclassified (shadow rays); sources grouped per luminaire.
+2. A persistent pool of workers for the phases (created once per solve).
+3. An in-process memory guard (the solver checks its own resident memory
+   between phases and stops cleanly over a budget), and `prlimit --as` in
+   every runner.
+4. Isotropic cluster transport (mean cosine 1/4 at cluster endpoints).
+5. Then, with the owner's authorization, the location alone on soda (count
+   only, one thread, small caps), before any full run of scenes 02-08.
+
+#### Steps 1 to 4 results (2026-12-15, evening; decision 15)
+
+Every run under `output/dmCubeInvestigation/cubeRun.sh` or
+`corridorRun.sh` (cgroup 8 GiB without swap, `prlimit --as` 24 GiB,
+timeout, in-process guard for the corridor at 6 GiB), recorded by
+mcpOsview with marks. A baseline of the cube (segments, elements after
+every iteration, image; levels 1 and 2, 72 threads) was taken with the
+binary before the changes.
+
+| Check | Result |
+|---|---|
+| Step 1, occluder index and budgets, cube L1/L2 | segments, elements and image byte-identical to the baseline |
+| Budgets forced to 1 occluder / 4 segments (temporary build) | 345 unclassified pairs, segments rolled back, no failure |
+| Luminaire limit forced to 0 (temporary build) | 0 source polygons, solve completes |
+| Step 2, worker pool: threads created, cube L2 t72 | 71 (was 25,920) |
+| TLB shootdowns / CAL IPIs, cube L1 t72 | 7,750 / 11,428 (were 71,419 / 48,964) |
+| Elapsed, cube L1 / L2 at 72 threads | 3.18 s / 4.23 s (were 3.77 s / 4.72 s) |
+| 1 thread against 72 threads, cube L1 | image and elements identical |
+| Step 3, guard at 0.005 GiB | stops after 0.08 s, exit status 3, message |
+| Guard cost | /proc/self/statm read at most every 10 ms and after every phase (a read per patch cost 17k system calls and doubled the system time) |
+| Step 4, isotropic cluster transport, cube L1 | RMSE against Galerkin 0.0394 (was 0.0109), darker (0.290 against 0.302), large flat triangles on the floor and walls, 12,091 elements (was 12,435); L2 0.0119 (was 0.0113). Reverted: the cube is again byte-identical to the baseline |
+
+The isotropic cosine underestimates the transport, and therefore the
+error, of the cluster links between flat clusters that face each other
+(walls, cube faces), so their refinement stops early; the sample cosines
+of the triangles are kept.
+
+Corridor (scene 02, `--discontinuity-meshing-local-pass none`):
+
+| Run | Elapsed | User / system | Max RSS | RMSE against Galerkin (3 iterations) |
+|---|---|---|---|---|
+| 1 iteration, 16 threads | 52 s | 231 s / 11 s | 0.91 GiB | 0.171 (not converged) |
+| 3 iterations, 72 threads | 1 min 51 s | 755 s / 39 s | 1.18 GiB | 0.0452 |
+| Galerkin, 3 iterations, parallel Jacobi, 72 threads | 22 s | 349 s / 434 s | 0.95 GiB | reference |
+
+Location 8.4 s at 16 threads; 114 source polygons, 45,839 segments,
+298,426 unclassified pairs (shadow rays), 3.4 to 6.9 million links, 2.0
+to 2.2 million cluster links, 144k to 187k elements. During the whole
+session the machine peaked at 13.1 GiB used of 187.6, with no memory
+pressure, no OOM kill, no throttling and no ECC error. The Galerkin engine
+itself spends more system than user time on the corridor (and did on soda:
+4209 s against 3189 s). The cause is futex contention on a few global locks,
+not thread creation nor NUMA balancing: see `doc/galerkinOptimizationPlan.md`.
+That plan is outside this one (the Galerkin engine stays unchanged).
+
+#### Unclassified corridor pairs and the local pass (2026-12-15, night)
+
+The statistics now give the unclassified pairs by cause
+(`DiscontinuityTable::UnclassifiedCause`). On the corridor (15,984 patches,
+114 source polygons, about 1.8 million pairs) the 298,426 unclassified
+pairs were 297,679 over the occluder budget, 747 abandoned clips and none
+over the segment budget. The candidates were only filtered by the box of the
+source and the receiver, which in a corridor lit from the ceiling holds most
+of the tessellated objects. The location now also requires each occluder to
+meet the shaft, the convex hull of the source and the receiver
+(`DiscontinuityLocator::shaftPlanes`, `insideShaft`). A patch outside it
+cuts no segment between them, so the result does not change: the cube is
+byte-identical to the baseline at levels 1 and 2.
+
+| Corridor, 1 iteration, 72 threads | Box only | Box and shaft |
+|---|---|---|
+| Unclassified pairs: occluder budget | 297,679 | 5,649 |
+| Unclassified pairs: abandoned clip | 747 | 18,510 |
+| Discontinuity segments | 45,839 | 859,626 |
+| Shadow rays | 72.1 million | 47.1 million |
+| Location time | 3.3 s | 8.7 s |
+| Max RSS | 0.93 GiB | 1.30 GiB |
+
+The pairs that are now located bring more Weiler-Atherton clip failures:
+18,510 abandoned clips, which fall back to shadow rays.
+
+Local pass `delaunay` on the corridor (72 threads, guard 6 GiB):
+
+| Run | Elapsed | Max RSS | Local pass | RMSE against Galerkin (3 iterations) |
+|---|---|---|---|---|
+| 1 iteration | 1 min 25 s | 4.4 GiB | | 0.094 (not converged) |
+| 3 iterations | 2 min 18 s | 4.7 GiB | 22.2 s, 14.1 million triangles | 0.0420 (0.0452 without the local pass) |
+
+The local pass makes most of the memory (about 3.5 GiB of the 4.7). The
+image is smooth, but it still has thin dashed dark lines along the ceiling
+edge and some vertical seams on the walls.
+
+#### Weiler-Atherton abandoned clips (2026-12-15, night)
+
+A temporary instrumentation (removed; the VITRAL subset is unchanged)
+classified the corridor abandons. None came from the 5000-node guards of the
+intersection loops. All were cycles of the output traversals, with small
+operands (median 10 and 4 vertices): shadow pieces clipped to the same
+convex receiver outline, with overlapping collinear edges and touching or
+nearly coincident vertices. The location produces these contacts by
+construction.
+
+| Operation | Inner traversal cycle | Outer traversal cycle |
+|---|---|---|
+| `clipPolygons`, umbra | 1,670 | 6,808 |
+| `clipPolygons`, penumbra | 320 | 6,343 |
+| `unionPolygons`, reported | 1,005 | 3,125 |
+| `unionPolygons`, **not reported** | 440 | 4,998 |
+
+**VITRAL bug:** `unionPolygons` calls `clipPolygons` twice, and the second
+call resets `lastClipAbandoned`. An abandoned first clip is therefore not
+reported, and the union is incomplete. The location then uses an incomplete
+S_v or penumbra bound as if it were valid (5,438 unions in one corridor
+location). An abandon that is reported only costs shadow rays. One that is
+not reported can misclassify a region: a missing shadow or a light leak.
+
+The 40 first cases and a harness are in
+`cpp/output/dmCubeInvestigation/waCases/` (README there). The rpk subset
+clipper abandons all 40. An uncommitted rework of the clipper in the VITRAL
+checkout (2026-12-15, overlapping edges) abandons 24 and still loses the
+flag in `unionPolygons` (15 cases).
+
+Open: the VITRAL clipper fixes (the union flag, the degenerate contacts),
+then a subset refresh; the seams of the local pass; the memory of the local
+pass before larger scenes; soda still not allowed.
 
 ### Phase 3: features, one at a time (after the phase 2 commit)
 

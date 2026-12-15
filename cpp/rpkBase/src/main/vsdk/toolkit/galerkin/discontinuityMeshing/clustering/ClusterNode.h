@@ -30,6 +30,8 @@ class ClusterNode {
     ColorRgb accumulatedReceived;
     const TriangleElement *samples[NUMBER_OF_SAMPLES];
     int numberOfSamples;
+    bool discontinuities;
+    bool sourcePolygons;
 
     ClusterNode(const ClusterNode &);
     ClusterNode &operator=(const ClusterNode &);
@@ -65,6 +67,15 @@ class ClusterNode {
     const ColorRgb &getAccumulatedReceived() const;
     void setReceivedRadiance(const ColorRgb &value);
     int getNumberOfSamples() const;
+
+    /**
+    After the discontinuity location: records, for this node and its
+    descendants, whether some descendant patch holds discontinuity segments
+    and whether some descendant patch lies on a source polygon
+    */
+    void markDiscontinuities();
+    bool hasDiscontinuities() const;
+    bool containsSourcePolygon() const;
     const TriangleElement *getSample(int index) const;
 };
 

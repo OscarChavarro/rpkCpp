@@ -13,10 +13,23 @@ Built by DiscontinuityLocator, once, before the solve, by the task that owns
 the patch; read-only afterwards. Owns the regions.
 */
 class DiscontinuityTable {
+  public:
+    /** Why the location left a (receiver, source) pair unclassified */
+    enum UnclassifiedCause {
+        // The Weiler-Atherton clipper abandoned a clip
+        CLIP_ABANDONED = 0,
+        // More occluders than the budget of a pair (decision 15)
+        TOO_MANY_OCCLUDERS = 1,
+        // More VE and EV segments than the budget of a pair (decision 15)
+        TOO_MANY_SEGMENTS = 2
+    };
+    static constexpr int NUMBER_OF_UNCLASSIFIED_CAUSES = 3;
+
   private:
     java::ArrayList<DiscontinuitySegment> segments;
     java::ArrayList<ShadowRegions *> regions;
     int unclassifiedPairs;
+    int unclassifiedByCause[NUMBER_OF_UNCLASSIFIED_CAUSES];
 
     // Not copyable: declared, not defined
     DiscontinuityTable(const DiscontinuityTable &);
@@ -36,7 +49,11 @@ class DiscontinuityTable {
     /** Takes the regions of a source polygon, given in ascending source order */
     void setRegions(int source, ShadowRegions *newRegions);
 
+    /** Leaves the pair of a source unclassified (shadow rays), for the cause */
+    void setUnclassified(int source, UnclassifiedCause cause);
+
     int getUnclassifiedPairs() const;
+    int getUnclassifiedPairs(UnclassifiedCause cause) const;
 };
 
 #endif

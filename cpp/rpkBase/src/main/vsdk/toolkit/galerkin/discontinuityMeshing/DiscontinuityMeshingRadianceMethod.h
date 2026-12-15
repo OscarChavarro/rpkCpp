@@ -46,6 +46,7 @@ class DiscontinuityMeshingRadianceMethod final : public RadianceMethod {
     static void writeLeaves(FILE *file, const PatchMesh *mesh, const TriangleElement *element);
     long countSegments() const;
     long countUnclassifiedPairs() const;
+    long countUnclassifiedPairs(DiscontinuityTable::UnclassifiedCause cause) const;
 
   public:
     DiscontinuityMeshingRadianceMethod();

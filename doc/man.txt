@@ -296,6 +296,10 @@ discontinuity-meshing):
   --discontinuity-meshing-elements-output FILE
       Text file of the leaf elements of every patch and their radiance, written
       after every iteration.
+  --discontinuity-meshing-memory-limit GIB
+      Resident memory of the process, in GiB, beyond which the solve stops with
+      an error (exit status 3); 0: half of the physical memory. Default: 0.0.
+        Minimum: 0.0.
 
 Stochastic Jacobi radiosity options (with --radiance-method stochastic-jacobi):
   --stochastic-jacobi-ray-units N

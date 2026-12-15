@@ -47,6 +47,10 @@ class DiscontinuityMeshingConfiguration {
     static constexpr int DEFAULT_SOURCE_LEVELS = 1;
     static constexpr LocalPass DEFAULT_LOCAL_PASS = DELAUNAY_LOCAL_PASS;
     static constexpr Shading DEFAULT_SHADING = SHADING_D;
+    // 0: a fraction of the physical memory
+    static constexpr double DEFAULT_MEMORY_LIMIT = 0.0;
+    static constexpr double DEFAULT_MEMORY_FRACTION = 0.5;
+    static constexpr double BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0;
 
     int numberOfThreads;
     double linkErrorThreshold;
@@ -57,6 +61,7 @@ class DiscontinuityMeshingConfiguration {
     Shading shading;
     java::String segmentsOutput;
     java::String elementsOutput;
+    double memoryLimit;
 
   public:
     /** The defaults */
@@ -77,6 +82,8 @@ class DiscontinuityMeshingConfiguration {
     @param inSegmentsOutput file for the segments of every patch, empty for none
     @param inElementsOutput file for the leaf elements and their radiance after
     every iteration, empty for none
+    @param inMemoryLimit resident memory of the process, in GiB, beyond which
+    the solve stops with an error; 0 or less: half of the physical memory
     */
     DiscontinuityMeshingConfiguration(
         int inNumberOfThreads,
@@ -87,7 +94,8 @@ class DiscontinuityMeshingConfiguration {
         LocalPass inLocalPass,
         Shading inShading,
         const java::String &inSegmentsOutput,
-        const java::String &inElementsOutput);
+        const java::String &inElementsOutput,
+        double inMemoryLimit);
 
     int getNumberOfThreads() const;
     double getLinkErrorThreshold() const;
@@ -98,9 +106,13 @@ class DiscontinuityMeshingConfiguration {
     Shading getShading() const;
     const java::String &getSegmentsOutput() const;
     const java::String &getElementsOutput() const;
+    double getMemoryLimit() const;
 
     /** The threads to run: getNumberOfThreads(), or the online processors when it is 0 or less */
     int resolveNumberOfThreads() const;
+
+    /** The memory limit in bytes: getMemoryLimit(), or the default fraction of the physical memory */
+    long long resolveMemoryLimitBytes(long long physicalBytes) const;
 };
 
 #endif

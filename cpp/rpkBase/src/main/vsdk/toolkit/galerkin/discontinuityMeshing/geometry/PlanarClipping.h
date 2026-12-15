@@ -18,6 +18,7 @@ class PlanarClipping {
 
     static double cross(const Vector2Dd &a, const Vector2Dd &b);
     static double distanceToSegment(const Vector2Dd &p, const Vector2Dd &a, const Vector2Dd &b);
+    static bool lexicographicallyBefore(const Vector2Dd &a, const Vector2Dd &b);
 
   public:
     /** Twice the signed area: positive for a counter clockwise polygon */
@@ -35,6 +36,13 @@ class PlanarClipping {
         Vector2Dd *a,
         Vector2Dd *b,
         double tolerance);
+
+    /**
+    The convex hull of the points, counter clockwise, without collinear
+    points (Andrew's monotone chain); fewer than 3 points when they are
+    collinear
+    */
+    static void convexHull(const java::ArrayList<Vector2Dd> &points, java::ArrayList<Vector2Dd> *hull);
 
     /** Sutherland-Hodgman clip of a polygon by a convex polygon */
     static void clipToConvex(

@@ -249,6 +249,7 @@ DiscontinuityMeshingRadianceMethod::updateStats() const {
         "Source polygons: %ld\n"
         "Discontinuity segments: %ld\n"
         "Unclassified pairs: %ld\n"
+        "Unclassified pairs by cause: clip abandoned %ld, too many occluders %ld, too many segments %ld\n"
         "Shadow rays: %lld\n"
         "Local triangles: %lld\n"
         "Location time: %g s\n"
@@ -266,6 +267,9 @@ DiscontinuityMeshingRadianceMethod::updateStats() const {
         solver != nullptr ? solver->getSources().size() : 0L,
         countSegments(),
         countUnclassifiedPairs(),
+        countUnclassifiedPairs(DiscontinuityTable::CLIP_ABANDONED),
+        countUnclassifiedPairs(DiscontinuityTable::TOO_MANY_OCCLUDERS),
+        countUnclassifiedPairs(DiscontinuityTable::TOO_MANY_SEGMENTS),
         solver != nullptr ? solver->getShadowRays() : 0LL,
         solver != nullptr ? solver->getLocalTriangles() : 0LL,
         solver != nullptr ? solver->getLocationSeconds() : 0.0,
@@ -288,6 +292,15 @@ DiscontinuityMeshingRadianceMethod::countUnclassifiedPairs() const {
     long count = 0;
     for ( int m = 0; m < meshes.size(); m++ ) {
         count += meshes.get(m)->getDiscontinuities().getUnclassifiedPairs();
+    }
+    return count;
+}
+
+long
+DiscontinuityMeshingRadianceMethod::countUnclassifiedPairs(DiscontinuityTable::UnclassifiedCause cause) const {
+    long count = 0;
+    for ( int m = 0; m < meshes.size(); m++ ) {
+        count += meshes.get(m)->getDiscontinuities().getUnclassifiedPairs(cause);
     }
     return count;
 }

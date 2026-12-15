@@ -97,6 +97,13 @@ class TriangleElement {
     bool hasSegmentsOf(int source) const;
 
     /**
+    Whether it holds segments that bound the light of the source polygon
+    (a negative index: a patch on no source polygon): its own VE and EV
+    segments, and the contact lines (D0), which bound the light of any source
+    */
+    bool hasRelevantSegments(int source) const;
+
+    /**
     Keeps the segments that cross the interior of the element, clipped to it
     (the ones on its boundary are dropped)
     */

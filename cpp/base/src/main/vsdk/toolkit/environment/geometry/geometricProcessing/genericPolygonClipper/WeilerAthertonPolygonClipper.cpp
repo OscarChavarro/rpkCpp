@@ -1,751 +1,37 @@
 #include <cmath>
 
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
-const double WeilerAthertonPolygonClipper::CONTACT_FRACTION = 0.0001;
 
-static double clippingScale(const Polygon2D& a, const Polygon2D& b)
-{
-    bool found = false;
-    double minX = 0, minY = 0, maxX = 0, maxY = 0;
-    const Polygon2D* polygons[] = {&a, &b};
-    for (int p = 0; p < 2; ++p) {
-        for (long i = 0; i < polygons[p]->loops.size(); ++i) {
-            const _Polygon2DContour* loop = polygons[p]->loops.get(i);
-            for (long j = 0; j < loop->vertices.size(); ++j) {
-                const Vertex2D& v = loop->vertices.get(j);
-                if (!found) { minX = maxX = v.x; minY = maxY = v.y; found = true; }
-                else {
-                    if (v.x < minX) minX = v.x;
-                    if (v.x > maxX) maxX = v.x;
-                    if (v.y < minY) minY = v.y;
-                    if (v.y > maxY) maxY = v.y;
-                }
-            }
-        }
-    }
-    return std::sqrt((maxX - minX)*(maxX - minX) + (maxY - minY)*(maxY - minY));
-}
+const double WeilerAthertonPolygonClipper::CONTACT_FRACTION = 0.0001;
+const long long WeilerAthertonPolygonClipper::PAIR_BASE = 4294967296LL;
 
 WeilerAthertonPolygonClipper::WeilerAthertonPolygonClipper()
-    : contactDistance(CONTACT_FRACTION), clipPolyWA(0), subjectPolyWA(0), lastClipAbandoned(false)
+    : scale(0), contactDistance(0), originX(0), originY(0), clipPolyWA(0), subjectPolyWA(0), lastClipAbandoned(false), inputEdgeCount(0)
 {
-    coincidentPoints[0] = coincidentPoints[1] = coincidentPoints[2] = coincidentPoints[3] = false;
 }
 
 WeilerAthertonPolygonClipper::~WeilerAthertonPolygonClipper()
 {
-    if (clipPolyWA) delete clipPolyWA;
-    if (subjectPolyWA) delete subjectPolyWA;
+    if ( clipPolyWA ) delete clipPolyWA;
+    if ( subjectPolyWA ) delete subjectPolyWA;
 }
 
 void WeilerAthertonPolygonClipper::unionPolygons(Polygon2D* polygonA, Polygon2D* polygonB, Polygon2D* unionPolyOut)
 {
-    if (!polygonA || !polygonB || !unionPolyOut) return;
-    Polygon2D aMinusB;
-    Polygon2D bMinusA;
-    Polygon2D intersectionAB;
-    Polygon2D temp;
-
-    clipPolygons(polygonB, polygonA, &intersectionAB, &aMinusB);
-    clipPolygons(polygonA, polygonB, &temp, &bMinusA);
-
-    resetOutputPolygon(unionPolyOut);
-    appendNonEmptyContours(&aMinusB, unionPolyOut);
-    appendNonEmptyContours(&bMinusA, unionPolyOut);
-    appendNonEmptyContours(&intersectionAB, unionPolyOut);
-    topologicalMerger.mergeInPlace(unionPolyOut);
+    if ( !polygonA || !polygonB || !unionPolyOut ) return;
+    buildArrangement(polygonB, polygonA);
+    walkContours(UNION, unionPolyOut, true);
 }
 
 void WeilerAthertonPolygonClipper::clipPolygons(Polygon2D* clipPoly, Polygon2D* subjectPoly, Polygon2D* innerPolyOut, Polygon2D* outerPolyOut)
 {
-    if (!innerPolyOut || !outerPolyOut || !clipPoly || !subjectPoly) return;
-
-    lastClipAbandoned = false;
-    if (clipPolyWA) { delete clipPolyWA; clipPolyWA = 0; }
-    if (subjectPolyWA) { delete subjectPolyWA; subjectPolyWA = 0; }
-    const double scale = clippingScale(*clipPoly, *subjectPoly);
-    contactDistance = CONTACT_FRACTION * scale;
-    clipPolyWA = new _Polygon2DWA(*clipPoly, true, scale);
-    subjectPolyWA = new _Polygon2DWA(*subjectPoly, true, scale);
-
-    resetOutputPolygon(innerPolyOut);
-    resetOutputPolygon(outerPolyOut);
-
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*> intersecVertListOut;
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*> intersecVertListIn;
-
-    bool emptyInnerPolyOut = true;
-    bool emptyOuterPolyOut = true;
-
-    for (long int i = 0; i < clipPolyWA->loops.size(); ++i) {
-        _Polygon2DContourWA* p2DContClip = clipPolyWA->loops.get(i);
-        p2DContClip->isClipped = false;
-        _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC = p2DContClip->vertices.getHead();
-        if (p2DContClip->vertices.size() > 1) {
-            long int guardC = 0;
-            do {
-                if (++guardC > 5000) {
-                    lastClipAbandoned = true;
-                    return;
-                }
-                _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC = dllnVertNodeC->previous;
-                _VertexNode2D nodeC = dllnVertNodeC->data;
-                _VertexNode2D nodePrevC = dllnVertNodePrevC->data;
-
-                for (long int j = 0; j < subjectPolyWA->loops.size(); ++j) {
-                    _Polygon2DContourWA* p2DContSubj = subjectPolyWA->loops.get(j);
-                    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS = p2DContSubj->vertices.getHead();
-                    if (p2DContSubj->vertices.size() > 1) {
-                        long int guardS = 0;
-                        do {
-                            if (++guardS > 5000) {
-                                lastClipAbandoned = true;
-                                return;
-                            }
-                            _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS = dllnVertNodeS->previous;
-                            _VertexNode2D nodeS = dllnVertNodeS->data;
-                            _VertexNode2D nodePrevS = dllnVertNodePrevS->data;
-                            _VertexNode2D nodeIntersecS;
-
-                            if (intersecLineLine2D(nodePrevC, nodeC, nodePrevS, nodeS, nodeIntersecS, coincidentPoints)) {
-                                makeCut(p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC,
-                                    dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS,
-                                    intersecVertListOut, intersecVertListIn);
-                            }
-                            dllnVertNodeS = dllnVertNodeS->next;
-                        } while (dllnVertNodeS != p2DContSubj->vertices.getHead());
-                    }
-                }
-                dllnVertNodeC = dllnVertNodeC->next;
-            } while (dllnVertNodeC != p2DContClip->vertices.getHead());
-        }
-    }
-
-    // A traversal visits each vertex node at most once (once in each
-    // direction): a longer one is caught in a cycle that does not pass
-    // again by its start, as some degenerate contacts can produce.
-    int traversalLimit = 2 * (countVertexNodes(clipPolyWA) +
-        countVertexNodes(subjectPolyWA)) + 4;
-    int steps;
-
-    for (long int i = 0; i < intersecVertListOut.size(); ++i) {
-        _DoubleLinkedListNode<_VertexNode2D>* dllnNodeS = intersecVertListOut.get(i);
-        if ((dllnNodeS->data.flags & 0x01) == 0) {
-            if (emptyInnerPolyOut) emptyInnerPolyOut = false;
-            else innerPolyOut->nextLoop();
-
-            _DoubleLinkedListNode<_VertexNode2D>* iterator = dllnNodeS;
-            steps = 0;
-            do {
-                if (++steps > traversalLimit) {
-                    lastClipAbandoned = true;
-                    break;
-                }
-                iterator->data.flags = (unsigned char)(iterator->data.flags | 0x01);
-                innerPolyOut->addVertex(iterator->data.x, iterator->data.y,
-                    iterator->data.color.r(), iterator->data.color.g(), iterator->data.color.b());
-                iterator = iterator->next;
-                iterator->data.flags = (unsigned char)(iterator->data.flags | 0x01);
-                if (iterator->data.pairNode != 0) iterator = iterator->data.pairNode;
-            } while (iterator != dllnNodeS && iterator->data.pairNode != dllnNodeS);
-        }
-    }
-
-    for (long int i = 0; i < intersecVertListIn.size(); ++i) {
-        _DoubleLinkedListNode<_VertexNode2D>* dllnNodeS = intersecVertListIn.get(i);
-        if ((dllnNodeS->data.flags & 0x02) == 0) {
-            bool isSubject = true;
-            if (emptyOuterPolyOut) emptyOuterPolyOut = false;
-            else outerPolyOut->nextLoop();
-
-            _DoubleLinkedListNode<_VertexNode2D>* iterator = dllnNodeS;
-            steps = 0;
-            do {
-                if (++steps > traversalLimit) {
-                    lastClipAbandoned = true;
-                    break;
-                }
-                iterator->data.flags = (unsigned char)(iterator->data.flags | 0x02);
-                outerPolyOut->addVertex(iterator->data.x, iterator->data.y,
-                    iterator->data.color.r(), iterator->data.color.g(), iterator->data.color.b());
-                iterator = isSubject ? iterator->next : iterator->previous;
-                iterator->data.flags = (unsigned char)(iterator->data.flags | 0x02);
-                if (iterator->data.pairNode != 0) {
-                    iterator = iterator->data.pairNode;
-                    isSubject = !isSubject;
-                }
-            } while (iterator != dllnNodeS && iterator->data.pairNode != dllnNodeS);
-        }
-    }
-
-    if (lastClipAbandoned) {
-        resetOutputPolygon(innerPolyOut);
-        resetOutputPolygon(outerPolyOut);
-        return;
-    }
-    classifyHolesAndContours(getClipPolyWA());
-    classifyHolesAndContours(getSubjectPolyWA());
-
-    for (long int i = 0; i < clipPolyWA->loops.size(); ++i) {
-        _Polygon2DContourWA* p2DContClip = clipPolyWA->loops.get(i);
-        if (!p2DContClip->isClipped) {
-            _DoubleLinkedListNode<_VertexNode2D>* head = p2DContClip->vertices.getHead();
-            if (!head) continue;
-            bool insideAContourNotAHole = false;
-
-            for (long int j = 0; j < subjectPolyWA->loops.size(); ++j) {
-                _Polygon2DContourWA* p2DContSubj = subjectPolyWA->loops.get(j);
-                bool pointInPolygon = false;
-                _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
-                do {
-                    if (isPointInPolygon2D(dllnNode->data, p2DContSubj->vertices) == 1) { pointInPolygon = true; break; }
-                    dllnNode = dllnNode->next;
-                } while (dllnNode != head);
-                if (pointInPolygon) insideAContourNotAHole = !insideAContourNotAHole;
-            }
-
-            if (insideAContourNotAHole) {
-                if (emptyInnerPolyOut) emptyInnerPolyOut = false; else innerPolyOut->nextLoop();
-                if (emptyOuterPolyOut) emptyOuterPolyOut = false; else outerPolyOut->nextLoop();
-
-                _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
-                do {
-                    innerPolyOut->addVertex(dllnNode->data.x, dllnNode->data.y,
-                        dllnNode->data.color.r(), dllnNode->data.color.g(), dllnNode->data.color.b());
-                    dllnNode = dllnNode->next;
-                } while (dllnNode != head);
-
-                dllnNode = head;
-                do {
-                    outerPolyOut->addVertex(dllnNode->data.x, dllnNode->data.y,
-                        dllnNode->data.color.r(), dllnNode->data.color.g(), dllnNode->data.color.b());
-                    dllnNode = dllnNode->previous;
-                } while (dllnNode != head);
-            }
-        }
-    }
-
-    for (long int i = 0; i < subjectPolyWA->loops.size(); ++i) {
-        _Polygon2DContourWA* p2DContSubj = subjectPolyWA->loops.get(i);
-        if (!p2DContSubj->isClipped) {
-            _DoubleLinkedListNode<_VertexNode2D>* head = p2DContSubj->vertices.getHead();
-            if (!head) continue;
-            bool insideAContourNotAHole = false;
-
-            for (long int j = 0; j < clipPolyWA->loops.size(); ++j) {
-                _Polygon2DContourWA* p2DContClip = clipPolyWA->loops.get(j);
-                bool pointInPolygon = false;
-                bool allOnContour = true;
-                _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
-                do {
-                    if (isPointInPolygon2D(dllnNode->data, p2DContClip->vertices) == 1) { pointInPolygon = true; break; }
-                    if (!isPointNearContour(dllnNode->data, p2DContClip->vertices)) allOnContour = false;
-                    dllnNode = dllnNode->next;
-                } while (dllnNode != head);
-                if (!pointInPolygon && allOnContour) {
-                    // The vertices do not tell the side: i.e. a rectangle with
-                    // three of its edges on the other contour.
-                    pointInPolygon = isPointInPolygon2D(
-                        findInteriorPoint(p2DContSubj->vertices), p2DContClip->vertices) == 1;
-                }
-                if (pointInPolygon) insideAContourNotAHole = !insideAContourNotAHole;
-            }
-
-            if (insideAContourNotAHole) { if (emptyInnerPolyOut) emptyInnerPolyOut = false; else innerPolyOut->nextLoop(); }
-            else { if (emptyOuterPolyOut) emptyOuterPolyOut = false; else outerPolyOut->nextLoop(); }
-
-            _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
-            do {
-                if (insideAContourNotAHole) {
-                    innerPolyOut->addVertex(dllnNode->data.x, dllnNode->data.y,
-                        dllnNode->data.color.r(), dllnNode->data.color.g(), dllnNode->data.color.b());
-                }
-                else {
-                    outerPolyOut->addVertex(dllnNode->data.x, dllnNode->data.y,
-                        dllnNode->data.color.r(), dllnNode->data.color.g(), dllnNode->data.color.b());
-                }
-                dllnNode = dllnNode->next;
-            } while (dllnNode != head);
-        }
-    }
-}
-
-void WeilerAthertonPolygonClipper::makeCut(
-    _Polygon2DContourWA* p2DContClip, _Polygon2DContourWA* p2DContSubj,
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC,
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
-    _VertexNode2D& nodeIntersecS,
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn)
-{
-    _VertexNode2D nodeC;
-    _VertexNode2D nodePrevC;
-    _VertexNode2D nodeS;
-    _VertexNode2D nodePrevS;
-    double dotProd;
-    bool cutOutOfSubject;
-
-    if (!coincidentPoints[0] && !coincidentPoints[2]) {
-        cutOutOfSubject = (crossProduct2D(
-            dllnVertNodePrevS->data, dllnVertNodeS->data, dllnVertNodePrevC->data, dllnVertNodeC->data) < 0);
-        updatePolygonsAndListsWithCuts(
-            p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS,
-            cutOutOfSubject, intersecVertListOut, intersecVertListIn, true);
-        return;
-    }
-    nodePrevC = dllnVertNodePrevC->data;
-    nodeC = dllnVertNodeC->data;
-    nodePrevS = dllnVertNodePrevS->data;
-    nodeS = dllnVertNodeS->data;
-    dotProd = dotProductNorm2D(nodePrevC, nodeC, nodePrevS, nodeS);
-    if (dotProd >= 0.9999 && dotProd <= 1.0001) {
-        _VertexNode2D vecParallel;
-        _VertexNode2D negVecParallel;
-        _VertexNode2D vecAwayParallelLines1C;
-        _VertexNode2D vecAwayParallelLines1S;
-        _VertexNode2D vecAwayParallelLines2C;
-        _VertexNode2D vecAwayParallelLines2S;
-
-        vecParallel.x = nodeC.x - nodePrevC.x;
-        vecParallel.y = nodeC.y - nodePrevC.y;
-        negVecParallel.x = -vecParallel.x;
-        negVecParallel.y = -vecParallel.y;
-
-        if (coincidentPoints[0]) {
-            vecAwayParallelLines1C.x = dllnVertNodePrevC->previous->data.x - dllnVertNodePrevC->data.x;
-            vecAwayParallelLines1C.y = dllnVertNodePrevC->previous->data.y - dllnVertNodePrevC->data.y;
-        } else { vecAwayParallelLines1C.x = negVecParallel.x; vecAwayParallelLines1C.y = negVecParallel.y; }
-
-        if (coincidentPoints[2]) {
-            vecAwayParallelLines1S.x = dllnVertNodePrevS->previous->data.x - dllnVertNodePrevS->data.x;
-            vecAwayParallelLines1S.y = dllnVertNodePrevS->previous->data.y - dllnVertNodePrevS->data.y;
-        } else { vecAwayParallelLines1S.x = negVecParallel.x; vecAwayParallelLines1S.y = negVecParallel.y; }
-
-        if (coincidentPoints[1]) {
-            vecAwayParallelLines2C.x = dllnVertNodeC->next->data.x - dllnVertNodeC->data.x;
-            vecAwayParallelLines2C.y = dllnVertNodeC->next->data.y - dllnVertNodeC->data.y;
-        } else { vecAwayParallelLines2C.x = vecParallel.x; vecAwayParallelLines2C.y = vecParallel.y; }
-
-        if (coincidentPoints[3]) {
-            vecAwayParallelLines2S.x = dllnVertNodeS->next->data.x - dllnVertNodeS->data.x;
-            vecAwayParallelLines2S.y = dllnVertNodeS->next->data.y - dllnVertNodeS->data.y;
-        } else { vecAwayParallelLines2S.x = vecParallel.x; vecAwayParallelLines2S.y = vecParallel.y; }
-
-        if (are3VectorsOrderedCounterclockwise2D(
-            vecParallel, vecAwayParallelLines1C, vecAwayParallelLines1S) == 1) {
-            cutOutOfSubject = true;
-            updatePolygonsAndListsWithCuts(p2DContClip, p2DContSubj,
-                dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
-                nodeIntersecS, true, intersecVertListOut, intersecVertListIn, true);
-        }
-        if (are3VectorsOrderedCounterclockwise2D(
-            negVecParallel, vecAwayParallelLines2S, vecAwayParallelLines2C) == 1) {
-            cutOutOfSubject = false;
-            updatePolygonsAndListsWithCuts(p2DContClip, p2DContSubj,
-                dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
-                nodeIntersecS, false, intersecVertListOut, intersecVertListIn, false);
-        }
-    }
-    else {
-        // Each first point is a contact by itself, unless it is the second
-        // point of the other edge (then it is processed with the edge which
-        // starts there).
-        bool contactC = coincidentPoints[0] && !areCoincident(nodePrevC, nodeS);
-        bool contactS = coincidentPoints[2] && !areCoincident(nodePrevS, nodeC);
-
-        if (areCoincident(nodePrevC, nodePrevS)) {
-            cutAtFirstPoints(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
-                nodeIntersecS, intersecVertListOut, intersecVertListIn);
-            return;
-        }
-        if (contactC) {
-            coincidentPoints[0] = true;
-            coincidentPoints[2] = false;
-            cutAtFirstPoints(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
-                nodeIntersecS, intersecVertListOut, intersecVertListIn);
-        }
-        if (contactS) {
-            coincidentPoints[0] = false;
-            coincidentPoints[2] = true;
-            cutAtFirstPoints(
-                p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS,
-                nodeIntersecS, intersecVertListOut, intersecVertListIn);
-        }
-    }
-}
-
-bool WeilerAthertonPolygonClipper::areCoincident(const _VertexNode2D& a, const _VertexNode2D& b)
-{
-    double dx = a.x - b.x;
-    double dy = a.y - b.y;
-    return dx*dx + dy*dy < contactDistance*contactDistance;
-}
-
-bool WeilerAthertonPolygonClipper::haveSameDirection(const _VertexNode2D& a, const _VertexNode2D& b)
-{
-    return dotProduct2D(a, b) > 0.9999 * std::sqrt(dotProduct2D(a, a) * dotProduct2D(b, b));
-}
-
-/**
-Cuts the contours at the first point of one or both edges, when the clip
-contour crosses the subject contour there.
-
-An edge of the clip contour over an edge of the subject contour in the
-opposite direction is outside the subject polygon.
-*/
-void WeilerAthertonPolygonClipper::cutAtFirstPoints(
-    _Polygon2DContourWA* p2DContClip, _Polygon2DContourWA* p2DContSubj,
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC,
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
-    _VertexNode2D& nodeIntersecS,
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn)
-{
-    _VertexNode2D vecAC;
-    _VertexNode2D vecBC;
-    _VertexNode2D vecAS;
-    _VertexNode2D vecBS;
-    bool thereAreCut;
-    bool cutOutOfSubject;
-    signed char orderVecAC, orderVecBC;
-
-    vecAC.x = dllnVertNodeC->data.x - dllnVertNodePrevC->data.x;
-    vecAC.y = dllnVertNodeC->data.y - dllnVertNodePrevC->data.y;
-    if (coincidentPoints[0]) {
-        vecBC.x = dllnVertNodePrevC->previous->data.x - dllnVertNodePrevC->data.x;
-        vecBC.y = dllnVertNodePrevC->previous->data.y - dllnVertNodePrevC->data.y;
-    }
-    else {
-        vecBC.x = -vecAC.x;
-        vecBC.y = -vecAC.y;
-    }
-    vecAS.x = dllnVertNodeS->data.x - dllnVertNodePrevS->data.x;
-    vecAS.y = dllnVertNodeS->data.y - dllnVertNodePrevS->data.y;
-    if (coincidentPoints[2]) {
-        vecBS.x = dllnVertNodePrevS->previous->data.x - dllnVertNodePrevS->data.x;
-        vecBS.y = dllnVertNodePrevS->previous->data.y - dllnVertNodePrevS->data.y;
-    }
-    else {
-        vecBS.x = -vecAS.x;
-        vecBS.y = -vecAS.y;
-    }
-    orderVecAC = haveSameDirection(vecAC, vecBS) ?
-        -1 : are3VectorsOrderedCounterclockwise2D(vecAS, vecAC, vecBS);
-    orderVecBC = haveSameDirection(vecBC, vecAS) ?
-        -1 : are3VectorsOrderedCounterclockwise2D(vecAS, vecBC, vecBS);
-    thereAreCut = false;
-    cutOutOfSubject = false;
-    if (orderVecAC != 0 && orderVecBC != 0) {
-        if ((orderVecAC == 1) != (orderVecBC == 1)) {
-            thereAreCut = true;
-            cutOutOfSubject = (orderVecAC == -1);
-        }
-    }
-    if (thereAreCut) {
-        updatePolygonsAndListsWithCuts(
-            p2DContClip, p2DContSubj, dllnVertNodePrevC, dllnVertNodeC, dllnVertNodePrevS, dllnVertNodeS, nodeIntersecS,
-            cutOutOfSubject, intersecVertListOut, intersecVertListIn, true);
-    }
-}
-
-void WeilerAthertonPolygonClipper::updatePolygonsAndListsWithCuts(
-    _Polygon2DContourWA* p2DContClip, _Polygon2DContourWA* p2DContSubj,
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevC, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeC,
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodePrevS, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeS,
-    _VertexNode2D& nodeIntersecS, bool cutOutOfSubject,
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListOut,
-    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& intersecVertListIn,
-    bool operateOnFirstPointsOfLines)
-{
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeCutS = 0;
-
-    if (!coincidentPoints[0] && !coincidentPoints[2]) {
-        _VertexNode2D nodeIntersecC(nodeIntersecS);
-        _DoubleLinkedListNode<_VertexNode2D>* clipInserted =
-            insertOrderedNodeBetweenTwoNodes(
-                p2DContClip->vertices, dllnVertNodePrevC, dllnVertNodeC, nodeIntersecC);
-        _DoubleLinkedListNode<_VertexNode2D>* subjInserted =
-            p2DContSubj->vertices.insertBefore(nodeIntersecS, dllnVertNodeS);
-        // IMPORTANT: in C++ list stores values, so pairing must be written back
-        // to list nodes (local temporaries do not propagate like Java refs).
-        clipInserted->data.pairNode = subjInserted;
-        subjInserted->data.pairNode = clipInserted;
-        dllnVertNodeCutS = subjInserted;
-    }
-    else {
-        _VertexNode2D nodeIntersec;
-        if (operateOnFirstPointsOfLines) {
-            if (coincidentPoints[0]) {
-                if (coincidentPoints[2]) {
-                    dllnVertNodePrevC->data.pairNode = dllnVertNodePrevS;
-                    dllnVertNodePrevS->data.pairNode = dllnVertNodePrevC;
-                    dllnVertNodeCutS = dllnVertNodePrevS;
-                }
-                else {
-                    nodeIntersec = _VertexNode2D(dllnVertNodePrevC->data);
-                    _DoubleLinkedListNode<_VertexNode2D>* subjInserted =
-                        p2DContSubj->vertices.insertBefore(nodeIntersec, dllnVertNodeS);
-                    dllnVertNodePrevC->data.pairNode = subjInserted;
-                    subjInserted->data.pairNode = dllnVertNodePrevC;
-                    dllnVertNodeCutS = dllnVertNodePrevC->data.pairNode;
-                }
-            }
-            else if (coincidentPoints[2]) {
-                nodeIntersec = _VertexNode2D(dllnVertNodePrevS->data);
-                _DoubleLinkedListNode<_VertexNode2D>* clipInserted = insertOrderedNodeBetweenTwoNodes(
-                    p2DContClip->vertices, dllnVertNodePrevC, dllnVertNodeC, nodeIntersec);
-                dllnVertNodePrevS->data.pairNode = clipInserted;
-                clipInserted->data.pairNode = dllnVertNodePrevS;
-                dllnVertNodeCutS = dllnVertNodePrevS;
-            }
-        }
-        else {
-            if (coincidentPoints[1]) {
-                if (coincidentPoints[3]) {
-                    dllnVertNodeC->data.pairNode = dllnVertNodeS;
-                    dllnVertNodeS->data.pairNode = dllnVertNodeC;
-                    dllnVertNodeCutS = dllnVertNodeS;
-                }
-                else {
-                    nodeIntersec = _VertexNode2D(dllnVertNodeC->data);
-                    _DoubleLinkedListNode<_VertexNode2D>* subjInserted =
-                        p2DContSubj->vertices.insertBefore(nodeIntersec, dllnVertNodeS);
-                    dllnVertNodeC->data.pairNode = subjInserted;
-                    subjInserted->data.pairNode = dllnVertNodeC;
-                    dllnVertNodeCutS = dllnVertNodeC->data.pairNode;
-                }
-            }
-            else if (coincidentPoints[3]) {
-                nodeIntersec = _VertexNode2D(dllnVertNodeS->data);
-                _DoubleLinkedListNode<_VertexNode2D>* clipInserted = insertOrderedNodeBetweenTwoNodes(
-                    p2DContClip->vertices, dllnVertNodePrevC, dllnVertNodeC, nodeIntersec);
-                dllnVertNodeS->data.pairNode = clipInserted;
-                clipInserted->data.pairNode = dllnVertNodeS;
-                dllnVertNodeCutS = dllnVertNodeS;
-            }
-        }
-    }
-
-    p2DContSubj->isClipped = true;
-    p2DContClip->isClipped = true;
-    if (cutOutOfSubject) intersecVertListOut.add(dllnVertNodeCutS);
-    else intersecVertListIn.add(dllnVertNodeCutS);
-}
-
-void WeilerAthertonPolygonClipper::classifyHolesAndContours(_Polygon2DWA* polygon)
-{
-    for (long int i = 0; i < polygon->loops.size(); ++i) {
-        _Polygon2DContourWA* p2DContTest = polygon->loops.get(i);
-        p2DContTest->isHole = false;
-        for (long int j = 0; j < polygon->loops.size(); ++j) {
-            _Polygon2DContourWA* p2DCont = polygon->loops.get(j);
-            if (p2DCont != p2DContTest) {
-                _DoubleLinkedListNode<_VertexNode2D>* head = p2DContTest->vertices.getHead();
-                if (!head) continue;
-                bool pointInPolygon = false;
-                _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
-                do {
-                    if (isPointInPolygon2D(dllnNode->data, p2DCont->vertices) == 1) {
-                        pointInPolygon = true;
-                        break;
-                    }
-                    dllnNode = dllnNode->next;
-                } while (dllnNode != head);
-                if (pointInPolygon) p2DContTest->isHole = !p2DContTest->isHole;
-            }
-        }
-    }
-}
-
-signed char WeilerAthertonPolygonClipper::are3VectorsOrderedCounterclockwise2D(_VertexNode2D v1, _VertexNode2D v2, _VertexNode2D v3)
-{
-    double t = std::sqrt(v1.x*v1.x + v1.y*v1.y); if (t < 1e-12) return 0; v1.x/=t; v1.y/=t;
-    t = std::sqrt(v2.x*v2.x + v2.y*v2.y); if (t < 1e-12) return 0; v2.x/=t; v2.y/=t;
-    t = std::sqrt(v3.x*v3.x + v3.y*v3.y); if (t < 1e-12) return 0; v3.x/=t; v3.y/=t;
-
-    t = dotProduct2D(v1, v2); if (t > 0.9999 && t < 1.0001) return 0;
-    t = dotProduct2D(v2, v3); if (t > 0.9999 && t < 1.0001) return 0;
-    t = dotProduct2D(v1, v3); if (t > 0.9999 && t < 1.0001) return 0;
-
-    if (crossProduct2D(v1, v3) < 0) {
-        if (crossProduct2D(v2, v3) >= 0) return 1;
-        else if (crossProduct2D(v1, v2) > 0) return 1;
-        else return -1;
-    }
-    else {
-        if (crossProduct2D(v2, v3) <= 0) return -1;
-        else if (crossProduct2D(v2, v1) > 0) return -1;
-        else return 1;
-    }
-}
-
-signed char WeilerAthertonPolygonClipper::isPointInPolygon2D(const _VertexNode2D& point, _CircularDoubleLinkedList<_VertexNode2D>& polygon)
-{
-    _DoubleLinkedListNode<_VertexNode2D>* dllnNode = polygon.getHead();
-    if (!dllnNode) return -1;
-    bool isInside = false;
-    do {
-        double temp = dllnNode->data.y - dllnNode->next->data.y;
-        if (std::fabs(temp) < contactDistance) {
-            if (std::fabs(point.y - (dllnNode->next->data.y + temp/2)) < contactDistance) {
-                if ((dllnNode->next->data.x - point.x) * (point.x - dllnNode->data.x) >= 0) return 0;
-            }
-        }
-        if (((point.y < dllnNode->data.y) != (point.y < dllnNode->next->data.y))) {
-            temp = ((dllnNode->next->data.x - dllnNode->data.x) * (point.y - dllnNode->data.y) / (dllnNode->next->data.y - dllnNode->data.y) + dllnNode->data.x);
-            if (std::fabs(point.x - temp) < contactDistance) return 0;
-            if (point.x < temp) isInside = !isInside;
-        }
-        dllnNode = dllnNode->next;
-    } while (dllnNode != polygon.getHead());
-    return isInside ? 1 : -1;
-}
-
-bool WeilerAthertonPolygonClipper::isPointNearSegment(const _VertexNode2D& point, const _VertexNode2D& a, const _VertexNode2D& b)
-{
-    double dx = b.x - a.x;
-    double dy = b.y - a.y;
-    double length2 = dx*dx + dy*dy;
-    double t = 0;
-
-    if (length2 > 0) {
-        t = ((point.x - a.x)*dx + (point.y - a.y)*dy) / length2;
-        if (t < 0) t = 0;
-        if (t > 1) t = 1;
-    }
-    dx = a.x + t*dx - point.x;
-    dy = a.y + t*dy - point.y;
-    return dx*dx + dy*dy < contactDistance*contactDistance;
-}
-
-/**
-Tells if a point is on the boundary of a contour, at less than the distance
-used to consider two points as coincident.
-*/
-bool WeilerAthertonPolygonClipper::isPointNearContour(const _VertexNode2D& point, _CircularDoubleLinkedList<_VertexNode2D>& polygon)
-{
-    _DoubleLinkedListNode<_VertexNode2D>* dllnNode = polygon.getHead();
-    if (!dllnNode) return false;
-    do {
-        if (isPointNearSegment(point, dllnNode->data, dllnNode->next->data)) return true;
-        dllnNode = dllnNode->next;
-    } while (dllnNode != polygon.getHead());
-    return false;
-}
-
-/**
-Returns a point in the interior of a contour without self-intersections: the
-middle of the first span of the horizontal line which passes between its
-lowest vertex and the next one in height.
-*/
-_VertexNode2D WeilerAthertonPolygonClipper::findInteriorPoint(_CircularDoubleLinkedList<_VertexNode2D>& polygon)
-{
-    _DoubleLinkedListNode<_VertexNode2D>* head = polygon.getHead();
-    _DoubleLinkedListNode<_VertexNode2D>* dllnNode = head;
-    const double UNDEFINED = 1.0e300;
-    double lowest = UNDEFINED;
-    double next = UNDEFINED;
-    double firstX = UNDEFINED;
-    double secondX = UNDEFINED;
-
-    do {
-        if (dllnNode->data.y < lowest) lowest = dllnNode->data.y;
-        dllnNode = dllnNode->next;
-    } while (dllnNode != head);
-    do {
-        if (dllnNode->data.y > lowest + contactDistance && dllnNode->data.y < next) next = dllnNode->data.y;
-        dllnNode = dllnNode->next;
-    } while (dllnNode != head);
-    if (next == UNDEFINED) return head->data; // Contour without area.
-    const double y = (lowest + next) / 2;
-    do {
-        const _VertexNode2D& a = dllnNode->data;
-        const _VertexNode2D& b = dllnNode->next->data;
-        if ((y < a.y) != (y < b.y)) {
-            const double x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
-            if (x < firstX) {
-                secondX = firstX;
-                firstX = x;
-            }
-            else if (x < secondX) secondX = x;
-        }
-        dllnNode = dllnNode->next;
-    } while (dllnNode != head);
-    _VertexNode2D interior;
-    interior.x = (firstX + secondX) / 2;
-    interior.y = y;
-    return interior;
-}
-
-double WeilerAthertonPolygonClipper::crossProduct2D(const _VertexNode2D& a1, const _VertexNode2D& a2, const _VertexNode2D& b1, const _VertexNode2D& b2)
-{ return (a2.x-a1.x)*(b2.y-b1.y) - (a2.y-a1.y)*(b2.x-b1.x); }
-
-double WeilerAthertonPolygonClipper::crossProduct2D(const _VertexNode2D& v1, const _VertexNode2D& v2)
-{ return v1.x*v2.y - v1.y*v2.x; }
-
-double WeilerAthertonPolygonClipper::dotProduct2D(const _VertexNode2D& v1, const _VertexNode2D& v2)
-{ return v1.x*v2.x + v1.y*v2.y; }
-
-double WeilerAthertonPolygonClipper::dotProductNorm2D(const _VertexNode2D& a1, const _VertexNode2D& a2, const _VertexNode2D& b1, const _VertexNode2D& b2)
-{
-    double v1x = a2.x-a1.x, v1y = a2.y-a1.y;
-    double v2x = b2.x-b1.x, v2y = b2.y-b1.y;
-    double t = std::sqrt(v1x*v1x + v1y*v1y); if (t < 1e-12) return 0; v1x/=t; v1y/=t;
-    t = std::sqrt(v2x*v2x + v2y*v2y); if (t < 1e-12) return 0; v2x/=t; v2y/=t;
-    return v1x*v2x + v1y*v2y;
-}
-
-_DoubleLinkedListNode<_VertexNode2D>* WeilerAthertonPolygonClipper::insertOrderedNodeBetweenTwoNodes(
-    _CircularDoubleLinkedList<_VertexNode2D>& linkedList,
-    _DoubleLinkedListNode<_VertexNode2D>* dllnVertNode, _DoubleLinkedListNode<_VertexNode2D>* dllnVertNodeNext,
-    const _VertexNode2D& nodeIntersec)
-{
-    _DoubleLinkedListNode<_VertexNode2D>* dllnNode = dllnVertNode;
-    if (std::fabs(dllnVertNode->data.x - dllnVertNodeNext->data.x) > std::fabs(dllnVertNode->data.y - dllnVertNodeNext->data.y)) {
-        int sign = (int)((dllnVertNodeNext->data.x - dllnVertNode->data.x) / std::fabs(dllnVertNodeNext->data.x - dllnVertNode->data.x));
-        while (dllnNode->data.x * sign < nodeIntersec.x * sign && dllnNode != dllnVertNodeNext) dllnNode = dllnNode->next;
-    }
-    else {
-        int sign = (int)((dllnVertNodeNext->data.y - dllnVertNode->data.y) / std::fabs(dllnVertNodeNext->data.y - dllnVertNode->data.y));
-        while (dllnNode->data.y * sign < nodeIntersec.y * sign && dllnNode != dllnVertNodeNext) dllnNode = dllnNode->next;
-    }
-    return linkedList.insertBefore(nodeIntersec, dllnNode);
-}
-
-/**
-Computes the intersection between two 2D line segments.
-
-A point of a segment at less than the tolerance of the other segment is a
-contact, and it is the same for any other segment which has the point. Only
-the contacts of `inP0` and `inP2` are considered a clipping event by this
-implementation: the ones of the other points are found with the next edge of
-their contour.
-*/
-bool WeilerAthertonPolygonClipper::intersecLineLine2D(
-    const _VertexNode2D& inP0, const _VertexNode2D& inP1, const _VertexNode2D& inP2, const _VertexNode2D& inP3,
-    _VertexNode2D& outPIntersec, bool outCoincidentPoints[4])
-{
-    outCoincidentPoints[0] = isPointNearSegment(inP0, inP2, inP3);
-    outCoincidentPoints[1] = isPointNearSegment(inP1, inP2, inP3);
-    outCoincidentPoints[2] = isPointNearSegment(inP2, inP0, inP1);
-    outCoincidentPoints[3] = isPointNearSegment(inP3, inP0, inP1);
-    if (outCoincidentPoints[0] || outCoincidentPoints[1] ||
-        outCoincidentPoints[2] || outCoincidentPoints[3]) {
-        return (outCoincidentPoints[0] && !areCoincident(inP0, inP3)) ||
-            (outCoincidentPoints[2] && !areCoincident(inP2, inP1));
-    }
-    const double side0 = crossProduct2D(inP2, inP3, inP2, inP0);
-    const double side1 = crossProduct2D(inP2, inP3, inP2, inP1);
-    const double side2 = crossProduct2D(inP0, inP1, inP0, inP2);
-    const double side3 = crossProduct2D(inP0, inP1, inP0, inP3);
-    if ((side0 < 0) == (side1 < 0) || (side2 < 0) == (side3 < 0)) return false;
-    const double t = side0 / (side0 - side1);
-    outPIntersec.x = inP0.x + t * (inP1.x - inP0.x);
-    outPIntersec.y = inP0.y + t * (inP1.y - inP0.y);
-    return true;
+    if ( !innerPolyOut || !outerPolyOut || !clipPoly || !subjectPoly ) return;
+    buildArrangement(clipPoly, subjectPoly);
+    walkContours(INTERSECTION, innerPolyOut, false);
+    walkContours(DIFFERENCE, outerPolyOut, false);
 }
 
 bool WeilerAthertonPolygonClipper::isLastClipAbandoned() const
@@ -753,42 +39,1014 @@ bool WeilerAthertonPolygonClipper::isLastClipAbandoned() const
     return lastClipAbandoned;
 }
 
-int WeilerAthertonPolygonClipper::countVertexNodes(_Polygon2DWA* polygon)
-{
-    int count = 0;
-    for (long int i = 0; i < polygon->loops.size(); i++) {
-        count += polygon->loops.get(i)->vertices.size();
-    }
-    return count;
-}
-
 _Polygon2DWA* WeilerAthertonPolygonClipper::getClipPolyWA() { return clipPolyWA; }
 _Polygon2DWA* WeilerAthertonPolygonClipper::getSubjectPolyWA() { return subjectPolyWA; }
 
+/**
+Sets the scale (the diagonal of the combined bounding box of the operands)
+and the origin of the cells of the nodes (its lower corner).
+*/
+void WeilerAthertonPolygonClipper::computeBounds(const Polygon2D& a, const Polygon2D& b)
+{
+    bool found = false;
+    double minX = 0, minY = 0, maxX = 0, maxY = 0;
+    const Polygon2D* polygons[] = {&a, &b};
+    for ( int p = 0; p < 2; ++p ) {
+        for ( long i = 0; i < polygons[p]->loops.size(); ++i ) {
+            const _Polygon2DContour* loop = polygons[p]->loops.get(i);
+            for ( long j = 0; j < loop->vertices.size(); ++j ) {
+                const Vertex2D& v = loop->vertices.get(j);
+                if ( !found ) { minX = maxX = v.x; minY = maxY = v.y; found = true; }
+                else {
+                    if ( v.x < minX ) minX = v.x;
+                    if ( v.x > maxX ) maxX = v.x;
+                    if ( v.y < minY ) minY = v.y;
+                    if ( v.y > maxY ) maxY = v.y;
+                }
+            }
+        }
+    }
+    scale = std::sqrt((maxX - minX)*(maxX - minX) + (maxY - minY)*(maxY - minY));
+    originX = minX;
+    originY = minY;
+}
+
+long long WeilerAthertonPolygonClipper::pairKey(long a, long b)
+{
+    return (long long)a * PAIR_BASE + (long long)b;
+}
+
+/** @param inside bits of the inside of the subject and of the clip */
+bool WeilerAthertonPolygonClipper::isInResult(int operation, int inside)
+{
+    const bool subject = (inside & (1 << SUBJECT)) != 0;
+    const bool clip = (inside & (1 << CLIP)) != 0;
+    switch ( operation ) {
+      case INTERSECTION:
+        return subject && clip;
+      case DIFFERENCE:
+        return subject && !clip;
+      default:
+        return subject || clip;
+    }
+}
+
 void WeilerAthertonPolygonClipper::resetOutputPolygon(Polygon2D* polygon)
 {
-    for (long int i = 0; i < polygon->loops.size(); ++i) delete polygon->loops.get(i);
+    for ( long int i = 0; i < polygon->loops.size(); ++i ) delete polygon->loops.get(i);
     polygon->loops.clear();
     polygon->nextLoop();
 }
 
-void WeilerAthertonPolygonClipper::appendNonEmptyContours(const Polygon2D* source, Polygon2D* target)
+//= Arrangement ===============================================================
+
+void WeilerAthertonPolygonClipper::buildArrangement(const Polygon2D* clipPoly, const Polygon2D* subjectPoly)
 {
-    bool hasOutputVertices = hasAnyVertex(target);
-    for (long int i = 0; i < source->loops.size(); ++i) {
-        _Polygon2DContour* contour = source->loops.get(i);
-        if (contour->vertices.size() == 0) continue;
-        if (hasOutputVertices) target->nextLoop();
-        for (long int j = 0; j < contour->vertices.size(); ++j) {
-            Vertex2D v = contour->vertices.get(j);
-            target->addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+    lastClipAbandoned = false;
+    nodeX.clear();
+    nodeY.clear();
+    nodeR.clear();
+    nodeG.clear();
+    nodeB.clear();
+    nodeVertexOf.clear();
+    nodeInsertions.clear();
+    loopNodes.clear();
+    loopInputEdges.clear();
+    loopOperand.clear();
+    inputEdgeCount = 0;
+    insertedNodes.clear();
+    crossedEdges.clear();
+
+    nodeCells.clear();
+    computeBounds(*clipPoly, *subjectPoly);
+    contactDistance = CONTACT_FRACTION * scale;
+    addOperand(subjectPoly, SUBJECT);
+    addOperand(clipPoly, CLIP);
+    while ( splitEdges() ) {
+    }
+    classifyGroups();
+    buildPolygonsWA();
+}
+
+/**
+Adds the contours of an operand, with their vertices merged in the nodes at
+less than the contact distance. A contour that collapses to less than three
+nodes is not added; any other one without area gives parts over the same
+nodes an even number of times, which are not in the result.
+*/
+void WeilerAthertonPolygonClipper::addOperand(const Polygon2D* polygon, int operand)
+{
+    for ( long i = 0; i < polygon->loops.size(); i++ ) {
+        const _Polygon2DContour* contour = polygon->loops.get(i);
+        java::ArrayList<long> nodes;
+        for ( long j = 0; j < contour->vertices.size(); j++ ) {
+            const Vertex2D& v = contour->vertices.get(j);
+            long node = nodeAt(v.x, v.y, -1);
+            if ( node < 0 ) {
+                node = addNode(v.x, v.y, v.color.r(), v.color.g(), v.color.b(), 0);
+            }
+            nodeVertexOf.set(node, nodeVertexOf.get(node) | (1 << operand));
+            if ( nodes.size() == 0 || nodes.get(nodes.size() - 1) != node ) {
+                nodes.add(node);
+            }
         }
-        hasOutputVertices = true;
+        removeRepeatedNodes(nodes);
+        if ( nodes.size() < 3 ) {
+            continue;
+        }
+        java::ArrayList<long> inputEdges;
+        for ( long j = 0; j < nodes.size(); j++ ) {
+            // The ends of an input edge are in it already: a part of the edge
+            // that ends near one of them does not take it again
+            insertedNodes.put(pairKey(inputEdgeCount, nodes.get(j)), 1);
+            insertedNodes.put(pairKey(inputEdgeCount, nodes.get((j + 1) % nodes.size())), 1);
+            inputEdges.add(inputEdgeCount++);
+        }
+        loopNodes.add(nodes);
+        loopInputEdges.add(inputEdges);
+        loopOperand.add(operand);
     }
 }
 
-bool WeilerAthertonPolygonClipper::hasAnyVertex(const Polygon2D* polygon)
+/**
+@return the first node at less than the contact distance, or -1. The nodes
+are kept in square cells as large as the contact distance, so the nodes to
+test are in the cell of the point and in the eight around it.
+@param excluded a node that is not returned, or -1
+*/
+long WeilerAthertonPolygonClipper::nodeAt(double x, double y, long excluded)
 {
-    for (long int i = 0; i < polygon->loops.size(); ++i) if (polygon->loops.get(i)->vertices.size() > 0) return true;
-    return false;
+    if ( contactDistance <= 0 ) {
+        return -1;
+    }
+    const double limit = contactDistance*contactDistance;
+    const long long column = cellCoordinate(x - originX);
+    const long long row = cellCoordinate(y - originY);
+    long found = -1;
+    for ( long long i = column - 1; i <= column + 1; i++ ) {
+        for ( long long j = row - 1; j <= row + 1; j++ ) {
+            const java::ArrayList<long>* cell = nodeCells.get(i*PAIR_BASE + j);
+            if ( !cell ) continue;
+            for ( long k = 0; k < cell->size(); k++ ) {
+                const long node = cell->get(k);
+                const double dx = nodeX.get(node) - x;
+                const double dy = nodeY.get(node) - y;
+                if ( node != excluded && dx*dx + dy*dy < limit && (found < 0 || node < found) ) {
+                    found = node;
+                }
+            }
+        }
+    }
+    return found;
+}
+
+/** @return the cell of a coordinate relative to the origin, from 1 */
+long long WeilerAthertonPolygonClipper::cellCoordinate(double offset)
+{
+    return (long long)std::floor(offset/contactDistance) + 2;
+}
+
+long long WeilerAthertonPolygonClipper::cellKey(long node)
+{
+    return cellCoordinate(nodeX.get(node) - originX)*PAIR_BASE + cellCoordinate(nodeY.get(node) - originY);
+}
+
+void WeilerAthertonPolygonClipper::addToCell(long node)
+{
+    if ( contactDistance <= 0 ) {
+        return;
+    }
+    const long long key = cellKey(node);
+    java::ArrayList<long>* cell = nodeCells.get(key);
+    if ( cell ) {
+        cell->add(node);
+    }
+    else {
+        java::ArrayList<long> nodes;
+        nodes.add(node);
+        nodeCells.put(key, nodes);
+    }
+}
+
+void WeilerAthertonPolygonClipper::removeFromCell(long node)
+{
+    if ( contactDistance <= 0 ) {
+        return;
+    }
+    java::ArrayList<long>* cell = nodeCells.get(cellKey(node));
+    cell->remove(cell->indexOf(node));
+}
+
+long WeilerAthertonPolygonClipper::addNode(double x, double y, double r, double g, double b, int vertexOf)
+{
+    nodeX.add(x);
+    nodeY.add(y);
+    nodeR.add(r);
+    nodeG.add(g);
+    nodeB.add(b);
+    nodeVertexOf.add(vertexOf);
+    nodeInsertions.add(0);
+    addToCell(nodeX.size() - 1);
+    return nodeX.size() - 1;
+}
+
+/** Removes the repeated nodes and the spikes (a node between two equal ones) */
+void WeilerAthertonPolygonClipper::removeRepeatedNodes(java::ArrayList<long>& nodes)
+{
+    bool changed = true;
+    while ( changed ) {
+        changed = false;
+        const long n = nodes.size();
+        for ( long i = 0; i < n; i++ ) {
+            const long next = (i + 1) % n;
+            const long previous = (i + n - 1) % n;
+            if ( n >= 2 && nodes.get(i) == nodes.get(next) ) {
+                nodes.remove(next);
+                changed = true;
+                break;
+            }
+            if ( n >= 3 && nodes.get(previous) == nodes.get(next) ) {
+                if ( next > i ) {
+                    nodes.remove(next);
+                    nodes.remove(i);
+                }
+                else {
+                    nodes.remove(i);
+                    nodes.remove(next);
+                }
+                changed = true;
+                break;
+            }
+        }
+    }
+}
+
+/** @return twice the signed area of a contour, positive if counterclockwise */
+double WeilerAthertonPolygonClipper::loopArea(const java::ArrayList<long>& nodes)
+{
+    double area = 0;
+    if ( nodes.size() == 0 ) {
+        return 0;
+    }
+    const double x0 = nodeX.get(nodes.get(0));
+    const double y0 = nodeY.get(nodes.get(0));
+    for ( long i = 1; i + 1 < nodes.size(); i++ ) {
+        const long a = nodes.get(i);
+        const long b = nodes.get(i + 1);
+        area += (nodeX.get(a) - x0)*(nodeY.get(b) - y0) - (nodeY.get(a) - y0)*(nodeX.get(b) - x0);
+    }
+    return area;
+}
+
+/**
+One pass over the pairs of parts of edges of both operands, from different
+input edges: a node of one part at less than the contact distance of the
+other part is inserted in it, and two parts without contacts that cross get
+a node in both.
+@return true if something was inserted
+*/
+bool WeilerAthertonPolygonClipper::splitEdges()
+{
+    insertionLoop.clear();
+    insertionPosition.clear();
+    insertionNode.clear();
+    insertionParameter.clear();
+
+    // The pairs of parts with overlapping boxes (grown by the contact
+    // distance), by a sweep from the lowest x to the highest one
+    java::ArrayList<long> partLoop;
+    java::ArrayList<long> partPosition;
+    java::ArrayList<double> minX;
+    java::ArrayList<double> maxX;
+    java::ArrayList<double> minY;
+    java::ArrayList<double> maxY;
+    for ( long a = 0; a < loopNodes.size(); a++ ) {
+        const java::ArrayList<long>& nodes = loopNodes.get(a);
+        for ( long i = 0; i < nodes.size(); i++ ) {
+            const long n0 = nodes.get(i);
+            const long n1 = nodes.get((i + 1) % nodes.size());
+            partLoop.add(a);
+            partPosition.add(i);
+            minX.add(java::Math::min(nodeX.get(n0), nodeX.get(n1)) - contactDistance);
+            maxX.add(java::Math::max(nodeX.get(n0), nodeX.get(n1)) + contactDistance);
+            minY.add(java::Math::min(nodeY.get(n0), nodeY.get(n1)) - contactDistance);
+            maxY.add(java::Math::max(nodeY.get(n0), nodeY.get(n1)) + contactDistance);
+        }
+    }
+    java::ArrayList<long> order;
+    sortByKey(order, minX);
+    java::ArrayList<long> active;
+    for ( long k = 0; k < order.size(); k++ ) {
+        const long part = order.get(k);
+        long kept = 0;
+        for ( long m = 0; m < active.size(); m++ ) {
+            const long other = active.get(m);
+            if ( maxX.get(other) < minX.get(part) ) continue;
+            active.set(kept++, other);
+            if ( maxY.get(other) < minY.get(part) || minY.get(other) > maxY.get(part) ) continue;
+            // The parts in the order of the contours, so the subject first
+            if ( other < part ) {
+                splitEdgePair(partLoop.get(other), partPosition.get(other), partLoop.get(part), partPosition.get(part));
+            }
+            else {
+                splitEdgePair(partLoop.get(part), partPosition.get(part), partLoop.get(other), partPosition.get(other));
+            }
+        }
+        while ( active.size() > kept ) {
+            active.remove(active.size() - 1);
+        }
+        active.add(part);
+    }
+    if ( insertionNode.size() == 0 ) {
+        return false;
+    }
+    applyInsertions();
+    return true;
+}
+
+/**
+Stable merge sort of the indices of the keys, by the keys.
+@param order receives the indices
+*/
+void WeilerAthertonPolygonClipper::sortByKey(java::ArrayList<long>& order, const java::ArrayList<double>& keys)
+{
+    const long n = keys.size();
+    java::ArrayList<long> scratch;
+    order.clear();
+    for ( long i = 0; i < n; i++ ) {
+        order.add(i);
+        scratch.add(i);
+    }
+    for ( long width = 1; width < n; width *= 2 ) {
+        for ( long begin = 0; begin < n; begin += 2*width ) {
+            const long middle = java::Math::min(begin + width, n);
+            const long end = java::Math::min(begin + 2*width, n);
+            long a = begin;
+            long b = middle;
+            for ( long i = begin; i < end; i++ ) {
+                if ( b == end || (a < middle && keys.get(order.get(a)) <= keys.get(order.get(b))) ) {
+                    scratch.set(i, order.get(a++));
+                }
+                else {
+                    scratch.set(i, order.get(b++));
+                }
+            }
+        }
+        for ( long i = 0; i < n; i++ ) {
+            order.set(i, scratch.get(i));
+        }
+    }
+}
+
+void WeilerAthertonPolygonClipper::splitEdgePair(long loopA, long positionA, long loopB, long positionB)
+{
+    if ( loopInputEdges.get(loopA).get(positionA) == loopInputEdges.get(loopB).get(positionB) ) {
+        return;
+    }
+    const java::ArrayList<long>& nodesA = loopNodes.get(loopA);
+    const java::ArrayList<long>& nodesB = loopNodes.get(loopB);
+    const long a0 = nodesA.get(positionA);
+    const long a1 = nodesA.get((positionA + 1) % nodesA.size());
+    const long b0 = nodesB.get(positionB);
+    const long b1 = nodesB.get((positionB + 1) % nodesB.size());
+    const double margin = contactDistance;
+    if ( java::Math::max(nodeX.get(b0), nodeX.get(b1)) < java::Math::min(nodeX.get(a0), nodeX.get(a1)) - margin ||
+         java::Math::min(nodeX.get(b0), nodeX.get(b1)) > java::Math::max(nodeX.get(a0), nodeX.get(a1)) + margin ||
+         java::Math::max(nodeY.get(b0), nodeY.get(b1)) < java::Math::min(nodeY.get(a0), nodeY.get(a1)) - margin ||
+         java::Math::min(nodeY.get(b0), nodeY.get(b1)) > java::Math::max(nodeY.get(a0), nodeY.get(a1)) + margin ) {
+        return;
+    }
+    bool contact = false;
+    if ( scheduleContact(b0, loopA, positionA, a0, a1) ) contact = true;
+    if ( scheduleContact(b1, loopA, positionA, a0, a1) ) contact = true;
+    if ( scheduleContact(a0, loopB, positionB, b0, b1) ) contact = true;
+    if ( scheduleContact(a1, loopB, positionB, b0, b1) ) contact = true;
+    if ( !contact && a0 != b0 && a0 != b1 && a1 != b0 && a1 != b1 ) {
+        scheduleCrossing(loopA, positionA, loopB, positionB);
+    }
+}
+
+/**
+Inserts a node in the part of an edge from `from` to `to`, at the position
+`position` of a contour, if the node is at less than the contact distance of
+the part and is not one of its ends.
+@return true if the node is at less than the contact distance of the part
+*/
+bool WeilerAthertonPolygonClipper::scheduleContact(long node, long loop, long position, long from, long to)
+{
+    if ( node == from || node == to ) {
+        return false;
+    }
+    if ( distanceSquaredToSegment(nodeX.get(node), nodeY.get(node), from, to) >= contactDistance*contactDistance ) {
+        return false;
+    }
+    scheduleInsertion(loop, position, node);
+    return true;
+}
+
+/**
+Inserts a node in both parts of edges if they cross. The color of a new node
+comes from the first part, which is the one of the subject if only one of
+them is.
+*/
+void WeilerAthertonPolygonClipper::scheduleCrossing(long loopS, long positionS, long loopC, long positionC)
+{
+    const java::ArrayList<long>& nodesS = loopNodes.get(loopS);
+    const java::ArrayList<long>& nodesC = loopNodes.get(loopC);
+    const long s0 = nodesS.get(positionS);
+    const long s1 = nodesS.get((positionS + 1) % nodesS.size());
+    const long c0 = nodesC.get(positionC);
+    const long c1 = nodesC.get((positionC + 1) % nodesC.size());
+    const long edgeS = loopInputEdges.get(loopS).get(positionS);
+    const long edgeC = loopInputEdges.get(loopC).get(positionC);
+    const double side0 = orientation(c0, c1, s0);
+    const double side1 = orientation(c0, c1, s1);
+    const double side2 = orientation(s0, s1, c0);
+    const double side3 = orientation(s0, s1, c1);
+    if ( !((side0 < 0 && side1 > 0) || (side0 > 0 && side1 < 0)) ||
+         !((side2 < 0 && side3 > 0) || (side2 > 0 && side3 < 0)) ) {
+        return;
+    }
+    const long long key = edgeS < edgeC ? pairKey(edgeS, edgeC) : pairKey(edgeC, edgeS);
+    if ( crossedEdges.containsKey(key) ) {
+        return;
+    }
+    crossedEdges.put(key, 1);
+    const double t = side0 / (side0 - side1);
+    const double x = nodeX.get(s0) + t*(nodeX.get(s1) - nodeX.get(s0));
+    const double y = nodeY.get(s0) + t*(nodeY.get(s1) - nodeY.get(s0));
+    long node = nodeAt(x, y, -1);
+    if ( node < 0 ) {
+        node = addNode(x, y,
+            nodeR.get(s0) + t*(nodeR.get(s1) - nodeR.get(s0)),
+            nodeG.get(s0) + t*(nodeG.get(s1) - nodeG.get(s0)),
+            nodeB.get(s0) + t*(nodeB.get(s1) - nodeB.get(s0)), 0);
+    }
+    if ( node != s0 && node != s1 ) {
+        scheduleInsertion(loopS, positionS, node);
+    }
+    if ( node != c0 && node != c1 ) {
+        scheduleInsertion(loopC, positionC, node);
+    }
+}
+
+/** Schedules the insertion of a node, if its input edge does not have it yet */
+void WeilerAthertonPolygonClipper::scheduleInsertion(long loop, long position, long node)
+{
+    const long long key = pairKey(loopInputEdges.get(loop).get(position), node);
+    if ( insertedNodes.containsKey(key) ) {
+        return;
+    }
+    insertedNodes.put(key, 1);
+    const java::ArrayList<long>& nodes = loopNodes.get(loop);
+    const long from = nodes.get(position);
+    const long to = nodes.get((position + 1) % nodes.size());
+    const double dx = nodeX.get(to) - nodeX.get(from);
+    const double dy = nodeY.get(to) - nodeY.get(from);
+    const double length2 = dx*dx + dy*dy;
+    double t = 0;
+    if ( length2 > 0 ) {
+        t = ((nodeX.get(node) - nodeX.get(from))*dx + (nodeY.get(node) - nodeY.get(from))*dy) / length2;
+    }
+    insertionLoop.add(loop);
+    insertionPosition.add(position);
+    insertionNode.add(node);
+    insertionParameter.add(t);
+}
+
+/**
+Inserts the scheduled nodes. In each contour they go from the last position to
+the first one, and in each part from the last parameter to the first one, so
+that the positions do not change before their insertion.
+
+A vertex of the clip (only), inserted for the first time and in only one
+edge, of the subject, moves to its closest point on that edge, unless another
+node is at less than the contact distance of that point: the nodes stay
+apart, as an edge that ends near a node would take it again and fold back.
+*/
+void WeilerAthertonPolygonClipper::applyInsertions()
+{
+    java::ArrayList<int> pass;
+    for ( long i = 0; i < nodeX.size(); i++ ) {
+        pass.add(0);
+    }
+    for ( long i = 0; i < insertionNode.size(); i++ ) {
+        pass.set(insertionNode.get(i), pass.get(insertionNode.get(i)) + 1);
+    }
+    for ( long i = 0; i < insertionNode.size(); i++ ) {
+        const long node = insertionNode.get(i);
+        const long loop = insertionLoop.get(i);
+        if ( loopOperand.get(loop) == SUBJECT && nodeVertexOf.get(node) == (1 << CLIP) &&
+             nodeInsertions.get(node) == 0 && pass.get(node) == 1 ) {
+            const java::ArrayList<long>& nodes = loopNodes.get(loop);
+            const long from = nodes.get(insertionPosition.get(i));
+            const long to = nodes.get((insertionPosition.get(i) + 1) % nodes.size());
+            double t = insertionParameter.get(i);
+            if ( t < 0 ) t = 0;
+            if ( t > 1 ) t = 1;
+            const double x = nodeX.get(from) + t*(nodeX.get(to) - nodeX.get(from));
+            const double y = nodeY.get(from) + t*(nodeY.get(to) - nodeY.get(from));
+            if ( nodeAt(x, y, node) < 0 ) {
+                removeFromCell(node);
+                nodeX.set(node, x);
+                nodeY.set(node, y);
+                addToCell(node);
+            }
+        }
+    }
+    for ( long i = 0; i < nodeX.size(); i++ ) {
+        nodeInsertions.set(i, nodeInsertions.get(i) + pass.get(i));
+    }
+    java::ArrayList<long> order;
+    java::ArrayList<long> scratch;
+    for ( long i = 0; i < insertionNode.size(); i++ ) {
+        order.add(i);
+        scratch.add(i);
+    }
+    sortInsertions(order, scratch, 0, order.size());
+    for ( long k = 0; k < order.size(); k++ ) {
+        const long i = order.get(k);
+        const long loop = insertionLoop.get(i);
+        const long position = insertionPosition.get(i);
+        java::ArrayList<long>& nodes = loopNodes.get(loop);
+        java::ArrayList<long>& inputEdges = loopInputEdges.get(loop);
+        nodes.add(position + 1, insertionNode.get(i));
+        inputEdges.add(position + 1, inputEdges.get(position));
+    }
+}
+
+bool WeilerAthertonPolygonClipper::isInsertionBefore(long a, long b)
+{
+    if ( insertionLoop.get(a) != insertionLoop.get(b) ) {
+        return insertionLoop.get(a) < insertionLoop.get(b);
+    }
+    if ( insertionPosition.get(a) != insertionPosition.get(b) ) {
+        return insertionPosition.get(a) > insertionPosition.get(b);
+    }
+    return insertionParameter.get(a) > insertionParameter.get(b);
+}
+
+/** Stable merge sort of the insertions, by `isInsertionBefore` */
+void WeilerAthertonPolygonClipper::sortInsertions(java::ArrayList<long>& order, java::ArrayList<long>& scratch, long begin, long end)
+{
+    if ( end - begin < 2 ) {
+        return;
+    }
+    const long middle = begin + (end - begin)/2;
+    sortInsertions(order, scratch, begin, middle);
+    sortInsertions(order, scratch, middle, end);
+    long a = begin;
+    long b = middle;
+    for ( long i = begin; i < end; i++ ) {
+        if ( b == end || (a < middle && !isInsertionBefore(order.get(b), order.get(a))) ) {
+            scratch.set(i, order.get(a++));
+        }
+        else {
+            scratch.set(i, order.get(b++));
+        }
+    }
+    for ( long i = begin; i < end; i++ ) {
+        order.set(i, scratch.get(i));
+    }
+}
+
+//= Classification ============================================================
+
+/**
+Groups the parts of the edges by their ends, and finds the inside of both
+operands at each side of each group. The ray of the test goes from the middle
+of the group along the axis closest to its normal, and does not cross the
+parts of the group: the inside at the other side of the group changes if they
+are an odd number. The middle is not over another part, which would cross
+the group or be in it.
+*/
+void WeilerAthertonPolygonClipper::classifyGroups()
+{
+    groupFrom.clear();
+    groupTo.clear();
+    groupLeft.clear();
+    groupRight.clear();
+    groupInputEdge.clear();
+    java::HashMap<long long, long> groupOf;
+    java::ArrayList<int> counts[2];
+    java::ArrayList<long> partFrom;
+    java::ArrayList<long> partTo;
+    java::ArrayList<int> partOperand;
+    java::ArrayList<long> partGroup;
+    for ( long i = 0; i < loopNodes.size(); i++ ) {
+        const java::ArrayList<long>& nodes = loopNodes.get(i);
+        const int operand = loopOperand.get(i);
+        for ( long j = 0; j < nodes.size(); j++ ) {
+            const long a = nodes.get(j);
+            const long b = nodes.get((j + 1) % nodes.size());
+            if ( a == b ) continue;
+            const long low = a < b ? a : b;
+            const long high = a < b ? b : a;
+            const long long key = pairKey(low, high);
+            const long* found = groupOf.get(key);
+            long group;
+            if ( found ) {
+                group = *found;
+            }
+            else {
+                group = groupFrom.size();
+                groupOf.put(key, group);
+                groupFrom.add(low);
+                groupTo.add(high);
+                groupLeft.add(0);
+                groupRight.add(0);
+                groupInputEdge.add(loopInputEdges.get(i).get(j));
+                counts[SUBJECT].add(0);
+                counts[CLIP].add(0);
+            }
+            counts[operand].set(group, counts[operand].get(group) + 1);
+            partFrom.add(a);
+            partTo.add(b);
+            partOperand.add(operand);
+            partGroup.add(group);
+        }
+    }
+
+    // The parts by rows (for the rays to +x) and by columns (to +y): a ray
+    // only needs the parts of its row or column, each one there once
+    java::ArrayList<double> partMinX;
+    java::ArrayList<double> partMaxX;
+    java::ArrayList<double> partMinY;
+    java::ArrayList<double> partMaxY;
+    for ( long p = 0; p < partFrom.size(); p++ ) {
+        const long a = partFrom.get(p);
+        const long b = partTo.get(p);
+        partMinX.add(java::Math::min(nodeX.get(a), nodeX.get(b)));
+        partMaxX.add(java::Math::max(nodeX.get(a), nodeX.get(b)));
+        partMinY.add(java::Math::min(nodeY.get(a), nodeY.get(b)));
+        partMaxY.add(java::Math::max(nodeY.get(a), nodeY.get(b)));
+    }
+    const long buckets = 2*(long)std::ceil(std::sqrt((double)partFrom.size())) + 1;
+    java::ArrayList<long> rowStart;
+    java::ArrayList<long> rowParts;
+    java::ArrayList<long> columnStart;
+    java::ArrayList<long> columnParts;
+    double rowOrigin;
+    double rowHeight;
+    double columnOrigin;
+    double columnWidth;
+    bucketParts(partMinY, partMaxY, buckets, rowStart, rowParts, &rowOrigin, &rowHeight);
+    bucketParts(partMinX, partMaxX, buckets, columnStart, columnParts, &columnOrigin, &columnWidth);
+
+    for ( long g = 0; g < groupFrom.size(); g++ ) {
+        const long low = groupFrom.get(g);
+        const long high = groupTo.get(g);
+        const double dx = nodeX.get(high) - nodeX.get(low);
+        const double dy = nodeY.get(high) - nodeY.get(low);
+        if ( dx == 0 && dy == 0 ) continue;
+        const double x = (nodeX.get(low) + nodeX.get(high))/2;
+        const double y = (nodeY.get(low) + nodeY.get(high))/2;
+        // A ray to +x for a part closer to the vertical, else to +y
+        const bool alongX = std::fabs(dy) >= std::fabs(dx);
+        const bool rayAtRight = alongX ? dy > 0 : dx < 0;
+        bool inside[2] = {false, false};
+        const long bucket = alongX ? bucketOf(y, rowOrigin, rowHeight, buckets) :
+            bucketOf(x, columnOrigin, columnWidth, buckets);
+        const java::ArrayList<long>& start = alongX ? rowStart : columnStart;
+        const java::ArrayList<long>& parts = alongX ? rowParts : columnParts;
+        for ( long k = start.get(bucket); k < start.get(bucket + 1); k++ ) {
+            const long p = parts.get(k);
+            if ( partGroup.get(p) == g ) continue;
+            const long a = partFrom.get(p);
+            const long b = partTo.get(p);
+            const double ax = nodeX.get(a);
+            const double ay = nodeY.get(a);
+            const double bx = nodeX.get(b);
+            const double by = nodeY.get(b);
+            bool crosses;
+            if ( alongX ) {
+                crosses = (ay > y) != (by > y) && x < ax + (y - ay)*(bx - ax)/(by - ay);
+            }
+            else {
+                crosses = (ax > x) != (bx > x) && y < ay + (x - ax)*(by - ay)/(bx - ax);
+            }
+            if ( crosses ) {
+                inside[partOperand.get(p)] = !inside[partOperand.get(p)];
+            }
+        }
+        int left = 0;
+        int right = 0;
+        for ( int operand = 0; operand < 2; operand++ ) {
+            const bool rayside = inside[operand];
+            const bool other = (counts[operand].get(g) % 2 != 0) ? !rayside : rayside;
+            const bool atRight = rayAtRight ? rayside : other;
+            const bool atLeft = rayAtRight ? other : rayside;
+            if ( atRight ) right |= 1 << operand;
+            if ( atLeft ) left |= 1 << operand;
+        }
+        groupLeft.set(g, left);
+        groupRight.set(g, right);
+    }
+}
+
+/**
+Distributes the parts in buckets of equal size along one axis: each part goes
+to the buckets of its interval.
+@param start receives, for each bucket, its first position in `parts`, and
+the end of the last one
+*/
+void WeilerAthertonPolygonClipper::bucketParts(const java::ArrayList<double>& low, const java::ArrayList<double>& high,
+    long buckets, java::ArrayList<long>& start, java::ArrayList<long>& parts, double* origin, double* size)
+{
+    double minimum = 0;
+    double maximum = 0;
+    for ( long p = 0; p < low.size(); p++ ) {
+        if ( p == 0 || low.get(p) < minimum ) minimum = low.get(p);
+        if ( p == 0 || high.get(p) > maximum ) maximum = high.get(p);
+    }
+    *origin = minimum;
+    *size = (maximum - minimum)/buckets;
+    start.clear();
+    parts.clear();
+    for ( long b = 0; b <= buckets; b++ ) {
+        start.add(0);
+    }
+    for ( long p = 0; p < low.size(); p++ ) {
+        const long last = bucketOf(high.get(p), *origin, *size, buckets);
+        for ( long b = bucketOf(low.get(p), *origin, *size, buckets); b <= last; b++ ) {
+            start.set(b + 1, start.get(b + 1) + 1);
+        }
+    }
+    for ( long b = 0; b < buckets; b++ ) {
+        start.set(b + 1, start.get(b + 1) + start.get(b));
+    }
+    java::ArrayList<long> next;
+    for ( long b = 0; b <= buckets; b++ ) {
+        next.add(start.get(b));
+    }
+    for ( long k = 0; k < start.get(buckets); k++ ) {
+        parts.add(0);
+    }
+    for ( long p = 0; p < low.size(); p++ ) {
+        const long last = bucketOf(high.get(p), *origin, *size, buckets);
+        for ( long b = bucketOf(low.get(p), *origin, *size, buckets); b <= last; b++ ) {
+            parts.set(next.get(b), p);
+            next.set(b, next.get(b) + 1);
+        }
+    }
+}
+
+/**
+@return the bucket of a coordinate, which does not decrease with it, so the
+bucket of a point between the ends of a part is between theirs
+*/
+long WeilerAthertonPolygonClipper::bucketOf(double value, double origin, double size, long buckets)
+{
+    if ( !(size > 0) ) {
+        return 0;
+    }
+    const double position = std::floor((value - origin)/size);
+    if ( position < 0 ) return 0;
+    if ( position > buckets - 1 ) return buckets - 1;
+    return (long)position;
+}
+
+/** Builds the contours of `getClipPolyWA` and `getSubjectPolyWA` */
+void WeilerAthertonPolygonClipper::buildPolygonsWA()
+{
+    if ( clipPolyWA ) { delete clipPolyWA; clipPolyWA = 0; }
+    if ( subjectPolyWA ) { delete subjectPolyWA; subjectPolyWA = 0; }
+    java::ArrayList<int> usedBy;
+    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*> subjectNodes;
+    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*> clipNodes;
+    for ( long i = 0; i < nodeX.size(); i++ ) {
+        usedBy.add(0);
+        subjectNodes.add(0);
+        clipNodes.add(0);
+    }
+    for ( long i = 0; i < loopNodes.size(); i++ ) {
+        const java::ArrayList<long>& nodes = loopNodes.get(i);
+        for ( long j = 0; j < nodes.size(); j++ ) {
+            usedBy.set(nodes.get(j), usedBy.get(nodes.get(j)) | (1 << loopOperand.get(i)));
+        }
+    }
+    subjectPolyWA = buildPolygonWA(SUBJECT, usedBy, subjectNodes);
+    clipPolyWA = buildPolygonWA(CLIP, usedBy, clipNodes);
+    for ( long i = 0; i < nodeX.size(); i++ ) {
+        if ( subjectNodes.get(i) && clipNodes.get(i) ) {
+            subjectNodes.get(i)->data.pairNode = clipNodes.get(i);
+            clipNodes.get(i)->data.pairNode = subjectNodes.get(i);
+        }
+    }
+}
+
+_Polygon2DWA* WeilerAthertonPolygonClipper::buildPolygonWA(int operand, const java::ArrayList<int>& usedBy,
+    java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& firstNodes)
+{
+    _Polygon2DWA* polygon = new _Polygon2DWA();
+    bool first = true;
+    for ( long i = 0; i < loopNodes.size(); i++ ) {
+        if ( loopOperand.get(i) != operand ) continue;
+        if ( !first ) polygon->nextLoop();
+        first = false;
+        _Polygon2DContourWA* contour = polygon->loops.get(polygon->loops.size() - 1);
+        const java::ArrayList<long>& nodes = loopNodes.get(i);
+        for ( long j = 0; j < nodes.size(); j++ ) {
+            const long node = nodes.get(j);
+            contour->addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+        }
+        contour->isHole = loopArea(nodes) < 0;
+        _DoubleLinkedListNode<_VertexNode2D>* listNode = contour->vertices.getHead();
+        for ( long j = 0; j < nodes.size(); j++ ) {
+            const long node = nodes.get(j);
+            if ( (nodeVertexOf.get(node) & (1 << operand)) == 0 ) {
+                listNode->data.flags = INSERTED_CUT;
+            }
+            if ( usedBy.get(node) == 3 ) {
+                contour->isClipped = true;
+            }
+            if ( firstNodes.get(node) == 0 ) {
+                firstNodes.set(node, listNode);
+            }
+            listNode = listNode->next;
+        }
+    }
+    return polygon;
+}
+
+//= Walk ======================================================================
+
+/**
+Walks the parts of the result of an operation into the contours of `output`.
+@param simplify true to remove the nodes between two collinear parts
+*/
+void WeilerAthertonPolygonClipper::walkContours(int operation, Polygon2D* output, bool simplify)
+{
+    // The groups with the result at one side, with the result at their left
+    java::ArrayList<long> from;
+    java::ArrayList<long> to;
+    java::ArrayList<long> inputEdge;
+    for ( long g = 0; g < groupFrom.size(); g++ ) {
+        const bool left = isInResult(operation, groupLeft.get(g));
+        const bool right = isInResult(operation, groupRight.get(g));
+        if ( left && !right ) {
+            from.add(groupFrom.get(g));
+            to.add(groupTo.get(g));
+            inputEdge.add(groupInputEdge.get(g));
+        }
+        else if ( right && !left ) {
+            from.add(groupTo.get(g));
+            to.add(groupFrom.get(g));
+            inputEdge.add(groupInputEdge.get(g));
+        }
+    }
+    resetOutputPolygon(output);
+
+    // Outgoing parts of each node, in their order
+    java::ArrayList<long> firstOut;
+    java::ArrayList<long> nextOut;
+    java::ArrayList<int> used;
+    java::ArrayList<int> outDegree;
+    for ( long i = 0; i < nodeX.size(); i++ ) {
+        firstOut.add(-1);
+        outDegree.add(0);
+    }
+    for ( long i = 0; i < from.size(); i++ ) {
+        nextOut.add(-1);
+        used.add(0);
+    }
+    for ( long i = from.size() - 1; i >= 0; i-- ) {
+        nextOut.set(i, firstOut.get(from.get(i)));
+        firstOut.set(from.get(i), i);
+        outDegree.set(from.get(i), outDegree.get(from.get(i)) + 1);
+    }
+
+    bool emptyOutput = true;
+    for ( long start = 0; start < from.size(); start++ ) {
+        if ( used.get(start) ) continue;
+        // The nodes, and the input edge of the part going out of each one
+        java::ArrayList<long> contour;
+        java::ArrayList<long> contourEdges;
+        bool closed = false;
+        long current = start;
+        used.set(start, 1);
+        contour.add(from.get(start));
+        contourEdges.add(inputEdge.get(start));
+        while ( true ) {
+            const long node = to.get(current);
+            const long next = nextEdge(current, true, from, to, firstOut, nextOut, used);
+            if ( node == from.get(start) &&
+                 (next < 0 || nextEdge(current, false, from, to, firstOut, nextOut, used) == start) ) {
+                closed = true;
+                break;
+            }
+            if ( next < 0 ) {
+                break;
+            }
+            contour.add(node);
+            contourEdges.add(inputEdge.get(next));
+            used.set(next, 1);
+            current = next;
+        }
+        if ( !closed ) {
+            lastClipAbandoned = true;
+            continue;
+        }
+        if ( simplify ) {
+            removeInsertedNodes(contour, contourEdges, outDegree);
+        }
+        if ( contour.size() < 3 ) continue;
+        if ( !emptyOutput ) output->nextLoop();
+        emptyOutput = false;
+        for ( long i = 0; i < contour.size(); i++ ) {
+            const long node = contour.get(i);
+            output->addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+        }
+    }
+}
+
+/**
+The part that follows another one in a contour of the result: the one going
+out of its end that turns most to the left.
+@param onlyUnused true to consider only the parts not walked yet
+@return the part, or -1 if there is none
+*/
+long WeilerAthertonPolygonClipper::nextEdge(long edge, bool onlyUnused, const java::ArrayList<long>& from,
+    const java::ArrayList<long>& to, const java::ArrayList<long>& firstOut, const java::ArrayList<long>& nextOut,
+    const java::ArrayList<int>& used)
+{
+    const long node = to.get(edge);
+    const double inX = nodeX.get(node) - nodeX.get(from.get(edge));
+    const double inY = nodeY.get(node) - nodeY.get(from.get(edge));
+    long best = -1;
+    double bestDot = 0;
+    double bestCross = 0;
+    bool bestUpper = false;
+    for ( long candidate = firstOut.get(node); candidate >= 0; candidate = nextOut.get(candidate) ) {
+        if ( onlyUnused && used.get(candidate) ) continue;
+        const double outX = nodeX.get(to.get(candidate)) - nodeX.get(node);
+        const double outY = nodeY.get(to.get(candidate)) - nodeY.get(node);
+        // The turn, as a direction relative to the incoming one: its angle
+        // is in (0, pi] in the upper half and in (-pi, 0] in the lower one
+        const double dot = inX*outX + inY*outY;
+        const double cross = inX*outY - inY*outX;
+        const bool upper = cross > 0 || (cross == 0 && dot < 0);
+        bool better = best < 0;
+        if ( !better ) {
+            if ( upper != bestUpper ) better = upper;
+            else better = bestDot*cross - bestCross*dot > 0;
+        }
+        if ( better ) {
+            best = candidate;
+            bestDot = dot;
+            bestCross = cross;
+            bestUpper = upper;
+        }
+    }
+    return best;
+}
+
+/**
+Removes the nodes between two parts of the same input edge, if no other part
+of the result goes out of them (a contour touching there would cross the
+edge): the parts are again the input edge, and the contour keeps the
+vertices of the operands and the nodes where it goes from an edge to
+another one.
+@param contourEdges the input edge of the part going out of each node
+*/
+void WeilerAthertonPolygonClipper::removeInsertedNodes(java::ArrayList<long>& contour, java::ArrayList<long>& contourEdges,
+    const java::ArrayList<int>& outDegree)
+{
+    bool changed = true;
+    while ( changed && contour.size() >= 3 ) {
+        changed = false;
+        for ( long i = 0; i < contour.size() && contour.size() >= 3; i++ ) {
+            const long previous = (i + contour.size() - 1) % contour.size();
+            if ( outDegree.get(contour.get(i)) == 1 && contourEdges.get(previous) == contourEdges.get(i) ) {
+                contour.remove(i);
+                contourEdges.remove(i);
+                i--;
+                changed = true;
+            }
+        }
+    }
+}
+
+double WeilerAthertonPolygonClipper::orientation(long a, long b, long c)
+{
+    return (nodeX.get(b) - nodeX.get(a))*(nodeY.get(c) - nodeY.get(a)) -
+        (nodeY.get(b) - nodeY.get(a))*(nodeX.get(c) - nodeX.get(a));
+}
+
+double WeilerAthertonPolygonClipper::distanceSquaredToSegment(double x, double y, long a, long b)
+{
+    const double ax = nodeX.get(a);
+    const double ay = nodeY.get(a);
+    double dx = nodeX.get(b) - ax;
+    double dy = nodeY.get(b) - ay;
+    const double length2 = dx*dx + dy*dy;
+    double t = 0;
+    if ( length2 > 0 ) {
+        t = ((x - ax)*dx + (y - ay)*dy)/length2;
+        if ( t < 0 ) t = 0;
+        if ( t > 1 ) t = 1;
+    }
+    dx = ax + t*dx - x;
+    dy = ay + t*dy - y;
+    return dx*dx + dy*dy;
 }

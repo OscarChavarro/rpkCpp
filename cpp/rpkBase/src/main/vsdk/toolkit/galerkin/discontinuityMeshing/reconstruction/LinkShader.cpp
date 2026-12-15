@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/reconstruction/LinkShader.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/PointFormFactor.h"
 #include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/TriangleFormFactor.h"
+#include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/VisibilityClassifier.h"
 
 void
 LinkShader::collectLeaves(
@@ -84,6 +85,11 @@ LinkShader::radianceAt(
 
     const Vector3Dd spacePoint = mesh->getFrame().toSpace(point);
     const Vector3Dd &normal = mesh->getFrame().getNormal();
+    // Method D: the class of the node in the shadow regions of each source
+    // polygon met, so that only a node in a penumbra traces shadow rays
+    int classifiedPolygon[NODE_CLASS_CACHE];
+    ShadowRegions::Visibility polygonClass[NODE_CLASS_CACHE];
+    int classifiedPolygons = 0;
     ColorRgb received = mesh->getClusterNode() != nullptr
         ? mesh->getClusterNode()->getAccumulatedReceived() : ColorRgb();
     for ( const TriangleElement *element = leaf; element != nullptr; element = element->getParent() ) {
@@ -104,7 +110,29 @@ LinkShader::radianceAt(
             if ( link->getVisibility() == ShadowRegions::VISIBLE ) {
                 visibility = 1.0;
             } else if ( method == METHOD_D && recomputeVisibility && source->getMesh()->getSourcePolygonIndex() >= 0 ) {
-                visibility = nodeVisibility(spacePoint, element, source, sceneQuery, scratch, epsilon);
+                const int sourcePolygon = source->getMesh()->getSourcePolygonIndex();
+                int c = 0;
+                while ( c < classifiedPolygons && classifiedPolygon[c] != sourcePolygon ) {
+                    c++;
+                }
+                ShadowRegions::Visibility nodeClass;
+                if ( c < classifiedPolygons ) {
+                    nodeClass = polygonClass[c];
+                } else {
+                    nodeClass = VisibilityClassifier::classifyPoint(mesh, source->getMesh(), point);
+                    if ( classifiedPolygons < NODE_CLASS_CACHE ) {
+                        classifiedPolygon[classifiedPolygons] = sourcePolygon;
+                        polygonClass[classifiedPolygons] = nodeClass;
+                        classifiedPolygons++;
+                    }
+                }
+                if ( nodeClass == ShadowRegions::VISIBLE ) {
+                    visibility = 1.0;
+                } else if ( nodeClass == ShadowRegions::OCCLUDED ) {
+                    continue;
+                } else {
+                    visibility = nodeVisibility(spacePoint, element, source, sceneQuery, scratch, epsilon);
+                }
             }
             received = received.addScaled(formFactor * visibility, source->getRadiance());
         }

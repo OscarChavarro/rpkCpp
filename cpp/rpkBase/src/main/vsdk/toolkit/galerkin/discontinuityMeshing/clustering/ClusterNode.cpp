@@ -5,7 +5,8 @@
 ClusterNode::ClusterNode(PatchMesh *inMesh):
     id(-1), parent(nullptr), children(), mesh(inMesh), firstFace(-1), lastFace(-1), area(0.0),
     minimum(), maximum(), hasBounds(false), radiance(), minimumRadiance(), maximumRadiance(), maximumReflectance(),
-    receivedRadiance(), accumulatedReceived(), samples(), numberOfSamples(0)
+    receivedRadiance(), accumulatedReceived(), samples(), numberOfSamples(0), discontinuities(false),
+    sourcePolygons(false)
 {
 }
 
@@ -156,3 +157,21 @@ const ColorRgb &ClusterNode::getAccumulatedReceived() const { return accumulated
 void ClusterNode::setReceivedRadiance(const ColorRgb &value) { receivedRadiance = value; }
 int ClusterNode::getNumberOfSamples() const { return numberOfSamples; }
 const TriangleElement *ClusterNode::getSample(int index) const { return samples[index]; }
+
+void ClusterNode::markDiscontinuities() {
+    discontinuities = false;
+    sourcePolygons = false;
+    if ( mesh != nullptr ) {
+        discontinuities = mesh->getDiscontinuities().getNumberOfSegments() > 0;
+        sourcePolygons = mesh->getSourcePolygonIndex() >= 0;
+    }
+    for ( int i = 0; i < children.size(); i++ ) {
+        ClusterNode *child = children.get(i);
+        child->markDiscontinuities();
+        discontinuities = discontinuities || child->discontinuities;
+        sourcePolygons = sourcePolygons || child->sourcePolygons;
+    }
+}
+
+bool ClusterNode::hasDiscontinuities() const { return discontinuities; }
+bool ClusterNode::containsSourcePolygon() const { return sourcePolygons; }

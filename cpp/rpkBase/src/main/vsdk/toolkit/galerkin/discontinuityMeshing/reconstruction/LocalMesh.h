@@ -14,7 +14,12 @@ elements as constraint points, and a quadratic radiance on every triangle.
 The node values (LinkShader) are shared by the neighbor triangles, except
 across a contact (D0) segment, where each side takes the values of its own
 leaves. A uniform grid over the triangles finds the one of a point.
-Immutable once built.
+
+It is built in three steps, so that the solver can spread the costly node
+values of all the patches over its workers: the constructor triangulates and
+places the nodes; shadeNodes computes the values of a range of nodes (ranges
+that do not overlap can be shaded at the same time); finish builds the
+triangles and the grid. Immutable once finished.
 */
 class LocalMesh {
   private:
@@ -32,6 +37,14 @@ class LocalMesh {
     java::ArrayList<int> cellStart; // rows * columns + 1 offsets into cellTriangles
     java::ArrayList<int> cellTriangles;
 
+    // Between the constructor and finish
+    java::ArrayList<Vector2Dd> nodePoint;
+    java::ArrayList<const TriangleElement *> nodeLeaf;
+    java::ArrayList<bool> nodeShared;
+    java::ArrayList<ColorRgb> nodeValue;
+    java::ArrayList<int> triangleNodes; // 6 per triangle
+    java::ArrayList<Vector2Dd> triangleCorners; // 3 per triangle
+
     // Not copyable: declared, not defined
     LocalMesh(const LocalMesh &);
     LocalMesh &operator=(const LocalMesh &);
@@ -41,18 +54,27 @@ class LocalMesh {
     void cellRange(double x0, double x1, double y0, double y1, int *c0, int *c1, int *r0, int *r1) const;
 
   public:
+    /** Triangulates the patch and places the nodes, without values yet */
+    LocalMesh(const PatchMesh *inMesh, const PolygonTriangulator &triangulator);
+    ~LocalMesh();
+
+    int getNumberOfNodes() const;
+
     /**
+    Computes the values of the nodes first to last - 1
     @param recomputeVisibility for shading method D, see LinkShader
     */
-    LocalMesh(
-        const PatchMesh *inMesh,
-        const PolygonTriangulator &triangulator,
+    void shadeNodes(
+        int first,
+        int last,
         LinkShader::Method method,
         bool recomputeVisibility,
         const SceneQuery *sceneQuery,
         WorkerScratch *scratch,
         double epsilon);
-    ~LocalMesh();
+
+    /** Builds the quadratic triangles from the node values and the grid; releases the nodes */
+    void finish();
 
     int getNumberOfTriangles() const;
 

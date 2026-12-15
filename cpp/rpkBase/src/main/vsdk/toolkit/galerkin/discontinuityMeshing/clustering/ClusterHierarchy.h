@@ -25,6 +25,8 @@ class ClusterHierarchy {
     ClusterNode *getRoot() const;
     int getNumberOfClusters() const;
     void updateRadiance();
+    /** See ClusterNode::markDiscontinuities; call once after the discontinuity location */
+    void markDiscontinuities();
     void pushReceived();
     ColorRgb getReceivedForFace(int faceIndex) const;
 };

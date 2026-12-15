@@ -16,7 +16,9 @@ The radiance at a node of the local mesh ([LISC1993] section 6, figure 5):
   ancestors, of the analytic point form factor to the link's source element
   times the visible fraction of the link times the source radiance;
 - D: B, with the visibility of the links that may be partial and whose
-  source is on a source polygon recomputed at the node with shadow rays to
+  source is on a source polygon taken at the node from the shadow regions
+  of that polygon: 1 outside its penumbra, 0 in its umbra, and in the
+  penumbra (or on a region boundary) recomputed with shadow rays to
   stratified points of the source element.
 
 Reads only data that the solve no longer changes. Stateless.
@@ -32,6 +34,8 @@ class LinkShader {
   private:
     // Stratified points of method D: the centroids of the 16 triangles of a 4 x 4 subdivision
     static constexpr int STRATIFICATION = 4;
+    // Source polygons whose class at a node is remembered while shading it
+    static constexpr int NODE_CLASS_CACHE = 8;
 
     static void collectLeaves(
         const TriangleElement *element,

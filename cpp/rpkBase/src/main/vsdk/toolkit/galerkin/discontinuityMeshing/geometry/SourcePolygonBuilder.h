@@ -13,16 +13,27 @@ Its boundary is found by cancelling the edges that two members share in
 opposite directions and chaining the rest into loops; the collinear
 vertices are removed. When the edges do not chain (a non-conforming
 mesh), every member becomes a polygon of its own. Works in patch order, so
-the result does not depend on the threads. Stateless.
+the result does not depend on the threads.
+
+Luminaires (decision 15): the emitters (level 1) of one material that
+touch each other, through a shared vertex, form a luminaire. A luminaire
+made of more than MAXIMUM_POLYGONS_PER_LUMINAIRE source polygons is a
+tessellated curved emitter (a sphere, a cylinder): the edges of its facets
+are not discontinuities of the true source, and locating the events of its
+hundreds of facets would multiply the location work by their number. Its
+patches get no source polygon: they cast no discontinuities and their links
+are classified by shadow rays. Stateless.
 */
 class SourcePolygonBuilder {
   private:
     static constexpr double RELATIVE_TOLERANCE = 1.0e-6;
     static constexpr double COLLINEAR_SINE = 1.0e-9;
+    static constexpr int MAXIMUM_POLYGONS_PER_LUMINAIRE = 12;
 
     static double toleranceOf(const PatchMesh *a, const PatchMesh *b);
     static bool samePoint(const Vector3Dd &a, const Vector3Dd &b, double tolerance);
     static bool mergeable(const PatchMesh *a, const PatchMesh *b);
+    static bool touching(const PatchMesh *a, const PatchMesh *b);
     static int findRoot(java::ArrayList<int> *parent, int i);
     static bool buildBoundary(
         const java::ArrayList<PatchMesh *> &members,

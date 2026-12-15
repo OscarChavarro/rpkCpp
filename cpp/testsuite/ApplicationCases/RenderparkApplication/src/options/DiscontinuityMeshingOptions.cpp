@@ -49,11 +49,15 @@ DiscontinuityMeshingOptions::DiscontinuityMeshingOptions(
         defaults.getSegmentsOutput().c_str()),
     elementsOutput("discontinuity-meshing-elements-output",
         "Text file of the leaf elements of every patch and their radiance, written after every iteration.",
-        defaults.getElementsOutput().c_str())
+        defaults.getElementsOutput().c_str()),
+    memoryLimit("discontinuity-meshing-memory-limit", "GIB",
+        "Resident memory of the process, in GiB, beyond which the solve stops with an error (exit status 3); "
+        "0: half of the physical memory.", defaults.getMemoryLimit())
 {
     linkErrorThreshold.setMinimum(0.0);
     minimumElementArea.setMinimum(0.0);
     sourceLevels.setMinimum(1);
+    memoryLimit.setMinimum(0.0);
     addOption(linkErrorThreshold);
     addOption(minimumElementArea);
     addOption(discontinuities);
@@ -62,6 +66,7 @@ DiscontinuityMeshingOptions::DiscontinuityMeshingOptions(
     addOption(shading);
     addOption(segmentsOutput);
     addOption(elementsOutput);
+    addOption(memoryLimit);
     setRequirement(radianceMethod, discontinuityMeshingValue);
 }
 
@@ -76,5 +81,6 @@ DiscontinuityMeshingOptions::createConfiguration(int numberOfThreads) const {
         static_cast<DiscontinuityMeshingConfiguration::LocalPass>(localPass.getValue()),
         static_cast<DiscontinuityMeshingConfiguration::Shading>(shading.getValue()),
         segmentsOutput.getValue(),
-        elementsOutput.getValue());
+        elementsOutput.getValue(),
+        memoryLimit.getValue());
 }

@@ -11,7 +11,8 @@ DiscontinuityMeshingConfiguration::DiscontinuityMeshingConfiguration():
     localPass(DEFAULT_LOCAL_PASS),
     shading(DEFAULT_SHADING),
     segmentsOutput(),
-    elementsOutput()
+    elementsOutput(),
+    memoryLimit(DEFAULT_MEMORY_LIMIT)
 {
 }
 
@@ -24,7 +25,8 @@ DiscontinuityMeshingConfiguration::DiscontinuityMeshingConfiguration(
     LocalPass inLocalPass,
     Shading inShading,
     const java::String &inSegmentsOutput,
-    const java::String &inElementsOutput):
+    const java::String &inElementsOutput,
+    double inMemoryLimit):
     numberOfThreads(inNumberOfThreads),
     linkErrorThreshold(inLinkErrorThreshold),
     minimumElementArea(inMinimumElementArea),
@@ -33,7 +35,8 @@ DiscontinuityMeshingConfiguration::DiscontinuityMeshingConfiguration(
     localPass(inLocalPass),
     shading(inShading),
     segmentsOutput(inSegmentsOutput),
-    elementsOutput(inElementsOutput)
+    elementsOutput(inElementsOutput),
+    memoryLimit(inMemoryLimit)
 {
 }
 
@@ -79,6 +82,19 @@ DiscontinuityMeshingConfiguration::resolveNumberOfThreads() const {
 const java::String &
 DiscontinuityMeshingConfiguration::getElementsOutput() const {
     return elementsOutput;
+}
+
+double
+DiscontinuityMeshingConfiguration::getMemoryLimit() const {
+    return memoryLimit;
+}
+
+long long
+DiscontinuityMeshingConfiguration::resolveMemoryLimitBytes(long long physicalBytes) const {
+    if ( memoryLimit > 0.0 ) {
+        return static_cast<long long>(memoryLimit * BYTES_PER_GIB);
+    }
+    return static_cast<long long>(DEFAULT_MEMORY_FRACTION * static_cast<double>(physicalBytes));
 }
 
 DiscontinuityMeshingConfiguration::LocalPass
