@@ -62,6 +62,13 @@ class _MgfBoundaryFaceEmitter final {
     int emitSolid(PolyhedralBoundedSolid *solid, const _MgfSurfaceNormalModel &model, _MgfReaderState *state, double epsilon) const;
 
     /**
+    @return the area of the faces of `solid` that emitSolid emits with
+    `model` (in the units of the solid: the frame of the emitter does not
+    change areas)
+    */
+    static double emittedArea(PolyhedralBoundedSolid *solid, const _MgfSurfaceNormalModel &model, double epsilon);
+
+    /**
     Collects the vertices of the outer loop of face number `faceIndex` of
     `solid` (in the list of faces), in their order.
     @return the number of vertices (at most `maximumVertices`), or -1 if the

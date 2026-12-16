@@ -6,11 +6,14 @@ import { Prism } from "../../../environment/geometry/volume/Prism.js";
 import { Sphere } from "../../../environment/geometry/volume/Sphere.js";
 import { Torus } from "../../../environment/geometry/volume/Torus.js";
 import { Tube } from "../../../environment/geometry/volume/Tube.js";
+import type { PolyhedralBoundedSolid } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { MgfError } from "./MgfError.js";
+import { MgfMaterialComponent } from "./MgfMaterialComponent.js";
 import { _MgfBoundaryFaceEmitter } from "./_MgfBoundaryFaceEmitter.js";
 import { _MgfEntity } from "./_MgfEntity.js";
 import { _MgfEntityControl } from "./_MgfEntityControl.js";
+import { _MgfMaterialEntitySupport } from "./_MgfMaterialEntitySupport.js";
 import type { _MgfReaderState } from "./_MgfReaderState.js";
 import { _MgfSurfaceNormalModel } from "./_MgfSurfaceNormalModel.js";
 import { _MgfTessellationMath } from "./_MgfTessellationMath.js";
@@ -34,12 +37,97 @@ vertices are at the same angles.
 VITRAL primitives have positive sizes: an MGF primitive with negative radii
 (whose surface faces inwards) is built with the absolute values and its
 faces are turned inside out.
+
+The primitives of an emitting material (lights) take the quarter circle
+divisions of the lights, the others (reflectors) the ones of the
+reflectors. A light tessellated with other divisions than the reflectors
+keeps the power it has with those: its faces get a material of their own,
+the current one with the emittance scaled by the area of the faces with the
+reflectors' divisions over the area of its faces, named after it with
+LIGHT_MATERIAL_SUFFIX. With equal divisions nothing changes.
 */
 export class _MgfVitralPrimitiveTessellator {
+    private static readonly LIGHT_MATERIAL_SUFFIX = " (tessellated light)";
+
     private constructor() {}
 
+    private static currentMaterialEmits(state: _MgfReaderState): boolean {
+        return state.getMaterials().getCurrentMaterialContext()!.getMaterial().getDiffuseEmission().getValue() > 0.0;
+    }
+
+    /**
+    Divisions of a circle of the primitive being read: those of the lights or
+    of the reflectors, by its material
+    */
     private static circleDivisions(state: _MgfReaderState): number {
-        return 4 * Math.max(1, state.getConfiguration().getQuarterCircleDivisions());
+        const configuration = state.getConfiguration();
+        const quarter = _MgfVitralPrimitiveTessellator.currentMaterialEmits(state)
+            ? configuration.getLightQuarterCircleDivs()
+            : configuration.getReflectorQuarterCircleDivs();
+        return 4 * Math.max(1, quarter);
+    }
+
+    /**
+    Divisions of a circle of the tessellation whose area a light keeps: those
+    of the reflectors when the primitive being read is a light with other
+    divisions, otherwise 0 (nothing to keep)
+    */
+    private static referenceDivisions(state: _MgfReaderState): number {
+        const reflectors = 4 * Math.max(1, state.getConfiguration().getReflectorQuarterCircleDivs());
+        if (
+            !_MgfVitralPrimitiveTessellator.currentMaterialEmits(state) ||
+            _MgfVitralPrimitiveTessellator.circleDivisions(state) === reflectors
+        ) {
+            return 0;
+        }
+        return reflectors;
+    }
+
+    /**
+    Emits the faces of `solid`. A light with a `reference` (the primitive with
+    the reflectors' divisions) emits them with a material of its own, whose
+    emittance keeps the power of the reference. The surface of the primitive is
+    open and its material is taken now (the scene builder takes the selected
+    material when the surface ends); afterwards the current material context is
+    as written, marked as changed, so that the next surface defines it again
+    */
+    private static emitPrimitive(
+        emitter: _MgfBoundaryFaceEmitter,
+        solid: PolyhedralBoundedSolid,
+        reference: PolyhedralBoundedSolid | null,
+        model: _MgfSurfaceNormalModel,
+        state: _MgfReaderState,
+        epsilon: number,
+    ): number {
+        const area = reference === null ? 0.0 : _MgfBoundaryFaceEmitter.emittedArea(solid, model, epsilon);
+        if (area <= 0.0) {
+            return emitter.emitSolid(solid, model, state, epsilon);
+        }
+        const factor = _MgfBoundaryFaceEmitter.emittedArea(reference!, model, epsilon) / area;
+
+        const context = state.getMaterials().getCurrentMaterialContext()!;
+        const selection = state.getMaterialSelection();
+        const name = selection.getCurrentMaterialName();
+        const emittance = context.getMaterial().getDiffuseEmission();
+
+        // Another name: a later lookup of the material by its name never finds
+        // the scaled one
+        context
+            .getMaterial()
+            .setDiffuseEmission(
+                new MgfMaterialComponent(emittance.getValue() * factor, emittance.getColor(), emittance.getRoughness()),
+            );
+        context.markChanged();
+        selection.setCurrentMaterialName(
+            (name.length === 0 ? "unnamed" : name) + _MgfVitralPrimitiveTessellator.LIGHT_MATERIAL_SUFFIX,
+        );
+        _MgfMaterialEntitySupport.mgfGetCurrentMaterial(state.getConfiguration().isSingleSided(), state);
+        const errorCode = emitter.emitSolid(solid, model, state, epsilon);
+
+        context.getMaterial().setDiffuseEmission(emittance);
+        context.markChanged();
+        selection.setCurrentMaterialName(name);
+        return errorCode;
     }
 
     /**
@@ -67,10 +155,19 @@ export class _MgfVitralPrimitiveTessellator {
         const axes = _MgfTessellationMath.mgfMakeAxes(w, VSDK.EPSILON);
 
         const n = _MgfVitralPrimitiveTessellator.circleDivisions(state);
+        const r = _MgfVitralPrimitiveTessellator.referenceDivisions(state);
         const sphere = new Sphere(Math.abs(radius));
         const solid = sphere.exportToPolyhedralBoundedSolid(n, Math.trunc(n / 2));
+        const reference = r > 0 ? sphere.exportToPolyhedralBoundedSolid(r, Math.trunc(r / 2)) : null;
         const emitter = new _MgfBoundaryFaceEmitter(center.getPoint(), axes[0]!, axes[1]!, w, radius < 0.0);
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.sphere(), state, VSDK.EPSILON);
+        return _MgfVitralPrimitiveTessellator.emitPrimitive(
+            emitter,
+            solid,
+            reference,
+            _MgfSurfaceNormalModel.sphere(),
+            state,
+            VSDK.EPSILON,
+        );
     }
 
     /**
@@ -163,14 +260,23 @@ export class _MgfVitralPrimitiveTessellator {
         const inwards = bottomRadius < 0.0;
         const bottom = Math.abs(bottomRadius);
         const top = Math.abs(topRadius);
+        const r = _MgfVitralPrimitiveTessellator.referenceDivisions(state);
         const cone = new Cone(bottom, top, height);
         const solid = cone.exportToPolyhedralBoundedSolid(
             _MgfVitralPrimitiveTessellator.circleDivisions(state),
             1,
             false,
         );
+        const reference = r > 0 ? cone.exportToPolyhedralBoundedSolid(r, 1, false) : null;
         const emitter = new _MgfBoundaryFaceEmitter(bottomCenter, axes[0]!, axes[1]!, w[0]!, inwards);
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.coneLamina(bottom, top, height), state, epsilon);
+        return _MgfVitralPrimitiveTessellator.emitPrimitive(
+            emitter,
+            solid,
+            reference,
+            _MgfSurfaceNormalModel.coneLamina(bottom, top, height),
+            state,
+            epsilon,
+        );
     }
 
     /**
@@ -203,8 +309,10 @@ export class _MgfVitralPrimitiveTessellator {
         const majorRadius = Math.abs(0.5 * (minRadius + maxRadius));
         const tubeRadius = Math.abs(0.5 * (maxRadius - minRadius));
         const n = _MgfVitralPrimitiveTessellator.circleDivisions(state);
+        const r = _MgfVitralPrimitiveTessellator.referenceDivisions(state);
         const torus = new Torus(majorRadius, tubeRadius);
         const solid = torus.exportToPolyhedralBoundedSolid(n, n);
+        const reference = r > 0 ? torus.exportToPolyhedralBoundedSolid(r, r) : null;
         const emitter = new _MgfBoundaryFaceEmitter(
             center.getPoint(),
             axes[0]!,
@@ -212,7 +320,14 @@ export class _MgfVitralPrimitiveTessellator {
             center.getNormal(),
             minRadius < 0.0,
         );
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.torus(majorRadius), state, VSDK.EPSILON);
+        return _MgfVitralPrimitiveTessellator.emitPrimitive(
+            emitter,
+            solid,
+            reference,
+            _MgfSurfaceNormalModel.torus(majorRadius),
+            state,
+            VSDK.EPSILON,
+        );
     }
 
     /**
@@ -242,6 +357,7 @@ export class _MgfVitralPrimitiveTessellator {
         }
         const axes = _MgfTessellationMath.mgfMakeAxes(center.getNormal(), VSDK.EPSILON);
         const innerRadius = _MgfTessellationMath.doubleEqual(minRadius, 0.0, VSDK.EPSILON) ? 0.0 : minRadius;
+        const r = _MgfVitralPrimitiveTessellator.referenceDivisions(state);
         const solid = Tube.createWasherLamina(
             innerRadius,
             maxRadius,
@@ -249,8 +365,16 @@ export class _MgfVitralPrimitiveTessellator {
             _MgfVitralPrimitiveTessellator.circleDivisions(state),
             true,
         );
+        const reference = r > 0 ? Tube.createWasherLamina(innerRadius, maxRadius, 0.0, r, true) : null;
         const emitter = new _MgfBoundaryFaceEmitter(center.getPoint(), axes[0]!, axes[1]!, center.getNormal(), false);
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.flatLamina(), state, VSDK.EPSILON);
+        return _MgfVitralPrimitiveTessellator.emitPrimitive(
+            emitter,
+            solid,
+            reference,
+            _MgfSurfaceNormalModel.flatLamina(),
+            state,
+            VSDK.EPSILON,
+        );
     }
 
     /**

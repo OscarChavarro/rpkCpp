@@ -152,6 +152,33 @@ _MgfBoundaryFaceEmitter::polygonNormal(int numberOfVertices, const Vector3Dd *po
     return Vector3Dd(x, y, z);
 }
 
+double
+_MgfBoundaryFaceEmitter::emittedArea(
+    PolyhedralBoundedSolid *solid,
+    const _MgfSurfaceNormalModel &model,
+    double epsilon)
+{
+    Vector3Dd points[MAXIMUM_FACE_VERTICES];
+    double area = 0.0;
+    for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
+        int numberOfVertices = faceVertices(solid, i, points, MAXIMUM_FACE_VERTICES);
+        if ( numberOfVertices < 3 ) {
+            continue;
+        }
+        Vector3Dd centroid(0.0, 0.0, 0.0);
+        for ( int k = 0; k < numberOfVertices; k++ ) {
+            centroid = centroid.add(points[k]);
+        }
+        centroid = centroid.multiply(1.0 / numberOfVertices);
+        const Vector3Dd normal = polygonNormal(numberOfVertices, points);
+        if ( model.selectsFace(centroid, normal, epsilon) ) {
+            // Newell's normal is twice the area
+            area += 0.5 * normal.length();
+        }
+    }
+    return area;
+}
+
 int
 _MgfBoundaryFaceEmitter::emitSolid(
     PolyhedralBoundedSolid *solid,

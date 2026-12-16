@@ -20,6 +20,14 @@ CPPFLAGS += -DVITRAL_WITH_PNG
 LDLIBS += -lpng -lz
 endif
 
+# Gzip-compressed scenes, read by the MGF reader through VITRAL's
+# GzipPersistenceElement: build with WITH_ZLIB= on a system without zlib
+WITH_ZLIB ?= 1
+ifneq ($(WITH_ZLIB),)
+CPPFLAGS += -DVITRAL_WITH_ZLIB
+LDLIBS += -lz
+endif
+
 ROOT_DIR := .
 # base/ holds only the VITRAL subset (scripts/vitralSubset.txt); RenderPark's
 # own classes are in rpkBase/

@@ -10,7 +10,8 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/scene/builder/MeshSurfaceInitializer.h"
 #include "vsdk/toolkit/environment/geometry/elements/PatchRadiometry.h"
-#include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfReader.h"
 #include "vsdk/toolkit/render/RenderHookList.h"
 #include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "app/Adaptation.h"
@@ -270,7 +271,7 @@ bool
 SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
     Background *background,
-    ParseRuntimeContext *mgfContext,
+    const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
     Scene *scene,
@@ -278,7 +279,7 @@ SceneBuilder::sceneBuilderReadFile(
     double epsilon)
 {
     // Check whether the file can be opened/read
-    if ( fileName[0] != '#' && !SceneBuilder::sceneBldValReadFile(fileName, "scene") ) {
+    if ( !SceneBuilder::sceneBldValReadFile(fileName, "scene") ) {
         delete background;
         return false;
     }
@@ -295,7 +296,10 @@ SceneBuilder::sceneBuilderReadFile(
     // Read the MGF scene through the RenderPark scene builder
     System::err.printf("Reading the scene from file '%s' ... \n", fileName);
     long long last = System::nanoTime();
-    MgfParserLoader::readMgf(fileName, mgfContext, mgfSceneBuilder);
+    MgfFileIncludeResolver files;
+    PersistenceElement *sceneFile = files.open(String(fileName));
+    MgfReader::read(sceneFile, String(fileName), &files, mgfConfiguration, mgfSceneBuilder);
+    delete sceneFile;
     scene->geometryList = mgfSceneBuilder->getGeometries();
     SceneBuilder::sceneBldFillFcsBackPntrs(scene->geometryList);
 
@@ -450,14 +454,14 @@ void
 SceneBuilder::sceneBuilderCreateModel(
     const char *sceneFile,
     Background *background,
-    ParseRuntimeContext *mgfContext,
+    const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
     Scene *scene,
     ToneMappingContext &toneMapOptions,
     double epsilon)
 {
-    if ( !SceneBuilder::sceneBuilderReadFile(sceneFile, background, mgfContext, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
+    if ( !SceneBuilder::sceneBuilderReadFile(sceneFile, background, mgfConfiguration, mgfSceneBuilder, radianceMethod, scene, toneMapOptions, epsilon) ) {
         System::exit(1);
     }
 }

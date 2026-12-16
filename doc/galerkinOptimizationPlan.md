@@ -25,7 +25,7 @@ All runs under a cgroup scope (MemoryMax 8 GiB, no swap), `prlimit --as`
 and a timeout, recorded with mcpOsview (`/usr/local/src/mcpOsview`).
 Command: `rpk etc/corridor.mgf --raytracing-method none --radiance-method
 galerkin --galerkin-iteration-method parallel-jacobi --threads 72
---quarter-circle-divisions 18 --no-force-one-sided --iterations 3`.
+--quarter-circle-divisions-lights 18 --quarter-circle-divisions-reflectors 18 --no-force-one-sided --iterations 3`.
 
 | Counter | Value | How |
 |---|---|---|

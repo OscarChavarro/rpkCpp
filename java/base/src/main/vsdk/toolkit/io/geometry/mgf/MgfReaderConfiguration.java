@@ -5,9 +5,10 @@ How the MGF reader turns a scene into builder calls: the settings an
 application chooses, not given by the MGF file.
 */
 public class MgfReaderConfiguration {
-    private static final int DEFAULT_QUARTER_CIRCLE_DIVISIONS = 4;
+    private static final int DEFAULT_QUARTER_CIRCLE_DIVS = 4;
     private boolean singleSided;
-    private int quarterCircleDivisions;
+    private int lightQuarterCircleDivs;
+    private int reflectorQuarterCircleDivs;
     private String initialMaterialName;
     private boolean initialMaterialSided;
     private boolean strict;
@@ -15,7 +16,8 @@ public class MgfReaderConfiguration {
     public MgfReaderConfiguration()
     {
         singleSided = false;
-        quarterCircleDivisions = DEFAULT_QUARTER_CIRCLE_DIVISIONS;
+        lightQuarterCircleDivs = DEFAULT_QUARTER_CIRCLE_DIVS;
+        reflectorQuarterCircleDivs = DEFAULT_QUARTER_CIRCLE_DIVS;
         initialMaterialName = "(default)";
         initialMaterialSided = false;
         strict = false;
@@ -24,7 +26,8 @@ public class MgfReaderConfiguration {
     public MgfReaderConfiguration(MgfReaderConfiguration other)
     {
         singleSided = other.singleSided;
-        quarterCircleDivisions = other.quarterCircleDivisions;
+        lightQuarterCircleDivs = other.lightQuarterCircleDivs;
+        reflectorQuarterCircleDivs = other.reflectorQuarterCircleDivs;
         initialMaterialName = other.initialMaterialName;
         initialMaterialSided = other.initialMaterialSided;
         strict = other.strict;
@@ -41,15 +44,31 @@ public class MgfReaderConfiguration {
         singleSided = value;
     }
 
-    /** Segments of a quarter circle in the tessellation of sph, cyl, cone, ring and torus */
-    public int getQuarterCircleDivisions()
+    /** Segments of a quarter circle in the tessellation of sph, cyl, cone,
+    ring and torus of an emitting material (a light). When they differ
+    from the reflectors' ones the light keeps the power it has with
+    those: its emittance is scaled by the area of its faces with the
+    reflectors' divisions over the area of its own faces */
+    public int getLightQuarterCircleDivs()
     {
-        return quarterCircleDivisions;
+        return lightQuarterCircleDivs;
     }
 
-    public void setQuarterCircleDivisions(int value)
+    public void setLightQuarterCircleDivs(int value)
     {
-        quarterCircleDivisions = value;
+        lightQuarterCircleDivs = value;
+    }
+
+    /** Segments of a quarter circle in the tessellation of sph, cyl, cone,
+    ring and torus of a material that does not emit (a reflector) */
+    public int getReflectorQuarterCircleDivs()
+    {
+        return reflectorQuarterCircleDivs;
+    }
+
+    public void setReflectorQuarterCircleDivs(int value)
+    {
+        reflectorQuarterCircleDivs = value;
     }
 
     /** The material of the faces read before any "m" entity */

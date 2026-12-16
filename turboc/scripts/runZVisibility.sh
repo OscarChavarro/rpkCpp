@@ -18,8 +18,8 @@
 # --reference DIR each image must also equal DIR/<image>.png (compare -metric
 # AE = 0), for example the outputs of the cpp port's runZVisibility.sh, or of
 # another build given with RPK_BIN. As a plain indication, the RMSE against the
-# reference image of the isotropic run, etc/goldenImagesForTests/<image>.png,
-# is printed too. The exit status is 0 only when every run succeeded and every
+# reference image of the isotropic run, the cpp port's golden image
+# ../cpp/etc/goldenImagesForTests/<image>.png, is printed too. The exit status is 0 only when every run succeeded and every
 # image matched.
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -48,7 +48,7 @@ if ! command -v compare >/dev/null 2>&1; then
 fi
 
 output_dir="output/zVisibility"
-golden_dir="etc/goldenImagesForTests"
+golden_dir="../cpp/etc/goldenImagesForTests"
 mkdir -p "$output_dir"
 
 program="${RPK_BIN:-$(pwd)/testsuite/ApplicationCases/RenderparkApplication/build/rpk}"

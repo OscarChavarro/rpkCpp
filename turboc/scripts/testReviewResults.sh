@@ -1,14 +1,13 @@
 #!/bin/sh
 # Image gate of the test corpus. Run from turboc/ after scripts/runCorpus.sh.
 #
-#   testReviewResults.sh [--capture-references] [image ...]
+#   testReviewResults.sh [image ...]
 #
-# With no option every output must equal its reference image
-# etc/goldenImagesForTests/<image>.png (compare -metric AE = 0).
-# --capture-references stores the current outputs as the reference images.
-# The golden images of the project are the cpp port's
-# (../cpp/etc/goldenImagesForTests): compare the references with them
-# (compare -metric AE and RMSE) before capturing.
+# Every output must equal the golden image of the cpp port,
+# ../cpp/etc/goldenImagesForTests/<image>.png (compare -metric AE = 0): the
+# Turbo C++ port has no golden images of its own (removed 2026-12-16, when
+# all of them matched the cpp ones), and golden images are only captured in
+# the cpp port.
 #
 # Images may be selected by image or script name; the default is the whole
 # corpus plus the scenes outside it (corpus.sh OPTIONAL_TABLE) whose run has
@@ -22,12 +21,10 @@
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/corpus.sh"
 
-golden_dir="etc/goldenImagesForTests"
+golden_dir="../cpp/etc/goldenImagesForTests"
 diff_dir="output/diff"
 
-mode="check"
 case "${1:-}" in
-    --capture-references) mode="capture"; shift ;;
     --*) echo "Unknown option $1"; exit 2 ;;
 esac
 
@@ -98,18 +95,6 @@ checkImage() {
     echo "MATCH: $image"
 }
 
-captureImage() {
-    image="$1"
-    output="output/$image.png"
-    if [ ! -f "$output" ]; then
-        fail "$image: missing output, not captured"
-        return
-    fi
-    mkdir -p "$golden_dir"
-    cp -p "$output" "$golden_dir/$image.png"
-    echo "CAPTURED: $image"
-}
-
 # A scene outside the corpus is compared only once its run has finished
 optionalReady() {
     image="$1"
@@ -131,10 +116,7 @@ for line in $selection; do
     if isOptional "$line" && ! optionalReady "$image" "$log"; then
         continue
     fi
-    case "$mode" in
-        check) checkImage "$image" ;;
-        capture) captureImage "$image" ;;
-    esac
+    checkImage "$image"
 done
 
 if [ "$failures" -eq 0 ]; then

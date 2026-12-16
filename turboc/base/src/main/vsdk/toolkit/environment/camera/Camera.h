@@ -97,6 +97,17 @@ public:
     BOOLEAN projectPointUsingRayMethod(const Vector3Dd& inPoint,
                                     Vector3Dd* outProjected);
 
+    /**
+    PRE: updateVectors() must be called before this method if camera model
+    is new or recently changed.
+    @param worldPosition point to project, in world coordinates
+    @param outPixel the projected point in viewport pixel coordinates (z is
+    0), when it is projected
+    @return FALSE if it lies outside the viewport or behind the camera (the
+    Java version returns null)
+    */
+    BOOLEAN projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel);
+
     float* toColumnMajorFloatArray() const;
 
     String toString() const;

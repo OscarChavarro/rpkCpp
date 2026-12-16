@@ -3,9 +3,10 @@ How the MGF reader turns a scene into builder calls: the settings an
 application chooses, not given by the MGF file.
 */
 export class MgfReaderConfiguration {
-    private static readonly DEFAULT_QUARTER_CIRCLE_DIVISIONS = 4;
+    private static readonly DEFAULT_QUARTER_CIRCLE_DIVS = 4;
     private singleSided: boolean;
-    private quarterCircleDivisions: number;
+    private lightQuarterCircleDivs: number;
+    private reflectorQuarterCircleDivs: number;
     private initialMaterialName: string;
     private initialMaterialSided: boolean;
     private strict: boolean;
@@ -15,13 +16,15 @@ export class MgfReaderConfiguration {
     public constructor(other?: MgfReaderConfiguration) {
         if (other === undefined) {
             this.singleSided = false;
-            this.quarterCircleDivisions = MgfReaderConfiguration.DEFAULT_QUARTER_CIRCLE_DIVISIONS;
+            this.lightQuarterCircleDivs = MgfReaderConfiguration.DEFAULT_QUARTER_CIRCLE_DIVS;
+            this.reflectorQuarterCircleDivs = MgfReaderConfiguration.DEFAULT_QUARTER_CIRCLE_DIVS;
             this.initialMaterialName = "(default)";
             this.initialMaterialSided = false;
             this.strict = false;
         } else {
             this.singleSided = other.singleSided;
-            this.quarterCircleDivisions = other.quarterCircleDivisions;
+            this.lightQuarterCircleDivs = other.lightQuarterCircleDivs;
+            this.reflectorQuarterCircleDivs = other.reflectorQuarterCircleDivs;
             this.initialMaterialName = other.initialMaterialName;
             this.initialMaterialSided = other.initialMaterialSided;
             this.strict = other.strict;
@@ -37,13 +40,27 @@ export class MgfReaderConfiguration {
         this.singleSided = value;
     }
 
-    /** Segments of a quarter circle in the tessellation of sph, cyl, cone, ring and torus */
-    public getQuarterCircleDivisions(): number {
-        return this.quarterCircleDivisions;
+    /** Segments of a quarter circle in the tessellation of sph, cyl, cone,
+    ring and torus of an emitting material (a light). When they differ
+    from the reflectors' ones the light keeps the power it has with
+    those: its emittance is scaled by the area of its faces with the
+    reflectors' divisions over the area of its own faces */
+    public getLightQuarterCircleDivs(): number {
+        return this.lightQuarterCircleDivs;
     }
 
-    public setQuarterCircleDivisions(value: number): void {
-        this.quarterCircleDivisions = value;
+    public setLightQuarterCircleDivs(value: number): void {
+        this.lightQuarterCircleDivs = value;
+    }
+
+    /** Segments of a quarter circle in the tessellation of sph, cyl, cone,
+    ring and torus of a material that does not emit (a reflector) */
+    public getReflectorQuarterCircleDivs(): number {
+        return this.reflectorQuarterCircleDivs;
+    }
+
+    public setReflectorQuarterCircleDivs(value: number): void {
+        this.reflectorQuarterCircleDivs = value;
     }
 
     /** The material of the faces read before any "m" entity */

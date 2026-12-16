@@ -46,8 +46,13 @@ GeneralOptions::GeneralOptions():
     CommandLineOptionGroup("general", "General options"),
     width("width", "N", "Width of the images, in pixels.", 1920),
     height("height", "N", "Height of the images, in pixels.", 1080),
-    quarterCircleDivisions("quarter-circle-divisions", "N",
-        "Segments of a quarter circle when the MGF curved surfaces are tessellated.", 4),
+    lightQuarterCircleDivs("quarter-circle-divisions-lights", "N",
+        "Segments of a quarter circle when the MGF curved surfaces of emitting materials (lights) are "
+        "tessellated. With other divisions than the reflectors' ones, a light keeps the power it has with "
+        "those.", 4),
+    reflectorQuarterCircleDivs("quarter-circle-divisions-reflectors", "N",
+        "Segments of a quarter circle when the MGF curved surfaces of the other materials (reflectors) are "
+        "tessellated.", 4),
     forceOneSided("force-one-sided", "Take every MGF surface as one-sided.", true, true),
     monochrome("monochrome", "Convert the colors of the MGF materials to gray.", false, false),
 #ifdef OPEN_GL_ENABLED
@@ -68,13 +73,15 @@ GeneralOptions::GeneralOptions():
 {
     width.setMinimum(1);
     height.setMinimum(1);
-    quarterCircleDivisions.setMinimum(1);
+    lightQuarterCircleDivs.setMinimum(1);
+    reflectorQuarterCircleDivs.setMinimum(1);
     backgroundColor.setRange(0.0, 1.0);
     threads.setMinimum(0);
     radianceMethod.setRequired();
     addOption(width);
     addOption(height);
-    addOption(quarterCircleDivisions);
+    addOption(lightQuarterCircleDivs);
+    addOption(reflectorQuarterCircleDivs);
     addOption(forceOneSided);
     addOption(monochrome);
 #ifdef OPEN_GL_ENABLED
@@ -100,8 +107,13 @@ GeneralOptions::getHeight() const {
 }
 
 int
-GeneralOptions::getQuarterCircleDivisions() const {
-    return quarterCircleDivisions.getValue();
+GeneralOptions::getLightQuarterCircleDivs() const {
+    return lightQuarterCircleDivs.getValue();
+}
+
+int
+GeneralOptions::getReflectorQuarterCircleDivs() const {
+    return reflectorQuarterCircleDivs.getValue();
 }
 
 bool

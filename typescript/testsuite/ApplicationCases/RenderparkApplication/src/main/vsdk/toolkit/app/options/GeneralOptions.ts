@@ -71,7 +71,8 @@ export class GeneralOptions extends CommandLineOptionGroup {
 
   private readonly width: IntegerOption;
   private readonly height: IntegerOption;
-  private readonly quarterCircleDivisions: IntegerOption;
+  private readonly lightQuarterCircleDivs: IntegerOption;
+  private readonly reflectorQuarterCircleDivs: IntegerOption;
   private readonly forceOneSided: FlagOption;
   private readonly monochrome: FlagOption;
   private readonly sceneAcceleration: ChoiceOption;
@@ -84,8 +85,13 @@ export class GeneralOptions extends CommandLineOptionGroup {
     super("general", "General options");
     this.width = new IntegerOption("width", "N", "Width of the images, in pixels.", 1920);
     this.height = new IntegerOption("height", "N", "Height of the images, in pixels.", 1080);
-    this.quarterCircleDivisions = new IntegerOption("quarter-circle-divisions", "N",
-      "Segments of a quarter circle when the MGF curved surfaces are tessellated.", 4);
+    this.lightQuarterCircleDivs = new IntegerOption("quarter-circle-divisions-lights", "N",
+      "Segments of a quarter circle when the MGF curved surfaces of emitting materials (lights) are " +
+      "tessellated. With other divisions than the reflectors' ones, a light keeps the power it has with " +
+      "those.", 4);
+    this.reflectorQuarterCircleDivs = new IntegerOption("quarter-circle-divisions-reflectors", "N",
+      "Segments of a quarter circle when the MGF curved surfaces of the other materials (reflectors) are " +
+      "tessellated.", 4);
     this.forceOneSided = new FlagOption("force-one-sided", "Take every MGF surface as one-sided.", true, true);
     this.monochrome = new FlagOption("monochrome", "Convert the colors of the MGF materials to gray.", false, false);
     this.sceneAcceleration = new ChoiceOption("scene-acceleration", "METHOD",
@@ -102,13 +108,15 @@ export class GeneralOptions extends CommandLineOptionGroup {
 
     this.width.setMinimum(1);
     this.height.setMinimum(1);
-    this.quarterCircleDivisions.setMinimum(1);
+    this.lightQuarterCircleDivs.setMinimum(1);
+    this.reflectorQuarterCircleDivs.setMinimum(1);
     this.backgroundColor.setRange(0.0, 1.0);
     this.threads.setMinimum(0);
     this.radianceMethod.setRequired();
     this.addOption(this.width);
     this.addOption(this.height);
-    this.addOption(this.quarterCircleDivisions);
+    this.addOption(this.lightQuarterCircleDivs);
+    this.addOption(this.reflectorQuarterCircleDivs);
     this.addOption(this.forceOneSided);
     this.addOption(this.monochrome);
     this.addOption(this.sceneAcceleration);
@@ -126,8 +134,12 @@ export class GeneralOptions extends CommandLineOptionGroup {
     return this.height.getValue();
   }
 
-  public getQuarterCircleDivisions(): number {
-    return this.quarterCircleDivisions.getValue();
+  public getLightQuarterCircleDivs(): number {
+    return this.lightQuarterCircleDivs.getValue();
+  }
+
+  public getReflectorQuarterCircleDivs(): number {
+    return this.reflectorQuarterCircleDivs.getValue();
   }
 
   public isForceOneSided(): boolean {

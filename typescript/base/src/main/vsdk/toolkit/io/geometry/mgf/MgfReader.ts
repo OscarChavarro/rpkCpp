@@ -124,12 +124,20 @@ export class MgfReader {
         configuration: MgfReaderConfiguration,
         builder: MgfSceneBuilder,
     ): number {
-        if (configuration.getQuarterCircleDivisions() <= 0) {
+        if (configuration.getLightQuarterCircleDivs() <= 0) {
             Logger.reportMessage(
                 null,
                 Logger.ERROR,
                 "",
-                `Number of quarter circle divisions (${configuration.getQuarterCircleDivisions()}) should be positive`,
+                `Number of quarter circle divisions of the lights (${configuration.getLightQuarterCircleDivs()}) should be positive`,
+            );
+        }
+        if (configuration.getReflectorQuarterCircleDivs() <= 0) {
+            Logger.reportMessage(
+                null,
+                Logger.ERROR,
+                "",
+                `Number of quarter circle divisions of the reflectors (${configuration.getReflectorQuarterCircleDivs()}) should be positive`,
             );
         }
         if (source === null) {

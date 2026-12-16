@@ -121,7 +121,8 @@ export class RpkApplication {
   ): void {
     const general = this.commandLine.getGeneralOptions();
     this.mgfConfiguration.setSingleSided(general.isForceOneSided());
-    this.mgfConfiguration.setQuarterCircleDivisions(general.getQuarterCircleDivisions());
+    this.mgfConfiguration.setLightQuarterCircleDivs(general.getLightQuarterCircleDivs());
+    this.mgfConfiguration.setReflectorQuarterCircleDivs(general.getReflectorQuarterCircleDivs());
     this.mgfSceneBuilder.getMaterialConverter().setMonochrome(general.isMonochrome());
     this.scene.setAccelerationMethod(general.getSceneAcceleration());
     this.imageOutputWidth = general.getWidth();

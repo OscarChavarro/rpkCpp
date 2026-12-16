@@ -75,6 +75,30 @@ target_include_directories(vitral-turboc PRIVATE ${RPK_PNG_INCLUDE_DIRS})
 target_link_libraries(vitral-turboc PRIVATE ${RPK_PNG_LIBRARIES})
 target_compile_definitions(vitral-turboc PRIVATE VITRAL_WITH_PNG)
 
+# Gzip-compressed scenes (GzipPersistenceElement), read by the MGF reader.
+# The 32-bit build links the i386 zlib: its runtime (zlib1g:i386, which libpng
+# needs too) with the header of the native zlib1g-dev, as for libpng above.
+if((UNIX OR APPLE) AND FORCE_32BIT_UNIX_APPLE)
+    find_path(RPK_ZLIB_INCLUDE_DIR zlib.h)
+    find_library(RPK_ZLIB_LIBRARY
+        NAMES z libz.so.1
+        NAMES_PER_DIR
+        PATHS /usr/lib/i386-linux-gnu /lib/i386-linux-gnu /usr/lib32 /usr/lib/i686-linux-gnu
+        NO_DEFAULT_PATH)
+    if(NOT RPK_ZLIB_INCLUDE_DIR OR NOT RPK_ZLIB_LIBRARY)
+        message(FATAL_ERROR "32-bit zlib not found: install zlib1g-dev and zlib1g:i386")
+    endif()
+    set(RPK_ZLIB_INCLUDE_DIRS ${RPK_ZLIB_INCLUDE_DIR})
+    set(RPK_ZLIB_LIBRARIES ${RPK_ZLIB_LIBRARY})
+else()
+    find_package(ZLIB REQUIRED)
+    set(RPK_ZLIB_INCLUDE_DIRS ${ZLIB_INCLUDE_DIRS})
+    set(RPK_ZLIB_LIBRARIES ${ZLIB_LIBRARIES})
+endif()
+target_include_directories(vitral-turboc PRIVATE ${RPK_ZLIB_INCLUDE_DIRS})
+target_link_libraries(vitral-turboc PRIVATE ${RPK_ZLIB_LIBRARIES})
+target_compile_definitions(vitral-turboc PRIVATE VITRAL_WITH_ZLIB)
+
 set_target_properties(vitral-turboc PROPERTIES
     OUTPUT_NAME vitral-turboc
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}

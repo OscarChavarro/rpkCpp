@@ -109,8 +109,11 @@ public class MgfReader {
         MgfReaderConfiguration configuration,
         MgfSceneBuilder builder)
     {
-        if ( configuration.getQuarterCircleDivisions() <= 0 ) {
-            Logger.reportMessage(null, Logger.ERROR, "", String.format("Number of quarter circle divisions (%d) should be positive", configuration.getQuarterCircleDivisions()));
+        if ( configuration.getLightQuarterCircleDivs() <= 0 ) {
+            Logger.reportMessage(null, Logger.ERROR, "", String.format("Number of quarter circle divisions of the lights (%d) should be positive", configuration.getLightQuarterCircleDivs()));
+        }
+        if ( configuration.getReflectorQuarterCircleDivs() <= 0 ) {
+            Logger.reportMessage(null, Logger.ERROR, "", String.format("Number of quarter circle divisions of the reflectors (%d) should be positive", configuration.getReflectorQuarterCircleDivs()));
         }
         if ( source == null ) {
             Logger.reportMessage(null, Logger.ERROR, "", String.format("%s: %s", sourceName,

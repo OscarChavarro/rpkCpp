@@ -45,7 +45,8 @@ class GeneralOptions : public CommandLineOptionGroup {
 
     IntegerOption width;
     IntegerOption height;
-    IntegerOption quarterCircleDivisions;
+    IntegerOption lightQuarterCircleDivs;
+    IntegerOption reflectorQuarterCircleDivs;
     FlagOption forceOneSided;
     FlagOption monochrome;
 #ifdef OPEN_GL_ENABLED
@@ -64,7 +65,8 @@ class GeneralOptions : public CommandLineOptionGroup {
 
     int getWidth() const;
     int getHeight() const;
-    int getQuarterCircleDivisions() const;
+    int getLightQuarterCircleDivs() const;
+    int getReflectorQuarterCircleDivs() const;
     bool isForceOneSided() const;
     bool isMonochrome() const;
     bool isVisualDebuggerEnabled() const;

@@ -20,6 +20,7 @@ if(DEFINED RPK_BASE_BINARY_DIR AND RPK_BASE_BINARY_DIR STREQUAL RPK_VITRAL_BINAR
 endif()
 set(RPK_BASE_BINARY_DIR "${RPK_ROOT_DIR}/rpkBase/build" CACHE PATH "Binary directory for the rpkBase-turboc library build")
 set(RPK_RENDERPARK_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/ApplicationCases/RenderparkApplication/build" CACHE PATH "Binary directory for the Renderpark application build")
+set(RPK_MGF_READER_TRACE_BINARY_DIR "${RPK_ROOT_DIR}/testsuite/MgfReaderTrace/build" CACHE PATH "Binary directory for the MGF reader trace build")
 
 # Layers: base/ (vitral-turboc, the byte-identical VITRAL subset) <- rpkBase/
 # (RenderPark's radiosity, raytracing and scene classes) <- the RenderPark
@@ -37,6 +38,12 @@ add_subdirectory(
 add_subdirectory(
     ${RPK_ROOT_DIR}/testsuite/ApplicationCases/RenderparkApplication
     ${RPK_RENDERPARK_BINARY_DIR}
+)
+
+# Trace of the MGF reader's scene builder calls (doc/mgfPlan.md, gate G-trace)
+add_subdirectory(
+    ${RPK_ROOT_DIR}/testsuite/MgfReaderTrace
+    ${RPK_MGF_READER_TRACE_BINARY_DIR}
 )
 
 # T0 duplicate-class audit: two definitions of one class name in the link

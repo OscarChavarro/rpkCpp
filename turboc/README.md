@@ -9,31 +9,83 @@ Development in this repository is done with long, descriptive file names.
 The Git repository keeps those long names, and CMake builds are expected to
 run with those long names.
 
-For DOS/Turbo C builds, 8.3 file names are required. Use the renaming
-mapping and scripts in this folder to switch between both layouts:
+For DOS/Turbo C builds, 8.3 names are required for every file and every
+folder (DOS cannot use the source tree directly: its folder depth and long
+names exceed the limits of the DOS file system and tools). The tools are
+adapted from VITRAL's Turbo C++ port (`turboc/scripts` of a VITRAL checkout):
 
-- `mappings.csv`: canonical mapping between long paths and 8.3 paths
-- `scripts/map_to_83.py`: rename from long names to 8.3 names
-- `scripts/map_from_83.py`: restore from 8.3 names back to long names
+- `mappings.csv`: one row per file of the DOS payload, from its long path
+  (`old_path`) to its full 8.3 path (`new_path_8_3`: every folder and the file
+  name, in upper case). The rows of `base/` (the VITRAL subset,
+  `scripts/vitralSubset.txt`) are exactly VITRAL's rows of
+  `turboc/scripts/mappings_83.csv`, so `base/` and its includes map as in
+  VITRAL. The folders of `rpkBase/src/main` take the names of the same
+  folders of `base/src/main` (`vsdk/toolkit` is `V/T`). The `../etc` rows map
+  the scenes, which `java/io/File::toPlatformName` finds on DOS through the
+  generated `NAMES83.H`.
+- `scripts/map_to_83.py`: renames in place from long names to 8.3 names
+  (phases: class names over 32 characters, from VITRAL's
+  `class_renames_32.csv`; `#include` directives, including the ones of
+  `rpkBase/` and `testsuite/` that name headers of `base/`; CRLF line ends of
+  the sources; files; folders; and the generated
+  `base/src/main/java/io/NAMES83.H`). Everything is planned and checked
+  before the first change.
+- `scripts/map_from_83.py`: restores the long names; on a tree mapped by
+  `map_to_83.py` and not changed since, the result is byte for byte the tree
+  before the mapping.
+- `scripts/checkMappings83.py`: checks `mappings.csv` against the files of the
+  port that git tracks (and the new ones it does not ignore) and of `../etc`:
+  files without a row, rows of removed files, names that are not 8.3,
+  collisions in any case, object name collisions among the sources linked into
+  one program (`base/src/main` and `rpkBase/src/main`, and each program of
+  `testsuite/` with them), folders over the DOS limit of 63 characters under
+  `C:\RPKCPP\TURBOC`, and rows of `base/` that differ from VITRAL's. With
+  `--add` it appends a proposed row for each missing file; check the names it
+  makes.
+- `scripts/validateDos83.py <mapped turboc>`: checks a mapped tree: 8.3 names,
+  collisions, the DOS path limit, exactly the files of the table plus
+  `NAMES83.H`, and that every quoted `#include` resolves (in any case, as on
+  DOS) from the folder of the includer or the include folders of the build.
+
+Host only files have no rows and keep their long names when mapped:
+`scripts/` (shell and Python host scripts; the mapping tools among them, so
+`scripts/map_from_83.py` is there to undo a mapping), `mappings.csv` itself,
+and the build and output folders. `map_to_83.py` does not make VITRAL's DOS
+build files (`BASE.MAK`, `BASE.BAT`, ...): this port has no DOS build batches
+yet.
 
 Recommended flow:
 
 1. Normal development and CMake builds: keep long names.
-2. Before DOS/Turbo C compilation: apply 8.3 renaming.
-3. After DOS/Turbo C work: restore long names before committing.
+2. After adding, removing or renaming files: `python3 scripts/checkMappings83.py`
+   (and `--add`, then review the new rows) until it reports 0 findings.
+3. Before DOS/Turbo C compilation: apply 8.3 renaming. It also renames
+   `../etc`, which the other ports share: do not run them while the tree is
+   mapped. The build folders inside renamed folders must be empty
+   (`scripts/clean.sh`, or `--keep-build-folders` to move them along).
+4. After DOS/Turbo C work: restore long names before committing.
 
 Examples:
 
 ```bash
+# Check the table (0 findings expected)
+python3 scripts/checkMappings83.py
+
 # Preview changes only
 python3 scripts/map_to_83.py --dry-run
 
-# Apply 8.3 renaming for DOS build
-python3 scripts/map_to_83.py
+# Apply 8.3 renaming for DOS build (class renames from a VITRAL checkout:
+# --vitral, else $VITRAL_CHECKOUT, else ~/VITRAL/vitral; needs clang)
+python3 scripts/map_to_83.py --vitral ~/VITRAL/vitral
+python3 scripts/validateDos83.py .
 
-# Restore long names for regular development
-python3 scripts/map_from_83.py
+# Restore long names for regular development (same VITRAL checkout)
+python3 scripts/map_from_83.py --vitral ~/VITRAL/vitral
 ```
+
+To try the mapping without touching the working tree, copy the files that git
+lists (`git ls-files -co --exclude-standard`) of `turboc/` and `etc/` to a
+scratch folder with the same layout, and run the scripts of that copy.
 
 ## C++ Feature Changes (cpp -> turboc)
 
@@ -108,13 +160,24 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      for the legacy voxel grid (`scene/VoxelGrid`), which this port still offers;
      both now sit on VITRAL's `AxisAlignedBoundingBox` (item 24)
 
-17. The MGF reader builds sphere, cone, cylinder, ring, torus and prism patches
-    from VITRAL primitives (`io/mgf/MgfVitralPrimitiveTessellator`,
-    `MgfBoundaryFaceEmitter`, `MgfSurfaceNormalModel`), as in the cpp port; the
-    reader's own tessellators and expanders were removed
+17. The MGF reader is VITRAL's turboc port's (`io/geometry/mgf`, plan
+    `doc/mgfPortsPlan.md` step P-C2), as in the cpp port: RenderPark's own
+    `io/mgf`, `io/context` and `io/mgfBuilder` were removed and only
+    `scene/builder/MgfRpkSceneBuilder` (a VITRAL `MgfSceneBuilder` that converts
+    the materials through its `MgfMaterialConverter`) is left. The reader builds
+    sphere, cone, cylinder, ring, torus and prism patches from VITRAL primitives.
+    `--quarter-circle-divisions-lights` and `--quarter-circle-divisions-reflectors`
+    replaced `--quarter-circle-divisions`; `GeneralOptions` reads them through
+    `getLightQuarterCircleDivs` and `getReflectorQuarterCircleDivs`, the names
+    of every port (shortened in all of them, 2026-12-16, so that Turbo C++
+    keeps them within 31 characters and 1:1). The trace program
+    `testsuite/MgfReaderTrace` (`scripts/mgfTrace.sh`) writes the reader's scene
+    builder calls as the cpp one does; Turbo C++ 3.0 has no `%a`, so it formats
+    the doubles itself, with the text of glibc's `%a`
 18. `Cie` is VITRAL's immutable color space (`common/color/Cie`), owned by
     `ToneMappingContext` and copied into `ToneMap` (`init` takes it, then calls
-    `initParameters`) and into the MGF `ParseOptionsContext`, as in the cpp port
+    `initParameters`) and into the `MgfMaterialConverter` of `MgfRpkSceneBuilder`,
+    as in the cpp port
 19. RenderPark's software rasterizer (`render/sgl`) was removed, as in the cpp port
     (c2e31d2a): the convex polygon clipper of [SUTH1974b] and the polygon scan
     converter and visibility buffer of [HECK1990] and [BEKA1997] are VITRAL's
@@ -173,6 +236,10 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `Makefile` builds with `WITH_PNG=1` by default (`make WITH_PNG=` for PPM
      and PIC only); Turbo C++ under DOS has no libpng, so there only the PPM and
      PIC formats are available
+   - Gzip-compressed MGF scenes are read through VITRAL's
+     `GzipPersistenceElement`, which needs zlib: the 32-bit CMake build links the
+     i386 zlib runtime (`zlib1g:i386`) with the header of the native `zlib1g-dev` and the `Makefile` builds with
+     `WITH_ZLIB=1` by default; without zlib only plain MGF files are read
    - The PPM header carries VITRAL's comment line
 23. The Galerkin solver state lives in flat tables, as in the cpp port (step 11.1
     of `doc/typeScriptSharedMemoryAllocationPlan.md`)
@@ -221,7 +288,7 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - The data structures are VITRAL's `ArrayList` (aed1c7b4): RenderPark's
      `CircularList` and `LookUpTable` families (`common/dataStructures`) were
      removed, `PatchSet` moved to `skin/` and `RayExclusionSet` became header
-     only, and `io/context/ReaderContext.cpp` holds its constructor
+     only
    - Unlike the cpp port: shafts keep the `Polygon` class and build plain
      `PatchSet`s (no pool) and `SparList::handlePath` keeps its output parameters
 25. The tone mapping operators are VITRAL's, as in the cpp port (695a55e1,
@@ -357,9 +424,8 @@ is kept so the scene can still be rendered by hand.
 the program first (`scripts/corpusPrepare.sh`), so they can be used right after
 `scripts/clean.sh`; a failed build is reported and no scene is run.
 
-`scripts/testReviewResults.sh` checks, as in the cpp port, that every output
-equals its reference image `etc/goldenImagesForTests/<image>.png`
-(`compare -metric AE` = 0); `--capture-references` copies the current outputs
-there. The golden images of the project are the cpp port's
-(`../cpp/etc/goldenImagesForTests`): the references are captured only after the
-outputs were compared with those (`compare -metric AE` and `-metric RMSE`).
+`scripts/testReviewResults.sh` checks that every output equals the cpp port's
+golden image `../cpp/etc/goldenImagesForTests/<image>.png` (`compare -metric
+AE` = 0). This port has no golden images of its own: they were removed on
+2026-12-16, when every image of the corpus matched the cpp ones, and golden
+images are captured only in the cpp port.

@@ -3,7 +3,9 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/io/mgfBuilder/MgfSceneBuilder.h"
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -12,7 +14,9 @@
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and
 its back face twin, MeshSurface per surface and Compound per object. It owns
-every geometry and material it creates.
+every geometry and material it creates. Materials are converted by its
+MgfMaterialConverter, whose color space and monochrome option the application
+sets before reading.
 */
 class MgfRpkSceneBuilder : public MgfSceneBuilder {
   public:
@@ -20,6 +24,7 @@ class MgfRpkSceneBuilder : public MgfSceneBuilder {
 
   private:
     double epsilon;
+    MgfMaterialConverter materialConverter;
 
     // Materials defined, in definition order (handles), and the selected one:
     // null (no material) for the faces read before any material is selected
@@ -50,7 +55,7 @@ class MgfRpkSceneBuilder : public MgfSceneBuilder {
     Vector3Dd *installNormal(double x, double y, double z);
     RpkVertex *installVertex(Vector3Dd *point, Vector3Dd *normal);
     RpkVertex *backVertexOf(int vertexHandle) const;
-    Patch *newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, bool reversed);
+    Patch *newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, BOOLEAN reversed);
     void disposeCurrentSurfaceLists();
 
   public:
@@ -58,18 +63,20 @@ class MgfRpkSceneBuilder : public MgfSceneBuilder {
     explicit MgfRpkSceneBuilder(double epsilon);
     ~MgfRpkSceneBuilder();
 
+    MgfMaterialConverter &getMaterialConverter();
+
     // MgfSceneBuilder
-    int defineMaterial(const MgfMaterialDefinition *definition);
+    int defineMaterial(const MgfMaterialDefinition *definition, MgfWarningReporter *warnings);
     void selectMaterial(int materialHandle);
     void beginSurface();
-    bool endSurface(const String &objectName);
-    bool beginObject();
+    BOOLEAN endSurface(const String &objectName);
+    BOOLEAN beginObject();
     int endObject();
     void beginScene();
     void endScene();
     int addVertex(const Vector3Dd &point, const Vector3Dd *normal);
     void addBackVertex(int vertexHandle);
-    void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace);
+    void addFace(int numberOfVertices, const int *vertexHandles, BOOLEAN reversed, BOOLEAN withBackFace);
 
     // Top-level geometries of the scene, null before endScene
     ArrayList<RpkGeometry *> *getGeometries() const;

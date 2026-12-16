@@ -27,11 +27,90 @@ vertices are at the same angles.
 VITRAL primitives have positive sizes: an MGF primitive with negative radii
 (whose surface faces inwards) is built with the absolute values and its
 faces are turned inside out.
+
+The primitives of an emitting material (lights) take the quarter circle
+divisions of the lights, the others (reflectors) the ones of the
+reflectors. A light tessellated with other divisions than the reflectors
+keeps the power it has with those: its faces get a material of their own,
+the current one with the emittance scaled by the area of the faces with the
+reflectors' divisions over the area of its faces, named after it with
+LIGHT_MATERIAL_SUFFIX. With equal divisions nothing changes.
 */
 public final class _MgfVitralPrimitiveTessellator {
+    private static final String LIGHT_MATERIAL_SUFFIX = " (tessellated light)";
+
+    private static boolean currentMaterialEmits(_MgfReaderState state)
+    {
+        return state.getMaterials().getCurrentMaterialContext().getMaterial().getDiffuseEmission().getValue() > 0.0;
+    }
+
+    /**
+    Divisions of a circle of the primitive being read: those of the lights or
+    of the reflectors, by its material
+    */
     private static int circleDivisions(_MgfReaderState state)
     {
-        return 4 * Math.max(1, state.getConfiguration().getQuarterCircleDivisions());
+        MgfReaderConfiguration configuration = state.getConfiguration();
+        int quarter = currentMaterialEmits(state)
+            ? configuration.getLightQuarterCircleDivs()
+            : configuration.getReflectorQuarterCircleDivs();
+        return 4 * Math.max(1, quarter);
+    }
+
+    /**
+    Divisions of a circle of the tessellation whose area a light keeps: those
+    of the reflectors when the primitive being read is a light with other
+    divisions, otherwise 0 (nothing to keep)
+    */
+    private static int referenceDivisions(_MgfReaderState state)
+    {
+        int reflectors = 4 * Math.max(1, state.getConfiguration().getReflectorQuarterCircleDivs());
+        if ( !currentMaterialEmits(state) || circleDivisions(state) == reflectors ) {
+            return 0;
+        }
+        return reflectors;
+    }
+
+    /**
+    Emits the faces of `solid`. A light with a `reference` (the primitive with
+    the reflectors' divisions) emits them with a material of its own, whose
+    emittance keeps the power of the reference. The surface of the primitive is
+    open and its material is taken now (the scene builder takes the selected
+    material when the surface ends); afterwards the current material context is
+    as written, marked as changed, so that the next surface defines it again
+    */
+    private static int emitPrimitive(
+        _MgfBoundaryFaceEmitter emitter,
+        PolyhedralBoundedSolid solid,
+        PolyhedralBoundedSolid reference,
+        _MgfSurfaceNormalModel model,
+        _MgfReaderState state,
+        double epsilon)
+    {
+        double area = reference == null ? 0.0 : _MgfBoundaryFaceEmitter.emittedArea(solid, model, epsilon);
+        if ( area <= 0.0 ) {
+            return emitter.emitSolid(solid, model, state, epsilon);
+        }
+        double factor = _MgfBoundaryFaceEmitter.emittedArea(reference, model, epsilon) / area;
+
+        _MgfMaterialContext context = state.getMaterials().getCurrentMaterialContext();
+        _MgfMaterialSelection selection = state.getMaterialSelection();
+        String name = selection.getCurrentMaterialName();
+        MgfMaterialComponent emittance = context.getMaterial().getDiffuseEmission();
+
+        // Another name: a later lookup of the material by its name never finds
+        // the scaled one
+        context.getMaterial().setDiffuseEmission(
+            new MgfMaterialComponent(emittance.getValue() * factor, emittance.getColor(), emittance.getRoughness()));
+        context.markChanged();
+        selection.setCurrentMaterialName((name.isEmpty() ? "unnamed" : name) + LIGHT_MATERIAL_SUFFIX);
+        _MgfMaterialEntitySupport.mgfGetCurrentMaterial(state.getConfiguration().isSingleSided(), state);
+        int errorCode = emitter.emitSolid(solid, model, state, epsilon);
+
+        context.getMaterial().setDiffuseEmission(emittance);
+        context.markChanged();
+        selection.setCurrentMaterialName(name);
+        return errorCode;
     }
 
     /**
@@ -60,10 +139,12 @@ public final class _MgfVitralPrimitiveTessellator {
         Vector3Dd[] axes = _MgfTessellationMath.mgfMakeAxes(w, VSDK.EPSILON);
 
         int n = circleDivisions(state);
+        int r = referenceDivisions(state);
         Sphere sphere = new Sphere(Math.abs(radius));
         PolyhedralBoundedSolid solid = sphere.exportToPolyhedralBoundedSolid(n, n / 2);
+        PolyhedralBoundedSolid reference = r > 0 ? sphere.exportToPolyhedralBoundedSolid(r, r / 2) : null;
         _MgfBoundaryFaceEmitter emitter = new _MgfBoundaryFaceEmitter(center.getPoint(), axes[0], axes[1], w, radius < 0.0);
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.sphere(), state, VSDK.EPSILON);
+        return emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel.sphere(), state, VSDK.EPSILON);
     }
 
     /**
@@ -138,10 +219,12 @@ public final class _MgfVitralPrimitiveTessellator {
         boolean inwards = bottomRadius < 0.0;
         double bottom = Math.abs(bottomRadius);
         double top = Math.abs(topRadius);
+        int r = referenceDivisions(state);
         Cone cone = new Cone(bottom, top, height);
         PolyhedralBoundedSolid solid = cone.exportToPolyhedralBoundedSolid(circleDivisions(state), 1, false);
+        PolyhedralBoundedSolid reference = r > 0 ? cone.exportToPolyhedralBoundedSolid(r, 1, false) : null;
         _MgfBoundaryFaceEmitter emitter = new _MgfBoundaryFaceEmitter(bottomCenter, axes[0], axes[1], w[0], inwards);
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.coneLamina(bottom, top, height), state, epsilon);
+        return emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel.coneLamina(bottom, top, height), state, epsilon);
     }
 
     /**
@@ -175,10 +258,12 @@ public final class _MgfVitralPrimitiveTessellator {
         double majorRadius = Math.abs(0.5 * (minRadius + maxRadius));
         double tubeRadius = Math.abs(0.5 * (maxRadius - minRadius));
         int n = circleDivisions(state);
+        int r = referenceDivisions(state);
         Torus torus = new Torus(majorRadius, tubeRadius);
         PolyhedralBoundedSolid solid = torus.exportToPolyhedralBoundedSolid(n, n);
+        PolyhedralBoundedSolid reference = r > 0 ? torus.exportToPolyhedralBoundedSolid(r, r) : null;
         _MgfBoundaryFaceEmitter emitter = new _MgfBoundaryFaceEmitter(center.getPoint(), axes[0], axes[1], center.getNormal(), minRadius < 0.0);
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.torus(majorRadius), state, VSDK.EPSILON);
+        return emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel.torus(majorRadius), state, VSDK.EPSILON);
     }
 
     /**
@@ -209,9 +294,11 @@ public final class _MgfVitralPrimitiveTessellator {
         }
         Vector3Dd[] axes = _MgfTessellationMath.mgfMakeAxes(center.getNormal(), VSDK.EPSILON);
         double innerRadius = _MgfTessellationMath.doubleEqual(minRadius, 0.0, VSDK.EPSILON) ? 0.0 : minRadius;
+        int r = referenceDivisions(state);
         PolyhedralBoundedSolid solid = Tube.createWasherLamina(innerRadius, maxRadius, 0.0, circleDivisions(state), true);
+        PolyhedralBoundedSolid reference = r > 0 ? Tube.createWasherLamina(innerRadius, maxRadius, 0.0, r, true) : null;
         _MgfBoundaryFaceEmitter emitter = new _MgfBoundaryFaceEmitter(center.getPoint(), axes[0], axes[1], center.getNormal(), false);
-        return emitter.emitSolid(solid, _MgfSurfaceNormalModel.flatLamina(), state, VSDK.EPSILON);
+        return emitPrimitive(emitter, solid, reference, _MgfSurfaceNormalModel.flatLamina(), state, VSDK.EPSILON);
     }
 
     /**

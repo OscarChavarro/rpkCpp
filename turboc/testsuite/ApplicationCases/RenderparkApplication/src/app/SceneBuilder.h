@@ -2,7 +2,7 @@
 #define __SCENE_BUILDER__
 
 #include "vsdk/toolkit/scene/Scene.h"
-#include "vsdk/toolkit/io/context/ParseRuntimeContext.h"
+#include "vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
@@ -27,7 +27,7 @@ class SceneBuilder {
     static bool sceneBuilderReadFile(
         const char *fileName,
         Background *background,
-        ParseRuntimeContext *mgfContext,
+        const MgfReaderConfiguration &mgfConfiguration,
         MgfRpkSceneBuilder *mgfSceneBuilder,
         RadianceMethod *radianceMethod,
         Scene *scene,
@@ -41,7 +41,7 @@ class SceneBuilder {
     static void sceneBuilderCreateModel(
         const char *sceneFile,
         Background *background,
-        ParseRuntimeContext *mgfContext,
+        const MgfReaderConfiguration &mgfConfiguration,
         MgfRpkSceneBuilder *mgfSceneBuilder,
         RadianceMethod *radianceMethod,
         Scene *scene,

@@ -102,8 +102,11 @@ MgfReader::read(
     const MgfReaderConfiguration &configuration,
     MgfSceneBuilder *builder)
 {
-    if ( configuration.getQuarterCircleDivisions() <= 0 ) {
-        Logger::reportMessage("MgfReader", Logger::ERROR, "", java::String::format("Number of quarter circle divisions (%d) should be positive", configuration.getQuarterCircleDivisions()));
+    if ( configuration.getLightQuarterCircleDivs() <= 0 ) {
+        Logger::reportMessage("MgfReader", Logger::ERROR, "", java::String::format("Number of quarter circle divisions of the lights (%d) should be positive", configuration.getLightQuarterCircleDivs()));
+    }
+    if ( configuration.getReflectorQuarterCircleDivs() <= 0 ) {
+        Logger::reportMessage("MgfReader", Logger::ERROR, "", java::String::format("Number of quarter circle divisions of the reflectors (%d) should be positive", configuration.getReflectorQuarterCircleDivs()));
     }
     if ( source == nullptr ) {
         Logger::reportMessage("MgfReader", Logger::ERROR, "", java::String::format("%s: %s", sourceName.c_str(),

@@ -23,8 +23,6 @@
 #include "app/RpkApplication.h"
 #include "app/SceneBuilder.h"
 
-#include "vsdk/toolkit/io/mgf/MgfParserLoader.h"
-
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h"
     #include "app/Raytrace.h"
@@ -44,7 +42,7 @@ RpkApplication::RpkApplication(double epsilon):
 {
     commandLine = new RpkCommandLine();
     scene = new Scene();
-    mgfContext = new ParseRuntimeContext();
+    mgfConfiguration = new MgfReaderConfiguration();
     mgfSceneBuilder = new MgfRpkSceneBuilder(epsilon);
     renderOptions = new RpkConfiguration();
 }
@@ -57,7 +55,7 @@ RpkApplication::~RpkApplication() {
     ToneMap::setActiveToneMap(NULL);
     delete scene;
     delete mgfSceneBuilder;
-    delete mgfContext;
+    delete mgfConfiguration;
     delete renderOptions;
     if ( rayTracer != NULL ) {
         rayTracer->terminate();
@@ -117,9 +115,10 @@ RpkApplication::applyOptions(
         StochasticRayTracingState &stochasticRayTracingState)
 {
     const GeneralOptions &general = commandLine->getGeneralOptions();
-    mgfContext->singleSided = general.isForceOneSided();
-    mgfContext->numberOfQuarterCircleDivisions = general.getQuarterCircleDivisions();
-    mgfContext->monochrome = general.isMonochrome();
+    mgfConfiguration->setSingleSided(general.isForceOneSided());
+    mgfConfiguration->setLightQuarterCircleDivs(general.getLightQuarterCircleDivs());
+    mgfConfiguration->setReflectorQuarterCircleDivs(general.getReflectorQuarterCircleDivs());
+    mgfSceneBuilder->getMaterialConverter().setMonochrome(general.isMonochrome());
     scene->setAccelerationMethod(general.getSceneAcceleration());
     imageOutputWidth = general.getWidth();
     imageOutputHeight = general.getHeight();
@@ -214,9 +213,8 @@ RpkApplication::executeRendering(
 }
 
 void
-RpkApplication::freeMemory(ParseRuntimeContext *mgfContext, MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
+RpkApplication::freeMemory(MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
     mgfSceneBuilder->freeModel();
-    MgfParserLoader::mgfFreeMemory(mgfContext);
     GalerkinRadianceMethod::freeMemory();
     PatchClusterOctreeNode::deleteCachedGeometries();
     ClusterCreationStrategy::freeClusterElements();
@@ -262,10 +260,10 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
     const char *renderToneMapName = commandLine->getToneMapOptions().getToneMapName();
 
     // 3. Load scene elements from MGF file
-    mgfContext->materialState.setInitialMaterial(String(INITIAL_MATERIAL_NAME), INITIAL_MATERIAL_SIDED);
-    mgfContext->parserConfig.setColorSpace(toneMapOptions.getColorSpace());
+    mgfConfiguration->setInitialMaterial(String(INITIAL_MATERIAL_NAME), INITIAL_MATERIAL_SIDED);
+    mgfSceneBuilder->getMaterialConverter().setColorSpace(toneMapOptions.getColorSpace());
     selectToneMapByName(INITIAL_TONE_MAP_NAME); // Note this is used for basic Galerkin model initialization
-    SceneBuilder::sceneBuilderCreateModel(commandLine->getSceneFile().c_str(), general.createBackground(), mgfContext, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
+    SceneBuilder::sceneBuilderCreateModel(commandLine->getSceneFile().c_str(), general.createBackground(), *mgfConfiguration, mgfSceneBuilder, selectedRadianceMethod, scene, toneMapOptions, epsilon);
     selectToneMapByName(renderToneMapName);
 
     // 4. Run main radiosity simulation and export result
@@ -277,7 +275,7 @@ RpkApplication::entryPoint(int argc, char *argv[], double epsilon) {
         lightList);
 
     // 5. Free used memory
-    freeMemory(mgfContext, mgfSceneBuilder, selectedRadianceMethod);
+    freeMemory(mgfSceneBuilder, selectedRadianceMethod);
 
 #ifdef RAYTRACING_ENABLED
     if ( rayTracer != NULL ) {

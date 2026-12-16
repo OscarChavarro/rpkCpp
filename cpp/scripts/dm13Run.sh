@@ -62,7 +62,7 @@ for scene in $scenes; do
     sceneOptions=()
     case "$scene" in
         01) input="$etc_dir/cube.mgf"; iterations=11; camera=(--camera-position 4.78 -10.7 8 --camera-focus 4.8 -1 5.62) ;;
-        02) input="$etc_dir/corridor.mgf"; iterations=21; camera=(--camera-position -3.66 -5.52 7.2 --camera-focus 0.2 3.47 5.11); sceneOptions=(--quarter-circle-divisions 18 --no-force-one-sided) ;;
+        02) input="$etc_dir/corridor.mgf"; iterations=21; camera=(--camera-position -3.66 -5.52 7.2 --camera-focus 0.2 3.47 5.11); sceneOptions=(--quarter-circle-divisions-lights 18 --quarter-circle-divisions-reflectors 18 --no-force-one-sided) ;;
         03) input="$etc_dir/hospital/hosp.mgf"; iterations=11; camera=(--camera-position 1.1769 -0.045 1.5556 --camera-focus 5.2872 9.0366 0.9494) ;;
         04) input="$etc_dir/office1/graz.mgf"; iterations=11; camera=(--camera-position 3.7311 -0.011 2.3034 --camera-focus 1.0023 8.9229 -1.113); sceneOptions=(--no-force-one-sided) ;;
         05) input="$etc_dir/office2/office2.mgf"; iterations=11; camera=(--camera-position 1.43 5.89 2 --camera-focus 4.11 -3.7 0.7) ;;

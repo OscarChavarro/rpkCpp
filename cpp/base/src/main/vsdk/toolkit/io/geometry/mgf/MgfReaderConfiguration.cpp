@@ -2,7 +2,8 @@
 
 MgfReaderConfiguration::MgfReaderConfiguration():
     singleSided(false),
-    quarterCircleDivisions(DEFAULT_QUARTER_CIRCLE_DIVISIONS),
+    lightQuarterCircleDivs(DEFAULT_QUARTER_CIRCLE_DIVS),
+    reflectorQuarterCircleDivs(DEFAULT_QUARTER_CIRCLE_DIVS),
     initialMaterialName("(default)"),
     initialMaterialSided(false),
     strict(false)
@@ -20,13 +21,23 @@ MgfReaderConfiguration::setSingleSided(bool value) {
 }
 
 int
-MgfReaderConfiguration::getQuarterCircleDivisions() const {
-    return quarterCircleDivisions;
+MgfReaderConfiguration::getLightQuarterCircleDivs() const {
+    return lightQuarterCircleDivs;
 }
 
 void
-MgfReaderConfiguration::setQuarterCircleDivisions(int value) {
-    quarterCircleDivisions = value;
+MgfReaderConfiguration::setLightQuarterCircleDivs(int value) {
+    lightQuarterCircleDivs = value;
+}
+
+int
+MgfReaderConfiguration::getReflectorQuarterCircleDivs() const {
+    return reflectorQuarterCircleDivs;
+}
+
+void
+MgfReaderConfiguration::setReflectorQuarterCircleDivs(int value) {
+    reflectorQuarterCircleDivs = value;
 }
 
 const java::String &

@@ -475,6 +475,41 @@ CameraSnapshot* Camera::exportToCameraSnapshot(int viewportXSizeIn, int viewport
         tmp.farPlaneDistance);
 }
 
+BOOLEAN Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel)
+{
+    if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
+        Vector3Dd pixel;
+        if ( !projectPointUsingRayMethod(worldPosition, &pixel) ) {
+            return FALSE;
+        }
+        if ( pixel.x() < 0.0 || pixel.x() > viewportXSize ||
+             pixel.y() < 0.0 || pixel.y() > viewportYSize ) {
+            return FALSE;
+        }
+        *outPixel = pixel;
+        return TRUE;
+    }
+
+    Vector3Dd p = getNormalizingTransformation().multiply(worldPosition);
+    // Distance to the center of projection, which is at <0, 0, 1>
+    double depth = 1.0 - p.z();
+
+    if ( depth <= 0.0 ) {
+        return FALSE;
+    }
+    p = Vector3Dd(p.x() / depth, p.y() / depth, 0.0);
+
+    if ( p.x() < -1.0 || p.x() > 1.0 || p.y() < -1.0 || p.y() > 1.0 ) {
+        return FALSE;
+    }
+
+    *outPixel = Vector3Dd(
+        (p.x() + 1.0)/2.0 * getViewportXSize(),
+        getViewportYSize() - (p.y() + 1.0)/2.0 * getViewportYSize(),
+        0.0);
+    return TRUE;
+}
+
 BOOLEAN Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
                                         Vector3Dd* outProjected)
 {

@@ -119,7 +119,8 @@ Global initializations
     {
         final GeneralOptions general = commandLine.getGeneralOptions();
         mgfConfiguration.setSingleSided(general.isForceOneSided());
-        mgfConfiguration.setQuarterCircleDivisions(general.getQuarterCircleDivisions());
+        mgfConfiguration.setLightQuarterCircleDivs(general.getLightQuarterCircleDivs());
+        mgfConfiguration.setReflectorQuarterCircleDivs(general.getReflectorQuarterCircleDivs());
         mgfSceneBuilder.getMaterialConverter().setMonochrome(general.isMonochrome());
         scene.setAccelerationMethod(general.getSceneAcceleration());
         imageOutputWidth = general.getWidth();

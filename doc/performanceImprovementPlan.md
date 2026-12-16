@@ -467,7 +467,7 @@ cmake --build <scratch>/superbuild -j
 LD_LIBRARY_PATH=<scratch>/base-build:<scratch>/opengl-build \
 perf record -F 997 -g --call-graph fp -o corridor.perf.data -- \
   <scratch>/rpk-build/rpk ../etc/corridor.mgf --raytracing-method none \
-  --quarter-circle-divisions 18 --iterations 6 --radiance-method galerkin \
+  --quarter-circle-divisions-lights 18 --quarter-circle-divisions-reflectors 18 --iterations 6 --radiance-method galerkin \
   --camera-position -3.66 -5.52 7.2 --camera-focus 0.2 3.47 5.11 --no-force-one-sided
 perf report --stdio --no-children -g none | c++filt
 

@@ -52,7 +52,12 @@ Port deviations (decisions P1–P3 of the owner, §6):
   `MGF_ERROR_ILLEGAL_ARGUMENT_VALUE`, `MGF_ERROR_UNMATCHED_CONTEXT_CLOSE`,
   `MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS`) and three header guards. Shortened
   in the Turbo C++ port only, as with the material package
-  (`PhongBidirScattDistFunc`).
+  (`PhongBidirScattDistFunc`). Exception, owner 2026-12-16: the quarter
+  circle divisions of `MgfReaderConfiguration` (split in lights and
+  reflectors that day) use the short names in every port, for a 1:1 parity:
+  `DEFAULT_QUARTER_CIRCLE_DIVS`, `lightQuarterCircleDivs`,
+  `reflectorQuarterCircleDivs` and their getters and setters, also in
+  RenderPark's `GeneralOptions`.
 
 ## 3. Gates
 

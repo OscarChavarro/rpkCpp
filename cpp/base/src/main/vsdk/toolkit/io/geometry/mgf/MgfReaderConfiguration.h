@@ -9,10 +9,11 @@ application chooses, not given by the MGF file.
 */
 class MgfReaderConfiguration {
   private:
-    static constexpr int DEFAULT_QUARTER_CIRCLE_DIVISIONS = 4;
+    static constexpr int DEFAULT_QUARTER_CIRCLE_DIVS = 4;
 
     bool singleSided;
-    int quarterCircleDivisions;
+    int lightQuarterCircleDivs;
+    int reflectorQuarterCircleDivs;
     java::String initialMaterialName;
     bool initialMaterialSided;
     bool strict;
@@ -24,9 +25,18 @@ class MgfReaderConfiguration {
     bool isSingleSided() const;
     void setSingleSided(bool value);
 
-    /// Segments of a quarter circle in the tessellation of sph, cyl, cone, ring and torus
-    int getQuarterCircleDivisions() const;
-    void setQuarterCircleDivisions(int value);
+    /// Segments of a quarter circle in the tessellation of sph, cyl, cone,
+    /// ring and torus of an emitting material (a light). When they differ
+    /// from the reflectors' ones the light keeps the power it has with
+    /// those: its emittance is scaled by the area of its faces with the
+    /// reflectors' divisions over the area of its own faces
+    int getLightQuarterCircleDivs() const;
+    void setLightQuarterCircleDivs(int value);
+
+    /// Segments of a quarter circle in the tessellation of sph, cyl, cone,
+    /// ring and torus of a material that does not emit (a reflector)
+    int getReflectorQuarterCircleDivs() const;
+    void setReflectorQuarterCircleDivs(int value);
 
     /// The material of the faces read before any "m" entity
     const java::String &getInitialMaterialName() const;

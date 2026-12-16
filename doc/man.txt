@@ -58,7 +58,7 @@ EXAMPLES
     (cpp/scripts/13_floorStochasticRaytracingRandomWalk.sh):
 
         rpk ../etc/floor_gloss.mgf --raytracing-method stochastic-raytracing \
-            --quarter-circle-divisions 16 --iterations 9 \
+            --quarter-circle-divisions-lights 16 --quarter-circle-divisions-reflectors 16 --iterations 9 \
             --radiance-method random-walk \
             --camera-position 8.16 1.99 0.81 --camera-focus -1.72 2.63 -0.44 \
             --raytracing-image-output ./output/13.png \
@@ -100,9 +100,14 @@ General options:
   --height N
       Height of the images, in pixels. Default: 1080.
         Minimum: 1.
-  --quarter-circle-divisions N
-      Segments of a quarter circle when the MGF curved surfaces are
-      tessellated. Default: 4.
+  --quarter-circle-divisions-lights N
+      Segments of a quarter circle when the MGF curved surfaces of emitting
+      materials (lights) are tessellated. With other divisions than the
+      reflectors' ones, a light keeps the power it has with those. Default: 4.
+        Minimum: 1.
+  --quarter-circle-divisions-reflectors N
+      Segments of a quarter circle when the MGF curved surfaces of the other
+      materials (reflectors) are tessellated. Default: 4.
         Minimum: 1.
   --[no-]force-one-sided
       Take every MGF surface as one-sided. Default: on.

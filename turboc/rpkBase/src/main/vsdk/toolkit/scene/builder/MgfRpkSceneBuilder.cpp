@@ -10,6 +10,7 @@
 
 MgfRpkSceneBuilder::MgfRpkSceneBuilder(const double inEpsilon):
     epsilon(inEpsilon),
+    materialConverter(),
     materials(NULL),
     currentMaterial(NULL),
     vertices(new ArrayList<RpkVertex *>()),
@@ -45,23 +46,18 @@ MgfRpkSceneBuilder::beginScene() {
     geometryStackHeadIndex = 0;
 }
 
+MgfMaterialConverter &
+MgfRpkSceneBuilder::getMaterialConverter() {
+    return materialConverter;
+}
+
 int
-MgfRpkSceneBuilder::defineMaterial(const MgfMaterialDefinition *definition) {
-    const PhongLobe *emission = definition->getEmission();
-    const PhongLobe *reflection = definition->getReflection();
-    const PhongLobe *transmission = definition->getTransmission();
+MgfRpkSceneBuilder::defineMaterial(const MgfMaterialDefinition *definition, MgfWarningReporter *warnings) {
+    PhongMaterial *material = materialConverter.convert(definition, warnings);
+    const PhongLobe *emission = material->getEmission();
     if ( emission != NULL && !emission->getNonDiffuse().isBlack() ) {
         Logger::reportMessage("MgfRpkSceneBuilder", Logger::WARNING, "defineMaterial", "Non-diffuse light sources not yet implemented");
     }
-    PhongMaterial *material = new PhongMaterial(
-        definition->getName().c_str(),
-        reflection != NULL ? new PhongLobe(*reflection) : NULL,
-        transmission != NULL ? new PhongLobe(*transmission) : NULL,
-        emission != NULL ? new PhongLobe(*emission) : NULL,
-        NULL,
-        definition->isSided(),
-        definition->getRefractionIndexReal(),
-        definition->getRefractionIndexImaginary());
     materials->add(material);
     return (int)(materials->size() - 1);
 }
@@ -128,7 +124,7 @@ MgfRpkSceneBuilder::backVertexOf(int vertexHandle) const {
 }
 
 Patch *
-MgfRpkSceneBuilder::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, bool reversed) {
+MgfRpkSceneBuilder::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, BOOLEAN reversed) {
     if ( v1 == NULL || v2 == NULL || v3 == NULL ) {
         return NULL;
     }
@@ -147,7 +143,7 @@ MgfRpkSceneBuilder::newFace(RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVert
 }
 
 void
-MgfRpkSceneBuilder::addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) {
+MgfRpkSceneBuilder::addFace(int numberOfVertices, const int *vertexHandles, BOOLEAN reversed, BOOLEAN withBackFace) {
     RpkVertex *v4 = numberOfVertices == 4 ? vertices->get(vertexHandles[3]) : NULL;
     Patch *face = newFace(
         vertices->get(vertexHandles[0]),
@@ -225,7 +221,7 @@ MgfRpkSceneBuilder::disposeCurrentSurfaceLists() {
     }
 }
 
-bool
+BOOLEAN
 MgfRpkSceneBuilder::endSurface(const String &objectName) {
     if ( currentGeometryList == NULL ) {
         currentGeometryList = new ArrayList<RpkGeometry *>();
@@ -233,7 +229,7 @@ MgfRpkSceneBuilder::endSurface(const String &objectName) {
 
     if ( currentFaceList == NULL || currentFaceList->size() == 0 ) {
         disposeCurrentSurfaceLists();
-        return false;
+        return FALSE;
     }
 
     // The mesh owns a copy of the object name (null when there is none)
@@ -258,18 +254,18 @@ MgfRpkSceneBuilder::endSurface(const String &objectName) {
     currentNormalList = NULL;
     currentVertexList = NULL;
     currentFaceList = NULL;
-    return true;
+    return TRUE;
 }
 
-bool
+BOOLEAN
 MgfRpkSceneBuilder::beginObject() {
     if ( geometryStackHeadIndex >= MAXIMUM_GEOMETRY_STACK_DEPTH ) {
-        return false;
+        return FALSE;
     }
     geometryStack[geometryStackHeadIndex] = currentGeometryList;
     geometryStackHeadIndex++;
     currentGeometryList = NULL;
-    return true;
+    return TRUE;
 }
 
 int

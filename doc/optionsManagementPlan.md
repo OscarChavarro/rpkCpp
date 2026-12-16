@@ -985,7 +985,7 @@ negatable flag. Values are listed where they change.
 | Old | New |
 |---|---|
 | `-width N`, `-height N` | `--width N`, `--height N` |
-| `-nqcdivs N` | `--quarter-circle-divisions N` |
+| `-nqcdivs N` | `--quarter-circle-divisions-lights N --quarter-circle-divisions-reflectors N` (until 2026-12-16 one option, `--quarter-circle-divisions N`) |
 | `-force-onesided`, `-dont-force-onesided` | `--[no-]force-one-sided` |
 | `-monochromatic` | `--monochrome` (D5) |
 | `-glutDebug` | `--visual-debugger` |

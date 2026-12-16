@@ -161,6 +161,34 @@ public final class _MgfBoundaryFaceEmitter {
     }
 
     /**
+    @return the area of the faces of `solid` that emitSolid emits with
+    `model` (in the units of the solid: the frame of the emitter does not
+    change areas)
+    */
+    public static double emittedArea(PolyhedralBoundedSolid solid, _MgfSurfaceNormalModel model, double epsilon)
+    {
+        Vector3Dd[] points = new Vector3Dd[MAXIMUM_FACE_VERTICES];
+        double area = 0.0;
+        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
+            int numberOfVertices = faceVertices(solid, i, points, MAXIMUM_FACE_VERTICES);
+            if ( numberOfVertices < 3 ) {
+                continue;
+            }
+            Vector3Dd centroid = new Vector3Dd(0.0, 0.0, 0.0);
+            for ( int k = 0; k < numberOfVertices; k++ ) {
+                centroid = centroid.add(points[k]);
+            }
+            centroid = centroid.multiply(1.0 / numberOfVertices);
+            Vector3Dd normal = polygonNormal(numberOfVertices, points);
+            if ( model.selectsFace(centroid, normal, epsilon) ) {
+                // Newell's normal is twice the area
+                area += 0.5 * normal.length();
+            }
+        }
+        return area;
+    }
+
+    /**
     Emits the faces of `solid` selected by `model`, with the vertex normals
     it gives.
     @return the MGF error code

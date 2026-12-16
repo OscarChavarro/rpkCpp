@@ -68,7 +68,8 @@ public class GeneralOptions extends CommandLineOptionGroup {
 
     private final IntegerOption width;
     private final IntegerOption height;
-    private final IntegerOption quarterCircleDivisions;
+    private final IntegerOption lightQuarterCircleDivs;
+    private final IntegerOption reflectorQuarterCircleDivs;
     private final FlagOption forceOneSided;
     private final FlagOption monochrome;
     private final FlagOption visualDebugger;
@@ -82,8 +83,13 @@ public class GeneralOptions extends CommandLineOptionGroup {
         super("general", "General options");
         width = new IntegerOption("width", "N", "Width of the images, in pixels.", 1920);
         height = new IntegerOption("height", "N", "Height of the images, in pixels.", 1080);
-        quarterCircleDivisions = new IntegerOption("quarter-circle-divisions", "N",
-            "Segments of a quarter circle when the MGF curved surfaces are tessellated.", 4);
+        lightQuarterCircleDivs = new IntegerOption("quarter-circle-divisions-lights", "N",
+            "Segments of a quarter circle when the MGF curved surfaces of emitting materials (lights) are " +
+            "tessellated. With other divisions than the reflectors' ones, a light keeps the power it has with " +
+            "those.", 4);
+        reflectorQuarterCircleDivs = new IntegerOption("quarter-circle-divisions-reflectors", "N",
+            "Segments of a quarter circle when the MGF curved surfaces of the other materials (reflectors) are " +
+            "tessellated.", 4);
         forceOneSided = new FlagOption("force-one-sided", "Take every MGF surface as one-sided.", true, true);
         monochrome = new FlagOption("monochrome", "Convert the colors of the MGF materials to gray.", false, false);
         visualDebugger = new FlagOption("visual-debugger",
@@ -102,13 +108,15 @@ public class GeneralOptions extends CommandLineOptionGroup {
             RaytracingMethodChoice.NO_RAYTRACING.ordinal());
         width.setMinimum(1);
         height.setMinimum(1);
-        quarterCircleDivisions.setMinimum(1);
+        lightQuarterCircleDivs.setMinimum(1);
+        reflectorQuarterCircleDivs.setMinimum(1);
         backgroundColor.setRange(0.0, 1.0);
         threads.setMinimum(0);
         radianceMethod.setRequired();
         addOption(width);
         addOption(height);
-        addOption(quarterCircleDivisions);
+        addOption(lightQuarterCircleDivs);
+        addOption(reflectorQuarterCircleDivs);
         addOption(forceOneSided);
         addOption(monochrome);
         addOption(visualDebugger);
@@ -127,8 +135,12 @@ public class GeneralOptions extends CommandLineOptionGroup {
         return height.getValue();
     }
 
-    public int getQuarterCircleDivisions() {
-        return quarterCircleDivisions.getValue();
+    public int getLightQuarterCircleDivs() {
+        return lightQuarterCircleDivs.getValue();
+    }
+
+    public int getReflectorQuarterCircleDivs() {
+        return reflectorQuarterCircleDivs.getValue();
     }
 
     public boolean isForceOneSided() {
