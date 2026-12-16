@@ -21,7 +21,7 @@
 # succeeds and writes its image. With --reference DIR each image must also
 # equal DIR/<image>.png (compare -metric AE = 0), for example the outputs of
 # a --serial run, or of another port. As a plain indication, the RMSE against
-# the golden image of the isotropic run, etc/goldenImagesForTests/<image>.png,
+# the golden image of the isotropic run, ../cpp/etc/goldenImagesForTests/<image>.png,
 # is printed too. The scenes outside the corpus (08 soda) run only when named.
 # The exit status is 0 only when every run succeeded and every image matched.
 #
@@ -67,7 +67,7 @@ output_dir="output/zVisibility"
 if [ $serial -eq 1 ]; then
     output_dir="output/zVisibilitySerial"
 fi
-golden_dir="etc/goldenImagesForTests"
+golden_dir="../cpp/etc/goldenImagesForTests"
 mkdir -p "$output_dir"
 
 if [ $serial -eq 1 ]; then

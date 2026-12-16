@@ -386,7 +386,7 @@ source trees into one program) stacks three targets:
 | Folder | Target | Contents |
 | --- | --- | --- |
 | `base/` | `libvitral-turboc.so` | Only the VITRAL files RenderPark takes, byte-identical to `turboc/base/src/main` of a VITRAL checkout (list in `scripts/vitralSubset.txt`) |
-| `rpkBase/` | `librpkBase-turboc.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, MGF reader, support classes (the tone mapping operators are VITRAL's, item 25) |
+| `rpkBase/` | `librpkBase-turboc.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, the MGF scene builder `MgfRpkSceneBuilder` (the reader is VITRAL's, item 17), support classes (the tone mapping operators are VITRAL's, item 25) |
 | `testsuite/ApplicationCases/RenderparkApplication/` | `rpk` | The program: command line, options and the rendering driver |
 
 `rpkBase` keeps the `vsdk/toolkit/...` include paths its files had inside `base/`.

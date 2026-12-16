@@ -1,13 +1,18 @@
 #!/bin/sh
 # Image gate of the test corpus. Run from typescript/ after scripts/runCorpus.sh.
 #
-#   testReviewResults.sh [--capture-references] [image ...]
+#   testReviewResults.sh [image ...]
 #
-# With no option every output must equal its golden image
-# etc/goldenImagesForTests/<image>.png (compare -metric AE = 0). These images
-# are also the golden images of the other ports.
-# --capture-references stores the current outputs as the golden images, which
-# change only by decision of the project owner.
+# Every output must equal the golden image of the cpp port,
+# ../cpp/etc/goldenImagesForTests/<image>.png (compare -metric AE = 0).
+# Golden images are only captured in the cpp port. The TypeScript images
+# that were pixel-identical to the cpp ones were removed on 2026-12-16; the
+# ones left in etc/goldenImagesForTests differed from the cpp images then
+# (recorded before decision D6 of doc/mgfPlan.md and the tone mapping fixes)
+# and wait for a run of this corpus: an output that differs from the cpp
+# golden image but equals the image left here is reported as a match with
+# the port reference, and that reference is to be removed once the output
+# equals the cpp golden image.
 #
 # Images may be selected by image or script name; the default is the whole
 # corpus plus the scenes outside it (corpus.sh OPTIONAL_TABLE) whose run has
@@ -21,7 +26,8 @@
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/corpus.sh"
 
-golden_dir="etc/goldenImagesForTests"
+golden_dir="../cpp/etc/goldenImagesForTests"
+port_golden_dir="etc/goldenImagesForTests"
 diff_dir="output/diff"
 parallel_random_walk_bound="0.006"
 
@@ -30,9 +36,7 @@ isParallelRandomWalk() {
         grep -Eq '^Tracing Random Walk final image with [0-9]+ workers$' output/13.err 2>/dev/null
 }
 
-mode="check"
 case "${1:-}" in
-    --capture-references) mode="capture"; shift ;;
     --*) echo "Unknown option $1"; exit 2 ;;
 esac
 
@@ -111,6 +115,11 @@ checkImage() {
         fail "$image: compare error: $ae"
         return
     fi
+    if [ $status -ne 0 ] && [ -f "$port_golden_dir/$image.png" ] &&
+        [ "$(runCompare AE "$port_golden_dir/$image.png" "$output" null:)" = "0" ]; then
+        echo "MATCH: $image with the port reference $port_golden_dir/$image.png (AE=$ae against the cpp golden image)"
+        return
+    fi
     if [ $status -ne 0 ]; then
         mkdir -p "$diff_dir"
         compare "$golden" "$output" "$diff_dir/${image}_vs_golden.png" 2>/dev/null
@@ -119,18 +128,6 @@ checkImage() {
         return
     fi
     echo "MATCH: $image"
-}
-
-captureImage() {
-    image="$1"
-    output="output/$image.png"
-    if [ ! -f "$output" ]; then
-        fail "$image: missing output, not captured"
-        return
-    fi
-    mkdir -p "$golden_dir"
-    cp -p "$output" "$golden_dir/$image.png"
-    echo "CAPTURED: $image"
 }
 
 # A scene outside the corpus is compared only once its run has finished
@@ -154,10 +151,7 @@ for line in $selection; do
     if isOptional "$line" && ! optionalReady "$image" "$log"; then
         continue
     fi
-    case "$mode" in
-        check) checkImage "$image" ;;
-        capture) captureImage "$image" ;;
-    esac
+    checkImage "$image"
 done
 
 if [ "$failures" -eq 0 ]; then

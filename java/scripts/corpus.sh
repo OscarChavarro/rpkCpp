@@ -1,7 +1,8 @@
 #!/bin/sh
 # Test corpus table shared by runCorpus.sh and testReviewResults.sh.
 # One line per output image: image name | run script | log name. The golden
-# image of each output is etc/goldenImagesForTests/<image name>.png.
+# image of each output is the cpp port's
+# ../cpp/etc/goldenImagesForTests/<image name>.png.
 
 CORPUS_TABLE='01_cubeJacobi|01_runCubeJacobi|01_jacobi
 01_cubeGaussSiedel|01_runCubeGaussSiedel|01_gaussSiedel

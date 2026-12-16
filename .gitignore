@@ -78,8 +78,6 @@ AGENTS.md
 
 
 # Port references: the C++ golden images are the golden images of every port and are versioned;
-# for the other ports, images stay local and checksums and fingerprints are versioned
-java/etc/goldenImagesForTests/*.ppm
-java/etc/goldenImagesForTests/*.png
+# the few TypeScript images that still differ from them stay local
 typescript/etc/goldenImagesForTests/*.ppm
 typescript/etc/goldenImagesForTests/*.png

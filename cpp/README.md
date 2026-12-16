@@ -14,7 +14,7 @@ The build (`CMakeLists.txt` of this folder) stacks four targets:
 | Folder | Target | Contents |
 | --- | --- | --- |
 | `base/` | `libvitral.so` | Only the VITRAL files RenderPark takes, byte-identical to `~/VITRAL/vitral/cpp/base/src/main` (list in `scripts/vitralSubset.txt`) |
-| `rpkBase/` | `librpkBase.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, MGF reader, tone mapping, support classes |
+| `rpkBase/` | `librpkBase.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, the MGF scene builder `scene/builder/MgfRpkSceneBuilder`, support classes (the MGF reader, VITRAL's `io/geometry/mgf`, and the tone mapping operators, VITRAL's `common/color/toneMapping`, are in `base/`) |
 | `rpkOpenGL1/` | `librpkOpenGL1.so` | Interactive viewer and visual debug tools over fixed-function OpenGL 1 and GLUT (only with `WITH_OPENGL`) |
 | `testsuite/ApplicationCases/RenderparkApplication/` | `rpk` | The program: command line, options and the rendering driver |
 

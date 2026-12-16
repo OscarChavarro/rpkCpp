@@ -1,9 +1,12 @@
 # MGF reader: complete it, bring it closer to VITRAL, make it smaller
 
-Status: C++ done 2026-12-09 (M0–M8; D6 and D7 decided the same day: the
-emittance by the color's efficacy becomes the default, the Phong exponent
-stays), not committed. C++ (`cpp/`) first; the Java, TypeScript and Turbo C++ ports
-follow in a later plan, once the C++ reader is settled.
+Status: closed. C++ was done 2026-12-09 (M0–M8; D6 and D7 decided the same
+day: the emittance by the color's efficacy becomes the default, the Phong
+exponent stays). The Java, TypeScript and Turbo C++ ports followed in
+`doc/mgfPortsPlan.md` (Java and TypeScript 2026-12-09, Turbo C++
+2026-12-16). On 2026-12-16 `MgfReaderConfiguration`'s quarter circle
+divisions were split into lights and reflectors in the four ports (78
+files, 6 377 lines, 46 tests).
 
 **Destination.** In VITRAL's base library the reader goes to the package
 `base/src/main/vsdk/toolkit/io/geometry/mgf` (in C++,
@@ -494,7 +497,7 @@ New fixtures, added in the step that needs them (M0):
 | M5 | Validation fixes that change only error behavior (C3) | done 2026-12-09 |
 | M6 | Changes of results the owner approves (C2 conversion, C5) | options done 2026-12-09; defaults wait for D6/D7 |
 | M7 | Naming (D5), DGA groups, docs | done 2026-12-09 |
-| M8 | Move into VITRAL `io/geometry/mgf`; specification folder copied to VITRAL `doc/references/` | C++ done 2026-12-09; the Java, TypeScript and Turbo C++ readers follow |
+| M8 | Move into VITRAL `io/geometry/mgf`; specification folder copied to VITRAL `doc/references/` | C++ done 2026-12-09; the Java, TypeScript and Turbo C++ readers in `mgfPortsPlan.md` (done 2026-12-16) |
 
 Lines of the reader (`io/mgf`, `io/context`, `io/mgfBuilder`, the command
 of §1.1):
@@ -511,6 +514,7 @@ of §1.1):
 | M6 (options) | 78 | 6 215 (5 446 non-blank) |
 | M7 | 78 | 6 215 (5 446 non-blank) |
 | M8 (in VITRAL) | 78 | 6 214 (5 445 non-blank) |
+| Lights and reflectors split (2026-12-16) | 78 | 6 377 (5 595 non-blank) |
 
 M2 added the new API (`MgfReader`, `MgfReaderConfiguration`, the
 resolvers). M3 added about 560 lines of getters, setters and push/pop
@@ -1047,8 +1051,8 @@ the reader's helpers follow VITRAL's attribute naming rule
 
 ## 8. Out of scope
 
-- The Java, TypeScript and Turbo C++ readers: `doc/mgfPortsPlan.md`. They follow the C++ reader
-  in a later plan, as the separation plan did.
+- The Java, TypeScript and Turbo C++ readers: `doc/mgfPortsPlan.md`, which
+  followed the C++ reader as the separation plan did (done 2026-12-16).
 - The `SimpleScene` builder (roadmap step 7b). The move itself (step 7a)
   is M8, at the owner's order.
 - A real IES LM-63 luminaire reader (C7) and dielectric pane semantics

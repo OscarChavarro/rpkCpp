@@ -40,11 +40,13 @@ measurements, precision decisions, replay results and accepted image changes.
   patches, meshes, compounds and materials from them. Binary scene persistence
   (`io/bin`, `-obf` and `-ibf`), including automatic binary fallback, was
   removed from all four ports by owner decision on 2026-12-06. MGF is now
-  the required scene reader. Moving the parser into VITRAL `io` remains
-  the second half of step 7 of VITRAL's rendering convergence roadmap.
+  the required scene reader. The parser then moved into VITRAL `io` (the
+  next item), the second half of step 7 of VITRAL's rendering convergence
+  roadmap.
 - The C++ MGF reader moved into VITRAL (`mgfPlan.md`, 2026-12-09): it is
   VITRAL's `io/geometry/mgf`, which RenderPark takes in its subset; only
-  `io/mgfRpk/MgfRpkSceneBuilder` stays here. Before the move, `io/context`
+  `MgfRpkSceneBuilder` stays here (`io/mgfRpk`, since 2026-12-11
+  `scene/builder`). Before the move, `io/context`
   and `io/mgfBuilder` were merged into it; it reads through
   `PersistenceElement` and an `MgfIncludeResolver`, has VITRAL's naming
   (`MgfReader`, the model it delivers, `_Mgf*` internal classes), and gives
@@ -52,8 +54,13 @@ measurements, precision decisions, replay results and accepted image changes.
   turns into a `PhongMaterial`. Its unit tests are VITRAL's; RenderPark keeps
   the trace and oracle gates. The Java port followed on 2026-12-09
   (`mgfPortsPlan.md` P-J1, P-J2: VITRAL Java's `io/geometry/mgf`, its trace
-  byte-identical to the C++ one); the TypeScript and Turbo C++ readers
-  follow later.
+  byte-identical to the C++ one), TypeScript the same day (P-T1, P-T2:
+  trace equal on 36 of 37 scenes, the hospital off by V8's `cos`) and
+  Turbo C++ on 2026-12-16 (P-C1, P-C2: trace byte-identical, DOS 8.3
+  tools updated). The four ports read MGF through VITRAL, with the same
+  46 specification tests; on 2026-12-16 the lights and the reflectors got
+  their own tessellation (`--quarter-circle-divisions-lights` and
+  `--quarter-circle-divisions-reflectors`).
 
 ## Ground rules
 
@@ -99,7 +106,7 @@ measurements, precision decisions, replay results and accepted image changes.
 | Tier | Check | When |
 | --- | --- | --- |
 | T0 | Build with and without `RAYTRACING_ENABLED` where supported, with `-Wall -Wextra -pedantic` and the class audit | Each code change |
-| T1 | Exact image comparison (AE = 0) against port references (and, outside C++, unchanged statistics fingerprints) | Result-preserving changes |
+| T1 | Exact image comparison (AE = 0) against the C++ golden images (TypeScript: or one of its 11 remaining port references) | Result-preserving changes |
 | T2 | Focused contract tests for the changed interface | When a contract changes |
 | T3 | Full corpus within the recorded RMSE bounds against the golden images in `cpp/etc/goldenImagesForTests` | End of a stage |
 | T4 | CPU time, wall time and peak RSS against the recorded baseline | End of a stage and changes to hot paths |
@@ -110,7 +117,10 @@ directory. In C++, T1 and T3 are one check since 2026-11-26: every output must
 equal its golden image in `cpp/etc/goldenImagesForTests` (AE = 0, scene 13 with
 parallel tracing within its RMSE bound at 50% size); that folder holds only the
 images, and T4 compares against the timings of a previous run kept by hand. The
-other ports keep `--exact` (with fingerprints) and `--golden`. [The README](../README.md#rebuilding-the-c-golden-images)
+other ports have no golden images of their own since 2026-12-16: their
+`testReviewResults.sh` compares with the C++ golden images (Java: with the
+RMSE bounds of `08_soda` and of parallel `13`; TypeScript: also accepting the
+11 old images left in `typescript/etc/goldenImagesForTests`, see the README). [The README](../README.md#rebuilding-the-c-golden-images)
 gives the capture command. Changing a golden image or its bound requires the
 owner's decision. Preserve floating-point precision and operation order in
 result-preserving changes. Stop and report if an exact check fails, a legacy

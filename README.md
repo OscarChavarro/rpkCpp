@@ -178,9 +178,14 @@ To check a change, run the test corpus and then the image gate (ImageMagick `com
 ./scripts/testReviewResults.sh           # C++: every output pixel-identical to its golden image in etc/goldenImagesForTests
 ```
 
-Failed comparisons leave difference images in `./output/diff`. The Java, TypeScript and Turbo C ports
-keep their own references in `<port>/etc/goldenImagesForTests` (`--exact`, with statistics fingerprints)
-and compare against the C++ golden images within recorded RMSE bounds (`--golden`).
+Failed comparisons leave difference images in `./output/diff`. The Java and Turbo C++ ports have no
+golden images of their own: their `testReviewResults.sh` compares every output with the C++ golden image
+(AE = 0; Java allows a recorded RMSE bound for `08_soda` and the 50% RMSE bound of parallel Random Walk
+`13`). Their own images were removed on 2026-12-16, when they were pixel-identical to the C++ ones. The
+TypeScript port compares with the C++ golden images too; it still keeps, untracked, the 11 images of
+`typescript/etc/goldenImagesForTests` that differed from the C++ ones (recorded before decision D6 of
+`doc/mgfPlan.md` and the tone mapping fixes), which its gate accepts as a port reference until its corpus
+runs again. Golden images are only captured in the C++ port.
 
 ### Rebuilding the C++ golden images
 
