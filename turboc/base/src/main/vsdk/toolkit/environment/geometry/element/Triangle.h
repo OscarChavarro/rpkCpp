@@ -28,6 +28,7 @@ class Triangle
 
   public:
     class ProjectionAxis { public: enum Value { X = 0, Y = 1, Z = 2 }; };
+    // Only used by ArrayList
     Triangle();
     Triangle(int point0, int point1, int point2);
 

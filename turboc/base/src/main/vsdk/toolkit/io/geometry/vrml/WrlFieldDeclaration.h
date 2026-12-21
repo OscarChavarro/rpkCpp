@@ -33,6 +33,7 @@ class WrlFieldDeclaration {
     String isTarget;
 
   public:
+    // Only used by ArrayList
     WrlFieldDeclaration();
     WrlFieldDeclaration(
         WrlFieldAccess inAccess,

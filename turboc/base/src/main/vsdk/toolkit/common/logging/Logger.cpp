@@ -4,13 +4,26 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
+#include "vsdk/toolkit/common/logging/LogFile.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 BOOLEAN Logger::withSystemExit = TRUE;
 BOOLEAN Logger::withFatalExceptions = TRUE;
+LogFile *Logger::output = NULL;
 
 void Logger::setWithSystemExit(BOOLEAN flag) { withSystemExit = flag; }
 BOOLEAN Logger::isWithSystemExit() { return withSystemExit; }
 void Logger::setWithFatalExceptions(BOOLEAN flag) { withFatalExceptions = flag; }
+void Logger::setOutput(LogFile *log) { output = log; }
+LogFile *Logger::getOutput() { return output; }
+
+void Logger::println(const String& line)
+{
+    if ( output != NULL && output->isOpen() ) {
+        output->write(line + "\n");
+    } else {
+        fprintf(stderr, "%s\n", line.c_str());
+    }
+}
 
 void Logger::processFatalError(const String& method, const String& message, const Throwable* cause)
 {
@@ -38,7 +51,7 @@ void Logger::processFatalError(const String& method, const String& message, cons
 
 void Logger::reportMessage(const String& /*className*/, int level, const String& method, const String& message)
 {
-    fprintf(stderr, "%s\n", message.c_str());
+    println(message);
     if ( level == FATAL_ERROR ) {
         processFatalError(method, message, NULL);
     }
@@ -47,9 +60,14 @@ void Logger::reportMessage(const String& /*className*/, int level, const String&
 void Logger::reportMessageWithException(const String& /*className*/, int level, const String& method, const String& message, const Throwable* cause)
 {
     if ( cause != NULL ) {
-        fprintf(stderr, "%s | exception: %s\n", message.c_str(), cause->getMessage().c_str());
+        // Turbo C++ 3.0 does not take String temporaries in conditional
+        // expressions
+        String line(message);
+        line += " | exception: ";
+        line += cause->getMessage().c_str();
+        println(line);
     } else {
-        fprintf(stderr, "%s\n", message.c_str());
+        println(message);
     }
     if ( level == FATAL_ERROR ) {
         processFatalError(method, message, cause);

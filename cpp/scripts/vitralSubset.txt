@@ -273,6 +273,8 @@ vsdk/toolkit/common/linealAlgebra/Vector3Df.h
 vsdk/toolkit/common/linealAlgebra/Vector3Di.h
 vsdk/toolkit/common/linealAlgebra/Vector4Dd.h
 vsdk/toolkit/common/linealAlgebra/Vector4Df.h
+vsdk/toolkit/common/logging/LogFile.cpp
+vsdk/toolkit/common/logging/LogFile.h
 vsdk/toolkit/common/logging/Logger.cpp
 vsdk/toolkit/common/logging/Logger.h
 vsdk/toolkit/common/memoryManagement/MemoryPool.h

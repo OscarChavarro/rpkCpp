@@ -36,6 +36,7 @@ public:
         /**
         Empty shell, needed by the storage of `ArrayList`
         */
+        // Only used by ArrayList
         Shell();
 
         Shell(int faceCount, int edgeCount, int vertexCount,

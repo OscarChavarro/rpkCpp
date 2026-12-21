@@ -20,6 +20,8 @@ export abstract class CommandLineOption {
     private readonly name: string;
     private shortName = "";
     private readonly valueCount: number;
+    private minimumValueCount: number;
+    private impliedValue = "";
     private readonly valueNames: string;
     private readonly description: string;
     private given = false;
@@ -31,6 +33,7 @@ export abstract class CommandLineOption {
     protected constructor(name: string, valueCount: number, valueNames: string | null, description: string | null) {
         this.name = name;
         this.valueCount = valueCount;
+        this.minimumValueCount = valueCount;
         this.valueNames = valueNames ?? "";
         this.description = description ?? "";
     }
@@ -69,6 +72,32 @@ export abstract class CommandLineOption {
 
     public getValueCount(): number {
         return this.valueCount;
+    }
+
+    /**
+    The number of values that must follow the option: `getValueCount()`,
+    unless `setOptionalValues` makes the last ones optional
+    */
+    public getMinimumValueCount(): number {
+        return this.minimumValueCount;
+    }
+
+    /**
+    Makes optional the values after the first `minimumCount` ones. They end
+    at the next option, and `implied` is the text that takes the place of
+    each one that is not given (`--turbo` as `--turbo 200`).
+    */
+    public setOptionalValues(minimumCount: number, implied: string): void {
+        this.minimumValueCount = minimumCount;
+        this.impliedValue = implied;
+    }
+
+    /**
+    Whether the option goes on taking values up to the next option, each one
+    as if the option were written again before it
+    */
+    public isOpenEnded(): boolean {
+        return false;
     }
 
     public getValueNames(): string {
@@ -139,14 +168,15 @@ export abstract class CommandLineOption {
     }
 
     /**
-    Called by the parser with the values that follow the option. On success
-    the option becomes given.
+    Called by the parser with the values that follow the option; the optional
+    ones that are missing get their implied text. On success the option
+    becomes given.
     @return false, with an error in the diagnostics, when the values do
     not fit the option
     */
     public parse(values: readonly string[], count: number, diagnostics: CommandLineDiagnostics): boolean {
         this.present = true;
-        if (count !== this.valueCount) {
+        if (count < this.minimumValueCount || count > this.valueCount) {
             this.reportValueError(
                 diagnostics,
                 "needs " +
@@ -159,7 +189,12 @@ export abstract class CommandLineOption {
             );
             return false;
         }
-        if (!this.parseValues(values, diagnostics)) {
+        let complete = values;
+        if (count < this.valueCount) {
+            const missing = new Array<string>(this.valueCount - count).fill(this.impliedValue);
+            complete = values.slice(0, count).concat(missing);
+        }
+        if (!this.parseValues(complete, diagnostics)) {
             return false;
         }
         this.given = true;
@@ -199,6 +234,22 @@ export abstract class CommandLineOption {
     public abstract appendCurrentValue(out: StringBuilder): void;
 
     /**
+    How many times `--print-configuration` writes the option: once, except
+    for an option that keeps the value of each time it is given
+    */
+    public getOccurrenceCount(): number {
+        return 1;
+    }
+
+    /**
+    Appends the value of one of the times that `--print-configuration`
+    writes the option, from 0 to `getOccurrenceCount() - 1`
+    */
+    public appendOccurrence(_index: number, out: StringBuilder): void {
+        this.appendCurrentValue(out);
+    }
+
+    /**
     Appends the lines that the help writes after the description (the
     choices of a choice option, a range); each line starts with `indent`
     and ends with a new line. With `markdown`, names are written as code.
@@ -214,7 +265,7 @@ export abstract class CommandLineOption {
     }
 
     /**
-    Parses exactly `getValueCount()` values (the parser checks the count)
+    Parses exactly `getValueCount()` values (`parse` checks the count)
     */
     protected abstract parseValues(values: readonly string[], diagnostics: CommandLineDiagnostics): boolean;
 }

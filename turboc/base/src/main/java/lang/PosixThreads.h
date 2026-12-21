@@ -28,6 +28,10 @@ struct VitralNoThreadsMutexAttributes {
     int type;
 };
 
+struct VitralNoThreadsAttributes {
+    int unused;
+};
+
 struct VitralNoThreadsCondition {
     int unused;
 };
@@ -37,6 +41,7 @@ typedef unsigned long VitralNoThreadsThread;
 #define pthread_t VitralNoThreadsThread
 #define pthread_mutex_t VitralNoThreadsMutex
 #define pthread_mutexattr_t VitralNoThreadsMutexAttributes
+#define pthread_attr_t VitralNoThreadsAttributes
 #define pthread_cond_t VitralNoThreadsCondition
 #define PTHREAD_MUTEX_RECURSIVE 1
 
@@ -58,6 +63,10 @@ inline int vitralNoThreadsConditionOperation(VitralNoThreadsCondition *)
     { return 0; }
 inline int vitralNoThreadsConditionWait(VitralNoThreadsCondition *,
     VitralNoThreadsMutex *) { return 0; }
+inline int vitralNoThreadsAttributesOperation(VitralNoThreadsAttributes *)
+    { return 0; }
+inline int vitralNoThreadsAttributesSetStackSize(
+    VitralNoThreadsAttributes *, unsigned long) { return 0; }
 inline int vitralNoThreadsCreate(VitralNoThreadsThread *, const void *,
     void *(*)(void *), void *) { return -1; }
 inline int vitralNoThreadsJoin(VitralNoThreadsThread, void **)
@@ -79,6 +88,9 @@ inline int vitralNoThreadsEqual(VitralNoThreadsThread thread1,
 #define pthread_cond_wait vitralNoThreadsConditionWait
 #define pthread_cond_signal vitralNoThreadsConditionOperation
 #define pthread_cond_broadcast vitralNoThreadsConditionOperation
+#define pthread_attr_init vitralNoThreadsAttributesOperation
+#define pthread_attr_destroy vitralNoThreadsAttributesOperation
+#define pthread_attr_setstacksize vitralNoThreadsAttributesSetStackSize
 #define pthread_create vitralNoThreadsCreate
 #define pthread_join vitralNoThreadsJoin
 #define pthread_detach vitralNoThreadsDetach

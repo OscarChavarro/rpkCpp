@@ -31,6 +31,7 @@ class WrlFieldDeclaration {
     java::String isTarget;
 
   public:
+    // Only used by ArrayList
     WrlFieldDeclaration();
     WrlFieldDeclaration(
         WrlFieldAccess inAccess,

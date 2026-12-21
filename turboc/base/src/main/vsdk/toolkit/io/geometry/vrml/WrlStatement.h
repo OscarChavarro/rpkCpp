@@ -30,6 +30,7 @@ class WrlStatement {
         const WrlRoute *inRoute);
 
   public:
+    // Only used by ArrayList
     WrlStatement();
 
     static WrlStatement ofNode(const WrlNode *node);

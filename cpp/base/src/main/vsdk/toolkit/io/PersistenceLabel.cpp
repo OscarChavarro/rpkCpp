@@ -26,6 +26,20 @@ PersistenceLabel::getName() const
     return name.c_str();
 }
 
+const java::String &
+PersistenceLabel::getText() const
+{
+    return text;
+}
+
+void
+PersistenceLabel::setText(const java::String &value)
+{
+    if ( id >= 0 ) {
+        text = value;
+    }
+}
+
 void
 PersistenceLabel::close()
 {

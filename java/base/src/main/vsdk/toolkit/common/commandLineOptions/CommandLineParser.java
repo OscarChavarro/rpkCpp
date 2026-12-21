@@ -19,7 +19,17 @@ public class CommandLineParser
         /// Unknown options are kept for a window system toolkit (and, when the
         /// program takes no operands, the other arguments too, as they may be
         /// values of the toolkit's options)
-        KEEP_UNKNOWN_OPTIONS
+        KEEP_UNKNOWN_OPTIONS,
+        /// An unknown option is a warning, and the program goes on without it
+        WARN_ABOUT_UNKNOWN_OPTIONS
+    }
+
+    public enum RepetitionPolicy {
+        /// The last time that an option is given wins
+        LAST_OCCURRENCE_WINS,
+        /// The first time that an option is given wins, and the others are
+        /// ignored, with a warning for the ones that have a value
+        FIRST_OCCURRENCE_WINS
     }
 
     /// Maximum number of operands without limit
@@ -37,6 +47,8 @@ public class CommandLineParser
     private int minimumOperands;
     private int maximumOperands;
     private UnknownOptionPolicy unknownOptionPolicy;
+    private RepetitionPolicy repetitionPolicy;
+    private boolean caseInsensitiveNames;
     private boolean systemPropertiesEnabled;
 
     /**
@@ -54,6 +66,8 @@ public class CommandLineParser
         this.minimumOperands = 0;
         this.maximumOperands = 0;
         this.unknownOptionPolicy = UnknownOptionPolicy.REJECT_UNKNOWN_OPTIONS;
+        this.repetitionPolicy = RepetitionPolicy.LAST_OCCURRENCE_WINS;
+        this.caseInsensitiveNames = false;
         this.systemPropertiesEnabled = false;
         groups.add(standardOptions);
     }
@@ -115,6 +129,24 @@ public class CommandLineParser
         unknownOptionPolicy = policy;
     }
 
+    /**
+    What happens with an option given several times (by default, the last
+    one wins)
+    */
+    public void setRepetitionPolicy(RepetitionPolicy policy)
+    {
+        repetitionPolicy = policy;
+    }
+
+    /**
+    Takes the names of the options in upper or lower case, as `-WIDTH` for
+    `-width`; one letter names stay exact. Called before `addGroup`.
+    */
+    public void enableCaseInsensitiveNames()
+    {
+        caseInsensitiveNames = true;
+    }
+
     public void enablePrintConfiguration()
     {
         standardOptions.enablePrintConfiguration();
@@ -157,12 +189,33 @@ public class CommandLineParser
         return groups.get(index);
     }
 
+    private boolean haveSameName(String a, String b)
+    {
+        return caseInsensitiveNames ? a.equalsIgnoreCase(b) : a.equals(b);
+    }
+
+    /**
+    Whether two options are written the same way: the same name, the same
+    letter, or the letter of one and the one letter name of the other
+    */
+    private boolean clash(CommandLineOption a, CommandLineOption b)
+    {
+        if ( haveSameName(a.getSpelling(), b.getSpelling()) ) {
+            return true;
+        }
+        if ( a.getShortName() != '\0' && (a.getShortName() == b.getShortName()
+             || b.getSpelling().equals("-" + a.getShortName())) ) {
+            return true;
+        }
+        return b.getShortName() != '\0' && a.getSpelling().equals("-" + b.getShortName());
+    }
+
     private CommandLineOption findLongOption(String name)
     {
         for ( CommandLineOptionGroup group : groups ) {
             for ( int i = 0; i < group.getOptionCount(); i++ ) {
                 CommandLineOption option = group.getOption(i);
-                if ( !option.isToolkitNative() && option.getName().equals(name) ) {
+                if ( !option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                     return option;
                 }
             }
@@ -175,7 +228,7 @@ public class CommandLineParser
         for ( CommandLineOptionGroup group : groups ) {
             for ( int i = 0; i < group.getOptionCount(); i++ ) {
                 CommandLineOption option = group.getOption(i);
-                if ( option.isToolkitNative() && option.getName().equals(name) ) {
+                if ( option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                     return option;
                 }
             }
@@ -196,6 +249,16 @@ public class CommandLineParser
         return null;
     }
 
+    /**
+    The option of an argument with a single dash: a letter (`-o`), or the
+    name of a native option (`-geometry`, `-2`)
+    */
+    private CommandLineOption findSingleDashOption(String argument)
+    {
+        final CommandLineOption option = argument.length() == 2 ? findShortOption(argument.charAt(1)) : null;
+        return option != null ? option : findNativeOption(argument.substring(1));
+    }
+
     private void checkOptionDeclaration(CommandLineOption option)
     {
         final String problem = option.checkDeclaration();
@@ -207,10 +270,17 @@ public class CommandLineParser
             Logger.reportMessage(this, Logger.FATAL_ERROR, "addGroup",
                 "option '" + option.getSpelling() + "' takes too many values");
         }
-        final boolean duplicated = option.isToolkitNative()
-            ? findNativeOption(option.getName()) != null
-            : findLongOption(option.getName()) != null;
-        if ( duplicated || (option.getShortName() != '\0' && findShortOption(option.getShortName()) != null) ) {
+        if ( option.getMinimumValueCount() < 0 || option.getMinimumValueCount() > option.getValueCount() ) {
+            Logger.reportMessage(this, Logger.FATAL_ERROR, "addGroup",
+                "option '" + option.getSpelling() + "' has a wrong number of optional values");
+        }
+        boolean duplicated = false;
+        for ( CommandLineOptionGroup group : groups ) {
+            for ( int i = 0; i < group.getOptionCount() && !duplicated; i++ ) {
+                duplicated = clash(option, group.getOption(i));
+            }
+        }
+        if ( duplicated ) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "addGroup",
                 "option '" + option.getSpelling() + "' declared twice");
         }
@@ -236,8 +306,7 @@ public class CommandLineParser
             for ( int j = 0; j < i; j++ ) {
                 final CommandLineOption a = group.getOption(i);
                 final CommandLineOption b = group.getOption(j);
-                if ( a.getSpelling().equals(b.getSpelling())
-                     || (a.getShortName() != '\0' && a.getShortName() == b.getShortName()) ) {
+                if ( clash(a, b) ) {
                     Logger.reportMessage(this, Logger.FATAL_ERROR, "addGroup",
                         "option '" + a.getSpelling() + "' declared twice");
                 }
@@ -314,6 +383,18 @@ public class CommandLineParser
         return (c >= '0' && c <= '9') || c == '.';
     }
 
+    /**
+    Whether the argument is an option, known or not, and not a value: a dash
+    and a name, and not a number, unless a native option has that name (`-2`)
+    */
+    private boolean looksLikeOption(String argument)
+    {
+        if ( argument.length() < 2 || argument.charAt(0) != '-' ) {
+            return false;
+        }
+        return !looksLikeNumber(argument) || findSingleDashOption(argument) != null;
+    }
+
     private void keepOrReject(String argument, int argumentIndex, CommandLineParseResult result)
     {
         if ( unknownOptionPolicy == UnknownOptionPolicy.KEEP_UNKNOWN_OPTIONS ) {
@@ -330,7 +411,12 @@ public class CommandLineParser
         if ( !suggestion.isEmpty() ) {
             message = message + "; did you mean '" + suggestion + "'?";
         }
-        result.getDiagnostics().addError(message);
+        if ( unknownOptionPolicy == UnknownOptionPolicy.WARN_ABOUT_UNKNOWN_OPTIONS ) {
+            result.getDiagnostics().addWarning(message);
+        }
+        else {
+            result.getDiagnostics().addError(message);
+        }
     }
 
     private void addOperand(String argument, int argumentIndex, CommandLineParseResult result)
@@ -343,7 +429,31 @@ public class CommandLineParser
     }
 
     /**
-    Gives the option the values that follow it at `position`.
+    Adds the option to the ones `taken` in this parse.
+    @return true when it was there and only the first time counts
+    */
+    private boolean isIgnoredRepetition(
+        CommandLineOption option,
+        ArrayList<CommandLineOption> taken,
+        CommandLineParseResult result)
+    {
+        if ( repetitionPolicy != RepetitionPolicy.FIRST_OCCURRENCE_WINS ) {
+            return false;
+        }
+        if ( taken.contains(option) ) {
+            if ( option.getValueCount() > 0 || option.isNegatable() ) {
+                result.getDiagnostics().addWarning("option '" + option.getSpelling()
+                    + "' is given several times: only the first one counts");
+            }
+            return true;
+        }
+        taken.add(option);
+        return false;
+    }
+
+    /**
+    Gives the option the values that follow it at `position`: the ones it
+    needs, and the optional ones up to the next option.
     @return the number of arguments taken
     */
     private int takeValues(
@@ -351,20 +461,37 @@ public class CommandLineParser
         ArrayList<String> arguments,
         ArrayList<Integer> argumentIndices,
         int position,
+        ArrayList<CommandLineOption> taken,
         CommandLineParseResult result)
     {
-        final int count = option.getValueCount();
+        final int minimum = option.getMinimumValueCount();
         final String spelling = arguments.get(position);
-        if ( position + count >= arguments.size() ) {
-            result.getDiagnostics().addError("option '" + spelling + "' needs " + count + " value"
-                + (count == 1 ? "" : "s") + " (" + option.getValueNames() + ")");
+        if ( position + minimum >= arguments.size() ) {
+            result.getDiagnostics().addError("option '" + spelling + "' needs "
+                + (minimum < option.getValueCount() ? "at least " : "") + minimum + " value"
+                + (minimum == 1 ? "" : "s") + " (" + option.getValueNames() + ")");
             return arguments.size() - position - 1;
         }
-        String[] values = new String[count];
-        for ( int k = 0; k < count; k++ ) {
-            values[k] = arguments.get(position + 1 + k);
+        int count = minimum;
+        while ( count < option.getValueCount() && position + count + 1 < arguments.size()
+                && !looksLikeOption(arguments.get(position + count + 1)) ) {
+            count++;
         }
-        option.parse(values, count, result.getDiagnostics());
+        final boolean ignored = isIgnoredRepetition(option, taken, result);
+        if ( !ignored ) {
+            String[] values = new String[count];
+            for ( int k = 0; k < count; k++ ) {
+                values[k] = arguments.get(position + 1 + k);
+            }
+            option.parse(values, count, result.getDiagnostics());
+        }
+        while ( option.isOpenEnded() && position + count + 1 < arguments.size()
+                && !looksLikeOption(arguments.get(position + count + 1)) ) {
+            count++;
+            if ( !ignored ) {
+                option.parse(new String[] {arguments.get(position + count)}, 1, result.getDiagnostics());
+            }
+        }
         if ( option.isPassedToToolkit() ) {
             for ( int k = 0; k <= count; k++ ) {
                 result.addKeptArgument(arguments.get(position + k), argumentIndices.get(position + k));
@@ -392,14 +519,14 @@ public class CommandLineParser
         else {
             CommandLineValueParser.splitAtCommas(text, values, MAXIMUM_VALUE_COUNT, found);
         }
-        if ( found[0] != count ) {
+        if ( found[0] < option.getMinimumValueCount() || found[0] > count ) {
             result.getDiagnostics().addError("option '" + option.getSpelling() + "' needs " + count
                 + " values separated by commas (" + option.getValueNames() + ")");
             return;
         }
-        String[] taken = new String[count];
-        System.arraycopy(values, 0, taken, 0, count);
-        option.parse(taken, count, result.getDiagnostics());
+        String[] given = new String[found[0]];
+        System.arraycopy(values, 0, given, 0, found[0]);
+        option.parse(given, found[0], result.getDiagnostics());
     }
 
     private void parseArguments(
@@ -408,6 +535,7 @@ public class CommandLineParser
         CommandLineParseResult result)
     {
         boolean optionsEnded = false;
+        ArrayList<CommandLineOption> taken = new ArrayList<CommandLineOption>();
         for ( int i = 0; i < arguments.size(); i++ ) {
             final String argument = arguments.get(i);
             final int argumentIndex = argumentIndices.get(i);
@@ -424,13 +552,13 @@ public class CommandLineParser
                 final int equals = body.indexOf('=');
                 final String name = equals < 0 ? body : body.substring(0, equals);
                 CommandLineOption option = findLongOption(name);
-                if ( option == null && name.startsWith("no-") ) {
+                if ( option == null && name.length() > 3 && haveSameName(name.substring(0, 3), "no-") ) {
                     CommandLineOption negatable = findLongOption(name.substring(3));
                     if ( negatable != null && negatable.isNegatable() ) {
                         if ( equals >= 0 ) {
                             result.getDiagnostics().addError("option '--" + name + "' takes no value");
                         }
-                        else {
+                        else if ( !isIgnoredRepetition(negatable, taken, result) ) {
                             negatable.negate();
                         }
                         continue;
@@ -441,17 +569,21 @@ public class CommandLineParser
                     continue;
                 }
                 if ( equals >= 0 ) {
-                    takeAttachedValues(option, body.substring(equals + 1), result);
+                    if ( !isIgnoredRepetition(option, taken, result) ) {
+                        takeAttachedValues(option, body.substring(equals + 1), result);
+                    }
                 }
                 else if ( option.getValueCount() == 0 ) {
-                    option.parse(new String[0], 0, result.getDiagnostics());
+                    if ( !isIgnoredRepetition(option, taken, result) ) {
+                        option.parse(new String[0], 0, result.getDiagnostics());
+                    }
                 }
                 else {
-                    i += takeValues(option, arguments, argumentIndices, i, result);
+                    i += takeValues(option, arguments, argumentIndices, i, taken, result);
                 }
                 continue;
             }
-            if ( argument.length() >= 2 && argument.charAt(0) == '-' && !looksLikeNumber(argument) ) {
+            if ( looksLikeOption(argument) ) {
                 if ( systemPropertiesEnabled && argument.startsWith("-D") && argument.length() > 2 ) {
                     final String definition = argument.substring(2);
                     final int equals = definition.indexOf('=');
@@ -463,21 +595,21 @@ public class CommandLineParser
                     }
                     continue;
                 }
-                CommandLineOption option = argument.length() == 2
-                    ? findShortOption(argument.charAt(1))
-                    : findNativeOption(argument.substring(1));
+                CommandLineOption option = findSingleDashOption(argument);
                 if ( option == null ) {
                     keepOrReject(argument, argumentIndex, result);
                     continue;
                 }
                 if ( option.getValueCount() == 0 ) {
-                    option.parse(new String[0], 0, result.getDiagnostics());
+                    if ( !isIgnoredRepetition(option, taken, result) ) {
+                        option.parse(new String[0], 0, result.getDiagnostics());
+                    }
                     if ( option.isPassedToToolkit() ) {
                         result.addKeptArgument(argument, argumentIndex);
                     }
                 }
                 else {
-                    i += takeValues(option, arguments, argumentIndices, i, result);
+                    i += takeValues(option, arguments, argumentIndices, i, taken, result);
                 }
                 continue;
             }

@@ -765,6 +765,56 @@ public class ImagePersistence extends FilePersistenceElement
 
     /**
     This method writes the contents of the specified image to a file in
+    PNG format with 8 bits per pixel and a palette (color type 3): the
+    indexes of the image and the first 256 colors of its color table.
+    Indexes beyond the palette take its last color, as in getPixelRgb.
+    No helper is needed: this package writes it.
+    @param fd
+    @param img
+    @return true if export was successful, false otherwise (also for an
+    image without pixels or without colors)
+    */
+    public static boolean exportPNG_8bitIndexed(File fd, IndexedColorImageUncompressed img)
+    {
+        if ( img == null ) {
+            return false;
+        }
+        try ( BufferedOutputStream writer = new BufferedOutputStream(new FileOutputStream(fd)) ) {
+            return exportPNG_8bitIndexed(writer, img);
+        }
+        catch ( IOException e ) {
+            return false;
+        }
+    }
+
+    /**
+    Same as exportPNG_8bitIndexed over a file, but writing on the given
+    stream, which is not closed.
+    @param os
+    @param img
+    @return true if export was successful, false otherwise
+    */
+    public static boolean exportPNG_8bitIndexed(OutputStream os, IndexedColorImageUncompressed img)
+    {
+        if ( img == null ) {
+            return false;
+        }
+        byte[] png = ImagePersistencePng.encodeIndexed8(img);
+        if ( png == null ) {
+            return false;
+        }
+        try {
+            os.write(png, 0, png.length);
+            os.flush();
+        }
+        catch ( IOException e ) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+    This method writes the contents of the specified image to a file in
     binary RGB PPM format (i.e. P6 PPM sub-format). Returns true if everything
     works fine, false if something fails, like a permission access denied
     or if storage device runs out of space.

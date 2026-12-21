@@ -9,6 +9,7 @@ class PersistenceElement;
 C++ port of `vsdk.toolkit.io.PersistenceLabel`: a label started by
 `PersistenceElement::startLabel`. Closing it ends it, as giving it to
 `PersistenceElement::endLabel` does.
+C++ port note: an empty text is no text, Java's null.
 */
 class PersistenceLabel {
   private:
@@ -16,6 +17,7 @@ class PersistenceLabel {
     int id;
     String typeName;
     String name;
+    String text;
 
   public:
     /// The label of the implementations that ignore labels
@@ -33,6 +35,14 @@ class PersistenceLabel {
     int getId() const;
     const char *getTypeName() const;
     const char *getName() const;
+    /// What the labeled data turned out to be, or an empty text
+    const String &getText() const;
+    /**
+    Says in words what the labeled data is, once it was read and before the
+    label ends: the event of a music, the kind of a record... `NONE`, which
+    every element that ignores labels shares, keeps no text.
+    */
+    void setText(const String &value);
     void close();
 };
 

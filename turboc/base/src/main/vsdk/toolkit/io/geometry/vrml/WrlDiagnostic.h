@@ -22,6 +22,7 @@ class WrlDiagnostic {
     String message;
 
   public:
+    // Only used by ArrayList
     WrlDiagnostic();
     WrlDiagnostic(WrlDiagnosticSeverity inSeverity, int inLine, const String &inMessage);
 

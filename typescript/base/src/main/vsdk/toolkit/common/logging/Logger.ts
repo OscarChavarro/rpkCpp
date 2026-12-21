@@ -1,6 +1,7 @@
 import { Throwable } from "../../../../java/lang/Throwable.js";
 import { Exception } from "../../../../java/lang/Exception.js";
 import { VSDKFatalException } from "../VSDKFatalException.js";
+import { LogFile } from "./LogFile.js";
 import { entityJavaClassName } from "../_EntityJavaClassNames.js";
 import {
     getWithFatalExceptions,
@@ -16,6 +17,7 @@ export class Logger {
     public static readonly FATAL_ERROR = 3;
     private static readonly EXCEPTION_SEPARATOR =
         "---------------------------------------------------------------------------";
+    private static output: LogFile | null = null;
     public static reportMessageWithException(
         origin: unknown,
         level: number,
@@ -32,22 +34,22 @@ export class Logger {
                 : ` - Java exception class:\n${error.name}\n - Java exception message:\n${exceptionMessage}\n` +
                   frames.map((frame) => frame + "\n").join("")) +
             Logger.footer(level);
-        console.error(report);
-        console.error(Logger.EXCEPTION_SEPARATOR);
+        Logger.println(report);
+        Logger.println(Logger.EXCEPTION_SEPARATOR);
         if (error === null) {
-            console.error("Given exception is null! not reporting details!");
+            Logger.println("Given exception is null! not reporting details!");
         } else {
-            console.error(exceptionMessage);
-            for (const frame of frames) console.error(frame);
+            Logger.println(exceptionMessage);
+            for (const frame of frames) Logger.println(frame);
         }
-        console.error(Logger.EXCEPTION_SEPARATOR);
+        Logger.println(Logger.EXCEPTION_SEPARATOR);
         if (level === Logger.FATAL_ERROR) {
             Logger.reportFatalStack();
             Logger.processFatalError(method, message, error);
         }
     }
     public static reportMessage(origin: unknown, level: number, method: string | null, message: string | null): void {
-        console.error(Logger.header(origin, method, `Exception message:\n${message}`) + Logger.footer(level));
+        Logger.println(Logger.header(origin, method, `Exception message:\n${message}`) + Logger.footer(level));
         if (level === Logger.FATAL_ERROR) {
             Logger.reportFatalStack();
             Logger.processFatalError(method, message, null);
@@ -66,6 +68,23 @@ export class Logger {
     }
     public static setWithFatalExceptions(flag: boolean): void {
         setWithFatalExceptions(flag);
+    }
+    /**
+    Where the reports go from now on: an open log, or null (the default) for
+    `console.error`. While the log is closed they go to `console.error` too.
+    */
+    public static setOutput(log: LogFile | null): void {
+        Logger.output = log;
+    }
+    public static getOutput(): LogFile | null {
+        return Logger.output;
+    }
+    private static println(line: unknown): void {
+        if (Logger.output !== null && Logger.output.isOpen()) {
+            Logger.output.write(String(line) + "\n");
+        } else {
+            console.error(line);
+        }
     }
     private static header(origin: unknown, method: string | null, detail: string): string {
         const type =
@@ -97,8 +116,8 @@ export class Logger {
 
     private static reportFatalStack(): void {
         const error = new Error("Logger.reportMessage(FATAL_ERROR)");
-        console.error(error.message);
-        for (const frame of Logger.stackFrames(error).slice(1)) console.error(frame);
+        Logger.println(error.message);
+        for (const frame of Logger.stackFrames(error).slice(1)) Logger.println(frame);
     }
 
     private static processFatalError(method: string | null, message: string | null, cause: Error | null): void {

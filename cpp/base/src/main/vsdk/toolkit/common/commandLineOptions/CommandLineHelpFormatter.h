@@ -24,10 +24,13 @@ class CommandLineHelpFormatter {
 
     static void appendWrapped(java::StringBuilder &out, const java::String &text, int indent);
     static void appendIndent(java::StringBuilder &out, int indent);
+    static java::String valueSynopsis(const CommandLineOption &option);
     static java::String optionSynopsis(const CommandLineOption &option);
     static java::String optionDescription(const CommandLineOption &option);
     static java::String groupCondition(const CommandLineParser &parser, int groupIndex);
     static void appendQuoted(java::StringBuilder &out, const java::String &text);
+    static void appendOptionValues(
+        java::StringBuilder &out, const CommandLineOption &option, const java::String &text);
     static bool needsQuotes(const java::String &text);
 
   public:

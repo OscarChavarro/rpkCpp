@@ -23,6 +23,10 @@ public:
 
     void buildGrayLevelsTable();
 
+    /**
+    C++ port note: a copy of the color, which the caller deletes, as the ones
+    of evalNearest and evalLinear
+    */
     ColorRgb* getColorAt(int i) const;
 
     virtual void setColorAt(int i, ColorRgb* c);

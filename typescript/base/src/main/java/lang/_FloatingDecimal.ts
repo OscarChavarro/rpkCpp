@@ -175,10 +175,10 @@ function isExactly(magnitude: number, text: string): boolean {
     const binaryDigits = biasedExponent === 0 ? fractionBits : fractionBits | (1n << 52n);
     const binaryExponent = (biasedExponent === 0 ? 1 : biasedExponent) - 1075;
 
-    const left = binaryDigits * 2n ** BigInt(Math.max(binaryExponent, 0)) *
-        10n ** BigInt(Math.max(-decimalExponent, 0));
-    const right = decimalDigits * 10n ** BigInt(Math.max(decimalExponent, 0)) *
-        2n ** BigInt(Math.max(-binaryExponent, 0));
+    const left =
+        binaryDigits * 2n ** BigInt(Math.max(binaryExponent, 0)) * 10n ** BigInt(Math.max(-decimalExponent, 0));
+    const right =
+        decimalDigits * 10n ** BigInt(Math.max(decimalExponent, 0)) * 2n ** BigInt(Math.max(-binaryExponent, 0));
     return left === right;
 }
 

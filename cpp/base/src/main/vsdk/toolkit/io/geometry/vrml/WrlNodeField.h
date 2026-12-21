@@ -16,6 +16,7 @@ class WrlNodeField {
     java::String isTarget;
 
   public:
+    // Only used by ArrayList
     WrlNodeField();
     WrlNodeField(const java::String &inName, const WrlFieldValue &inValue);
     WrlNodeField(const java::String &inName, const java::String &inIsTarget);

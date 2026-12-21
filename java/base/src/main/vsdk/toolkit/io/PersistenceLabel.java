@@ -15,6 +15,7 @@ public final class PersistenceLabel implements AutoCloseable
     private final int id;
     private final String typeName;
     private final String name;
+    private String text;
 
     /**
     @param owner the element that started the label, or null for a label
@@ -30,6 +31,7 @@ public final class PersistenceLabel implements AutoCloseable
         this.id = id;
         this.typeName = typeName;
         this.name = name;
+        text = null;
     }
 
     public int getId()
@@ -45,6 +47,24 @@ public final class PersistenceLabel implements AutoCloseable
     public String getName()
     {
         return name;
+    }
+
+    /** What the labeled data turned out to be, or null. */
+    public String getText()
+    {
+        return text;
+    }
+
+    /**
+    Says in words what the labeled data is, once it was read and before the
+    label ends: the event of a music, the kind of a record... `NONE`, which
+    every element that ignores labels shares, keeps no text.
+    */
+    public void setText(String value)
+    {
+        if ( id >= 0 ) {
+            text = value;
+        }
     }
 
     @Override

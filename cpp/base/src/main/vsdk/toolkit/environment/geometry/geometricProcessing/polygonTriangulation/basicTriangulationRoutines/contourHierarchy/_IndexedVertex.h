@@ -11,6 +11,7 @@ class _IndexedVertex {
     double y;
     int originalIndex;
 
+    // Only used by ArrayList
     _IndexedVertex() : x(0.0), y(0.0), originalIndex(0) {}
     _IndexedVertex(double inX, double inY, int inOriginalIndex)
         : x(inX), y(inY), originalIndex(inOriginalIndex) {}

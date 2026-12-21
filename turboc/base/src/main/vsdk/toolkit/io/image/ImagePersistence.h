@@ -135,6 +135,29 @@ public:
     */
     static BOOLEAN exportPNG(OutputStream& os, Image* img);
 
+    /**
+    This method writes the contents of the specified image to a file in
+    PNG format with 8 bits per pixel and a palette (color type 3): the
+    indexes of the image and the first 256 colors of its color table.
+    Indexes beyond the palette take its last color, as in getPixelRgb.
+    PNG support must be compiled with -DWITH_PNG=ON.
+    @param fd
+    @param img
+    @return true if export was successful, false otherwise (also for an
+    image without pixels or without colors)
+    */
+    static BOOLEAN exportPNG_8bitIndexed(const File& fd, IndexedColorImageUncompressed* img);
+
+    /**
+    Same as exportPNG_8bitIndexed over a file, but writing on the given
+    stream, which is not closed.
+    PNG support must be compiled with -DWITH_PNG=ON.
+    @param os
+    @param img
+    @return true if export was successful, false otherwise
+    */
+    static BOOLEAN exportPNG_8bitIndexed(OutputStream& os, IndexedColorImageUncompressed* img);
+
 private:
     static BOOLEAN isTextComment(const String& line);
     static String* extractExtensionFromFile(const File& fd);

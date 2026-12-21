@@ -57,6 +57,31 @@ CommandLineHelpFormatter::appendWrapped(java::StringBuilder &out, const java::St
 }
 
 /**
+The names of the values, the optional ones between brackets (`MAP [SKILL]`),
+and `...` after the ones of an option that takes all the values that follow
+*/
+java::String
+CommandLineHelpFormatter::valueSynopsis(const CommandLineOption &option) {
+    const java::String &names = option.getValueNames();
+    const int minimum = option.getMinimumValueCount();
+    const java::String ending(option.isOpenEnded() ? "..." : "");
+    if ( minimum >= option.getValueCount() ) {
+        return names + ending;
+    }
+    int begin = 0;
+    for ( int i = 0; i < minimum && begin >= 0; i++ ) {
+        begin = names.indexOf(' ', begin);
+        if ( begin >= 0 ) {
+            begin++;
+        }
+    }
+    if ( begin < 0 ) {
+        return names + ending;
+    }
+    return names.substring(0, begin) + "[" + names.substring(begin) + "]" + ending;
+}
+
+/**
 `-h, --help`, `--width N`, `--[no-]galerkin-hierarchical`, `-geometry WxH+X+Y`
 */
 java::String
@@ -75,7 +100,7 @@ CommandLineHelpFormatter::optionSynopsis(const CommandLineOption &option) {
     }
     if ( option.getValueCount() > 0 ) {
         text.append(' ');
-        text.append(option.getValueNames());
+        text.append(valueSynopsis(option));
     }
     return text.toString();
 }
@@ -237,6 +262,36 @@ CommandLineHelpFormatter::appendQuoted(java::StringBuilder &out, const java::Str
     out.append('\'');
 }
 
+/**
+Appends the option and the values of `text`, separated by spaces, in a line
+of their own
+*/
+void
+CommandLineHelpFormatter::appendOptionValues(
+    java::StringBuilder &out,
+    const CommandLineOption &option,
+    const java::String &text)
+{
+    out.append(" \\\n    ");
+    out.append(option.getSpelling());
+    if ( option.getValueCount() == 1 ) {
+        out.append(' ');
+        appendQuoted(out, text);
+        return;
+    }
+    // Several values, separated by single spaces
+    int begin = 0;
+    while ( begin <= text.length() ) {
+        int end = text.indexOf(' ', begin);
+        if ( end < 0 ) {
+            end = text.length();
+        }
+        out.append(' ');
+        appendQuoted(out, text.substring(begin, end));
+        begin = end + 1;
+    }
+}
+
 void
 CommandLineHelpFormatter::appendConfiguration(
     const CommandLineParser &parser,
@@ -244,6 +299,7 @@ CommandLineHelpFormatter::appendConfiguration(
     java::StringBuilder &out)
 {
     out.append(parser.getProgramName());
+    bool openEnded = false;
     // The first group holds --help and --print-configuration
     for ( int g = 1; g < parser.getGroupCount(); g++ ) {
         const CommandLineOptionGroup &group = parser.getGroup(g);
@@ -255,9 +311,9 @@ CommandLineHelpFormatter::appendConfiguration(
             if ( !option.hasValue() ) {
                 continue;
             }
-            java::StringBuilder value;
-            option.appendCurrentValue(value);
             if ( option.getValueCount() == 0 ) {
+                java::StringBuilder value;
+                option.appendCurrentValue(value);
                 // A flag: on, or off when it can be negated
                 const bool on = value.toString().equals("on");
                 if ( !on && !option.isNegatable() ) {
@@ -265,28 +321,31 @@ CommandLineHelpFormatter::appendConfiguration(
                 }
                 out.append(" \\\n    ");
                 out.append(on ? option.getSpelling() : java::String("--no-") + option.getName());
+                openEnded = false;
                 continue;
             }
-            out.append(" \\\n    ");
-            out.append(option.getSpelling());
-            const java::String text = value.toString();
-            if ( option.getValueCount() == 1 ) {
-                out.append(' ');
-                appendQuoted(out, text);
-            } else {
-                // Several values, separated by single spaces
-                int begin = 0;
-                while ( begin <= text.length() ) {
-                    int end = text.indexOf(' ', begin);
-                    if ( end < 0 ) {
-                        end = text.length();
-                    }
+            openEnded = option.isOpenEnded();
+            if ( openEnded ) {
+                out.append(" \\\n    ");
+                out.append(option.getSpelling());
+                for ( int k = 0; k < option.getOccurrenceCount(); k++ ) {
+                    java::StringBuilder text;
+                    option.appendOccurrence(k, text);
                     out.append(' ');
-                    appendQuoted(out, text.substring(begin, end));
-                    begin = end + 1;
+                    appendQuoted(out, text.toString());
                 }
+                continue;
+            }
+            for ( int k = 0; k < option.getOccurrenceCount(); k++ ) {
+                java::StringBuilder text;
+                option.appendOccurrence(k, text);
+                appendOptionValues(out, option, text.toString());
             }
         }
+    }
+    if ( openEnded && result.getOperandCount() > 0 ) {
+        // Otherwise the last option would take the operands
+        out.append(" \\\n    --");
     }
     for ( int i = 0; i < result.getOperandCount(); i++ ) {
         out.append(" \\\n    ");

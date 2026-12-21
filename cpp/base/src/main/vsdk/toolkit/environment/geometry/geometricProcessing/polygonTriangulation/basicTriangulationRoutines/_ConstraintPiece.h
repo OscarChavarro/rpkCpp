@@ -13,6 +13,7 @@ private:
     bool onBoundary;
 
 public:
+    // Only used by ArrayList
     _ConstraintPiece() : start(), end(), segment(-1), onBoundary(false) {}
 
     _ConstraintPiece(const Vector2Dd& start, const Vector2Dd& end, int segment, bool onBoundary)

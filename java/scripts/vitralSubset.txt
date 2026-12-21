@@ -153,6 +153,7 @@ vsdk/toolkit/common/linealAlgebra/Vector3Dd.java
 vsdk/toolkit/common/linealAlgebra/Vector3Df.java
 vsdk/toolkit/common/linealAlgebra/Vector4Dd.java
 vsdk/toolkit/common/linealAlgebra/Vector4Df.java
+vsdk/toolkit/common/logging/LogFile.java
 vsdk/toolkit/common/logging/Logger.java
 vsdk/toolkit/common/memoryManagement/MemoryPool.java
 vsdk/toolkit/common/memoryManagement/ArrayAllocator.java
@@ -358,6 +359,7 @@ vsdk/toolkit/io/image/ImageNotRecognizedException.java
 vsdk/toolkit/io/image/ImagePersistence.java
 vsdk/toolkit/io/image/ImagePersistenceHelper.java
 vsdk/toolkit/io/image/ImagePersistenceJpegReader.java
+vsdk/toolkit/io/image/ImagePersistencePng.java
 vsdk/toolkit/io/image/ImagePersistencePngReader.java
 vsdk/toolkit/io/image/ImagePersistenceRgbe.java
 vsdk/toolkit/io/image/ImagePersistenceSGI.java

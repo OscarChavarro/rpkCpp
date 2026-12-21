@@ -37,6 +37,7 @@ public:
 
     java::ArrayList<Triangle>* incidentTriangles;
 
+    // Only used by ArrayList
     Vertex();
     Vertex(double x, double y, double z);
     explicit Vertex(const Vector3Dd& position);

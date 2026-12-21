@@ -5,6 +5,8 @@ CommandLineOption::CommandLineOption(const char *name, int valueCount, const cha
     name(name),
     shortName('\0'),
     valueCount(valueCount),
+    minimumValueCount(valueCount),
+    impliedValue(""),
     valueNames(valueNames == NULL ? "" : valueNames),
     description(description == NULL ? "" : description),
     given(FALSE),
@@ -36,6 +38,22 @@ CommandLineOption::setShortName(char letter) {
 int
 CommandLineOption::getValueCount() const {
     return valueCount;
+}
+
+int
+CommandLineOption::getMinimumValueCount() const {
+    return minimumValueCount;
+}
+
+void
+CommandLineOption::setOptionalValues(int minimumCount, const char *implied) {
+    minimumValueCount = minimumCount;
+    impliedValue = implied;
+}
+
+BOOLEAN
+CommandLineOption::isOpenEnded() const {
+    return FALSE;
 }
 
 const String &
@@ -100,7 +118,7 @@ CommandLineOption::isPresent() const {
 BOOLEAN
 CommandLineOption::parse(const String *values, int count, CommandLineDiagnostics &diagnostics) {
     present = TRUE;
-    if ( count != valueCount ) {
+    if ( count < minimumValueCount || count > valueCount ) {
         // No String::format in this port: the message is concatenated
         String problem = String("needs ") + String::valueOf(valueCount) + " value";
         if ( valueCount != 1 ) {
@@ -109,7 +127,18 @@ CommandLineOption::parse(const String *values, int count, CommandLineDiagnostics
         reportValueError(diagnostics, problem + " (" + valueNames + ")");
         return FALSE;
     }
-    if ( !parseValues(values, diagnostics) ) {
+    BOOLEAN valid;
+    if ( count == valueCount ) {
+        valid = parseValues(values, diagnostics);
+    } else {
+        String *complete = new String[valueCount];
+        for ( int i = 0; i < valueCount; i++ ) {
+            complete[i] = i < count ? values[i] : impliedValue;
+        }
+        valid = parseValues(complete, diagnostics);
+        delete[] complete;
+    }
+    if ( !valid ) {
         return FALSE;
     }
     given = TRUE;
@@ -128,6 +157,16 @@ CommandLineOption::negate() {
 BOOLEAN
 CommandLineOption::hasValue() const {
     return TRUE;
+}
+
+int
+CommandLineOption::getOccurrenceCount() const {
+    return 1;
+}
+
+void
+CommandLineOption::appendOccurrence(int /*index*/, StringBuilder &out) const {
+    appendCurrentValue(out);
 }
 
 void

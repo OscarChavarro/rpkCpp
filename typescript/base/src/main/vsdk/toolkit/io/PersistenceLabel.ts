@@ -10,6 +10,8 @@ export class PersistenceLabel {
     /** The label of the implementations that ignore labels. */
     public static readonly NONE = new PersistenceLabel(null, -1, "", "");
 
+    private text: string | null = null;
+
     /**
     @param owner the element that started the label, or null for a label
     whose end is not reported
@@ -39,6 +41,22 @@ export class PersistenceLabel {
 
     public getName(): string {
         return this.name;
+    }
+
+    /** What the labeled data turned out to be, or null. */
+    public getText(): string | null {
+        return this.text;
+    }
+
+    /**
+    Says in words what the labeled data is, once it was read and before the
+    label ends: the event of a music, the kind of a record... `NONE`, which
+    every element that ignores labels shares, keeps no text.
+    */
+    public setText(value: string): void {
+        if (this.id >= 0) {
+            this.text = value;
+        }
     }
 
     public close(): void {

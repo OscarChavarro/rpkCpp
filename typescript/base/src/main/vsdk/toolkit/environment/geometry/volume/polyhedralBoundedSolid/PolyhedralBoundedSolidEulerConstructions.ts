@@ -1,5 +1,6 @@
+import type { ArrayList } from "../../../../../../java/util/ArrayList.js";
 import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
-import type { Matrix4x4d } from "../../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "./PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "./PolyhedralBoundedSolidEulerOperators.js";
@@ -214,5 +215,28 @@ export class PolyhedralBoundedSolidEulerConstructions {
         }
 
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
+    }
+
+    /**
+    The prism of an outline: the outline, counterclockwise seen from +Z on a
+    plane of constant z, is a lamina of one face (vertex 1 with `mvfs`, the
+    next ones with `smev` and the face closed with `smef`, [MANT1988] 12.2),
+    whose face 1 is swept up `height` units.
+    */
+    public static createExtrudedLamina(outline: ArrayList<Vector3Dd>, height: number): PolyhedralBoundedSolid {
+        const count = outline.size();
+        const solid = new PolyhedralBoundedSolid();
+
+        PolyhedralBoundedSolidEulerOperators.mvfs(solid, outline.get(0), 1, 1);
+        for (let i = 1; i < count; i++) {
+            PolyhedralBoundedSolidEulerOperators.smev(solid, 1, i, i + 1, outline.get(i));
+        }
+        PolyhedralBoundedSolidEulerOperators.smef(solid, 1, count, 1, 2);
+        PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
+            solid,
+            solid.findFace(1),
+            new Matrix4x4d().translation(0.0, 0.0, height),
+        );
+        return solid;
     }
 }

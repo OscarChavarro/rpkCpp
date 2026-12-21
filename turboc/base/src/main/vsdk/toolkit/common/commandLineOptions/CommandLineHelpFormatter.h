@@ -26,10 +26,13 @@ class CommandLineHelpFormatter {
 
     static void appendWrapped(StringBuilder &out, const String &text, int indent);
     static void appendIndent(StringBuilder &out, int indent);
+    static String valueSynopsis(const CommandLineOption &option);
     static String optionSynopsis(const CommandLineOption &option);
     static String optionDescription(const CommandLineOption &option);
     static String groupCondition(const CommandLineParser &parser, int groupIndex);
     static void appendQuoted(StringBuilder &out, const String &text);
+    static void appendOptionValues(
+        StringBuilder &out, const CommandLineOption &option, const String &text);
     static BOOLEAN needsQuotes(const String &text);
 
   public:

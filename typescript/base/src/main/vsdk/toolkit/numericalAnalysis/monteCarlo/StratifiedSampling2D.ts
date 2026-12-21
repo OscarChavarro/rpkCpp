@@ -63,8 +63,7 @@ export class StratifiedSampling2D {
                 this.xStratum = 0;
                 this.yStratum++;
             }
-        }
-        else {
+        } else {
             // All strata sampled: uniform sampling over the whole square
             x1[0] = StratifiedSampling2D.sampleUnitInterval(sequence);
             x2[0] = StratifiedSampling2D.sampleUnitInterval(sequence);

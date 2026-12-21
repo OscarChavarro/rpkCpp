@@ -32,7 +32,17 @@ class CommandLineParser {
         /// Unknown options are kept for a window system toolkit (and, when the
         /// program takes no operands, the other arguments too, as they may be
         /// values of the toolkit's options)
-        KEEP_UNKNOWN_OPTIONS = 1
+        KEEP_UNKNOWN_OPTIONS = 1,
+        /// An unknown option is a warning, and the program goes on without it
+        WARN_ABOUT_UNKNOWN_OPTIONS = 2
+    };
+
+    enum RepetitionPolicy {
+        /// The last time that an option is given wins
+        LAST_OCCURRENCE_WINS = 0,
+        /// The first time that an option is given wins, and the others are
+        /// ignored, with a warning for the ones that have a value
+        FIRST_OCCURRENCE_WINS = 1
     };
 
     enum Limits {
@@ -56,26 +66,38 @@ class CommandLineParser {
     int minimumOperands;
     int maximumOperands;
     UnknownOptionPolicy unknownOptionPolicy;
+    RepetitionPolicy repetitionPolicy;
+    BOOLEAN caseInsensitiveNames;
     BOOLEAN systemPropertiesEnabled;
 
     // Groups are registered by address: a parser is not copied
     CommandLineParser(const CommandLineParser &other);
     CommandLineParser &operator=(const CommandLineParser &other);
 
+    BOOLEAN haveSameName(const String &a, const String &b) const;
+    static BOOLEAN isSpelledWithLetter(const CommandLineOption &option, char letter);
+    BOOLEAN clash(const CommandLineOption &a, const CommandLineOption &b) const;
     CommandLineOption *findLongOption(const String &name) const;
     CommandLineOption *findNativeOption(const String &name) const;
     CommandLineOption *findShortOption(char letter) const;
+    CommandLineOption *findSingleDashOption(const String &argument) const;
     void checkOptionDeclaration(const CommandLineOption &option) const;
     String nearestSpelling(const String &spelling) const;
     static int editDistance(const String &a, const String &b);
     static BOOLEAN looksLikeNumber(const String &text);
+    BOOLEAN looksLikeOption(const String &argument) const;
     void keepOrReject(const String &argument, int argumentIndex, CommandLineParseResult &result) const;
     void addOperand(const String &argument, int argumentIndex, CommandLineParseResult &result) const;
+    BOOLEAN isIgnoredRepetition(
+        const CommandLineOption &option,
+        ArrayList<const CommandLineOption *> &taken,
+        CommandLineParseResult &result) const;
     int takeValues(
         CommandLineOption &option,
         const ArrayList<String> &arguments,
         const ArrayList<int> &argumentIndices,
         int position,
+        ArrayList<const CommandLineOption *> &taken,
         CommandLineParseResult &result) const;
     void takeAttachedValues(CommandLineOption &option, const String &text, CommandLineParseResult &result) const;
     void checkRequirements(CommandLineParseResult &result) const;
@@ -107,6 +129,18 @@ class CommandLineParser {
     */
     void setOperandCount(int minimum, int maximum);
     void setUnknownOptionPolicy(UnknownOptionPolicy policy);
+
+    /**
+    What happens with an option given several times (by default, the last
+    one wins)
+    */
+    void setRepetitionPolicy(RepetitionPolicy policy);
+
+    /**
+    Takes the names of the options in upper or lower case, as `-WIDTH` for
+    `-width`; one letter names stay exact. Called before `addGroup`.
+    */
+    void enableCaseInsensitiveNames();
     void enablePrintConfiguration();
 
     /**

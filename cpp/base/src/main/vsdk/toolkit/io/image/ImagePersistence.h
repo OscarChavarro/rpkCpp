@@ -134,6 +134,29 @@ public:
     */
     static bool exportPNG(java::OutputStream& os, Image* img);
 
+    /**
+    This method writes the contents of the specified image to a file in
+    PNG format with 8 bits per pixel and a palette (color type 3): the
+    indexes of the image and the first 256 colors of its color table.
+    Indexes beyond the palette take its last color, as in getPixelRgb.
+    PNG support must be compiled with -DWITH_PNG=ON.
+    @param fd
+    @param img
+    @return true if export was successful, false otherwise (also for an
+    image without pixels or without colors)
+    */
+    static bool exportPNG_8bitIndexed(const java::File& fd, IndexedColorImageUncompressed* img);
+
+    /**
+    Same as exportPNG_8bitIndexed over a file, but writing on the given
+    stream, which is not closed.
+    PNG support must be compiled with -DWITH_PNG=ON.
+    @param os
+    @param img
+    @return true if export was successful, false otherwise
+    */
+    static bool exportPNG_8bitIndexed(java::OutputStream& os, IndexedColorImageUncompressed* img);
+
 private:
     static bool isTextComment(const java::String& line);
     static java::String* extractExtensionFromFile(const java::File& fd);

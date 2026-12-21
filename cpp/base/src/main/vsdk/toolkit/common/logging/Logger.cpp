@@ -5,9 +5,11 @@
 #include "java/lang/String.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
+#include "vsdk/toolkit/common/logging/LogFile.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 bool Logger::withSystemExit = true;
 bool Logger::withFatalExceptions = true;
+LogFile *Logger::output = nullptr;
 bool Logger::staticInitialized = false;
 
 /**
@@ -37,6 +39,17 @@ bool Logger::isWithSystemExit()
 
 void Logger::setWithSystemExit(bool flag) { staticInitialize(); withSystemExit = flag; }
 void Logger::setWithFatalExceptions(bool flag) { staticInitialize(); withFatalExceptions = flag; }
+void Logger::setOutput(LogFile *log) { staticInitialize(); output = log; }
+LogFile *Logger::getOutput() { staticInitialize(); return output; }
+
+void Logger::println(const java::String& line)
+{
+    if ( output != nullptr && output->isOpen() ) {
+        output->write(line + "\n");
+    } else {
+        fprintf(stderr, "%s\n", line.c_str());
+    }
+}
 
 void Logger::processFatalError(const java::String& method, const java::String& message, const java::Exception* cause)
 {
@@ -60,7 +73,8 @@ void Logger::processFatalError(const java::String& method, const java::String& m
 
 void Logger::reportMessage(const java::String& /*className*/, int level, const java::String& method, const java::String& message)
 {
-    fprintf(stderr, "%s\n", message.c_str());
+    staticInitialize();
+    println(message);
     if ( level == FATAL_ERROR ) {
         processFatalError(method, message, nullptr);
     }
@@ -68,10 +82,11 @@ void Logger::reportMessage(const java::String& /*className*/, int level, const j
 
 void Logger::reportMessageWithException(const java::String& /*className*/, int level, const java::String& method, const java::String& message, const java::Exception* cause)
 {
+    staticInitialize();
     if ( cause != nullptr ) {
-        fprintf(stderr, "%s | exception: %s\n", message.c_str(), cause->getMessage().c_str());
+        println(message + " | exception: " + cause->getMessage());
     } else {
-        fprintf(stderr, "%s\n", message.c_str());
+        println(message);
     }
     if ( level == FATAL_ERROR ) {
         processFatalError(method, message, cause);

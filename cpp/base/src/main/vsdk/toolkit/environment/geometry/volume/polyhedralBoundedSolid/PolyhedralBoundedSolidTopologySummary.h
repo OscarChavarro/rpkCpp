@@ -32,7 +32,7 @@ public:
         bool closedOrientableEulerCompatible;
 
     public:
-        // Default constructible, as the elements of `java::ArrayList`
+        // Only used by ArrayList
         Shell() : faceCount(0), edgeCount(0), vertexCount(0),
                   adjustedEulerCharacteristic(0), closed(false),
                   closedOrientableEulerCompatible(false) {}

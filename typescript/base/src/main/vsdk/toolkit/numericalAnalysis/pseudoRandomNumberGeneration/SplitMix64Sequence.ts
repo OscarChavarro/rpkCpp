@@ -71,9 +71,12 @@ export class SplitMix64Sequence {
     modulo 2^64
     */
     private static multiplyHigh(low: number, constantLow: number, high: number, constantHigh: number): number {
-        return (SplitMix64Sequence.multiplyHigh32(low, constantLow)
-            + Math.imul(low, constantHigh)
-            + Math.imul(high, constantLow)) >>> 0;
+        return (
+            (SplitMix64Sequence.multiplyHigh32(low, constantLow) +
+                Math.imul(low, constantHigh) +
+                Math.imul(high, constantLow)) >>>
+            0
+        );
     }
 
     /** Upper 32 bits of the 64-bit product of two unsigned 32-bit integers */

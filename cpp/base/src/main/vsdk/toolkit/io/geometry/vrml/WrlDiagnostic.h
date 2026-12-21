@@ -20,6 +20,7 @@ class WrlDiagnostic {
     java::String message;
 
   public:
+    // Only used by ArrayList
     WrlDiagnostic();
     WrlDiagnostic(WrlDiagnosticSeverity inSeverity, int inLine, const java::String &inMessage);
 

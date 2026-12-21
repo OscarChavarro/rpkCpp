@@ -234,6 +234,7 @@ vsdk/toolkit/common/linealAlgebra/Vector3Df.ts
 vsdk/toolkit/common/linealAlgebra/Vector4Dd.ts
 vsdk/toolkit/common/linealAlgebra/Vector4Df.ts
 vsdk/toolkit/common/linealAlgebra/package-info.ts
+vsdk/toolkit/common/logging/LogFile.ts
 vsdk/toolkit/common/logging/Logger.ts
 vsdk/toolkit/common/memoryManagement/ArrayAllocator.ts
 vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.ts

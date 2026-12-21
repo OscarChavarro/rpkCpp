@@ -1074,3 +1074,5 @@ testsuite/MgfReaderTrace/src/MgfTraceSceneBuilder.h,TESTSUIT/MGFREATR/SRC/MGTRSC
 ../etc/office3/office.mgf,../ETC/OFFICE3/OFFICE.MGF,office.mgf,OFFICE.MGF
 ../etc/salon/classroom.mgf,../ETC/SALON/CLASSROO.MGF,classroom.mgf,CLASSROO.MGF
 ../etc/soda.mgf,../ETC/SODA.MGF,soda.mgf,SODA.MGF
+base/src/main/vsdk/toolkit/common/logging/LogFile.cpp,BASE/SRC/MAIN/V/T/COMMON/LOGGING/LOGFILE.CPP,LogFile.cpp,LOGFILE.CPP
+base/src/main/vsdk/toolkit/common/logging/LogFile.h,BASE/SRC/MAIN/V/T/COMMON/LOGGING/LOGFILE.H,LogFile.h,LOGFILE.H

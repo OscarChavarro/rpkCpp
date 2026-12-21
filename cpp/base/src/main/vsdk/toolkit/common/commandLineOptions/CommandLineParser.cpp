@@ -15,6 +15,8 @@ CommandLineParser::CommandLineParser(const char *programName, const char *operan
     minimumOperands(0),
     maximumOperands(0),
     unknownOptionPolicy(REJECT_UNKNOWN_OPTIONS),
+    repetitionPolicy(LAST_OCCURRENCE_WINS),
+    caseInsensitiveNames(false),
     systemPropertiesEnabled(false)
 {
     groups.add(&standardOptions);
@@ -37,6 +39,16 @@ CommandLineParser::setOperandCount(int minimum, int maximum) {
 void
 CommandLineParser::setUnknownOptionPolicy(UnknownOptionPolicy policy) {
     unknownOptionPolicy = policy;
+}
+
+void
+CommandLineParser::setRepetitionPolicy(RepetitionPolicy policy) {
+    repetitionPolicy = policy;
+}
+
+void
+CommandLineParser::enableCaseInsensitiveNames() {
+    caseInsensitiveNames = true;
 }
 
 void
@@ -74,13 +86,34 @@ CommandLineParser::getGroup(int index) const {
     return *groups.get(index);
 }
 
+bool
+CommandLineParser::haveSameName(const java::String &a, const java::String &b) const {
+    return caseInsensitiveNames ? a.equalsIgnoreCase(b) : a.equals(b);
+}
+
+/**
+Whether two options are written the same way: the same name, the same letter,
+or the letter of one and the one letter name of the other
+*/
+bool
+CommandLineParser::clash(const CommandLineOption &a, const CommandLineOption &b) const {
+    if ( haveSameName(a.getSpelling(), b.getSpelling()) ) {
+        return true;
+    }
+    if ( a.getShortName() != '\0' && (a.getShortName() == b.getShortName()
+         || b.getSpelling().equals(java::String("-") + a.getShortName())) ) {
+        return true;
+    }
+    return b.getShortName() != '\0' && a.getSpelling().equals(java::String("-") + b.getShortName());
+}
+
 CommandLineOption *
 CommandLineParser::findLongOption(const java::String &name) const {
     for ( int g = 0; g < groups.size(); g++ ) {
         const CommandLineOptionGroup *group = groups.get(g);
         for ( int i = 0; i < group->getOptionCount(); i++ ) {
             CommandLineOption &option = group->getOption(i);
-            if ( !option.isToolkitNative() && option.getName().equals(name) ) {
+            if ( !option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                 return &option;
             }
         }
@@ -94,7 +127,7 @@ CommandLineParser::findNativeOption(const java::String &name) const {
         const CommandLineOptionGroup *group = groups.get(g);
         for ( int i = 0; i < group->getOptionCount(); i++ ) {
             CommandLineOption &option = group->getOption(i);
-            if ( option.isToolkitNative() && option.getName().equals(name) ) {
+            if ( option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                 return &option;
             }
         }
@@ -116,6 +149,16 @@ CommandLineParser::findShortOption(char letter) const {
     return nullptr;
 }
 
+/**
+The option of an argument with a single dash: a letter (`-o`), or the name of
+a native option (`-geometry`, `-2`)
+*/
+CommandLineOption *
+CommandLineParser::findSingleDashOption(const java::String &argument) const {
+    CommandLineOption *option = argument.length() == 2 ? findShortOption(argument.charAt(1)) : nullptr;
+    return option != nullptr ? option : findNativeOption(argument.substring(1));
+}
+
 void
 CommandLineParser::checkOptionDeclaration(const CommandLineOption &option) const {
     const java::String problem = option.checkDeclaration();
@@ -127,10 +170,18 @@ CommandLineParser::checkOptionDeclaration(const CommandLineOption &option) const
         Logger::reportMessage("CommandLineParser", Logger::FATAL_ERROR, "addGroup",
             java::String("option '") + option.getSpelling() + "' takes too many values");
     }
-    const bool duplicated = option.isToolkitNative()
-        ? findNativeOption(option.getName()) != nullptr
-        : findLongOption(option.getName()) != nullptr;
-    if ( duplicated || (option.getShortName() != '\0' && findShortOption(option.getShortName()) != nullptr) ) {
+    if ( option.getMinimumValueCount() < 0 || option.getMinimumValueCount() > option.getValueCount() ) {
+        Logger::reportMessage("CommandLineParser", Logger::FATAL_ERROR, "addGroup",
+            java::String("option '") + option.getSpelling() + "' has a wrong number of optional values");
+    }
+    bool duplicated = false;
+    for ( int g = 0; g < groups.size() && !duplicated; g++ ) {
+        const CommandLineOptionGroup *group = groups.get(g);
+        for ( int i = 0; i < group->getOptionCount() && !duplicated; i++ ) {
+            duplicated = clash(option, group->getOption(i));
+        }
+    }
+    if ( duplicated ) {
         Logger::reportMessage("CommandLineParser", Logger::FATAL_ERROR, "addGroup",
             java::String("option '") + option.getSpelling() + "' declared twice");
     }
@@ -151,8 +202,7 @@ CommandLineParser::addGroup(CommandLineOptionGroup &group) {
         for ( int j = 0; j < i; j++ ) {
             const CommandLineOption &a = group.getOption(i);
             const CommandLineOption &b = group.getOption(j);
-            if ( a.getSpelling().equals(b.getSpelling())
-                 || (a.getShortName() != '\0' && a.getShortName() == b.getShortName()) ) {
+            if ( clash(a, b) ) {
                 Logger::reportMessage("CommandLineParser", Logger::FATAL_ERROR, "addGroup",
                     java::String("option '") + a.getSpelling() + "' declared twice");
             }
@@ -233,6 +283,18 @@ CommandLineParser::looksLikeNumber(const java::String &text) {
     return (c >= '0' && c <= '9') || c == '.';
 }
 
+/**
+Whether the argument is an option, known or not, and not a value: a dash and
+a name, and not a number, unless a native option has that name (`-2`)
+*/
+bool
+CommandLineParser::looksLikeOption(const java::String &argument) const {
+    if ( argument.length() < 2 || argument.charAt(0) != '-' ) {
+        return false;
+    }
+    return !looksLikeNumber(argument) || findSingleDashOption(argument) != nullptr;
+}
+
 void
 CommandLineParser::keepOrReject(const java::String &argument, int argumentIndex, CommandLineParseResult &result) const {
     if ( unknownOptionPolicy == KEEP_UNKNOWN_OPTIONS ) {
@@ -249,7 +311,11 @@ CommandLineParser::keepOrReject(const java::String &argument, int argumentIndex,
     if ( !suggestion.isEmpty() ) {
         message = message + "; did you mean '" + suggestion + "'?";
     }
-    result.getDiagnostics().addError(message);
+    if ( unknownOptionPolicy == WARN_ABOUT_UNKNOWN_OPTIONS ) {
+        result.getDiagnostics().addWarning(message);
+    } else {
+        result.getDiagnostics().addError(message);
+    }
 }
 
 void
@@ -262,7 +328,34 @@ CommandLineParser::addOperand(const java::String &argument, int argumentIndex, C
 }
 
 /**
-Gives the option the values that follow it at `position`.
+Adds the option to the ones `taken` in this parse.
+@return true when it was there and only the first time counts
+*/
+bool
+CommandLineParser::isIgnoredRepetition(
+    const CommandLineOption &option,
+    java::ArrayList<const CommandLineOption *> &taken,
+    CommandLineParseResult &result) const
+{
+    if ( repetitionPolicy != FIRST_OCCURRENCE_WINS ) {
+        return false;
+    }
+    for ( int i = 0; i < taken.size(); i++ ) {
+        if ( taken.get(i) == &option ) {
+            if ( option.getValueCount() > 0 || option.isNegatable() ) {
+                result.getDiagnostics().addWarning(java::String("option '") + option.getSpelling()
+                    + "' is given several times: only the first one counts");
+            }
+            return true;
+        }
+    }
+    taken.add(&option);
+    return false;
+}
+
+/**
+Gives the option the values that follow it at `position`: the ones it needs,
+and the optional ones up to the next option.
 @return the number of arguments taken
 */
 int
@@ -271,20 +364,37 @@ CommandLineParser::takeValues(
     const java::ArrayList<java::String> &arguments,
     const java::ArrayList<int> &argumentIndices,
     int position,
+    java::ArrayList<const CommandLineOption *> &taken,
     CommandLineParseResult &result) const
 {
-    const int count = option.getValueCount();
+    const int minimum = option.getMinimumValueCount();
     const java::String &spelling = arguments.get(position);
-    if ( position + count >= arguments.size() ) {
-        result.getDiagnostics().addError(java::String::format("option '%s' needs %d value%s (%s)",
-            spelling.c_str(), count, count == 1 ? "" : "s", option.getValueNames().c_str()));
+    if ( position + minimum >= arguments.size() ) {
+        result.getDiagnostics().addError(java::String::format("option '%s' needs %s%d value%s (%s)",
+            spelling.c_str(), minimum < option.getValueCount() ? "at least " : "", minimum,
+            minimum == 1 ? "" : "s", option.getValueNames().c_str()));
         return static_cast<int>(arguments.size()) - position - 1;
     }
-    java::String values[MAXIMUM_VALUE_COUNT];
-    for ( int k = 0; k < count; k++ ) {
-        values[k] = arguments.get(position + 1 + k);
+    int count = minimum;
+    while ( count < option.getValueCount() && position + count + 1 < arguments.size()
+            && !looksLikeOption(arguments.get(position + count + 1)) ) {
+        count++;
     }
-    option.parse(values, count, result.getDiagnostics());
+    const bool ignored = isIgnoredRepetition(option, taken, result);
+    if ( !ignored ) {
+        java::String values[MAXIMUM_VALUE_COUNT];
+        for ( int k = 0; k < count; k++ ) {
+            values[k] = arguments.get(position + 1 + k);
+        }
+        option.parse(values, count, result.getDiagnostics());
+    }
+    while ( option.isOpenEnded() && position + count + 1 < arguments.size()
+            && !looksLikeOption(arguments.get(position + count + 1)) ) {
+        count++;
+        if ( !ignored ) {
+            option.parse(&arguments.get(position + count), 1, result.getDiagnostics());
+        }
+    }
     if ( option.isPassedToToolkit() ) {
         for ( int k = 0; k <= count; k++ ) {
             result.addKeptArgument(arguments.get(position + k), argumentIndices.get(position + k));
@@ -311,12 +421,12 @@ CommandLineParser::takeAttachedValues(CommandLineOption &option, const java::Str
     } else {
         CommandLineValueParser::splitAtCommas(text, values, MAXIMUM_VALUE_COUNT, &found);
     }
-    if ( found != count ) {
+    if ( found < option.getMinimumValueCount() || found > count ) {
         result.getDiagnostics().addError(java::String::format("option '%s' needs %d values separated by commas (%s)",
             option.getSpelling().c_str(), count, option.getValueNames().c_str()));
         return;
     }
-    option.parse(values, count, result.getDiagnostics());
+    option.parse(values, found, result.getDiagnostics());
 }
 
 void
@@ -326,6 +436,7 @@ CommandLineParser::parseArguments(
     CommandLineParseResult &result) const
 {
     bool optionsEnded = false;
+    java::ArrayList<const CommandLineOption *> taken;
     for ( int i = 0; i < arguments.size(); i++ ) {
         const java::String &argument = arguments.get(i);
         const int argumentIndex = argumentIndices.get(i);
@@ -342,12 +453,12 @@ CommandLineParser::parseArguments(
             const int equals = body.indexOf('=');
             const java::String name = equals < 0 ? body : body.substring(0, equals);
             CommandLineOption *option = findLongOption(name);
-            if ( option == nullptr && name.startsWith("no-") ) {
+            if ( option == nullptr && name.length() > 3 && haveSameName(name.substring(0, 3), java::String("no-")) ) {
                 CommandLineOption *negatable = findLongOption(name.substring(3));
                 if ( negatable != nullptr && negatable->isNegatable() ) {
                     if ( equals >= 0 ) {
                         result.getDiagnostics().addError(java::String("option '--") + name + "' takes no value");
-                    } else {
+                    } else if ( !isIgnoredRepetition(*negatable, taken, result) ) {
                         negatable->negate();
                     }
                     continue;
@@ -358,15 +469,19 @@ CommandLineParser::parseArguments(
                 continue;
             }
             if ( equals >= 0 ) {
-                takeAttachedValues(*option, body.substring(equals + 1), result);
+                if ( !isIgnoredRepetition(*option, taken, result) ) {
+                    takeAttachedValues(*option, body.substring(equals + 1), result);
+                }
             } else if ( option->getValueCount() == 0 ) {
-                option->parse(nullptr, 0, result.getDiagnostics());
+                if ( !isIgnoredRepetition(*option, taken, result) ) {
+                    option->parse(nullptr, 0, result.getDiagnostics());
+                }
             } else {
-                i += takeValues(*option, arguments, argumentIndices, i, result);
+                i += takeValues(*option, arguments, argumentIndices, i, taken, result);
             }
             continue;
         }
-        if ( argument.length() >= 2 && argument.charAt(0) == '-' && !looksLikeNumber(argument) ) {
+        if ( looksLikeOption(argument) ) {
             if ( systemPropertiesEnabled && argument.startsWith("-D") && argument.length() > 2 ) {
                 const java::String definition = argument.substring(2);
                 const int equals = definition.indexOf('=');
@@ -377,20 +492,20 @@ CommandLineParser::parseArguments(
                 }
                 continue;
             }
-            CommandLineOption *option = argument.length() == 2
-                ? findShortOption(argument.charAt(1))
-                : findNativeOption(argument.substring(1));
+            CommandLineOption *option = findSingleDashOption(argument);
             if ( option == nullptr ) {
                 keepOrReject(argument, argumentIndex, result);
                 continue;
             }
             if ( option->getValueCount() == 0 ) {
-                option->parse(nullptr, 0, result.getDiagnostics());
+                if ( !isIgnoredRepetition(*option, taken, result) ) {
+                    option->parse(nullptr, 0, result.getDiagnostics());
+                }
                 if ( option->isPassedToToolkit() ) {
                     result.addKeptArgument(argument, argumentIndex);
                 }
             } else {
-                i += takeValues(*option, arguments, argumentIndices, i, result);
+                i += takeValues(*option, arguments, argumentIndices, i, taken, result);
             }
             continue;
         }

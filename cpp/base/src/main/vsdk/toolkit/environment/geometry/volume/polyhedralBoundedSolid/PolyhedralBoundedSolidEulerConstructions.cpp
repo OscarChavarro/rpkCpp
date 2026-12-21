@@ -153,3 +153,19 @@ void PolyhedralBoundedSolidEulerConstructions::translationalSweepExtrudeFacePlan
 
     PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
 }
+
+PolyhedralBoundedSolid* PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(
+    const java::ArrayList<Vector3Dd>& outline, double height)
+{
+    const int count = static_cast<int>(outline.size());
+    PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
+
+    PolyhedralBoundedSolidEulerOperators::mvfs(solid, outline.get(0), 1, 1);
+    for ( int i = 1; i < count; i++ ) {
+        PolyhedralBoundedSolidEulerOperators::smev(solid, 1, i, i + 1, outline.get(i));
+    }
+    PolyhedralBoundedSolidEulerOperators::smef(solid, 1, count, 1, 2);
+    translationalSweepExtrudeFacePlanar(solid, solid->findFace(1),
+        Matrix4x4d().translation(0.0, 0.0, height));
+    return solid;
+}

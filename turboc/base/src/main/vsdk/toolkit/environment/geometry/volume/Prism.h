@@ -86,6 +86,7 @@ public:
         double lineParameter;
         int edge;
 
+        // Only used by ArrayList
         EdgeCrossing() : lineParameter(0), edge(0) {}
         EdgeCrossing(double t, int edge) : lineParameter(t), edge(edge) {}
     };

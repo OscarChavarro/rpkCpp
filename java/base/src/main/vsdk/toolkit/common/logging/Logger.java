@@ -13,6 +13,7 @@ public final class Logger
 
     private static boolean withSystemExit;
     private static boolean withFatalExceptions;
+    private static LogFile output;
 
     static {
         // The system property lets a test JVM turn process termination off
@@ -21,6 +22,7 @@ public final class Logger
         withSystemExit = !"false".equalsIgnoreCase(
             System.getProperty("vsdk.withSystemExit", "true"));
         withFatalExceptions = true;
+        output = null;
     }
 
     public static boolean isWithSystemExit()
@@ -96,30 +98,30 @@ public final class Logger
             msg = msg + "Program excecution suspended!\n";
         }
 
-        System.err.println(msg);
+        println(msg);
 
-        System.err.println("---------------------------------------------------------------------------");
+        println("---------------------------------------------------------------------------");
         if ( ee != null ) {
-            System.err.println(ee.getMessage());
+            println(ee.getMessage());
             report = ee.getStackTrace();
             for ( i = 0; i < report.length; i++ ) {
-                System.err.println(report[i]);
+                println(report[i]);
             }
         }
         else {
-            System.err.println("Given exception is null! not reporting details!");
+            println("Given exception is null! not reporting details!");
         }
-        System.err.println("---------------------------------------------------------------------------");
+        println("---------------------------------------------------------------------------");
 
         if ( level == FATAL_ERROR ) {
             try {
                 throw new Exception("Logger.reportMessage(FATAL_ERROR)");
             }
             catch ( Exception e ) {
-                System.err.println(e.getMessage());
+                println(e.getMessage());
                 report = e.getStackTrace();
                 for ( i = 0; i < report.length; i++ ) {
-                    System.err.println(report[i]);
+                    println(report[i]);
                 }
             }
 
@@ -146,19 +148,19 @@ public final class Logger
             msg = msg + "Program excecution suspended!\n";
         }
 
-        System.err.println(msg);
+        println(msg);
 
         if ( level == FATAL_ERROR ) {
             try {
                 throw new Exception("Logger.reportMessage(FATAL_ERROR)");
             }
             catch ( Exception e ) {
-                System.err.println(e.getMessage());
+                println(e.getMessage());
                 StackTraceElement report[];
                 report = e.getStackTrace();
                 int i;
                 for ( i = 0; i < report.length; i++ ) {
-                    System.err.println(report[i]);
+                    println(report[i]);
                 }
             }
             processFatalError(method, message, null);
@@ -173,5 +175,29 @@ public final class Logger
     public static void setWithFatalExceptions(boolean flag)
     {
         withFatalExceptions = flag;
+    }
+
+    /**
+    Where the reports go from now on: an open log, or null (the default) for
+    System.err. While the log is closed they go to System.err too.
+    */
+    public static void setOutput(LogFile log)
+    {
+        output = log;
+    }
+
+    public static LogFile getOutput()
+    {
+        return output;
+    }
+
+    private static void println(Object line)
+    {
+        if ( output != null && output.isOpen() ) {
+            output.write(line + "\n");
+        }
+        else {
+            System.err.println(line);
+        }
     }
 }

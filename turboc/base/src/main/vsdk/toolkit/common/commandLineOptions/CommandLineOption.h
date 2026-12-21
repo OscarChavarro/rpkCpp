@@ -27,6 +27,8 @@ class CommandLineOption {
     String name;
     char shortName;
     int valueCount;
+    int minimumValueCount;
+    String impliedValue;
     String valueNames;
     String description;
     BOOLEAN given;
@@ -60,6 +62,26 @@ class CommandLineOption {
     char getShortName() const;
     void setShortName(char letter);
     int getValueCount() const;
+
+    /**
+    The number of values that must follow the option: `getValueCount()`,
+    unless `setOptionalValues` makes the last ones optional
+    */
+    int getMinimumValueCount() const;
+
+    /**
+    Makes optional the values after the first `minimumCount` ones. They end
+    at the next option, and `impliedValue` is the text that takes the place of
+    each one that is not given (`--turbo` as `--turbo 200`).
+    */
+    void setOptionalValues(int minimumCount, const char *impliedValue);
+
+    /**
+    Whether the option goes on taking values up to the next option, each one
+    as if the option were written again before it
+    */
+    virtual BOOLEAN isOpenEnded() const;
+
     const String &getValueNames() const;
     const String &getDescription() const;
 
@@ -98,8 +120,9 @@ class CommandLineOption {
     BOOLEAN isRequired() const;
 
     /**
-    Called by the parser with the values that follow the option. On success
-    the option becomes given.
+    Called by the parser with the values that follow the option; the optional
+    ones that are missing get their implied text. On success the option
+    becomes given.
     @return FALSE, with an error in the diagnostics, when the values do
     not fit the option
     */
@@ -134,6 +157,18 @@ class CommandLineOption {
     virtual void appendCurrentValue(StringBuilder &out) const = 0;
 
     /**
+    How many times `--print-configuration` writes the option: once, except
+    for an option that keeps the value of each time it is given
+    */
+    virtual int getOccurrenceCount() const;
+
+    /**
+    Appends the value of one of the times that `--print-configuration`
+    writes the option, from 0 to `getOccurrenceCount() - 1`
+    */
+    virtual void appendOccurrence(int index, StringBuilder &out) const;
+
+    /**
     Appends the lines that the help writes after the description (the
     choices of a choice option, a range); each line starts with `indent`
     and ends with a new line. With `markdown`, names are written as code.
@@ -148,7 +183,7 @@ class CommandLineOption {
 
   protected:
     /**
-    Parses exactly `getValueCount()` values (the parser checks the count)
+    Parses exactly `getValueCount()` values (`parse` checks the count)
     */
     virtual BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics) = 0;
 };

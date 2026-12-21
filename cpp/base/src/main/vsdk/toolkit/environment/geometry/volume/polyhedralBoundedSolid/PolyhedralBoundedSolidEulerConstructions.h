@@ -1,9 +1,11 @@
 #ifndef __POLYHEDRAL_BOUNDED_SOLID_EULER_CONSTRUCTIONS__
 #define __POLYHEDRAL_BOUNDED_SOLID_EULER_CONSTRUCTIONS__
 
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 
 class PolyhedralBoundedSolid;
+class Vector3Dd;
 class _PolyhedralBoundedSolidFace;
 
 /**
@@ -55,6 +57,16 @@ public:
         PolyhedralBoundedSolid* solid,
         _PolyhedralBoundedSolidFace* face,
         const Matrix4x4d& transformationMatrix);
+
+    /**
+    The prism of an outline: the outline, counterclockwise seen from +Z on a
+    plane of constant z, is a lamina of one face (vertex 1 with `mvfs`, the
+    next ones with `smev` and the face closed with `smef`, [MANT1988] 12.2),
+    whose face 1 is swept up `height` units.
+    @return a new solid, owned by the caller
+    */
+    static PolyhedralBoundedSolid* createExtrudedLamina(
+        const java::ArrayList<Vector3Dd>& outline, double height);
 };
 
 #endif

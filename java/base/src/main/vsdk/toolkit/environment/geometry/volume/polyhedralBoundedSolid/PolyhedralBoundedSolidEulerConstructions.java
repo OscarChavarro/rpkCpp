@@ -181,4 +181,25 @@ public class PolyhedralBoundedSolidEulerConstructions
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
     }
 
+    /**
+    The prism of an outline: the outline, counterclockwise seen from +Z on a
+    plane of constant z, is a lamina of one face (vertex 1 with `mvfs`, the
+    next ones with `smev` and the face closed with `smef`, [MANT1988] 12.2),
+    whose face 1 is swept up `height` units.
+    */
+    public static PolyhedralBoundedSolid createExtrudedLamina(ArrayList<Vector3Dd> outline, double height)
+    {
+        final int count = outline.size();
+        PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
+
+        PolyhedralBoundedSolidEulerOperators.mvfs(solid, outline.get(0), 1, 1);
+        for ( int i = 1; i < count; i++ ) {
+            PolyhedralBoundedSolidEulerOperators.smev(solid, 1, i, i + 1, outline.get(i));
+        }
+        PolyhedralBoundedSolidEulerOperators.smef(solid, 1, count, 1, 2);
+        translationalSweepExtrudeFacePlanar(solid, solid.findFace(1),
+            new Matrix4x4d().translation(0.0, 0.0, height));
+        return solid;
+    }
+
 }

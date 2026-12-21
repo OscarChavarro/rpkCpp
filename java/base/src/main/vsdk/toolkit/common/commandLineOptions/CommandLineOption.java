@@ -20,6 +20,8 @@ public abstract class CommandLineOption
     private final String name;
     private char shortName;
     private final int valueCount;
+    private int minimumValueCount;
+    private String impliedValue;
     private final String valueNames;
     private final String description;
     private boolean given;
@@ -33,6 +35,8 @@ public abstract class CommandLineOption
         this.name = name;
         this.shortName = '\0';
         this.valueCount = valueCount;
+        this.minimumValueCount = valueCount;
+        this.impliedValue = "";
         this.valueNames = valueNames == null ? "" : valueNames;
         this.description = description == null ? "" : description;
         this.given = false;
@@ -78,6 +82,35 @@ public abstract class CommandLineOption
     public int getValueCount()
     {
         return valueCount;
+    }
+
+    /**
+    The number of values that must follow the option: `getValueCount()`,
+    unless `setOptionalValues` makes the last ones optional
+    */
+    public int getMinimumValueCount()
+    {
+        return minimumValueCount;
+    }
+
+    /**
+    Makes optional the values after the first `minimumCount` ones. They end
+    at the next option, and `implied` is the text that takes the place of
+    each one that is not given (`--turbo` as `--turbo 200`).
+    */
+    public void setOptionalValues(int minimumCount, String implied)
+    {
+        minimumValueCount = minimumCount;
+        impliedValue = implied;
+    }
+
+    /**
+    Whether the option goes on taking values up to the next option, each one
+    as if the option were written again before it
+    */
+    public boolean isOpenEnded()
+    {
+        return false;
     }
 
     public String getValueNames()
@@ -159,20 +192,28 @@ public abstract class CommandLineOption
     }
 
     /**
-    Called by the parser with the values that follow the option. On success
-    the option becomes given.
+    Called by the parser with the values that follow the option; the optional
+    ones that are missing get their implied text. On success the option
+    becomes given.
     @return false, with an error in the diagnostics, when the values do
     not fit the option
     */
     public boolean parse(String[] values, int count, CommandLineDiagnostics diagnostics)
     {
         present = true;
-        if ( count != valueCount ) {
+        if ( count < minimumValueCount || count > valueCount ) {
             reportValueError(diagnostics, "needs " + valueCount + " value" + (valueCount == 1 ? "" : "s")
                 + " (" + valueNames + ")");
             return false;
         }
-        if ( !parseValues(values, diagnostics) ) {
+        String[] complete = values;
+        if ( count < valueCount ) {
+            complete = new String[valueCount];
+            for ( int i = 0; i < valueCount; i++ ) {
+                complete[i] = i < count ? values[i] : impliedValue;
+            }
+        }
+        if ( !parseValues(complete, diagnostics) ) {
             return false;
         }
         given = true;
@@ -216,6 +257,24 @@ public abstract class CommandLineOption
     public abstract void appendCurrentValue(StringBuilder out);
 
     /**
+    How many times `--print-configuration` writes the option: once, except
+    for an option that keeps the value of each time it is given
+    */
+    public int getOccurrenceCount()
+    {
+        return 1;
+    }
+
+    /**
+    Appends the value of one of the times that `--print-configuration`
+    writes the option, from 0 to `getOccurrenceCount() - 1`
+    */
+    public void appendOccurrence(int index, StringBuilder out)
+    {
+        appendCurrentValue(out);
+    }
+
+    /**
     Appends the lines that the help writes after the description (the
     choices of a choice option, a range); each line starts with `indent`
     and ends with a new line. With `markdown`, names are written as code.
@@ -234,7 +293,7 @@ public abstract class CommandLineOption
     }
 
     /**
-    Parses exactly `getValueCount()` values (the parser checks the count)
+    Parses exactly `getValueCount()` values (`parse` checks the count)
     */
     protected abstract boolean parseValues(String[] values, CommandLineDiagnostics diagnostics);
 }

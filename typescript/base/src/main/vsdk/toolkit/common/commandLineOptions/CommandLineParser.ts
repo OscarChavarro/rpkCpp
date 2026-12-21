@@ -31,6 +31,13 @@ export class CommandLineParser {
     /// program takes no operands, the other arguments too, as they may be
     /// values of the toolkit's options)
     public static readonly KEEP_UNKNOWN_OPTIONS = 1;
+    /// An unknown option is a warning, and the program goes on without it
+    public static readonly WARN_ABOUT_UNKNOWN_OPTIONS = 2;
+    /// The last time that an option is given wins
+    public static readonly LAST_OCCURRENCE_WINS = 0;
+    /// The first time that an option is given wins, and the others are
+    /// ignored, with a warning for the ones that have a value
+    public static readonly FIRST_OCCURRENCE_WINS = 1;
     /// Maximum number of operands without limit
     public static readonly UNLIMITED_OPERANDS = -1;
     /// Largest number of values an option may take
@@ -46,6 +53,8 @@ export class CommandLineParser {
     private minimumOperands = 0;
     private maximumOperands = 0;
     private unknownOptionPolicy = CommandLineParser.REJECT_UNKNOWN_OPTIONS;
+    private repetitionPolicy = CommandLineParser.LAST_OCCURRENCE_WINS;
+    private caseInsensitiveNames = false;
     private systemPropertiesEnabled = false;
 
     /**
@@ -77,6 +86,22 @@ export class CommandLineParser {
 
     public setUnknownOptionPolicy(policy: number): void {
         this.unknownOptionPolicy = policy;
+    }
+
+    /**
+    What happens with an option given several times (by default, the last
+    one wins): `LAST_OCCURRENCE_WINS` or `FIRST_OCCURRENCE_WINS`
+    */
+    public setRepetitionPolicy(policy: number): void {
+        this.repetitionPolicy = policy;
+    }
+
+    /**
+    Takes the names of the options in upper or lower case, as `-WIDTH` for
+    `-width`; one letter names stay exact. Called before `addGroup`.
+    */
+    public enableCaseInsensitiveNames(): void {
+        this.caseInsensitiveNames = true;
     }
 
     public enablePrintConfiguration(): void {
@@ -118,11 +143,32 @@ export class CommandLineParser {
         return group;
     }
 
+    private haveSameName(a: string, b: string): boolean {
+        return this.caseInsensitiveNames ? a.toLowerCase() === b.toLowerCase() : a === b;
+    }
+
+    /**
+    Whether two options are written the same way: the same name, the same
+    letter, or the letter of one and the one letter name of the other
+    */
+    private clash(a: CommandLineOption, b: CommandLineOption): boolean {
+        if (this.haveSameName(a.getSpelling(), b.getSpelling())) {
+            return true;
+        }
+        if (
+            a.getShortName() !== "" &&
+            (a.getShortName() === b.getShortName() || b.getSpelling() === "-" + a.getShortName())
+        ) {
+            return true;
+        }
+        return b.getShortName() !== "" && a.getSpelling() === "-" + b.getShortName();
+    }
+
     private findLongOption(name: string): CommandLineOption | null {
         for (const group of this.groups) {
             for (let i = 0; i < group.getOptionCount(); i++) {
                 const option = group.getOption(i);
-                if (!option.isToolkitNative() && option.getName() === name) {
+                if (!option.isToolkitNative() && this.haveSameName(option.getName(), name)) {
                     return option;
                 }
             }
@@ -134,7 +180,7 @@ export class CommandLineParser {
         for (const group of this.groups) {
             for (let i = 0; i < group.getOptionCount(); i++) {
                 const option = group.getOption(i);
-                if (option.isToolkitNative() && option.getName() === name) {
+                if (option.isToolkitNative() && this.haveSameName(option.getName(), name)) {
                     return option;
                 }
             }
@@ -152,6 +198,15 @@ export class CommandLineParser {
             }
         }
         return null;
+    }
+
+    /**
+    The option of an argument with a single dash: a letter (`-o`), or the
+    name of a native option (`-geometry`, `-2`)
+    */
+    private findSingleDashOption(argument: string): CommandLineOption | null {
+        const option = argument.length === 2 ? this.findShortOption(argument.charAt(1)) : null;
+        return option ?? this.findNativeOption(argument.substring(1));
     }
 
     private checkOptionDeclaration(option: CommandLineOption): void {
@@ -172,10 +227,21 @@ export class CommandLineParser {
                 "option '" + option.getSpelling() + "' takes too many values",
             );
         }
-        const duplicated = option.isToolkitNative()
-            ? this.findNativeOption(option.getName()) !== null
-            : this.findLongOption(option.getName()) !== null;
-        if (duplicated || (option.getShortName() !== "" && this.findShortOption(option.getShortName()) !== null)) {
+        if (option.getMinimumValueCount() < 0 || option.getMinimumValueCount() > option.getValueCount()) {
+            Logger.reportMessage(
+                this,
+                Logger.FATAL_ERROR,
+                "addGroup",
+                "option '" + option.getSpelling() + "' has a wrong number of optional values",
+            );
+        }
+        let duplicated = false;
+        for (const group of this.groups) {
+            for (let i = 0; i < group.getOptionCount() && !duplicated; i++) {
+                duplicated = this.clash(option, group.getOption(i));
+            }
+        }
+        if (duplicated) {
             Logger.reportMessage(
                 this,
                 Logger.FATAL_ERROR,
@@ -206,10 +272,7 @@ export class CommandLineParser {
             for (let j = 0; j < i; j++) {
                 const a = group.getOption(i);
                 const b = group.getOption(j);
-                if (
-                    a.getSpelling() === b.getSpelling() ||
-                    (a.getShortName() !== "" && a.getShortName() === b.getShortName())
-                ) {
+                if (this.clash(a, b)) {
                     Logger.reportMessage(
                         this,
                         Logger.FATAL_ERROR,
@@ -287,6 +350,17 @@ export class CommandLineParser {
         return (c >= "0" && c <= "9") || c === ".";
     }
 
+    /**
+    Whether the argument is an option, known or not, and not a value: a dash
+    and a name, and not a number, unless a native option has that name (`-2`)
+    */
+    private looksLikeOption(argument: string): boolean {
+        if (argument.length < 2 || argument.charAt(0) !== "-") {
+            return false;
+        }
+        return !CommandLineParser.looksLikeNumber(argument) || this.findSingleDashOption(argument) !== null;
+    }
+
     private keepOrReject(argument: string, argumentIndex: number, result: CommandLineParseResult): void {
         if (this.unknownOptionPolicy === CommandLineParser.KEEP_UNKNOWN_OPTIONS) {
             result.addKeptArgument(argument, argumentIndex);
@@ -302,7 +376,11 @@ export class CommandLineParser {
         if (suggestion.length > 0) {
             message = message + "; did you mean '" + suggestion + "'?";
         }
-        result.getDiagnostics().addError(message);
+        if (this.unknownOptionPolicy === CommandLineParser.WARN_ABOUT_UNKNOWN_OPTIONS) {
+            result.getDiagnostics().addWarning(message);
+        } else {
+            result.getDiagnostics().addError(message);
+        }
     }
 
     private addOperand(argument: string, argumentIndex: number, result: CommandLineParseResult): void {
@@ -314,7 +392,34 @@ export class CommandLineParser {
     }
 
     /**
-    Gives the option the values that follow it at `position`.
+    Adds the option to the ones `taken` in this parse.
+    @return true when it was there and only the first time counts
+    */
+    private isIgnoredRepetition(
+        option: CommandLineOption,
+        taken: CommandLineOption[],
+        result: CommandLineParseResult,
+    ): boolean {
+        if (this.repetitionPolicy !== CommandLineParser.FIRST_OCCURRENCE_WINS) {
+            return false;
+        }
+        if (taken.includes(option)) {
+            if (option.getValueCount() > 0 || option.isNegatable()) {
+                result
+                    .getDiagnostics()
+                    .addWarning(
+                        "option '" + option.getSpelling() + "' is given several times: only the first one counts",
+                    );
+            }
+            return true;
+        }
+        taken.push(option);
+        return false;
+    }
+
+    /**
+    Gives the option the values that follow it at `position`: the ones it
+    needs, and the optional ones up to the next option.
     @return the number of arguments taken
     */
     private takeValues(
@@ -322,28 +427,51 @@ export class CommandLineParser {
         args: readonly string[],
         argumentIndices: readonly number[],
         position: number,
+        taken: CommandLineOption[],
         result: CommandLineParseResult,
     ): number {
-        const count = option.getValueCount();
+        const minimum = option.getMinimumValueCount();
         const spelling = args[position] ?? "";
-        if (position + count >= args.length) {
+        if (position + minimum >= args.length) {
             result
                 .getDiagnostics()
                 .addError(
                     "option '" +
                         spelling +
                         "' needs " +
-                        count +
+                        (minimum < option.getValueCount() ? "at least " : "") +
+                        minimum +
                         " value" +
-                        (count === 1 ? "" : "s") +
+                        (minimum === 1 ? "" : "s") +
                         " (" +
                         option.getValueNames() +
                         ")",
                 );
             return args.length - position - 1;
         }
-        const values = args.slice(position + 1, position + 1 + count);
-        option.parse(values, count, result.getDiagnostics());
+        let count = minimum;
+        while (
+            count < option.getValueCount() &&
+            position + count + 1 < args.length &&
+            !this.looksLikeOption(args[position + count + 1] ?? "")
+        ) {
+            count++;
+        }
+        const ignored = this.isIgnoredRepetition(option, taken, result);
+        if (!ignored) {
+            const values = args.slice(position + 1, position + 1 + count);
+            option.parse(values, count, result.getDiagnostics());
+        }
+        while (
+            option.isOpenEnded() &&
+            position + count + 1 < args.length &&
+            !this.looksLikeOption(args[position + count + 1] ?? "")
+        ) {
+            count++;
+            if (!ignored) {
+                option.parse([args[position + count] ?? ""], 1, result.getDiagnostics());
+            }
+        }
         if (option.isPassedToToolkit()) {
             for (let k = 0; k <= count; k++) {
                 result.addKeptArgument(args[position + k] ?? "", argumentIndices[position + k] ?? -1);
@@ -363,7 +491,7 @@ export class CommandLineParser {
             return;
         }
         const values = count === 1 ? [text] : CommandLineValueParser.splitAtCommas(text);
-        if (values.length !== count) {
+        if (values.length < option.getMinimumValueCount() || values.length > count) {
             result
                 .getDiagnostics()
                 .addError(
@@ -377,7 +505,7 @@ export class CommandLineParser {
                 );
             return;
         }
-        option.parse(values, count, result.getDiagnostics());
+        option.parse(values, values.length, result.getDiagnostics());
     }
 
     private parseArguments(
@@ -386,6 +514,7 @@ export class CommandLineParser {
         result: CommandLineParseResult,
     ): void {
         let optionsEnded = false;
+        const taken: CommandLineOption[] = [];
         for (let i = 0; i < args.length; i++) {
             const argument = args[i] ?? "";
             const argumentIndex = argumentIndices[i] ?? -1;
@@ -402,12 +531,12 @@ export class CommandLineParser {
                 const equals = body.indexOf("=");
                 const name = equals < 0 ? body : body.substring(0, equals);
                 const option = this.findLongOption(name);
-                if (option === null && name.startsWith("no-")) {
+                if (option === null && name.length > 3 && this.haveSameName(name.substring(0, 3), "no-")) {
                     const negatable = this.findLongOption(name.substring(3));
                     if (negatable !== null && negatable.isNegatable()) {
                         if (equals >= 0) {
                             result.getDiagnostics().addError("option '--" + name + "' takes no value");
-                        } else {
+                        } else if (!this.isIgnoredRepetition(negatable, taken, result)) {
                             negatable.negate();
                         }
                         continue;
@@ -418,15 +547,19 @@ export class CommandLineParser {
                     continue;
                 }
                 if (equals >= 0) {
-                    this.takeAttachedValues(option, body.substring(equals + 1), result);
+                    if (!this.isIgnoredRepetition(option, taken, result)) {
+                        this.takeAttachedValues(option, body.substring(equals + 1), result);
+                    }
                 } else if (option.getValueCount() === 0) {
-                    option.parse([], 0, result.getDiagnostics());
+                    if (!this.isIgnoredRepetition(option, taken, result)) {
+                        option.parse([], 0, result.getDiagnostics());
+                    }
                 } else {
-                    i += this.takeValues(option, args, argumentIndices, i, result);
+                    i += this.takeValues(option, args, argumentIndices, i, taken, result);
                 }
                 continue;
             }
-            if (argument.length >= 2 && argument.charAt(0) === "-" && !CommandLineParser.looksLikeNumber(argument)) {
+            if (this.looksLikeOption(argument)) {
                 if (this.systemPropertiesEnabled && argument.startsWith("-D") && argument.length > 2) {
                     const definition = argument.substring(2);
                     const equals = definition.indexOf("=");
@@ -437,21 +570,20 @@ export class CommandLineParser {
                     }
                     continue;
                 }
-                const option =
-                    argument.length === 2
-                        ? this.findShortOption(argument.charAt(1))
-                        : this.findNativeOption(argument.substring(1));
+                const option = this.findSingleDashOption(argument);
                 if (option === null) {
                     this.keepOrReject(argument, argumentIndex, result);
                     continue;
                 }
                 if (option.getValueCount() === 0) {
-                    option.parse([], 0, result.getDiagnostics());
+                    if (!this.isIgnoredRepetition(option, taken, result)) {
+                        option.parse([], 0, result.getDiagnostics());
+                    }
                     if (option.isPassedToToolkit()) {
                         result.addKeptArgument(argument, argumentIndex);
                     }
                 } else {
-                    i += this.takeValues(option, args, argumentIndices, i, result);
+                    i += this.takeValues(option, args, argumentIndices, i, taken, result);
                 }
                 continue;
             }

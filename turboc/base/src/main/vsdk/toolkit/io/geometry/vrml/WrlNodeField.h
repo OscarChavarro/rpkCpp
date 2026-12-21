@@ -18,6 +18,7 @@ class WrlNodeField {
     String isTarget;
 
   public:
+    // Only used by ArrayList
     WrlNodeField();
     WrlNodeField(const String &inName, const WrlFieldValue &inValue);
     WrlNodeField(const String &inName, const String &inIsTarget);

@@ -26,6 +26,7 @@ class AxisAlignedBoundingBox {
         double *nearDistance, double *farDistance);
 
   public:
+    // Only used by ArrayList
     AxisAlignedBoundingBox();
     AxisAlignedBoundingBox(const Vector3Dd &min, const Vector3Dd &max);
 

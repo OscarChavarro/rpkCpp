@@ -55,8 +55,11 @@ export class Rand48 {
         const r0 = column % Rand48.TWO_TO_16;
         column = Rand48.MULTIPLIER_0 * x1 + Rand48.MULTIPLIER_1 * x0 + Math.floor(column / Rand48.TWO_TO_16);
         const r1 = column % Rand48.TWO_TO_16;
-        column = Rand48.MULTIPLIER_0 * x2 + Rand48.MULTIPLIER_1 * x1 + Rand48.MULTIPLIER_2 * x0
-            + Math.floor(column / Rand48.TWO_TO_16);
+        column =
+            Rand48.MULTIPLIER_0 * x2 +
+            Rand48.MULTIPLIER_1 * x1 +
+            Rand48.MULTIPLIER_2 * x0 +
+            Math.floor(column / Rand48.TWO_TO_16);
         const r2 = column % Rand48.TWO_TO_16;
         xsubi[0] = r0;
         xsubi[1] = r1;

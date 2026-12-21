@@ -12,12 +12,14 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/media/GrayScalePalette.h"
 #include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBAImageCompressed.h"
 #include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/RGBColorPalette.h"
 #include "vsdk/toolkit/media/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/RGBPixel.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
@@ -863,14 +865,112 @@ bool ImagePersistence::isPngExportAvailable() {
 #endif
 }
 
-bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
-#ifndef VITRAL_WITH_PNG
-    (void)fd;
-    (void)img;
-    fprintf(stderr, "ERROR: ImagePersistence: PNG support not compiled in.\n");
-    fprintf(stderr, "       Recompile with -DWITH_PNG=ON to enable PNG support.\n");
-    return false;
-#else
+#ifdef VITRAL_WITH_PNG
+namespace {
+
+const int PNG_MAXIMUM_COLORS = 256;
+
+void writePngData(png_structp pngPtr, png_bytep data, png_size_t length) {
+    java::OutputStream* os = static_cast<java::OutputStream*>(png_get_io_ptr(pngPtr));
+    FilePersistenceElement::writeBytes(*os, data, static_cast<int>(length));
+}
+
+void flushPngData(png_structp pngPtr) {
+    java::OutputStream* os = static_cast<java::OutputStream*>(png_get_io_ptr(pngPtr));
+    os->flush();
+}
+
+// The colors that an index of 8 bits can reach, and their count
+int readPngPalette(const RGBColorPalette* colorTable, png_color* palette) {
+    if (colorTable == nullptr) {
+        return 0;
+    }
+    const int colors = colorTable->size() < PNG_MAXIMUM_COLORS ? colorTable->size() : PNG_MAXIMUM_COLORS;
+    for (int i = 0; i < colors; i++) {
+        ColorRgb* color = colorTable->getColorAt(i);
+        palette[i].red = (png_byte)(int)(color->r() * 255.0 + 0.5);
+        palette[i].green = (png_byte)(int)(color->g() * 255.0 + 0.5);
+        palette[i].blue = (png_byte)(int)(color->b() * 255.0 + 0.5);
+        delete color;
+    }
+    return colors;
+}
+
+// Writes img with 24 bits per pixel, or the indexes and the palette of
+// indexed, which is then the same image, when it is not null
+bool writePng(java::OutputStream& os, Image* img, IndexedColorImageUncompressed* indexed) {
+    if (img == nullptr || img->getXSize() <= 0 || img->getYSize() <= 0) {
+        return false;
+    }
+
+    png_color palette[PNG_MAXIMUM_COLORS];
+    const int colors = indexed != nullptr ? readPngPalette(indexed->getColorTable(), palette) : 0;
+    if (indexed != nullptr && colors == 0) {
+        return false;
+    }
+
+    png_structp png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+    if (!png_ptr) {
+        return false;
+    }
+
+    png_infop info_ptr = png_create_info_struct(png_ptr);
+    if (!info_ptr) {
+        png_destroy_write_struct(&png_ptr, nullptr);
+        return false;
+    }
+
+    // One row at a time, without allocating a pixel per sample
+    const int xSize = img->getXSize();
+    unsigned char* row = new unsigned char[(indexed != nullptr ? 1 : 3) * xSize];
+
+    // libpng reports its errors by jumping back here
+    if (setjmp(png_jmpbuf(png_ptr))) {
+        delete[] row;
+        png_destroy_write_struct(&png_ptr, &info_ptr);
+        return false;
+    }
+
+    png_set_write_fn(png_ptr, &os, writePngData, flushPngData);
+
+    png_set_IHDR(png_ptr, info_ptr,
+                 img->getXSize(), img->getYSize(),
+                 8, indexed != nullptr ? PNG_COLOR_TYPE_PALETTE : PNG_COLOR_TYPE_RGB,
+                 PNG_INTERLACE_NONE,
+                 PNG_COMPRESSION_TYPE_DEFAULT,
+                 PNG_FILTER_TYPE_DEFAULT);
+    if (indexed != nullptr) {
+        png_set_PLTE(png_ptr, info_ptr, palette, colors);
+    }
+
+    png_write_info(png_ptr, info_ptr);
+
+    RGBPixel pixel;
+    for (int y = 0; y < img->getYSize(); y++) {
+        for (int x = 0; x < xSize; x++) {
+            if (indexed != nullptr) {
+                // Indexes beyond the palette take its last color
+                const int index = (unsigned char)indexed->getPixel(x, y);
+                row[x] = (unsigned char)(index < colors ? index : colors - 1);
+                continue;
+            }
+            img->getPixelRgb(x, y, &pixel);
+            row[x * 3 + 0] = (unsigned char)pixel.r;
+            row[x * 3 + 1] = (unsigned char)pixel.g;
+            row[x * 3 + 2] = (unsigned char)pixel.b;
+        }
+        png_write_row(png_ptr, row);
+    }
+
+    png_write_end(png_ptr, nullptr);
+
+    delete[] row;
+    png_destroy_write_struct(&png_ptr, &info_ptr);
+
+    return true;
+}
+
+bool writePngFile(const java::File& fd, Image* img, IndexedColorImageUncompressed* indexed) {
     if (img == nullptr) {
         return false;
     }
@@ -889,87 +989,58 @@ bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
         return false;
     }
     java::BufferedOutputStream writer(&fos);
-    return exportPNG(writer, img);
-#endif
+    return writePng(writer, img, indexed);
 }
 
-#ifdef VITRAL_WITH_PNG
+}  // namespace
+#else
 namespace {
 
-void writePngData(png_structp pngPtr, png_bytep data, png_size_t length) {
-    java::OutputStream* os = static_cast<java::OutputStream*>(png_get_io_ptr(pngPtr));
-    FilePersistenceElement::writeBytes(*os, data, static_cast<int>(length));
+bool reportPngNotCompiled() {
+    fprintf(stderr, "ERROR: ImagePersistence: PNG support not compiled in.\n");
+    fprintf(stderr, "       Recompile with -DWITH_PNG=ON to enable PNG support.\n");
+    return false;
 }
 
-void flushPngData(png_structp pngPtr) {
-    java::OutputStream* os = static_cast<java::OutputStream*>(png_get_io_ptr(pngPtr));
-    os->flush();
-}
-
-}
+}  // namespace
 #endif
+
+bool ImagePersistence::exportPNG(const java::File& fd, Image* img) {
+#ifndef VITRAL_WITH_PNG
+    (void)fd;
+    (void)img;
+    return reportPngNotCompiled();
+#else
+    return writePngFile(fd, img, nullptr);
+#endif
+}
 
 bool ImagePersistence::exportPNG(java::OutputStream& os, Image* img) {
 #ifndef VITRAL_WITH_PNG
     (void)os;
     (void)img;
-    fprintf(stderr, "ERROR: ImagePersistence: PNG support not compiled in.\n");
-    fprintf(stderr, "       Recompile with -DWITH_PNG=ON to enable PNG support.\n");
-    return false;
+    return reportPngNotCompiled();
 #else
-    if (img == nullptr || img->getXSize() <= 0 || img->getYSize() <= 0) {
-        return false;
-    }
+    return writePng(os, img, nullptr);
+#endif
+}
 
-    png_structp png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
-    if (!png_ptr) {
-        return false;
-    }
+bool ImagePersistence::exportPNG_8bitIndexed(const java::File& fd, IndexedColorImageUncompressed* img) {
+#ifndef VITRAL_WITH_PNG
+    (void)fd;
+    (void)img;
+    return reportPngNotCompiled();
+#else
+    return writePngFile(fd, img, img);
+#endif
+}
 
-    png_infop info_ptr = png_create_info_struct(png_ptr);
-    if (!info_ptr) {
-        png_destroy_write_struct(&png_ptr, nullptr);
-        return false;
-    }
-
-    // One row at a time, without allocating a pixel per sample
-    const int xSize = img->getXSize();
-    unsigned char* row = new unsigned char[3 * xSize];
-
-    // libpng reports its errors by jumping back here
-    if (setjmp(png_jmpbuf(png_ptr))) {
-        delete[] row;
-        png_destroy_write_struct(&png_ptr, &info_ptr);
-        return false;
-    }
-
-    png_set_write_fn(png_ptr, &os, writePngData, flushPngData);
-
-    png_set_IHDR(png_ptr, info_ptr,
-                 img->getXSize(), img->getYSize(),
-                 8, PNG_COLOR_TYPE_RGB,
-                 PNG_INTERLACE_NONE,
-                 PNG_COMPRESSION_TYPE_DEFAULT,
-                 PNG_FILTER_TYPE_DEFAULT);
-
-    png_write_info(png_ptr, info_ptr);
-
-    RGBPixel pixel;
-    for (int y = 0; y < img->getYSize(); y++) {
-        for (int x = 0; x < xSize; x++) {
-            img->getPixelRgb(x, y, &pixel);
-            row[x * 3 + 0] = (unsigned char)pixel.r;
-            row[x * 3 + 1] = (unsigned char)pixel.g;
-            row[x * 3 + 2] = (unsigned char)pixel.b;
-        }
-        png_write_row(png_ptr, row);
-    }
-
-    png_write_end(png_ptr, nullptr);
-
-    delete[] row;
-    png_destroy_write_struct(&png_ptr, &info_ptr);
-
-    return true;
+bool ImagePersistence::exportPNG_8bitIndexed(java::OutputStream& os, IndexedColorImageUncompressed* img) {
+#ifndef VITRAL_WITH_PNG
+    (void)os;
+    (void)img;
+    return reportPngNotCompiled();
+#else
+    return writePng(os, img, img);
 #endif
 }
