@@ -2,12 +2,12 @@
 Philippe Bekaert & Jan Prikryl, October 1998 - March 2000
 */
 const zlib = require("node:zlib");
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { ImagePersistence } from "vitral/dist/vsdk/toolkit/io/image/ImagePersistence";
-import { ImagePersistencePng } from "vitral/dist/vsdk/toolkit/io/image/ImagePersistencePng";
-import { Image } from "vitral/dist/vsdk/toolkit/media/Image";
-import { RGBImageFloatUncompressed } from "vitral/dist/vsdk/toolkit/media/RGBImageFloatUncompressed";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
+import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { ImagePersistence } from "@vitral/base/vsdk/toolkit/io/image/ImagePersistence";
+import { ImagePersistencePng } from "@vitral/base/vsdk/toolkit/io/image/ImagePersistencePng";
+import { Image } from "@vitral/base/vsdk/toolkit/media/image/Image";
+import { RGBImageFloatUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageFloatUncompressed";
 
 // VITRAL's platform-neutral PNG writer stores its data uncompressed unless a
 // runtime gives it a DEFLATE implementation; as @vitral/fs does, Node's zlib is

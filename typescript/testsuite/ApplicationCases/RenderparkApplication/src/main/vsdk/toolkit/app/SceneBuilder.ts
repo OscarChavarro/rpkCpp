@@ -1,17 +1,17 @@
-import { String as JavaString } from "vitral/dist/java/lang/String";
+import { String as JavaString } from "@vitral/base/java/lang/String";
 import { File } from "rpk-base/dist/java/io/File";
 import { FileInputStream } from "rpk-base/dist/java/io/FileInputStream";
 import { System } from "rpk-base/dist/java/lang/System";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { MgfReader } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReader";
-import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
-import { MgfFileIncludeResolver } from "vitral-fs/dist/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { MgfReader } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfReader";
+import { MgfReaderConfiguration } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
+import { MgfFileIncludeResolver } from "@vitral/fs/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/scene/builder/MgfRpkSceneBuilder";
 import { MeshSurfaceInitializer } from "rpk-base/dist/vsdk/toolkit/scene/builder/MeshSurfaceInitializer";
 import { PatchRadiometry } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchRadiometry";
 import { RenderHookList } from "rpk-base/dist/vsdk/toolkit/render/RenderHookList";
-import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
+import { RpkBackground } from "rpk-base/dist/vsdk/toolkit/scene/RpkBackground";
 import { PatchClusterOctreeNode } from "rpk-base/dist/vsdk/toolkit/scene/builder/PatchClusterOctreeNode";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
@@ -22,11 +22,11 @@ import { RpkGeometry } from "rpk-base/dist/vsdk/toolkit/skin/RpkGeometry";
 import { GeometryClassId } from "rpk-base/dist/vsdk/toolkit/skin/GeometryClassId";
 import { MeshSurface } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurface";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Adaptation } from "./Adaptation";
 import { Radiance } from "./Radiance";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class SceneBuilder {
 
@@ -89,7 +89,7 @@ export class SceneBuilder {
     estimatedAverageRadiance.scaleInverse(globalThis.Math.PI * totalArea[0]!, totalEmittedPower);
 
     // Include background radiation
-    const BP = Background.backgroundPower(scene.background, zero);
+    const BP = RpkBackground.backgroundPower(scene.background, zero);
     BP.scale(1.0 / (4.0 * globalThis.Math.PI));
     totalEmittedPower.add(totalEmittedPower, BP);
     estimatedAverageRadiance.add(estimatedAverageRadiance, BP);
@@ -256,7 +256,7 @@ export class SceneBuilder {
   */
   private static sceneBuilderReadFile(
     fileName: string,
-    background: Background | null,
+    background: RpkBackground | null,
     mgfConfiguration: MgfReaderConfiguration,
     mgfSceneBuilder: MgfRpkSceneBuilder,
     radianceMethod: RadianceMethod | null,
@@ -428,7 +428,7 @@ export class SceneBuilder {
 
   public static sceneBuilderCreateModel(
     sceneFile: string,
-    background: Background | null,
+    background: RpkBackground | null,
     mgfConfiguration: MgfReaderConfiguration,
     mgfSceneBuilder: MgfRpkSceneBuilder,
     radianceMethod: RadianceMethod | null,

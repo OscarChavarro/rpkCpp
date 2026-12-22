@@ -51,7 +51,7 @@ class StochasticJacobi final {
     static void stochasticJacobiPrintMessage(long numberOfRays);
     static double stochasticJacobiProbability(const StochasticRadiosityElement *elem, double epsilon);
     static void stochasticJacobiElementClearAccumulators(StochasticRadiosityElement *elem);
-    static void stochasticJacobiElementSetup(Element *element);
+    static void stochasticJacobiElementSetup(RpkElement *element);
     static bool stochasticJacobiSetup(const java::ArrayList<Patch *> *scenePatches, double epsilon);
     static ColorRgb stochasticJacobiGetSourceRadiance(const StochasticRadiosityElement *src, double us, double vs);
     static void stochasticJacobiPropagateRadianceToSurface(
@@ -190,13 +190,13 @@ class StochasticJacobi final {
     static void stochasticJacobiUpdateElement(StochasticRadiosityElement *elem);
     static void stochasticJacobiPush(const StochasticRadiosityElement *parent, StochasticRadiosityElement *child);
     static void stochasticJacobiPull(StochasticRadiosityElement *parent, const StochasticRadiosityElement *child);
-    static void stochasticJacobiPushUpdatePullChild(Element *element);
-    static void stochasticJacobiPushUpdatePull(Element *element);
+    static void stochasticJacobiPushUpdatePullChild(RpkElement *element);
+    static void stochasticJacobiPushUpdatePull(RpkElement *element);
     static void stochasticJacobiClearElement(StochasticRadiosityElement *parent);
-    static void stochasticJacobiPullRdEdFromChild(Element *element);
+    static void stochasticJacobiPullRdEdFromChild(RpkElement *element);
     static void stochasticJacobiPullRdEd(StochasticRadiosityElement *element);
     static void stochasticJacobiPushUpdatePullSweep();
-    static void stochasticJacobiInitPushRayIndex(Element *element);
+    static void stochasticJacobiInitPushRayIndex(RpkElement *element);
 
   public:
 

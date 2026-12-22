@@ -17,7 +17,7 @@ import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
@@ -104,7 +104,7 @@ public final class StochasticJacobiRadianceMethod extends RadianceMethod {
     }
 
     @Override
-    public Element createPatchData(Patch patch) {
+    public RpkElement createPatchData(Patch patch) {
         return Mcrad.monteCarloRadiosityCreatePatchData(patch);
     }
 
@@ -517,7 +517,7 @@ iterations. Basically, everything that needs to be divided by the number of
 rays except radiosity and importance needs to be reset to zero. This is
 required for some of the experimental stuff to work
 */
-    private static void stochasticRelaxationRadiosityElementDiscardIncremental(Element element) {
+    private static void stochasticRelaxationRadiosityElementDiscardIncremental(RpkElement element) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
 
         if ( stochasticRadiosityElement == null ) {

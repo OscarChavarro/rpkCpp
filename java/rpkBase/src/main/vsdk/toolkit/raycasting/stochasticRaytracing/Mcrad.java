@@ -15,7 +15,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.render.Potential;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ElementTypes;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -68,7 +68,7 @@ For counting how much CPU time was used for the computations
         StochasticRelaxation.activeState().lastClock = t;
     }
 
-    public static Element monteCarloRadiosityCreatePatchData(Patch patch) {
+    public static RpkElement monteCarloRadiosityCreatePatchData(Patch patch) {
         return StochasticRadiosityElement.stochasticRadiosityElementCreateFromPatch(patch);
     }
 
@@ -127,7 +127,7 @@ Initialises patch data
     /**
 Routines below update/re-initialise importance after a viewing change
 */
-    private static void monteCarloRadiosityPullImportances(Element element) {
+    private static void monteCarloRadiosityPullImportances(RpkElement element) {
         StochasticRadiosityElement child = (StochasticRadiosityElement)element;
         StochasticRadiosityElement parent = (StochasticRadiosityElement)child.getParent();
         double scale = child.getArea() / parent.getArea();
@@ -144,12 +144,12 @@ Routines below update/re-initialise importance after a viewing change
 
     /**
 Calls visit on every child of the element, in the order of
-Element.traverseAllChildren, passing the face visibility along. Returns
+RpkElement.traverseAllChildren, passing the face visibility along. Returns
 false for a leaf element.
 */
     private static boolean monteCarloRadiosityVisitChildren(
-        Element element,
-        BiConsumer<Element, FaceVisibilityTable> visit,
+        RpkElement element,
+        BiConsumer<RpkElement, FaceVisibilityTable> visit,
         FaceVisibilityTable faceVisibility)
     {
         if ( element.isCluster() ) {
@@ -172,7 +172,7 @@ false for a leaf element.
     /**
 Update importance in the element hierarchy starting with the top cluster
 */
-    private static void monteCarloRadiosityUpdateImportance(Element element, FaceVisibilityTable faceVisibility) {
+    private static void monteCarloRadiosityUpdateImportance(RpkElement element, FaceVisibilityTable faceVisibility) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
 
         if ( stochasticRadiosityElement == null ) {
@@ -196,7 +196,7 @@ Update importance in the element hierarchy starting with the top cluster
     /**
 Re-init importance in the element hierarchy starting with the top cluster
 */
-    private static void monteCarloRadiosityReInitImportance(Element element, FaceVisibilityTable faceVisibility) {
+    private static void monteCarloRadiosityReInitImportance(RpkElement element, FaceVisibilityTable faceVisibility) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
 
         if ( stochasticRadiosityElement == null ) {
@@ -391,7 +391,7 @@ Undoes the effect of mainInitApplication() and all side-effects of Step()
 
         rd = new ColorRgb(0.0, 0.0, 0.0);
         for ( int i = 0; v.radianceData != null && i < v.radianceData.size(); i++ ) {
-            Element genericElement = v.radianceData.get(i);
+            RpkElement genericElement = v.radianceData.get(i);
             if ( genericElement.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }

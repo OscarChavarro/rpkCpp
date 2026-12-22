@@ -38,7 +38,7 @@ void
 StochasticRadiosityElement::vertexAttachElement(RpkVertex *v, StochasticRadiosityElement *elem) {
     elem->setClassName(ELEMENT_STOCHASTIC_RADIOSITY);
     if ( v->radianceData == NULL ) {
-        v->radianceData = new ArrayList<Element *>();
+        v->radianceData = new ArrayList<RpkElement *>();
     }
     v->radianceData->add(elem);
 }
@@ -183,7 +183,7 @@ StochasticRadiosityElement::mntCarloRadCreateSurfElemChld(Patch *patch, Stochast
 
     elem->setClassName(ELEMENT_STOCHASTIC_RADIOSITY);
     if ( parent->getIrregularSubElements() == NULL ) {
-        parent->setIrregularSubElements(new ArrayList<Element *>());
+        parent->setIrregularSubElements(new ArrayList<RpkElement *>());
     }
     parent->getIrregularSubElements()->add(elem);
 }
@@ -194,7 +194,7 @@ StochasticRadiosityElement::mntCarloRadCreateClustChld(RpkGeometry *geom, Stocha
     subCluster->setParent(parent);
     subCluster->setClassName(ELEMENT_STOCHASTIC_RADIOSITY);
     if ( parent->getIrregularSubElements() == NULL ) {
-        parent->setIrregularSubElements(new ArrayList<Element *>());
+        parent->setIrregularSubElements(new ArrayList<RpkElement *>());
     }
     parent->getIrregularSubElements()->add(subCluster);
 }
@@ -446,7 +446,7 @@ StochasticRadiosityElement::mntCarloRadElemNghbr(const StochasticRadiosityElemen
     const RpkVertex *to = elem->vertices[(edgeNumber + 1) % elem->numberOfVertices];
 
     for ( int i = 0; to->radianceData != NULL && i < to->radianceData->size(); i++ ) {
-        Element *element = to->radianceData->get(i);
+        RpkElement *element = to->radianceData->get(i);
         if ( element->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
@@ -768,7 +768,7 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
     }
 
     // Create the sub-elements
-    element->setRegularSubElements(((Element **)(new StochasticRadiosityElement *[4])));
+    element->setRegularSubElements(((RpkElement **)(new StochasticRadiosityElement *[4])));
     switch ( element->numberOfVertices ) {
         case 3:
             mntCarloRadRegSbdvdTri(element, epsilon);

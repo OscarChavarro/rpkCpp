@@ -77,7 +77,7 @@ Mcrad::mntCarloRadUpdCpuSecs() {
     StochasticRelaxation::activeState().lastClock = t;
 }
 
-Element *
+RpkElement *
 Mcrad::mntCarloRadCreatePtchData(Patch *patch) {
     return StochasticRadiosityElement::stchsRadElemCreateFromPtch(patch);
 }
@@ -140,7 +140,7 @@ Mcrad::monteCarloRadiosityInitPatch(const Patch *patch) {
 Routines below update/re-initialise importance after a viewing change
 */
  void
-Mcrad::mntCarloRadPullImps(Element *element) {
+Mcrad::mntCarloRadPullImps(RpkElement *element) {
     StochasticRadiosityElement *child = ((StochasticRadiosityElement *)(element));
     StochasticRadiosityElement *parent = ((StochasticRadiosityElement *)(child->getParent()));
     StochasticRadiosityElement::stchsRadElemPullImp(parent, child, &parent->importance, &child->importance);
@@ -157,13 +157,13 @@ Mcrad::mntCarloRadAccumImps(const StochasticRadiosityElement *elem) {
 
 /**
 Calls visit on every child of the element, in the order of
-Element::traverseAllChildren, passing the face visibility along. Returns
+RpkElement::traverseAllChildren, passing the face visibility along. Returns
 false for a leaf element.
 */
 bool
 Mcrad::mntCarloRadVisitChildren(
-    const Element *element,
-    void (*visit)(Element *, const FaceVisibilityTable *),
+    const RpkElement *element,
+    void (*visit)(RpkElement *, const FaceVisibilityTable *),
     const FaceVisibilityTable *faceVisibility)
 {
     if ( element->isCluster() ) {
@@ -187,7 +187,7 @@ Mcrad::mntCarloRadVisitChildren(
 Update importance in the element hierarchy starting with the top cluster
 */
  void
-Mcrad::mntCarloRadUpdImp(Element *element, const FaceVisibilityTable *faceVisibility) {
+Mcrad::mntCarloRadUpdImp(RpkElement *element, const FaceVisibilityTable *faceVisibility) {
     StochasticRadiosityElement *stochasticRadiosityElement = ((StochasticRadiosityElement *)(element));
 
     if ( stochasticRadiosityElement == NULL ) {
@@ -212,7 +212,7 @@ Mcrad::mntCarloRadUpdImp(Element *element, const FaceVisibilityTable *faceVisibi
 Re-init importance in the element hierarchy starting with the top cluster
 */
  void
-Mcrad::mntCarloRadReInitImp(Element *element, const FaceVisibilityTable *faceVisibility) {
+Mcrad::mntCarloRadReInitImp(RpkElement *element, const FaceVisibilityTable *faceVisibility) {
     StochasticRadiosityElement *stochasticRadiosityElement = ((StochasticRadiosityElement *)(element));
 
     if ( stochasticRadiosityElement == NULL ) {
@@ -432,7 +432,7 @@ Mcrad::vertexReflectance(const RpkVertex *v) {
 
     rd = ColorRgb(0.0, 0.0, 0.0);
     for ( int i = 0; v->radianceData != NULL && i < v->radianceData->size(); i++ ) {
-        Element *genericElement = v->radianceData->get(i);
+        RpkElement *genericElement = v->radianceData->get(i);
         if ( genericElement->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }

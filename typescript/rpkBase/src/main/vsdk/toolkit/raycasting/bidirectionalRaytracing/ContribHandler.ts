@@ -1,9 +1,9 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { BiPath } from "./BiPath";
 import { FlagChain } from "./FlagChain";
 import { FlagChainList } from "./FlagChainList";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class ContribHandler {
 

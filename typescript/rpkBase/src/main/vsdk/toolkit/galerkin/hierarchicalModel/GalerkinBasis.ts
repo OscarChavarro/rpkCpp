@@ -1,9 +1,9 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import type { CubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
 import { BasisQuadGalerkin } from "./BasisQuadGalerkin";
 import { BasisTriGalerkin } from "./BasisTriGalerkin";
 import { GalerkinElement } from "./GalerkinElement";

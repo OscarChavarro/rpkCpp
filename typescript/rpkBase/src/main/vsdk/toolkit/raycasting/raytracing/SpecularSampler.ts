@@ -1,5 +1,5 @@
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
@@ -10,7 +10,7 @@ export class SpecularSampler extends SurfaceSampler {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     prevNode: SimpleRaytracingPathNode | null,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,

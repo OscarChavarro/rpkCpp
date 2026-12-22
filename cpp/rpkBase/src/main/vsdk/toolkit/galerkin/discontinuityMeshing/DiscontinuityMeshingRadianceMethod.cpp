@@ -154,7 +154,7 @@ DiscontinuityMeshingRadianceMethod::ensureLocalPass() const {
     localPassLock.unlock();
 }
 
-Element *
+RpkElement *
 DiscontinuityMeshingRadianceMethod::createPatchData(Patch * /*patch*/) {
     // The element trees are the method's own (PatchMesh), built in initialize
     return nullptr;

@@ -12,7 +12,7 @@ dependencies {
     implementation(project(":rpkBase"))
     implementation(project(":rpkOpenGL1"))
     // ImagePersistence finds the PNG writer by reflection
-    runtimeOnly(project(":awt"))
+    runtimeOnly("co.cubestudio:awt:1.6")
 }
 
 application {

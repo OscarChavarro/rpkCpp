@@ -1,7 +1,7 @@
 #include "java/lang/Double.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
 #include "vsdk/toolkit/scene/Scene.h"

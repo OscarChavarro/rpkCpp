@@ -13,7 +13,7 @@ import { Patch } from "../environment/geometry/elements/Patch";
 import { GatheringStrategy } from "./GatheringStrategy";
 import { HierarchicalRefinementStrategy } from "./refinement/HierarchicalRefinementStrategy";
 import { LinkingSimpleStrategy } from "./linking/LinkingSimpleStrategy";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class GatheringSimpleStrategy extends GatheringStrategy {
   private static patchUpdatePotential(patch: Patch, directPotentials: DirectPotentialTable, galerkinState: GalerkinState): void {

@@ -1,5 +1,5 @@
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import type { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";

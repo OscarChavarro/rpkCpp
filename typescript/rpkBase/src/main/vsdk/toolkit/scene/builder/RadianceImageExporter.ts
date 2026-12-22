@@ -1,17 +1,17 @@
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../RadianceMethod";
 import { Scene } from "../Scene";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { ScreenBuffer } from "./ScreenBuffer";
 import { SoftIdsWrapper } from "./SoftIdsWrapper";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class RadianceImageExporter {
   private constructor() {

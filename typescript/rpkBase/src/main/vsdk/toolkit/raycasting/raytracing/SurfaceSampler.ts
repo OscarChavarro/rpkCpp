@@ -1,10 +1,10 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
-import type { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
+import type { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
@@ -12,7 +12,7 @@ import { BsdfComp } from "../common/BsdfComp";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "./Sampler";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export abstract class SurfaceSampler extends Sampler {
   protected m_computeFromNextPdf: boolean;
@@ -86,7 +86,7 @@ export abstract class SurfaceSampler extends Sampler {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     prevNode: SimpleRaytracingPathNode | null,
     thisNode: SimpleRaytracingPathNode,
     newNode: SimpleRaytracingPathNode,

@@ -1,6 +1,6 @@
 package vsdk.toolkit.scene;
 
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 
 /**
 Top-level radiance element of every face of a scene, indexed by the dense face
@@ -13,13 +13,13 @@ tools read through the hierarchy view the method publishes with its elements
 view are owned by the radiance method that created them.
 */
 public class RadianceElementTable {
-    private final Element[] elements;
+    private final RpkElement[] elements;
     private final int numberOfFaces;
     private RadianceHierarchyView hierarchyView;
 
     public RadianceElementTable(int inNumberOfFaces) {
         numberOfFaces = inNumberOfFaces;
-        elements = new Element[numberOfFaces > 0 ? numberOfFaces : 1];
+        elements = new RpkElement[numberOfFaces > 0 ? numberOfFaces : 1];
         hierarchyView = null;
     }
 
@@ -27,11 +27,11 @@ public class RadianceElementTable {
         return numberOfFaces;
     }
 
-    public Element get(int faceIndex) {
+    public RpkElement get(int faceIndex) {
         return elements[faceIndex];
     }
 
-    public void set(int faceIndex, Element element) {
+    public void set(int faceIndex, RpkElement element) {
         elements[faceIndex] = element;
     }
 

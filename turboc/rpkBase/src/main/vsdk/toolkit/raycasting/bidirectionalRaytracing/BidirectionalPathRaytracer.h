@@ -23,14 +23,14 @@ class BidirectionalPathRaytracer: public RayTracer{
     LightList *&lightList;
 
     void
-    doBptAndSubsequentImages( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, BidirPathTraceConfig *config) const;
+    doBptAndSubsequentImages( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, RpkBackground *sceneBackground, BidirPathTraceConfig *config) const;
 
     void
     doBptDensityEstimation(
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirPathTraceConfig *config,
         double epsilon) const;
 
@@ -51,7 +51,7 @@ class BidirectionalPathRaytracer: public RayTracer{
     static void
     handlePathX0(
         const CameraRaySampler *camera,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirPathTraceConfig *config,
         BiPath *path,
         double epsilon);
@@ -71,7 +71,7 @@ class BidirectionalPathRaytracer: public RayTracer{
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirPathTraceConfig *config,
         BiPath *path,
         double epsilon);
@@ -90,13 +90,13 @@ class BidirectionalPathRaytracer: public RayTracer{
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirPathTraceConfig *config,
         double epsilon);
 
   public:
     static ColorRgb
-    bpCalcPixel( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, Background *sceneBackground, int nx, int ny, BidirPathTraceConfig *config);
+    bpCalcPixel( const CameraRaySampler *camera, const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneSceneQueryWorkspace, RpkBackground *sceneBackground, int nx, int ny, BidirPathTraceConfig *config);
     BidirectionalPathRaytracer( BidirectionalPathTracingState &inBidirectionalPathState, LightList *&inLightList);
     ~BidirectionalPathRaytracer();
 

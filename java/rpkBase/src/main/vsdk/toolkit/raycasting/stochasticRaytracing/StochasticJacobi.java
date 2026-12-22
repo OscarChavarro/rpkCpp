@@ -23,7 +23,7 @@ import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter63;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
@@ -158,7 +158,7 @@ clear accumulators of all kinds of sample weights and contributions
 Clears received radiance and importance and accumulates the un-normalized
 sampling probabilities at leaf elements
 */
-    private static void stochasticJacobiElementSetup(Element element) {
+    private static void stochasticJacobiElementSetup(RpkElement element) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
 
         if ( stochasticRadiosityElement == null ) {
@@ -647,7 +647,7 @@ hit patch (and back for bidirectional transfers)
         }
     }
 
-    private static void stochasticJacobiInitPushRayIndex(Element element) {
+    private static void stochasticJacobiInitPushRayIndex(RpkElement element) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
         if ( stochasticRadiosityElement == null ) {
             return;
@@ -830,7 +830,7 @@ Clears everything to be pulled from children elements to zero
         }
     }
 
-    private static void stochasticJacobiPushUpdatePullChild(Element element) {
+    private static void stochasticJacobiPushUpdatePullChild(RpkElement element) {
         StochasticRadiosityElement child = (StochasticRadiosityElement)element;
         StochasticRadiosityElement parent = (StochasticRadiosityElement)child.getParent();
         stochasticJacobiPush(parent, child);
@@ -838,7 +838,7 @@ Clears everything to be pulled from children elements to zero
         stochasticJacobiPull(parent, child);
     }
 
-    private static void stochasticJacobiPushUpdatePull(Element element) {
+    private static void stochasticJacobiPushUpdatePull(RpkElement element) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
         if ( stochasticRadiosityElement != null && stochasticRadiosityElement.isLeaf() ) {
             stochasticJacobiUpdateElement(stochasticRadiosityElement);
@@ -849,7 +849,7 @@ Clears everything to be pulled from children elements to zero
         }
     }
 
-    private static void stochasticJacobiPullRdEdFromChild(Element element) {
+    private static void stochasticJacobiPullRdEdFromChild(RpkElement element) {
         StochasticRadiosityElement child = (StochasticRadiosityElement)element;
         StochasticRadiosityElement parent = (StochasticRadiosityElement)child.getParent();
 

@@ -1,15 +1,15 @@
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import type { Cie } from "vitral/dist/vsdk/toolkit/common/color/Cie";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import type { Cie } from "@vitral/base/vsdk/toolkit/common/color/Cie";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Numeric";
 import { PatchRadiometry } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchRadiometry";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
-import { ToneMapAdaptationMethod } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMapAdaptationMethod } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import type { SceneRadiometry } from "rpk-base/dist/vsdk/toolkit/scene/SceneRadiometry";
 import { LuminanceArea } from "./LuminanceArea";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 /**
 Estimate static adaptation luminance in the current scene

@@ -1,5 +1,5 @@
-import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
-import { RendererConfiguration } from "vitral/dist/vsdk/toolkit/environment/material/RendererConfiguration";
+import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { RendererConfiguration } from "@vitral/base/vsdk/toolkit/environment/material/RendererConfiguration";
 
 /**
 Display options of the RenderPark application and its OpenGL viewer.

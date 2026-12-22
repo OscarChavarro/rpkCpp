@@ -75,7 +75,7 @@ PhotonMapRadianceMethod::photonMapRadiosityUpdateCpuSecs() {
     photonMapState.lastClock = t;
 }
 
-Element *
+RpkElement *
 PhotonMapRadianceMethod::createPatchData(Patch * /*patch*/) {
     return NULL;
 }
@@ -474,7 +474,7 @@ PhotonMapRadianceMethod::photonMapTracePath(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     PhotonMapConfig *config,
     int bsdfFlags,
     double epsilon) {
@@ -513,7 +513,7 @@ PhotonMapRadianceMethod::photonMapTracePaths(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     PhotonMapConfig *config,
     int numberOfPaths,
     double epsilon,
@@ -532,7 +532,7 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     const RadianceMethod *radianceMethod,
     double epsilon)
 {

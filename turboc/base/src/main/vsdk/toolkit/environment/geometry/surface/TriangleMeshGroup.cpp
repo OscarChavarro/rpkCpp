@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.h"
 TriangleMeshGroup::TriangleMeshGroup()
     : arrayAllocator(HeapArrayAllocator::getInstance()), preparedMeshCount(-1)

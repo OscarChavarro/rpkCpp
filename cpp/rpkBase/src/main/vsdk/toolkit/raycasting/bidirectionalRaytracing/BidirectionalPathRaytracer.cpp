@@ -321,7 +321,7 @@ BidirectionalPathRaytracer::addWithSpikeCheck(
 void
 BidirectionalPathRaytracer::handlePathX0(
     const CameraRaySampler *camera,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     BidirectionalPathTracingConfiguration *config,
     BiPath *path,
     double epsilon)
@@ -417,7 +417,7 @@ BidirectionalPathRaytracer::handlePathX0(
 
             path->m_pdfLNE = pdfLNE;
         } else if ( hasEnvironmentBackground ) {
-            eyeEndNode->m_bsdfEval = Background::backgroundRadiance(
+            eyeEndNode->m_bsdfEval = RpkBackground::backgroundRadiance(
                 sceneBackground,
                 nullptr,
                 &eyeEndNode->m_inDirF,
@@ -588,7 +588,7 @@ BidirectionalPathRaytracer::handlePathXx(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     BidirectionalPathTracingConfiguration *config,
     BiPath *path,
     double epsilon)
@@ -737,7 +737,7 @@ BidirectionalPathRaytracer::bpCombinePaths(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     BidirectionalPathTracingConfiguration *config,
     double epsilon)
 {
@@ -836,7 +836,7 @@ BidirectionalPathRaytracer::bpCalcPixel(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     int nx,
     int ny,
     BidirectionalPathTracingConfiguration *config)
@@ -926,7 +926,7 @@ BidirectionalPathRaytracer::doBptAndSubsequentImages(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     BidirectionalPathTracingConfiguration *config) const
 {
     int maxSamples;
@@ -1031,7 +1031,7 @@ BidirectionalPathRaytracer::doBptDensityEstimation(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     BidirectionalPathTracingConfiguration *config,
     double epsilon) const
 {

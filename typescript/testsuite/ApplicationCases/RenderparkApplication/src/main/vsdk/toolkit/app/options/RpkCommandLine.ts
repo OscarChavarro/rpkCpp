@@ -1,5 +1,5 @@
-import { CommandLineParseResult } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineParseResult";
-import { CommandLineParser } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineParser";
+import { CommandLineParseResult } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineParseResult";
+import { CommandLineParser } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineParser";
 import { BatchOutputOptions } from "./BatchOutputOptions";
 import { BidirectionalPathTracingOptions } from "./BidirectionalPathTracingOptions";
 import { CameraOptions } from "./CameraOptions";

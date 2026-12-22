@@ -1,12 +1,103 @@
 rootProject.name = "rpkJava"
 
-// Layers: base/ (the byte-identical VITRAL subset) <- awt/ (VITRAL's AWT
-// image persistence plugin, PNG output) and rpkBase/ (RenderPark's
-// radiosity, raytracing and scene classes) <- rpkOpenGL1/ (OpenGL 1 viewer
-// over JOGL) <- the RenderPark application; rpkBase/ <- the MGF reader trace
+// Layers: VITRAL (co.cubestudio:base, and co.cubestudio:awt, its AWT image
+// persistence plugin for the PNG output) <- rpkBase/ (RenderPark's radiosity,
+// raytracing and scene classes) <- rpkOpenGL1/ (OpenGL 1 viewer over JOGL) <-
+// the RenderPark application; rpkBase/ <- the MGF reader trace
 // (doc/mgfPortsPlan.md, gate G-trace)
-include(":base")
-include(":awt")
+//
+// VITRAL is not copied into this repository: its modules come from the Java
+// port of the checkout of VITRAL given by VITRAL_HOME (the Gradle property
+// vitralHome, or the environment variable VITRAL_HOME; by default
+// ~/VITRAL/vitral), an included build whose co.cubestudio modules take the
+// place of the published ones. A missing checkout is cloned there from
+// GitHub with git, as a partial clone of the folders that are asked for; in a
+// checkout made that way, a missing java/ is added. There is no pinned
+// version of VITRAL: a clean build (one without rpkBase/build) brings the
+// checkout to the latest commit of the main branch of its origin, with git
+// fetch and a fast-forward merge. A checkout that is not on main, that has
+// changes in its tracked files or that has commits that are not in origin's
+// main is used as it is, and so is any checkout when git fetch fails. The
+// Gradle property vitralUpdate=false, or the environment variable
+// VITRAL_UPDATE=OFF, turns the update off.
+def vitralGitUrl = "https://github.com/OscarChavarro/vitral.git"
+def vitralHome = new File(providers.gradleProperty("vitralHome")
+        .orElse(providers.environmentVariable("VITRAL_HOME"))
+        .getOrElse(new File(System.getProperty("user.home"), "VITRAL/vitral").path)).canonicalFile
+def vitralJava = new File(vitralHome, "java")
+
+def vitralGit = { File directory, List<String> arguments ->
+    def execution = providers.exec {
+        workingDir = directory
+        commandLine(["git"] + arguments)
+        ignoreExitValue = true
+    }
+    [execution.result.get().exitValue,
+     (execution.standardOutput.asText.get() + execution.standardError.asText.get()).trim()]
+}
+def vitralGitOrFail = { File directory, List<String> arguments ->
+    def (exitValue, output) = vitralGit(directory, arguments)
+    if (exitValue != 0) {
+        throw new GradleException("VITRAL: git ${arguments.join(' ')} failed in ${directory}:\n${output}\n" +
+            "Clone ${vitralGitUrl} by hand and give its folder with -PvitralHome=<folder> or the " +
+            "environment variable VITRAL_HOME.")
+    }
+    output
+}
+
+if (!new File(vitralJava, "settings.gradle").isFile()) {
+    if (!vitralHome.exists()) {
+        logger.lifecycle("VITRAL: cloning ${vitralGitUrl} into ${vitralHome}")
+        vitralHome.parentFile.mkdirs()
+        vitralGitOrFail(vitralHome.parentFile,
+            ["clone", "--filter=blob:none", "--sparse", vitralGitUrl, vitralHome.path])
+        vitralGitOrFail(vitralHome, ["sparse-checkout", "init", "--cone"])
+        vitralGitOrFail(vitralHome, ["sparse-checkout", "set", "java"])
+    } else if (vitralGit(vitralHome, ["config", "--get", "core.sparseCheckout"])[1] == "true") {
+        logger.lifecycle("VITRAL: adding java to the checkout ${vitralHome}")
+        vitralGitOrFail(vitralHome, ["sparse-checkout", "add", "java"])
+    } else {
+        throw new GradleException("VITRAL: ${vitralHome} has no java/settings.gradle. Give the folder of a " +
+            "checkout of ${vitralGitUrl} with -PvitralHome=<folder> or the environment variable VITRAL_HOME.")
+    }
+}
+
+def vitralUpdate = providers.gradleProperty("vitralUpdate").orElse(providers.environmentVariable("VITRAL_UPDATE"))
+        .getOrElse("ON").toUpperCase() in ["ON", "1", "TRUE", "YES", "Y"]
+def vitralCheckoutState = {
+    if (vitralGit(vitralHome, ["symbolic-ref", "--quiet", "--short", "HEAD"]) != [0, "main"]) {
+        return "the checkout is not on its main branch"
+    }
+    if (vitralGit(vitralHome, ["status", "--porcelain", "--untracked-files=no"]) != [0, ""]) {
+        return "the checkout has local changes"
+    }
+    logger.lifecycle("VITRAL: fetching the latest main of the origin of ${vitralHome}")
+    // The fetch only writes FETCH_HEAD: the remote-tracking branches are left alone
+    def (fetched, fetchOutput) = vitralGit(vitralHome, ["fetch", "--quiet", "--refmap=", "origin", "main"])
+    def (resolved, latest) = vitralGit(vitralHome, ["rev-parse", "--verify", "--quiet", "FETCH_HEAD^{commit}"])
+    if (fetched != 0 || resolved != 0) {
+        return "git fetch origin main failed: ${fetchOutput}"
+    }
+    if (vitralGit(vitralHome, ["merge-base", "--is-ancestor", "HEAD", latest])[0] != 0) {
+        return "the checkout has commits that are not in origin's main"
+    }
+    def (merged, mergeOutput) = vitralGit(vitralHome, ["merge", "--ff-only", "--quiet", latest])
+    return merged == 0 ? null : "git merge --ff-only failed: ${mergeOutput}"
+}
+if (vitralUpdate && !new File(settingsDir, "rpkBase/build").exists() && new File(vitralHome, ".git").exists()) {
+    def notUpdated = vitralCheckoutState()
+    if (notUpdated != null) {
+        logger.lifecycle("VITRAL: not updated, ${notUpdated}")
+    }
+}
+def (headStatus, head) = vitralGit(vitralHome, ["log", "-1", "--format=%h %s"])
+if (headStatus == 0) {
+    logger.lifecycle("VITRAL: ${vitralHome} at ${head}")
+}
+
+includeBuild(vitralJava) {
+    name = "vitral"
+}
 include(":rpkBase")
 include(":rpkOpenGL1")
 include(":testsuite:ApplicationCases:RenderparkApplication")

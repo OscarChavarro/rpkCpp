@@ -30,10 +30,10 @@ doc/typeScriptSharedMemoryAllocationPlan.md); the handle itself is created
 with new and destroyed with delete, as before, so a `GalerkinElement *` is
 stable. The handle keeps the data that cannot be a flat column yet: the
 patch or geometry, the state, the up-transform and child pointers of
-Element, the irregular sub-element list. The list of its links lives in the
+RpkElement, the irregular sub-element list. The list of its links lives in the
 GalerkinLinkListTable of the state (step 11.1e).
 */
-class GalerkinElement final : public Element {
+class GalerkinElement final : public RpkElement {
   private:
     /**
     Position and orientation of the regular sub-elements is fully
@@ -106,12 +106,12 @@ class GalerkinElement final : public Element {
     void setArea(double value) final;
     unsigned char getFlags() const final;
     void setFlags(unsigned char value) final;
-    /** Same as Element::isCluster, without the virtual call */
+    /** Same as RpkElement::isCluster, without the virtual call */
     bool isCluster() const;
     /** Sets the parent pointer and the parent number column */
-    void setParent(Element *value) final;
+    void setParent(RpkElement *value) final;
     /** Sets the children pointers and the first regular child number column */
-    void setRegularSubElements(Element **value) final;
+    void setRegularSubElements(RpkElement **value) final;
     /** Number of the parent, or -1 */
     int getParentNumber() const;
     /** Number of the first of the four (consecutive) regular children, or -1 */

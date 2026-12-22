@@ -1,25 +1,25 @@
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
 import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
-import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
-import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import { HeapArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import {
   BinnedSahSpatialIndex,
   type BinnedSahSpatialIndexArrays,
-} from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
-import { BinnedSahHierarchy } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy";
-import { GridSpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex";
-import { LinearSpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex";
-import { SpatialGroupTree } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree";
-import type { SpatialIndex } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex";
-import { SpatialIndexWorkspace } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace";
-import type { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
-import { SpatialQueryMode } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryMode";
-import type { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+} from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
+import { BinnedSahHierarchy } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy";
+import { GridSpatialIndex } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex";
+import { LinearSpatialIndex } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex";
+import { SpatialGroupTree } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree";
+import type { SpatialIndex } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex";
+import { SpatialIndexWorkspace } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace";
+import type { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import { SpatialQueryMode } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryMode";
+import type { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import type { Compound } from "../skin/Compound";
 import { RpkGeometry } from "../skin/RpkGeometry";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";

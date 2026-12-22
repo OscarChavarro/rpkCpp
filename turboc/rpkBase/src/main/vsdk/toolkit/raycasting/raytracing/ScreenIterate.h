@@ -9,7 +9,7 @@ Several functions are provided for different iterating schemes
 #define __SCREEN_ITERATE__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/scene/Background.h"
+#include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "vsdk/toolkit/raycasting/raytracing/ScreenIterateState.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
@@ -18,7 +18,7 @@ class ScreenPixelCallback {
   public:
     virtual ~ScreenPixelCallback();
     virtual ColorRgb call(const CameraRaySampler *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
-                          Background *background, int x, int y) const = 0;
+                          RpkBackground *background, int x, int y) const = 0;
 };
 
 inline
@@ -49,7 +49,7 @@ class ScreenIterate {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         const ScreenPixelCallback &callback,
         const ToneMappingContext &toneMapOptions);
 
@@ -58,7 +58,7 @@ class ScreenIterate {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         const ScreenPixelCallback &callback,
         const ToneMappingContext &toneMapOptions);
 };

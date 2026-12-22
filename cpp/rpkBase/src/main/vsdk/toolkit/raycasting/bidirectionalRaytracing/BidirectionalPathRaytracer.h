@@ -22,7 +22,7 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirectionalPathTracingConfiguration *config) const;
 
     void
@@ -30,7 +30,7 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirectionalPathTracingConfiguration *config,
         double epsilon) const;
 
@@ -39,7 +39,7 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         int nx,
         int ny,
         BidirectionalPathTracingConfiguration *config);
@@ -61,7 +61,7 @@ class BidirectionalPathRaytracer final : public RayTracer {
     static void
     handlePathX0(
         const CameraRaySampler *camera,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirectionalPathTracingConfiguration *config,
         BiPath *path,
         double epsilon);
@@ -81,7 +81,7 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirectionalPathTracingConfiguration *config,
         BiPath *path,
         double epsilon);
@@ -100,7 +100,7 @@ class BidirectionalPathRaytracer final : public RayTracer {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         BidirectionalPathTracingConfiguration *config,
         double epsilon);
 

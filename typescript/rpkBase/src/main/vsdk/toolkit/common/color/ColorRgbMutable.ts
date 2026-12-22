@@ -1,6 +1,6 @@
-import { PrintStream } from "vitral/dist/java/io/PrintStream";
-import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { PrintStream } from "@vitral/base/java/io/PrintStream";
+import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class ColorRgbMutable {
   /**

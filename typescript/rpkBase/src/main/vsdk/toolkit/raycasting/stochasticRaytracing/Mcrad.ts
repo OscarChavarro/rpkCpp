@@ -2,18 +2,18 @@
 Monte Carlo radiosity
 */
 
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Potential } from "../../render/Potential";
 import { Scene } from "../../scene/Scene";
 import type { FaceColorTable } from "../../environment/geometry/elements/FaceColorTable";
 import type { FaceVisibilityTable } from "../../scene/FaceVisibilityTable";
-import { Element } from "../../environment/geometry/elements/Element";
+import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -32,7 +32,7 @@ import { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { StochasticRaytracingApproximation } from "./StochasticRaytracingApproximation";
 import { WhatToShow } from "./WhatToShow";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 /**
 Common routines for stochastic relaxation and random walks
@@ -80,7 +80,7 @@ For counting how much CPU time was used for the computations
     StochasticRelaxation.activeState().lastClock = t;
   }
 
-  public static monteCarloRadiosityCreatePatchData(patch: Patch): Element {
+  public static monteCarloRadiosityCreatePatchData(patch: Patch): RpkElement {
     return StochasticRadiosityElement.stochasticRadiosityElementCreateFromPatch(patch);
   }
 
@@ -142,7 +142,7 @@ Initialises patch data
   /**
 Routines below update/re-initialise importance after a viewing change
 */
-  private static monteCarloRadiosityPullImportances(element: Element): void {
+  private static monteCarloRadiosityPullImportances(element: RpkElement): void {
     const child = element as StochasticRadiosityElement;
     const parent = child.getParent() as StochasticRadiosityElement;
     const scale = child.getArea() / parent.getArea();
@@ -158,12 +158,12 @@ Routines below update/re-initialise importance after a viewing change
   }
 
   /**
-Element.traverseAllChildren, passing the face visibility along. Returns
+RpkElement.traverseAllChildren, passing the face visibility along. Returns
 false for a leaf element.
 */
   private static monteCarloRadiosityVisitChildren(
-    element: Element,
-    visit: (element: Element, faceVisibility: FaceVisibilityTable) => void,
+    element: RpkElement,
+    visit: (element: RpkElement, faceVisibility: FaceVisibilityTable) => void,
     faceVisibility: FaceVisibilityTable
   ): boolean {
     if (element.isCluster()) {
@@ -186,7 +186,7 @@ false for a leaf element.
   /**
 Update importance in the element hierarchy starting with the top cluster
 */
-  private static monteCarloRadiosityUpdateImportance(element: Element, faceVisibility: FaceVisibilityTable): void {
+  private static monteCarloRadiosityUpdateImportance(element: RpkElement, faceVisibility: FaceVisibilityTable): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
 
     if (stochasticRadiosityElement === null) {
@@ -214,7 +214,7 @@ Update importance in the element hierarchy starting with the top cluster
   /**
 Re-init importance in the element hierarchy starting with the top cluster
 */
-  private static monteCarloRadiosityReInitImportance(element: Element, faceVisibility: FaceVisibilityTable): void {
+  private static monteCarloRadiosityReInitImportance(element: RpkElement, faceVisibility: FaceVisibilityTable): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
 
     if (stochasticRadiosityElement === null) {
@@ -246,7 +246,7 @@ Re-init importance in the element hierarchy starting with the top cluster
     StochasticRelaxation.activeState().sourceYmp = 0.0;
     StochasticRelaxation.activeState().unShotYmp = 0.0;
     StochasticRelaxation.activeState().totalYmp = 0.0;
-    Mcrad.monteCarloRadiosityUpdateImportance(ElementHierarchyState.activeState().topCluster as Element, scene.getFaceVisibility()!);
+    Mcrad.monteCarloRadiosityUpdateImportance(ElementHierarchyState.activeState().topCluster as RpkElement, scene.getFaceVisibility()!);
 
     if (StochasticRelaxation.activeState().unShotYmp < StochasticRelaxation.activeState().sourceYmp) {
       process.stderr.write("Importance will be recomputed incrementally.\n");
@@ -259,7 +259,7 @@ Re-init importance in the element hierarchy starting with the top cluster
       StochasticRelaxation.activeState().sourceYmp = 0.0;
       StochasticRelaxation.activeState().unShotYmp = 0.0;
       StochasticRelaxation.activeState().totalYmp = 0.0;
-      Mcrad.monteCarloRadiosityReInitImportance(ElementHierarchyState.activeState().topCluster as Element, scene.getFaceVisibility()!);
+      Mcrad.monteCarloRadiosityReInitImportance(ElementHierarchyState.activeState().topCluster as RpkElement, scene.getFaceVisibility()!);
     }
 
     scene.acceptCameraChange(); // Indicate that direct importance has been computed for this view already

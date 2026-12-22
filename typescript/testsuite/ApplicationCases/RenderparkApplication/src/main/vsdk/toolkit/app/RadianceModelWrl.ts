@@ -1,20 +1,20 @@
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
-import { Matrix4x4d } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
-import { WriterWrl } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WriterWrl";
-import { WrlBuiltInNodeTypes } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes";
-import { WrlCameraMapping } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlCameraMapping";
-import { WrlDocument } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlDocument";
-import { WrlFieldDeclaration } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration";
-import { WrlFieldTypeId } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlFieldTypeId";
-import { WrlFieldValue } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlFieldValue";
-import { WrlNode } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlNode";
-import { WrlNodeField } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlNodeField";
-import { WrlPrototype } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlPrototype";
-import { WrlRoute } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlRoute";
-import { WrlStatement } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WrlStatement";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { Matrix4x4d } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
+import { WriterWrl } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WriterWrl";
+import { WrlBuiltInNodeTypes } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes";
+import { WrlCameraMapping } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlCameraMapping";
+import { WrlDocument } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlDocument";
+import { WrlFieldDeclaration } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlFieldDeclaration";
+import { WrlFieldTypeId } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlFieldTypeId";
+import { WrlFieldValue } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlFieldValue";
+import { WrlNode } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlNode";
+import { WrlNodeField } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlNodeField";
+import { WrlPrototype } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlPrototype";
+import { WrlRoute } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlRoute";
+import { WrlStatement } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlStatement";
 
 /**
 The model of a radiance computation as a VRML 97 document, for VITRAL's

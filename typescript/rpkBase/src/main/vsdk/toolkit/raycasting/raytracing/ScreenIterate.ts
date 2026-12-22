@@ -1,11 +1,11 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { SoftIds } from "../../render/SoftIds";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { SCREEN_ITERATE_CALLBACK } from "./SCREEN_ITERATE_CALLBACK";
 import { ScreenIterateState } from "./ScreenIterateState";
 
@@ -38,7 +38,7 @@ export class ScreenIterate {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     callback: SCREEN_ITERATE_CALLBACK<T>,
     data: T,
     toneMapOptions: ToneMappingContext
@@ -106,7 +106,7 @@ export class ScreenIterate {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     callback: SCREEN_ITERATE_CALLBACK<T>,
     data: T,
     toneMapOptions: ToneMappingContext

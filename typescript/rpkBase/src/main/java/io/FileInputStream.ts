@@ -1,4 +1,4 @@
-import { InputStream } from "vitral/dist/java/io/InputStream";
+import { InputStream } from "@vitral/base/java/io/InputStream";
 
 const fs = require("node:fs");
 

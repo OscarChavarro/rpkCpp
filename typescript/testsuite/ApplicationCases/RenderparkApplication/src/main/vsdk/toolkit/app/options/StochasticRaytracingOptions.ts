@@ -1,8 +1,8 @@
-import { ChoiceOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
-import { CommandLineChoice } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { FlagOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/FlagOption";
-import { IntegerOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/IntegerOption";
+import { ChoiceOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
+import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
+import { IntegerOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/IntegerOption";
 import { RayTracingLightMode } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingLightMode";
 import { RayTracingRadMode } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingRadMode";
 import { RayTracingSamplingMode } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RayTracingSamplingMode";

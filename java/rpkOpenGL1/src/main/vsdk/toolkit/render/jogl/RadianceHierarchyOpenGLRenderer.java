@@ -2,7 +2,7 @@ package vsdk.toolkit.render.jogl;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
@@ -37,11 +37,11 @@ public final class RadianceHierarchyOpenGLRenderer {
     }
 
     /** Top-level element of the patch in the hierarchy bound to the scene, or null */
-    public static Element topLevelElement(Scene scene, Patch patch) {
+    public static RpkElement topLevelElement(Scene scene, Patch patch) {
         return scene == null ? null : RadianceHierarchyOpenGLRenderer.topLevelElement(scene.getRadianceElements(), patch);
     }
 
-    public static Element topLevelElement(RadianceElementTable radianceElements, Patch patch) {
+    public static RpkElement topLevelElement(RadianceElementTable radianceElements, Patch patch) {
         if ( patch == null || RadianceHierarchyOpenGLRenderer.hierarchyView(radianceElements) == null ) {
             return null;
         }
@@ -82,7 +82,7 @@ public final class RadianceHierarchyOpenGLRenderer {
 
     public static void renderElementHierarchy(
         RadianceHierarchyView view,
-        Element element,
+        RpkElement element,
         RpkConfiguration renderOptions)
     {
         if ( view == null || element == null || renderOptions == null ) {
@@ -101,7 +101,7 @@ public final class RadianceHierarchyOpenGLRenderer {
 
     public static void drawElement(
         RadianceHierarchyView view,
-        Element element,
+        RpkElement element,
         int mode,
         RpkConfiguration renderOptions)
     {

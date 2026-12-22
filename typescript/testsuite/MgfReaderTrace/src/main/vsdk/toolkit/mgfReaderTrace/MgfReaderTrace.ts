@@ -1,7 +1,7 @@
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { MgfReader } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReader";
-import { MgfReaderConfiguration } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
-import { MgfFileIncludeResolver } from "vitral-fs/dist/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { MgfReader } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfReader";
+import { MgfReaderConfiguration } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
+import { MgfFileIncludeResolver } from "@vitral/fs/vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/scene/builder/MgfRpkSceneBuilder";
 import { MgfTraceOutput, MgfTraceSceneBuilder } from "./MgfTraceSceneBuilder";
 

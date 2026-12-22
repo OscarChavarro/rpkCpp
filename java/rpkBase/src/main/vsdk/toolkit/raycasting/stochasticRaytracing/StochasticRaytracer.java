@@ -30,7 +30,7 @@ import vsdk.toolkit.raycasting.raytracing.SampleConnectionFlags;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.raycasting.raytracing.ScreenIterate;
 import vsdk.toolkit.scene.builder.ScreenBuffer;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
@@ -254,7 +254,7 @@ pointed to by 'fp'
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode thisNode,
         StochasticRaytracingConfiguration config,
         StorageReadout readout,
@@ -410,7 +410,7 @@ pointed to by 'fp'
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode prevNode,
         StochasticRaytracingConfiguration config,
         StorageReadout readout,
@@ -570,7 +570,7 @@ pointed to by 'fp'
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode thisNode,
         StochasticRaytracingConfiguration config,
         StorageReadout readout,
@@ -614,7 +614,7 @@ pointed to by 'fp'
             }
 
             Vector3Dd position = thisNode.previous().m_hit.getPoint();
-            result = Background.backgroundRadiance(sceneBackground, position, thisNode.m_inDirF, null);
+            result = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.m_inDirF, null);
 
             result = result.multiply((double)weight);
         } else {
@@ -773,7 +773,7 @@ pointed to by 'fp'
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         int nx,
         int ny,
         StochasticRaytracerCallbackData callbackData)

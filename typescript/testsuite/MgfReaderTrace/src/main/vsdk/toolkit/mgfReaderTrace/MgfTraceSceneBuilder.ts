@@ -1,11 +1,11 @@
-import type { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import type { PhongLobe } from "vitral/dist/vsdk/toolkit/environment/material/PhongLobe";
-import { MgfColor } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfColor";
-import type { MgfMaterialComponent } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfMaterialComponent";
-import { MgfMaterialConverter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter";
-import type { MgfMaterialDefinition } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition";
-import type { MgfSceneBuilder } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder";
-import type { MgfWarningReporter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
+import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { PhongLobe } from "@vitral/base/vsdk/toolkit/environment/material/PhongLobe";
+import { MgfColor } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfColor";
+import type { MgfMaterialComponent } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfMaterialComponent";
+import { MgfMaterialConverter } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter";
+import type { MgfMaterialDefinition } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition";
+import type { MgfSceneBuilder } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder";
+import type { MgfWarningReporter } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
 
 /**
 Where the trace goes: text written as ISO 8859-1 bytes, as the C++ trace

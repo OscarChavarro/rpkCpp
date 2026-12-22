@@ -190,9 +190,9 @@ serial replay of the existing parallel Jacobi.
 - `RenderparkApplication/src/options/DiscontinuityMeshingOptions`: the new
   option group, declared with VITRAL's `commandLineOptions`.
 - `doc/man.txt`, checked with `scripts/usageDocs.sh --check`.
-- `cpp/scripts/vitralSubset.txt`: VITRAL's `genericPolygonClipper` and
-  `polygonTriangulation` packages with their closure (`vitralClosure.py`),
-  refreshed and checked with `scripts/vitralSubset.sh`.
+- VITRAL's `genericPolygonClipper` and `polygonTriangulation` packages, from
+  the checkout of `VITRAL_HOME` (the C++ port no longer keeps a VITRAL
+  subset, 2026-12-21).
 - `rpkBase/CMakeLists.txt` takes the sources by `GLOB_RECURSE`: no change.
 
 The radiance image needs no change: `RadianceImageExporter` asks the method

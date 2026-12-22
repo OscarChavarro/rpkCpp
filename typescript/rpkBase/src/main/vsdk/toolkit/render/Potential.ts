@@ -1,8 +1,8 @@
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { PolygonVisibilityBuffer } from "@vitral/base/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { Canvas } from "./Canvas";

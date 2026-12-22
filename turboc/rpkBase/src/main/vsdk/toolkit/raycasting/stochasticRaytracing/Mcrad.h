@@ -8,7 +8,7 @@ Monte Carlo radiosity
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
@@ -20,14 +20,14 @@ class StochasticRadiosityElement;
 class Mcrad {
   private:
     static void monteCarloRadiosityInitPatch(const Patch *patch);
-    static void mntCarloRadPullImps(Element *element);
+    static void mntCarloRadPullImps(RpkElement *element);
     static void mntCarloRadAccumImps(const StochasticRadiosityElement *elem);
     static bool mntCarloRadVisitChildren(
-        const Element *element,
-        void (*visit)(Element *, const FaceVisibilityTable *),
+        const RpkElement *element,
+        void (*visit)(RpkElement *, const FaceVisibilityTable *),
         const FaceVisibilityTable *faceVisibility);
-    static void mntCarloRadUpdImp(Element *element, const FaceVisibilityTable *faceVisibility);
-    static void mntCarloRadReInitImp(Element *element, const FaceVisibilityTable *faceVisibility);
+    static void mntCarloRadUpdImp(RpkElement *element, const FaceVisibilityTable *faceVisibility);
+    static void mntCarloRadReInitImp(RpkElement *element, const FaceVisibilityTable *faceVisibility);
     static double mntCarloRadDetAreaFrac(
         const ArrayList<Patch *> *scenePatches,
         const ArrayList<RpkGeometry *> *sceneGeometries);
@@ -42,7 +42,7 @@ class Mcrad {
     static double mntCarloRadSclrRefl(const Patch *patch, double epsilon);
     static void monteCarloRadiosityDefaults();
     static void mntCarloRadUpdCpuSecs();
-    static Element *mntCarloRadCreatePtchData(Patch *patch);
+    static RpkElement *mntCarloRadCreatePtchData(Patch *patch);
     static void mntCarloRadDestroyPtchData(Patch *patch);
     static void mntCarloRadPtchCompNewClr(const Patch *patch, FaceColorTable *faceColors);
     static void monteCarloRadiosityInit();

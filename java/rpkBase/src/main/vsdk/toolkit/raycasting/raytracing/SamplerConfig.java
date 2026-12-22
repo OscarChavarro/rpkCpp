@@ -17,7 +17,7 @@ import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter31;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
@@ -119,7 +119,7 @@ public class SamplerConfig {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode nextNode,
         double x1,
         double x2,
@@ -191,7 +191,7 @@ public class SamplerConfig {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode nextNode,
         double epsilon,
         int flags)
@@ -227,7 +227,7 @@ public class SamplerConfig {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode nextNode,
         double epsilon)
     {

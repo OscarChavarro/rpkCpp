@@ -1,7 +1,7 @@
-import type { Ray as RpkRay } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import type { Ray as RpkRay } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
 import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
-import { PrimitiveRayTest } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest";
+import { PrimitiveRayTest } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest";
 import type { Scene } from "./Scene";
 
 /**

@@ -6,7 +6,7 @@ import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RefinementWorkers } from "../refinement/RefinementWorkers";
-import { Double } from "vitral/dist/java/lang/Double";
+import { Double } from "@vitral/base/java/lang/Double";
 
 export class ClusterCreationStrategy {
   private static irregularElementsToDelete: GalerkinElement[] | null = null;

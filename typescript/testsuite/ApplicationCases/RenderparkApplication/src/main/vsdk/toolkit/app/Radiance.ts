@@ -10,7 +10,7 @@ import { StochasticRadiosityBasisState } from "rpk-base/dist/vsdk/toolkit/raycas
 import { StochasticRelaxation } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRelaxation";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 
 /**
 Stuff common to all radiance methods

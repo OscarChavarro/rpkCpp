@@ -36,7 +36,7 @@ Turbo C++ port note: C++98 has no delegating constructors, so the
 constructors share initializeCommon, which takes the reserved number, and
 no `final`.
 */
-class GalerkinElement: public Element {
+class GalerkinElement: public RpkElement {
   private:
     /**
     Position and orientation of the regular sub-elements is fully
@@ -110,12 +110,12 @@ class GalerkinElement: public Element {
     void setArea(double value);
     unsigned char getFlags() const;
     void setFlags(unsigned char value);
-    /** Same as Element::isCluster, without the virtual call */
+    /** Same as RpkElement::isCluster, without the virtual call */
     bool isCluster() const;
     /** Sets the parent pointer and the parent number column */
-    void setParent(Element *value);
+    void setParent(RpkElement *value);
     /** Sets the children pointers and the first regular child number column */
-    void setRegularSubElements(Element **value);
+    void setRegularSubElements(RpkElement **value);
     /** Number of the parent, or -1 */
     int getParentNumber() const;
     /** Number of the first of the four (consecutive) regular children, or -1 */

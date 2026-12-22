@@ -64,7 +64,7 @@ Mcrad::monteCarloRadiosityUpdateCpuSecs() {
     StochasticRelaxation::activeState().lastClock = t;
 }
 
-Element *
+RpkElement *
 Mcrad::monteCarloRadiosityCreatePatchData(Patch *patch) {
     return StochasticRadiosityElement::stochasticRadiosityElementCreateFromPatch(patch);
 }
@@ -128,7 +128,7 @@ Mcrad::monteCarloRadiosityInitPatch(const Patch *patch) {
 Routines below update/re-initialise importance after a viewing change
 */
  void
-Mcrad::monteCarloRadiosityPullImportances(Element *element) {
+Mcrad::monteCarloRadiosityPullImportances(RpkElement *element) {
     StochasticRadiosityElement *child = static_cast<StochasticRadiosityElement *>(element);
     StochasticRadiosityElement *parent = static_cast<StochasticRadiosityElement *>(child->getParent());
     StochasticRadiosityElement::stochasticRadiosityElementPullImportance(parent, child, &parent->importance, &child->importance);
@@ -145,13 +145,13 @@ Mcrad::monteCarloRadiosityAccumulateImportances(const StochasticRadiosityElement
 
 /**
 Calls visit on every child of the element, in the order of
-Element::traverseAllChildren, passing the face visibility along. Returns
+RpkElement::traverseAllChildren, passing the face visibility along. Returns
 false for a leaf element.
 */
 bool
 Mcrad::monteCarloRadiosityVisitChildren(
-    const Element *element,
-    void (*visit)(Element *, const FaceVisibilityTable *),
+    const RpkElement *element,
+    void (*visit)(RpkElement *, const FaceVisibilityTable *),
     const FaceVisibilityTable *faceVisibility)
 {
     if ( element->isCluster() ) {
@@ -175,7 +175,7 @@ Mcrad::monteCarloRadiosityVisitChildren(
 Update importance in the element hierarchy starting with the top cluster
 */
  void
-Mcrad::monteCarloRadiosityUpdateImportance(Element *element, const FaceVisibilityTable *faceVisibility) {
+Mcrad::monteCarloRadiosityUpdateImportance(RpkElement *element, const FaceVisibilityTable *faceVisibility) {
     StochasticRadiosityElement *stochasticRadiosityElement = static_cast<StochasticRadiosityElement *>(element);
 
     if ( stochasticRadiosityElement == nullptr ) {
@@ -200,7 +200,7 @@ Mcrad::monteCarloRadiosityUpdateImportance(Element *element, const FaceVisibilit
 Re-init importance in the element hierarchy starting with the top cluster
 */
  void
-Mcrad::monteCarloRadiosityReInitImportance(Element *element, const FaceVisibilityTable *faceVisibility) {
+Mcrad::monteCarloRadiosityReInitImportance(RpkElement *element, const FaceVisibilityTable *faceVisibility) {
     StochasticRadiosityElement *stochasticRadiosityElement = static_cast<StochasticRadiosityElement *>(element);
 
     if ( stochasticRadiosityElement == nullptr ) {
@@ -419,7 +419,7 @@ Mcrad::vertexReflectance(const RpkVertex *v) {
     double rd[3] = {0.0, 0.0, 0.0};
 
     for ( int i = 0; v->radianceData != nullptr && i < v->radianceData->size(); i++ ) {
-        Element *genericElement = v->radianceData->get(i);
+        RpkElement *genericElement = v->radianceData->get(i);
         if ( genericElement->getClassName() != ElementTypes::ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }

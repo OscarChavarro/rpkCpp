@@ -1,22 +1,22 @@
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { StringBuilder } from "vitral/dist/java/lang/StringBuilder";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
 import { System } from "../../../../java/lang/System";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Scene } from "../../scene/Scene";
 import type { FaceColorTable } from "../../environment/geometry/elements/FaceColorTable";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { Element } from "../../environment/geometry/elements/Element";
+import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
 import { ElementHierarchyState } from "./ElementHierarchyState";
 import { HierarchyClusteringMode } from "./HierarchyClusteringMode";
@@ -28,7 +28,7 @@ import { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 import { StochasticRaytracingApproximation } from "./StochasticRaytracingApproximation";
 import { StochasticRaytracingMethod } from "./StochasticRaytracingMethod";
 import { StochasticRelaxation } from "./StochasticRelaxation";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 
 /**
@@ -126,7 +126,7 @@ export class StochasticJacobiRadianceMethod extends RadianceMethod {
     return Mcrad.monteCarloRadiosityGetRadiance(patch, u, v, dir, smoothShading, epsilon);
   }
 
-  public override createPatchData(patch: Patch): Element {
+  public override createPatchData(patch: Patch): RpkElement {
     return Mcrad.monteCarloRadiosityCreatePatchData(patch);
   }
 
@@ -542,7 +542,7 @@ Computes quality factor on given leaf element.
 Resets to zero all kind of things that should be reset to zero after a first
 iteration.
 */
-  private static stochasticRelaxationRadiosityElementDiscardIncremental(element: Element): void {
+  private static stochasticRelaxationRadiosityElementDiscardIncremental(element: RpkElement): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
 
     if (stochasticRadiosityElement === null) {
@@ -558,7 +558,7 @@ iteration.
     StochasticRelaxation.activeState().prevTracedRays = 0;
 
     StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityElementDiscardIncremental(
-      ElementHierarchyState.activeState().topCluster as Element
+      ElementHierarchyState.activeState().topCluster as RpkElement
     );
   }
 

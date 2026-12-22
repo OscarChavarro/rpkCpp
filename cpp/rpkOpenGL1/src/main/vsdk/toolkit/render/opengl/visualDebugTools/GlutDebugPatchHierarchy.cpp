@@ -61,7 +61,7 @@ GlutDebugPatchHierarchy::clampLevel(int level, int maxLevel) {
     return level > maxLevel ? maxLevel : level;
 }
 
-const Element *
+const RpkElement *
 GlutDebugPatchHierarchy::selectedPatchRoot(const Scene *scene, int patchIndex) {
     if ( scene == nullptr || scene->patchList == nullptr ) {
         return nullptr;
@@ -74,14 +74,14 @@ GlutDebugPatchHierarchy::selectedPatchRoot(const Scene *scene, int patchIndex) {
 }
 
 int
-GlutDebugPatchHierarchy::maxLevelFromElement(const Element *element) {
+GlutDebugPatchHierarchy::maxLevelFromElement(const RpkElement *element) {
     if ( element == nullptr || element->getRegularSubElements() == nullptr ) {
         return 0;
     }
 
     int maxDepth = 0;
     for ( int i = 0; i < 4; i++ ) {
-        const Element *child = element->getRegularSubElements()[i];
+        const RpkElement *child = element->getRegularSubElements()[i];
         if ( child == nullptr ) {
             continue;
         }
@@ -96,7 +96,7 @@ GlutDebugPatchHierarchy::maxLevelFromElement(const Element *element) {
 void
 GlutDebugPatchHierarchy::renderElementGray(
     const RadianceHierarchyView *view,
-    const Element *element,
+    const RpkElement *element,
     const RpkConfiguration *renderOptions)
 {
     if ( view == nullptr || element == nullptr || renderOptions == nullptr ) {
@@ -172,7 +172,7 @@ GlutDebugPatchHierarchy::renderNonSelectedPatchesGray(
         }
 
         const Patch *patch = scene->patchList->get(patchIndex);
-        const Element *element = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, patch);
+        const RpkElement *element = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, patch);
         if ( element == nullptr ) {
             continue;
         }
@@ -208,7 +208,7 @@ GlutDebugPatchHierarchy::renderNonSelectedPatchesGray(
 void
 GlutDebugPatchHierarchy::renderElementAtLevel(
     const RadianceHierarchyView *view,
-    const Element *element,
+    const RpkElement *element,
     int hierarchyLevel,
     const RpkConfiguration *renderOptions)
 {
@@ -222,7 +222,7 @@ GlutDebugPatchHierarchy::renderElementAtLevel(
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const Element *child = element->getRegularSubElements()[i];
+        const RpkElement *child = element->getRegularSubElements()[i];
         if ( child != nullptr ) {
             renderElementAtLevel(view, child, hierarchyLevel - 1, renderOptions);
         }
@@ -270,7 +270,7 @@ GlutDebugPatchHierarchy::drawCenterMark(
 void
 GlutDebugPatchHierarchy::drawSelectedPatchCenterMarker(
     const RadianceHierarchyView *view,
-    const Element *topLevelElement,
+    const RpkElement *topLevelElement,
     const RpkConfiguration *renderOptions,
     double epsilon)
 {
@@ -455,7 +455,7 @@ GlutDebugPatchHierarchy::renderInteractingPatchesAtLevelIfNoSecondary(
     glLineWidth(2.0);
 
     for ( int i = 0; i < interactingPatches.size(); i++ ) {
-        const Element *topLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, interactingPatches.get(i));
+        const RpkElement *topLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, interactingPatches.get(i));
         if ( topLevelElement == nullptr || topLevelElement->isCluster() ) {
             continue;
         }
@@ -472,7 +472,7 @@ GlutDebugPatchHierarchy::renderInteractingPatchesAtLevelIfNoSecondary(
 void
 GlutDebugPatchHierarchy::drawSecondarySelectedPatchMarker(
     const RadianceHierarchyView *view,
-    const Element *topLevelElement,
+    const RpkElement *topLevelElement,
     const RpkConfiguration *renderOptions,
     int hierarchyLevel)
 {
@@ -503,7 +503,7 @@ GlutDebugPatchHierarchy::drawSecondarySelectedPatchMarker(
 
 int
 GlutDebugPatchHierarchy::maxLevelForSelectedPatch(const Scene *scene, int patchIndex) {
-    const Element *topLevelElement = selectedPatchRoot(scene, patchIndex);
+    const RpkElement *topLevelElement = selectedPatchRoot(scene, patchIndex);
     return maxLevelFromElement(topLevelElement);
 }
 
@@ -515,7 +515,7 @@ GlutDebugPatchHierarchy::maxLevelAcrossScene(const Scene *scene) {
 
     int maxLevel = 0;
     for ( int patchIndex = 0; patchIndex < scene->patchList->size(); patchIndex++ ) {
-        const Element *topLevelElement = selectedPatchRoot(scene, patchIndex);
+        const RpkElement *topLevelElement = selectedPatchRoot(scene, patchIndex);
         const int patchMaxLevel = maxLevelFromElement(topLevelElement);
         if ( patchMaxLevel > maxLevel ) {
             maxLevel = patchMaxLevel;
@@ -546,7 +546,7 @@ GlutDebugPatchHierarchy::renderSelectedPatchAtLevel(
         interactionsToRender);
 
     const RadianceHierarchyView *view = RadianceHierarchyOpenGLRenderer::hierarchyView(scene);
-    const Element *primaryTopLevelElement = selectedPatchRoot(scene, primaryPatchIndex);
+    const RpkElement *primaryTopLevelElement = selectedPatchRoot(scene, primaryPatchIndex);
     if ( primaryTopLevelElement != nullptr ) {
         const int maxLevel = maxLevelFromElement(primaryTopLevelElement);
         const int clampedLevel = clampLevel(hierarchyLevel, maxLevel);
@@ -571,7 +571,7 @@ GlutDebugPatchHierarchy::renderSecondarySelectedPatchMarker(
         return;
     }
 
-    const Element *secondaryTopLevelElement = selectedPatchRoot(scene, secondaryPatchIndex);
+    const RpkElement *secondaryTopLevelElement = selectedPatchRoot(scene, secondaryPatchIndex);
     drawSecondarySelectedPatchMarker(
         RadianceHierarchyOpenGLRenderer::hierarchyView(scene),
         secondaryTopLevelElement,

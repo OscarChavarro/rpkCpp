@@ -1,18 +1,18 @@
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { SharedBarrier } from "vitral/dist/java/concurrent/SharedBarrier";
-import { SharedMemorySupport } from "vitral/dist/java/concurrent/SharedMemorySupport";
-import type { WorkerExecutor, WorkerTransferValue } from "vitral/dist/java/concurrent/WorkerProtocol";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
-import { SharedRegion } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedRegion";
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import { SharedBarrier } from "@vitral/base/java/concurrent/SharedBarrier";
+import { SharedMemorySupport } from "@vitral/base/java/concurrent/SharedMemorySupport";
+import type { WorkerExecutor, WorkerTransferValue } from "@vitral/base/java/concurrent/WorkerProtocol";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { SharedArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
+import { SharedRegion } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedRegion";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import type { Patch } from "../../environment/geometry/elements/Patch";
-import type { Background } from "../../scene/Background";
-import type { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
-import { CameraSnapshot } from "vitral/dist/vsdk/toolkit/environment/camera/CameraSnapshot";
+import type { RpkBackground } from "../../scene/RpkBackground";
+import type { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraSnapshot } from "@vitral/base/vsdk/toolkit/environment/camera/CameraSnapshot";
 import { ConstantColorBackground } from "../../scene/builder/ConstantColorBackground";
 import type { Scene } from "../../scene/Scene";
 import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
@@ -57,7 +57,7 @@ export interface RandomWalkFinalTracingSetup {
   readonly scene: Scene;
   readonly lights: ArrayList<Patch>;
   readonly raySampler: CameraRaySampler; // The main thread's, bit for bit
-  readonly background: Background | null;
+  readonly background: RpkBackground | null;
   readonly state: StochasticRayTracingState;
   readonly smoothShading: boolean; // The caller's, for the worker's callback data
   readonly epsilon: number; // The main thread's tolerance

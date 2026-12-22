@@ -8,7 +8,7 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
@@ -57,7 +57,7 @@ Store a importon/poton. Some acceptance tests are performed first
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         PhotonMapState photonMapState,
         PhotonMapConfig photonMapConfig,
         double epsilon)
@@ -148,7 +148,7 @@ Store a importon/poton. Some acceptance tests are performed first
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         int numberOfPaths,
         PhotonMapState photonMapState,
         PhotonMapConfig photonMapConfig,

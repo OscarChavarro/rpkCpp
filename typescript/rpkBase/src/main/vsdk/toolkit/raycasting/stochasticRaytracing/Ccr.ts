@@ -3,10 +3,10 @@ Constant Control Radiosity
 */
 
 import { System } from "../../../../java/lang/System";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import type { Cie } from "vitral/dist/vsdk/toolkit/common/color/Cie";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import type { Cie } from "@vitral/base/vsdk/toolkit/common/color/Cie";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { McradP } from "./McradP";
 import { StochasticRadiosityElement } from "./StochasticRadiosityElement";

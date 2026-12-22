@@ -1,6 +1,6 @@
 import { SamplerConfig } from "../raytracing/SamplerConfig";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { BidirectionalPathRaytracerConfig } from "./BidirectionalPathRaytracerConfig";
 import { DensityBuffer } from "./DensityBuffer";

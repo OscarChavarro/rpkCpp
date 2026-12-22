@@ -32,7 +32,7 @@ import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneRadiometry;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
 import vsdk.toolkit.scene.ConvexPolygon;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
@@ -1141,7 +1141,7 @@ public class HierarchicalRefinementStrategy {
             RefinementEvent event = events.get((int)i);
             switch ( event.getKind() ) {
                 case SUBDIVISION: {
-                    Element[] children = event.getReceiver().getRegularSubElements();
+                    RpkElement[] children = event.getReceiver().getRegularSubElements();
                     for ( int j = 0; j < 4; j++ ) {
                         if ( children[j].getId() == 0 ) {
                             children[j].setId(nextElementId[0]++);

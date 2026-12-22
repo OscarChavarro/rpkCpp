@@ -1,8 +1,8 @@
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { DoubleOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/DoubleOption";
-import { Vector3DdOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/Vector3DdOption";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { DoubleOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/DoubleOption";
+import { Vector3DdOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/Vector3DdOption";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
 
 /**
 The view of the images

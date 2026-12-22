@@ -3,17 +3,17 @@ Generate and trace a local line
 */
 
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
-import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
+import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { StochasticRelaxation } from "./StochasticRelaxation";
-import { Double } from "vitral/dist/java/lang/Double";
+import { Double } from "@vitral/base/java/lang/Double";
 
 export class Localline {
   private constructor() {

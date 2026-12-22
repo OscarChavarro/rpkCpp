@@ -1,4 +1,4 @@
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 
 export class Numeric {
     public static readonly HUGE_DOUBLE_VALUE = 1e30;

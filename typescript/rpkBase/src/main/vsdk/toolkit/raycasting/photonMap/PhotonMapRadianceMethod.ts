@@ -1,24 +1,24 @@
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { StringBuilder } from "vitral/dist/java/lang/StringBuilder";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
 import { System } from "../../../../java/lang/System";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Scene } from "../../scene/Scene";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { Element } from "../../environment/geometry/elements/Element";
+import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { BiPath } from "../bidirectionalRaytracing/BiPath";
 import { LightDirSampler } from "../bidirectionalRaytracing/LightDirSampler";
 import { LightList } from "../bidirectionalRaytracing/LightList";
@@ -42,7 +42,7 @@ import { PhotonMapSampler } from "./PhotonMapSampler";
 import { PhotonMapState } from "./PhotonMapState";
 import { RadiosityReturnOption } from "./RadiosityReturnOption";
 import { ScreenSampler } from "./ScreenSampler";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 // To adjust photonMapGetRadiance returns
 export class PhotonMapRadianceMethod extends RadianceMethod {
@@ -102,7 +102,7 @@ For counting how much CPU time was used for the computations
     this.photonMapState.lastClock = t;
   }
 
-  public override createPatchData(patch: Patch): Element | null {
+  public override createPatchData(patch: Patch): RpkElement | null {
     if (patch === null) {
       return null;
     }
@@ -471,7 +471,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     config: PhotonMapConfig,
     bsdfFlags: number,
     epsilon: number
@@ -506,7 +506,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     config: PhotonMapConfig,
     numberOfPaths: number,
     epsilon: number,
@@ -523,7 +523,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     radianceMethod: RadianceMethod,
     epsilon: number
   ): void {

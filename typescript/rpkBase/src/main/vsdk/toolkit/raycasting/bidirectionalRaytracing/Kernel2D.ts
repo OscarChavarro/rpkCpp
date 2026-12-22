@@ -1,7 +1,7 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class Kernel2D {
   private static readonly M_2_PI = 2.0 / globalThis.Math.PI;

@@ -12,8 +12,8 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
 import vsdk.toolkit.numericalAnalysis.lowDiscrepancySequences.Niederreiter63;
-import vsdk.toolkit.scene.Background;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.scene.RpkBackground;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
 import vsdk.toolkit.environment.geometry.elements.ElementTypes;
 import vsdk.toolkit.skin.RpkGeometry;
@@ -22,7 +22,7 @@ import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 
-public final class StochasticRadiosityElement extends Element {
+public final class StochasticRadiosityElement extends RpkElement {
     public Patch patch;
     public RpkGeometry geometry;
     public long rayIndex; // Incremented each time a ray is shot from the element
@@ -45,7 +45,7 @@ public final class StochasticRadiosityElement extends Element {
     public byte childNumber; // -1 for clusters or toplevel surface elements, 0..3 for regular surface sub-elements
     public byte numberOfVertices; // Number of surface element vertices
 
-    // The colour data that C++ keeps in Element (see Element)
+    // The colour data that C++ keeps in RpkElement (see RpkElement)
     private ColorRgb Ed; // Diffuse emittance radiance
     private ColorRgb Rd; // Reflectance
     private ColorRgb[] radiance; // Total radiance on the element as computed so far
@@ -474,7 +474,7 @@ found.
         RpkVertex to = elem.vertices[(edgeNumber + 1) % elem.numberOfVertices];
 
         for ( int i = 0; to.radianceData != null && i < to.radianceData.size(); i++ ) {
-            Element element = to.radianceData.get(i);
+            RpkElement element = to.radianceData.get(i);
             if ( element.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }
@@ -784,7 +784,7 @@ done so before. Returns the list of created sub-elements
         }
 
         // Create the sub-elements
-        element.setRegularSubElements(new Element[4]);
+        element.setRegularSubElements(new RpkElement[4]);
         switch ( element.numberOfVertices ) {
             case 3:
                 monteCarloRadiosityRegularSubdivideTriangle(element, epsilon);
@@ -928,7 +928,7 @@ done so before. Returns the list of created sub-elements
 
         radiance = new ColorRgb(0.0, 0.0, 0.0);
         for ( int i = 0; v.radianceData != null && i < v.radianceData.size(); i++ ) {
-            Element element = v.radianceData.get(i);
+            RpkElement element = v.radianceData.get(i);
             if ( element.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }
@@ -955,7 +955,7 @@ Same as above but for importance
         double imp = 0.0;
 
         for ( int i = 0; v.radianceData != null && i < v.radianceData.size(); i++ ) {
-            Element genericElement = v.radianceData.get(i);
+            RpkElement genericElement = v.radianceData.get(i);
             if ( genericElement.getClassName() != ElementTypes.ELEMENT_STOCHASTIC_RADIOSITY ) {
                 continue;
             }
@@ -1002,7 +1002,7 @@ Same as above but for importance
     /**
 Compute new vertex colors
 */
-    public static void stochasticRadiosityElementComputeNewVertexColors(Element element) {
+    public static void stochasticRadiosityElementComputeNewVertexColors(RpkElement element) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
         vertexColor(stochasticRadiosityElement.vertices[0]);
         vertexColor(stochasticRadiosityElement.vertices[1]);
@@ -1012,7 +1012,7 @@ Compute new vertex colors
         }
     }
 
-    public static void stochasticRadiosityElementAdjustTVertexColors(Element element) {
+    public static void stochasticRadiosityElementAdjustTVertexColors(RpkElement element) {
         StochasticRadiosityElement stochasticRadiosityElement = (StochasticRadiosityElement)element;
         RpkVertex[] m = new RpkVertex[4];
         int n = 0;
@@ -1117,7 +1117,7 @@ Compute new vertex colors
         geometry = inGeometry;
     }
 
-    private static StochasticRadiosityElement[] castElementArray(Element[] array) {
+    private static StochasticRadiosityElement[] castElementArray(RpkElement[] array) {
         StochasticRadiosityElement[] out = new StochasticRadiosityElement[array.length];
         for ( int i = 0; i < array.length; i++ ) {
             out[i] = (StochasticRadiosityElement)array[i];

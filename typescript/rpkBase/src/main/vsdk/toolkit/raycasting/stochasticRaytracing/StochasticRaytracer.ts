@@ -1,23 +1,23 @@
-import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { StratifiedSampling2D } from "vitral/dist/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
-import { SplitMix64Sequence } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { StratifiedSampling2D } from "@vitral/base/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
+import { SplitMix64Sequence } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
-import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Scene } from "../../scene/Scene";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { LightList } from "../bidirectionalRaytracing/LightList";
 import { PathRayType } from "../common/PathRayType";
 import { RayTools } from "../common/RayTools";
@@ -38,9 +38,9 @@ import { StochasticRayTracingState } from "./StochasticRayTracingState";
 import { StochasticRaytracerCallbackData } from "./StochasticRaytracerCallbackData";
 import { StochasticRaytracingConfiguration } from "./StochasticRaytracingConfiguration";
 import { StorageReadout } from "./StorageReadout";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class StochasticRaytracer extends RayTracer {
   private static readonly PHOTON_MAP_MIN_DIST = 0.02;
@@ -277,7 +277,7 @@ Raytrace the current scene as seen with the current camera.
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     thisNode: SimpleRaytracingPathNode,
     config: StochasticRaytracingConfiguration,
     readout: StorageReadout,
@@ -428,7 +428,7 @@ Raytrace the current scene as seen with the current camera.
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     prevNode: SimpleRaytracingPathNode,
     config: StochasticRaytracingConfiguration,
     readout: StorageReadout,
@@ -572,7 +572,7 @@ Raytrace the current scene as seen with the current camera.
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     thisNode: SimpleRaytracingPathNode,
     config: StochasticRaytracingConfiguration,
     readout: StorageReadout,
@@ -614,7 +614,7 @@ Raytrace the current scene as seen with the current camera.
       }
 
       const position = thisNode.previous()!.m_hit.getPoint();
-      const bkgRad = Background.backgroundRadiance(sceneBackground, position, thisNode.m_inDirF, null);
+      const bkgRad = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.m_inDirF, null);
       bkgRad.scale(weight);
       return bkgRad;
     }
@@ -772,7 +772,7 @@ Raytrace the current scene as seen with the current camera.
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     nx: number,
     ny: number,
     callbackData: StochasticRaytracerCallbackData

@@ -38,7 +38,7 @@ void
 StochasticRadiosityElement::vertexAttachElement(RpkVertex *v, StochasticRadiosityElement *elem) {
     elem->setClassName(ElementTypes::ELEMENT_STOCHASTIC_RADIOSITY);
     if ( v->radianceData == nullptr ) {
-        v->radianceData = new java::ArrayList<Element *>();
+        v->radianceData = new java::ArrayList<RpkElement *>();
     }
     v->radianceData->add(elem);
 }
@@ -179,7 +179,7 @@ StochasticRadiosityElement::monteCarloRadiosityCreateSurfaceElementChild(Patch *
 
     elem->setClassName(ElementTypes::ELEMENT_STOCHASTIC_RADIOSITY);
     if ( parent->getIrregularSubElements() == nullptr ) {
-        parent->setIrregularSubElements(new java::ArrayList<Element *>());
+        parent->setIrregularSubElements(new java::ArrayList<RpkElement *>());
     }
     parent->getIrregularSubElements()->add(elem);
 }
@@ -190,7 +190,7 @@ StochasticRadiosityElement::monteCarloRadiosityCreateClusterChild(RpkGeometry *g
     subCluster->setParent(parent);
     subCluster->setClassName(ElementTypes::ELEMENT_STOCHASTIC_RADIOSITY);
     if ( parent->getIrregularSubElements() == nullptr ) {
-        parent->setIrregularSubElements(new java::ArrayList<Element *>());
+        parent->setIrregularSubElements(new java::ArrayList<RpkElement *>());
     }
     parent->getIrregularSubElements()->add(subCluster);
 }
@@ -438,7 +438,7 @@ StochasticRadiosityElement::monteCarloRadiosityElementNeighbour(const Stochastic
     const RpkVertex *to = elem->vertices[(edgeNumber + 1) % elem->numberOfVertices];
 
     for ( int i = 0; to->radianceData != nullptr && i < to->radianceData->size(); i++ ) {
-        Element *element = to->radianceData->get(i);
+        RpkElement *element = to->radianceData->get(i);
         if ( element->getClassName() != ElementTypes::ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
@@ -760,7 +760,7 @@ StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(
     }
 
     // Create the sub-elements
-    element->setRegularSubElements(reinterpret_cast<Element **>(new StochasticRadiosityElement *[4]));
+    element->setRegularSubElements(reinterpret_cast<RpkElement **>(new StochasticRadiosityElement *[4]));
     switch ( element->numberOfVertices ) {
         case 3:
             monteCarloRadiosityRegularSubdivideTriangle(element, epsilon);

@@ -16,7 +16,7 @@ public class RpkVertex {
     public Vector3Dd point;
     public Vector3Dd normal;
     public ColorRgb color; // Used when rendering with Gouraud interpolation
-    public ArrayList<Element> radianceData; // Data for the vertex maintained by the current radiance method
+    public ArrayList<RpkElement> radianceData; // Data for the vertex maintained by the current radiance method
     public RpkVertex back; // Vertex at the same position, but with reversed normal, for back faces
     public ArrayList<Patch> patches; // List of references to patches sharing the vertex
     public int tmp; // Temporary (transient) storage for vertices used for saving VRML. Do not assume this value remains unchanged.

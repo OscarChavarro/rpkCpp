@@ -56,7 +56,7 @@ PhotonMapImportance::tracePotentialPath(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     PhotonMapState &photonMapState,
     PhotonMapConfig &photonMapConfig,
     double epsilon)
@@ -148,7 +148,7 @@ PhotonMapImportance::tracePotentialPaths(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     int numberOfPaths,
     PhotonMapState &photonMapState,
     PhotonMapConfig &photonMapConfig,

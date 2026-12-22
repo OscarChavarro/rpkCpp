@@ -1236,7 +1236,7 @@ HierarchicalRefinementStrategy::commitRefinementTask(
         const RefinementEvent event = events->get(i);
         switch ( event.getKind() ) {
             case RefinementEvent::SUBDIVISION: {
-                Element **children = event.getReceiver()->getRegularSubElements();
+                RpkElement **children = event.getReceiver()->getRegularSubElements();
                 for ( int j = 0; j < 4; j++ ) {
                     if ( children[j]->getId() == 0 ) {
                         children[j]->setId((*nextElementId)++);

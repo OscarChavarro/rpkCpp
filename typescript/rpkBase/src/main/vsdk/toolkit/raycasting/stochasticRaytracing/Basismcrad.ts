@@ -2,16 +2,16 @@
 Higher order approximations for Galerkin radiosity
 */
 
-import { String as JavaString } from "vitral/dist/java/lang/String";
+import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { CubatureDegree } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
-import { CubatureFamily } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
-import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
-import { QuadrilateralCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
-import { TriangleCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { CubatureDegree } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
+import { CubatureFamily } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
+import type { CubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
+import { QuadrilateralCubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
+import { TriangleCubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
 import { StochasticRadiosityBasis } from "./StochasticRadiosityBasis";
 import { StochasticRadiosityBasisState } from "./StochasticRadiosityBasisState";
 import { StochasticRadiosityElementType } from "./StochasticRadiosityElementType";

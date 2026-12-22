@@ -1,9 +1,9 @@
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
 import { Interaction } from "../hierarchicalModel/Interaction";
 import { ShadowCache } from "../shaftCulling/ShadowCache";
-import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
+import type { CubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import type { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
 

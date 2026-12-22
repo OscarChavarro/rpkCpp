@@ -78,7 +78,7 @@ RandomWalkRadianceMethod::getRadiance(
     return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, smoothShading, epsilon);
 }
 
-Element *
+RpkElement *
 RandomWalkRadianceMethod::createPatchData(Patch *patch) {
     return Mcrad::monteCarloRadiosityCreatePatchData(patch);
 }

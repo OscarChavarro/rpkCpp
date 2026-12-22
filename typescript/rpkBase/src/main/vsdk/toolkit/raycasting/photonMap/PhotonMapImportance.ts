@@ -1,7 +1,7 @@
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
@@ -11,7 +11,7 @@ import { ImportanceMap } from "./ImportanceMap";
 import { PhotonMap } from "./PhotonMap";
 import { PhotonMapConfig } from "./PhotonMapConfig";
 import { PhotonMapState } from "./PhotonMapState";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 /**
 Importon tracing
@@ -55,7 +55,7 @@ Store a importon/poton. Some acceptance tests are performed first
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     photonMapState: PhotonMapState,
     photonMapConfig: PhotonMapConfig,
     epsilon: number
@@ -131,7 +131,7 @@ Store a importon/poton. Some acceptance tests are performed first
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     numberOfPaths: number,
     photonMapState: PhotonMapState,
     photonMapConfig: PhotonMapConfig,

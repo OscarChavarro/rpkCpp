@@ -322,7 +322,7 @@ GalerkinRadianceMethod::getRadiance(
 /**
 Radiance data for a Patch is a surface element
 */
-Element *
+RpkElement *
 GalerkinRadianceMethod::createPatchData(Patch *patch) {
     return new GalerkinElement(patch, &galerkinState);
 }

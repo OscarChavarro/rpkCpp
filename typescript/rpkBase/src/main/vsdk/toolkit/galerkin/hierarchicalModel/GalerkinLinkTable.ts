@@ -1,5 +1,5 @@
-import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import type { GalerkinElementTable } from "./GalerkinElementTable";
 import { Interaction } from "./Interaction";
 

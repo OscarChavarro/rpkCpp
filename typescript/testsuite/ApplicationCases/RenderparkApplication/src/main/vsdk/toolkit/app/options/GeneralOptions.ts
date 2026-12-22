@@ -1,11 +1,11 @@
-import { ChoiceOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
-import { ColorRgbOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ColorRgbOption";
-import { CommandLineChoice } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { FlagOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/FlagOption";
-import { IntegerOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/IntegerOption";
+import { ChoiceOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
+import { ColorRgbOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ColorRgbOption";
+import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
+import { IntegerOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/IntegerOption";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Background } from "rpk-base/dist/vsdk/toolkit/scene/Background";
+import { RpkBackground } from "rpk-base/dist/vsdk/toolkit/scene/RpkBackground";
 import { ConstantColorBackground } from "rpk-base/dist/vsdk/toolkit/scene/builder/ConstantColorBackground";
 import { SceneAccelerationMethod } from "rpk-base/dist/vsdk/toolkit/scene/SceneAccelerationMethod";
 
@@ -157,7 +157,7 @@ export class GeneralOptions extends CommandLineOptionGroup {
   /**
   The background of --background-color, or null without it
   */
-  public createBackground(): Background | null {
+  public createBackground(): RpkBackground | null {
     if (!this.backgroundColor.hasValue()) {
       return null;
     }

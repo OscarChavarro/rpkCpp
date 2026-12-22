@@ -4,15 +4,15 @@ import { GeometryClassId } from "../skin/GeometryClassId";
 import { MeshSurface } from "../skin/MeshSurface";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../skin/PatchSet";
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
-import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
-import type { BinnedSahSpatialIndexArrays } from "vitral/dist/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Background } from "./Background";
-import { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import { HeapArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
+import type { BinnedSahSpatialIndexArrays } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { RpkBackground } from "./RpkBackground";
+import { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { DirectPotentialTable } from "./DirectPotentialTable";
 import { FaceBoundsTable } from "./FaceBoundsTable";
 import { FaceColorTable } from "../environment/geometry/elements/FaceColorTable";
@@ -45,7 +45,7 @@ export class Scene {
   private queryArrayAllocator: ArrayAllocator; // Of the arrays of a WALD2007 index; the heap unless workers attach it
   private acceptedCameraVersion: number; // Camera modification version of the last acceptCameraChange; -1 before it
 
-  public background: Background | null;
+  public background: RpkBackground | null;
   public camera: Camera | null;
   public geometryList: RpkGeometry[] | null;
   public clusteredGeometryList: RpkGeometry[] | null;

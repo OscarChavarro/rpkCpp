@@ -18,7 +18,7 @@ import vsdk.toolkit.environment.material.SurfaceShadingPoint;
 import vsdk.toolkit.raycasting.common.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.BsdfSampler;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
@@ -112,7 +112,7 @@ Returns true a component was chosen, false if absorbed
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode prevNode,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
@@ -346,7 +346,7 @@ Returns true a component was chosen, false if absorbed
     fresnelSample(
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode prevNode,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,
@@ -405,7 +405,7 @@ Returns true a component was chosen, false if absorbed
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode prevNode,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,

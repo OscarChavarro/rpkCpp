@@ -1,4 +1,4 @@
-import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
+import { PolygonVisibilityBuffer } from "@vitral/base/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
 import { Scene } from "../Scene";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { FaceIndexSample, type FaceVisibilityBuffer } from "../../render/FaceVisibilityBuffer";

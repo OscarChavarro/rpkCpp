@@ -4,7 +4,7 @@ Grid values are doubles. Grid domain is [0,1]^dim
 */
 
 import { DiscreteSampling } from "./DiscreteSampling";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class SampleGrid2D {
   private xSections: number;

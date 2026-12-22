@@ -1,18 +1,18 @@
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "./Numeric";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import type { FaceColorTable } from "./FaceColorTable";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { PlanarFace } from "vitral/dist/vsdk/toolkit/environment/geometry/element/PlanarFace";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { PlanarFace } from "@vitral/base/vsdk/toolkit/environment/geometry/element/PlanarFace";
 import type { RayExclusionSet } from "./RayExclusionSet";
 import { RayHitFlag } from "./RayHitFlag";
 import { RpkRayHit } from "./RpkRayHit";
 import { RpkVertex } from "./RpkVertex";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class Patch {
   public static readonly MAXIMUM_VERTICES_PER_PATCH = 4;

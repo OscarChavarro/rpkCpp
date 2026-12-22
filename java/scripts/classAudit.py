@@ -2,15 +2,16 @@
 """T0 duplicate-class audit of the Java port's class path.
 
 Collects the top-level types (class, interface, enum, record) declared by the
-sources of the Java modules that run together (the VITRAL library in base/,
-the rpkBase and rpkOpenGL1 libraries and the RenderPark application) and fails when one fully
+sources of the Java modules that run together (the VITRAL library of the
+VITRAL checkout, the rpkBase and rpkOpenGL1 libraries and the RenderPark application) and fails when one fully
 qualified name is declared by two different files, or when a file's package
 does not match its directory, except for the names listed in
 classAudit.allow. javac rejects a duplicate inside one module, but two
 modules on one class path may each declare the same class: the class loader
 then takes whichever comes first, silently, which is the Java form of the C++
-port's ODR violation. A file whose package does not match its directory
-breaks the path mapping of vitralSubset.sh and vitralClosure.py.
+port's ODR violation. A file of RenderPark whose package does not match its
+directory is reported too; VITRAL's own files are not checked for it (VITRAL
+keeps the private helpers of a package in subfolders of its folder).
 
 The C++ audit's include guard check has no Java counterpart (Java has no
 textual inclusion), and the same simple name in two packages is legal in
@@ -26,8 +27,9 @@ import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
+VITRAL_HOME = os.environ.get('VITRAL_HOME') or os.path.expanduser(os.path.join('~', 'VITRAL', 'vitral'))
 SOURCE_ROOTS = [
-    os.path.join(PROJECT_DIR, 'base', 'src', 'main'),
+    os.path.join(VITRAL_HOME, 'java', 'base', 'src', 'main'),
     os.path.join(PROJECT_DIR, 'rpkBase', 'src', 'main'),
     os.path.join(PROJECT_DIR, 'rpkOpenGL1', 'src', 'main'),
     os.path.join(PROJECT_DIR, 'testsuite', 'ApplicationCases', 'RenderparkApplication', 'src', 'main', 'java'),
@@ -61,7 +63,7 @@ def main():
         expected = os.path.relpath(os.path.dirname(path), root).replace(os.sep, '.')
         if expected == '.':
             expected = ''
-        if package != expected:
+        if package != expected and root != SOURCE_ROOTS[0]:
             misplaced.append((relative, package))
         for name in TOP_LEVEL.findall(text):
             qualified = package + '.' + name if package else name

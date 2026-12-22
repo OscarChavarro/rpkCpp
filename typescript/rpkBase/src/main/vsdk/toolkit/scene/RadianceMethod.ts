@@ -1,10 +1,10 @@
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Element } from "../environment/geometry/elements/Element";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { RpkElement } from "../environment/geometry/elements/RpkElement";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethodAlgorithm } from "./RadianceMethodAlgorithm";
 import { Scene } from "./Scene";
 
@@ -44,7 +44,7 @@ export abstract class RadianceMethod {
     epsilon: number
   ): ColorRgbMutable;
 
-  public abstract createPatchData(patch: Patch): Element | null;
+  public abstract createPatchData(patch: Patch): RpkElement | null;
 
   public abstract destroyPatchData(patch: Patch): void;
 

@@ -15,8 +15,8 @@ class GalerkinHierarchyView final : public RadianceHierarchyView {
   private:
     const GalerkinState *galerkinState;
 
-    static const GalerkinElement *galerkinElement(const Element *element);
-    const Element *topLevelElementOf(const GalerkinElement *element) const;
+    static const GalerkinElement *galerkinElement(const RpkElement *element);
+    const RpkElement *topLevelElementOf(const GalerkinElement *element) const;
 
     GalerkinHierarchyView(const GalerkinHierarchyView &);
     GalerkinHierarchyView &operator=(const GalerkinHierarchyView &);
@@ -25,14 +25,14 @@ class GalerkinHierarchyView final : public RadianceHierarchyView {
     explicit GalerkinHierarchyView(const GalerkinState *inGalerkinState);
 
     const ToneMappingContext *getToneMapping() const final;
-    const Patch *getPatch(const Element *element) const final;
-    int getVertices(const Element *element, Vector3Dd *points) const final;
-    Vector3Dd getMidPoint(const Element *element) const final;
-    AxisAlignedBoundingBox getClusterBounds(const Element *element) const final;
-    ColorRgb getDisplayRadiance(const Element *element) const final;
-    ColorRgb getDisplayRadianceAt(const Element *element, double u, double v) const final;
-    int getNumberOfLinks(const Element *element) const final;
-    RadianceHierarchyLink getLink(const Element *element, int index) const final;
+    const Patch *getPatch(const RpkElement *element) const final;
+    int getVertices(const RpkElement *element, Vector3Dd *points) const final;
+    Vector3Dd getMidPoint(const RpkElement *element) const final;
+    AxisAlignedBoundingBox getClusterBounds(const RpkElement *element) const final;
+    ColorRgb getDisplayRadiance(const RpkElement *element) const final;
+    ColorRgb getDisplayRadianceAt(const RpkElement *element, double u, double v) const final;
+    int getNumberOfLinks(const RpkElement *element) const final;
+    RadianceHierarchyLink getLink(const RpkElement *element, int index) const final;
 };
 
 #endif

@@ -1,7 +1,7 @@
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -10,8 +10,8 @@ import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { NextEventSampler } from "../raytracing/NextEventSampler";
 import { LightList } from "./LightList";
 import { LightListIterator } from "./LightListIterator";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class UniformLightSampler extends NextEventSampler {
   private lightList: LightList | null;
@@ -54,7 +54,7 @@ export class UniformLightSampler extends NextEventSampler {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     prevNode: SimpleRaytracingPathNode | null,
     thisNode: SimpleRaytracingPathNode | null,
     newNode: SimpleRaytracingPathNode,

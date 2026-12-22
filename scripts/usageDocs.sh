@@ -49,7 +49,7 @@ usage() {
 # Writes `rpk --help` to standard output
 rpkHelp() {
     local binary="${RPK_BIN:-${CPP_DIR}/testsuite/ApplicationCases/RenderparkApplication/build/rpk}"
-    local libraries="${RPK_LIB_DIR:-${CPP_DIR}/base/build:${CPP_DIR}/rpkBase/build:${CPP_DIR}/rpkOpenGL1/build}"
+    local libraries="${RPK_LIB_DIR:-${CPP_DIR}/build/vitral/lib:${CPP_DIR}/rpkBase/build:${CPP_DIR}/rpkOpenGL1/build}"
     if [ ! -x "${binary}" ]; then
         echo "usageDocs: ${binary} not found; build the C++ port first" >&2
         exit 2

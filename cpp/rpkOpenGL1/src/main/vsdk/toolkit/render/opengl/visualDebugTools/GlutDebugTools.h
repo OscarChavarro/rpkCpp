@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
-#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/render/opengl/visualDebugTools/GlutDebugToolsModel.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyLink.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyView.h"
@@ -49,17 +49,17 @@ class GlutDebugTools final {
     static void leaveGlutGui();
     static void printElementHierarchyForPatchBridge(const Scene *scene, int patchIndex);
     static bool isElementInHierarchy(
-        const Element *hierarchyRoot,
-        const Element *candidateElement);
+        const RpkElement *hierarchyRoot,
+        const RpkElement *candidateElement);
     static void addInteractionsFromElementLevel(
         const RadianceHierarchyView *view,
-        const Element *element,
+        const RpkElement *element,
         int hierarchyLevel,
         java::ArrayList<RadianceHierarchyLink> *interactions);
 
     void syncModelWindowSizeFromGlut();
     void syncCameraToViewport(double epsilon) const;
-    static void printElementHierarchy(const RadianceHierarchyView *view, const Element *element, int level);
+    static void printElementHierarchy(const RadianceHierarchyView *view, const RpkElement *element, int level);
 
   public:
     explicit GlutDebugTools(const GlutDebugToolsModel &initialModel);

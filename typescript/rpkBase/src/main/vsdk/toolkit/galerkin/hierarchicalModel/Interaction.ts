@@ -1,4 +1,4 @@
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import type { GalerkinElement } from "./GalerkinElement";
 import type { GalerkinLinkTable } from "./GalerkinLinkTable";
 import type { GalerkinState } from "./GalerkinState";

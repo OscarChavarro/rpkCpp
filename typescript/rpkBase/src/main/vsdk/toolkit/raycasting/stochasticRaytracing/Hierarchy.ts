@@ -2,10 +2,10 @@
 Hierarchical refinement stuff (includes Jan's elementP.h)
 */
 
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import type { SceneRadiometry } from "../../scene/SceneRadiometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
@@ -17,7 +17,7 @@ import { McradP } from "./McradP";
 import { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { StochasticRaytracingMethod } from "./StochasticRaytracingMethod";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class Hierarchy {
   private static readonly DEFAULT_EH_EPSILON = 5e-4;

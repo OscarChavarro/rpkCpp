@@ -1,7 +1,7 @@
 #ifndef __RADIANCE_ELEMENT_TABLE__
 #define __RADIANCE_ELEMENT_TABLE__
 
-class Element;
+class RpkElement;
 
 /**
 Top-level radiance element of every face of a scene, indexed by the dense face
@@ -13,7 +13,7 @@ scene; the elements are owned by the radiance method that created them.
 */
 class RadianceElementTable {
   private:
-    Element **elements;
+    RpkElement **elements;
     const int numberOfFaces;
 
     // Not copyable (deleted in the cpp port)
@@ -25,8 +25,8 @@ class RadianceElementTable {
     ~RadianceElementTable();
 
     int getNumberOfFaces() const;
-    Element *get(int faceIndex) const;
-    void set(int faceIndex, Element *element);
+    RpkElement *get(int faceIndex) const;
+    void set(int faceIndex, RpkElement *element);
 };
 
 inline int
@@ -34,13 +34,13 @@ RadianceElementTable::getNumberOfFaces() const {
     return numberOfFaces;
 }
 
-inline Element *
+inline RpkElement *
 RadianceElementTable::get(const int faceIndex) const {
     return elements[faceIndex];
 }
 
 inline void
-RadianceElementTable::set(const int faceIndex, Element *element) {
+RadianceElementTable::set(const int faceIndex, RpkElement *element) {
     elements[faceIndex] = element;
 }
 

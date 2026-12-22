@@ -28,7 +28,7 @@ class UniformLightSampler final : public NextEventSampler {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         SimpleRaytracingPathNode *prevNode,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,

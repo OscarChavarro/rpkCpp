@@ -25,14 +25,14 @@ import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.raycasting.raytracing.SurfaceSampler;
 import vsdk.toolkit.scene.builder.ScreenBuffer;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
@@ -94,7 +94,7 @@ For counting how much CPU time was used for the computations
     }
 
     @Override
-    public Element createPatchData(Patch patch) {
+    public RpkElement createPatchData(Patch patch) {
         return null;
     }
 
@@ -487,7 +487,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         PhotonMapConfig config,
         int bsdfFlags,
         double epsilon) {
@@ -526,7 +526,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         PhotonMapConfig config,
         int numberOfPaths,
         double epsilon,
@@ -545,7 +545,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         RadianceMethod radianceMethod,
         double epsilon)
     {

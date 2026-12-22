@@ -1,4 +1,4 @@
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { RandomWalkFinalTracingWorkers, type RandomWalkFinalTracingRequest } from "./RandomWalkFinalTracingWorkers";
 import { StochasticRaytracer } from "./StochasticRaytracer";
 import { StochasticRaytracerCallbackData } from "./StochasticRaytracerCallbackData";

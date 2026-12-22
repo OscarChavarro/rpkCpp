@@ -2,26 +2,26 @@
 Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 */
 
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { BoxFilter } from "../common/BoxFilter";
 import { NormalFilter } from "../common/NormalFilter";
 import { PixelFilter } from "../common/PixelFilter";
 import { RayTools } from "../common/RayTools";
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { RayTracer } from "../common/RayTracer";
 import { TentFilter } from "../common/TentFilter";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { RayMatterFilterType } from "./RayMatterFilterType";
 import { RayMatterState } from "./RayMatterState";
 

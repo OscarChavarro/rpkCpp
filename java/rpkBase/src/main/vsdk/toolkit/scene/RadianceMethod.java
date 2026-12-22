@@ -4,7 +4,7 @@ import vsdk.toolkit.environment.camera.CameraRaySampler;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
 
@@ -44,7 +44,7 @@ public abstract class RadianceMethod {
         double epsilon);
 
     // Allocates memory for the radiance data for the given patch. Fills in the pointer in patch->radianceData
-    public abstract Element createPatchData(Patch patch);
+    public abstract RpkElement createPatchData(Patch patch);
 
     // Destroys the radiance data for the patch. Clears the patch->radianceData pointer
     public abstract void destroyPatchData(Patch patch);

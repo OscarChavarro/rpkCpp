@@ -7,7 +7,7 @@ import { GalerkinState } from "./hierarchicalModel/GalerkinState";
 import { Potential } from "../render/Potential";
 import type { DirectPotentialTable } from "../scene/DirectPotentialTable";
 import { Scene } from "../scene/Scene";
-import { Element } from "../environment/geometry/elements/Element";
+import { RpkElement } from "../environment/geometry/elements/RpkElement";
 import { ElementFlags } from "../environment/geometry/elements/ElementFlags";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { HierarchicalRefinementStrategy } from "./refinement/HierarchicalRefinementStrategy";

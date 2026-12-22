@@ -1,4 +1,4 @@
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { NodeWorkerExecutor } from "rpk-base/dist/java/concurrent/NodeWorkerExecutor";
 import { RefinementWorkers } from "rpk-base/dist/vsdk/toolkit/galerkin/refinement/RefinementWorkers";
 import { RandomWalkFinalTracingWorkers } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkFinalTracingWorkers";

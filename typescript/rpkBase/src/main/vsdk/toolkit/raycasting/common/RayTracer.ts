@@ -1,10 +1,10 @@
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 
 export abstract class RayTracer {
   public abstract defaults(): void;

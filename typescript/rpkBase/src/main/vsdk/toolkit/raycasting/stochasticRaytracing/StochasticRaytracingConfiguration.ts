@@ -1,12 +1,12 @@
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import type { SplitMix64Sequence } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import type { SplitMix64Sequence } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../../scene/RadianceMethodAlgorithm";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { ImportantLightSampler } from "../bidirectionalRaytracing/ImportantLightSampler";
 import { LightList } from "../bidirectionalRaytracing/LightList";
 import { UniformLightSampler } from "../bidirectionalRaytracing/UniformLightSampler";
@@ -22,7 +22,7 @@ import { ScatterInfo } from "./ScatterInfo";
 import { SeedConfig } from "./SeedConfig";
 import { StochasticRayTracingState } from "./StochasticRayTracingState";
 import { StorageReadout } from "./StorageReadout";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class StochasticRaytracingConfiguration {
   public samplesPerPixel: number;

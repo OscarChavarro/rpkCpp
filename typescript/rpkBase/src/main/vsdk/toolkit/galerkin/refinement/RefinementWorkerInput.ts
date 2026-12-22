@@ -1,7 +1,7 @@
-import type { WorkerTransferValue } from "vitral/dist/java/concurrent/WorkerProtocol";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { SharedArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
-import { SharedRegion } from "vitral/dist/vsdk/toolkit/common/memoryManagement/SharedRegion";
+import type { WorkerTransferValue } from "@vitral/base/java/concurrent/WorkerProtocol";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { SharedArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
+import { SharedRegion } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedRegion";
 import type { Scene } from "../../scene/Scene";
 import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
 import type { RpkGeometry } from "../../skin/RpkGeometry";

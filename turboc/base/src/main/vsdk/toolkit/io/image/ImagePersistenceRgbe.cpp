@@ -5,7 +5,7 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
-#include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageFloatUncompressed.h"
 
 void
 ImagePersistenceRgbe::writeHeader(OutputStream &os, int width, int height) {

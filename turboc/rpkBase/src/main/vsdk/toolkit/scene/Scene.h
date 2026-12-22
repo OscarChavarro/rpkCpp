@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/skin/Compound.h"
 #include "vsdk/toolkit/skin/PatchSet.h"
 #include "vsdk/toolkit/skin/MeshSurface.h"
-#include "vsdk/toolkit/scene/Background.h"
+#include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/scene/FaceBoundsTable.h"
 #include "vsdk/toolkit/scene/DirectPotentialTable.h"
@@ -49,7 +49,7 @@ class Scene {
     static void collectFaces(RpkGeometry *geometry, Patch **table, int capacity, int *count, int *conflicts);
 
   public:
-    Background *background;
+    RpkBackground *background;
     Camera *camera;
     ArrayList<RpkGeometry *> *geometryList;
     ArrayList<RpkGeometry *> *clusteredGeometryList;

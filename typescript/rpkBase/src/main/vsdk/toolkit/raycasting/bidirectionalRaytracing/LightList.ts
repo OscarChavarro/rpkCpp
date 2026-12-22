@@ -1,13 +1,13 @@
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { LightInfo } from "./LightInfo";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class LightList {
   // Lights in insertion order (the order in which they are sampled)

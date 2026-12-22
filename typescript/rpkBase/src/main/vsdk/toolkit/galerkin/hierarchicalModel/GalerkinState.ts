@@ -1,14 +1,14 @@
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
-import { BoxCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule";
-import { CubatureDegree } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
-import { CubatureFamily } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
-import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
-import { QuadrilateralCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
-import { TriangleCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import type { Element } from "../../environment/geometry/elements/Element";
+import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import { BoxCubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule";
+import { CubatureDegree } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
+import { CubatureFamily } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
+import type { CubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
+import { QuadrilateralCubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
+import { TriangleCubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import type { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import type { Patch } from "../../environment/geometry/elements/Patch";
 import type { DirectPotentialTable } from "../../scene/DirectPotentialTable";
 import type { RadianceElementTable } from "../../scene/RadianceElementTable";
@@ -17,9 +17,9 @@ import { GalerkinBasisType } from "../configuration/GalerkinBasisType";
 import { GalerkinClusteringStrategy } from "../configuration/GalerkinClusteringStrategy";
 import { FormFactorWorkspace } from "./FormFactorWorkspace";
 import type { ScratchVisibilityWorkspace } from "./ScratchVisibilityWorkspace";
-import type { ArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
+import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import { GalerkinLinkListTable } from "./GalerkinLinkListTable";
-import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
+import { HeapArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
 import { GalerkinElement } from "./GalerkinElement";
 import { GalerkinElementTable } from "./GalerkinElementTable";
 import { GalerkinLinkTable } from "./GalerkinLinkTable";
@@ -302,7 +302,7 @@ export class GalerkinState {
   Element bound to a face, of any radiance method, or null when no method is
   bound or the face has no element (checked lookup for tools)
   */
-  public boundElement(patch: Patch | null): Element | null {
+  public boundElement(patch: Patch | null): RpkElement | null {
     if (this.radianceElements === null || patch === null) {
       return null;
     }

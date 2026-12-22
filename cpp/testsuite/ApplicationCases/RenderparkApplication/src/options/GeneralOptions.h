@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/IntegerOption.h"
 #include "vsdk/toolkit/scene/SceneAccelerationMethod.h"
 
-class Background;
+class RpkBackground;
 
 /**
 The options that are not of one radiance or raytracing method: image size,
@@ -76,7 +76,7 @@ class GeneralOptions : public CommandLineOptionGroup {
     The background of --background-color, owned by the caller, or null
     without it
     */
-    Background *createBackground() const;
+    RpkBackground *createBackground() const;
 
     int getThreads() const;
     RadianceMethodChoice getRadianceMethod() const;

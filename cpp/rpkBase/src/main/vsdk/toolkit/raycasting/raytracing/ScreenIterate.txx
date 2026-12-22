@@ -9,7 +9,7 @@ ScreenIterate::sequential(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     ScreenIterateCallback<T> callback,
     T *data,
     const ToneMappingContext &toneMapOptions)
@@ -47,7 +47,7 @@ ScreenIterate::progressive(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     ScreenIterateCallback<T> callback,
     T *data,
     const ToneMappingContext &toneMapOptions)

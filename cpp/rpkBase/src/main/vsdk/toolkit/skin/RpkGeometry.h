@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
-#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/environment/geometry/elements/ExcludableGeometry.h"
 #include "vsdk/toolkit/skin/GeometryClassId.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
@@ -68,7 +68,7 @@ class RpkGeometry : public ExcludableGeometry {
   //public:
     int id; // Unique ID number
     AxisAlignedBoundingBox boundingBox;
-    Element *radianceData; // Data specific to the radiance algorithm being used
+    RpkElement *radianceData; // Data specific to the radiance algorithm being used
     int itemCount;
     char bounded; // A flag indicating if the geometry has a bounding box, non-zero if bounded geometry
     char shaftCullGeometry; // Generated during shaft culling

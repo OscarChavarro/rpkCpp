@@ -7,12 +7,12 @@ Monte Carlo radiosity element type
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.h"
-#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/Basismcrad.h"
 
 class Coefficientsmcrad;
 
-class StochasticRadiosityElement final : public Element {
+class StochasticRadiosityElement final : public RpkElement {
   private:
     static int coefficientPoolsInitialized;
 
@@ -130,8 +130,8 @@ class StochasticRadiosityElement final : public Element {
         double u,
         double v,
         bool smoothShading);
-    static void stochasticRadiosityElementComputeNewVertexColors(Element *element);
-    static void stochasticRadiosityElementAdjustTVertexColors(Element *element);
+    static void stochasticRadiosityElementComputeNewVertexColors(RpkElement *element);
+    static void stochasticRadiosityElementAdjustTVertexColors(RpkElement *element);
     static ColorRgb stochasticRadiosityElementColor(const StochasticRadiosityElement *element);
     static bool coefficientPoolsAreInitialized();
     static void markCoefficientPoolsInitialized();

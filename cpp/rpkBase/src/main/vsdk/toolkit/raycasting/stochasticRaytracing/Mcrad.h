@@ -8,7 +8,7 @@ Monte Carlo radiosity
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/skin/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
@@ -20,14 +20,14 @@ class StochasticRadiosityElement;
 class Mcrad final {
   private:
     static void monteCarloRadiosityInitPatch(const Patch *patch);
-    static void monteCarloRadiosityPullImportances(Element *element);
+    static void monteCarloRadiosityPullImportances(RpkElement *element);
     static void monteCarloRadiosityAccumulateImportances(const StochasticRadiosityElement *elem);
     static bool monteCarloRadiosityVisitChildren(
-        const Element *element,
-        void (*visit)(Element *, const FaceVisibilityTable *),
+        const RpkElement *element,
+        void (*visit)(RpkElement *, const FaceVisibilityTable *),
         const FaceVisibilityTable *faceVisibility);
-    static void monteCarloRadiosityUpdateImportance(Element *element, const FaceVisibilityTable *faceVisibility);
-    static void monteCarloRadiosityReInitImportance(Element *element, const FaceVisibilityTable *faceVisibility);
+    static void monteCarloRadiosityUpdateImportance(RpkElement *element, const FaceVisibilityTable *faceVisibility);
+    static void monteCarloRadiosityReInitImportance(RpkElement *element, const FaceVisibilityTable *faceVisibility);
     static double monteCarloRadiosityDetermineAreaFraction(
         const java::ArrayList<Patch *> *scenePatches,
         const java::ArrayList<RpkGeometry *> *sceneGeometries);
@@ -45,7 +45,7 @@ class Mcrad final {
     static double monteCarloRadiosityScalarReflectance(const Patch *patch, double epsilon);
     static void monteCarloRadiosityDefaults();
     static void monteCarloRadiosityUpdateCpuSecs();
-    static Element *monteCarloRadiosityCreatePatchData(Patch *patch);
+    static RpkElement *monteCarloRadiosityCreatePatchData(Patch *patch);
     static void monteCarloRadiosityDestroyPatchData(Patch *patch);
     static void monteCarloRadiosityPatchComputeNewColor(const Patch *patch, FaceColorTable *faceColors);
     static void monteCarloRadiosityInit();

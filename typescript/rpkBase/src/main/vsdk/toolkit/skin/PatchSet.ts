@@ -1,5 +1,5 @@
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { RpkGeometry } from "./RpkGeometry";
 import { GeometryClassId } from "./GeometryClassId";
 import type { Patch } from "../environment/geometry/elements/Patch";

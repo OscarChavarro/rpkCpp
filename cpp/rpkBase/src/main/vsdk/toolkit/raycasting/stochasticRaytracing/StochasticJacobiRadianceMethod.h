@@ -51,7 +51,7 @@ class StochasticJacobiRadianceMethod final : public RadianceMethod {
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
         const java::ArrayList<Patch *> *scenePatches,
         double epsilon);
-    static void stochasticRelaxationRadiosityElementDiscardIncremental(Element *element);
+    static void stochasticRelaxationRadiosityElementDiscardIncremental(RpkElement *element);
     static void stochasticRelaxationRadiosityDiscardIncremental();
 
   public:
@@ -65,7 +65,7 @@ class StochasticJacobiRadianceMethod final : public RadianceMethod {
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon) final;
     void terminate(java::ArrayList<Patch *> *scenePatches) final;
     ColorRgb getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const final;
-    Element *createPatchData(Patch *patch) final;
+    RpkElement *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
 };

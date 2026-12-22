@@ -28,7 +28,7 @@ PROJECT_DIR=$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)
 cd "${PROJECT_DIR}" || exit 1
 if [ -z "${MGF_TRACE_CLASSPATH:-}" ]; then
     # The runtime classpath takes the jars of base and rpkBase: build them too
-    gradle -q :base:jar :rpkBase:jar :testsuite:MgfReaderTrace:classes || exit 1
+    gradle -q :vitral:base:jar :rpkBase:jar :testsuite:MgfReaderTrace:classes || exit 1
     MGF_TRACE_CLASSPATH=$(gradle -q -I "${SCRIPT_DIR}/printRuntimeClasspath.gradle" \
         :testsuite:MgfReaderTrace:printRuntimeClasspath | tail -1) || exit 1
 fi

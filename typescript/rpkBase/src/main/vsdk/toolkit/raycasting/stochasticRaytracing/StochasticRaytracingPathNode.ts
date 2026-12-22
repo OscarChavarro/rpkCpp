@@ -1,4 +1,4 @@
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Patch } from "../../environment/geometry/elements/Patch";
 
 /**

@@ -16,7 +16,7 @@ Elements, as parallel arrays indexed by element number:
 | --- | --- |
 | `parent`, `firstChild`, `childCount` | Topology. The four regular children of a surface element are consecutive; the irregular children of a cluster are a range of a child index array |
 | `kind`, `face`, `childNumber`, `level` | Cluster or surface, top-level face, position in the parent, depth |
-| `upTransform` | The 2D affine transform to the top-level face (`Element::topTransform`), composed at subdivision |
+| `upTransform` | The 2D affine transform to the top-level face (`RpkElement::topTransform`), composed at subdivision |
 | `area`, `reflectivity`, `emittance` | Constants of the element |
 | `radiance`, `received` | Coefficients per basis function |
 | `potential`, `receivedPotential` | Only for importance-driven runs |

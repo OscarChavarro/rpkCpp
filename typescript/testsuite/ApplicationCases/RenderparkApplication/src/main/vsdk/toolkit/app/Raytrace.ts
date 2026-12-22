@@ -1,8 +1,8 @@
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import { System } from "rpk-base/dist/java/lang/System";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutputTarget";
 import { BidirectionalPathRaytracer } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathRaytracer";
@@ -17,9 +17,9 @@ import { StochasticRayTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting
 import { Canvas } from "rpk-base/dist/vsdk/toolkit/render/Canvas";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 
 export class Raytrace {
   private constructor() {

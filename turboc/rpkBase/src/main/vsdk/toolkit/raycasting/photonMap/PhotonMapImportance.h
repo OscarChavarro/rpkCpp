@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
-#include "vsdk/toolkit/scene/Background.h"
+#include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/raycasting/photonMap/ImportanceMap.h"
@@ -20,7 +20,7 @@ class PhotonMapImportance {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         PhotonMapState &photonMapState,
         PhotonMapConfig &photonMapConfig,
         double epsilon);
@@ -31,7 +31,7 @@ class PhotonMapImportance {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         int numberOfPaths,
         PhotonMapState &photonMapState,
         PhotonMapConfig &photonMapConfig,

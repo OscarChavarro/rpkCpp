@@ -1,8 +1,8 @@
-import { ChoiceOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { FlagOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/FlagOption";
-import { IntegerOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/IntegerOption";
-import { LongOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/LongOption";
+import { ChoiceOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
+import { IntegerOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/IntegerOption";
+import { LongOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/LongOption";
 import { PhotonMapState } from "rpk-base/dist/vsdk/toolkit/raycasting/photonMap/PhotonMapState";
 
 /**

@@ -1,7 +1,7 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { GalerkinBasis } from "../hierarchicalModel/GalerkinBasis";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
 import { GalerkinClusteringStrategy } from "../configuration/GalerkinClusteringStrategy";
@@ -14,7 +14,7 @@ import { Shaft } from "../shaftCulling/Shaft";
 import { Scene } from "../../scene/Scene";
 import { ConvexPolygon } from "../../scene/ConvexPolygon";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { ClusterTransportPlan } from "../clustering/ClusterTransportPlan";
@@ -35,7 +35,7 @@ import {
   RefinementTask,
   RefinementWorkspace,
 } from "./RefinementWorkspace";
-import { Double } from "vitral/dist/java/lang/Double";
+import { Double } from "@vitral/base/java/lang/Double";
 
 export class HierarchicalRefinementStrategy {
   private static prepareRefinementIterationState(galerkinState: GalerkinState): void {

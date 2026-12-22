@@ -1,8 +1,8 @@
-import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
-import { ColorRgbOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ColorRgbOption";
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { FlagOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/FlagOption";
-import { RendererConfiguration } from "vitral/dist/vsdk/toolkit/environment/material/RendererConfiguration";
+import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { ColorRgbOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ColorRgbOption";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
+import { RendererConfiguration } from "@vitral/base/vsdk/toolkit/environment/material/RendererConfiguration";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 
 /**

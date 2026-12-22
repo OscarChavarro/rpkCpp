@@ -15,7 +15,7 @@ import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
 import vsdk.toolkit.scene.builder.MgfRpkSceneBuilder;
 import vsdk.toolkit.scene.builder.MeshSurfaceInitializer;
 import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.scene.builder.PatchClusterOctreeNode;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
@@ -84,7 +84,7 @@ public final class SceneBuilder {
         ColorRgb estimatedAverageRadiance = totalEmittedPower.scaleInverse((double)Math.PI * totalArea[0]);
 
         // Include background radiation
-        final ColorRgb BP = Background.backgroundPower(scene.background, zero).multiply(1.0 / (4.0 * (double)Math.PI));
+        final ColorRgb BP = RpkBackground.backgroundPower(scene.background, zero).multiply(1.0 / (4.0 * (double)Math.PI));
         totalEmittedPower = totalEmittedPower.add(BP);
         estimatedAverageRadiance = estimatedAverageRadiance.add(BP).divide(averageAbsorption);
 
@@ -243,7 +243,7 @@ Returns true if successful
 */
     private static boolean sceneBuilderReadFile(
         String fileName,
-        Background background,
+        RpkBackground background,
         MgfReaderConfiguration mgfConfiguration,
         MgfRpkSceneBuilder mgfSceneBuilder,
         RadianceMethod radianceMethod,
@@ -407,7 +407,7 @@ Returns true if successful
     */
     public static void sceneBuilderCreateModel(
         String sceneFile,
-        Background background,
+        RpkBackground background,
         MgfReaderConfiguration mgfConfiguration,
         MgfRpkSceneBuilder mgfSceneBuilder,
         RadianceMethod radianceMethod,

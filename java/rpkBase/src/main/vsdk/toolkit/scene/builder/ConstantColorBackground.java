@@ -2,9 +2,9 @@ package vsdk.toolkit.scene.builder;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 
-public class ConstantColorBackground extends Background {
+public class ConstantColorBackground extends RpkBackground {
     private static final double FOUR_PI = 12.56637061435917295385;
     private static final double INV_FOUR_PI = 0.07957747154594766788;
 

@@ -3,16 +3,21 @@
   "version": "0.7.0",
   "private": true,
   "workspaces": [
-    "base",
-    "fs",
     "rpkBase",
     "testsuite/ApplicationCases/RenderparkApplication",
     "testsuite/MgfReaderTrace"
   ],
   "scripts": {
-    "build": "npm run -w vitral build && npm run -w vitral-fs build && npm run -w rpk-base build && npm run -w renderpark-application build && npm run -w mgf-reader-trace build",
+    "build": "npm run -w rpk-base build && npm run -w renderpark-application build && npm run -w mgf-reader-trace build",
     "run": "npm run -w renderpark-application run",
     "run:help": "npm run -w renderpark-application run:help",
     "clean_all": "bash scripts/clean_all.sh"
+  },
+  "dependencies": {
+    "@vitral/base": "file:vitral/base",
+    "@vitral/fs": "file:vitral/fs"
+  },
+  "overrides": {
+    "@vitral/base": "$@vitral/base"
   }
 }

@@ -2,11 +2,11 @@
 Non diffuse first shot
 */
 
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import type { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import type { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
@@ -21,8 +21,8 @@ import { Localline } from "./Localline";
 import { Mcrad } from "./Mcrad";
 import { McradP } from "./McradP";
 import { StochasticRelaxation } from "./StochasticRelaxation";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class Nondiff {
   private static lights: LightSourceTable[] | null = null;

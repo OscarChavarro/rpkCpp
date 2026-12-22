@@ -1,9 +1,9 @@
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { RayHitFlag } from "../environment/geometry/elements/RayHitFlag";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { GeometryClassId } from "./GeometryClassId";
-import type { Element } from "../environment/geometry/elements/Element";
+import type { RpkElement } from "../environment/geometry/elements/RpkElement";
 import { ExcludableGeometry } from "../environment/geometry/elements/ExcludableGeometry";
 import type { Patch } from "../environment/geometry/elements/Patch";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";
@@ -29,7 +29,7 @@ export class RpkGeometry extends ExcludableGeometry {
 
   public id: number;
   public boundingBox: AxisAlignedBoundingBox;
-  public radianceData: Element | null;
+  public radianceData: RpkElement | null;
   public itemCount: number;
   public bounded: boolean;
   public shaftCullGeometry: boolean;

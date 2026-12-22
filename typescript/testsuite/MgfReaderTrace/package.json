@@ -8,8 +8,8 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "vitral": "file:../../base",
-    "vitral-fs": "file:../../fs",
+    "@vitral/base": "file:../../vitral/base",
+    "@vitral/fs": "file:../../vitral/fs",
     "rpk-base": "file:../../rpkBase"
   },
   "devDependencies": {

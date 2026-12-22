@@ -1,5 +1,5 @@
-import { FileDescriptor } from "vitral/dist/java/io/FileDescriptor";
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
+import { FileDescriptor } from "@vitral/base/java/io/FileDescriptor";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
 
 const fs = require("node:fs");
 

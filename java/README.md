@@ -2,26 +2,30 @@
 
 ## Library layout
 
-The build (`settings.gradle` of this folder) stacks four Gradle modules:
+The build (`settings.gradle` of this folder) stacks these Gradle modules:
 
 | Folder | Module | Contents |
 | --- | --- | --- |
-| `base/` | `:base` | Only the VITRAL files RenderPark takes, byte-identical to `~/VITRAL/vitral/java/base/src/main` (list in `scripts/vitralSubset.txt`) |
-| `awt/` | `:awt` | VITRAL's AWT image persistence plugin (`ImagePersistenceAwt`, PNG output through `javax.imageio`), byte-identical to `~/VITRAL/vitral/java/awt/src/main` (list in `scripts/vitralAwtSubset.txt`); the program only needs it at run time |
-| `rpkBase/` | `:rpkBase` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, the MGF scene builder `scene/builder/MgfRpkSceneBuilder`, support classes (the MGF reader, VITRAL's `io/geometry/mgf`, and the tone mapping operators, VITRAL's `common/color/toneMapping`, come from `base/`) |
+| `java/base` of the VITRAL checkout | `co.cubestudio:base` | VITRAL, from the checkout given by `VITRAL_HOME` (see below) |
+| `java/awt` of the VITRAL checkout | `co.cubestudio:awt` | VITRAL's AWT image persistence plugin (`ImagePersistenceAwt`, PNG output through `javax.imageio`); the program only needs it at run time |
+| `rpkBase/` | `:rpkBase` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, the MGF scene builder `scene/builder/MgfRpkSceneBuilder`, support classes (the MGF reader, VITRAL's `io/geometry/mgf`, and the tone mapping operators, VITRAL's `common/color/toneMapping`, come from VITRAL) |
 | `rpkOpenGL1/` | `:rpkOpenGL1` | Interactive viewer and visual debug tools over fixed-function OpenGL 1 (JOGL) |
 | `testsuite/ApplicationCases/RenderparkApplication/` | `:testsuite:ApplicationCases:RenderparkApplication` | The program: command line, options and the rendering driver |
 
-`rpkBase` and `rpkOpenGL1` keep the `vsdk.toolkit...` packages their files had inside `base/`.
-`scripts/vitralSubset.sh --check ~/VITRAL/vitral` compares `base/` and `awt/` with VITRAL byte for byte and fails on
-any file of their `src/main` that is not in its list; a VITRAL file changes in VITRAL first and comes in
-with `--refresh`. No VITRAL JOGL file (`java/jogl2`, `java/jogl4` in VITRAL) is used, so there is no
-VITRAL OpenGL copy here.
+`rpkBase` and `rpkOpenGL1` keep the `vsdk.toolkit...` packages their files had inside VITRAL.
+VITRAL is not copied into this repository: `settings.gradle` includes the Java port (`java/`) of a checkout of
+[VITRAL](https://github.com/OscarChavarro/vitral), `VITRAL_HOME` (`-PvitralHome=<folder>` or the environment
+variable; by default `~/VITRAL/vitral`), as the included build `vitral` (its tasks are `:vitral:base:jar`, ...).
+When the folder does not exist, it is cloned there with git, as a partial clone. A clean build (one without
+`rpkBase/build`) brings the checkout to the latest commit of VITRAL's `main` when that is a fast-forward of a
+checkout on `main` without local changes (`-PvitralUpdate=false` turns it off); any other checkout is used as it
+is. A VITRAL file changes in VITRAL. No VITRAL JOGL file
+(`java/jogl2`, `java/jogl4` in VITRAL) is used.
 
 ## Command line
 
-The program declares its options with VITRAL's `vsdk.toolkit.common.commandLineOptions` (in `base/`,
-see VITRAL's `doc/commandLineOptions.md`), in the option groups of
+The program declares its options with VITRAL's `vsdk.toolkit.common.commandLineOptions` (in VITRAL,
+see its `doc/commandLineOptions.md`), in the option groups of
 `testsuite/ApplicationCases/RenderparkApplication/src/main/java/vsdk/toolkit/app/options/`
 (`RpkCommandLine` and one `*Options` class per module), the classes, names, help texts and defaults
 of the C++ port. `RpkApplication.applyOptions` writes the values into the modules in the C++ order,

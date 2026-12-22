@@ -1,7 +1,7 @@
-import { KDTree } from "vitral/dist/vsdk/toolkit/common/dataStructures/KDTree";
-import type { KDTreeAdapter } from "vitral/dist/vsdk/toolkit/common/dataStructures/KDTreeAdapter";
-import type { KDTreeVisitor } from "vitral/dist/vsdk/toolkit/common/dataStructures/KDTreeVisitor";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { KDTree } from "@vitral/base/vsdk/toolkit/common/dataStructures/KDTree";
+import type { KDTreeAdapter } from "@vitral/base/vsdk/toolkit/common/dataStructures/KDTreeAdapter";
+import type { KDTreeVisitor } from "@vitral/base/vsdk/toolkit/common/dataStructures/KDTreeVisitor";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { IrrPhoton } from "./IrrPhoton";
 import { Photon } from "./Photon";
 

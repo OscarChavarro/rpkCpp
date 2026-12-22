@@ -3,7 +3,7 @@ package vsdk.toolkit.galerkin;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.scene.RadianceHierarchyLink;
 import vsdk.toolkit.scene.RadianceHierarchyView;
@@ -25,7 +25,7 @@ public final class GalerkinHierarchyView implements RadianceHierarchyView {
         galerkinState = inGalerkinState;
     }
 
-    private static GalerkinElement galerkinElement(Element element) {
+    private static GalerkinElement galerkinElement(RpkElement element) {
         return (GalerkinElement)element;
     }
 
@@ -43,27 +43,27 @@ public final class GalerkinHierarchyView implements RadianceHierarchyView {
     }
 
     @Override
-    public Patch getPatch(Element element) {
+    public Patch getPatch(RpkElement element) {
         return galerkinElement(element).getPatch();
     }
 
     @Override
-    public int getVertices(Element element, Vector3Dd[] points) {
+    public int getVertices(RpkElement element, Vector3Dd[] points) {
         return galerkinElement(element).vertices(points);
     }
 
     @Override
-    public Vector3Dd getMidPoint(Element element) {
+    public Vector3Dd getMidPoint(RpkElement element) {
         return galerkinElement(element).midPoint();
     }
 
     @Override
-    public AxisAlignedBoundingBox getClusterBounds(Element element) {
+    public AxisAlignedBoundingBox getClusterBounds(RpkElement element) {
         return galerkinElement(element).getGeometry().getBoundingBox();
     }
 
     @Override
-    public ColorRgb getDisplayRadiance(Element element) {
+    public ColorRgb getDisplayRadiance(RpkElement element) {
         final GalerkinElement galerkin = galerkinElement(element);
         ColorRgb radiance = new ColorRgb();
         if ( galerkin.getRadiance() != null ) {
@@ -82,7 +82,7 @@ public final class GalerkinHierarchyView implements RadianceHierarchyView {
     }
 
     @Override
-    public ColorRgb getDisplayRadianceAt(Element element, double u, double v) {
+    public ColorRgb getDisplayRadianceAt(RpkElement element, double u, double v) {
         final GalerkinElement galerkin = galerkinElement(element);
         ColorRgb radiance = GalerkinBasis.radianceAtPoint(galerkin, galerkin.getRadiance(), u, v);
 
@@ -99,12 +99,12 @@ public final class GalerkinHierarchyView implements RadianceHierarchyView {
     }
 
     @Override
-    public int getNumberOfLinks(Element element) {
+    public int getNumberOfLinks(RpkElement element) {
         return galerkinElement(element).getNumberOfInteractions();
     }
 
     @Override
-    public RadianceHierarchyLink getLink(Element element, int index) {
+    public RadianceHierarchyLink getLink(RpkElement element, int index) {
         final Interaction interaction = galerkinElement(element).getInteraction(index);
         if ( interaction == null ) {
             return new RadianceHierarchyLink();
@@ -116,7 +116,7 @@ public final class GalerkinHierarchyView implements RadianceHierarchyView {
     }
 
     @Override
-    public ColorRgb getRadiance(Element element) {
+    public ColorRgb getRadiance(RpkElement element) {
         final GalerkinElement galerkin = galerkinElement(element);
         return galerkin.getRadiance() == null ? null : galerkin.getRadiance()[0].toColorRgb();
     }

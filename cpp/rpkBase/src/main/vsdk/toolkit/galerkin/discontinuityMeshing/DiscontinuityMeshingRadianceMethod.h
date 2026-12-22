@@ -68,7 +68,7 @@ class DiscontinuityMeshingRadianceMethod final : public RadianceMethod {
         Vector3Dd dir,
         bool smoothShading,
         double epsilon) const final;
-    Element *createPatchData(Patch *patch) final;
+    RpkElement *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
 };

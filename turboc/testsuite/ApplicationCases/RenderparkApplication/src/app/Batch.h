@@ -19,7 +19,7 @@ class Batch {
         MODEL_SIGNIFICANT_DIGITS = 6
     };
 
-    static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
+    static void addGalerkinLeafFaces(RpkElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
     static const RayTracer *currentRayTracer;
 
 #ifdef RAYTRACING_ENABLED

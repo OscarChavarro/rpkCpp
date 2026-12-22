@@ -1,7 +1,7 @@
 package vsdk.toolkit.skin;
 
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ExcludableGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
@@ -42,7 +42,7 @@ public class RpkGeometry extends ExcludableGeometry {
 
     public int id; // Unique ID number
     public AxisAlignedBoundingBox boundingBox;
-    public Element radianceData; // Data specific to the radiance algorithm being used
+    public RpkElement radianceData; // Data specific to the radiance algorithm being used
     public int itemCount;
     public boolean bounded; // A flag indicating if the geometry has a bounding box, non-zero if bounded geometry
     public boolean shaftCullGeometry; // Generated during shaft culling

@@ -1,4 +1,4 @@
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import type { Scene } from "../../scene/Scene";
 import type { RpkGeometry } from "../../skin/RpkGeometry";
@@ -10,7 +10,7 @@ import { Interaction } from "../hierarchicalModel/Interaction";
 import type { FormFactorWorkspace } from "../hierarchicalModel/FormFactorWorkspace";
 import type { ScratchVisibilityWorkspace } from "../hierarchicalModel/ScratchVisibilityWorkspace";
 import { RefinementWorkers } from "./RefinementWorkers";
-import { HeapArrayAllocator } from "vitral/dist/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
+import { HeapArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
 
 /** Makes sure the element is regularly subdivided (committed or not, by the caller) */
 export type RefinementSubdivider = (element: GalerkinElement) => void;

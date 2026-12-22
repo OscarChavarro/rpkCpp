@@ -7,7 +7,7 @@ import java.util.Locale;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.io.FilePersistenceElement;
@@ -140,9 +140,9 @@ This routine was copied from uit.c, leaving out all interface related things
     Adds the leaf elements of a Galerkin element hierarchy to the model, each
     one with the tone mapped radiance at its vertices
     */
-    private static void addGalerkinLeafFaces(Element element, ToneMappingContext toneMapOptions, RadianceModelWrl model) {
-        final ArrayList<Element> irregularSubElements = element.getIrregularSubElements();
-        final Element[] regularSubElements = element.getRegularSubElements();
+    private static void addGalerkinLeafFaces(RpkElement element, ToneMappingContext toneMapOptions, RadianceModelWrl model) {
+        final ArrayList<RpkElement> irregularSubElements = element.getIrregularSubElements();
+        final RpkElement[] regularSubElements = element.getRegularSubElements();
 
         for ( int i = 0; irregularSubElements != null && i < irregularSubElements.size(); i++ ) {
             addGalerkinLeafFaces(irregularSubElements.get(i), toneMapOptions, model);

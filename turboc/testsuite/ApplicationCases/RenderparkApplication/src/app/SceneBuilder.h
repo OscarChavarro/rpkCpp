@@ -26,7 +26,7 @@ class SceneBuilder {
     static bool sceneBldValReadFile(const char *fileName, const char *fileRole);
     static bool sceneBuilderReadFile(
         const char *fileName,
-        Background *background,
+        RpkBackground *background,
         const MgfReaderConfiguration &mgfConfiguration,
         MgfRpkSceneBuilder *mgfSceneBuilder,
         RadianceMethod *radianceMethod,
@@ -40,7 +40,7 @@ class SceneBuilder {
     */
     static void sceneBuilderCreateModel(
         const char *sceneFile,
-        Background *background,
+        RpkBackground *background,
         const MgfReaderConfiguration &mgfConfiguration,
         MgfRpkSceneBuilder *mgfSceneBuilder,
         RadianceMethod *radianceMethod,

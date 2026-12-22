@@ -3,14 +3,14 @@ Software ID rendering: because hardware ID rendering is tricky due to frame buff
 formats, etc.
 */
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
-import type { Camera } from "vitral/dist/vsdk/toolkit/environment/camera/Camera";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { PolygonVisibilityBuffer } from "@vitral/base/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
+import type { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
 import { Scene } from "../scene/Scene";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { FaceIndexSample, type FaceVisibilityBuffer } from "./FaceVisibilityBuffer";
 
 export class SoftIds {

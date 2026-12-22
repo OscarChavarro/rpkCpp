@@ -1,11 +1,11 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Niederreiter31 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Niederreiter31 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { PathRayType } from "../common/PathRayType";
@@ -14,7 +14,7 @@ import { NextEventSampler } from "./NextEventSampler";
 import { SampleConnectionFlags } from "./SampleConnectionFlags";
 import { Sampler } from "./Sampler";
 import { SurfaceSampler } from "./SurfaceSampler";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class SamplerConfig {
   public pointSampler: Sampler | null;
@@ -112,7 +112,7 @@ export class SamplerConfig {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     nextNode: SimpleRaytracingPathNode | null,
     x1: number,
     x2: number,
@@ -194,7 +194,7 @@ export class SamplerConfig {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     nextNode: SimpleRaytracingPathNode | null,
     epsilon: number,
     flags: number
@@ -228,7 +228,7 @@ export class SamplerConfig {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     nextNode: SimpleRaytracingPathNode | null,
     epsilon: number
   ): SimpleRaytracingPathNode | null {

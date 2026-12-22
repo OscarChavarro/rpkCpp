@@ -1,7 +1,7 @@
-import { ChoiceOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
-import { CommandLineChoice } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { IntegerOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/IntegerOption";
+import { ChoiceOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
+import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { IntegerOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/IntegerOption";
 import { RayMatterFilterType } from "rpk-base/dist/vsdk/toolkit/raycasting/simple/RayMatterFilterType";
 import { RayMatterState } from "rpk-base/dist/vsdk/toolkit/raycasting/simple/RayMatterState";
 

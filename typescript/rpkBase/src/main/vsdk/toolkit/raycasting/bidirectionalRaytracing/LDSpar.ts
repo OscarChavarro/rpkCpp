@@ -1,5 +1,5 @@
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";

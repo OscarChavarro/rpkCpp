@@ -1,6 +1,6 @@
 // Must be the first import: a worker writes nothing
 import "./WorkerSandbox";
-import { createWorkerMessageHandler } from "vitral/dist/java/concurrent/WorkerProtocol";
+import { createWorkerMessageHandler } from "@vitral/base/java/concurrent/WorkerProtocol";
 import { RandomWalkFinalTracingRuntime } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkFinalTracingRuntime";
 import type { RandomWalkFinalTracingRequest } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkFinalTracingWorkers";
 

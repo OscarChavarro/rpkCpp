@@ -16,7 +16,7 @@ class Batch final {
     /// The significant digits of the numbers of a saved model, as C's %g
     static const int MODEL_SIGNIFICANT_DIGITS = 6;
 
-    static void addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
+    static void addGalerkinLeafFaces(RpkElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
     static const RayTracer *currentRayTracer;
 
 

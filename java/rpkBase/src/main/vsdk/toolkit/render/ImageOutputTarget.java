@@ -8,8 +8,8 @@ import java.io.OutputStream;
 
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageFloatUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageFloatUncompressed;
 
 /**
 Destination of a rendered image: an open output stream and the file format

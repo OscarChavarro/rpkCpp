@@ -85,7 +85,7 @@ flock -n 9 || { echo "dmRun: another run is active"; exit 2; }
 
 "$ctl" status | grep -q 'recorder: running' || "$ctl" start >/dev/null || { echo "dmRun: no recorder"; exit 2; }
 
-export LD_LIBRARY_PATH="$cpp/base/build:$cpp/rpkBase/build:$cpp/rpkOpenGL1/build"
+export LD_LIBRARY_PATH="$cpp/build/vitral/lib:$cpp/rpkBase/build:$cpp/rpkOpenGL1/build"
 RPK_BIN="$cpp/testsuite/ApplicationCases/RenderparkApplication/build/rpk"
 out="$here/$name"
 cd "$here" || exit 2

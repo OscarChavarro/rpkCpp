@@ -15,7 +15,7 @@ I currently use it only in classical raytracing
 package vsdk.toolkit.raycasting.raytracing;
 
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
 import vsdk.toolkit.scene.SceneQueryWorkspace;
@@ -26,7 +26,7 @@ public class SpecularSampler extends SurfaceSampler {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         SimpleRaytracingPathNode prevNode,
         SimpleRaytracingPathNode thisNode,
         SimpleRaytracingPathNode newNode,

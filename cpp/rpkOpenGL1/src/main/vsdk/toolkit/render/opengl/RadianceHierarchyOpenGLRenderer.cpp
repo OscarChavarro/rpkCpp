@@ -16,7 +16,7 @@ RadianceHierarchyOpenGLRenderer::hierarchyView(const Scene *scene) {
     return scene == nullptr ? nullptr : RadianceHierarchyOpenGLRenderer::hierarchyView(scene->getRadianceElements());
 }
 
-const Element *
+const RpkElement *
 RadianceHierarchyOpenGLRenderer::topLevelElement(const RadianceElementTable *radianceElements, const Patch *patch) {
     if ( patch == nullptr || RadianceHierarchyOpenGLRenderer::hierarchyView(radianceElements) == nullptr ) {
         return nullptr;
@@ -24,7 +24,7 @@ RadianceHierarchyOpenGLRenderer::topLevelElement(const RadianceElementTable *rad
     return radianceElements->get(patch->getFaceIndex());
 }
 
-const Element *
+const RpkElement *
 RadianceHierarchyOpenGLRenderer::topLevelElement(const Scene *scene, const Patch *patch) {
     return scene == nullptr ? nullptr : RadianceHierarchyOpenGLRenderer::topLevelElement(scene->getRadianceElements(), patch);
 }
@@ -65,7 +65,7 @@ RadianceHierarchyOpenGLRenderer::renderPatch(
 void
 RadianceHierarchyOpenGLRenderer::renderElementHierarchy(
     const RadianceHierarchyView *view,
-    const Element *element,
+    const RpkElement *element,
     const RpkConfiguration *renderOptions)
 {
     if ( view == nullptr || element == nullptr || renderOptions == nullptr ) {
@@ -84,7 +84,7 @@ RadianceHierarchyOpenGLRenderer::renderElementHierarchy(
 void
 RadianceHierarchyOpenGLRenderer::drawElement(
     const RadianceHierarchyView *view,
-    const Element *element,
+    const RpkElement *element,
     int mode,
     const RpkConfiguration *renderOptions)
 {

@@ -1,4 +1,4 @@
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { GalerkinBasis } from "../hierarchicalModel/GalerkinBasis";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
 import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMethod";
@@ -9,7 +9,7 @@ import { Interaction } from "../hierarchicalModel/Interaction";
 import { Shaft } from "../shaftCulling/Shaft";
 import { ConvexPolygon } from "../../scene/ConvexPolygon";
 import { Scene } from "../../scene/Scene";
-import type { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import type { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";

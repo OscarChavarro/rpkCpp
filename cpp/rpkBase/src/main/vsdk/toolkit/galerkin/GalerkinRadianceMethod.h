@@ -5,7 +5,7 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
-#include "vsdk/toolkit/scene/Background.h"
+#include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
@@ -52,7 +52,7 @@ class GalerkinRadianceMethod final : public RadianceMethod {
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon) final;
     void terminate(java::ArrayList<Patch *> *scenePatches) final;
     ColorRgb getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const final;
-    Element *createPatchData(Patch *patch) final;
+    RpkElement *createPatchData(Patch *patch) final;
     void destroyPatchData(Patch *patch) final;
     char *getStats() const final;
     const RadianceHierarchyView *getHierarchyView() const final;

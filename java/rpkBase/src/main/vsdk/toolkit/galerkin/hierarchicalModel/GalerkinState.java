@@ -1,6 +1,6 @@
 package vsdk.toolkit.galerkin.hierarchicalModel;
 
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.scene.DirectPotentialTable;
 import vsdk.toolkit.scene.RadianceElementTable;
@@ -240,7 +240,7 @@ public class GalerkinState {
     Element bound to a face, of any radiance method, or null when no method is
     bound or the face has no element (checked lookup for tools)
     */
-    public Element boundElement(Patch patch) {
+    public RpkElement boundElement(Patch patch) {
         if ( radianceElements == null || patch == null ) {
             return null;
         }

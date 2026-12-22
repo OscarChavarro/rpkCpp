@@ -1,18 +1,18 @@
-import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
+import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { SimpleRaytracingPathNode } from "./SimpleRaytracingPathNode";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { Double } from "vitral/dist/java/lang/Double";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { Double } from "@vitral/base/java/lang/Double";
 
 export class RayTools {
   private static countRay(workspace: SceneQueryWorkspace): void {

@@ -55,7 +55,7 @@ class PhotonMapRadianceMethod: public RadianceMethod{
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         PhotonMapConfig *config,
         int bsdfFlags,
         double epsilon);
@@ -64,7 +64,7 @@ class PhotonMapRadianceMethod: public RadianceMethod{
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         PhotonMapConfig *config,
         int numberOfPaths,
         double epsilon,
@@ -75,7 +75,7 @@ class PhotonMapRadianceMethod: public RadianceMethod{
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneWorldSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         const RadianceMethod *radianceMethod,
         double epsilon);
 
@@ -87,7 +87,7 @@ class PhotonMapRadianceMethod: public RadianceMethod{
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
     ColorRgbMutable getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const;
-    Element *createPatchData(Patch *patch);
+    RpkElement *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;
 

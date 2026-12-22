@@ -32,7 +32,7 @@ ClusterCreationStrategy::geomAddClusterChild(RpkGeometry *geometry, GalerkinElem
     GalerkinElement *cluster = ClusterCreationStrategy::createClusterHierarchy(geometry, galerkinState);
 
     if ( galerkinElement->getIrregularSubElements() == nullptr ) {
-        galerkinElement->setIrregularSubElements(new java::ArrayList<Element *>());
+        galerkinElement->setIrregularSubElements(new java::ArrayList<RpkElement *>());
         ClusterCreationStrategy::addElementToIrregularChildrenDeletionCache(galerkinElement);
     }
     galerkinElement->getIrregularSubElements()->add(cluster);
@@ -50,7 +50,7 @@ ClusterCreationStrategy::patchAddClusterChild(Patch *patch, GalerkinElement *gal
     GalerkinElement *surfaceElement = galerkinElement->getGalerkinState()->topLevelElement(patch);
 
     if ( galerkinElement->getIrregularSubElements() == nullptr ) {
-        galerkinElement->setIrregularSubElements(new java::ArrayList<Element *>());
+        galerkinElement->setIrregularSubElements(new java::ArrayList<RpkElement *>());
         ClusterCreationStrategy::addElementToIrregularChildrenDeletionCache(galerkinElement);
     }
     galerkinElement->getIrregularSubElements()->add(surfaceElement);

@@ -1,9 +1,9 @@
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
 import { GalerkinState } from "../hierarchicalModel/GalerkinState";
 import type { ScratchVisibilityBuffer } from "../hierarchicalModel/ScratchVisibilityWorkspace";
 import { ClusterLeafOperation } from "./ClusterLeafOperation";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class ScratchRenderer implements ClusterLeafOperation {
   private readonly eyePoint: Vector3Dd;

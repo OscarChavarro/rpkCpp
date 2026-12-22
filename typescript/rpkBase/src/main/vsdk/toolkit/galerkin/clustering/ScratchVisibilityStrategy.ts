@@ -4,16 +4,16 @@ with a Z-buffer visibility algorithm in software
 */
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
 import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMethod";
 import { GalerkinState } from "../hierarchicalModel/GalerkinState";
 import { ScratchRenderer } from "./ScratchRenderer";
-import { Matrix4x4d } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { Matrix4x4d } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { ClusterTraversalStrategy } from "./ClusterTraversalStrategy";
 import { ScratchVisibilityWorkspace } from "../hierarchicalModel/ScratchVisibilityWorkspace";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 /**
 Every operation works on the scratch workspace it is given, the solver's or a

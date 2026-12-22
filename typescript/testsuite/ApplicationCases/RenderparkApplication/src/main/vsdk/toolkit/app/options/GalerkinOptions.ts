@@ -1,8 +1,8 @@
-import { ChoiceOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
-import { CommandLineChoice } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { DoubleOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/DoubleOption";
-import { FlagOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/FlagOption";
+import { ChoiceOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
+import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { DoubleOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/DoubleOption";
+import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
 import { GalerkinClusteringStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/configuration/GalerkinClusteringStrategy";
 import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/configuration/GalerkinIterationMethod";
 import { GalerkinShaftCullMode } from "rpk-base/dist/vsdk/toolkit/galerkin/shaftCulling/GalerkinShaftCullMode";

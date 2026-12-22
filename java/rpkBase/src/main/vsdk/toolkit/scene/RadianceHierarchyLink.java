@@ -1,6 +1,6 @@
 package vsdk.toolkit.scene;
 
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 
 /**
 Read-only description of one link (interaction) between two elements of the
@@ -11,14 +11,14 @@ the same link); a link without elements is empty.
 */
 public final class RadianceHierarchyLink {
     private final int id;
-    private final Element source;
-    private final Element receiver;
+    private final RpkElement source;
+    private final RpkElement receiver;
 
     public RadianceHierarchyLink() {
         this(-1, null, null);
     }
 
-    public RadianceHierarchyLink(int inId, Element inSource, Element inReceiver) {
+    public RadianceHierarchyLink(int inId, RpkElement inSource, RpkElement inReceiver) {
         id = inId;
         source = inSource;
         receiver = inReceiver;
@@ -28,11 +28,11 @@ public final class RadianceHierarchyLink {
         return id;
     }
 
-    public Element getSource() {
+    public RpkElement getSource() {
         return source;
     }
 
-    public Element getReceiver() {
+    public RpkElement getReceiver() {
         return receiver;
     }
 

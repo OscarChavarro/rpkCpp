@@ -49,7 +49,7 @@ StochasticRadiosityElement::vertexRadiance(const RpkVertex *v) {
 
     radiance = ColorRgb(0.0, 0.0, 0.0);
     for ( int i = 0; v->radianceData != NULL && i < v->radianceData->size(); i++ ) {
-        Element *element = v->radianceData->get(i);
+        RpkElement *element = v->radianceData->get(i);
         if ( element->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
@@ -81,7 +81,7 @@ StochasticRadiosityElement::vertexImportance(const RpkVertex *v) {
     double imp = 0.0;
 
     for ( int i = 0; v->radianceData != NULL && i < v->radianceData->size(); i++ ) {
-        Element *genericElement = v->radianceData->get(i);
+        RpkElement *genericElement = v->radianceData->get(i);
         if ( genericElement->getClassName() != ELEMENT_STOCHASTIC_RADIOSITY ) {
             continue;
         }
@@ -130,7 +130,7 @@ StochasticRadiosityElement::vertexColor(RpkVertex *v) {
 Compute new vertex colors
 */
 void
-StochasticRadiosityElement::stchsRadElemCompNewVtxClrs(Element *element) {
+StochasticRadiosityElement::stchsRadElemCompNewVtxClrs(RpkElement *element) {
     const StochasticRadiosityElement *stochasticRadiosityElement = ((StochasticRadiosityElement *)(element));
     vertexColor(stochasticRadiosityElement->vertices[0]);
     vertexColor(stochasticRadiosityElement->vertices[1]);
@@ -141,7 +141,7 @@ StochasticRadiosityElement::stchsRadElemCompNewVtxClrs(Element *element) {
 }
 
 void
-StochasticRadiosityElement::stchsRadElemAdjTVtxClrs(Element *element) {
+StochasticRadiosityElement::stchsRadElemAdjTVtxClrs(RpkElement *element) {
     const StochasticRadiosityElement *stochasticRadiosityElement = ((StochasticRadiosityElement *)(element));
     RpkVertex *m[4];
     int i;

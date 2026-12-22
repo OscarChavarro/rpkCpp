@@ -37,6 +37,8 @@ build_*
 cmake*
 !CMakeLists.txt
 !**/CMakeLists.txt
+!/cpp/cmake/
+!/cpp/cmake/Vitral.cmake
 
 # IntelliJ/Clion
 .idea
@@ -48,6 +50,7 @@ cpp/output/*
 java/output/*
 turboc/output/*
 typescript/node_modules
+/typescript/vitral
 typescript/output/*
 typescript/package-lock.json
 

@@ -33,7 +33,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.render.jogl.Opengl;
 import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
@@ -71,8 +71,8 @@ public final class GlutDebugTools implements GLEventListener {
     }
 
     private static boolean isElementInHierarchy(
-        Element hierarchyRoot,
-        Element candidateElement)
+        RpkElement hierarchyRoot,
+        RpkElement candidateElement)
     {
         if ( hierarchyRoot == null || candidateElement == null ) {
             return false;
@@ -85,7 +85,7 @@ public final class GlutDebugTools implements GLEventListener {
         }
 
         for ( int i = 0; i < 4; i++ ) {
-            Element child = hierarchyRoot.getRegularSubElements()[i];
+            RpkElement child = hierarchyRoot.getRegularSubElements()[i];
             if ( child != null && GlutDebugTools.isElementInHierarchy(child, candidateElement) ) {
                 return true;
             }
@@ -95,7 +95,7 @@ public final class GlutDebugTools implements GLEventListener {
 
     private static void addInteractionsFromElementLevel(
         RadianceHierarchyView view,
-        Element element,
+        RpkElement element,
         int hierarchyLevel,
         ArrayList<RadianceHierarchyLink> interactions)
     {
@@ -114,7 +114,7 @@ public final class GlutDebugTools implements GLEventListener {
         }
 
         for ( int i = 0; i < 4; i++ ) {
-            Element child = element.getRegularSubElements()[i];
+            RpkElement child = element.getRegularSubElements()[i];
             if ( child != null ) {
                 GlutDebugTools.addInteractionsFromElementLevel(view, child, hierarchyLevel - 1, interactions);
             }
@@ -152,7 +152,7 @@ public final class GlutDebugTools implements GLEventListener {
             return interactions;
         }
         final RadianceHierarchyView view = RadianceHierarchyOpenGLRenderer.hierarchyView(model.scene);
-        final Element topLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, patch);
+        final RpkElement topLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, patch);
         if ( topLevelElement == null ) {
             return interactions;
         }
@@ -171,7 +171,7 @@ public final class GlutDebugTools implements GLEventListener {
             return interactions;
         }
 
-        final Element secondaryTopLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, secondaryPatch);
+        final RpkElement secondaryTopLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, secondaryPatch);
         if ( secondaryTopLevelElement == null ) {
             interactions = new ArrayList<>();
             return interactions;
@@ -320,7 +320,7 @@ public final class GlutDebugTools implements GLEventListener {
         camera.updateViewportResize(model.width, model.height);
     }
 
-    private static void printElementHierarchy(RadianceHierarchyView view, Element element, int level) {
+    private static void printElementHierarchy(RadianceHierarchyView view, RpkElement element, int level) {
         switch ( level ) {
             case 0:
                 break;
@@ -363,7 +363,7 @@ public final class GlutDebugTools implements GLEventListener {
                    radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
             }
             for ( int i = 0; i < 4; i++ ) {
-                Element child = element.getRegularSubElements()[i];
+                RpkElement child = element.getRegularSubElements()[i];
                 if ( child != null ) {
                     printElementHierarchy(view, child, level + 1);
                 }
@@ -377,7 +377,7 @@ public final class GlutDebugTools implements GLEventListener {
             return;
         }
         final Patch patch = scene.patchList.get(patchIndex);
-        final Element element = RadianceHierarchyOpenGLRenderer.topLevelElement(scene, patch);
+        final RpkElement element = RadianceHierarchyOpenGLRenderer.topLevelElement(scene, patch);
         if ( element == null ) {
             return;
         }

@@ -2,7 +2,7 @@
 """T0 duplicate-class audit of the link closure.
 
 Collects the headers reachable through #include "..." from the compiled
-sources of the four targets (the vitral library in base/, the rpkBase
+sources of the four targets (the vitral library of the VITRAL checkout, the rpkBase
 and rpkOpenGL1 libraries and the RenderPark application) and fails when one
 class name is defined by two different headers of that closure, or when two
 headers of the closure open with the same include guard, except for the names
@@ -20,13 +20,15 @@ import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
+VITRAL_HOME = os.environ.get('VITRAL_HOME') or os.path.expanduser(os.path.join('~', 'VITRAL', 'vitral'))
+VITRAL_MAIN = os.path.join(VITRAL_HOME, 'cpp', 'base', 'src', 'main')
 INCLUDE_ROOTS = [
-    os.path.join(PROJECT_DIR, 'base', 'src', 'main'),
+    VITRAL_MAIN,
     os.path.join(PROJECT_DIR, 'rpkBase', 'src', 'main'),
     os.path.join(PROJECT_DIR, 'rpkOpenGL1', 'src', 'main'),
 ]
 SOURCE_ROOTS = [
-    (os.path.join(PROJECT_DIR, 'base', 'src', 'main'), []),
+    (VITRAL_MAIN, []),
     (os.path.join(PROJECT_DIR, 'rpkBase', 'src', 'main'), []),
     (os.path.join(PROJECT_DIR, 'rpkOpenGL1', 'src'), []),
     (os.path.join(PROJECT_DIR, 'testsuite', 'ApplicationCases', 'RenderparkApplication', 'src'), []),

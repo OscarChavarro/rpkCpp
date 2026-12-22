@@ -87,14 +87,15 @@ measurements, precision decisions, replay results and accepted image changes.
 
 ### Trees and ports
 
-- Implement the next slice in `cpp/` first. `cpp/base/` contains the
-  byte-identical VITRAL subset. `cpp/rpkBase/` contains the RenderPark engine
-  and adapters. `cpp/rpkOpenGL1/` holds its viewer and debug tools.
+- Implement the next slice in `cpp/` first. VITRAL is not copied into `cpp/`:
+  it is built from the checkout of `VITRAL_HOME` (`README.md`). `cpp/rpkBase/`
+  contains the RenderPark engine and adapters. `cpp/rpkOpenGL1/` holds its
+  viewer and debug tools.
 - Change a shared file in VITRAL first, including its build inputs and contract
-  tests. Run VITRAL C++ `./scripts/compile.sh`, then refresh and check the
-  subset with `cpp/scripts/vitralSubset.sh --refresh` and `--check` against
-  the VITRAL checkout. Record the tested VITRAL revision with the references.
-  Synchronize each RPK port from its matching VITRAL port.
+  tests. Run VITRAL C++ `./scripts/compile.sh`. The C++, Java and TypeScript
+  ports take the change from the checkout; refresh and check the Turbo C++
+  subset with `turboc/scripts/vitralSubset.sh --refresh` and `--check`. No
+  VITRAL revision is pinned: a clean build takes the latest `main`.
 - Check parity as each new slice propagates. Grid classes already exist in
   all four VITRAL ports. RPK still has port-specific differences, including
   residual legacy acceleration in the other ports and direct potential stored

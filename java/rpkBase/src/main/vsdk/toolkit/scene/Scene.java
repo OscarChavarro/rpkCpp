@@ -35,7 +35,7 @@ public class Scene {
     private SceneRadiometry radiometry; // Radiometric summary of patchList; set while the scene is being built
     private long acceptedCameraVersion; // Camera modification version of the last acceptCameraChange; -1 before it
 
-    public Background background;
+    public RpkBackground background;
     public Camera camera;
     public ArrayList<RpkGeometry> geometryList;
     public ArrayList<RpkGeometry> clusteredGeometryList;

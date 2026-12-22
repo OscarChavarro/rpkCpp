@@ -5,9 +5,9 @@
 #ifndef __CONSTANT_COLOR_BACKGROUND__
 #define __CONSTANT_COLOR_BACKGROUND__
 
-#include "vsdk/toolkit/scene/Background.h"
+#include "vsdk/toolkit/scene/RpkBackground.h"
 
-class ConstantColorBackground : public Background {
+class ConstantColorBackground : public RpkBackground {
   private:
     static const double FOUR_PI;
     static const double INV_FOUR_PI;

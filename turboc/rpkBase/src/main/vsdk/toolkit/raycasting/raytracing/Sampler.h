@@ -15,7 +15,7 @@ path nodes and have to possible actions :
 #ifdef RAYTRACING_ENABLED
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
-#include "vsdk/toolkit/scene/Background.h"
+#include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
@@ -24,7 +24,7 @@ class Sampler {
     virtual bool sampleTransfer(
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,
         Vector3Dd *dir,
@@ -43,7 +43,7 @@ class Sampler {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         SimpleRaytracingPathNode *prevNode,
         SimpleRaytracingPathNode *thisNode,
         SimpleRaytracingPathNode *newNode,

@@ -43,7 +43,7 @@ class RadianceMethod {
     // Creates the top-level radiance element of the given patch (NULL when the
     // method keeps no per-face data); the caller binds it in the scene's
     // RadianceElementTable
-    virtual Element *createPatchData(Patch *patch) = 0;
+    virtual RpkElement *createPatchData(Patch *patch) = 0;
 
     // Destroys the patch's top-level radiance element, if the method created one;
     // the caller clears its binding in the scene's RadianceElementTable

@@ -142,7 +142,7 @@ Clears received radiance and importance and accumulates the un-normalized
 sampling probabilities at leaf elements
 */
 void
-StochasticJacobi::stochasticJacobiElementSetup(Element *element) {
+StochasticJacobi::stochasticJacobiElementSetup(RpkElement *element) {
     StochasticRadiosityElement *stochasticRadiosityElement = static_cast<StochasticRadiosityElement *>(element);
 
     if ( stochasticRadiosityElement == nullptr ) {
@@ -604,7 +604,7 @@ StochasticJacobi::stochasticJacobiElementShootRay(
 }
 
 void
-StochasticJacobi::stochasticJacobiInitPushRayIndex(Element *element) {
+StochasticJacobi::stochasticJacobiInitPushRayIndex(RpkElement *element) {
     StochasticRadiosityElement *stochasticRadiosityElement = static_cast<StochasticRadiosityElement *>(element);
 
     if ( stochasticRadiosityElement == nullptr ) {
@@ -781,7 +781,7 @@ StochasticJacobi::stochasticJacobiClearElement(StochasticRadiosityElement *paren
 }
 
 void
-StochasticJacobi::stochasticJacobiPushUpdatePullChild(Element *element) {
+StochasticJacobi::stochasticJacobiPushUpdatePullChild(RpkElement *element) {
     StochasticRadiosityElement *child = static_cast<StochasticRadiosityElement *>(element);
     StochasticRadiosityElement *parent = static_cast<StochasticRadiosityElement *>(child->getParent());
     stochasticJacobiPush(parent, child);
@@ -790,7 +790,7 @@ StochasticJacobi::stochasticJacobiPushUpdatePullChild(Element *element) {
 }
 
 void
-StochasticJacobi::stochasticJacobiPushUpdatePull(Element *element) {
+StochasticJacobi::stochasticJacobiPushUpdatePull(RpkElement *element) {
     StochasticRadiosityElement *stochasticRadiosityElement = static_cast<StochasticRadiosityElement *>(element);
     if ( stochasticRadiosityElement != nullptr && stochasticRadiosityElement->isLeaf() ) {
         stochasticJacobiUpdateElement(stochasticRadiosityElement);
@@ -802,7 +802,7 @@ StochasticJacobi::stochasticJacobiPushUpdatePull(Element *element) {
 }
 
 void
-StochasticJacobi::stochasticJacobiPullRdEdFromChild(Element *element) {
+StochasticJacobi::stochasticJacobiPullRdEdFromChild(RpkElement *element) {
     StochasticRadiosityElement *child = static_cast<StochasticRadiosityElement *>(element);
     StochasticRadiosityElement *parent = static_cast<StochasticRadiosityElement *>(child->getParent());
 

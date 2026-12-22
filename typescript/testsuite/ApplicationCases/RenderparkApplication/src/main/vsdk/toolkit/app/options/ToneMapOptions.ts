@@ -1,15 +1,15 @@
-import { Cie } from "vitral/dist/vsdk/toolkit/common/color/Cie";
-import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
-import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
-import { ToneMapAdaptationMethod } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { ChoiceOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
-import { ColorRgbOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/ColorRgbOption";
-import { CommandLineChoice } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { DoubleOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/DoubleOption";
-import { Vector2DdOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/Vector2DdOption";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Cie } from "@vitral/base/vsdk/toolkit/common/color/Cie";
+import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMapAdaptationMethod } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMapAdaptationMethod";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ChoiceOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ChoiceOption";
+import { ColorRgbOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/ColorRgbOption";
+import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineChoice";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { DoubleOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/DoubleOption";
+import { Vector2DdOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/Vector2DdOption";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 
 /**
 The tone map of the images and the color space of the display

@@ -18,7 +18,7 @@ import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureFamily;
 import vsdk.toolkit.numericalAnalysis.cubatureRules.QuadrilateralCubatureRule;
 import vsdk.toolkit.numericalAnalysis.cubatureRules.TriangleCubatureRule;
 import vsdk.toolkit.scene.ConvexPolygon;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
 import vsdk.toolkit.environment.geometry.elements.ElementTypes;
 import vsdk.toolkit.skin.RpkGeometry;
@@ -35,7 +35,7 @@ a pointer to the Geometry to which they are associated, while a surface element 
 a pointer to the Patch to which is belongs, they have only irregular sub-elements,
 and no up trans
 */
-public class GalerkinElement extends Element {
+public class GalerkinElement extends RpkElement {
     private static int numberOfElements = 0;
     private static int numberOfClusters = 0;
 
@@ -183,7 +183,7 @@ public class GalerkinElement extends Element {
         }
         linkLists.release(number);
 
-        Element[] children = getRegularSubElements();
+        RpkElement[] children = getRegularSubElements();
         if ( children != null ) {
             for ( int i = 0; i < 4; i++ ) {
                 ((GalerkinElement)children[i]).destroy();
@@ -219,7 +219,7 @@ public class GalerkinElement extends Element {
             System.err.printf("Fatal: Trying to access as GalerkinElement on a null Patch\n");
             System.exit(1);
         }
-        final Element element = galerkinState.getRadianceElements().get(patch.getFaceIndex());
+        final RpkElement element = galerkinState.getRadianceElements().get(patch.getFaceIndex());
         if ( element == null ) {
             System.err.printf("Fatal: Trying to access as GalerkinElement on a Patch with null radianceData\n");
             System.exit(1);
@@ -253,7 +253,7 @@ public class GalerkinElement extends Element {
             return;
         }
 
-        Element[] children = new Element[4];
+        RpkElement[] children = new RpkElement[4];
         // The four children have consecutive numbers
         final int firstChildNumber = table.reserve(4);
         for ( int i = 0; i < 4; i++ ) {
@@ -287,7 +287,7 @@ public class GalerkinElement extends Element {
             return this;
         }
 
-        Element childElement = null;
+        RpkElement childElement = null;
         double uu = u[0];
         double vv = v[0];
         switch ( patch.getNumberOfVertices() ) {
@@ -537,8 +537,8 @@ public class GalerkinElement extends Element {
         return number;
     }
 
-    // Element data kept in the table. Java: Element does not declare the
-    // colour accessors (see Element), so these do not override
+    // Element data kept in the table. Java: RpkElement does not declare the
+    // colour accessors (see RpkElement), so these do not override
     /** The view of the Ed cells of the row (C++ returns a reference to them) */
     public ColorRgbCell getEd() {
         return edView;
@@ -618,14 +618,14 @@ public class GalerkinElement extends Element {
 
     /** Sets the parent reference and the parent number column */
     @Override
-    public void setParent(Element value) {
+    public void setParent(RpkElement value) {
         super.setParent(value);
         table.setParent(number, value == null ? -1 : ((GalerkinElement)value).getNumber());
     }
 
     /** Sets the children references and the first regular child number column */
     @Override
-    public void setRegularSubElements(Element[] value) {
+    public void setRegularSubElements(RpkElement[] value) {
         super.setRegularSubElements(value);
         table.setFirstRegularChild(number, value == null ? -1 : ((GalerkinElement)value[0]).getNumber());
     }

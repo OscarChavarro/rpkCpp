@@ -6,7 +6,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.galerkin.configuration.GalerkinIterationMethod;
 import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinState;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
 import vsdk.toolkit.skin.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;

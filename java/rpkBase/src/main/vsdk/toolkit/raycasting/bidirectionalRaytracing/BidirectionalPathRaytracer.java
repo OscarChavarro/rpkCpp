@@ -28,7 +28,7 @@ import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.raycasting.raytracing.SamplerConfig;
 import vsdk.toolkit.raycasting.raytracing.ScreenIterate;
 import vsdk.toolkit.scene.builder.ScreenBuffer;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
@@ -370,7 +370,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
     private static void
     handlePathX0(
         CameraRaySampler camera,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         BidirectionalPathTracingConfiguration config,
         BiPath path,
         double epsilon)
@@ -466,7 +466,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
 
                 path.m_pdfLNE = pdfLNE;
             } else if ( hasEnvironmentBackground ) {
-                eyeEndNode.m_bsdfEval = Background.backgroundRadiance(
+                eyeEndNode.m_bsdfEval = RpkBackground.backgroundRadiance(
                     sceneBackground,
                     null,
                     eyeEndNode.m_inDirF,
@@ -639,7 +639,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneWorldSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         BidirectionalPathTracingConfiguration config,
         BiPath path,
         double epsilon)
@@ -796,7 +796,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         BidirectionalPathTracingConfiguration config,
         double epsilon)
     {
@@ -895,7 +895,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         int nx,
         int ny,
         BidirectionalPathTracingConfiguration config)
@@ -987,7 +987,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         BidirectionalPathTracingConfiguration config)
     {
         int maxSamples;
@@ -1082,7 +1082,7 @@ public final class BidirectionalPathRaytracer extends RayTracer {
         CameraRaySampler camera,
         SceneQuery sceneQuery,
         SceneQueryWorkspace sceneSceneQueryWorkspace,
-        Background sceneBackground,
+        RpkBackground sceneBackground,
         BidirectionalPathTracingConfiguration config,
         double epsilon)
     {

@@ -1,16 +1,16 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Matrix2x2 } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
-import { CubatureDegree } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
-import { CubatureFamily } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
-import { QuadrilateralCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
-import { TriangleCubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
+import { CubatureDegree } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree";
+import { CubatureFamily } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily";
+import { QuadrilateralCubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule";
+import { TriangleCubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule";
 import { ConvexPolygon } from "../../scene/ConvexPolygon";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { Element } from "../../environment/geometry/elements/Element";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
 import { RpkGeometry } from "../../skin/RpkGeometry";
@@ -24,14 +24,14 @@ import type { GalerkinLinkListTable } from "./GalerkinLinkListTable";
 import { ColorRgbCell } from "../../common/color/ColorRgbCell";
 import type { GalerkinState } from "./GalerkinState";
 import { Interaction } from "./Interaction";
-import { Double } from "vitral/dist/java/lang/Double";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { Double } from "@vitral/base/java/lang/Double";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 type Matrix2x2Quad = [Matrix2x2, Matrix2x2, Matrix2x2, Matrix2x2];
 type QuadPoints = [Vector3Dd, Vector3Dd, Vector3Dd, Vector3Dd];
 type OctPoints = [Vector3Dd, Vector3Dd, Vector3Dd, Vector3Dd, Vector3Dd, Vector3Dd, Vector3Dd, Vector3Dd];
 
-export class GalerkinElement extends Element {
+export class GalerkinElement extends RpkElement {
   private static numberOfElements = 0;
   private static numberOfClusters = 0;
 
@@ -258,7 +258,7 @@ export class GalerkinElement extends Element {
   The regular sub-elements. TypeScript, attached handle: made on demand from
   the first regular child column (see GalerkinElementTable.setHandleFactory)
   */
-  public override getRegularSubElements(): Array<Element | null> | null {
+  public override getRegularSubElements(): Array<RpkElement | null> | null {
     const own = super.getRegularSubElements();
     if (own !== null || !this.table.isAttached()) {
       return own;
@@ -267,7 +267,7 @@ export class GalerkinElement extends Element {
     if (first < 0) {
       return null;
     }
-    const children: Array<Element | null> = [
+    const children: Array<RpkElement | null> = [
       this.table.getElement(first), this.table.getElement(first + 1),
       this.table.getElement(first + 2), this.table.getElement(first + 3),
     ];
@@ -391,7 +391,7 @@ export class GalerkinElement extends Element {
       return;
     }
 
-    const children: Array<Element | null> = new Array<Element | null>(4).fill(null);
+    const children: Array<RpkElement | null> = new Array<RpkElement | null>(4).fill(null);
     // The four children have consecutive numbers
     const firstChildNumber = childTable.reserve(4);
     for (let i = 0; i < 4; i++) {
@@ -430,7 +430,7 @@ export class GalerkinElement extends Element {
       return this;
     }
 
-    let childElement: Element | null;
+    let childElement: RpkElement | null;
     const uu = u[0] ?? 0.0;
     const vv = v[0] ?? 0.0;
     switch (this.patch.numberOfVertices) {
@@ -826,13 +826,13 @@ export class GalerkinElement extends Element {
   }
 
   /** Sets the parent reference and the parent number column */
-  public override setParent(value: Element | null): void {
+  public override setParent(value: RpkElement | null): void {
     super.setParent(value);
     this.table.setParent(this.number, value === null ? -1 : (value as GalerkinElement).getNumber());
   }
 
   /** Sets the children references and the first regular child number column */
-  public override setRegularSubElements(value: Array<Element | null> | null): void {
+  public override setRegularSubElements(value: Array<RpkElement | null> | null): void {
     super.setRegularSubElements(value);
     this.table.setFirstRegularChild(this.number, value === null ? -1 : (value[0] as GalerkinElement).getNumber());
   }

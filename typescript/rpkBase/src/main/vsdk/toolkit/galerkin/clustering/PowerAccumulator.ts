@@ -1,10 +1,10 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
 import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMethod";
 import { GalerkinState } from "../hierarchicalModel/GalerkinState";
 import { ClusterLeafOperation } from "./ClusterLeafOperation";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class PowerAccumulator implements ClusterLeafOperation {
   private readonly sourceRadiance: ColorRgbMutable;

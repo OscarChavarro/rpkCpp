@@ -1,4 +1,4 @@
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { RpkGeometry } from "./RpkGeometry";
 import { GeometryClassId } from "./GeometryClassId";
 import type { RayExclusionSet } from "../environment/geometry/elements/RayExclusionSet";

@@ -2,23 +2,23 @@
 Monte Carlo radiosity element type
 */
 
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
-import { Niederreiter63 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
+import { Niederreiter63 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
 import { RpkGeometry } from "../../skin/RpkGeometry";
-import { Element } from "../../environment/geometry/elements/Element";
+import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
-import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
 import { Basismcrad } from "./Basismcrad";
 import { Coefficientsmcrad } from "./Coefficientsmcrad";
 import { ElementHierarchyState } from "./ElementHierarchyState";
@@ -27,10 +27,10 @@ import { McradP } from "./McradP";
 import { StochasticRadiosityBasisState } from "./StochasticRadiosityBasisState";
 import { StochasticRelaxation } from "./StochasticRelaxation";
 import { WhatToShow } from "./WhatToShow";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
-export class StochasticRadiosityElement extends Element {
+export class StochasticRadiosityElement extends RpkElement {
   public patch: Patch | null;
   public geometry: RpkGeometry | null;
   public rayIndex: Niederreiter63.Index; // Incremented each time a ray is shot from the element
@@ -759,7 +759,7 @@ done so before. Returns the list of created sub-elements
       VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "galerkinElementRegularSubDivide", "irregular quadrilateral patches are not correctly handled (but you probably will not notice it)");
     }
 
-    element.setRegularSubElements(new Array<Element | null>(4));
+    element.setRegularSubElements(new Array<RpkElement | null>(4));
     switch (element.numberOfVertices) {
       case 3:
         StochasticRadiosityElement.monteCarloRadiosityRegularSubdivideTriangle(element, epsilon);
@@ -1001,7 +1001,7 @@ Same as above but for importance
   /**
 Compute new vertex colors
 */
-  public static stochasticRadiosityElementComputeNewVertexColors(element: Element): void {
+  public static stochasticRadiosityElementComputeNewVertexColors(element: RpkElement): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
     StochasticRadiosityElement.vertexColor(stochasticRadiosityElement.vertices[0]!);
     StochasticRadiosityElement.vertexColor(stochasticRadiosityElement.vertices[1]!);
@@ -1011,7 +1011,7 @@ Compute new vertex colors
     }
   }
 
-  public static stochasticRadiosityElementAdjustTVertexColors(element: Element): void {
+  public static stochasticRadiosityElementAdjustTVertexColors(element: RpkElement): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
     const m: Array<RpkVertex | null> = [null, null, null, null];
     let n = 0;
@@ -1101,7 +1101,7 @@ Compute new vertex colors
     this.geometry = inGeometry;
   }
 
-  private static castElementArray(array: Array<Element | null> | null): StochasticRadiosityElement[] | null {
+  private static castElementArray(array: Array<RpkElement | null> | null): StochasticRadiosityElement[] | null {
     if (array === null) {
       return null;
     }

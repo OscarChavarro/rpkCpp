@@ -19,7 +19,7 @@ class StochasticPixelCallback : public ScreenPixelCallback {
   public:
     explicit StochasticPixelCallback(StochasticRaytracerCallbackData *inData): data(inData) {}
     ColorRgb call(const CameraRaySampler *camera, const SceneQuery *query, SceneQueryWorkspace *workspace,
-                  Background *background, int x, int y) const {
+                  RpkBackground *background, int x, int y) const {
         return StochasticRaytracer::calcPixel(camera, query, workspace, background, x, y, data);
     }
 };
@@ -145,7 +145,7 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background * sceneBackground,
+    RpkBackground * sceneBackground,
     SimpleRaytracingPathNode *thisNode,
     StochRaytrConfig *config,
     StorageReadout readout,
@@ -306,7 +306,7 @@ StochasticRaytracer::srGetDirectRadiance(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     SimpleRaytracingPathNode *prevNode,
     StochRaytrConfig *config,
     StorageReadout readout,
@@ -472,7 +472,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     SimpleRaytracingPathNode *thisNode,
     StochRaytrConfig *config,
     StorageReadout readout,
@@ -515,7 +515,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
         }
 
         Vector3Dd position = thisNode->previous()->m_hit.getPoint();
-        result = ColorRgb(Background::backgroundRadiance(sceneBackground, &position, &(thisNode->m_inDirF), NULL));
+        result = ColorRgb(RpkBackground::backgroundRadiance(sceneBackground, &position, &(thisNode->m_inDirF), NULL));
         result = ColorRgb(
             result.getR() * ((double)(weight)),
             result.getG() * ((double)(weight)),
@@ -696,7 +696,7 @@ StochasticRaytracer::calcPixel(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     int nx,
     int ny,
     StochasticRaytracerCallbackData *callbackData)

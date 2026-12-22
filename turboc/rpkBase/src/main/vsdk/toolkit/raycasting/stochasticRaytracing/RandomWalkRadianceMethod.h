@@ -59,7 +59,7 @@ class RandomWalkRadianceMethod: public RadianceMethod{
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
     ColorRgbMutable getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const;
-    Element *createPatchData(Patch *patch);
+    RpkElement *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;
 };

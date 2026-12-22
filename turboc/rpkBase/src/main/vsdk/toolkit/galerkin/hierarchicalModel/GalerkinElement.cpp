@@ -124,7 +124,7 @@ GalerkinElement::initializeCommon(GalerkinState *inGalerkinState, int inNumber) 
     numberOfElements++;
 }
 
-GalerkinElement::GalerkinElement(GalerkinState *inGalerkinState, int inNumber):Element()
+GalerkinElement::GalerkinElement(GalerkinState *inGalerkinState, int inNumber):RpkElement()
 {
     initializeCommon(inGalerkinState, inNumber);
 }
@@ -132,7 +132,7 @@ GalerkinElement::GalerkinElement(GalerkinState *inGalerkinState, int inNumber):E
 /**
 Creates the toplevel element for the patch
 */
-GalerkinElement::GalerkinElement(Patch *parameterPatch, GalerkinState *inGalerkinState):Element()
+GalerkinElement::GalerkinElement(Patch *parameterPatch, GalerkinState *inGalerkinState):RpkElement()
 {
     initializeCommon(inGalerkinState, inGalerkinState->prepareElements()->reserve(1));
 
@@ -157,7 +157,7 @@ GalerkinElement::GalerkinElement(Patch *parameterPatch, GalerkinState *inGalerki
 Creates a cluster element for the given geometry
 The average projected area still needs to be determined
 */
-GalerkinElement::GalerkinElement(RpkGeometry *inGeometry, GalerkinState *inGalerkinState):Element()
+GalerkinElement::GalerkinElement(RpkGeometry *inGeometry, GalerkinState *inGalerkinState):RpkElement()
 {
     initializeCommon(inGalerkinState, inGalerkinState->prepareElements()->reserve(1));
 
@@ -209,14 +209,14 @@ GalerkinElement::setUnShotRadiance(ColorRgbMutable * /*value*/) {
 }
 
 void
-GalerkinElement::setParent(Element *value) {
-    Element::setParent(value);
+GalerkinElement::setParent(RpkElement *value) {
+    RpkElement::setParent(value);
     table->setParent(number, value == NULL ? -1 : ((GalerkinElement *)(value))->getNumber());
 }
 
 void
-GalerkinElement::setRegularSubElements(Element **value) {
-    Element::setRegularSubElements(value);
+GalerkinElement::setRegularSubElements(RpkElement **value) {
+    RpkElement::setRegularSubElements(value);
     table->setFirstRegularChild(number, value == NULL ? -1 : ((GalerkinElement *)(value[0]))->getNumber());
 }
 
@@ -244,7 +244,7 @@ GalerkinElement::fromPatch(const GalerkinState *galerkinState, const Patch *patc
         System::err.printf("Fatal: Trying to access as GalerkinElement on a null Patch\n");
         System::exit(1);
     }
-    const Element *element = galerkinState->getRadianceElements()->get(patch->getFaceIndex());
+    const RpkElement *element = galerkinState->getRadianceElements()->get(patch->getFaceIndex());
     if ( element == NULL ) {
         System::err.printf("Fatal: Trying to access as GalerkinElement on a Patch with null radianceData\n");
         System::exit(1);
@@ -372,7 +372,7 @@ GalerkinElement::regularSubDivide(double epsilon) {
         new4ChildrenSet[i] = child;
     }
 
-    setRegularSubElements(((Element **)(new4ChildrenSet)));
+    setRegularSubElements(((RpkElement **)(new4ChildrenSet)));
 }
 
 /**
@@ -387,7 +387,7 @@ GalerkinElement::regularSubElementAtPoint(double *u, double *v) {
     }
 
     // Have a look at the drawings above to understand what is done exactly
-    Element *childElement = this;
+    RpkElement *childElement = this;
     double _u = *u;
     double _v = *v;
     switch ( patch->numberOfVertices ) {

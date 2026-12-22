@@ -1,8 +1,8 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { GalerkinBasis } from "../hierarchicalModel/GalerkinBasis";
 import { GalerkinClusteringStrategy } from "../configuration/GalerkinClusteringStrategy";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
@@ -12,17 +12,17 @@ import { GalerkinState } from "../hierarchicalModel/GalerkinState";
 import { Interaction } from "../hierarchicalModel/Interaction";
 import { ShadowCache } from "../shaftCulling/ShadowCache";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import type { CubatureRule } from "vitral/dist/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
+import type { CubatureRule } from "@vitral/base/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { AxisAlignedBoundingBox } from "vitral/dist/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
+import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RayExclusionSet } from "../../environment/geometry/elements/RayExclusionSet";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { FormFactorClusteredStrategy } from "./FormFactorClusteredStrategy";
 import { FormFactorWorkspace } from "../hierarchicalModel/FormFactorWorkspace";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class FormFactorStrategy {
   private static cachedShadowTest(

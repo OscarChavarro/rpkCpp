@@ -140,7 +140,7 @@ GeneralOptions::getSceneAcceleration() const {
     return static_cast<SceneAccelerationMethod>(sceneAcceleration.getValue());
 }
 
-Background *
+RpkBackground *
 GeneralOptions::createBackground() const {
     if ( !backgroundColor.hasValue() ) {
         return nullptr;

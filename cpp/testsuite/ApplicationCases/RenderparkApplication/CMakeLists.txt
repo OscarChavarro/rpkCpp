@@ -25,8 +25,14 @@ set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 get_filename_component(RPK_CPP_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../.. REALPATH)
-set(VITRAL_INCLUDE_DIR "${RPK_CPP_DIR}/base/src/main" CACHE PATH "Include directory for the vitral library")
-set(VITRAL_LIBRARY_PATH "${RPK_CPP_DIR}/base/build/libvitral.so" CACHE FILEPATH "Shared library path for vitral when building standalone")
+# The VITRAL checkout (cmake/Vitral.cmake), when built standalone
+if(NOT COMMAND vitral_checkout)
+    list(APPEND CMAKE_MODULE_PATH "${RPK_CPP_DIR}/cmake")
+    include(Vitral)
+    vitral_checkout(cpp/base pkgs)
+endif()
+set(VITRAL_INCLUDE_DIR "${VITRAL_HOME}/cpp/base/src/main")
+set(RPK_VITRAL_LIBRARY_PATH "${RPK_CPP_DIR}/build/vitral/lib/libvitral_base.so" CACHE FILEPATH "Shared library path for vitral when building standalone")
 set(RPK_BASE_INCLUDE_DIR "${RPK_CPP_DIR}/rpkBase/src/main" CACHE PATH "Include directory for the rpkBase library")
 set(RPK_BASE_LIBRARY_PATH "${RPK_CPP_DIR}/rpkBase/build/librpkBase.so" CACHE FILEPATH "Shared library path for rpkBase when building standalone")
 set(RPK_OPENGL1_INCLUDE_DIR "${RPK_CPP_DIR}/rpkOpenGL1/src/main" CACHE PATH "Include directory for the rpkOpenGL1 library")
@@ -64,7 +70,7 @@ endif()
 if(NOT TARGET vitral)
     add_library(vitral SHARED IMPORTED)
     set_target_properties(vitral PROPERTIES
-        IMPORTED_LOCATION ${VITRAL_LIBRARY_PATH}
+        IMPORTED_LOCATION ${RPK_VITRAL_LIBRARY_PATH}
         INTERFACE_INCLUDE_DIRECTORIES ${VITRAL_INCLUDE_DIR}
     )
 endif()

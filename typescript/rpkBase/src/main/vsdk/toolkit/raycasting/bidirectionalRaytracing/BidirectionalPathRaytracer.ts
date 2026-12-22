@@ -1,20 +1,20 @@
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { StratifiedSampling2D } from "vitral/dist/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { StratifiedSampling2D } from "@vitral/base/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";
-import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
-import { Background } from "../../scene/Background";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { RpkBackground } from "../../scene/RpkBackground";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { Scene } from "../../scene/Scene";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { BsdfComp } from "../common/BsdfComp";
 import { PathRayType } from "../common/PathRayType";
 import { RayTools } from "../common/RayTools";
@@ -39,9 +39,9 @@ import { LightDirSampler } from "./LightDirSampler";
 import { LightList } from "./LightList";
 import { SparList } from "./SparList";
 import { UniformLightSampler } from "./UniformLightSampler";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class BidirectionalPathRaytracer extends RayTracer {
   private static readonly STRINGS_SIZE = 300;
@@ -369,7 +369,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
 
   private static handlePathX0(
     camera: CameraRaySampler,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     config: BidirectionalPathTracingConfiguration,
     path: BiPath,
     epsilon: number
@@ -472,7 +472,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
         path.m_pdfLNE = pdfLNE;
       }
       else if (hasEnvironmentBackground) {
-        eyeEndNode.m_bsdfEval = Background.backgroundRadiance(
+        eyeEndNode.m_bsdfEval = RpkBackground.backgroundRadiance(
           sceneBackground,
           eyeEndNode.m_hit.getPoint(),
           eyeEndNode.m_inDirF,
@@ -663,7 +663,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneWorldSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     config: BidirectionalPathTracingConfiguration,
     path: BiPath,
     epsilon: number
@@ -836,7 +836,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     config: BidirectionalPathTracingConfiguration,
     epsilon: number
   ): void {
@@ -931,7 +931,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     nx: number,
     ny: number,
     config: BidirectionalPathTracingConfiguration
@@ -1044,7 +1044,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     config: BidirectionalPathTracingConfiguration
   ): void {
     if (config.baseConfig === null || config.toneMapOptions === null || config.screen === null) {
@@ -1131,7 +1131,7 @@ export class BidirectionalPathRaytracer extends RayTracer {
     camera: CameraRaySampler,
     sceneQuery: SceneQuery,
     sceneSceneQueryWorkspace: SceneQueryWorkspace,
-    sceneBackground: Background | null,
+    sceneBackground: RpkBackground | null,
     config: BidirectionalPathTracingConfiguration,
     epsilon: number
   ): void {

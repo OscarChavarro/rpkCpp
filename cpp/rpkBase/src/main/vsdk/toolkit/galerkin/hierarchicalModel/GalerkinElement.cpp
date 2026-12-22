@@ -89,7 +89,7 @@ Private inner constructor, Use either galerkinElementCreateTopLevel() or CreateR
 The row (number) is reserved in the element table of the state by the caller
 */
 GalerkinElement::GalerkinElement(GalerkinState *inGalerkinState, int inNumber):
-    Element(),
+    RpkElement(),
     patch(),
     geometry(),
     galerkinState(inGalerkinState),
@@ -201,14 +201,14 @@ GalerkinElement::setUnShotRadiance(ColorRgb * /*value*/) {
 }
 
 void
-GalerkinElement::setParent(Element *value) {
-    Element::setParent(value);
+GalerkinElement::setParent(RpkElement *value) {
+    RpkElement::setParent(value);
     table->setParent(number, value == nullptr ? -1 : static_cast<GalerkinElement *>(value)->getNumber());
 }
 
 void
-GalerkinElement::setRegularSubElements(Element **value) {
-    Element::setRegularSubElements(value);
+GalerkinElement::setRegularSubElements(RpkElement **value) {
+    RpkElement::setRegularSubElements(value);
     table->setFirstRegularChild(number, value == nullptr ? -1 : static_cast<GalerkinElement *>(value[0])->getNumber());
 }
 
@@ -236,7 +236,7 @@ GalerkinElement::fromPatch(const GalerkinState *galerkinState, const Patch *patc
         java::System::err.printf("Fatal: Trying to access as GalerkinElement on a null Patch\n");
         java::System::exit(1);
     }
-    const Element *element = galerkinState->getRadianceElements()->get(patch->getFaceIndex());
+    const RpkElement *element = galerkinState->getRadianceElements()->get(patch->getFaceIndex());
     if ( element == nullptr ) {
         java::System::err.printf("Fatal: Trying to access as GalerkinElement on a Patch with null radianceData\n");
         java::System::exit(1);
@@ -366,7 +366,7 @@ GalerkinElement::regularSubDivide(double epsilon) {
         new4ChildrenSet[i] = child;
     }
 
-    setRegularSubElements(reinterpret_cast<Element **>(new4ChildrenSet));
+    setRegularSubElements(reinterpret_cast<RpkElement **>(new4ChildrenSet));
 }
 
 /**
@@ -381,7 +381,7 @@ GalerkinElement::regularSubElementAtPoint(double *u, double *v) {
     }
 
     // Have a look at the drawings above to understand what is done exactly
-    Element *childElement = nullptr;
+    RpkElement *childElement = nullptr;
     double _u = *u;
     double _v = *v;
     switch ( patch->getNumberOfVertices() ) {

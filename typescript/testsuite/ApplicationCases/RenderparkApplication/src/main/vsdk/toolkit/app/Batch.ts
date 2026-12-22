@@ -1,4 +1,4 @@
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import { BatchOutputOptions } from "./options/BatchOutputOptions";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
 import { ImageOutputTarget } from "rpk-base/dist/vsdk/toolkit/render/ImageOutputTarget";
@@ -8,22 +8,22 @@ import { Canvas } from "rpk-base/dist/vsdk/toolkit/render/Canvas";
 import { RadianceImageExporter } from "rpk-base/dist/vsdk/toolkit/scene/builder/RadianceImageExporter";
 import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod";
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Raytrace } from "./Raytrace";
 import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
-import { Element } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Element";
+import { RpkElement } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/RpkElement";
 import { GalerkinElement } from "rpk-base/dist/vsdk/toolkit/galerkin/hierarchicalModel/GalerkinElement";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
-import { ByteArrayOutputStream } from "vitral/dist/java/io/ByteArrayOutputStream";
-import { ColorRgb } from "vitral/dist/vsdk/toolkit/common/color/ColorRgb";
-import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { FilePersistenceElement } from "vitral/dist/vsdk/toolkit/io/FilePersistenceElement";
-import { WriterWrl } from "vitral/dist/vsdk/toolkit/io/geometry/vrml/WriterWrl";
+import { ByteArrayOutputStream } from "@vitral/base/java/io/ByteArrayOutputStream";
+import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
+import { WriterWrl } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WriterWrl";
 import { RadianceModelWrl } from "./RadianceModelWrl";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
-import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 type ProcessFileCallback = (
   fileName: string,
@@ -139,10 +139,10 @@ export class Batch {
 
   /**
   Adds the leaf elements of a Galerkin element hierarchy to the model, in the
-  order of Element.traverseAllLeafElements: each leaf is one face, with the
+  order of RpkElement.traverseAllLeafElements: each leaf is one face, with the
   radiance at its vertices mapped to display colors
   */
-  private static addGalerkinLeafFaces(element: Element, toneMapOptions: ToneMappingContext, model: RadianceModelWrl): void {
+  private static addGalerkinLeafFaces(element: RpkElement, toneMapOptions: ToneMappingContext, model: RadianceModelWrl): void {
     const irregularSubElements = element.getIrregularSubElements();
     const regularSubElements = element.getRegularSubElements();
 

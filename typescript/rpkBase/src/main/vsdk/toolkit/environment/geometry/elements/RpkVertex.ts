@@ -1,8 +1,8 @@
 import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
 import type { FaceColorTable } from "./FaceColorTable";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { VertexCompareFlags } from "./VertexCompareFlags";
-import type { Element } from "./Element";
+import type { RpkElement } from "./RpkElement";
 import type { Patch } from "./Patch";
 
 export class RpkVertex {
@@ -16,7 +16,7 @@ export class RpkVertex {
   public point: Vector3Dd;
   public normal: Vector3Dd | null;
   public color: ColorRgbMutable;
-  public radianceData: Element[] | null;
+  public radianceData: RpkElement[] | null;
   public back: RpkVertex | null;
   public patches: Patch[] | null;
   public tmp: number;

@@ -254,7 +254,7 @@ StochasticRaytracer::stochasticRaytracerGetScatteredRadiance(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background * sceneBackground,
+    RpkBackground * sceneBackground,
     SimpleRaytracingPathNode *thisNode,
     StochasticRaytracingConfiguration *config,
     StorageReadout readout,
@@ -426,7 +426,7 @@ StochasticRaytracer::srGetDirectRadiance(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     SimpleRaytracingPathNode *prevNode,
     StochasticRaytracingConfiguration *config,
     StorageReadout readout,
@@ -584,7 +584,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     SimpleRaytracingPathNode *thisNode,
     StochasticRaytracingConfiguration *config,
     StorageReadout readout,
@@ -627,7 +627,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
         }
 
         Vector3Dd position = thisNode->previous()->m_hit.getPoint();
-        result = Background::backgroundRadiance(sceneBackground, &position, &(thisNode->m_inDirF), nullptr);
+        result = RpkBackground::backgroundRadiance(sceneBackground, &position, &(thisNode->m_inDirF), nullptr);
 
         result = result.multiply(static_cast<double>(weight));
     } else {
@@ -788,7 +788,7 @@ StochasticRaytracer::calcPixel(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     int nx,
     int ny,
     StochasticRaytracerCallbackData *callbackData)

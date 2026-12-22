@@ -13,16 +13,22 @@ The build (`CMakeLists.txt` of this folder) stacks four targets:
 
 | Folder | Target | Contents |
 | --- | --- | --- |
-| `base/` | `libvitral.so` | Only the VITRAL files RenderPark takes, byte-identical to `~/VITRAL/vitral/cpp/base/src/main` (list in `scripts/vitralSubset.txt`) |
-| `rpkBase/` | `librpkBase.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, the MGF scene builder `scene/builder/MgfRpkSceneBuilder`, support classes (the MGF reader, VITRAL's `io/geometry/mgf`, and the tone mapping operators, VITRAL's `common/color/toneMapping`, are in `base/`) |
+| `cpp/base` of the VITRAL checkout | `libvitral_base.so` (target `vitral`) | VITRAL, built from the checkout given by `VITRAL_HOME` (see below) |
+| `rpkBase/` | `librpkBase.so` | RenderPark's own classes: Galerkin, stochastic relaxation and random walk radiosity, raytracers and raycasters, scene model, the MGF scene builder `scene/builder/MgfRpkSceneBuilder`, support classes (the MGF reader, VITRAL's `io/geometry/mgf`, and the tone mapping operators, VITRAL's `common/color/toneMapping`, are in VITRAL) |
 | `rpkOpenGL1/` | `librpkOpenGL1.so` | Interactive viewer and visual debug tools over fixed-function OpenGL 1 and GLUT (only with `WITH_OPENGL`) |
 | `testsuite/ApplicationCases/RenderparkApplication/` | `rpk` | The program: command line, options and the rendering driver |
 
-`rpkBase` and `rpkOpenGL1` keep the `vsdk/toolkit/...` include paths their files had inside `base/`.
-`scripts/vitralSubset.sh --check ~/VITRAL/vitral` compares `base/` with VITRAL byte for byte and fails on
-any file of `base/src/main` that is not in the list; a VITRAL file changes in VITRAL first and comes in
-with `--refresh`. No VITRAL OpenGL 1 or OpenGL 4 file (`cpp/opengl1`, `cpp/opengl4` in VITRAL) is used,
-so there is no VITRAL OpenGL copy here.
+`rpkBase` and `rpkOpenGL1` keep the `vsdk/toolkit/...` include paths their files had inside VITRAL.
+VITRAL is not copied into this repository: `vitral_base` is the one `libvitral_base.so` of the shared
+build tree (`cpp/build`, the library in `cpp/base/build`) of a checkout of
+[VITRAL](https://github.com/OscarChavarro/vitral), `VITRAL_HOME` (`-DVITRAL_HOME=<folder>` or the
+environment variable; by default `~/VITRAL/vitral`). This project never compiles a copy of it: building it
+builds the library there first, incrementally, and configures that tree when it has not been yet. When the
+folder does not exist, CMake clones it there with git, as a partial clone of the folders the build needs
+(`cmake/Vitral.cmake`). A clean build (a new build folder) brings the checkout to the latest commit of
+VITRAL's `main` when that is a fast-forward of a checkout on `main` without local changes
+(`-DVITRAL_UPDATE=OFF` turns it off); any other checkout is used as it is. A VITRAL file changes in VITRAL. No VITRAL OpenGL 1 or OpenGL 4 file (`cpp/opengl1`,
+`cpp/opengl4` in VITRAL) is used.
 
 ## Parallel final tracing after Random Walk
 

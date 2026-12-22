@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "vitral": "file:../base"
+    "@vitral/base": "file:../vitral/base"
   },
   "devDependencies": {
     "typescript": "^6.0.2"

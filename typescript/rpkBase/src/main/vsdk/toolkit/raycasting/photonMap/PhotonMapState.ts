@@ -1,4 +1,4 @@
-import { RenderRayStatistics } from "vitral/dist/vsdk/toolkit/common/statistics/RenderRayStatistics";
+import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { PhotonMapDCAcceptPDFType } from "./PhotonMapDCAcceptPDFType";
 import { PhotonMapDensityControlOption } from "./PhotonMapDensityControlOption";
 import { PhotonMapImportanceOptions } from "./PhotonMapImportanceOptions";

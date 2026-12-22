@@ -28,7 +28,7 @@ import vsdk.toolkit.scene.RadianceHierarchyView;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.RadianceMethodAlgorithm;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.environment.geometry.elements.Element;
+import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;
@@ -274,7 +274,7 @@ Disposes of the cluster hierarchy
     }
 
     @Override
-    public Element createPatchData(Patch patch) {
+    public RpkElement createPatchData(Patch patch) {
         return new GalerkinElement(patch, galerkinState);
     }
 
@@ -287,7 +287,7 @@ Disposes of the cluster hierarchy
         }
         if ( galerkinState.getRadianceElements() != null ) {
             // C++ deletes the element (deleting a null pointer does nothing)
-            final Element element = galerkinState.getRadianceElements().get(patch.getFaceIndex());
+            final RpkElement element = galerkinState.getRadianceElements().get(patch.getFaceIndex());
             if ( element != null ) {
                 ((GalerkinElement)element).destroy();
             }

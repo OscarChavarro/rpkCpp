@@ -71,7 +71,7 @@ SceneBuilder::sceneBuilderComputeStats(Scene *scene) {
     ColorRgb estimatedAverageRadiance = totalEmittedPower.scaleInverse(static_cast<double>(M_PI) * totalArea);
 
     // Include background radiation
-    const ColorRgb BP = Background::backgroundPower(scene->background, &zero).multiply(1.0 / (4.0 * static_cast<double>(M_PI)));
+    const ColorRgb BP = RpkBackground::backgroundPower(scene->background, &zero).multiply(1.0 / (4.0 * static_cast<double>(M_PI)));
     totalEmittedPower = totalEmittedPower.add(BP);
     estimatedAverageRadiance = estimatedAverageRadiance.add(BP).divide(averageAbsorption);
 
@@ -234,7 +234,7 @@ Returns true if successful
 bool
 SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
-    Background *background,
+    RpkBackground *background,
     const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
@@ -408,7 +408,7 @@ SceneBuilder::sceneBuilderReadFile(
 void
 SceneBuilder::sceneBuilderCreateModel(
     const char *sceneFile,
-    Background *background,
+    RpkBackground *background,
     const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,

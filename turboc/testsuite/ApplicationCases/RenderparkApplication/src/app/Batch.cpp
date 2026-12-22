@@ -118,13 +118,13 @@ Batch::batchSaveRadianceImage(
 
 /**
 Adds the leaf elements of a Galerkin element hierarchy to the model, in the
-order of Element::traverseAllLeafElements: each leaf is one face, with the
+order of RpkElement::traverseAllLeafElements: each leaf is one face, with the
 radiance at its vertices mapped to display colors
 */
 void
-Batch::addGalerkinLeafFaces(Element *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model) {
-    const ArrayList<Element *> *irregularSubElements = element->getIrregularSubElements();
-    Element **regularSubElements = element->getRegularSubElements();
+Batch::addGalerkinLeafFaces(RpkElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model) {
+    const ArrayList<RpkElement *> *irregularSubElements = element->getIrregularSubElements();
+    RpkElement **regularSubElements = element->getRegularSubElements();
 
     for ( int i = 0; irregularSubElements != NULL && i < irregularSubElements->size(); i++ ) {
         addGalerkinLeafFaces(irregularSubElements->get(i), toneMapOptions, model);

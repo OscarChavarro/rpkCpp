@@ -112,7 +112,7 @@ GeneralOptions::getSceneAcceleration() const {
     return (SceneAccelerationMethod)(sceneAcceleration.getValue());
 }
 
-Background *
+RpkBackground *
 GeneralOptions::createBackground() const {
     if ( !backgroundColor.hasValue() ) {
         return NULL;

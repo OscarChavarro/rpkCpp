@@ -67,7 +67,7 @@ SamplerConfig::traceNode(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     SimpleRaytracingPathNode *nextNode,
     double x1,
     double x2,
@@ -139,7 +139,7 @@ SamplerConfig::tracePath(
     const CameraRaySampler *camera,
     const SceneQuery *sceneQuery,
     SceneQueryWorkspace *sceneSceneQueryWorkspace,
-    Background *sceneBackground,
+    RpkBackground *sceneBackground,
     SimpleRaytracingPathNode *nextNode,
     double epsilon,
     int flags)

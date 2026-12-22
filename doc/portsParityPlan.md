@@ -146,8 +146,9 @@ owner's decision.
    already ported typed `KDTree`, `ScreenIterate`, option parser and constructors
    preserve their contracts in each runtime. Keep port-specific limitations
    explicit rather than calling partial implementations 1:1 parity.
-2. For VITRAL subset changes, update the matching VITRAL port first, refresh
-   each RenderPark subset, and run `vitralSubset.sh --check`. Run the relevant
+2. For VITRAL changes, update the matching VITRAL port first (the C++, Java
+   and TypeScript ports build from the checkout of `VITRAL_HOME`), refresh the
+   Turbo C++ subset and run its `vitralSubset.sh --check`. Run the relevant
    VITRAL and port contract tests. Do not introduce `friend` declarations.
 3. After each slice, build and report warnings, run the applicable corpus in
    its documented execution mode, and compare images both against C++ and the

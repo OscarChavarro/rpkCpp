@@ -59,7 +59,7 @@ class SamplerConfig {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         SimpleRaytracingPathNode *nextNode,
         double x1,
         double x2,
@@ -76,7 +76,7 @@ class SamplerConfig {
         const CameraRaySampler *camera,
         const SceneQuery *sceneQuery,
         SceneQueryWorkspace *sceneSceneQueryWorkspace,
-        Background *sceneBackground,
+        RpkBackground *sceneBackground,
         SimpleRaytracingPathNode *nextNode,
         double epsilon,
         int flags = ScatteringComponent::SCATTERING_ALL);

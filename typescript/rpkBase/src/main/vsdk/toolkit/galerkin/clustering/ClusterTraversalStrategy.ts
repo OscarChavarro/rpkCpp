@@ -1,7 +1,7 @@
-import { String as JavaString } from "vitral/dist/java/lang/String";
+import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { GalerkinClusteringStrategy } from "../configuration/GalerkinClusteringStrategy";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement";
 import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMethod";
@@ -15,7 +15,7 @@ import { ProjectedAreaAccumulator } from "./ProjectedAreaAccumulator";
 import { ElementSamples } from "../hierarchicalModel/ElementSamples";
 import { ScratchVisibilityStrategy } from "./ScratchVisibilityStrategy";
 import type { ScratchVisibilityWorkspace } from "../hierarchicalModel/ScratchVisibilityWorkspace";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 /**
 The scratch workspace, used by the Z-visibility clustering strategy only (it

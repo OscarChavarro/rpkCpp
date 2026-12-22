@@ -32,12 +32,12 @@ class RadianceHierarchyOpenGLRenderer {
     static const RadianceHierarchyView *hierarchyView(const RadianceElementTable *radianceElements);
 
     /** Top-level element of the patch in the hierarchy bound to the scene, or nullptr */
-    static const Element *topLevelElement(const Scene *scene, const Patch *patch);
-    static const Element *topLevelElement(const RadianceElementTable *radianceElements, const Patch *patch);
+    static const RpkElement *topLevelElement(const Scene *scene, const Patch *patch);
+    static const RpkElement *topLevelElement(const RadianceElementTable *radianceElements, const Patch *patch);
 
     static int renderMode(const RpkConfiguration *renderOptions);
-    static void renderElementHierarchy(const RadianceHierarchyView *view, const Element *element, const RpkConfiguration *renderOptions);
-    static void drawElement(const RadianceHierarchyView *view, const Element *element, int mode, const RpkConfiguration *renderOptions);
+    static void renderElementHierarchy(const RadianceHierarchyView *view, const RpkElement *element, const RpkConfiguration *renderOptions);
+    static void drawElement(const RadianceHierarchyView *view, const RpkElement *element, int mode, const RpkConfiguration *renderOptions);
     static void renderScene(const Scene *scene, const RpkConfiguration *renderOptions, const GlutDebugState *debugState = nullptr);
 };
 

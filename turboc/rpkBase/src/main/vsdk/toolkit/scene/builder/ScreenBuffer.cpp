@@ -6,8 +6,8 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 #include "vsdk/toolkit/io/wrapper/FileUncompressWrapper.h"
-#include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageFloatUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/scene/builder/ScreenBuffer.h"
 #include "vsdk/toolkit/render/Softids.h"
 

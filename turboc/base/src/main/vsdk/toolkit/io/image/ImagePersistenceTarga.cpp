@@ -7,8 +7,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 ImagePersistenceTarga::ImagePersistenceTarga() :
     idLength(0), colorMapType(0), imageType(0), cMapStart(0), cMapLength(0),

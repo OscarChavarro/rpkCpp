@@ -84,7 +84,7 @@ StochasticJacobiRadianceMethod::getRadiance(const CameraRaySampler */*camera*/, 
     return Mcrad::monteCarloRadiosityGetRadiance(patch, u, v, dir, smoothShading, epsilon);
 }
 
-Element *
+RpkElement *
 StochasticJacobiRadianceMethod::createPatchData(Patch *patch) {
     return Mcrad::monteCarloRadiosityCreatePatchData(patch);
 }
@@ -494,7 +494,7 @@ rays except radiosity and importance needs to be reset to zero. This is
 required for some of the experimental stuff to work
 */
 void
-StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityElementDiscardIncremental(Element *element) {
+StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityElementDiscardIncremental(RpkElement *element) {
     StochasticRadiosityElement *stochasticRadiosityElement = static_cast<StochasticRadiosityElement *>(element);
 
     if ( stochasticRadiosityElement == nullptr ) {

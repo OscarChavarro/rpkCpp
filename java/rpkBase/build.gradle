@@ -1,7 +1,8 @@
 // RenderPark's own classes (Galerkin, stochastic relaxation and random walk
 // radiosity, raytracers and raycasters, scene model, MGF reader, tone mapping,
-// support classes) over the VITRAL library of base/. The files keep the
-// vsdk.toolkit packages they had inside base/.
+// support classes) over the VITRAL library (the included build of
+// settings.gradle). The files keep the vsdk.toolkit packages they had inside
+// VITRAL.
 plugins {
     id "java-library"
 }
@@ -13,7 +14,7 @@ java {
 }
 
 dependencies {
-    api(project(":base"))
+    api("co.cubestudio:base:1.6")
 }
 
 sourceSets {

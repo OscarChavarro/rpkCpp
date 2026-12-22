@@ -1,4 +1,4 @@
-import { PolygonVisibilityBuffer } from "vitral/dist/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
+import { PolygonVisibilityBuffer } from "@vitral/base/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
 
 /** A visible face in the scene's current face table. The default is background. */
 export class FaceIndexSample {

@@ -6,7 +6,7 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineChoice;
 import vsdk.toolkit.common.commandLineOptions.CommandLineOptionGroup;
 import vsdk.toolkit.common.commandLineOptions.FlagOption;
 import vsdk.toolkit.common.commandLineOptions.IntegerOption;
-import vsdk.toolkit.scene.Background;
+import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.scene.builder.ConstantColorBackground;
 import vsdk.toolkit.scene.SceneAccelerationMethod;
 
@@ -162,7 +162,7 @@ public class GeneralOptions extends CommandLineOptionGroup {
     /**
     The background of --background-color, or null without it
     */
-    public Background createBackground() {
+    public RpkBackground createBackground() {
         if ( !backgroundColor.hasValue() ) {
             return null;
         }

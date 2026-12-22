@@ -45,7 +45,7 @@ for configuration in raytracing noraytracing; do
 done
 
 # Class definitions (not forward declarations) by header
-find "$PROJECT_DIR/base/src/main" "$PROJECT_DIR/rpkBase/src/main" "$PROJECT_DIR/rpkOpenGL1/src" "$PROJECT_DIR/testsuite" \
+find "${VITRAL_HOME:-$HOME/VITRAL/vitral}/cpp/base/src/main" "$PROJECT_DIR/rpkBase/src/main" "$PROJECT_DIR/rpkOpenGL1/src" "$PROJECT_DIR/testsuite" \
     -name '*.h' -print 2>/dev/null |
     xargs grep -H -E '^(class|struct) [A-Za-z_][A-Za-z0-9_]*( final)? *(:[^;]*)?\{?$' 2>/dev/null |
     sed -e "s|$PROJECT_DIR/||" -e 's/:\(class\|struct\) \([A-Za-z_][A-Za-z0-9_]*\).*/ \2/' |

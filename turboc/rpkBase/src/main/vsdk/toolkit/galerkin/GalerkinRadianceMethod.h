@@ -8,7 +8,7 @@
 #include <stdarg.h>
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/scene/Background.h"
+#include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
@@ -55,7 +55,7 @@ class GalerkinRadianceMethod: public RadianceMethod{
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
     ColorRgbMutable getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const;
-    Element *createPatchData(Patch *patch);
+    RpkElement *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;
     void setStrategy();

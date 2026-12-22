@@ -1,11 +1,11 @@
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Vector2Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { BidirectionalPathRaytracerConfig } from "./BidirectionalPathRaytracerConfig";
 import { DensityHit } from "./DensityHit";
 import { DensityHitList } from "./DensityHitList";
 import { Kernel2D } from "./Kernel2D";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 
 export class DensityBuffer {
   private static readonly DHA_X_RES = 50;

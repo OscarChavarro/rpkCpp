@@ -97,7 +97,7 @@ SceneBuilder::sceneBuilderComputeStats(Scene *scene) {
         totalEmittedPower.getB() / (((double)(M_PI)) * totalArea));
 
     // Include background radiation
-    BP = ColorRgb(Background::backgroundPower(scene->background, &zero));
+    BP = ColorRgb(RpkBackground::backgroundPower(scene->background, &zero));
     BP = ColorRgb(
         BP.getR() * (1.0 / (4.0 * ((double)(M_PI)))),
         BP.getG() * (1.0 / (4.0 * ((double)(M_PI)))),
@@ -270,7 +270,7 @@ Returns true if successful
 bool
 SceneBuilder::sceneBuilderReadFile(
     const char *fileName,
-    Background *background,
+    RpkBackground *background,
     const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,
@@ -453,7 +453,7 @@ SceneBuilder::sceneBuilderReadFile(
 void
 SceneBuilder::sceneBuilderCreateModel(
     const char *sceneFile,
-    Background *background,
+    RpkBackground *background,
     const MgfReaderConfiguration &mgfConfiguration,
     MgfRpkSceneBuilder *mgfSceneBuilder,
     RadianceMethod *radianceMethod,

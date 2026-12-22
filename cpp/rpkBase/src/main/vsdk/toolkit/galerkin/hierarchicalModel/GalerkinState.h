@@ -137,7 +137,7 @@ class GalerkinState {
 
     const RadianceElementTable *getRadianceElements() const;
     GalerkinElement *topLevelElement(const Patch *patch) const;
-    const Element *boundElement(const Patch *patch) const;
+    const RpkElement *boundElement(const Patch *patch) const;
     void setRadianceElements(const RadianceElementTable *inRadianceElements);
 
     /**
@@ -255,7 +255,7 @@ GalerkinState::topLevelElement(const Patch *patch) const {
 Element bound to a face, of any radiance method, or nullptr when no method is
 bound or the face has no element (checked lookup for tools)
 */
-inline const Element *
+inline const RpkElement *
 GalerkinState::boundElement(const Patch *patch) const {
     if ( radianceElements == nullptr || patch == nullptr ) {
         return nullptr;

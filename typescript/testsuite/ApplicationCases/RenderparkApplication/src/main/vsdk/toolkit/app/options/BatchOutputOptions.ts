@@ -1,8 +1,8 @@
-import { CommandLineOptionGroup } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
-import { FileOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/FileOption";
-import { FlagOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/FlagOption";
-import { IntegerOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/IntegerOption";
-import { StringOption } from "vitral/dist/vsdk/toolkit/common/commandLineOptions/StringOption";
+import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
+import { FileOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FileOption";
+import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
+import { IntegerOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/IntegerOption";
+import { StringOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/StringOption";
 
 /**
 Iterations of the radiance method and the files written in batch mode

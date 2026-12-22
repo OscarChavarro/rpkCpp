@@ -1,14 +1,14 @@
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { PrintStream } from "vitral/dist/java/io/PrintStream";
-import { StringBuilder } from "vitral/dist/java/lang/StringBuilder";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { PrintStream } from "@vitral/base/java/io/PrintStream";
+import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { KDTree } from "vitral/dist/vsdk/toolkit/common/dataStructures/KDTree";
-import { CoordinateSystem } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { KDTree } from "@vitral/base/vsdk/toolkit/common/dataStructures/KDTree";
+import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { IrrPhoton } from "./IrrPhoton";
 import { Photon } from "./Photon";
@@ -17,9 +17,9 @@ import { PhotonKDTree } from "./PhotonKDTree";
 import { PhotonMapDCAcceptPDFType } from "./PhotonMapDCAcceptPDFType";
 import { PhotonMapState } from "./PhotonMapState";
 import { SampleGrid2D } from "./SampleGrid2D";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
-import { Double } from "vitral/dist/java/lang/Double";
-import { ScatteringComponent } from "vitral/dist/vsdk/toolkit/environment/material/ScatteringComponent";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
+import { Double } from "@vitral/base/java/lang/Double";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class PhotonMap {
   protected photonMapState: PhotonMapState;

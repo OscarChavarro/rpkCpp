@@ -1,10 +1,10 @@
-import { OutputStream } from "vitral/dist/java/io/OutputStream";
+import { OutputStream } from "@vitral/base/java/io/OutputStream";
 import type { DirectPotentialTable } from "../scene/DirectPotentialTable";
 import type { FaceColorTable } from "../environment/geometry/elements/FaceColorTable";
-import { String as JavaString } from "vitral/dist/java/lang/String";
+import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PatchRadiometry } from "../environment/geometry/elements/PatchRadiometry";
 import { ClusterCreationStrategy } from "./clustering/ClusterCreationStrategy";
 import { GatheringClusteredStrategy } from "./GatheringClusteredStrategy";
@@ -12,14 +12,14 @@ import { GatheringSimpleStrategy } from "./GatheringSimpleStrategy";
 import { GatheringStrategy } from "./GatheringStrategy";
 import { ScratchVisibilityStrategy } from "./clustering/ScratchVisibilityStrategy";
 import { ShootingStrategy } from "./ShootingStrategy";
-import { CameraRaySampler } from "vitral/dist/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { RadianceMethod } from "../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../scene/RadianceMethodAlgorithm";
 import { Scene } from "../scene/Scene";
-import { Element } from "../environment/geometry/elements/Element";
+import { RpkElement } from "../environment/geometry/elements/RpkElement";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { ToneMap } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMap";
-import { ToneMappingContext } from "vitral/dist/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { GalerkinBasis } from "./hierarchicalModel/GalerkinBasis";
 import { GalerkinClusteringStrategy } from "./configuration/GalerkinClusteringStrategy";
 import { GalerkinElement } from "./hierarchicalModel/GalerkinElement";
@@ -340,7 +340,7 @@ export class GalerkinRadianceMethod extends RadianceMethod {
   /**
   Radiance data for a Patch is a surface element
   */
-  public override createPatchData(patch: Patch): Element {
+  public override createPatchData(patch: Patch): RpkElement {
     // TypeScript: parallel Jacobi over several threads keeps the tables of
     // the state in shared memory, from the first element on
     RefinementWorkers.prepareAllocator(GalerkinRadianceMethod.galerkinState);

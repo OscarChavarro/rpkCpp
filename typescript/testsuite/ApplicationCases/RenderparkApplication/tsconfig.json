@@ -17,7 +17,8 @@
     "outDir": "dist",
     "esModuleInterop": true,
     "paths": {
-      "@vitral/base/*": ["../../../base/dist/*"]
+      "@vitral/base/*": ["../../../vitral/base/dist/*"],
+      "@vitral/fs/*": ["../../../vitral/fs/dist/*"]
     },
     "skipLibCheck": true
   },

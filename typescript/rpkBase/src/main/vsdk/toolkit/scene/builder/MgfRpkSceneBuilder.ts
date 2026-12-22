@@ -1,18 +1,18 @@
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
-import { MgfMaterialConverter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter";
-import type { MgfMaterialDefinition } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition";
-import { MgfSceneBuilder } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder";
-import type { MgfWarningReporter } from "vitral/dist/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
-import { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import { MgfMaterialConverter } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter";
+import type { MgfMaterialDefinition } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition";
+import { MgfSceneBuilder } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder";
+import type { MgfWarningReporter } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
+import { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { MaterialColorFlags } from "../../skin/MaterialColorFlags";
 import { MeshSurfaceInitializer } from "./MeshSurfaceInitializer";
 import { Compound } from "../../skin/Compound";
 import { RpkGeometry } from "../../skin/RpkGeometry";
 import { GeometryClassId } from "../../skin/GeometryClassId";
 import { MeshSurface } from "../../skin/MeshSurface";
-import { Logger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
+import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and its

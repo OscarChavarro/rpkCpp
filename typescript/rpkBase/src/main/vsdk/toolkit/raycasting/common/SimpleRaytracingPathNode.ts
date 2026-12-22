@@ -1,9 +1,9 @@
-import { PrintStream } from "vitral/dist/java/io/PrintStream";
+import { PrintStream } from "@vitral/base/java/io/PrintStream";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { Vector3DPrinter } from "vitral/dist/vsdk/toolkit/io/wrapper/Vector3DPrinter";
-import type { PhongMaterial } from "vitral/dist/vsdk/toolkit/environment/material/PhongMaterial";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3DPrinter } from "@vitral/base/vsdk/toolkit/io/wrapper/Vector3DPrinter";
+import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { BsdfComp } from "./BsdfComp";

@@ -146,7 +146,7 @@ Clears received radiance and importance and accumulates the un-normalized
 sampling probabilities at leaf elements
 */
 void
-StochasticJacobi::stochasticJacobiElementSetup(Element *element) {
+StochasticJacobi::stochasticJacobiElementSetup(RpkElement *element) {
     StochasticRadiosityElement *stochasticRadiosityElement = ((StochasticRadiosityElement *)(element));
 
     if ( stochasticRadiosityElement == NULL ) {
@@ -611,7 +611,7 @@ StochasticJacobi::stochasticJacobiElementShootRay(
 }
 
 void
-StochasticJacobi::stchsJacInitPushRayIndx(Element *element) {
+StochasticJacobi::stchsJacInitPushRayIndx(RpkElement *element) {
     StochasticRadiosityElement *stochasticRadiosityElement = ((StochasticRadiosityElement *)(element));
 
     if ( stochasticRadiosityElement == NULL ) {
@@ -801,7 +801,7 @@ StochasticJacobi::stochasticJacobiClearElement(StochasticRadiosityElement *paren
 }
 
 void
-StochasticJacobi::stchsJacPushUpdPullChld(Element *element) {
+StochasticJacobi::stchsJacPushUpdPullChld(RpkElement *element) {
     StochasticRadiosityElement *child = ((StochasticRadiosityElement *)(element));
     StochasticRadiosityElement *parent = ((StochasticRadiosityElement *)(child->getParent()));
     stochasticJacobiPush(parent, child);
@@ -810,7 +810,7 @@ StochasticJacobi::stchsJacPushUpdPullChld(Element *element) {
 }
 
 void
-StochasticJacobi::stochasticJacobiPushUpdatePull(Element *element) {
+StochasticJacobi::stochasticJacobiPushUpdatePull(RpkElement *element) {
     StochasticRadiosityElement *stochasticRadiosityElement = ((StochasticRadiosityElement *)(element));
     if ( stochasticRadiosityElement != NULL && stochasticRadiosityElement->isLeaf() ) {
         stochasticJacobiUpdateElement(stochasticRadiosityElement);
@@ -822,7 +822,7 @@ StochasticJacobi::stochasticJacobiPushUpdatePull(Element *element) {
 }
 
 void
-StochasticJacobi::stchsJacPullRdEdFromChld(Element *element) {
+StochasticJacobi::stchsJacPullRdEdFromChld(RpkElement *element) {
     StochasticRadiosityElement *child = ((StochasticRadiosityElement *)(element));
     StochasticRadiosityElement *parent = ((StochasticRadiosityElement *)(child->getParent()));
 

@@ -5,7 +5,7 @@ import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMetho
 import { GalerkinRole } from "../hierarchicalModel/GalerkinRole";
 import { GalerkinState } from "../hierarchicalModel/GalerkinState";
 import { Interaction } from "../hierarchicalModel/Interaction";
-import { Double } from "vitral/dist/java/lang/Double";
+import { Double } from "@vitral/base/java/lang/Double";
 
 export class LinkingClusteredStrategy {
   private static readonly linkingClusteredPool = new MemoryPool.Generic<number[]>(

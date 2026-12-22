@@ -8,18 +8,18 @@ sampling positions on shooters with higher order radiosity approximation
 TODO: lines and line bundles.
 */
 
-import { String as JavaString } from "vitral/dist/java/lang/String";
-import { Rand48 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { ArrayList } from "vitral/dist/java/util/ArrayList";
+import { String as JavaString } from "@vitral/base/java/lang/String";
+import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
+import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
-import { Logger as VsdkLogger } from "vitral/dist/vsdk/toolkit/common/logging/Logger";
-import { Ray } from "vitral/dist/vsdk/toolkit/environment/geometry/element/Ray";
-import { Vector3Dd } from "vitral/dist/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
+import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
-import { Niederreiter63 } from "vitral/dist/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
+import { Niederreiter63 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { Element } from "../../environment/geometry/elements/Element";
+import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { Basismcrad } from "./Basismcrad";
@@ -35,7 +35,7 @@ import { StochasticRadiosityBasisState } from "./StochasticRadiosityBasisState";
 import { StochasticRadiosityElement } from "./StochasticRadiosityElement";
 import { StochasticRaytracingApproximation } from "./StochasticRaytracingApproximation";
 import { StochasticRelaxation } from "./StochasticRelaxation";
-import { VSDK } from "vitral/dist/vsdk/toolkit/common/VSDK";
+import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 
 export class StochasticJacobi {
@@ -160,7 +160,7 @@ clear accumulators of all kinds of sample weights and contributions
 Clears received radiance and importance and accumulates the un-normalized
 sampling probabilities at leaf elements
 */
-  private static stochasticJacobiElementSetup(element: Element): void {
+  private static stochasticJacobiElementSetup(element: RpkElement): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
 
     if (stochasticRadiosityElement === null) {
@@ -196,7 +196,7 @@ Returns true if success, that is: sum of sampling probabilities is nonzero
     }
 
     StochasticJacobi.sumOfProbabilities = 0.0;
-    StochasticJacobi.stochasticJacobiElementSetup(ElementHierarchyState.activeState().topCluster as Element);
+    StochasticJacobi.stochasticJacobiElementSetup(ElementHierarchyState.activeState().topCluster as RpkElement);
 
     if (StochasticJacobi.sumOfProbabilities < epsilon * epsilon) {
       VsdkLogger.reportMessage(null, VsdkLogger.WARNING, "Iteration", "No sources");
@@ -657,7 +657,7 @@ hit patch (and back for bidirectional transfers)
     }
   }
 
-  private static stochasticJacobiInitPushRayIndex(element: Element): void {
+  private static stochasticJacobiInitPushRayIndex(element: RpkElement): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
     if (stochasticRadiosityElement === null) {
       return;
@@ -868,7 +868,7 @@ Clears everything to be pulled from children elements to zero
     }
   }
 
-  private static stochasticJacobiPushUpdatePullChild(element: Element): void {
+  private static stochasticJacobiPushUpdatePullChild(element: RpkElement): void {
     const child = element as StochasticRadiosityElement;
     const parent = child.getParent() as StochasticRadiosityElement;
     StochasticJacobi.stochasticJacobiPush(parent, child);
@@ -876,7 +876,7 @@ Clears everything to be pulled from children elements to zero
     StochasticJacobi.stochasticJacobiPull(parent, child);
   }
 
-  private static stochasticJacobiPushUpdatePull(element: Element): void {
+  private static stochasticJacobiPushUpdatePull(element: RpkElement): void {
     const stochasticRadiosityElement = element as StochasticRadiosityElement;
     if (stochasticRadiosityElement !== null && stochasticRadiosityElement.isLeaf()) {
       StochasticJacobi.stochasticJacobiUpdateElement(stochasticRadiosityElement);
@@ -887,7 +887,7 @@ Clears everything to be pulled from children elements to zero
     }
   }
 
-  private static stochasticJacobiPullRdEdFromChild(element: Element): void {
+  private static stochasticJacobiPullRdEdFromChild(element: RpkElement): void {
     const child = element as StochasticRadiosityElement;
     const parent = child.getParent() as StochasticRadiosityElement;
 
@@ -921,7 +921,7 @@ Clears everything to be pulled from children elements to zero
 
     StochasticJacobi.stochasticJacobiPullRdEd(ElementHierarchyState.activeState().topCluster as StochasticRadiosityElement);
 
-    StochasticJacobi.stochasticJacobiPushUpdatePull(ElementHierarchyState.activeState().topCluster as Element);
+    StochasticJacobi.stochasticJacobiPushUpdatePull(ElementHierarchyState.activeState().topCluster as RpkElement);
   }
 
   /**

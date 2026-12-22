@@ -1,5 +1,5 @@
 digraph G {
-    Element [shape=box, style=filled, fillcolor="#8080ff"];
+    RpkElement [shape=box, style=filled, fillcolor="#8080ff"];
     GalerkinElement [shape=box, style=filled, fillcolor="#8080ff"];
     GalerkinBasis [shape=box, style=filled, fillcolor="#8080ff"];
     Interaction [shape=box, style=filled, fillcolor="#8080ff"];
@@ -37,18 +37,18 @@ digraph G {
     Vertex -> Vertex;
     GalerkinBasis -> FILTER_TABLE;
     FILTER_TABLE -> FILTER;
-    Element -> ColorRgb;
-    Element -> Patch;
-    Element -> Geometry;
-    Element -> Element;
-    Element -> ArrayList;
-    Element -> Matrix2x2;
-    Element -> ElementTypes;
+    RpkElement -> ColorRgb;
+    RpkElement -> Patch;
+    RpkElement -> Geometry;
+    RpkElement -> RpkElement;
+    RpkElement -> ArrayList;
+    RpkElement -> Matrix2x2;
+    RpkElement -> ElementTypes;
     Interaction -> GalerkinElement;
-    GalerkinElement -> Element;
+    GalerkinElement -> RpkElement;
     GalerkinElement -> ArrayList;
     GalerkinElement -> Interaction;
-    StochasticRadiosityElement -> Element;
+    StochasticRadiosityElement -> RpkElement;
     StochasticRadiosityElement -> GalerkinBasis;
     StochasticRadiosityElement -> ColorRgb;
     StochasticRadiosityElement -> Vector3D;
@@ -59,7 +59,7 @@ digraph G {
     Patch -> Vector3D;
     Patch -> Jacobian;
     Patch -> ColorRgb;
-    Patch -> Element;
+    Patch -> RpkElement;
     Patch -> Geometry;
     Patch -> MeshSurface;
     PhongEmittanceDistributionFunction -> ColorRgb;
@@ -72,7 +72,7 @@ digraph G {
     Material -> PhongEmittanceDistributionFunction;
     Material -> PhongBidirectionalScatteringDistributionFunction;
     Geometry -> BoundingBox;
-    Geometry -> Element;
+    Geometry -> RpkElement;
     Geometry -> GeometryClassId;
     Geometry -> Compound;
     Geometry -> PatchSet;

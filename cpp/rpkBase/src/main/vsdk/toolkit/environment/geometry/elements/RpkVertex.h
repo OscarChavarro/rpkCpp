@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/elements/VertexCompareFlags.h"
 
-class Element;
+class RpkElement;
 class Patch;
 
 class FaceColorTable;
@@ -23,7 +23,7 @@ class RpkVertex {
     Vector3Dd *point;
     Vector3Dd *normal;
     ColorRgb color; // Used when rendering with Gouraud interpolation
-    java::ArrayList<Element *> *radianceData; // Data for the vertex maintained by the current radiance method
+    java::ArrayList<RpkElement *> *radianceData; // Data for the vertex maintained by the current radiance method
     RpkVertex *back; // Vertex at the same position, but with reversed normal, for back faces
     java::ArrayList<Patch *> *patches; // List of references to patches sharing the vertex
     int tmp; // Temporary (transient) storage for vertices used for saving VRML. Do not assume the contents of
@@ -62,6 +62,6 @@ The vertex comparison routines return
 */
 
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/environment/geometry/elements/Element.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 
 #endif
