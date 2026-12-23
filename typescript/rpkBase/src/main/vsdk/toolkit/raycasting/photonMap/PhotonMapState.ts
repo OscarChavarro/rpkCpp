@@ -38,7 +38,7 @@ export class PhotonMapState {
   public iterationNumber: number;
   public gIterationNumber: number;
   public cIterationNumber: number;
-  public i_iteration_nr: number;
+  public iterationNr: number;
   public totalCPaths: number;
   public totalGPaths: number;
   public totalIPaths: number;
@@ -80,7 +80,7 @@ export class PhotonMapState {
     this.iterationNumber = 0;
     this.gIterationNumber = 0;
     this.cIterationNumber = 0;
-    this.i_iteration_nr = 0;
+    this.iterationNr = 0;
     this.totalCPaths = 0;
     this.totalGPaths = 0;
     this.totalIPaths = 0;

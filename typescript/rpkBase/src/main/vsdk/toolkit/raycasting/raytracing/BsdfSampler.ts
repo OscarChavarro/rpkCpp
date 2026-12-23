@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RpkBackground } from "../../scene/RpkBackground";
@@ -32,13 +32,13 @@ export class BsdfSampler extends SurfaceSampler {
     let dir = new Vector3Dd(0.0, 0.0, 0.0);
 
     const shadingPointOk = [false];
-    const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
-    if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-      dir = thisNode.m_useBsdf.scatteringSample(
+    const thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
+    if (thisNode.useBsdf !== null && shadingPointOk[0]) {
+      dir = thisNode.useBsdf.scatteringSample(
         thisShadingPoint,
-        thisNode.m_inBsdf,
-        thisNode.m_outBsdf,
-        thisNode.m_inDirF,
+        thisNode.inBsdf,
+        thisNode.outBsdf,
+        thisNode.inDirF,
         doRR,
         flags,
         x1,
@@ -55,8 +55,8 @@ export class BsdfSampler extends SurfaceSampler {
     if (doRR) {
       let albedo = new ColorRgbMutable();
       albedo.clear();
-      if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-        albedo = new ColorRgbMutable(thisNode.m_useBsdf.scatteredPower(flags, null));
+      if (thisNode.useBsdf !== null && shadingPointOk[0]) {
+        albedo = new ColorRgbMutable(thisNode.useBsdf.scatteredPower(flags, null));
       }
       newNode.accumulatedRussianRouletteFactors *= albedo.average();
     }
@@ -64,44 +64,44 @@ export class BsdfSampler extends SurfaceSampler {
     SurfaceSampler.DetermineRayType(thisNode, newNode, dir);
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!, epsilon)) {
-      thisNode.m_rayType = PathRayType.STOPS;
+      thisNode.rayType = PathRayType.STOPS;
       return false;
     }
 
-    thisNode.m_bsdfEval = this.DoBsdfEval(
-      thisNode.m_useBsdf,
-      thisNode.m_hit,
-      thisNode.m_inBsdf,
-      thisNode.m_outBsdf,
-      thisNode.m_inDirF,
-      newNode.m_inDirT,
+    thisNode.bsdfEval = this.DoBsdfEval(
+      thisNode.useBsdf,
+      thisNode.hit,
+      thisNode.inBsdf,
+      thisNode.outBsdf,
+      thisNode.inDirF,
+      newNode.inDirT,
       flags,
-      thisNode.m_bsdfComp, epsilon
+      thisNode.bsdfComp, epsilon
     );
 
-    thisNode.m_usedComponents = flags;
-    newNode.m_accUsedComponents = thisNode.m_accUsedComponents | thisNode.m_usedComponents;
+    thisNode.usedComponents = flags;
+    newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
 
-    if (this.m_computeFromNextPdf && prevNode !== null) {
-      const cosI = thisNode.m_normal.dotProduct(thisNode.m_inDirF);
+    if (this.computeFromNextPdf && prevNode !== null) {
+      const cosI = thisNode.normal.dotProduct(thisNode.inDirF);
       const pdfDirI = [0.0];
       const pdfRR = [0.0];
 
-      if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-        thisNode.m_useBsdf.scatteringDensity(
+      if (thisNode.useBsdf !== null && shadingPointOk[0]) {
+        thisNode.useBsdf.scatteringDensity(
           thisShadingPoint,
-          thisNode.m_outBsdf,
-          thisNode.m_inBsdf,
-          newNode.m_inDirT,
-          thisNode.m_inDirF,
+          thisNode.outBsdf,
+          thisNode.inBsdf,
+          newNode.inDirT,
+          thisNode.inDirF,
           flags,
           pdfDirI,
           pdfRR
         );
       }
 
-      prevNode.m_rrPdfFromNext = pdfRR[0]!;
-      prevNode.m_pdfFromNext = pdfDirI[0]! * thisNode.m_G / cosI;
+      prevNode.rrPdfFromNext = pdfRR[0]!;
+      prevNode.pdfFromNext = pdfDirI[0]! * thisNode.geometricFactor / cosI;
     }
 
     return true;
@@ -125,7 +125,7 @@ export class BsdfSampler extends SurfaceSampler {
 
     let outDir = new Vector3Dd();
 
-    outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
+    outDir = newNode.hit.getPoint().subtract(thisNode.hit.getPoint());
     const dist2 = outDir.lengthSquared();
     const dist = globalThis.Math.sqrt(dist2);
     outDir = outDir.multiplyByInverse(dist, epsilon);
@@ -133,13 +133,13 @@ export class BsdfSampler extends SurfaceSampler {
     const pdfDir = [0.0];
     outPdfRR[0] = 0.0;
     const shadingPointOk = [false];
-    const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
-    if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-      thisNode.m_useBsdf.scatteringDensity(
+    const thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
+    if (thisNode.useBsdf !== null && shadingPointOk[0]) {
+      thisNode.useBsdf.scatteringDensity(
         thisShadingPoint,
-        thisNode.m_inBsdf,
-        thisNode.m_outBsdf,
-        thisNode.m_inDirF,
+        thisNode.inBsdf,
+        thisNode.outBsdf,
+        thisNode.inDirF,
         outDir,
         flags,
         pdfDir,
@@ -147,7 +147,7 @@ export class BsdfSampler extends SurfaceSampler {
       );
     }
 
-    const cosA = -outDir.dotProduct(newNode.m_normal);
+    const cosA = -outDir.dotProduct(newNode.normal);
 
     outPdf[0] = pdfDir[0]! * cosA / dist2;
 
@@ -171,29 +171,29 @@ export class BsdfSampler extends SurfaceSampler {
     const outPdf = pdf ?? pdfH;
     const outPdfRR = pdfRR ?? pdfRRH;
 
-    outDir = prevNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
+    outDir = prevNode.hit.getPoint().subtract(thisNode.hit.getPoint());
     outDir = outDir.normalized(epsilon);
 
     const pdfDir = [0.0];
     outPdfRR[0] = 0.0;
     const shadingPointOk = [false];
-    const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
-    if (thisNode.m_useBsdf !== null && shadingPointOk[0]) {
-      thisNode.m_useBsdf.scatteringDensity(
+    const thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
+    if (thisNode.useBsdf !== null && shadingPointOk[0]) {
+      thisNode.useBsdf.scatteringDensity(
         thisShadingPoint,
-        thisNode.m_outBsdf,
-        thisNode.m_inBsdf,
+        thisNode.outBsdf,
+        thisNode.inBsdf,
         outDir,
-        thisNode.m_inDirF,
+        thisNode.inDirF,
         flags,
         pdfDir,
         outPdfRR
       );
     }
 
-    const cosB = thisNode.m_inDirF.dotProduct(thisNode.m_normal);
+    const cosB = thisNode.inDirF.dotProduct(thisNode.normal);
 
-    outPdf[0] = pdfDir[0]! * thisNode.m_G / cosB;
+    outPdf[0] = pdfDir[0]! * thisNode.geometricFactor / cosB;
 
     return outPdf[0] * outPdfRR[0];
   }

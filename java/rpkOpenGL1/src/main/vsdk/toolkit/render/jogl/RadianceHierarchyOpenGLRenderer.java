@@ -2,7 +2,6 @@ package vsdk.toolkit.render.jogl;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
@@ -36,16 +35,17 @@ public final class RadianceHierarchyOpenGLRenderer {
         return radianceElements == null ? null : radianceElements.getHierarchyView();
     }
 
-    /** Top-level element of the patch in the hierarchy bound to the scene, or null */
-    public static RpkElement topLevelElement(Scene scene, Patch patch) {
-        return scene == null ? null : RadianceHierarchyOpenGLRenderer.topLevelElement(scene.getRadianceElements(), patch);
+    /** Number of the top-level element of the patch in the hierarchy bound to the scene, or -1 */
+    public static int topLevelElement(Scene scene, Patch patch) {
+        return scene == null ? -1 : RadianceHierarchyOpenGLRenderer.topLevelElement(scene.getRadianceElements(), patch);
     }
 
-    public static RpkElement topLevelElement(RadianceElementTable radianceElements, Patch patch) {
-        if ( patch == null || RadianceHierarchyOpenGLRenderer.hierarchyView(radianceElements) == null ) {
-            return null;
+    public static int topLevelElement(RadianceElementTable radianceElements, Patch patch) {
+        final RadianceHierarchyView view = RadianceHierarchyOpenGLRenderer.hierarchyView(radianceElements);
+        if ( patch == null || view == null ) {
+            return -1;
         }
-        return radianceElements.get(patch.getFaceIndex());
+        return view.getTopLevelElement(patch);
     }
 
     public static int renderMode(RpkConfiguration renderOptions) {
@@ -82,34 +82,34 @@ public final class RadianceHierarchyOpenGLRenderer {
 
     public static void renderElementHierarchy(
         RadianceHierarchyView view,
-        RpkElement element,
+        int element,
         RpkConfiguration renderOptions)
     {
-        if ( view == null || element == null || renderOptions == null ) {
+        if ( view == null || element < 0 || renderOptions == null ) {
             return;
         }
 
-        if ( element.getRegularSubElements() == null ) {
+        if ( !view.hasRegularSubElements(element) ) {
             RadianceHierarchyOpenGLRenderer.drawElement(view, element, RadianceHierarchyOpenGLRenderer.renderMode(renderOptions), renderOptions);
         }
         else {
             for ( int i = 0; i < 4; i++ ) {
-                RadianceHierarchyOpenGLRenderer.renderElementHierarchy(view, element.getRegularSubElements()[i], renderOptions);
+                RadianceHierarchyOpenGLRenderer.renderElementHierarchy(view, view.getRegularSubElement(element, i), renderOptions);
             }
         }
     }
 
     public static void drawElement(
         RadianceHierarchyView view,
-        RpkElement element,
+        int element,
         int mode,
         RpkConfiguration renderOptions)
     {
-        if ( view == null || element == null || renderOptions == null ) {
+        if ( view == null || element < 0 || renderOptions == null ) {
             return;
         }
 
-        if ( element.isCluster() ) {
+        if ( view.isCluster(element) ) {
             if ( (mode & OUTLINE_MODE) != 0 ) {
                 RenderOpenGL.renderBoundingBox(view.getClusterBounds(element));
             }

@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RpkBackground } from "../RpkBackground";
 
@@ -14,7 +14,7 @@ export class ConstantColorBackground extends RpkBackground {
     super();
     this.color = new ColorRgbMutable();
     if (backgroundColor !== undefined) {
-      this.color = new ColorRgbMutable(backgroundColor.r, backgroundColor.g, backgroundColor.b);
+      this.color = new ColorRgbMutable(backgroundColor.red, backgroundColor.green, backgroundColor.blue);
     }
     else {
       this.color.clear();
@@ -51,7 +51,7 @@ export class ConstantColorBackground extends RpkBackground {
     const radius = globalThis.Math.sqrt(radialSquared);
 
     if (radianceValue !== null) {
-      radianceValue.set(this.color.r, this.color.g, this.color.b);
+      radianceValue.set(this.color.red, this.color.green, this.color.blue);
     }
     if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {
       probabilityDensityFunction[0] = ConstantColorBackground.INV_FOUR_PI;

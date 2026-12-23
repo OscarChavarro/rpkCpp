@@ -107,7 +107,7 @@ StochasticJacobiOptions::applyTo(StochasticRelaxation &relaxation, ElementHierar
         relaxation.approximationOrderType = (StochRaytrApprx)(approximation.getValue());
     }
     if ( hierarchical.isGiven() ) {
-        hierarchy.do_h_meshing = hierarchical.getValue();
+        hierarchy.doHMeshing = hierarchical.getValue();
     }
     if ( clustering.isGiven() ) {
         hierarchy.clustering = (HierarchyClusteringMode)(clustering.getValue());

@@ -3,6 +3,8 @@ import { CommandLineParser } from "@vitral/base/vsdk/toolkit/common/commandLineO
 import { BatchOutputOptions } from "./BatchOutputOptions";
 import { BidirectionalPathTracingOptions } from "./BidirectionalPathTracingOptions";
 import { CameraOptions } from "./CameraOptions";
+import { DiscontinuityMeshingConfiguration } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/DiscontinuityMeshingConfiguration";
+import { DiscontinuityMeshingOptions } from "./DiscontinuityMeshingOptions";
 import { GalerkinOptions } from "./GalerkinOptions";
 import { GeneralOptions } from "./GeneralOptions";
 import { PhotonMapOptions } from "./PhotonMapOptions";
@@ -26,57 +28,63 @@ export class RpkCommandLine {
     + "by a pixel-based raytracing method, and writes the images and models that the batch options ask for.";
 
   private readonly parser: CommandLineParser;
-  private readonly general: GeneralOptions;
-  private readonly camera: CameraOptions;
-  private readonly render: RenderOptions;
-  private readonly toneMap: ToneMapOptions;
-  private readonly batch: BatchOutputOptions;
-  private readonly galerkin: GalerkinOptions;
-  private readonly stochasticJacobi: StochasticJacobiOptions;
-  private readonly randomWalk: RandomWalkOptions;
-  private readonly photonMap: PhotonMapOptions;
-  private readonly rayMatting: RayMattingOptions;
-  private readonly stochasticRaytracing: StochasticRaytracingOptions;
-  private readonly bidirectionalPathTracing: BidirectionalPathTracingOptions;
+  private readonly generalOptions: GeneralOptions;
+  private readonly cameraOptions: CameraOptions;
+  private readonly renderOptions: RenderOptions;
+  private readonly toneMapOptions: ToneMapOptions;
+  private readonly batchOptions: BatchOutputOptions;
+  private readonly galerkinOptions: GalerkinOptions;
+  private readonly discontinuityMeshingOptions: DiscontinuityMeshingOptions;
+  private readonly stochasticJacobiOptions: StochasticJacobiOptions;
+  private readonly randomWalkOptions: RandomWalkOptions;
+  private readonly photonMapOptions: PhotonMapOptions;
+  private readonly rayMattingOptions: RayMattingOptions;
+  private readonly stochasticRaytracingOptions: StochasticRaytracingOptions;
+  private readonly bidirectionalPathTracingOptions: BidirectionalPathTracingOptions;
   private result: CommandLineParseResult;
 
   public constructor() {
     this.parser = new CommandLineParser("rpk", "[options] SCENE.mgf");
-    this.general = new GeneralOptions();
-    this.camera = new CameraOptions();
-    this.render = new RenderOptions();
-    this.toneMap = new ToneMapOptions();
-    this.batch = new BatchOutputOptions();
-    this.galerkin = new GalerkinOptions(this.general.getRadianceMethodOption(), GeneralOptions.GALERKIN);
-    this.stochasticJacobi = new StochasticJacobiOptions(
-      this.general.getRadianceMethodOption(),
+    this.generalOptions = new GeneralOptions();
+    this.cameraOptions = new CameraOptions();
+    this.renderOptions = new RenderOptions();
+    this.toneMapOptions = new ToneMapOptions();
+    this.batchOptions = new BatchOutputOptions();
+    this.galerkinOptions = new GalerkinOptions(this.generalOptions.getRadianceMethodOption(), GeneralOptions.GALERKIN);
+    this.discontinuityMeshingOptions = new DiscontinuityMeshingOptions(
+      this.generalOptions.getRadianceMethodOption(),
+      GeneralOptions.DISCONTINUITY_MESHING,
+      new DiscontinuityMeshingConfiguration());
+    this.stochasticJacobiOptions = new StochasticJacobiOptions(
+      this.generalOptions.getRadianceMethodOption(),
       GeneralOptions.STOCHASTIC_JACOBI);
-    this.randomWalk = new RandomWalkOptions(this.general.getRadianceMethodOption(), GeneralOptions.RANDOM_WALK);
-    this.photonMap = new PhotonMapOptions(this.general.getRadianceMethodOption(), GeneralOptions.PHOTON_MAP);
-    this.rayMatting = new RayMattingOptions(this.general.getRaytracingMethodOption(), GeneralOptions.RAY_MATTING);
-    this.stochasticRaytracing = new StochasticRaytracingOptions(
-      this.general.getRaytracingMethodOption(),
+    this.randomWalkOptions = new RandomWalkOptions(this.generalOptions.getRadianceMethodOption(), GeneralOptions.RANDOM_WALK);
+    this.photonMapOptions = new PhotonMapOptions(this.generalOptions.getRadianceMethodOption(), GeneralOptions.PHOTON_MAP);
+    this.rayMattingOptions = new RayMattingOptions(this.generalOptions.getRaytracingMethodOption(), GeneralOptions.RAY_MATTING);
+    this.stochasticRaytracingOptions = new StochasticRaytracingOptions(
+      this.generalOptions.getRaytracingMethodOption(),
       GeneralOptions.STOCHASTIC_RAYTRACING);
-    this.bidirectionalPathTracing = new BidirectionalPathTracingOptions(
-      this.general.getRaytracingMethodOption(),
+    this.bidirectionalPathTracingOptions = new BidirectionalPathTracingOptions(
+      this.generalOptions.getRaytracingMethodOption(),
       GeneralOptions.BIDIRECTIONAL_PATH_TRACING);
     this.result = new CommandLineParseResult();
 
     this.parser.setDescription(RpkCommandLine.DESCRIPTION);
     this.parser.setOperandCount(1, 1);
     this.parser.enablePrintConfiguration();
-    this.parser.addGroup(this.general);
-    this.parser.addGroup(this.camera);
-    this.parser.addGroup(this.render);
-    this.parser.addGroup(this.toneMap);
-    this.parser.addGroup(this.batch);
-    this.parser.addGroup(this.galerkin);
-    this.parser.addGroup(this.stochasticJacobi);
-    this.parser.addGroup(this.randomWalk);
-    this.parser.addGroup(this.photonMap);
-    this.parser.addGroup(this.rayMatting);
-    this.parser.addGroup(this.stochasticRaytracing);
-    this.parser.addGroup(this.bidirectionalPathTracing);
+    this.parser.addGroup(this.generalOptions);
+    this.parser.addGroup(this.cameraOptions);
+    this.parser.addGroup(this.renderOptions);
+    this.parser.addGroup(this.toneMapOptions);
+    this.parser.addGroup(this.batchOptions);
+    this.parser.addGroup(this.galerkinOptions);
+    this.parser.addGroup(this.discontinuityMeshingOptions);
+    this.parser.addGroup(this.stochasticJacobiOptions);
+    this.parser.addGroup(this.randomWalkOptions);
+    this.parser.addGroup(this.photonMapOptions);
+    this.parser.addGroup(this.rayMattingOptions);
+    this.parser.addGroup(this.stochasticRaytracingOptions);
+    this.parser.addGroup(this.bidirectionalPathTracingOptions);
   }
 
   /**
@@ -84,11 +92,11 @@ export class RpkCommandLine {
   */
   private checkValues(epsilon: number): void {
     const diagnostics = this.result.getDiagnostics();
-    const cameraProblem = this.camera.checkView(epsilon);
+    const cameraProblem = this.cameraOptions.checkView(epsilon);
     if (cameraProblem.length > 0) {
       diagnostics.addError(cameraProblem);
     }
-    const expressionProblem = this.bidirectionalPathTracing.checkExpressions();
+    const expressionProblem = this.bidirectionalPathTracingOptions.checkExpressions();
     if (expressionProblem.length > 0) {
       diagnostics.addError(expressionProblem);
     }
@@ -116,50 +124,54 @@ export class RpkCommandLine {
   }
 
   public getGeneralOptions(): GeneralOptions {
-    return this.general;
+    return this.generalOptions;
   }
 
   public getCameraOptions(): CameraOptions {
-    return this.camera;
+    return this.cameraOptions;
   }
 
   public getRenderOptions(): RenderOptions {
-    return this.render;
+    return this.renderOptions;
   }
 
   public getToneMapOptions(): ToneMapOptions {
-    return this.toneMap;
+    return this.toneMapOptions;
   }
 
   public getBatchOptions(): BatchOutputOptions {
-    return this.batch;
+    return this.batchOptions;
   }
 
   public getGalerkinOptions(): GalerkinOptions {
-    return this.galerkin;
+    return this.galerkinOptions;
+  }
+
+  public getDiscontinuityMeshingOptions(): DiscontinuityMeshingOptions {
+    return this.discontinuityMeshingOptions;
   }
 
   public getStochasticJacobiOptions(): StochasticJacobiOptions {
-    return this.stochasticJacobi;
+    return this.stochasticJacobiOptions;
   }
 
   public getRandomWalkOptions(): RandomWalkOptions {
-    return this.randomWalk;
+    return this.randomWalkOptions;
   }
 
   public getPhotonMapOptions(): PhotonMapOptions {
-    return this.photonMap;
+    return this.photonMapOptions;
   }
 
   public getRayMattingOptions(): RayMattingOptions {
-    return this.rayMatting;
+    return this.rayMattingOptions;
   }
 
   public getStochasticRaytracingOptions(): StochasticRaytracingOptions {
-    return this.stochasticRaytracing;
+    return this.stochasticRaytracingOptions;
   }
 
   public getBidirectionalPathTracingOptions(): BidirectionalPathTracingOptions {
-    return this.bidirectionalPathTracing;
+    return this.bidirectionalPathTracingOptions;
   }
 }

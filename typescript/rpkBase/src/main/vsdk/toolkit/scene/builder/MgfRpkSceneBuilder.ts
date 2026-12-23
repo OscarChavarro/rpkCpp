@@ -6,12 +6,12 @@ import type { MgfMaterialDefinition } from "@vitral/base/vsdk/toolkit/io/geometr
 import { MgfSceneBuilder } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder";
 import type { MgfWarningReporter } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfWarningReporter";
 import { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
-import { MaterialColorFlags } from "../../skin/MaterialColorFlags";
+import { MaterialColorFlags } from "../../environment/geometry/patchHierarchy/MaterialColorFlags";
 import { MeshSurfaceInitializer } from "./MeshSurfaceInitializer";
-import { Compound } from "../../skin/Compound";
-import { RpkGeometry } from "../../skin/RpkGeometry";
-import { GeometryClassId } from "../../skin/GeometryClassId";
-import { MeshSurface } from "../../skin/MeshSurface";
+import { Compound } from "../../environment/geometry/patchHierarchy/Compound";
+import { RpkGeometry } from "../../environment/geometry/patchHierarchy/RpkGeometry";
+import { GeometryClassId } from "../../environment/geometry/patchHierarchy/GeometryClassId";
+import { MeshSurface } from "../../environment/geometry/patchHierarchy/MeshSurface";
 import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 
 /**

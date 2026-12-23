@@ -11,7 +11,7 @@ TODO: lines and line bundles.
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -114,7 +114,7 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
     if (StochasticJacobi.getRadianceCallback !== null) {
       const callbackRadiance = StochasticJacobi.getRadianceCallback(elem)!;
       const radiance = new ColorRgbMutable();
-      radiance.set(callbackRadiance[0]!.r, callbackRadiance[0]!.g, callbackRadiance[0]!.b);
+      radiance.set(callbackRadiance[0]!.red, callbackRadiance[0]!.green, callbackRadiance[0]!.blue);
       if (StochasticRelaxation.activeState().constantControlVariate !== 0) {
         radiance.subtract(radiance, StochasticRelaxation.activeState().controlRadiance);
       }
@@ -138,7 +138,7 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
       const approximation =
         (StochasticRelaxation.activeState().approximationOrderType
           ?? StochasticRaytracingApproximation.CONSTANT) as number;
-      prob = prob * StochasticRadiosityBasisState.activeState().approxDesc[approximation]!.basis_size + prob2;
+      prob = prob * StochasticRadiosityBasisState.activeState().approxDesc[approximation]!.basisSize + prob2;
     }
 
     return prob;
@@ -424,7 +424,7 @@ Idem but for importance
     rcv.receivedImportance += w * StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(src, epsilon)
       * StochasticJacobi.getImportanceCallback!(src);
 
-    if (ElementHierarchyState.activeState().do_h_meshing !== 0 ||
+    if (ElementHierarchyState.activeState().doHMeshing !== 0 ||
       ElementHierarchyState.activeState().clustering !== HierarchyClusteringMode.NO_CLUSTERING) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "Propagate", "Importance propagation not implemented in combination with hierarchical refinement");
     }
@@ -583,8 +583,8 @@ Determines uniform (u,v) parameters of hit point on hit patch
 */
   private static stochasticJacobiUniformHitCoordinates(hit: RpkRayHit, uHit: number[], vHit: number[], epsilon: number): void {
     if ((hit.getFlags() & RayHitFlag.UV) !== 0) {
-      uHit[0] = hit.getUv().x;
-      vHit[0] = hit.getUv().y;
+      uHit[0] = hit.getUvParameters().x;
+      vHit[0] = hit.getUvParameters().y;
       if (hit.getPatch()!.getFace().hasJacobian()) {
         hit.getPatch()!.biLinearToUniform(uHit, vHit);
       }
@@ -808,7 +808,7 @@ approximation of total and un-shot radiance and importance
   private static stochasticJacobiPush(parent: StochasticRadiosityElement, child: StochasticRadiosityElement): void {
     if (StochasticJacobi.getRadianceCallback !== null) {
       if (parent.isCluster() && !child.isCluster()) {
-        const rad = new ColorRgbMutable(parent.getReceivedRadiance()![0]!.r, parent.getReceivedRadiance()![0]!.g, parent.getReceivedRadiance()![0]!.b);
+        const rad = new ColorRgbMutable(parent.getReceivedRadiance()![0]!.red, parent.getReceivedRadiance()![0]!.green, parent.getReceivedRadiance()![0]!.blue);
         const Rd = child.getRd();
         rad.selfScalarProduct(Rd);
         StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, [rad], child.getReceivedRadiance()!);

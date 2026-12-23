@@ -272,7 +272,7 @@ pointed to by 'fp'
         result = new ColorRgb(0.0, 0.0, 0.0);
 
         if ( (config.samplerConfig.surfaceSampler == null) ||
-            (thisNode.m_depth >= config.samplerConfig.maxDepth) ) {
+            (thisNode.depth >= config.samplerConfig.maxDepth) ) {
             // No scattering
             return result;
         }
@@ -304,11 +304,11 @@ pointed to by 'fp'
                 // Some bigger value may be more efficient
                 ColorRgb albedo = new ColorRgb();
                 albedo = new ColorRgb(0.0, 0.0, 0.0);
-                if ( thisNode.m_useBsdf != null ) {
+                if ( thisNode.useBsdf != null ) {
                     boolean[] shadingPointOk = {false};
-                    thisNode.m_hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+                    thisNode.hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
                     if ( shadingPointOk[0] ) {
-                        albedo = new ColorRgb(thisNode.m_useBsdf.scatteredPower(si.flags, null));
+                        albedo = new ColorRgb(thisNode.useBsdf.scatteredPower(si.flags, null));
                     } else {
                         albedo = new ColorRgb(0.0, 0.0, 0.0);
                     }
@@ -320,13 +320,13 @@ pointed to by 'fp'
             }
 
             // Do we need to compute scattered radiance at all...
-            if ((numberOfSamples > 0) && (thisNode.m_depth + 1 < config.samplerConfig.maxDepth) ) {
+            if ((numberOfSamples > 0) && (thisNode.depth + 1 < config.samplerConfig.maxDepth) ) {
                 double[] x1 = new double[1];
                 double[] x2 = new double[1];
                 double factor;
                 StratifiedSampling2D stratified = new StratifiedSampling2D(numberOfSamples);
                 ColorRgb radiance;
-                boolean doRR = thisNode.m_depth >= config.samplerConfig.minDepth;
+                boolean doRR = thisNode.depth >= config.samplerConfig.minDepth;
 
                 for ( int i = 0; i < numberOfSamples; i++ ) {
                     stratified.sample(x1, x2, config.getSampleSequence());
@@ -343,14 +343,14 @@ pointed to by 'fp'
                             epsilon,
                             doRR,
                             si.flags)
-                         && ((newNode.m_rayType != PathRayType.ENVIRONMENT) || (config.backgroundIndirect)) ) {
-                        if ( newNode.m_rayType != PathRayType.ENVIRONMENT ) {
+                         && ((newNode.rayType != PathRayType.ENVIRONMENT) || (config.backgroundIndirect)) ) {
+                        if ( newNode.rayType != PathRayType.ENVIRONMENT ) {
                             newNode.assignBsdfAndNormal();
                         }
 
                         // Frame coherent & correlated sampling
                         if ( config.doFrameCoherent != 0 || config.doCorrelatedSampling != 0 ) {
-                            config.seedConfig.save(newNode.m_depth);
+                            config.seedConfig.save(newNode.depth);
                         }
 
                         // Get the incoming radiance
@@ -383,13 +383,13 @@ pointed to by 'fp'
 
                         // Frame coherent & correlated sampling
                         if ( config.doFrameCoherent != 0 || config.doCorrelatedSampling != 0 ) {
-                            config.seedConfig.Restore(newNode.m_depth);
+                            config.seedConfig.Restore(newNode.depth);
                         }
 
                         // Collect outgoing radiance
-                        factor = newNode.m_G / (newNode.m_pdfFromPrev * numberOfSamples);
+                        factor = newNode.geometricFactor / (newNode.pdfFromPrev * numberOfSamples);
 
-                        radiance = radiance.multiply((double)factor).multiply(thisNode.m_bsdfEval);
+                        radiance = radiance.multiply((double)factor).multiply(thisNode.bsdfEval);
                         result = radiance.add(result);
                     }
                 }
@@ -439,7 +439,7 @@ pointed to by 'fp'
         // a medium or just about to leave to vacuum
         if ( (nes != null) &&
             (config.nextEventSamples > 0) &&
-            (prevNode.m_depth + 1 < config.samplerConfig.maxDepth) ) {
+            (prevNode.depth + 1 < config.samplerConfig.maxDepth) ) {
             SimpleRaytracingPathNode lightNode = new SimpleRaytracingPathNode();
             double[] x1 = new double[1];
             double[] x2 = new double[1];
@@ -520,7 +520,7 @@ pointed to by 'fp'
                                     weight = 1.0;
                                 } else {
                                     // N direct * pdf  for the n.e.e.
-                                    cl = SimpleRaytracingPathNode.multipleImportanceSampling(config.nextEventSamples * lightNode.m_pdfFromPrev);
+                                    cl = SimpleRaytracingPathNode.multipleImportanceSampling(config.nextEventSamples * lightNode.pdfFromPrev);
 
                                     // N scatter * pdf  for possible scattering
                                     if ( si.DoneSomePreviousBounce(prevNode) ) {
@@ -529,19 +529,19 @@ pointed to by 'fp'
                                         nrs = si.nrSamplesBefore;
                                     }
 
-                                    cr = SimpleRaytracingPathNode.multipleImportanceSampling(nrs * lightNode.m_pdfFromNext);
+                                    cr = SimpleRaytracingPathNode.multipleImportanceSampling(nrs * lightNode.pdfFromNext);
 
                                     // Are we deep enough to do russian roulette
-                                    if ( lightNode.m_depth >= config.samplerConfig.minDepth ) {
-                                        cr *= SimpleRaytracingPathNode.multipleImportanceSampling(lightNode.m_rrPdfFromNext);
+                                    if ( lightNode.depth >= config.samplerConfig.minDepth ) {
+                                        cr *= SimpleRaytracingPathNode.multipleImportanceSampling(lightNode.rrPdfFromNext);
                                     }
 
                                     weight = cl / (cl + cr);
                                 }
 
-                                factor = weight * geom / (lightNode.m_pdfFromPrev *
+                                factor = weight * geom / (lightNode.pdfFromPrev *
                                                           config.nextEventSamples);
-                                radiance = prevNode.m_bsdfEval.multiply((double)factor).multiply(lightNode.m_bsdfEval);
+                                radiance = prevNode.bsdfEval.multiply((double)factor).multiply(lightNode.bsdfEval);
 
                                 // Collect outgoing radiance
                                 result = result.add(radiance);
@@ -585,14 +585,14 @@ pointed to by 'fp'
         int bsdfSpec = ScatteringComponent.REFLECTION_SPECULAR | ScatteringComponent.TRANSMISSION_SPECULAR;
 
         // Handle background
-        if ( thisNode.m_rayType == PathRayType.ENVIRONMENT ) {
+        if ( thisNode.rayType == PathRayType.ENVIRONMENT ) {
             // Check for  weighting
             double weight = 1;
             double cr;
             double cl;
             boolean doWeight = true;
 
-            if ( thisNode.m_depth <= 1 ) {   // do not weight direct light
+            if ( thisNode.depth <= 1 ) {   // do not weight direct light
                 doWeight = false;
             }
 
@@ -608,19 +608,19 @@ pointed to by 'fp'
                 cl = config.nextEventSamples *
                      config.samplerConfig.neSampler.evalPDF(camera, thisNode.previous(), thisNode, epsilon);
                 cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
-                cr = usedScatterSamples * thisNode.m_pdfFromPrev;
+                cr = usedScatterSamples * thisNode.pdfFromPrev;
                 cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
                 weight = cr / (cr + cl);
             }
 
-            Vector3Dd position = thisNode.previous().m_hit.getPoint();
-            result = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.m_inDirF, null);
+            Vector3Dd position = thisNode.previous().hit.getPoint();
+            result = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.inDirF, null);
 
             result = result.multiply((double)weight);
         } else {
             // Handle non-background
             // The emitting material of the hit, null without material or emission
-            PhongMaterial thisMaterial = thisNode.m_hit.getMaterial();
+            PhongMaterial thisMaterial = thisNode.hit.getMaterial();
             PhongMaterial thisEdf = thisMaterial != null && thisMaterial.hasEmission() ? thisMaterial : null;
 
             result = new ColorRgb(0.0, 0.0, 0.0);
@@ -633,7 +633,7 @@ pointed to by 'fp'
                     if ( config.radMode == RayTracingRadMode.STORED_PHOTON_MAP ) {
                         // Check if the distance to the previous point is big enough
                         // otherwise we need more scattering...
-                        double dist2 = thisNode.m_hit.getPoint().distanceSquared(thisNode.previous().m_hit.getPoint());
+                        double dist2 = thisNode.hit.getPoint().distanceSquared(thisNode.previous().hit.getPoint());
 
                         if ( dist2 > PHOTON_MAP_MIN_DIST2 ) {
                             radiance = photonMapMethod.getNodeGRadiance(thisNode, epsilon);
@@ -652,11 +652,11 @@ pointed to by 'fp'
                     double[] v = new double[1];
 
                     // (u, v) coordinates of intersection point
-                    Vector3Dd position = thisNode.m_hit.getPoint();
-                    thisNode.m_hit.getPatch().uv(position, u, v);
+                    Vector3Dd position = thisNode.hit.getPoint();
+                    thisNode.hit.getPatch().uv(position, u, v);
 
                     radiance = radianceMethod.getRadiance(
-                        camera, thisNode.m_hit.getPatch(), u[0], v[0], thisNode.m_inDirF, smoothShading, epsilon);
+                        camera, thisNode.hit.getPatch(), u[0], v[0], thisNode.inDirF, smoothShading, epsilon);
 
                     // This includes Le diffuse, subtraction first and handle total emitted later (possibly weighted)
                     ColorRgb diffEmit;
@@ -666,11 +666,11 @@ pointed to by 'fp'
                         diffEmit = new ColorRgb(0.0, 0.0, 0.0);
                     } else {
                         boolean[] shadingPointOk = {false};
-                        SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                        SurfaceShadingPoint thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
                         if ( !shadingPointOk[0] ) {
                             diffEmit = new ColorRgb(0.0, 0.0, 0.0);
                         } else {
-                            diffEmit = new ColorRgb(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
+                            diffEmit = new ColorRgb(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
                         }
                     }
 
@@ -721,7 +721,7 @@ pointed to by 'fp'
                 ColorRgb col;
                 boolean doWeight = true;
 
-                if ( thisNode.m_depth <= 1 ) {
+                if ( thisNode.depth <= 1 ) {
                     doWeight = false;
                 }
 
@@ -730,8 +730,8 @@ pointed to by 'fp'
                 }
 
                 if ( config.reflectionSampling == RayTracingSamplingMode.PHOTON_MAP_SAMPLING
-                  && thisNode.m_depth > 1
-                  && ( (thisNode.previous().m_usedComponents & bsdfSpec) != 0 ) ) {
+                  && thisNode.depth > 1
+                  && ( (thisNode.previous().usedComponents & bsdfSpec) != 0 ) ) {
                     // Perfect Specular scatter, no weighting
                     doWeight = false;
                 }
@@ -740,7 +740,7 @@ pointed to by 'fp'
                     cl = config.nextEventSamples *
                          config.samplerConfig.neSampler.evalPDF(camera, thisNode.previous(), thisNode, epsilon);
                     cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
-                    cr = usedScatterSamples * thisNode.m_pdfFromPrev;
+                    cr = usedScatterSamples * thisNode.pdfFromPrev;
                     cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
 
                     weight = cr / (cr + cl);
@@ -754,11 +754,11 @@ pointed to by 'fp'
                     col = new ColorRgb(0.0, 0.0, 0.0);
                 } else {
                     boolean[] shadingPointOk = {false};
-                    SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                    SurfaceShadingPoint thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
                     if ( !shadingPointOk[0] ) {
                         col = new ColorRgb(0.0, 0.0, 0.0);
                     } else {
-                        col = new ColorRgb(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, edfFlags, null));
+                        col = new ColorRgb(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.inDirF, edfFlags, null));
                     }
                 }
 
@@ -814,12 +814,12 @@ pointed to by 'fp'
             stratified.sample(x1, x2, config.getSampleSequence());
 
             if ( config.samplerConfig.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, eyeNode, pixelNode, x1[0], x2[0], Numeric.EPSILON)
-                 && ((pixelNode.m_rayType != PathRayType.ENVIRONMENT) || (config.backgroundDirect)) ) {
+                 && ((pixelNode.rayType != PathRayType.ENVIRONMENT) || (config.backgroundDirect)) ) {
                 pixelNode.assignBsdfAndNormal();
 
                 // Frame coherent & correlated sampling
                 if ( config.doFrameCoherent != 0 || config.doCorrelatedSampling != 0 ) {
-                    config.seedConfig.save(pixelNode.m_depth);
+                    config.seedConfig.save(pixelNode.depth);
                 }
 
                 col = stochasticRaytracerGetRadiance(
@@ -836,14 +836,14 @@ pointed to by 'fp'
 
                 // Frame coherent & correlated sampling
                 if ( config.doFrameCoherent != 0 || config.doCorrelatedSampling != 0 ) {
-                    config.seedConfig.Restore(pixelNode.m_depth);
+                    config.seedConfig.Restore(pixelNode.depth);
                 }
 
                 // col represents the radiance reflected towards the eye
                 // in the pixel sampled point.
 
                 // Account for pixel sampling
-                col = col.multiply((double)(pixelNode.m_G / pixelNode.m_pdfFromPrev));
+                col = col.multiply((double)(pixelNode.geometricFactor / pixelNode.pdfFromPrev));
                 result = result.add(col);
             }
         }

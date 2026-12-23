@@ -8,10 +8,10 @@
 // Non-compact photon representation
 class Photon {
   protected:
-    Vector3Dd m_pos;  // Position
-    ColorRgb m_power;  // power represented by this photon
+    Vector3Dd position;  // Position
+    ColorRgb photonPower;  // power represented by this photon
     //  double m_dcWeight; // Weight for density control
-    Vector3Dd m_dir;  // Direction
+    Vector3Dd photonDirection;  // Direction
 
   public:
     Photon();
@@ -43,32 +43,32 @@ Photon::Photon() {
 }
 
 inline
-Photon::Photon(Vector3Dd pos, const ColorRgb &power, const Vector3Dd &dir) : m_pos(pos), m_power(power), m_dir(dir) {
+Photon::Photon(Vector3Dd pos, const ColorRgb &power, const Vector3Dd &dir) : position(pos), photonPower(power), photonDirection(dir) {
 }
 
 inline Vector3Dd
 Photon::pos() const {
-    return m_pos;
+    return position;
 }
 
 inline ColorRgb
 Photon::power() const {
-    return m_power;
+    return photonPower;
 }
 
 inline void
 Photon::addPower(const ColorRgb &col) {
-    m_power = m_power.add(col);
+    photonPower = photonPower.add(col);
 }
 
 inline Vector3Dd
 Photon::dir() const {
-    return m_dir;
+    return photonDirection;
 }
 
 inline const Vector3Dd &
 Photon::getKDPosition() const {
-    return m_pos;
+    return position;
 }
 
 #endif

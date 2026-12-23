@@ -2,7 +2,7 @@
 Software ID rendering: because hardware ID rendering is tricky due to frame buffer
 formats, etc.
 */
-import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PolygonVisibilityBuffer } from "@vitral/base/vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer";
 import type { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
@@ -86,15 +86,15 @@ export class SoftIds {
       const rowStart = j * rowLength;
       for (let i = 0; i < width; i++) {
         const correctedRgb = new ColorRgbMutable(
-          rgb[rowRgbStart + i]!.r,
-          rgb[rowRgbStart + i]!.g,
-          rgb[rowRgbStart + i]!.b
+          rgb[rowRgbStart + i]!.red,
+          rgb[rowRgbStart + i]!.green,
+          rgb[rowRgbStart + i]!.blue
         );
         correctedRgb.setFromImmutable(ToneMap.toneMappingGammaCorrection(correctedRgb.toImmutable(), toneMapOptions));
         const pixelOffset = rowStart + 4 * i;
-        c[pixelOffset] = globalThis.Math.trunc(correctedRgb.r * 255.0) & 0xFF;
-        c[pixelOffset + 1] = globalThis.Math.trunc(correctedRgb.g * 255.0) & 0xFF;
-        c[pixelOffset + 2] = globalThis.Math.trunc(correctedRgb.b * 255.0) & 0xFF;
+        c[pixelOffset] = globalThis.Math.trunc(correctedRgb.red * 255.0) & 0xFF;
+        c[pixelOffset + 1] = globalThis.Math.trunc(correctedRgb.green * 255.0) & 0xFF;
+        c[pixelOffset + 2] = globalThis.Math.trunc(correctedRgb.blue * 255.0) & 0xFF;
         c[pixelOffset + 3] = 255;
       }
     }

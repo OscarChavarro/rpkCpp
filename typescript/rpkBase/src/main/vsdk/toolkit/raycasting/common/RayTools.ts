@@ -90,8 +90,8 @@ export class RayTools {
     node2: SimpleRaytracingPathNode,
     epsilon: number
   ): boolean {
-    const patch1 = node1.m_hit.getPatch();
-    const patch2 = node2.m_hit.getPatch();
+    const patch1 = node1.hit.getPatch();
+    const patch2 = node2.hit.getPatch();
     if (patch1 !== null && patch1 === patch2) {
       return false;
     }
@@ -101,7 +101,7 @@ export class RayTools {
     const hitStore = new RpkRayHit();
     const fDistance = [0.0];
 
-    dir = node2.m_hit.getPoint().subtract(node1.m_hit.getPoint());
+    dir = node2.hit.getPoint().subtract(node1.hit.getPoint());
 
     const dist2 = dir.lengthSquared();
     let dist = globalThis.Math.sqrt(dist2);
@@ -109,11 +109,11 @@ export class RayTools {
 
     dist = dist * (1.0 - epsilon);
 
-    ray = ray.withOrigin(node1.m_hit.getPoint());
+    ray = ray.withOrigin(node1.hit.getPoint());
     ray = ray.withDirection(dir);
 
-    const cosRay1 = dir.dotProduct(node1.m_normal);
-    const cosRay2 = -dir.dotProduct(node2.m_normal);
+    const cosRay1 = dir.dotProduct(node1.normal);
+    const cosRay2 = -dir.dotProduct(node2.normal);
 
     let doTest = false;
 
@@ -121,16 +121,16 @@ export class RayTools {
       if (cosRay2 > 0.0) {
         doTest = true;
       }
-      else if (node1.m_inBsdf === node2.m_outBsdf) {
+      else if (node1.inBsdf === node2.outBsdf) {
         doTest = true;
       }
     }
     else if (cosRay2 > 0.0) {
-      if (node1.m_outBsdf === node2.m_inBsdf) {
+      if (node1.outBsdf === node2.inBsdf) {
         doTest = true;
       }
     }
-    else if (node1.m_outBsdf === node2.m_outBsdf) {
+    else if (node1.outBsdf === node2.outBsdf) {
       doTest = true;
     }
 
@@ -183,7 +183,7 @@ export class RayTools {
     const hitStore = new RpkRayHit();
     const fDistance = [0.0];
 
-    dir = node.m_hit.getPoint().subtract(eyeNode.m_hit.getPoint());
+    dir = node.hit.getPoint().subtract(eyeNode.hit.getPoint());
 
     const dist2 = dir.lengthSquared();
     let dist = globalThis.Math.sqrt(dist2);
@@ -205,16 +205,16 @@ export class RayTools {
         if (globalThis.Math.abs(yz) < camera.getViewPlaneHeight() / 2.0) {
           dist = dist * (1.0 - epsilon);
 
-          ray = ray.withOrigin(eyeNode.m_hit.getPoint());
+          ray = ray.withOrigin(eyeNode.hit.getPoint());
           ray = ray.withDirection(dir);
 
-          const cosRayEye = dir.dotProduct(eyeNode.m_normal);
-          const cosRayLight = -dir.dotProduct(node.m_normal);
+          const cosRayEye = dir.dotProduct(eyeNode.normal);
+          const cosRayLight = -dir.dotProduct(node.normal);
 
           if (cosRayLight > 0.0 && cosRayEye > 0.0) {
             fDistance[0] = dist;
-            const nodePatch = node.m_hit.getPatch();
-            const eyePatch = eyeNode.m_hit.getPatch();
+            const nodePatch = node.hit.getPatch();
+            const eyePatch = eyeNode.hit.getPatch();
             const exclusions = new RayExclusionSet(
               nodePatch,
               eyePatch,

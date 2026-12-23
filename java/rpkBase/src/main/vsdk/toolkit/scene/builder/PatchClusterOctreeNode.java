@@ -3,10 +3,10 @@ package vsdk.toolkit.scene.builder;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.skin.Compound;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.Compound;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.skin.PatchSet;
+import vsdk.toolkit.environment.geometry.patchHierarchy.PatchSet;
 
 /**
 Clusters of patches. A hierarchy of clusters is automatically built after loading a scene.

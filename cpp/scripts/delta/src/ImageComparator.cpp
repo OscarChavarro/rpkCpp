@@ -21,9 +21,9 @@ double ImageComparator::sqrt_approx(double x) {
 }
 
 double ImageComparator::distance(PixelRGB a, PixelRGB b) {
-    double dr = static_cast<double>(a.r) - static_cast<double>(b.r);
-    double dg = static_cast<double>(a.g) - static_cast<double>(b.g);
-    double db = static_cast<double>(a.b) - static_cast<double>(b.b);
+    double dr = static_cast<double>(a.red) - static_cast<double>(b.red);
+    double dg = static_cast<double>(a.green) - static_cast<double>(b.green);
+    double db = static_cast<double>(a.blue) - static_cast<double>(b.blue);
     return sqrt_approx(dr * dr + dg * dg + db * db);
 }
 
@@ -50,13 +50,13 @@ int ImageComparator::compare(ImagePPM& a, ImagePPM& b, ImagePPM& out, double thr
             PixelRGB result;
 
             if (d > threshold) {
-                result.r = 255;
-                result.g = 0;
-                result.b = 0;
+                result.red = 255;
+                result.green = 0;
+                result.blue = 0;
             } else {
-                result.r = 0;
-                result.g = 0;
-                result.b = 0;
+                result.red = 0;
+                result.green = 0;
+                result.blue = 0;
             }
 
             out.set(x, y, result);

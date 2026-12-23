@@ -3,7 +3,7 @@ Higher order approximations for Galerkin radiosity
 */
 
 import { String as JavaString } from "@vitral/base/java/lang/String";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
@@ -48,7 +48,7 @@ export class Basismcrad {
     }
 
     const out = Basismcrad.cloneBasis(basis);
-    out.size = basisState.approxDesc[at]!.basis_size;
+    out.size = basisState.approxDesc[at]!.basisSize;
     out.description = `${basisState.approxDesc[at]!.name} orthonormal basis for ${elem}`;
 
     return out;

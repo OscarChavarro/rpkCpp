@@ -3,16 +3,16 @@
 #include "vsdk/toolkit/common/color/ColorRgbMutable.h"
 
 ColorRgbMutable::ColorRgbMutable(const double inR, const double inG, const double inB) {
-    r = inR;
-    g = inG;
-    b = inB;
+    red = inR;
+    green = inG;
+    blue = inB;
 }
 
 void
 ColorRgbMutable::abs() {
-    r = Math::abs(r);
-    g = Math::abs(g);
-    b = Math::abs(b);
+    red = Math::abs(red);
+    green = Math::abs(green);
+    blue = Math::abs(blue);
 }
 
 void
@@ -38,83 +38,83 @@ ColorRgbMutable::arrayClear(ColorRgbMutable *color, const char n) {
 
 bool
 ColorRgbMutable::isBlack() const {
-    return (r > -VSDK::EPSILON && r < VSDK::EPSILON &&
-            g > -VSDK::EPSILON && g < VSDK::EPSILON &&
-            b > -VSDK::EPSILON && b < VSDK::EPSILON);
+    return (red > -VSDK::EPSILON && red < VSDK::EPSILON &&
+            green > -VSDK::EPSILON && green < VSDK::EPSILON &&
+            blue > -VSDK::EPSILON && blue < VSDK::EPSILON);
 }
 
 void
 ColorRgbMutable::scalarProduct(const ColorRgbMutable s, const ColorRgbMutable t) {
-    r = s.r * t.r;
-    g = s.g * t.g;
-    b = s.b * t.b;
+    red = s.red * t.red;
+    green = s.green * t.green;
+    blue = s.blue * t.blue;
 }
 
 void
 ColorRgbMutable::selfScalarProduct(const ColorRgbMutable s) {
-    r *= s.r;
-    g *= s.g;
-    b *= s.b;
+    red *= s.red;
+    green *= s.green;
+    blue *= s.blue;
 }
 
 void
 ColorRgbMutable::add(const ColorRgbMutable s, const ColorRgbMutable t) {
-    r = s.r + t.r;
-    g = s.g + t.g;
-    b = s.b + t.b;
+    red = s.red + t.red;
+    green = s.green + t.green;
+    blue = s.blue + t.blue;
 }
 
 void
 ColorRgbMutable::addConstant(const ColorRgbMutable s, const double a) {
-    r = s.r + a;
-    g = s.g + a;
-    b = s.b + a;
+    red = s.red + a;
+    green = s.green + a;
+    blue = s.blue + a;
 }
 
 void
 ColorRgbMutable::subtract(const ColorRgbMutable s, const ColorRgbMutable t) {
-    r = s.r - t.r;
-    g = s.g - t.g;
-    b = s.b - t.b;
+    red = s.red - t.red;
+    green = s.green - t.green;
+    blue = s.blue - t.blue;
 }
 
 void
 ColorRgbMutable::scaleInverse(const double scale, const ColorRgbMutable s) {
     double a = (scale != 0.0) ? 1.0 / scale : 1.0;
-    r = a * s.r;
-    g = a * s.g;
-    b = a * s.b;
+    red = a * s.red;
+    green = a * s.green;
+    blue = a * s.blue;
 }
 
 double
 ColorRgbMutable::sumAbsComponents() const {
-    return Math::abs(r) + Math::abs(g) + Math::abs(b);
+    return Math::abs(red) + Math::abs(green) + Math::abs(blue);
 }
 
 void
 ColorRgbMutable::maximum(const ColorRgbMutable s, const ColorRgbMutable t) {
-    r = s.r > t.r ? s.r : t.r;
-    g = s.g > t.g ? s.g : t.g;
-    b = s.b > t.b ? s.b : t.b;
+    red = s.red > t.red ? s.red : t.red;
+    green = s.green > t.green ? s.green : t.green;
+    blue = s.blue > t.blue ? s.blue : t.blue;
 }
 
 void
 ColorRgbMutable::minimum(const ColorRgbMutable s, const ColorRgbMutable t) {
-    r = s.r < t.r ? s.r : t.r;
-    g = s.g < t.g ? s.g : t.g;
-    b = s.b < t.b ? s.b : t.b;
+    red = s.red < t.red ? s.red : t.red;
+    green = s.green < t.green ? s.green : t.green;
+    blue = s.blue < t.blue ? s.blue : t.blue;
 }
 
 double
 ColorRgbMutable::average() const {
-    return (r + g + b) / 3.0;
+    return (red + green + blue) / 3.0;
 }
 
 void
 ColorRgbMutable::interpolateBarycentric(const ColorRgbMutable c0, const ColorRgbMutable c1, const ColorRgbMutable c2, const double u, const double v) {
-    r = c0.r + u * (c1.r - c0.r) + v * (c2.r - c0.r);
-    g = c0.g + u * (c1.g - c0.g) + v * (c2.g - c0.g);
-    b = c0.b + u * (c1.b - c0.b) + v * (c2.b - c0.b);
+    red = c0.red + u * (c1.red - c0.red) + v * (c2.red - c0.red);
+    green = c0.green + u * (c1.green - c0.green) + v * (c2.green - c0.green);
+    blue = c0.blue + u * (c1.blue - c0.blue) + v * (c2.blue - c0.blue);
 }
 
 void
@@ -123,29 +123,29 @@ ColorRgbMutable::interpolateBiLinear(const ColorRgbMutable c0, const ColorRgbMut
     double bb = u - c;
     double d = v - c;
 
-    r = c0.r + bb * (c1.r - c0.r) + c * (c2.r - c0.r) + d * (c3.r - c0.r);
-    g = c0.g + bb * (c1.g - c0.g) + c * (c2.g - c0.g) + d * (c3.g - c0.g);
-    b = c0.b + bb * (c1.b - c0.b) + c * (c2.b - c0.b) + d * (c3.b - c0.b);
+    red = c0.red + bb * (c1.red - c0.red) + c * (c2.red - c0.red) + d * (c3.red - c0.red);
+    green = c0.green + bb * (c1.green - c0.green) + c * (c2.green - c0.green) + d * (c3.green - c0.green);
+    blue = c0.blue + bb * (c1.blue - c0.blue) + c * (c2.blue - c0.blue) + d * (c3.blue - c0.blue);
 }
 
 void
 ColorRgbMutable::clip() {
-    if ( r < 0.0 ) {
-        r = 0.0;
+    if ( red < 0.0 ) {
+        red = 0.0;
     } else {
-        r = r > 1.0 ? 1.0 : r;
+        red = red > 1.0 ? 1.0 : red;
     }
 
-    if ( g < 0.0 ) {
-        g = 0.0;
+    if ( green < 0.0 ) {
+        green = 0.0;
     } else {
-        g = g > 1.0 ? 1.0 : g;
+        green = green > 1.0 ? 1.0 : green;
     }
 
-    if ( b < 0.0 ) {
-        b = 0.0;
+    if ( blue < 0.0 ) {
+        blue = 0.0;
     } else {
-        b = b > 1.0 ? 1.0 : b;
+        blue = blue > 1.0 ? 1.0 : blue;
     }
 }
 
@@ -154,5 +154,5 @@ ColorRgbMutable::print(PrintStream *stream) const {
     if ( stream == NULL ) {
         return;
     }
-    stream->printf("%g %g %g", r, g, b);
+    stream->printf("%g %g %g", red, green, blue);
 }

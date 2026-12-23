@@ -113,7 +113,7 @@ PhotonMapRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOpt
     photonMapState.sceneArea = scene->getRadiometry().getTotalArea();
     photonMapState.gIterationNumber = 0;
     photonMapState.cIterationNumber = 0;
-    photonMapState.i_iteration_nr = 0;
+    photonMapState.iterationNr = 0;
     photonMapState.iterationNumber = 0;
     photonMapState.runStopNumber = 0;
     photonMapState.totalGPaths = 0;
@@ -225,43 +225,43 @@ PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
     SimpleRaytracingPathNode *lightEndNode;
 
     // Store PDF and BSDF evaluations that will be overwritten
-    eyeEndNode = bp->m_eyeEndNode;
-    lightEndNode = bp->m_lightEndNode;
+    eyeEndNode = bp->eyeEndNode;
+    lightEndNode = bp->lightEndNode;
     eyePrevNode = eyeEndNode->previous();
     lightPrevNode = lightEndNode->previous();
 
-    oldBsdfL = lightEndNode->m_bsdfEval;
-    oldBsdfCompL = lightEndNode->m_bsdfComp;
+    oldBsdfL = lightEndNode->bsdfEval;
+    oldBsdfCompL = lightEndNode->bsdfComp;
 
-    oldBsdfE = eyeEndNode->m_bsdfEval;
-    oldBsdfCompE = eyeEndNode->m_bsdfComp;
+    oldBsdfE = eyeEndNode->bsdfEval;
+    oldBsdfCompE = eyeEndNode->bsdfComp;
 
-    oldPdfL = lightEndNode->m_pdfFromNext;
+    oldPdfL = lightEndNode->pdfFromNext;
 
-    oldRRPdfL = lightEndNode->m_rrPdfFromNext;
+    oldRRPdfL = lightEndNode->rrPdfFromNext;
 
     if ( lightPrevNode ) {
-        oldPdfLP = lightPrevNode->m_pdfFromNext;
-        oldRRPdfLP = lightPrevNode->m_rrPdfFromNext;
+        oldPdfLP = lightPrevNode->pdfFromNext;
+        oldRRPdfLP = lightPrevNode->rrPdfFromNext;
     }
 
-    oldPdfE = eyeEndNode->m_pdfFromNext;
-    oldRRPdfE = eyeEndNode->m_rrPdfFromNext;
+    oldPdfE = eyeEndNode->pdfFromNext;
+    oldRRPdfE = eyeEndNode->rrPdfFromNext;
 
     if ( eyePrevNode ) {
-        oldPdfEP = eyePrevNode->m_pdfFromNext;
-        oldRRPdfEP = eyePrevNode->m_rrPdfFromNext;
+        oldPdfEP = eyePrevNode->pdfFromNext;
+        oldRRPdfEP = eyePrevNode->rrPdfFromNext;
     }
 
     // Connect the sub-paths
-    bp->m_geomConnect =
+    bp->geomConnect =
             SamplerConfig::pathNodeConnect(camera, eyeEndNode, lightEndNode,
                             &config->eyeConfig, &config->lightConfig,
                             CONNECT_EL | CONNECT_LE,
                             epsilon,
-                            ScatteringComponent::SCATTERING_ALL, ScatteringComponent::SCATTERING_ALL, &bp->m_dirEL);
+                            ScatteringComponent::SCATTERING_ALL, ScatteringComponent::SCATTERING_ALL, &bp->dirEL);
 
-    bp->m_dirLE = bp->m_dirEL.multiply(-1);
+    bp->dirLE = bp->dirEL.multiply(-1);
 
     // Evaluate radiance and probabilityDensityFunction and weight
     f = bp->evalRadiance();
@@ -271,26 +271,26 @@ PhotonMapRadianceMethod::photonMapDoComputePixelFluxEstimate(
     f = f.multiply(factor); // Flux estimate
 
     // Restore old values
-    lightEndNode->m_bsdfEval = oldBsdfL;
-    lightEndNode->m_bsdfComp = oldBsdfCompL;
+    lightEndNode->bsdfEval = oldBsdfL;
+    lightEndNode->bsdfComp = oldBsdfCompL;
 
-    eyeEndNode->m_bsdfEval = oldBsdfE;
-    eyeEndNode->m_bsdfComp = oldBsdfCompE;
+    eyeEndNode->bsdfEval = oldBsdfE;
+    eyeEndNode->bsdfComp = oldBsdfCompE;
 
-    lightEndNode->m_pdfFromNext = oldPdfL;
-    lightEndNode->m_rrPdfFromNext = oldRRPdfL;
+    lightEndNode->pdfFromNext = oldPdfL;
+    lightEndNode->rrPdfFromNext = oldRRPdfL;
 
     if ( lightPrevNode ) {
-        lightPrevNode->m_pdfFromNext = oldPdfLP;
-        lightPrevNode->m_rrPdfFromNext = oldRRPdfLP;
+        lightPrevNode->pdfFromNext = oldPdfLP;
+        lightPrevNode->rrPdfFromNext = oldRRPdfLP;
     }
 
-    eyeEndNode->m_pdfFromNext = oldPdfE;
-    eyeEndNode->m_rrPdfFromNext = oldRRPdfE;
+    eyeEndNode->pdfFromNext = oldPdfE;
+    eyeEndNode->rrPdfFromNext = oldRRPdfE;
 
     if ( eyePrevNode ) {
-        eyePrevNode->m_pdfFromNext = oldPdfEP;
-        eyePrevNode->m_rrPdfFromNext = oldRRPdfEP;
+        eyePrevNode->pdfFromNext = oldPdfEP;
+        eyePrevNode->rrPdfFromNext = oldRRPdfEP;
     }
 
     return f;
@@ -327,8 +327,8 @@ PhotonMapRadianceMethod::photonMapDoScreenNEE(
             camera,
             sceneQuery,
             sceneWorldSceneQueryWorkspace,
-            bp->m_eyeEndNode,
-            bp->m_lightEndNode,
+            bp->eyeEndNode,
+            bp->lightEndNode,
             &pixX,
             &pixY,
             epsilon) ) {
@@ -364,25 +364,25 @@ PhotonMapRadianceMethod::photonMapDoPhotonStore(
     const ColorRgb &power,
     double epsilon)
 {
-    if ( node->m_hit.getPatch() != nullptr && node->m_hit.getPatch()->getMaterial() != nullptr ) {
+    if ( node->hit.getPatch() != nullptr && node->hit.getPatch()->getMaterial() != nullptr ) {
         // Only add photons on surfaces with a certain reflection
         // coefficient (none without material)
 
-        const PhongMaterial *bsdf = node->m_hit.getPatch()->getMaterial();
+        const PhongMaterial *bsdf = node->hit.getPatch()->getMaterial();
 
-        if ( !PhotonMap::zeroAlbedo(bsdf, &node->m_hit, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, epsilon) ) {
-            Photon photon(node->m_hit.getPoint(), power, node->m_inDirF);
+        if ( !PhotonMap::zeroAlbedo(bsdf, &node->hit, ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY, epsilon) ) {
+            Photon photon(node->hit.getPoint(), power, node->inDirF);
 
             // Determine photon flags
             short flags = 0;
 
-            if ( node->m_depth == 1 ) {
+            if ( node->depth == 1 ) {
                 // Direct light photon
                 flags |= DIRECT_LIGHT_PHOTON;
             }
 
             if ( photonMapState.densityControl == PhotonMapDensityControlOption::NO_DENSITY_CONTROL ) {
-                return photonMapConfig.currentMap->addPhoton(photon, node->m_hit.getNormal(), flags);
+                return photonMapConfig.currentMap->addPhoton(photon, node->hit.getNormal(), flags);
             } else {
                 double reqDensity;
                 if ( photonMapState.densityControl == PhotonMapDensityControlOption::CONSTANT_RD ) {
@@ -390,11 +390,11 @@ PhotonMapRadianceMethod::photonMapDoPhotonStore(
                 } else {
                     reqDensity = photonMapConfig.currentImpMap->getRequiredDensity(
                             camera,
-                            node->m_hit.getPoint(),
-                            node->m_hit.getNormal());
+                            node->hit.getPoint(),
+                            node->hit.getNormal());
                 }
 
-                return photonMapConfig.currentMap->DC_AddPhoton(photon, node->m_hit, reqDensity, flags);
+                return photonMapConfig.currentMap->DC_AddPhoton(photon, node->hit, reqDensity, flags);
             }
         }
     }
@@ -421,17 +421,17 @@ PhotonMapRadianceMethod::photonMapHandlePath(
     double factor;
 
     // Iterate over all light nodes
-    bp->m_lightSize = 1;
-    SimpleRaytracingPathNode *currentNode = bp->m_lightPath;
+    bp->lightSize = 1;
+    SimpleRaytracingPathNode *currentNode = bp->lightPath;
 
-    bp->m_eyeSize = 1;
-    bp->m_eyeEndNode = bp->m_eyePath;
-    bp->m_geomConnect = 1.0; // No connection yet
+    bp->eyeSize = 1;
+    bp->eyeEndNode = bp->eyePath;
+    bp->geomConnect = 1.0; // No connection yet
 
     lDone = false;
     while ( !lDone ) {
         // Adjust accPower
-        factor = static_cast<double>(currentNode->m_G / currentNode->m_pdfFromPrev);
+        factor = static_cast<double>(currentNode->geometricFactor / currentNode->pdfFromPrev);
         powerR *= factor;
         powerG *= factor;
         powerB *= factor;
@@ -440,18 +440,18 @@ PhotonMapRadianceMethod::photonMapHandlePath(
         // Store photon, but not emitted light
         if ( config->currentMap == config->map ) {
             // Store
-            if ( bp->m_lightSize > 1 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
+            if ( bp->lightSize > 1 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
                 // Screen next event estimation for testing
-                bp->m_lightEndNode = currentNode;
+                bp->lightEndNode = currentNode;
                 photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
             }
         } else {
             // Caustic map...
             // Store
-            if ( bp->m_lightSize > 2 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
+            if ( bp->lightSize > 2 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
                 // Screen next event estimation for testing
 
-                bp->m_lightEndNode = currentNode;
+                bp->lightEndNode = currentNode;
                 photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
             }
         }
@@ -459,12 +459,12 @@ PhotonMapRadianceMethod::photonMapHandlePath(
         // Account for bsdf, node that for the first node, this accounts
         // for the emitted radiance.
         if ( !(currentNode->ends()) ) {
-            powerR *= currentNode->m_bsdfEval.getR();
-            powerG *= currentNode->m_bsdfEval.getG();
-            powerB *= currentNode->m_bsdfEval.getB();
+            powerR *= currentNode->bsdfEval.getR();
+            powerG *= currentNode->bsdfEval.getG();
+            powerB *= currentNode->bsdfEval.getB();
 
             currentNode = currentNode->next();
-            bp->m_lightSize++;
+            bp->lightSize++;
         } else {
             lDone = true;
         }
@@ -480,10 +480,10 @@ PhotonMapRadianceMethod::photonMapTracePath(
     PhotonMapConfig *config,
     int bsdfFlags,
     double epsilon) {
-    config->biPath.m_eyePath = config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config->biPath.m_eyePath, epsilon);
+    config->biPath.eyePath = config->eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config->biPath.eyePath, epsilon);
 
     // Use qmc for light sampling
-    SimpleRaytracingPathNode *path = config->biPath.m_lightPath;
+    SimpleRaytracingPathNode *path = config->biPath.lightPath;
 
     // First node
     double x1 = Rand48::drand48(); // nrs[0] * RECIP
@@ -494,7 +494,7 @@ PhotonMapRadianceMethod::photonMapTracePath(
         return;
     }
 
-    config->biPath.m_lightPath = path;  // In case no nodes were present
+    config->biPath.lightPath = path;  // In case no nodes were present
 
     path->ensureNext();
 
@@ -549,9 +549,9 @@ PhotonMapRadianceMethod::photonMapBRRealIteration(
 
     if ( photonMapState.densityControl == PhotonMapDensityControlOption::IMPORTANCE_RD
       && photonMapState.doImportanceMap ) {
-        photonMapState.i_iteration_nr++;
+        photonMapState.iterationNr++;
         photonMapConfig.currentMap = photonMapConfig.importanceMap;
-        photonMapState.totalIPaths = photonMapState.i_iteration_nr * photonMapState.iPathsPerIteration;
+        photonMapState.totalIPaths = photonMapState.iterationNr * photonMapState.iPathsPerIteration;
         photonMapConfig.currentMap->setTotalPaths(photonMapState.totalIPaths);
         photonMapConfig.importanceCMap->setTotalPaths(photonMapState.totalIPaths);
 
@@ -690,7 +690,7 @@ ColorRgb
 PhotonMapRadianceMethod::getNodeGRadiance(SimpleRaytracingPathNode *node, double epsilon) const {
     photonMapConfig.map->doBalancing(photonMapState.balanceKDTree);
     return static_cast<ColorRgb>(photonMapConfig.map->reconstruct(
-        &node->m_hit, node->m_inDirF, node->m_useBsdf, node->m_inBsdf, node->m_outBsdf, epsilon));
+        &node->hit, node->inDirF, node->useBsdf, node->inBsdf, node->outBsdf, epsilon));
 }
 
 /**
@@ -700,7 +700,7 @@ ColorRgb
 PhotonMapRadianceMethod::getNodeCRadiance(SimpleRaytracingPathNode *node, double epsilon) const {
     photonMapConfig.causticMap->doBalancing(photonMapState.balanceKDTree);
     return static_cast<ColorRgb>(photonMapConfig.causticMap->reconstruct(
-        &node->m_hit, node->m_inDirF, node->m_useBsdf, node->m_inBsdf, node->m_outBsdf, epsilon));
+        &node->hit, node->inDirF, node->useBsdf, node->inBsdf, node->outBsdf, epsilon));
 }
 
 ColorRgb

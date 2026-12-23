@@ -1,9 +1,10 @@
 import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { NodeWorkerExecutor } from "rpk-base/dist/java/concurrent/NodeWorkerExecutor";
-import { RefinementWorkers } from "rpk-base/dist/vsdk/toolkit/galerkin/refinement/RefinementWorkers";
+import { RefinementWorkers } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementWorkers";
 import { RandomWalkFinalTracingWorkers } from "rpk-base/dist/vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkFinalTracingWorkers";
 import { RpkApplication } from "./RpkApplication";
 import { WorkerMemory } from "./WorkerMemory";
+import { RefinementLayoutChannels } from "./RefinementLayoutChannels";
 
 export class Main {
   public static main(args: string[] | null): void {
@@ -29,6 +30,7 @@ if ((require as any).main === module) {
   RefinementWorkers.setWorkerFactory(
     () => new NodeWorkerExecutor(refinementModule, WorkerMemory.workerOptions()),
   );
+  RefinementWorkers.setLayoutChannelFactory(RefinementLayoutChannels.nodeFactory());
   // The threads of the Random Walk final tracing rebuild the scene from the
   // shared scene input (see RandomWalkFinalTracingWorkerMain)
   const tracingModule = path.join(__dirname, "RandomWalkFinalTracingWorkerMain.js");

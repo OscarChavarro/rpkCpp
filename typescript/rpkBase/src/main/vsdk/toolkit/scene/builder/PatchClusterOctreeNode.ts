@@ -1,10 +1,10 @@
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import { Compound } from "../../skin/Compound";
-import { RpkGeometry } from "../../skin/RpkGeometry";
+import { Compound } from "../../environment/geometry/patchHierarchy/Compound";
+import { RpkGeometry } from "../../environment/geometry/patchHierarchy/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { PatchSet } from "../../skin/PatchSet";
+import { PatchSet } from "../../environment/geometry/patchHierarchy/PatchSet";
 
 export class PatchClusterOctreeNode {
   private static readonly XYZ_EQUAL_MASK = 0x08;

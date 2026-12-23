@@ -11,7 +11,7 @@ import vsdk.toolkit.render.jogl.RadianceHierarchyOpenGLRenderer;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
@@ -235,7 +235,7 @@ public final class GlutDebugToolsMouseControl {
             if ( patch == null ) {
                 continue;
             }
-            if ( RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, patch) == null ) {
+            if ( RadianceHierarchyOpenGLRenderer.topLevelElement(model.scene, patch) < 0 ) {
                 continue;
             }
 

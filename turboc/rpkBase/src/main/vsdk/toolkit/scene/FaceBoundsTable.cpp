@@ -6,7 +6,7 @@ FaceBoundsTable::FaceBoundsTable(Patch *const *faces, const int inNumberOfFaces)
 {
     bounds = new AxisAlignedBoundingBox[numberOfFaces > 0 ? numberOfFaces : 1];
     for ( int i = 0; i < numberOfFaces; i++ ) {
-        faces[i]->computeAndGetBoundingBox(&bounds[i]);
+        faces[i]->computeBounds(&bounds[i]);
     }
 }
 

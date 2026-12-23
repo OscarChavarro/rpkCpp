@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
 
@@ -30,12 +30,12 @@ public final class Hierarchy {
     public static void elementHierarchyDefaults() {
         ElementHierarchyState.activeState().epsilon = DEFAULT_EH_EPSILON;
         ElementHierarchyState.activeState().minimumArea = DEFAULT_EH_MINIMUM_AREA;
-        ElementHierarchyState.activeState().do_h_meshing = DEFAULT_EH_HIERARCHICAL_MESHING ? 1 : 0;
+        ElementHierarchyState.activeState().doHMeshing = DEFAULT_EH_HIERARCHICAL_MESHING ? 1 : 0;
         ElementHierarchyState.activeState().clustering = DEFAULT_EH_CLUSTERING;
-        ElementHierarchyState.activeState().tvertex_elimination = DEFAULT_EH_T_VERTEX_ELIMINATION ? 1 : 0;
+        ElementHierarchyState.activeState().tvertexElimination = DEFAULT_EH_T_VERTEX_ELIMINATION ? 1 : 0;
         ElementHierarchyState.activeState().oracle = Hierarchy::powerOracle;
-        ElementHierarchyState.activeState().nr_elements = 0;
-        ElementHierarchyState.activeState().nr_clusters = 0;
+        ElementHierarchyState.activeState().nrElements = 0;
+        ElementHierarchyState.activeState().nrClusters = 0;
     }
 
     public static void elementHierarchyInit(RpkGeometry clusteredWorldGeometry) {
@@ -240,7 +240,7 @@ given toplevel surface elements is returned
         StochasticRadiosityElement src;
         Link link = new Link();
 
-        if ( ElementHierarchyState.activeState().do_h_meshing != 0
+        if ( ElementHierarchyState.activeState().doHMeshing != 0
           && ElementHierarchyState.activeState().clustering != HierarchyClusteringMode.NO_CLUSTERING ) {
             src = rcv = ElementHierarchyState.activeState().topCluster;
         } else {
@@ -277,7 +277,7 @@ after refinement
         double[] vs,
         ORACLE evaluateLink)
     {
-        if ( ElementHierarchyState.activeState().do_h_meshing == 0 ) {
+        if ( ElementHierarchyState.activeState().doHMeshing == 0 ) {
             link.rcv = rcvTop;
             link.src = srcTop;
         } else {

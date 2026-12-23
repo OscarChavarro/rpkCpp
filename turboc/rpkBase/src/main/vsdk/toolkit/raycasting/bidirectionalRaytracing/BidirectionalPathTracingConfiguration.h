@@ -28,8 +28,8 @@ class BidirPathTraceConfig {
     ScreenBuffer *screen;
     ToneMappingContext *toneMapOptions;
     double fluxToRadFactor;
-    int nx;
-    int ny;
+    int pixelX;
+    int pixelY;
     double pdfLNE; // pdf for sampling light point separately
 
     DensityBuffer *dBuffer;

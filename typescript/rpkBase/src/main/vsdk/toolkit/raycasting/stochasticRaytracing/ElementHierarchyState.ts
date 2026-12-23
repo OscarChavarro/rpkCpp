@@ -23,11 +23,11 @@ Global parameters controlling hierarchical refinement
 */
 export class ElementHierarchyState {
   public epsilon: number;
-  public do_h_meshing: number;
+  public doHMeshing: number;
   public minimumArea: number;
-  public nr_elements: number;
-  public nr_clusters: number;
-  public tvertex_elimination: number;
+  public nrElements: number;
+  public nrClusters: number;
+  public tvertexElimination: number;
   public clustering: HierarchyClusteringMode | null;
   public oracle: ORACLE | null;
   public topCluster: any;
@@ -40,11 +40,11 @@ export class ElementHierarchyState {
 
   public constructor() {
     this.epsilon = 0.0;
-    this.do_h_meshing = 0;
+    this.doHMeshing = 0;
     this.minimumArea = 0.0;
-    this.nr_elements = 0;
-    this.nr_clusters = 0;
-    this.tvertex_elimination = 0;
+    this.nrElements = 0;
+    this.nrClusters = 0;
+    this.tvertexElimination = 0;
     this.clustering = null;
     this.oracle = null;
     this.topCluster = null;

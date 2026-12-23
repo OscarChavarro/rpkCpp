@@ -10,12 +10,20 @@ RendererConfiguration::RendererConfiguration()
       useVertexColors(FALSE),
       vertexNormalSmoothingThresholdDegrees(15.0),
       wireColor(1, 1, 1), boundingVolumeColor(1, 1, 0), lodHint(0),
-      meshAccelerationMethod(TriangleMeshAccelerationMethod::WALD2007_BINNED_SAH)
+      meshAccelerationMethod(TriangleMeshAccelerationMethod::WALD2007_BINNED_SAH),
+      indirectIlluminationModels(IndirectIlluminationModelUtil::DEFAULT_MODELS)
 {
 }
 
 int RendererConfiguration::compareTo(const RendererConfiguration& other) const
 {
+    // The cpp port adds the bits of the indirect illumination schemes times
+    // 0x1000000000 to a 64-bit key; Turbo C++ 3.0 has no 64-bit integer, so
+    // they are compared first, which orders the configurations the same way
+    // (the rest of the key is below 0x1000000000)
+    if ( indirectIlluminationModels > other.indirectIlluminationModels ) return 1;
+    if ( indirectIlluminationModels < other.indirectIlluminationModels ) return -1;
+
     long valThis = 0x00;
     if ( surfaces ) valThis += 0x0001;
     if ( wires ) valThis += 0x0002;
@@ -70,6 +78,7 @@ void RendererConfiguration::cloneFrom(const RendererConfiguration& other)
     vertexNormalSmoothingThresholdDegrees = other.vertexNormalSmoothingThresholdDegrees;
     lodHint = other.lodHint;
     meshAccelerationMethod = other.meshAccelerationMethod;
+    indirectIlluminationModels = other.indirectIlluminationModels;
 }
 
 RendererConfiguration RendererConfiguration::clone() const
@@ -192,7 +201,34 @@ String RendererConfiguration::toString() const
         String::valueOf(vertexNormalSmoothingThresholdDegrees) + " deg\n";
     msg += "  - Mesh acceleration method: " +
         String(TriangleMeshAccelerationMethodUtil::name(meshAccelerationMethod)) + "\n";
+    msg += "  - Indirect illumination:";
+    if ( indirectIlluminationModels == IndirectIlluminationModelUtil::NONE ) {
+        msg += " none";
+    }
+    for ( int i = 0; i < IndirectIlluminationModelUtil::COUNT; i++ ) {
+        IndirectIlluminationModel::Value model = IndirectIlluminationModelUtil::fromCode(i);
+        if ( isIndirectIlluminationModelSet(model) ) {
+            msg += " ";
+            msg += IndirectIlluminationModelUtil::name(model);
+        }
+    }
+    msg += "\n";
     return msg;
+}
+
+void RendererConfiguration::setIndirectIlluminationModels(int models)
+{
+    indirectIlluminationModels = models;
+}
+
+int RendererConfiguration::getIndirectIlluminationModels() const
+{
+    return indirectIlluminationModels;
+}
+
+BOOLEAN RendererConfiguration::isIndirectIlluminationModelSet(IndirectIlluminationModel::Value model) const
+{
+    return (indirectIlluminationModels & IndirectIlluminationModelUtil::bit(model)) != 0;
 }
 
 // Integral constants bound to references (i.e. by `?:`) need a

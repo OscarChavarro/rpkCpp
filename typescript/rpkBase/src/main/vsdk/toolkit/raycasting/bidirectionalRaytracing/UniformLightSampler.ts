@@ -75,13 +75,13 @@ export class UniformLightSampler extends NextEventSampler {
     let light: Patch | null;
     let point = new Vector3Dd();
 
-    newNode.m_depth = 0;
-    newNode.m_rayType = PathRayType.STOPS;
+    newNode.depth = 0;
+    newNode.rayType = PathRayType.STOPS;
 
-    newNode.m_useBsdf = null;
-    newNode.m_inBsdf = null;
-    newNode.m_outBsdf = null;
-    newNode.m_G = 1.0;
+    newNode.useBsdf = null;
+    newNode.inBsdf = null;
+    newNode.outBsdf = null;
+    newNode.geometricFactor = 1.0;
 
     if (this.unitsActive) {
       if (this.currentPatch !== null) {
@@ -116,20 +116,20 @@ export class UniformLightSampler extends NextEventSampler {
 
       if (light.material !== null && light.material.hasEmission() && thisNode !== null) {
         const thisContextOk = [false];
-        const thisContext = thisNode.m_hit.shadingPoint(thisContextOk, epsilon);
+        const thisContext = thisNode.hit.shadingPoint(thisContextOk, epsilon);
         if (!thisContextOk[0]) {
           return false;
         }
         dir = light.material.emissionSample(thisContext, flags, x1, x2, null, pdf);
       }
 
-      point = thisNode!.m_hit.getPoint().subtract(dir);
+      point = thisNode!.hit.getPoint().subtract(dir);
 
-      newNode.m_hit.init(light, point, null, light.material);
+      newNode.hit.init(light, point, null, light.material);
 
-      newNode.m_inDirT = dir.multiply(-1.0);
-      newNode.m_inDirF = dir;
-      newNode.m_normal = dir;
+      newNode.inDirT = dir.multiply(-1.0);
+      newNode.inDirF = dir;
+      newNode.normal = dir;
 
       pdfPoint = pdf[0]!;
     }
@@ -137,16 +137,16 @@ export class UniformLightSampler extends NextEventSampler {
       point = light.uniformPoint(x1, x2)!;
       pdfPoint = 1.0 / light.getArea();
 
-      newNode.m_hit.init(light, point, light.getNormal(), light.material);
+      newNode.hit.init(light, point, light.getNormal(), light.material);
       const normal = [new Vector3Dd()];
-      newNode.m_hit.shadingNormal(normal, epsilon);
-      newNode.m_hit.setNormal(normal[0]!);
-      newNode.m_normal = newNode.m_hit.getNormal();
+      newNode.hit.shadingNormal(normal, epsilon);
+      newNode.hit.setNormal(normal[0]!);
+      newNode.normal = newNode.hit.getNormal();
     }
 
-    newNode.m_pdfFromPrev = pdfLight * pdfPoint;
+    newNode.pdfFromPrev = pdfLight * pdfPoint;
 
-    newNode.m_accUsedComponents = 0;
+    newNode.accUsedComponents = 0;
 
     newNode.accumulatedRussianRouletteFactors = 1.0;
 
@@ -174,20 +174,20 @@ export class UniformLightSampler extends NextEventSampler {
       if (this.lightList === null) {
         return 0.0;
       }
-      const position = newNode.m_hit.getPoint();
-      localPdf = this.lightList.evalPdf(newNode.m_hit.getPatch() as Patch, position, epsilon);
+      const position = newNode.hit.getPoint();
+      localPdf = this.lightList.evalPdf(newNode.hit.getPatch() as Patch, position, epsilon);
     }
 
-    if ((newNode.m_hit.getPatch() as Patch).hasZeroVertices()) {
+    if ((newNode.hit.getPatch() as Patch).hasZeroVertices()) {
       let pdfDir: number;
-      if ((newNode.m_hit.getPatch() as Patch).material === null || !(newNode.m_hit.getPatch() as Patch).material!.hasEmission()) {
+      if ((newNode.hit.getPatch() as Patch).material === null || !(newNode.hit.getPatch() as Patch).material!.hasEmission()) {
         pdfDir = 0.0;
       }
       else {
         const outPdfDir = [0.0];
-        (newNode.m_hit.getPatch() as Patch).material!.emissionEvaluate(
+        (newNode.hit.getPatch() as Patch).material!.emissionEvaluate(
           null,
-          newNode.m_inDirF,
+          newNode.inDirF,
           ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
           outPdfDir
         );
@@ -197,8 +197,8 @@ export class UniformLightSampler extends NextEventSampler {
       localPdf *= pdfDir;
     }
     else {
-      if (localPdf >= epsilon && (newNode.m_hit.getPatch() as Patch).getArea() > epsilon) {
-        localPdf = localPdf / (newNode.m_hit.getPatch() as Patch).getArea();
+      if (localPdf >= epsilon && (newNode.hit.getPatch() as Patch).getArea() > epsilon) {
+        localPdf = localPdf / (newNode.hit.getPatch() as Patch).getArea();
       }
       else {
         localPdf = 0.0;

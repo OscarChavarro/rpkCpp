@@ -10,10 +10,10 @@ optimisations/enhancements from ray shade 4.0.6 by Graig Kolb, Stanford U
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/PatchSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
-#include "vsdk/toolkit/skin/MinMaxBox.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/MinMaxBox.h"
 #include "vsdk/toolkit/scene/VoxelGrid.h"
 
 short
@@ -217,11 +217,7 @@ VoxelGrid::putItemInsideVoxelGrid(VoxelData *item, const AxisAlignedBoundingBox 
 void
 VoxelGrid::putPatchInsideVoxelGrid(Patch *patch) {
     AxisAlignedBoundingBox localBounds = AxisAlignedBoundingBox::empty();
-    if ( patch->boundingBox != NULL ) {
-        localBounds = *patch->boundingBox;
-    } else {
-        patch->computeAndGetBoundingBox(&localBounds);
-    }
+    patch->computeBounds(&localBounds);
 
     VoxelData *voxelData = new VoxelData(patch, VOXEL_DATA_PATCH_MASK, nextItemIndex());
     putItemInsideVoxelGrid(voxelData, &localBounds);

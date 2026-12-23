@@ -1,385 +1,235 @@
-import { OutputStream } from "@vitral/base/java/io/OutputStream";
-import type { DirectPotentialTable } from "../scene/DirectPotentialTable";
-import type { FaceColorTable } from "../environment/geometry/elements/FaceColorTable";
 import { String as JavaString } from "@vitral/base/java/lang/String";
-import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
+import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
+import type { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
+import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { PatchRadiometry } from "../environment/geometry/elements/PatchRadiometry";
-import { ClusterCreationStrategy } from "./clustering/ClusterCreationStrategy";
-import { GatheringClusteredStrategy } from "./GatheringClusteredStrategy";
-import { GatheringSimpleStrategy } from "./GatheringSimpleStrategy";
-import { GatheringStrategy } from "./GatheringStrategy";
-import { ScratchVisibilityStrategy } from "./clustering/ScratchVisibilityStrategy";
-import { ShootingStrategy } from "./ShootingStrategy";
-import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
+import type { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
+import { GalerkinErrorNorm } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinErrorNorm";
+import { GalerkinSolver } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/GalerkinSolver";
+import { GalerkinDirectPotentials } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinDirectPotentials";
+import { GalerkinElement } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement";
+import { GalerkinFaceTable } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinFaceTable";
+import { GalerkinGeometryTable } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinGeometryTable";
+import { Interaction } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/Interaction";
+import type { Patch } from "../environment/geometry/elements/Patch";
+import type { RpkElement } from "../environment/geometry/elements/RpkElement";
+import { Potential } from "../render/Potential";
 import { RadianceMethod } from "../scene/RadianceMethod";
 import { RadianceMethodAlgorithm } from "../scene/RadianceMethodAlgorithm";
-import { Scene } from "../scene/Scene";
-import { RpkElement } from "../environment/geometry/elements/RpkElement";
-import { Patch } from "../environment/geometry/elements/Patch";
-import { ToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMap";
-import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
-import { GalerkinBasis } from "./hierarchicalModel/GalerkinBasis";
-import { GalerkinClusteringStrategy } from "./configuration/GalerkinClusteringStrategy";
-import { GalerkinElement } from "./hierarchicalModel/GalerkinElement";
-import { RefinementWorkers } from "./refinement/RefinementWorkers";
-import { GalerkinIterationMethod } from "./configuration/GalerkinIterationMethod";
-import { GalerkinState } from "./hierarchicalModel/GalerkinState";
-import { Interaction } from "./hierarchicalModel/Interaction";
+import type { Scene } from "../scene/Scene";
+import { GalerkinSceneTables } from "./GalerkinSceneTables";
+import { GalerkinSceneVisibility } from "./GalerkinSceneVisibility";
 
+/**
+RenderPark's Galerkin radiance method: the adapter between the scene and
+VITRAL's GalerkinSolver. It fills the face table of the solver from the
+patches of the scene (createPatchData), its geometry table from the
+geometries of the scene, gives it the radiometry and the direct potentials
+of the scene and the scene's visibility (GalerkinSceneVisibility), and turns
+the radiance of the solution into the display colors of the patches.
+
+TypeScript has no RadianceHierarchyView: the hierarchy is not displayed.
+*/
 export class GalerkinRadianceMethod extends RadianceMethod {
-  private static readonly STRING_LENGTH = 2000;
-
-  private gatheringStrategy: GatheringStrategy | null;
-
-  public static galerkinState = new GalerkinState();
-
-  public static freeMemory(): void {
-    ScratchVisibilityStrategy.scratchTerminate(GalerkinRadianceMethod.galerkinState);
-  }
-
-  // The scene's display colors, bound when the method is initialized; only
-  // terminate reads it (see there)
-  private static faceColors: FaceColorTable | null = null;
-
-  /**
-  Recomputes the color of a patch using ambient radiance term, ... if requested for
-  */
-  public static recomputePatchColor(patch: Patch, faceColors: FaceColorTable): void {
-    if (patch === null || !(GalerkinRadianceMethod.galerkinState.boundElement(patch) instanceof GalerkinElement)) {
-      return;
-    }
-
-    const element = GalerkinRadianceMethod.galerkinState.topLevelElement(patch);
-    const reflectivity = element.getRd();
-    const radVis = new ColorRgbMutable(0.0, 0.0, 0.0);
-
-    // Compute the patches color based on its radiance + ambient radiance if desired
-    if (GalerkinRadianceMethod.galerkinState.useAmbientRadiance !== 0) {
-      radVis.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.ambientRadiance);
-      radVis.add(radVis, (element.getRadiance() as ColorRgbMutable[])[0]!);
-      const patchColor = new ColorRgbMutable(ToneMap.radianceToRgb(
-        radVis.toImmutable(),
-        GalerkinRadianceMethod.galerkinState.toneMapOptions as ToneMappingContext,
-      ));
-      faceColors.set(patch.getFaceIndex(), patchColor);
-    }
-    else {
-      const patchColor = new ColorRgbMutable(ToneMap.radianceToRgb(
-        (element.getRadiance() as ColorRgbMutable[])[0]!.toImmutable(),
-        GalerkinRadianceMethod.galerkinState.toneMapOptions as ToneMappingContext,
-      ));
-      faceColors.set(patch.getFaceIndex(), patchColor);
-    }
-    patch.computeVertexColors(faceColors);
-  }
+  private readonly faces: GalerkinFaceTable;
+  private readonly geometries: GalerkinGeometryTable;
+  private readonly directPotentials: GalerkinDirectPotentials;
+  private visibility: GalerkinSceneVisibility | null;
+  private toneMapOptions: ToneMappingContext | null; // Not owned
+  private readonly solver: GalerkinSolver;
 
   public constructor() {
     super();
+    this.faces = new GalerkinFaceTable();
+    this.geometries = new GalerkinGeometryTable();
+    this.directPotentials = new GalerkinDirectPotentials();
+    this.visibility = null;
+    this.toneMapOptions = null;
+    this.solver = new GalerkinSolver();
     this.className = RadianceMethodAlgorithm.GALERKIN;
-    this.gatheringStrategy = null;
+    this.solver.setFaces(this.faces);
+  }
+
+  public getSolver(): GalerkinSolver {
+    return this.solver;
+  }
+
+  /**
+  Copies the inputs of the solve that the scene keeps up to date: its radiometry
+  and the direct potentials of its faces
+  */
+  private copyInputs(scene: Scene): void {
+    this.solver.setRadiometry(GalerkinSceneTables.radiometry(scene));
+    const sceneDirectPotentials = scene.getDirectPotentials();
+    const numberOfFaces = sceneDirectPotentials !== null ? sceneDirectPotentials.getNumberOfFaces() : 0;
+    this.directPotentials.setNumberOfFaces(numberOfFaces);
+    for (let i = 0; i < numberOfFaces; i++) {
+      this.directPotentials.set(i, sceneDirectPotentials!.get(i));
+    }
+    if (sceneDirectPotentials !== null) {
+      this.directPotentials.setMaximums(
+        sceneDirectPotentials.getMaximumPotential(),
+        sceneDirectPotentials.getMaximumImportance(),
+      );
+    }
+    else {
+      this.directPotentials.setMaximums(0.0, 0.0);
+    }
+    this.solver.setDirectPotentials(this.directPotentials);
+  }
+
+  private deleteVisibility(): void {
+    this.solver.setVisibility(null, null);
+    this.visibility = null;
+  }
+
+  /**
+  Recomputes the color of a patch from its radiance (with the ambient radiance
+  when the option is on)
+  */
+  private recomputePatchColor(scene: Scene, patch: number): void {
+    const faceColors = scene.getFaceColors()!;
+    faceColors.set(
+      patch,
+      new ColorRgbMutable(ToneMap.radianceToRgb(this.solver.getDisplayRadiance(patch), this.toneMapOptions!)),
+    );
+    scene.getFace(patch).computeVertexColors(faceColors);
   }
 
   public override getRadianceMethodName(): string {
     return "Galerkin";
   }
 
-  public setStrategy(): void {
-    this.gatheringStrategy = null;
-    if (GalerkinRadianceMethod.galerkinState.clustered !== 0) {
-      this.gatheringStrategy = new GatheringClusteredStrategy();
+  /**
+  Fills the geometry table of the solve from the cluster hierarchy and the
+  geometries of the scene
+  */
+  private buildGeometryTable(scene: Scene): void {
+    this.geometries.clear();
+    this.geometries.setClusterRoot(
+      scene.clusteredRootGeometry !== null
+        ? GalerkinSceneTables.addGeometryNode(this.geometries, scene.clusteredRootGeometry)
+        : -1,
+    );
+    for (let i = 0; scene.geometryList !== null && i < scene.geometryList.length; i++) {
+      this.geometries.addToSceneWorld(GalerkinSceneTables.addGeometryNode(this.geometries, scene.geometryList[i]!));
     }
-    else {
-      this.gatheringStrategy = new GatheringSimpleStrategy();
-    }
-  }
-
-  private static patchInit(patch: Patch, directPotentials: DirectPotentialTable, faceColors: FaceColorTable): void {
-    if (patch === null || !(GalerkinRadianceMethod.galerkinState.boundElement(patch) instanceof GalerkinElement)) {
-      return;
-    }
-
-    const element = GalerkinRadianceMethod.galerkinState.topLevelElement(patch);
-    const selfEmittanceRadiance = element.getEd();
-
-    if (GalerkinRadianceMethod.galerkinState.useConstantRadiance !== 0) {
-      // See Neumann et-al, "The Constant Radiosity Step", Euro-graphics Rendering Workshop
-      // '95, Dublin, Ireland, June 1995, p 336-344
-      if (GalerkinRadianceMethod.galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-        (element.getUnShotRadiance() as ColorRgbMutable[])[0]!.subtract(
-          (element.getRadiance() as ColorRgbMutable[])[0]!,
-          GalerkinRadianceMethod.galerkinState.constantRadiance,
-        );
-      }
-    }
-    else {
-      (element.getRadiance() as ColorRgbMutable[])[0]!.set(selfEmittanceRadiance.r, selfEmittanceRadiance.g, selfEmittanceRadiance.b);
-      if (GalerkinRadianceMethod.galerkinState.galerkinIterationMethod === GalerkinIterationMethod.SOUTH_WELL) {
-        (element.getUnShotRadiance() as ColorRgbMutable[])[0]!.set(
-          (element.getRadiance() as ColorRgbMutable[])[0]!.r,
-          (element.getRadiance() as ColorRgbMutable[])[0]!.g,
-          (element.getRadiance() as ColorRgbMutable[])[0]!.b,
-        );
-      }
-    }
-
-    if (GalerkinRadianceMethod.galerkinState.importanceDriven !== 0) {
-      switch (GalerkinRadianceMethod.galerkinState.galerkinIterationMethod) {
-        case GalerkinIterationMethod.GAUSS_SEIDEL:
-        case GalerkinIterationMethod.JACOBI:
-        case GalerkinIterationMethod.PARALLEL_JACOBI:
-          element.setPotential(directPotentials.get(patch.getFaceIndex()));
-          break;
-        case GalerkinIterationMethod.SOUTH_WELL:
-          element.setPotential(directPotentials.get(patch.getFaceIndex()));
-          element.setUnShotPotential(directPotentials.get(patch.getFaceIndex()));
-          break;
-        default:
-          VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "patchInit", "Invalid iteration method");
-      }
-    }
-
-    GalerkinRadianceMethod.recomputePatchColor(patch, faceColors);
+    this.solver.setGeometries(this.geometries);
   }
 
   public override initialize(scene: Scene, toneMapOptions: ToneMappingContext): void {
-    GalerkinRadianceMethod.galerkinState.setRadianceElements(scene.getRadianceElements());
-    GalerkinRadianceMethod.galerkinState.setSceneRadiometry(scene.getRadiometry());
-    GalerkinRadianceMethod.galerkinState.setDirectPotentials(scene.getDirectPotentials());
-    GalerkinRadianceMethod.faceColors = scene.getFaceColors();
-    GalerkinRadianceMethod.galerkinState.toneMapOptions = toneMapOptions;
-    if (GalerkinRadianceMethod.galerkinState.toneMapOptions === null) {
-      VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "GalerkinRadianceMethod::initialize", "Tone mapping context not provided");
+    this.toneMapOptions = toneMapOptions;
+    this.deleteVisibility();
+    this.visibility = new GalerkinSceneVisibility(scene);
+    this.solver.setVisibility(this.visibility, GalerkinSceneVisibility.newSceneWorkspace());
+    this.copyInputs(scene);
+    if (this.toneMapOptions === null) {
+      VsdkLogger.reportMessage("GalerkinRadianceMethod", VsdkLogger.FATAL_ERROR, "GalerkinRadianceMethod::initialize", "Tone mapping context not provided");
     }
 
-    GalerkinRadianceMethod.galerkinState.iterationNumber = 0;
-    GalerkinRadianceMethod.galerkinState.cpuSeconds = 0.0;
+    this.buildGeometryTable(scene);
+    this.solver.initialize();
 
-    GalerkinElement.initializeBasis();
-    GalerkinRadianceMethod.galerkinState.prepareLinks();
-
-    // C++ copies the values (ColorRgb assignment): the state's colours are its
-    // own, the shooting iterations change the ambient radiance in place
-    const estimatedAverageRadiance = scene.getRadiometry().getEstimatedAverageRadiance();
-    GalerkinRadianceMethod.galerkinState.constantRadiance.set(estimatedAverageRadiance.r, estimatedAverageRadiance.g, estimatedAverageRadiance.b);
-    if (GalerkinRadianceMethod.galerkinState.useConstantRadiance !== 0) {
-      GalerkinRadianceMethod.galerkinState.ambientRadiance.clear();
-    }
-    else {
-      GalerkinRadianceMethod.galerkinState.ambientRadiance.set(estimatedAverageRadiance.r, estimatedAverageRadiance.g, estimatedAverageRadiance.b);
-    }
-
-    for (let i = 0; scene.patchList !== null && i < scene.patchList.length; i++) {
-      GalerkinRadianceMethod.patchInit(scene.patchList[i]!, scene.getDirectPotentials()!, scene.getFaceColors()!);
-    }
-
-    GalerkinRadianceMethod.galerkinState.topCluster = ClusterCreationStrategy.createClusterHierarchy(
-      scene.clusteredRootGeometry,
-      GalerkinRadianceMethod.galerkinState,
-    );
-
-    if (GalerkinRadianceMethod.galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
-      ScratchVisibilityStrategy.scratchInit(GalerkinRadianceMethod.galerkinState);
+    for (let i = 0; i < this.faces.getNumberOfOrderedFaces(); i++) {
+      this.recomputePatchColor(scene, this.faces.getFaceInOrder(i));
     }
   }
 
   public override doStep(scene: Scene, backfaceCulling: boolean, epsilon: number): boolean {
-    if (GalerkinRadianceMethod.galerkinState.iterationNumber < 0) {
-      VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "doGalerkinOneStep", "method not initialized");
-      return true;
+    if (this.solver.getIterationNumber() < 0) {
+      return this.solver.doStep(false, epsilon); // Reports the solver is not initialized
     }
 
-    GalerkinRadianceMethod.galerkinState.iterationNumber++;
-    GalerkinRadianceMethod.galerkinState.lastClock = process.hrtime.bigint();
-
-    let done: boolean;
-    switch (GalerkinRadianceMethod.galerkinState.galerkinIterationMethod) {
-      case GalerkinIterationMethod.JACOBI:
-      case GalerkinIterationMethod.PARALLEL_JACOBI:
-      case GalerkinIterationMethod.GAUSS_SEIDEL:
-        if (this.gatheringStrategy === null) {
-          this.setStrategy();
-        }
-        done = (this.gatheringStrategy as GatheringStrategy).doGatheringIteration(
-          scene,
-          GalerkinRadianceMethod.galerkinState,
-          backfaceCulling, epsilon
-        );
-        break;
-      case GalerkinIterationMethod.SOUTH_WELL:
-        done = ShootingStrategy.doShootingStep(scene, GalerkinRadianceMethod.galerkinState, backfaceCulling, epsilon);
-        break;
-      default:
-        VsdkLogger.reportMessage(this, VsdkLogger.FATAL_ERROR, "doGalerkinOneStep", JavaString.format("Invalid iteration method %s\n", GalerkinRadianceMethod.galerkinState.galerkinIterationMethod).toString());
-        done = true;
-        break;
+    // Input: the direct potentials of the faces, recomputed for the first
+    // iteration and after each change of the camera of an importance-driven
+    // solve, and the radiometry of the scene
+    const directPotentialsUpdated = this.solver.getState().importanceDriven !== 0
+      && (this.solver.getIterationNumber() < 1 || scene.isCameraChanged());
+    if (directPotentialsUpdated) {
+      Potential.updateDirectPotential(scene, backfaceCulling, epsilon);
+      scene.acceptCameraChange();
     }
+    this.copyInputs(scene);
 
-    GalerkinRadianceMethod.updateCpuSecs();
+    const done = this.solver.doStep(directPotentialsUpdated, epsilon);
+
+    // Output: the colors of the faces, from the radiance of the solution
+    if (this.solver.isRadianceChanged()) {
+      for (let i = 0; i < this.faces.getNumberOfOrderedFaces(); i++) {
+        this.recomputePatchColor(scene, this.faces.getFaceInOrder(i));
+      }
+      this.solver.acknowledgeRadianceChange();
+    }
     return done;
   }
 
-  private static galerkinDestroyClusterHierarchy(clusterElement: GalerkinElement): void {
-    if (clusterElement === null || !clusterElement.isCluster()) {
-      return;
-    }
-
-    for (let i = 0;
-      clusterElement.getIrregularSubElements() !== null && i < clusterElement.getIrregularSubElements()!.length;
-      i++) {
-      const child = clusterElement.getIrregularSubElements()![i];
-      if (child instanceof GalerkinElement) {
-        GalerkinRadianceMethod.galerkinDestroyClusterHierarchy(child as GalerkinElement);
-      }
-    }
-    // C++ deletes the cluster here (terminate calls this once for the whole
-    // hierarchy, the top cluster included: the C++ double delete of the top
-    // cluster has no TypeScript counterpart)
-    clusterElement.destroy();
-  }
-
-  private static regularSubdivisionDepth(element: GalerkinElement): number {
-    if (element === null || element.getRegularSubElements() === null) {
-      return 0;
-    }
-    let maxChildDepth = 0;
-    for (let i = 0; i < 4; i++) {
-      if (element.getRegularSubElements()![i] instanceof GalerkinElement) {
-        const childDepth = GalerkinRadianceMethod.regularSubdivisionDepth(
-          element.getRegularSubElements()![i] as GalerkinElement,
-        );
-        if (childDepth > maxChildDepth) {
-          maxChildDepth = childDepth;
-        }
-      }
-    }
-    return 1 + maxChildDepth;
-  }
-
-  public override terminate(scenePatches: Patch[]): void {
-    if (GalerkinRadianceMethod.galerkinState.clusteringStrategy === GalerkinClusteringStrategy.Z_VISIBILITY) {
-      ScratchVisibilityStrategy.scratchTerminate(GalerkinRadianceMethod.galerkinState);
-    }
-
-    if (scenePatches !== null) {
-      for (let i = 0; i < scenePatches.length; i++) {
-        const patch = scenePatches[i]!;
-        if (patch !== null && GalerkinRadianceMethod.faceColors !== null) {
-          GalerkinRadianceMethod.recomputePatchColor(patch, GalerkinRadianceMethod.faceColors);
-        }
-      }
-    }
-
-    if (GalerkinRadianceMethod.galerkinState.topCluster !== null) {
-      GalerkinRadianceMethod.galerkinDestroyClusterHierarchy(
-        GalerkinRadianceMethod.galerkinState.topCluster,
-      );
-      GalerkinRadianceMethod.galerkinState.topCluster = null;
-    }
-    GalerkinRadianceMethod.galerkinState.iterationNumber = -1;
-  }
-
-  private static updateCpuSecs(): void {
-    const t = process.hrtime.bigint();
-    GalerkinRadianceMethod.galerkinState.cpuSeconds += Number(t - GalerkinRadianceMethod.galerkinState.lastClock) / 1_000_000_000.0;
-    GalerkinRadianceMethod.galerkinState.lastClock = t;
-  }
-
-  private computePatchRadiance(patch: Patch, u: number, v: number): ColorRgbMutable {
-    if (patch === null) {
-      const black = new ColorRgbMutable();
-      black.clear();
-      return black;
-    }
-
-    if (patch.getFace().hasJacobian()) {
-      const uu = [u];
-      const vv = [v];
-      patch.biLinearToUniform(uu, vv);
-      u = uu[0]!;
-      v = vv[0]!;
-    }
-
-    const topLevelElement = GalerkinElement.fromPatch(GalerkinRadianceMethod.galerkinState, patch);
-    if (topLevelElement === null) {
-      const black = new ColorRgbMutable();
-      black.clear();
-      return black;
-    }
-    const uu = [u];
-    const vv = [v];
-    const leaf = topLevelElement.regularLeafAtPoint(uu, vv);
-    const rad = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0]!, vv[0]!);
-
-    if (GalerkinRadianceMethod.galerkinState.useAmbientRadiance !== 0) {
-      const reflectivity = GalerkinRadianceMethod.galerkinState.topLevelElement(patch).getRd();
-      const ambientRadiance = new ColorRgbMutable();
-      ambientRadiance.scalarProduct(reflectivity, GalerkinRadianceMethod.galerkinState.ambientRadiance);
-      rad.add(rad, ambientRadiance);
-    }
-
-    return rad;
+  public override terminate(_scenePatches: Patch[]): void {
+    this.solver.terminate();
+    this.faces.clear();
+    this.geometries.clear();
+    this.deleteVisibility();
   }
 
   public override getRadiance(
-    camera: CameraRaySampler,
+    _camera: CameraRaySampler,
     patch: Patch,
     u: number,
     v: number,
-    dir: Vector3Dd,
-    smoothShading: boolean,
-    epsilon: number,
+    _dir: Vector3Dd,
+    _smoothShading: boolean,
+    _epsilon: number,
   ): ColorRgbMutable {
-    if (camera !== null || dir !== null || smoothShading) {
-      // Parameters intentionally unused in this method.
-    }
-    return this.computePatchRadiance(patch, u, v);
+    return new ColorRgbMutable(this.solver.radianceAt(patch.getFaceIndex(), u, v));
   }
 
   /**
-  Radiance data for a Patch is a surface element
+  Adds the face of the patch to the face table of the solve (its geometry, its
+  diffuse reflectance and emittance, whether it is a light source and its
+  twin) and creates its top-level element. The elements are the solver's own:
+  nothing is bound in the scene's RadianceElementTable
   */
-  public override createPatchData(patch: Patch): RpkElement {
-    // TypeScript: parallel Jacobi over several threads keeps the tables of
-    // the state in shared memory, from the first element on
-    RefinementWorkers.prepareAllocator(GalerkinRadianceMethod.galerkinState);
-    return new GalerkinElement(patch, GalerkinRadianceMethod.galerkinState);
+  public override createPatchData(patch: Patch): RpkElement | null {
+    GalerkinSceneTables.addFace(this.faces, patch);
+    this.solver.setFaces(this.faces);
+    this.solver.createTopLevelElement(patch.getFaceIndex());
+    return null;
   }
 
   public override destroyPatchData(patch: Patch): void {
-    if (patch === null) {
-      return;
-    }
-    // Elements are bound once the method has been initialized; the caller
-    // clears the binding in the scene's RadianceElementTable. C++ deletes the
-    // element: its rows go back to the element and link tables
-    const radianceElements = GalerkinRadianceMethod.galerkinState.getRadianceElements();
-    if (radianceElements !== null) {
-      const element = radianceElements.get(patch.getFaceIndex());
-      if (element instanceof GalerkinElement) {
-        element.destroy();
-      }
+    if (patch !== null) {
+      this.solver.destroyTopLevelElement(patch.getFaceIndex());
     }
   }
 
   public override getStats(): string {
+    const galerkinState = this.solver.getState();
+    const radiometry = galerkinState.getRadiometry();
+    const colorSpace = this.toneMapOptions!.getColorSpace();
+    const maxRadiance = radiometry.getMaxSelfEmittedRadiance();
+    const maxPower = radiometry.getMaxSelfEmittedPower();
+    const radianceNorm = galerkinState.errorNorm === GalerkinErrorNorm.RADIANCE_ERROR;
+    const linkErrorThreshold = radianceNorm
+      ? Math.PI * (galerkinState.relLinkErrorThreshold
+        * colorSpace.spectrumLuminance(maxRadiance.getR(), maxRadiance.getG(), maxRadiance.getB()))
+      : galerkinState.relLinkErrorThreshold
+        * colorSpace.spectrumLuminance(maxPower.getR(), maxPower.getG(), maxPower.getB());
     let stats = "";
     stats += "Galerkin Radiosity Statistics:\n\n";
-    stats += `Iteration nr: ${GalerkinRadianceMethod.galerkinState.iterationNumber}\n`;
-    stats += `Nr. elements: ${GalerkinElement.getNumberOfElements()}\n`;
-    stats += `clusters: ${GalerkinElement.getNumberOfClusters()}\n`;
-    stats += `surface elements: ${GalerkinElement.getNumberOfSurfaceElements()}\n`;
-    stats += `Nr. interactions: ${Interaction.getNumberOfInteractions()}\n`;
-    stats += `cluster to cluster: ${Interaction.getNumberOfClusterToClusterInteractions()}\n`;
-    stats += `cluster to surface: ${Interaction.getNumberOfClusterToSurfaceInteractions()}\n`;
-    stats += `surface to cluster: ${Interaction.getNumberOfSurfaceToClusterInteractions()}\n`;
-    stats += `surface to surface: ${Interaction.getNumberOfSurfaceToSurfaceInteractions()}\n`;
-    stats += `shadow hits: ${GalerkinRadianceMethod.galerkinState.getShadowStatistics().getShadowRays()}\n`;
-    stats += `shadow hits cached: ${GalerkinRadianceMethod.galerkinState.getShadowStatistics().getShadowCacheHits()}\n`;
-    stats += `CPU time: ${GalerkinRadianceMethod.galerkinState.cpuSeconds} secs\n`;
-    stats += `Clustered: ${GalerkinRadianceMethod.galerkinState.clustered}\n`;
-    stats += `Importance driven: ${GalerkinRadianceMethod.galerkinState.importanceDriven}\n`;
+    stats += JavaString.format("Iteration: %d\n\n", galerkinState.iterationNumber).toString();
+    stats += JavaString.format("Nr. elements: %d\n", GalerkinElement.getNumberOfElements()).toString();
+    stats += JavaString.format("clusters: %d\n", GalerkinElement.getNumberOfClusters()).toString();
+    stats += JavaString.format("surface elements: %d\n\n", GalerkinElement.getNumberOfSurfaceElements()).toString();
+    stats += JavaString.format("Nr. interactions: %d\n", Interaction.getNumberOfInteractions()).toString();
+    stats += JavaString.format("cluster to cluster: %d\n", Interaction.getNumberOfClusterToClusterInteractions()).toString();
+    stats += JavaString.format("cluster to surface: %d\n", Interaction.getNumberOfClusterToSurfaceInteractions()).toString();
+    stats += JavaString.format("surface to cluster: %d\n", Interaction.getNumberOfSurfaceToClusterInteractions()).toString();
+    stats += JavaString.format("surface to surface: %d\n", Interaction.getNumberOfSurfaceToSurfaceInteractions()).toString();
+    stats += JavaString.format("shadow hits: %d\n", galerkinState.getShadowStatistics().getShadowRays()).toString();
+    stats += JavaString.format("shadow hits cached: %d\n", galerkinState.getShadowStatistics().getShadowCacheHits()).toString();
+    stats += JavaString.format("CPU time: %g secs.\n", galerkinState.cpuSeconds).toString();
+    stats += JavaString.format("Minimum element area: %g m^2\n", radiometry.getTotalArea() * galerkinState.relMinElemArea).toString();
+    stats += JavaString.format("Link error threshold: %g %s\n\n", linkErrorThreshold, radianceNorm ? "lux" : "lumen").toString();
     return stats;
   }
 }

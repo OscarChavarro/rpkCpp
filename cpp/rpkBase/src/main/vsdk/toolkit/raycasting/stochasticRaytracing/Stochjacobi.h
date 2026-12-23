@@ -24,7 +24,7 @@ state parameters:
 - bidirectionalTransfers: use lines bidirectionally
 - importanceDriven: importance-driven radiance propagation
 - radianceDriven: radiance-driven importance propagation
-- hierarchy.do_h_meshing, hierarchy.clustering: hierarchical refinement/clustering
+- hierarchy.doHMeshing, hierarchy.clustering: hierarchical refinement/clustering
 
 This routine updates global ray counts and total/un-shot power/importance statistics.
 

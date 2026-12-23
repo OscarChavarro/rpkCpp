@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
 #include "vsdk/toolkit/environment/material/ShadingType.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.h"
 class RendererConfiguration {
@@ -36,6 +37,8 @@ private:
     ColorRgb boundingVolumeColor;
     int lodHint;
     TriangleMeshAccelerationMethod::Value meshAccelerationMethod;
+    // Bits of the IndirectIlluminationModel schemes that the renderers add
+    int indirectIlluminationModels;
 
 public:
     RendererConfiguration();
@@ -105,6 +108,17 @@ public:
     void setMeshAccelerationMethod(TriangleMeshAccelerationMethod::Value method);
     TriangleMeshAccelerationMethod::Value getMeshAccelerationMethod() const;
     void setBoundingVolumeColor(const ColorRgb& boundingVolumeColor);
+
+    /**
+    Schemes of indirect illumination that the renderers (raytracers and
+    GLSL programs) combine, as bits of `IndirectIlluminationModelUtil::bit`.
+    The default is the constant ambient term alone;
+    `IndirectIlluminationModelUtil::NONE` disables the indirect
+    illumination.
+    */
+    void setIndirectIlluminationModels(int models);
+    int getIndirectIlluminationModels() const;
+    BOOLEAN isIndirectIlluminationModelSet(IndirectIlluminationModel::Value model) const;
 
     String toString() const;
 };

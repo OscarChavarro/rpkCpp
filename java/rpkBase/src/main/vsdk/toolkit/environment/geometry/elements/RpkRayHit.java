@@ -19,7 +19,7 @@ public class RpkRayHit {
     private PhongMaterial material; // Material of hit surface
     // Shading frame (Z = shading normal: hit->shadingFrame.getZAxis() == hit->normal)
     private CoordinateSystem shadingFrame;
-    private Vector2Dd uv; // Bi-linear / barycentric parameters of hit
+    private Vector2Dd uvParameters; // Bi-linear / barycentric parameters of hit
     // Flags indicating which of the above fields have been filled in
     private int flags;
 
@@ -29,7 +29,7 @@ public class RpkRayHit {
         geometricNormal = new Vector3Dd();
         material = null;
         shadingFrame = new CoordinateSystem();
-        uv = new Vector2Dd();
+        uvParameters = new Vector2Dd();
         flags = 0;
     }
 
@@ -53,8 +53,8 @@ public class RpkRayHit {
     */
     private boolean computeUv(Vector2Dd inUv) {
         if ((flags & RayHitFlag.UV) != 0) {
-            inUv.x = uv.x;
-            inUv.y = uv.y;
+            inUv.x = uvParameters.x;
+            inUv.y = uvParameters.y;
             return true;
         }
 
@@ -62,10 +62,10 @@ public class RpkRayHit {
             double[] u = new double[] {0.0};
             double[] v = new double[] {0.0};
             patch.uv(point, u, v);
-            uv.x = u[0];
-            uv.y = v[0];
-            inUv.x = uv.x;
-            inUv.y = uv.y;
+            uvParameters.x = u[0];
+            uvParameters.y = v[0];
+            inUv.x = uvParameters.x;
+            inUv.y = uvParameters.y;
             flags |= RayHitFlag.UV;
             return true;
         }
@@ -85,14 +85,14 @@ public class RpkRayHit {
             return false;
         }
 
-        if (!computeUv(uv) || patch == null) {
+        if (!computeUv(uvParameters) || patch == null) {
             return false;
         }
 
         Vector3Dd[] x = inX != null ? inX : new Vector3Dd[1];
         Vector3Dd[] y = inY != null ? inY : new Vector3Dd[1];
         Vector3Dd[] z = inZ != null ? inZ : new Vector3Dd[1];
-        patch.interpolatedFrameAtUv(uv.x, uv.y, x, y, z, epsilon);
+        patch.interpolatedFrameAtUv(uvParameters.x, uvParameters.y, x, y, z, epsilon);
         return true;
     }
 
@@ -127,8 +127,8 @@ public class RpkRayHit {
         shadingFrame.setXAxis(localNormal);
         shadingFrame.setYAxis(localNormal);
         shadingFrame.setZAxis(localNormal);
-        uv.x = 0.0;
-        uv.y = 0.0;
+        uvParameters.x = 0.0;
+        uvParameters.y = 0.0;
 
         return hitInitialised();
     }
@@ -209,8 +209,8 @@ public class RpkRayHit {
         material = inMaterial;
     }
 
-    public Vector2Dd getUv() {
-        return uv;
+    public Vector2Dd getUvParameters() {
+        return uvParameters;
     }
 
     /**
@@ -221,8 +221,8 @@ public class RpkRayHit {
     (u,v) and not at the first one.
     */
     public void setUv(double inU, double inV) {
-        uv.x = inU;
-        uv.y = inV;
+        uvParameters.x = inU;
+        uvParameters.y = inV;
         flags = (flags | RayHitFlag.UV)
             & ~(RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
     }
@@ -284,8 +284,8 @@ public class RpkRayHit {
         shadingFrame.setXAxis(other.shadingFrame.getXAxis());
         shadingFrame.setYAxis(other.shadingFrame.getYAxis());
         shadingFrame.setZAxis(other.shadingFrame.getZAxis());
-        uv.x = other.uv.x;
-        uv.y = other.uv.y;
+        uvParameters.x = other.uvParameters.x;
+        uvParameters.y = other.uvParameters.y;
         flags = other.flags;
     }
 

@@ -40,22 +40,22 @@ public class LightDirSampler extends Sampler {
     {
         double[] pdfDir = new double[] {0.0};
 
-        if ( thisNode.m_hit.getMaterial() == null || !thisNode.m_hit.getMaterial().hasEmission() ) {
+        if ( thisNode.hit.getMaterial() == null || !thisNode.hit.getMaterial().hasEmission() ) {
             Logger.reportMessage(this, Logger.ERROR, "CLightDirSampler::sample", "No EDF");
             return false;
         }
 
         // Sample a light direction
         Vector3Dd dir = new Vector3Dd(0.0, 0.0, 0.0);
-        if ( thisNode.m_hit.getMaterial() != null && thisNode.m_hit.getMaterial().hasEmission() ) {
+        if ( thisNode.hit.getMaterial() != null && thisNode.hit.getMaterial().hasEmission() ) {
             boolean[] shadingPointOk = {false};
-            SurfaceShadingPoint lightShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+            SurfaceShadingPoint lightShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
             if ( !shadingPointOk[0] ) {
                 return false;
             }
             final ColorRgb[] emittedRadiance = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
-            dir = thisNode.m_hit.getMaterial().emissionSample(lightShadingPoint, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
-            thisNode.m_bsdfEval = emittedRadiance[0];
+            dir = thisNode.hit.getMaterial().emissionSample(lightShadingPoint, ScatteringComponent.DIFFUSE, x1, x2, emittedRadiance, pdfDir);
+            thisNode.bsdfEval = emittedRadiance[0];
         }
 
         if ( pdfDir[0] < epsilon ) {
@@ -63,22 +63,22 @@ public class LightDirSampler extends Sampler {
         } // Zero probabilityDensityFunction event, no valid sample
 
         // Determine ray type
-        thisNode.m_rayType = PathRayType.STARTS;
-        newNode.m_inBsdf = thisNode.m_outBsdf; // Light can be placed in a medium
+        thisNode.rayType = PathRayType.STARTS;
+        newNode.inBsdf = thisNode.outBsdf; // Light can be placed in a medium
 
         // Transfer
         if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0], epsilon) ) {
-            thisNode.m_rayType = PathRayType.STOPS;
+            thisNode.rayType = PathRayType.STOPS;
             return false;
         }
 
         // Diffuse lights only, put this correctly in 'bsdfEval'
-        thisNode.m_bsdfComp.Clear();
-        thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+        thisNode.bsdfComp.Clear();
+        thisNode.bsdfComp.Fill(thisNode.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
 
         // Component propagation
-        thisNode.m_usedComponents = 0; // the light...
-        newNode.m_accUsedComponents = (thisNode.m_accUsedComponents | thisNode.m_usedComponents);
+        thisNode.usedComponents = 0; // the light...
+        newNode.accUsedComponents = (thisNode.accUsedComponents | thisNode.usedComponents);
 
         newNode.accumulatedRussianRouletteFactors = thisNode.accumulatedRussianRouletteFactors;
 
@@ -101,28 +101,28 @@ public class LightDirSampler extends Sampler {
         double dist2;
         Vector3Dd outDir = new Vector3Dd();
 
-        if ( thisNode.m_hit.getMaterial() == null || !thisNode.m_hit.getMaterial().hasEmission() ) {
+        if ( thisNode.hit.getMaterial() == null || !thisNode.hit.getMaterial().hasEmission() ) {
             Logger.reportMessage(this, Logger.ERROR, "CLightDirSampler::evalPdf", "No EDF");
             return 0.0;
         }
         // More efficient with extra params?
 
-        outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
+        outDir = newNode.hit.getPoint().subtract(thisNode.hit.getPoint());
         dist2 = outDir.lengthSquared();
         dist = Math.sqrt(dist2);
         outDir = outDir.multiplyByInverse((double)dist, epsilon);
 
         // EDF sampling
-        if ( thisNode.m_hit.getMaterial() == null || !thisNode.m_hit.getMaterial().hasEmission() ) {
+        if ( thisNode.hit.getMaterial() == null || !thisNode.hit.getMaterial().hasEmission() ) {
             pdfDir = 0.0;
         } else {
             boolean[] shadingPointOk = {false};
-            SurfaceShadingPoint lightShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+            SurfaceShadingPoint lightShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
             if ( !shadingPointOk[0] ) {
                 return 0.0;
             }
             double[] outPdf = new double[] {0.0};
-            thisNode.m_hit.getMaterial().emissionEvaluate(lightShadingPoint, outDir, ScatteringComponent.DIFFUSE, outPdf);
+            thisNode.hit.getMaterial().emissionEvaluate(lightShadingPoint, outDir, ScatteringComponent.DIFFUSE, outPdf);
             pdfDir = outPdf[0];
         }
 
@@ -131,7 +131,7 @@ public class LightDirSampler extends Sampler {
             return 0.0;
         }
 
-        cosA = -outDir.dotProduct(newNode.m_normal);
+        cosA = -outDir.dotProduct(newNode.normal);
 
         double pdf = pdfDir * cosA / dist2;
         if ( probabilityDensityFunction != null && probabilityDensityFunction.length > 0 ) {

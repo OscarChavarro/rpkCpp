@@ -18,7 +18,7 @@ export class DensityHitArray {
 
   public add(hit: DensityHit): boolean {
     if (this.numHits < this.maxHits) {
-      this.hits[this.numHits] = new DensityHit(hit.m_x, hit.m_y, hit.color);
+      this.hits[this.numHits] = new DensityHit(hit.x, hit.y, hit.color);
       this.numHits++;
       return true;
     }

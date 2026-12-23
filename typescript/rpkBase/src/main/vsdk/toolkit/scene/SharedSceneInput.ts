@@ -5,14 +5,14 @@ import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/L
 import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import type { BinnedSahSpatialIndexArrays } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { PatchSet } from "../skin/PatchSet";
+import { PatchSet } from "../environment/geometry/patchHierarchy/PatchSet";
 import { RpkVertex } from "../environment/geometry/elements/RpkVertex";
 import { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import { PhongLobe } from "@vitral/base/vsdk/toolkit/environment/material/PhongLobe";
-import { Compound } from "../skin/Compound";
-import { RpkGeometry } from "../skin/RpkGeometry";
-import { GeometryClassId } from "../skin/GeometryClassId";
+import { Compound } from "../environment/geometry/patchHierarchy/Compound";
+import { RpkGeometry } from "../environment/geometry/patchHierarchy/RpkGeometry";
+import { GeometryClassId } from "../environment/geometry/patchHierarchy/GeometryClassId";
 import { Scene } from "./Scene";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
 import { SceneRadiometry } from "./SceneRadiometry";

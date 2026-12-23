@@ -3,7 +3,7 @@ Original version by Vincent Masselus adapted by Pieter Peers (2001-06-01)
 */
 
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { ImageOutputTarget } from "../../render/ImageOutputTarget";

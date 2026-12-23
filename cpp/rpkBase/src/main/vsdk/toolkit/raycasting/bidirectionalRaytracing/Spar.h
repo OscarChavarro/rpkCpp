@@ -20,8 +20,8 @@ class Spar {
     static constexpr double ZERO_EPSILON = 1e-12;
 
   public:
-    ContribHandler *m_contrib;
-    SparList *m_sparList;
+    ContribHandler *contrib;
+    SparList *sparList;
 
     Spar();
     virtual ~Spar();

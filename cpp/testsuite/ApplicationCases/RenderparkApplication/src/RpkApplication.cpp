@@ -10,8 +10,7 @@
 #include "vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.h"
 #include "vsdk/toolkit/common/color/toneMapping/WardToneMap.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/DiscontinuityMeshingRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy.h"
+#include "vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod.h"
 #include "Batch.h"
 #include "Radiance.h"
 #include "RpkApplication.h"
@@ -153,7 +152,6 @@ RpkApplication::applyOptions(
         photonMapConfig
 #endif
         );
-    GalerkinRadianceMethod::galerkinState.numberOfThreads = general.getThreads();
     switch ( general.getRadianceMethod() ) {
         case GeneralOptions::DISCONTINUITY_MESHING:
             static_cast<DiscontinuityMeshingRadianceMethod *>(selectedRadianceMethod)->setConfiguration(
@@ -170,11 +168,13 @@ RpkApplication::applyOptions(
             commandLine->getPhotonMapOptions().applyTo(photonMapState);
             break;
 #endif
-        default:
-            commandLine->getGalerkinOptions().applyTo(GalerkinRadianceMethod::galerkinState);
-            // The gathering strategy follows --galerkin-clustering
-            static_cast<GalerkinRadianceMethod *>(selectedRadianceMethod)->setStrategy();
+        default: {
+            // The solver chooses its gathering strategy from --galerkin-clustering when initialized
+            GalerkinState *galerkinState = static_cast<GalerkinRadianceMethod *>(selectedRadianceMethod)->getSolver().getState();
+            galerkinState->numberOfThreads = general.getThreads();
+            commandLine->getGalerkinOptions().applyTo(*galerkinState);
             break;
+        }
     }
 
 #ifdef RAYTRACING_ENABLED
@@ -235,9 +235,7 @@ RpkApplication::executeRendering(
 void
 RpkApplication::freeMemory(MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
     mgfSceneBuilder->freeModel();
-    GalerkinRadianceMethod::freeMemory();
     PatchClusterOctreeNode::deleteCachedGeometries();
-    ClusterCreationStrategy::freeClusterElements();
     if ( radianceMethod != nullptr ) {
         delete radianceMethod;
     }

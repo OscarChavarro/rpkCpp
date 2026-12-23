@@ -1,6 +1,6 @@
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import type { Cie } from "@vitral/base/vsdk/toolkit/common/color/Cie";
-import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Numeric";
 import { PatchRadiometry } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/PatchRadiometry";
@@ -52,7 +52,7 @@ export class Adaptation {
 
   private static patchBrightnessEstimate(patch: Patch, colorSpace: Cie, epsilon: number): number {
     const radiance = (Adaptation.patchRadianceEstimate as (patch: Patch) => ColorRgbMutable)(patch);
-    let brightness = colorSpace.spectrumLuminance(radiance.r, radiance.g, radiance.b);
+    let brightness = colorSpace.spectrumLuminance(radiance.red, radiance.green, radiance.blue);
     if (brightness < epsilon) {
       brightness = epsilon;
     }

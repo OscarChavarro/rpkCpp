@@ -118,7 +118,7 @@ StochasticJacobi::stochasticJacobiProbability(const StochasticRadiosityElement *
         // Equal weight to importance and radiance propagation for constant approximation,
         // but higher weight to radiance for higher order approximations. Still OK
         // if only propagating importance
-        prob = prob * StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size + prob2;
+        prob = prob * StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize + prob2;
     }
 
     return prob;
@@ -395,7 +395,7 @@ StochasticJacobi::stochasticJacobiPropagateImportance(
     double w = sumOfProbabilities / (src_prob + rcv_prob) / rcv->getArea() / static_cast<double>(numberOfRaysToShoot);
     rcv->receivedImportance += static_cast<double>(w * StochasticRadiosityElement::stochasticRadiosityElementScalarReflectance(src, epsilon) * getImportanceCallback(src));
 
-    if ( ElementHierarchyState::activeState().do_h_meshing ||
+    if ( ElementHierarchyState::activeState().doHMeshing ||
          ElementHierarchyState::activeState().clustering != HierarchyClusteringMode::NO_CLUSTERING ) {
         Logger::reportMessage("Stochjacobi", Logger::FATAL_ERROR, "Propagate", "Importance propagation not implemented in combination with hierarchical refinement");
     }
@@ -537,8 +537,8 @@ void
 StochasticJacobi::stochasticJacobiUniformHitCoordinates(const RpkRayHit *hit, double *uHit, double *vHit, double epsilon) {
     if ( hit->getFlags() & RayHitFlag::UV ) {
         // (u,v) coordinates obtained as side result of intersection test
-        *uHit = hit->getUv().x;
-        *vHit = hit->getUv().y;
+        *uHit = hit->getUvParameters().x;
+        *vHit = hit->getUvParameters().y;
         if ( hit->getPatch()->getFace().hasJacobian() ) {
             hit->getPatch()->biLinearToUniform(uHit, vHit);
         }
@@ -856,7 +856,7 @@ state parameters:
 - bidirectionalTransfers: use lines bidirectionally
 - importanceDriven: importance-driven radiance propagation
 - radianceDriven: radiance-driven importance propagation
-- hierarchy.do_h_meshing, hierarchy.clustering: hierarchical refinement/clustering
+- hierarchy.doHMeshing, hierarchy.clustering: hierarchical refinement/clustering
 
 This routine updates global ray counts and total/un-shot power/importance statistics.
 

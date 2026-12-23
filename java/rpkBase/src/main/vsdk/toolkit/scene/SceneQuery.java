@@ -17,8 +17,8 @@ import vsdk.toolkit.environment.geometry.spatialIndex.SpatialGroupTree;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndex;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialQueryMode;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialQueryResult;
-import vsdk.toolkit.skin.Compound;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.Compound;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 
 /**
 The scene's visibility query: the nearest (or, with RayHitFlag.ANY, some)

@@ -21,9 +21,9 @@ public class PhotonMapImportance {
 Store a importon/poton. Some acceptance tests are performed first
 **/
     private static boolean hasDiffuseOrGlossy(SimpleRaytracingPathNode node, double epsilon) {
-        if ( node.m_hit.getPatch() != null && node.m_hit.getPatch().getMaterial() != null ) {
-            PhongMaterial bsdf = node.m_hit.getPatch().getMaterial();
-            return !PhotonMap.zeroAlbedo(bsdf, node.m_hit,
+        if ( node.hit.getPatch() != null && node.hit.getPatch().getMaterial() != null ) {
+            PhongMaterial bsdf = node.hit.getPatch().getMaterial();
+            return !PhotonMap.zeroAlbedo(bsdf, node.hit,
                 ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon);
         } else {
             return false;
@@ -32,7 +32,7 @@ Store a importon/poton. Some acceptance tests are performed first
 
     private static boolean bounceDiffuseOrGlossy(SimpleRaytracingPathNode node) {
         int mask = ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY;
-        return (node.m_usedComponents & mask) != 0;
+        return (node.usedComponents & mask) != 0;
     }
 
     private static boolean doImportanceStore(ImportanceMap map, SimpleRaytracingPathNode node, ColorRgb importance, double epsilon) {
@@ -43,9 +43,9 @@ Store a importon/poton. Some acceptance tests are performed first
             // Compute footprint
             double footprintF = 1.0;
 
-            Importon importon = new Importon(node.m_hit.getPoint(), importanceF, potentialF, footprintF, node.m_inDirF);
+            Importon importon = new Importon(node.hit.getPoint(), importanceF, potentialF, footprintF, node.inDirF);
 
-            return map.addPhoton(importon, node.m_hit.getNormal(), (short)0);
+            return map.addPhoton(importon, node.hit.getNormal(), (short)0);
         } else {
             return false;
         }
@@ -62,7 +62,7 @@ Store a importon/poton. Some acceptance tests are performed first
         PhotonMapConfig photonMapConfig,
         double epsilon)
     {
-        SimpleRaytracingPathNode path = photonMapConfig.biPath.m_eyePath;
+        SimpleRaytracingPathNode path = photonMapConfig.biPath.eyePath;
         SamplerConfig scfg = photonMapConfig.eyeConfig;
 
         // Eye node
@@ -74,13 +74,13 @@ Store a importon/poton. Some acceptance tests are performed first
         if ( path == null ) {
             return false;
         }
-        photonMapConfig.biPath.m_eyePath = path;  // In case no nodes were present
+        photonMapConfig.biPath.eyePath = path;  // In case no nodes were present
 
         ColorRgb accImportance = new ColorRgb();  // Track importance along the ray
         accImportance = new ColorRgb(1.0, 1.0, 1.0);
 
         // Adjust importance for eye ray
-        double factor = (double)(path.m_G / path.m_pdfFromPrev);
+        double factor = (double)(path.geometricFactor / path.pdfFromPrev);
         accImportance = accImportance.multiply(factor);
 
         boolean indirectImportance = false; // Can we store in the indirect importance map
@@ -115,15 +115,15 @@ Store a importon/poton. Some acceptance tests are performed first
 
             // Determine scatter type
             boolean didDG = PhotonMapImportance.bounceDiffuseOrGlossy(prev);
-            boolean tooClose = (node.m_G > photonMapState.gThreshold);
+            boolean tooClose = (node.geometricFactor > photonMapState.gThreshold);
 
             if ( didDG && !tooClose ) {
                 indirectImportance = true;
             }
 
             // Adjust importance
-            accImportance = accImportance.multiply(prev.m_bsdfEval);
-            factor = (double)(node.m_G / node.m_pdfFromPrev);
+            accImportance = accImportance.multiply(prev.bsdfEval);
+            factor = (double)(node.geometricFactor / node.pdfFromPrev);
             accImportance = accImportance.multiply(factor);
 
             // Store in map

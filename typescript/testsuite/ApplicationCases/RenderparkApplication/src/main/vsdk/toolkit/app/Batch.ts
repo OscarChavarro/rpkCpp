@@ -10,9 +10,8 @@ import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod"
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Raytrace } from "./Raytrace";
-import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
-import { RpkElement } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/RpkElement";
-import { GalerkinElement } from "rpk-base/dist/vsdk/toolkit/galerkin/hierarchicalModel/GalerkinElement";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
+import { GalerkinElement } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
 import { ByteArrayOutputStream } from "@vitral/base/java/io/ByteArrayOutputStream";
 import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
@@ -139,10 +138,10 @@ export class Batch {
 
   /**
   Adds the leaf elements of a Galerkin element hierarchy to the model, in the
-  order of RpkElement.traverseAllLeafElements: each leaf is one face, with the
-  radiance at its vertices mapped to display colors
+  order of a depth-first walk (irregular, then regular sub-elements): each leaf
+  is one face, with the radiance at its vertices mapped to display colors
   */
-  private static addGalerkinLeafFaces(element: RpkElement, toneMapOptions: ToneMappingContext, model: RadianceModelWrl): void {
+  private static addGalerkinLeafFaces(element: GalerkinElement, toneMapOptions: ToneMappingContext, model: RadianceModelWrl): void {
     const irregularSubElements = element.getIrregularSubElements();
     const regularSubElements = element.getRegularSubElements();
 
@@ -157,7 +156,7 @@ export class Batch {
     }
 
     if (irregularSubElements === null && regularSubElements === null) {
-      const leaf = element as GalerkinElement;
+      const leaf = element;
       const points: Vector3Dd[] = [];
       const radiances: ColorRgbMutable[] = [];
       const colors: ColorRgb[] = [];
@@ -206,12 +205,13 @@ export class Batch {
 
     if (radianceMethod !== null
       && radianceMethod.className === RadianceMethodAlgorithm.GALERKIN
-      && GalerkinRadianceMethod.galerkinState.topCluster !== null) {
+      && (radianceMethod as GalerkinRadianceMethod).getSolver().getTopCluster() !== null) {
       if (!renderOptions.isSmoothShading()) {
         Logger.reportMessage("Batch", Logger.WARNING, "", "I assume you want a smooth shaded model ...");
       }
       const model = new RadianceModelWrl();
-      Batch.addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, model);
+      Batch.addGalerkinLeafFaces(
+        (radianceMethod as GalerkinRadianceMethod).getSolver().getTopCluster()!, toneMapOptions, model);
       const document = model.toDocument(scene.camera!, renderOptions.isBackfaceCulling(), VSDK.EPSILON);
       // The element closes its stream: the caller's stream gets the bytes
       const text = new ByteArrayOutputStream();

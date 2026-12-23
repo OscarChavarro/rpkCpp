@@ -44,12 +44,12 @@ public class ImportantLightSampler extends NextEventSampler {
         // use the Connect method of a surface sampler and a light direction
         // sampler. Otherwise, pdf's cannot be calculated
         // Visibility is NOT determined here!
-        newNode.m_depth = 0;
-        newNode.m_rayType = PathRayType.STOPS;
-        newNode.m_useBsdf = null;
-        newNode.m_inBsdf = null;
-        newNode.m_outBsdf = null;
-        newNode.m_G = 1.0;
+        newNode.depth = 0;
+        newNode.rayType = PathRayType.STOPS;
+        newNode.useBsdf = null;
+        newNode.inBsdf = null;
+        newNode.outBsdf = null;
+        newNode.geometricFactor = 1.0;
 
         // Choose light
         if ( lightList == null ) {
@@ -58,22 +58,22 @@ public class ImportantLightSampler extends NextEventSampler {
 
         double[] localX1 = new double[] {x1};
         double[] outPdfLight = new double[] {0.0};
-        if ( (thisNode.m_hit.getFlags() & RayHitFlag.BACK) != 0 ) {
-            if ( thisNode.m_outBsdf == null ) {
+        if ( (thisNode.hit.getFlags() & RayHitFlag.BACK) != 0 ) {
+            if ( thisNode.outBsdf == null ) {
                 Vector3Dd invNormal = new Vector3Dd();
 
-                invNormal = thisNode.m_normal.multiply(-1.0);
+                invNormal = thisNode.normal.multiply(-1.0);
 
-                Vector3Dd position = thisNode.m_hit.getPoint();
+                Vector3Dd position = thisNode.hit.getPoint();
                 light = lightList.sampleImportant(position, invNormal, localX1, outPdfLight, epsilon);
             } else {
                 // No (important) light sampling inside a material
                 light = null;
             }
         } else {
-            if ( thisNode.m_inBsdf == null ) {
-                Vector3Dd position = thisNode.m_hit.getPoint();
-                light = lightList.sampleImportant(position, thisNode.m_normal, localX1, outPdfLight, epsilon);
+            if ( thisNode.inBsdf == null ) {
+                Vector3Dd position = thisNode.hit.getPoint();
+                light = lightList.sampleImportant(position, thisNode.normal, localX1, outPdfLight, epsilon);
             } else {
                 light = null;
             }
@@ -96,14 +96,14 @@ public class ImportantLightSampler extends NextEventSampler {
                 dir = light.getMaterial().emissionSample(null, flags, x1, x2, null, pdf);
             }
 
-            point = thisNode.m_hit.getPoint().add(dir);   // fake hit at distance 1!
+            point = thisNode.hit.getPoint().add(dir);   // fake hit at distance 1!
 
-            newNode.m_hit.init(light, point, null, light.getMaterial());
+            newNode.hit.init(light, point, null, light.getMaterial());
 
             // fill in directions
-            newNode.m_inDirT = dir.multiply(-1.0);
-            newNode.m_inDirF = dir;
-            newNode.m_normal = dir;
+            newNode.inDirT = dir.multiply(-1.0);
+            newNode.inDirF = dir;
+            newNode.normal = dir;
 
             pdfPoint = pdf[0]; // Every direction corresponds to 1 point
         } else {
@@ -114,16 +114,16 @@ public class ImportantLightSampler extends NextEventSampler {
             // Light position and value are known now
 
             // Fake a hit record
-            newNode.m_hit.init(light, point, light.getNormal(), light.getMaterial());
+            newNode.hit.init(light, point, light.getNormal(), light.getMaterial());
             Vector3Dd[] normal = {new Vector3Dd()};
-            newNode.m_hit.shadingNormal(normal, epsilon);
-            newNode.m_hit.setNormal(normal[0]);
-            newNode.m_normal = newNode.m_hit.getNormal();
+            newNode.hit.shadingNormal(normal, epsilon);
+            newNode.hit.setNormal(normal[0]);
+            newNode.normal = newNode.hit.getNormal();
         }
 
-        // outDir's, m_G not filled in yet (light direction sampler does this)
+        // outDir's, geometricFactor not filled in yet (light direction sampler does this)
 
-        newNode.m_pdfFromPrev = pdfLight * pdfPoint;
+        newNode.pdfFromPrev = pdfLight * pdfPoint;
 
         return true;
     }
@@ -145,25 +145,25 @@ public class ImportantLightSampler extends NextEventSampler {
         if ( lightList == null ) {
             return 0.0;
         }
-        Vector3Dd newPosition = newNode.m_hit.getPoint();
-        Vector3Dd thisPosition = thisNode.m_hit.getPoint();
+        Vector3Dd newPosition = newNode.hit.getPoint();
+        Vector3Dd thisPosition = thisNode.hit.getPoint();
         localPdf = lightList.evalPdfImportant(
-            newNode.m_hit.getPatch(),
+            newNode.hit.getPatch(),
             newPosition,
             thisPosition,
-            thisNode.m_normal, epsilon);
+            thisNode.normal, epsilon);
 
         // Prob for choosing this point(/direction)
-        if ( newNode.m_hit.getPatch().hasZeroVertices() ) {
+        if ( newNode.hit.getPatch().hasZeroVertices() ) {
             // virtual patch has no area!
             // choosing newPosition point == choosing newPosition dir --> use pdf from evalEdf
-            if ( newNode.m_hit.getPatch().getMaterial() == null || !newNode.m_hit.getPatch().getMaterial().hasEmission() ) {
+            if ( newNode.hit.getPatch().getMaterial() == null || !newNode.hit.getPatch().getMaterial().hasEmission() ) {
                 pdfDir = 0.0;
             } else {
                 double[] outPdfDir = new double[] {0.0};
-                newNode.m_hit.getPatch().getMaterial().emissionEvaluate(
+                newNode.hit.getPatch().getMaterial().emissionEvaluate(
                     null,
-                    newNode.m_inDirF,
+                    newNode.inDirF,
                     ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
                     outPdfDir);
                 pdfDir = outPdfDir[0];
@@ -172,8 +172,8 @@ public class ImportantLightSampler extends NextEventSampler {
             localPdf *= pdfDir;
         } else {
             // Normal patch, choosing point uniformly
-            if ( localPdf >= epsilon && newNode.m_hit.getPatch().getArea() > epsilon ) {
-                localPdf = localPdf / newNode.m_hit.getPatch().getArea();
+            if ( localPdf >= epsilon && newNode.hit.getPatch().getArea() > epsilon ) {
+                localPdf = localPdf / newNode.hit.getPatch().getArea();
             } else {
                 localPdf = 0.0;
             }

@@ -5,7 +5,7 @@ Constant Control Radiosity
 import { System } from "../../../../java/lang/System";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import type { Cie } from "@vitral/base/vsdk/toolkit/common/color/Cie";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { McradP } from "./McradP";
@@ -95,9 +95,9 @@ Initial guess for constant control radiance value
     }
 
     minRad.clear();
-    fMin.set(totalFluxColor.r, totalFluxColor.g, totalFluxColor.b);
+    fMin.set(totalFluxColor.red, totalFluxColor.green, totalFluxColor.blue);
 
-    maxRad.set(maxRadColor.r, maxRadColor.g, maxRadColor.b);
+    maxRad.set(maxRadColor.red, maxRadColor.green, maxRadColor.blue);
     fMax.scaledCopy(area[0]!, maxRadColor);
     fMax.subtract(fMax, totalFluxColor);
   }
@@ -218,16 +218,16 @@ method). Does so component wise
       for (let i = 0; i <= Ccr.NUMBER_OF_INTERVALS; i++) {
         switch (s) {
           case 0:
-            fc[i] = f[i]!.r;
-            radC[i] = rad[i]!.r;
+            fc[i] = f[i]!.red;
+            radC[i] = rad[i]!.red;
             break;
           case 1:
-            fc[i] = f[i]!.g;
-            radC[i] = rad[i]!.g;
+            fc[i] = f[i]!.green;
+            radC[i] = rad[i]!.green;
             break;
           case 2:
-            fc[i] = f[i]!.b;
-            radC[i] = rad[i]!.b;
+            fc[i] = f[i]!.blue;
+            radC[i] = rad[i]!.blue;
             break;
           default:
             break;
@@ -235,39 +235,39 @@ method). Does so component wise
       }
       switch (s) {
         case 0: {
-          const min = [minRad.r];
-          const max = [maxRad.r];
-          const fMinC = [fMin.r];
-          const fMaxC = [fMax.r];
+          const min = [minRad.red];
+          const max = [maxRad.red];
+          const fMinC = [fMin.red];
+          const fMaxC = [fMax.red];
           Ccr.refineComponent(min, max, fMinC, fMaxC, fc, radC);
-          minRad.r = min[0]!;
-          maxRad.r = max[0]!;
-          fMin.r = fMinC[0]!;
-          fMax.r = fMaxC[0]!;
+          minRad.red = min[0]!;
+          maxRad.red = max[0]!;
+          fMin.red = fMinC[0]!;
+          fMax.red = fMaxC[0]!;
           break;
         }
         case 1: {
-          const min = [minRad.g];
-          const max = [maxRad.g];
-          const fMinC = [fMin.g];
-          const fMaxC = [fMax.g];
+          const min = [minRad.green];
+          const max = [maxRad.green];
+          const fMinC = [fMin.green];
+          const fMaxC = [fMax.green];
           Ccr.refineComponent(min, max, fMinC, fMaxC, fc, radC);
-          minRad.g = min[0]!;
-          maxRad.g = max[0]!;
-          fMin.g = fMinC[0]!;
-          fMax.g = fMaxC[0]!;
+          minRad.green = min[0]!;
+          maxRad.green = max[0]!;
+          fMin.green = fMinC[0]!;
+          fMax.green = fMaxC[0]!;
           break;
         }
         case 2: {
-          const min = [minRad.b];
-          const max = [maxRad.b];
-          const fMinC = [fMin.b];
-          const fMaxC = [fMax.b];
+          const min = [minRad.blue];
+          const max = [maxRad.blue];
+          const fMinC = [fMin.blue];
+          const fMaxC = [fMax.blue];
           Ccr.refineComponent(min, max, fMinC, fMaxC, fc, radC);
-          minRad.b = min[0]!;
-          maxRad.b = max[0]!;
-          fMin.b = fMinC[0]!;
-          fMax.b = fMaxC[0]!;
+          minRad.blue = min[0]!;
+          maxRad.blue = max[0]!;
+          fMin.blue = fMinC[0]!;
+          fMax.blue = fMaxC[0]!;
           break;
         }
         default:
@@ -326,7 +326,7 @@ random walk radiosity
     beta.add(minRad, maxRad);
     beta.scale(0.5);
     beta.print(System.err);
-    System.err.printf(" (%g lux)", globalThis.Math.PI * colorSpace.spectrumLuminance(beta.r, beta.g, beta.b));
+    System.err.printf(" (%g lux)", globalThis.Math.PI * colorSpace.spectrumLuminance(beta.red, beta.green, beta.blue));
     System.err.printf("\n");
     return beta;
   }

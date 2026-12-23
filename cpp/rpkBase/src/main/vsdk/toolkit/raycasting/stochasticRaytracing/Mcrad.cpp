@@ -117,7 +117,7 @@ Mcrad::monteCarloRadiosityInitPatch(const Patch *patch) {
 
     McradP::topLevelStochasticRadiosityElement(patch)->rayIndex = patch->getId() * 11;
     McradP::topLevelStochasticRadiosityElement(patch)->quality = 0.0;
-    McradP::topLevelStochasticRadiosityElement(patch)->ng = 0;
+    McradP::topLevelStochasticRadiosityElement(patch)->numberOfGatheredSamples = 0;
     McradP::topLevelStochasticRadiosityElement(patch)->importance = 0.0;
     McradP::topLevelStochasticRadiosityElement(patch)->unShotImportance = 0.0;
     McradP::topLevelStochasticRadiosityElement(patch)->receivedImportance = 0.0;

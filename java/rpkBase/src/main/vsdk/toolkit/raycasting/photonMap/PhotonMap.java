@@ -17,38 +17,38 @@ import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 
 public class PhotonMap {
     protected PhotonMapState photonMapState;
-    protected boolean m_balanced;
-    protected boolean m_doBalancing;
+    protected boolean balanced;
+    protected boolean balancingEnabled;
 
-    protected boolean m_precomputeIrradiance;
-    protected boolean m_irradianceComputed;
+    protected boolean irradiancePrecomputationEnabled;
+    protected boolean irradianceComputed;
 
     // kdtree storage
 
-    protected int[] m_estimate_nrp; // Points to GUI changeable value (comfort)
-    protected int m_sample_nrp;
-    protected int m_nrPhotons;
-    protected int m_totalPhotons;
-    protected long m_totalPaths; // Number of traced paths, not number of photons!!
+    protected int[] estimateNrp; // Points to GUI changeable value (comfort)
+    protected int sampleNrp;
+    protected int nrPhotons;
+    protected int totalPhotons;
+    protected long totalPaths; // Number of traced paths, not number of photons!!
     // Stored flux value still has to be divided by the total number of paths.
 
-    protected PhotonKDTree m_kdtree;
+    protected PhotonKDTree kdtree;
 
     // A grid is permanently allocated for importance sampling
-    protected SampleGrid2D m_grid;
-    protected Vector3Dd m_sampleLastPos;
+    protected SampleGrid2D grid;
+    protected Vector3Dd sampleLastPos;
 
     // Space to hold the photons and distances for queries
 
-    protected int m_nrpFound; // Number of photons in the array
-    protected int m_nrpCosinePos; /* Number of photons in the array that have
+    protected int nrpFound; // Number of photons in the array
+    protected int nrpCosinePos; /* Number of photons in the array that have
                         direction * normal > 0, where normal is
                         the supplied reconstruction normal. */
 
-    protected Photon[] m_photons;
-    protected double[] m_distances;
-    protected double[] m_cosines; // photon dir * reconstruction normal
-    protected boolean m_cosinesOk; // indicates if cosines are computed
+    protected Photon[] photons;
+    protected double[] distances;
+    protected double[] cosines; // photon dir * reconstruction normal
+    protected boolean cosinesOk; // indicates if cosines are computed
 
     // nearest photon queries must use these functions!
     protected int
@@ -58,30 +58,30 @@ public class PhotonMap {
         double maximumRadius,
         short excludeFlags)
     {
-        m_cosinesOk = false;
-        return m_kdtree.query(
+        cosinesOk = false;
+        return kdtree.query(
             position,
             numberOfPhotons,
-            m_photons,
-            m_distances,
+            photons,
+            distances,
             maximumRadius,
             excludeFlags);
     }
 
     protected int doQuery(Vector3Dd pos) {
-        m_cosinesOk = false;
-        return m_kdtree.query(
+        cosinesOk = false;
+        return kdtree.query(
             pos,
-            m_estimate_nrp[0] /*pmapstate.reconPhotons*/,
-            m_photons,
-            m_distances,
+            estimateNrp[0] /*pmapstate.reconPhotons*/,
+            photons,
+            distances,
             (double)GetMaxR2(),
             (short)0);
     }
 
     protected IrrPhoton
     DoIrradianceQuery(Vector3Dd position, Vector3Dd normal, double maxR2) {
-        return m_kdtree.normalPhotonQuery(position, normal, 0.8, maxR2);
+        return kdtree.normalPhotonQuery(position, normal, 0.8, maxR2);
     }
 
     protected IrrPhoton
@@ -91,30 +91,30 @@ public class PhotonMap {
 
     // Compute cosines of photons with a supplied normal
     protected void computeCosines(Vector3Dd normal) {
-        if ( !m_cosinesOk ) {
-            m_nrpCosinePos = 0;
+        if ( !cosinesOk ) {
+            nrpCosinePos = 0;
 
-            for ( int i = 0; i < m_nrpFound; i++ ) {
-                Vector3Dd dir = m_photons[i].dir();
-                m_cosines[i] = dir.dotProduct(normal);
-                if ( m_cosines[i] > 0 ) {
-                    m_nrpCosinePos++;
+            for ( int i = 0; i < nrpFound; i++ ) {
+                Vector3Dd dir = photons[i].dir();
+                cosines[i] = dir.dotProduct(normal);
+                if ( cosines[i] > 0 ) {
+                    nrpCosinePos++;
                 }
             }
 
-            m_cosinesOk = true;
+            cosinesOk = true;
         }
     }
 
     // Add a photon taking possible irrPhoton into account
     protected void doAddPhoton(Photon photon, Vector3Dd normal, short flags) {
-        if ( m_precomputeIrradiance ) {
+        if ( irradiancePrecomputationEnabled ) {
             IrrPhoton irrPhoton = new IrrPhoton();
             irrPhoton.copy(photon);
             irrPhoton.setNormal(normal);
-            m_kdtree.addPoint(irrPhoton, flags);
+            kdtree.addPoint(irrPhoton, flags);
         } else {
-            m_kdtree.addPoint(photon, flags);
+            kdtree.addPoint(photon, flags);
         }
     }
 
@@ -187,32 +187,32 @@ public class PhotonMap {
 
     public PhotonMap(PhotonMapState inPhotonMapState, int[] estimate_nrp, boolean doPrecomputeIrradiance) {
         photonMapState = inPhotonMapState;
-        m_sample_nrp = 0;
-        m_nrpCosinePos = 0;
+        sampleNrp = 0;
+        nrpCosinePos = 0;
 
-        m_balanced = true;
-        m_doBalancing = false;
+        balanced = true;
+        balancingEnabled = false;
 
-        m_estimate_nrp = estimate_nrp != null ? estimate_nrp : new int[] {0};
+        estimateNrp = estimate_nrp != null ? estimate_nrp : new int[] {0};
 
-        m_precomputeIrradiance = doPrecomputeIrradiance;
-        m_irradianceComputed = false;
+        irradiancePrecomputationEnabled = doPrecomputeIrradiance;
+        irradianceComputed = false;
 
-        m_kdtree = new PhotonKDTree(doPrecomputeIrradiance);
+        kdtree = new PhotonKDTree(doPrecomputeIrradiance);
 
-        m_totalPaths = 0;
-        m_nrPhotons = 0;
-        m_totalPhotons = 0;
+        totalPaths = 0;
+        nrPhotons = 0;
+        totalPhotons = 0;
 
-        m_grid = new SampleGrid2D(2, 4);
-        m_sampleLastPos = new Vector3Dd(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
+        grid = new SampleGrid2D(2, 4);
+        sampleLastPos = new Vector3Dd(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
 
-        m_photons = new Photon[PhotonMapState.MAXIMUM_RECON_PHOTONS];
-        m_distances = new double[PhotonMapState.MAXIMUM_RECON_PHOTONS];
-        m_cosines = new double[PhotonMapState.MAXIMUM_RECON_PHOTONS];
+        photons = new Photon[PhotonMapState.MAXIMUM_RECON_PHOTONS];
+        distances = new double[PhotonMapState.MAXIMUM_RECON_PHOTONS];
+        cosines = new double[PhotonMapState.MAXIMUM_RECON_PHOTONS];
 
-        m_nrpFound = 0;  // No valid photons in array
-        m_cosinesOk = true;
+        nrpFound = 0;  // No valid photons in array
+        cosinesOk = true;
     }
 
     public PhotonMap(PhotonMapState inPhotonMapState, int[] estimate_nrp) {
@@ -220,22 +220,22 @@ public class PhotonMap {
     }
 
     public void dispose() {
-        m_photons = null;
-        m_distances = null;
-        m_cosines = null;
-        m_grid = null;
-        m_kdtree = null;
+        photons = null;
+        distances = null;
+        cosines = null;
+        grid = null;
+        kdtree = null;
     }
 
-    public void setTotalPaths(long totalPaths) {
-        m_totalPaths = totalPaths;
+    public void setTotalPaths(long inTotalPaths) {
+        totalPaths = inTotalPaths;
     }
 
     public void printStats(PrintStream stream) {
         if ( stream == null ) {
             return;
         }
-        stream.printf("%d stored photons\n", m_nrPhotons);
+        stream.printf("%d stored photons\n", nrPhotons);
     }
 
     public void getStats(StringBuilder p, int n) {
@@ -243,7 +243,7 @@ public class PhotonMap {
             return;
         }
 
-        String text = String.format("%d stored photons, %d total, %d paths\n", m_nrPhotons, m_totalPhotons, m_totalPaths);
+        String text = String.format("%d stored photons, %d total, %d paths\n", nrPhotons, totalPhotons, totalPaths);
         int available = Math.max(0, n - p.length());
         if ( available <= 0 ) {
             return;
@@ -262,10 +262,10 @@ Adding photons, returns if photon was added
         Rand48.drand48(); // Just to keep in sync with density controlled storage
 
         doAddPhoton(photon, normal, flags);
-        m_nrPhotons++;
-        m_totalPhotons++;
-        m_balanced = false;
-        m_irradianceComputed = false;
+        nrPhotons++;
+        totalPhotons++;
+        balanced = false;
+        irradianceComputed = false;
 
         return true;
     }
@@ -296,21 +296,21 @@ Adding photons, returns if photon was added
 
     public void redistribute(Photon photon) {
         // redistribute this photon over the nearest neighbours
-        // m_distances, m_photons and m_cosines should be filled correctly!
+        // distances, photons and cosines should be filled correctly!
         // only photons are used for which direction * normal > 0
 
         // -- Check the flags
         // -- normal weighted average?
 
         ColorRgb deltaPower = new ColorRgb();
-        double factor = 1.0 / (double)m_nrpCosinePos;
+        double factor = 1.0 / (double)nrpCosinePos;
 
         ColorRgb pow = photon.power();
         deltaPower = pow.multiply(factor);
 
-        for ( int i = 0; i < m_nrpFound; i++ ) {
-            if ( m_cosines[i] > 0.0 ) {
-                m_photons[i].addPower(deltaPower);
+        for ( int i = 0; i < nrpFound; i++ ) {
+            if ( cosines[i] > 0.0 ) {
+                photons[i].addPower(deltaPower);
             }
         }
     }
@@ -327,7 +327,7 @@ Adding photons, returns if photon was added
         boolean stored;
 
         double currentD = getCurrentDensity(hit, photonMapState.distribPhotons);
-        // m_photons and m_distances is valid now !!
+        // photons and distances is valid now !!
 
         // Compute acceptance probability
 
@@ -339,9 +339,9 @@ Adding photons, returns if photon was added
         if ( Rand48.drand48() < acceptProb ) {
             // Store
             doAddPhoton(photon, hit.getNormal(), flags);
-            m_nrPhotons++;
-            m_balanced = false;
-            m_irradianceComputed = false;
+            nrPhotons++;
+            balanced = false;
+            irradianceComputed = false;
             stored = true;
         } else {
             // redistribute power over neighbours or ignore
@@ -349,7 +349,7 @@ Adding photons, returns if photon was added
             redistribute(photon);
         }
 
-        m_totalPhotons++; // All photons including non stored photons
+        totalPhotons++; // All photons including non stored photons
 
         return stored;
     }
@@ -364,18 +364,18 @@ Get a maximum radius^2 to be used when locating photons
          * taking into account all the stored photons (N_all) (some kind
          * of ambient radiance). R_all is the radius including all photons.
          * R_all^2 / N_all is approximated by
-         * photonMapState.sceneArea / M_PI * m_totalPaths
+         * photonMapState.sceneArea / M_PI * totalPaths
          * (This is an over estimation, which is ok for a maxr estimate)
          * BRDF eval are approximated by 1.
          */
         final double radFraction = 0.03;
 
-        if ( m_totalPaths <= 0 ) {
+        if ( totalPaths <= 0 ) {
             return Numeric.HUGE_DOUBLE_VALUE;
         }
 
-        return ((double)m_estimate_nrp[0] * photonMapState.sceneArea /
-                    (Math.PI * (double)m_totalPaths * radFraction));
+        return ((double)estimateNrp[0] * photonMapState.sceneArea /
+                    (Math.PI * (double)totalPaths * radFraction));
     }
 
     // Precompute Irradiance
@@ -385,15 +385,15 @@ Get a maximum radius^2 to be used when locating photons
 
         // Locate the nearest photons using a max radius limit
         Vector3Dd pos = photon.pos();
-        m_nrpFound = doQuery(pos);
+        nrpFound = doQuery(pos);
 
-        if ( m_nrpFound > 3 ) {
+        if ( nrpFound > 3 ) {
             // Construct irradiance estimate
-            double maxDistance = m_distances[0];
+            double maxDistance = distances[0];
 
-            for ( int i = 0; i < m_nrpFound; i++ ) {
-                if ( photon.Normal().dotProduct(m_photons[i].dir()) > 0 ) {
-                    ColorRgb power = m_photons[i].power();
+            for ( int i = 0; i < nrpFound; i++ ) {
+                if ( photon.Normal().dotProduct(photons[i].dir()) > 0 ) {
+                    ColorRgb power = photons[i].power();
                     irradiance = irradiance.add(power);
                 }
             }
@@ -401,7 +401,7 @@ Get a maximum radius^2 to be used when locating photons
             // Now we have incoming radiance integrated over area estimate,
             // so we convert it to irradiance, maxDistance is already squared
             // An extra factor PI is added, that accounts for Albedo -> diffuse brdf...
-            double factor = (1.0 / ((double)Math.PI * (double)Math.PI * maxDistance * (double)m_totalPaths));
+            double factor = (1.0 / ((double)Math.PI * (double)Math.PI * maxDistance * (double)totalPaths));
             irradiance = irradiance.multiply(factor);
         }
 
@@ -411,11 +411,11 @@ Get a maximum radius^2 to be used when locating photons
     // Precompute irradiance
     public void precomputeIrradiance() {
         System.err.printf("PhotonMap::precomputeIrradiance\n");
-        if ( m_precomputeIrradiance && !m_irradianceComputed ) {
-            m_kdtree.iterateIrradiance(new vsdk.toolkit.common.dataStructures.KDTreeVisitor<IrrPhoton>() {
+        if ( irradiancePrecomputationEnabled && !irradianceComputed ) {
+            kdtree.iterateIrradiance(new vsdk.toolkit.common.dataStructures.KDTreeVisitor<IrrPhoton>() {
                 public void visit(IrrPhoton photon) { photonPrecomputeIrradiance(null, photon); }
             });
-            m_irradianceComputed = true;
+            irradianceComputed = true;
         }
     }
 
@@ -426,7 +426,7 @@ Get a maximum radius^2 to be used when locating photons
         ColorRgb diffuseAlbedo,
         ColorRgb[] result)
     {
-        if ( !m_irradianceComputed ) {
+        if ( !irradianceComputed ) {
             precomputeIrradiance();
         }
 
@@ -436,7 +436,7 @@ Get a maximum radius^2 to be used when locating photons
         hit.setNormal(normal);
 
         if ( photon != null ) {
-            result[0] = photon.m_irradiance.multiply(diffuseAlbedo);
+            result[0] = photon.irradiance.multiply(diffuseAlbedo);
             return true;
         } else {
             // No appropriate photon found
@@ -481,7 +481,7 @@ Get a maximum radius^2 to be used when locating photons
             if ( diffuseAlbedo.average() < epsilon ) {
                 return result; // No reflectance
             } else {
-                if ( m_precomputeIrradiance ) {
+                if ( irradiancePrecomputationEnabled ) {
                     final ColorRgb[] irradianceResult = new ColorRgb[] {new ColorRgb(0.0, 0.0, 0.0)};
                     if ( irradianceReconstruct(hit, outDir, diffuseAlbedo, irradianceResult) ) {
                         return irradianceResult[0];
@@ -496,17 +496,17 @@ Get a maximum radius^2 to be used when locating photons
 
         // Locate nearest photons using a max radius limit
         Vector3Dd position = hit.getPoint();
-        m_nrpFound = doQuery(position);
+        nrpFound = doQuery(position);
 
-        if ( m_nrpFound < 3 ) {
+        if ( nrpFound < 3 ) {
             return result;
         }
 
         // Construct radiance estimate
-        double maxDistance = m_distances[0];
+        double maxDistance = distances[0];
 
-        for ( int i = 0; i < m_nrpFound; i++ ) {
-            Vector3Dd dir = m_photons[i].dir();
+        for ( int i = 0; i < nrpFound; i++ ) {
+            Vector3Dd dir = photons[i].dir();
 
             if ( bsdf == null || !shadingPointOk[0] ) {
                 eval = new ColorRgb(0.0, 0.0, 0.0);
@@ -515,7 +515,7 @@ Get a maximum radius^2 to be used when locating photons
                     shadingPoint, inBsdf, outBsdf, outDir, dir,
                     ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY));
             }
-            ColorRgb power = m_photons[i].power();
+            ColorRgb power = photons[i].power();
 
             col = eval.multiply(power);
             result = result.add(col);
@@ -524,40 +524,40 @@ Get a maximum radius^2 to be used when locating photons
         // Now we have a radiance integrated over area estimate,
         // so we convert it to radiance, maxDistance is already squared
 
-        double factor = 1.0 / ((double)Math.PI * maxDistance * (double)m_totalPaths);
+        double factor = 1.0 / ((double)Math.PI * maxDistance * (double)totalPaths);
 
         result = result.multiply(factor);
 
         return result;
     }
 
-    public double getCurrentDensity(RpkRayHit hit, int nrPhotons) {
+    public double getCurrentDensity(RpkRayHit hit, int requestedPhotons) {
         // Find the nearest photons
-        if ( nrPhotons == 0 ) {
-            nrPhotons = m_estimate_nrp[0];
+        if ( requestedPhotons == 0 ) {
+            requestedPhotons = estimateNrp[0];
         }
 
-        if ( nrPhotons == 0 ) {
+        if ( requestedPhotons == 0 ) {
             return 0.0;
         }
 
         Vector3Dd position = hit.getPoint();
-        m_nrpFound = doQuery(position, nrPhotons, (double)GetMaxR2(), (short)0);
+        nrpFound = doQuery(position, requestedPhotons, (double)GetMaxR2(), (short)0);
 
-        if ( m_nrpFound < 3 ) {
+        if ( nrpFound < 3 ) {
             return 0.0;
         }
 
         // Construct density estimate
-        double maxDistance = m_distances[0]; // Only valid since max heap is used in kdtree
+        double maxDistance = distances[0]; // Only valid since max heap is used in kdtree
 
         computeCosines(hit.getGeometricNormal()); // Shading normal?
 
-        if ( m_nrpCosinePos <= 3 ) {
+        if ( nrpCosinePos <= 3 ) {
             return 0.0;
         }
 
-        return (double)(m_nrpCosinePos / (Math.PI * maxDistance));
+        return (double)(nrpCosinePos / (Math.PI * maxDistance));
     }
 
     /**
@@ -582,50 +582,50 @@ Return a color coded density of the photon map
     public double
     sample(Vector3Dd position, double[] r, double[] s, CoordinateSystem coord, int flag, double epsilon, double n) {
         // -- Epsilon in as a function of scene/camera measure ??
-        if ( !Numeric.vectorsEqual(m_sampleLastPos, position, 0.0001) ) {
+        if ( !Numeric.vectorsEqual(sampleLastPos, position, 0.0001) ) {
             // Need a new grid
 
-            m_grid.init();
+            grid.init();
 
             // Find the nearest photons
-            m_nrpFound = doQuery(position, m_sample_nrp, vsdk.toolkit.common.dataStructures.KDTree.KD_MAX_RADIUS, PhotonFlags.NO_IMPSAMP_PHOTON);
+            nrpFound = doQuery(position, sampleNrp, vsdk.toolkit.common.dataStructures.KDTree.KD_MAX_RADIUS, PhotonFlags.NO_IMPSAMP_PHOTON);
 
             double[] pr = new double[1];
             double[] ps = new double[1];
 
-            for ( int i = 0; i < m_nrpFound; i++ ) {
+            for ( int i = 0; i < nrpFound; i++ ) {
                 // Section [ARVO1995b].2: each photon direction is re-parameterized
                 // in a local spherical frame before building the 2D sampling grid.
-                m_photons[i].findRS(pr, ps, coord, flag, n, epsilon);
+                photons[i].findRS(pr, ps, coord, flag, n, epsilon);
 
-                ColorRgb color = m_photons[i].power();
+                ColorRgb color = photons[i].power();
 
-                m_grid.add(pr[0], ps[0], color.average() / (double)m_nrPhotons);
+                grid.add(pr[0], ps[0], color.average() / (double)nrPhotons);
             }
 
-            m_grid.EnsureNonZeroEntries();
-            m_sampleLastPos = position; // Caching
+            grid.EnsureNonZeroEntries();
+            sampleLastPos = position; // Caching
         }
 
         // Sample
         double[] probabilityDensityFunction = new double[1];
-        m_grid.sample(r, s, probabilityDensityFunction, epsilon);
+        grid.sample(r, s, probabilityDensityFunction, epsilon);
 
         return probabilityDensityFunction[0];
     }
 
     public void Balance() {
-        m_kdtree.balance();
+        kdtree.balance();
     }
 
     public void checkNBalance() {
-        if ((!m_balanced) && (m_doBalancing || m_precomputeIrradiance) ) {
+        if ((!balanced) && (balancingEnabled || irradiancePrecomputationEnabled) ) {
             Balance();
-            m_balanced = true;
+            balanced = true;
         }
     }
 
     public void doBalancing(boolean state) {
-        m_doBalancing = state;
+        balancingEnabled = state;
     }
 }

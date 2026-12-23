@@ -17,8 +17,8 @@ export class BidirectionalPathTracingConfiguration {
   public screen: ScreenBuffer | null;
   public toneMapOptions: ToneMappingContext | null;
   public fluxToRadFactor: number;
-  public nx: number;
-  public ny: number;
+  public pixelX: number;
+  public pixelY: number;
   public pdfLNE: number;
 
   public dBuffer: DensityBuffer | null;
@@ -45,8 +45,8 @@ export class BidirectionalPathTracingConfiguration {
     this.screen = null;
     this.toneMapOptions = null;
     this.fluxToRadFactor = 0.0;
-    this.nx = 0;
-    this.ny = 0;
+    this.pixelX = 0;
+    this.pixelY = 0;
     this.pdfLNE = 0.0;
     this.dBuffer = null;
     this.dBuffer2 = null;

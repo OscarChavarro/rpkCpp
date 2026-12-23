@@ -2,7 +2,7 @@
 #define __MESH_SURFACE_INITIALIZER__
 
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
-#include "vsdk/toolkit/skin/MeshSurface.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/MeshSurface.h"
 
 class MeshSurfaceInitializer {
   private:

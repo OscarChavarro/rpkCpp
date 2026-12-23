@@ -17,7 +17,7 @@ public final class PhotonKDTree {
             IrrPhoton result = new IrrPhoton();
             result.copy(value);
             result.setNormal(value.Normal());
-            result.SetIrradiance(value.m_irradiance);
+            result.SetIrradiance(value.irradiance);
             return result;
         }
     }

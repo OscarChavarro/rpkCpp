@@ -4,7 +4,7 @@ Monte Carlo radiosity
 
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
@@ -15,7 +15,7 @@ import type { FaceColorTable } from "../../environment/geometry/elements/FaceCol
 import type { FaceVisibilityTable } from "../../scene/FaceVisibilityTable";
 import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
-import { RpkGeometry } from "../../skin/RpkGeometry";
+import { RpkGeometry } from "../../environment/geometry/patchHierarchy/RpkGeometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";

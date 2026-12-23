@@ -11,20 +11,20 @@ Stores eyePath and lightPath, lengths and end nodes
 
 class BiPath {
   public:
-    SimpleRaytracingPathNode *m_eyePath;
-    SimpleRaytracingPathNode *m_eyeEndNode;
-    int m_eyeSize;
+    SimpleRaytracingPathNode *eyePath;
+    SimpleRaytracingPathNode *eyeEndNode;
+    int eyeSize;
 
-    SimpleRaytracingPathNode *m_lightPath;
-    SimpleRaytracingPathNode *m_lightEndNode;
-    int m_lightSize;
+    SimpleRaytracingPathNode *lightPath;
+    SimpleRaytracingPathNode *lightEndNode;
+    int lightSize;
 
-    double m_pdfLNE; // pdf for sampling the light point separately
+    double pdfLNE; // pdf for sampling the light point separately
 
-    Vector3Dd m_dirEL;
-    Vector3Dd m_dirLE;  // connection dir's
+    Vector3Dd dirEL;
+    Vector3Dd dirLE;  // connection dir's
 
-    double m_geomConnect;
+    double geomConnect;
 
     // Constructor
     BiPath();

@@ -114,12 +114,12 @@ RayTools::pathNodesVisible(
 
     // Determines visibility between two nodes,
     // Returns visibility and direction from eye to light node (newDir_e)
-    if ( node1->m_hit.getPatch() == node2->m_hit.getPatch() ) {
+    if ( node1->hit.getPatch() == node2->hit.getPatch() ) {
         // Same patch cannot see itself. Wrong for concave primitives!
         return false;
     }
 
-    dir = (node2->m_hit.getPoint()).subtract(node1->m_hit.getPoint());
+    dir = (node2->hit.getPoint()).subtract(node1->hit.getPoint());
 
     dist2 = dir.lengthSquared();
     dist = java::Math::sqrt(dist2);
@@ -128,11 +128,11 @@ RayTools::pathNodesVisible(
 
     dist = dist * (1 - epsilon);
 
-    ray.setOrigin(node1->m_hit.getPoint());
+    ray.setOrigin(node1->hit.getPoint());
     ray.setDirection(dir);
 
-    cosRay1 = dir.dotProduct(node1->m_normal);
-    cosRay2 = -dir.dotProduct(node2->m_normal);
+    cosRay1 = dir.dotProduct(node1->normal);
+    cosRay2 = -dir.dotProduct(node2->normal);
 
     doTest = false;
 
@@ -142,33 +142,33 @@ RayTools::pathNodesVisible(
             doTest = true;
         } else {
             // Node1 reflects, node2 transmits
-            if ( node1->m_inBsdf == node2->m_outBsdf ) {
+            if ( node1->inBsdf == node2->outBsdf ) {
                 doTest = true;
             }
         }
     } else {
         if ( cosRay2 > 0 ) {
-            if ( node1->m_outBsdf == node2->m_inBsdf ) {
+            if ( node1->outBsdf == node2->inBsdf ) {
                 doTest = true;
             }
         } else {
-            if ( node1->m_outBsdf == node2->m_outBsdf ) {
+            if ( node1->outBsdf == node2->outBsdf ) {
                 doTest = true;
             }
         }
     }
 
     if ( doTest ) {
-        if ( node2->m_hit.getPatch()->hasZeroVertices() ) {
+        if ( node2->hit.getPatch()->hasZeroVertices() ) {
             fDistance = java::Double::MAX_VALUE;
         } else {
             fDistance = static_cast<double>(dist);
         }
 
         const RayExclusionSet exclusions(
-            node2->m_hit.getPatch(),
-            node1->m_hit.getPatch(),
-            node1->m_hit.getPatch() != nullptr ? node1->m_hit.getPatch()->getTwin() : nullptr);
+            node2->hit.getPatch(),
+            node1->hit.getPatch(),
+            node1->hit.getPatch() != nullptr ? node1->hit.getPatch()->getTwin() : nullptr);
         hit = sceneQuery->intersect(
             &ray,
             0.0,
@@ -218,7 +218,7 @@ RayTools::eyeNodeVisible(
 
     // Determines visibility between two nodes,
     // Returns visibility and direction from eye to light node (newDir_e)
-    dir = (node->m_hit.getPoint()).subtract(eyeNode->m_hit.getPoint());
+    dir = (node->hit.getPoint()).subtract(eyeNode->hit.getPoint());
 
     dist2 = dir.lengthSquared();
     dist = java::Math::sqrt(dist2);
@@ -244,17 +244,17 @@ RayTools::eyeNodeVisible(
                 // Check normal directions
                 dist = dist * (1 - epsilon);
 
-                ray.setOrigin(eyeNode->m_hit.getPoint());
+                ray.setOrigin(eyeNode->hit.getPoint());
                 ray.setDirection(dir);
 
-                cosRayEye = dir.dotProduct(eyeNode->m_normal);
-                cosRayLight = -dir.dotProduct(node->m_normal);
+                cosRayEye = dir.dotProduct(eyeNode->normal);
+                cosRayLight = -dir.dotProduct(node->normal);
 
                 if ( (cosRayLight > 0) && (cosRayEye > 0) ) {
                     fDistance = static_cast<double>(dist);
                     const RayExclusionSet exclusions(
-                        node->m_hit.getPatch(), eyeNode->m_hit.getPatch(),
-                        eyeNode->m_hit.getPatch() ? eyeNode->m_hit.getPatch()->getTwin() : nullptr);
+                        node->hit.getPatch(), eyeNode->hit.getPatch(),
+                        eyeNode->hit.getPatch() ? eyeNode->hit.getPatch()->getTwin() : nullptr);
                     hit = sceneQuery->intersect(&ray,
                                                              0.0, &fDistance,
                                                              RayHitFlag::FRONT | RayHitFlag::ANY, &hitStore,

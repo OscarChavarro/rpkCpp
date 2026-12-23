@@ -2,7 +2,7 @@ import { String as JavaString } from "@vitral/base/java/lang/String";
 import { File } from "rpk-base/dist/java/io/File";
 import { FileInputStream } from "rpk-base/dist/java/io/FileInputStream";
 import { System } from "rpk-base/dist/java/lang/System";
-import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { MgfReader } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfReader";
 import { MgfReaderConfiguration } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
@@ -17,10 +17,10 @@ import { RadianceMethod } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethod"
 import { Scene } from "rpk-base/dist/vsdk/toolkit/scene/Scene";
 import { SceneQuery } from "rpk-base/dist/vsdk/toolkit/scene/SceneQuery";
 import { SceneRadiometry } from "rpk-base/dist/vsdk/toolkit/scene/SceneRadiometry";
-import { Compound } from "rpk-base/dist/vsdk/toolkit/skin/Compound";
-import { RpkGeometry } from "rpk-base/dist/vsdk/toolkit/skin/RpkGeometry";
-import { GeometryClassId } from "rpk-base/dist/vsdk/toolkit/skin/GeometryClassId";
-import { MeshSurface } from "rpk-base/dist/vsdk/toolkit/skin/MeshSurface";
+import { Compound } from "rpk-base/dist/vsdk/toolkit/environment/geometry/patchHierarchy/Compound";
+import { RpkGeometry } from "rpk-base/dist/vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry";
+import { GeometryClassId } from "rpk-base/dist/vsdk/toolkit/environment/geometry/patchHierarchy/GeometryClassId";
+import { MeshSurface } from "rpk-base/dist/vsdk/toolkit/environment/geometry/patchHierarchy/MeshSurface";
 import { Patch } from "rpk-base/dist/vsdk/toolkit/environment/geometry/elements/Patch";
 import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -45,15 +45,15 @@ export class SceneBuilder {
     const E = PatchRadiometry.averageEmittance(patch, ScatteringComponent.ALL);
     const R = PatchRadiometry.averageNormalAlbedo(patch, ScatteringComponent.SCATTERING_ALL);
     const area = patch.getArea();
-    const power = new ColorRgbMutable(area * E.r, area * E.g, area * E.b);
+    const power = new ColorRgbMutable(area * E.red, area * E.green, area * E.blue);
 
     totalArea[0]! += patch.getArea();
-    powerSum[0]! += power.r;
-    powerSum[1]! += power.g;
-    powerSum[2]! += power.b;
-    reflectivitySum[0]! += area * R.r;
-    reflectivitySum[1]! += area * R.g;
-    reflectivitySum[2]! += area * R.b;
+    powerSum[0]! += power.red;
+    powerSum[1]! += power.green;
+    powerSum[2]! += power.blue;
+    reflectivitySum[0]! += area * R.red;
+    reflectivitySum[1]! += area * R.green;
+    reflectivitySum[2]! += area * R.blue;
     E.scale(1.0 / globalThis.Math.PI);
     maxSelfEmittedRadiance.maximum(E, maxSelfEmittedRadiance);
     maxSelfEmittedPower.maximum(power, maxSelfEmittedPower);
@@ -84,7 +84,7 @@ export class SceneBuilder {
     const totalEmittedPower = new ColorRgbMutable(powerSum[0]!, powerSum[1]!, powerSum[2]!);
     const reflectivity = new ColorRgbMutable();
     reflectivity.scaleInverse(totalArea[0]!, new ColorRgbMutable(reflectivitySum[0]!, reflectivitySum[1]!, reflectivitySum[2]!));
-    const averageAbsorption = new ColorRgbMutable(1.0 - reflectivity.r, 1.0 - reflectivity.g, 1.0 - reflectivity.b);
+    const averageAbsorption = new ColorRgbMutable(1.0 - reflectivity.red, 1.0 - reflectivity.green, 1.0 - reflectivity.blue);
     const estimatedAverageRadiance = new ColorRgbMutable();
     estimatedAverageRadiance.scaleInverse(globalThis.Math.PI * totalArea[0]!, totalEmittedPower);
 
@@ -366,14 +366,14 @@ export class SceneBuilder {
       5.42
       * (
         (1.0 - colorSpace.spectrumGray(
-          radiometry.getAverageReflectivity().r,
-          radiometry.getAverageReflectivity().g,
-          radiometry.getAverageReflectivity().b
+          radiometry.getAverageReflectivity().red,
+          radiometry.getAverageReflectivity().green,
+          radiometry.getAverageReflectivity().blue
         ))
         * colorSpace.spectrumLuminance(
-          radiometry.getEstimatedAverageRadiance().r,
-          radiometry.getEstimatedAverageRadiance().g,
-          radiometry.getEstimatedAverageRadiance().b
+          radiometry.getEstimatedAverageRadiance().red,
+          radiometry.getEstimatedAverageRadiance().green,
+          radiometry.getEstimatedAverageRadiance().blue
         )
       );
 
@@ -399,11 +399,11 @@ export class SceneBuilder {
       + "         radiance.maxSelfEmittedPower ..............: %f W\n"
       + "         toneMapOptions.realWorldAdaptionLuminance .........: %f cd / m2\n"
       + "         totalArea ........................: %f m2\n",
-      colorSpace.spectrumGray(radiometry.getTotalEmittedPower().r, radiometry.getTotalEmittedPower().g, radiometry.getTotalEmittedPower().b),
-      colorSpace.spectrumGray(radiometry.getEstimatedAverageRadiance().r, radiometry.getEstimatedAverageRadiance().g, radiometry.getEstimatedAverageRadiance().b),
-      colorSpace.spectrumGray(radiometry.getAverageReflectivity().r, radiometry.getAverageReflectivity().g, radiometry.getAverageReflectivity().b),
-      colorSpace.spectrumGray(radiometry.getMaxSelfEmittedRadiance().r, radiometry.getMaxSelfEmittedRadiance().g, radiometry.getMaxSelfEmittedRadiance().b),
-      colorSpace.spectrumGray(radiometry.getMaxSelfEmittedPower().r, radiometry.getMaxSelfEmittedPower().g, radiometry.getMaxSelfEmittedPower().b),
+      colorSpace.spectrumGray(radiometry.getTotalEmittedPower().red, radiometry.getTotalEmittedPower().green, radiometry.getTotalEmittedPower().blue),
+      colorSpace.spectrumGray(radiometry.getEstimatedAverageRadiance().red, radiometry.getEstimatedAverageRadiance().green, radiometry.getEstimatedAverageRadiance().blue),
+      colorSpace.spectrumGray(radiometry.getAverageReflectivity().red, radiometry.getAverageReflectivity().green, radiometry.getAverageReflectivity().blue),
+      colorSpace.spectrumGray(radiometry.getMaxSelfEmittedRadiance().red, radiometry.getMaxSelfEmittedRadiance().green, radiometry.getMaxSelfEmittedRadiance().blue),
+      colorSpace.spectrumGray(radiometry.getMaxSelfEmittedPower().red, radiometry.getMaxSelfEmittedPower().green, radiometry.getMaxSelfEmittedPower().blue),
       toneMapOptions.realWorldAdaptionLuminance,
       radiometry.getTotalArea()
     );

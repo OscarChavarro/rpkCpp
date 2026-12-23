@@ -162,7 +162,7 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
     ColorRgb result(0.0, 0.0, 0.0);
 
     if ( (config->samplerConfig.surfaceSampler == NULL) ||
-        (thisNode->m_depth >= config->samplerConfig.maxDepth) ) {
+        (thisNode->depth >= config->samplerConfig.maxDepth) ) {
         // No scattering
         return result;
     }
@@ -193,11 +193,11 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
         if ( numberOfSamples > 2 ) {
             // Some bigger value may be more efficient
             ColorRgb albedo(0.0, 0.0, 0.0);
-            if ( thisNode->m_useBsdf != NULL ) {
+            if ( thisNode->useBsdf != NULL ) {
                 bool shadingPointOk = false;
-                thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
+                thisNode->hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
                 if ( shadingPointOk ) {
-                    albedo = thisNode->m_useBsdf->scatteredPower(si->flags, NULL);
+                    albedo = thisNode->useBsdf->scatteredPower(si->flags, NULL);
                 } else {
                     albedo = ColorRgb(0.0, 0.0, 0.0);
                 }
@@ -209,13 +209,13 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
         }
 
         // Do we need to compute scattered radiance at all...
-        if ((numberOfSamples > 0) && (thisNode->m_depth + 1 < config->samplerConfig.maxDepth) ) {
+        if ((numberOfSamples > 0) && (thisNode->depth + 1 < config->samplerConfig.maxDepth) ) {
             double x1;
             double x2;
             double factor;
             StratifiedSampling2D stratified(numberOfSamples);
             ColorRgb radiance;
-            bool doRR = thisNode->m_depth >= config->samplerConfig.minDepth;
+            bool doRR = thisNode->depth >= config->samplerConfig.minDepth;
 
             for ( int i = 0; i < numberOfSamples; i++ ) {
                 stratified.sample(&x1, &x2);
@@ -232,14 +232,14 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
                         epsilon,
                         doRR,
                         si->flags)
-                     && ((newNode.m_rayType != ENVIRONMENT) || (config->backgroundIndirect)) ) {
-                    if ( newNode.m_rayType != ENVIRONMENT ) {
+                     && ((newNode.rayType != ENVIRONMENT) || (config->backgroundIndirect)) ) {
+                    if ( newNode.rayType != ENVIRONMENT ) {
                         newNode.assignBsdfAndNormal();
                     }
 
                     // Frame coherent & correlated sampling
                     if ( config->doFrameCoherent || config->doCorrelatedSampling ) {
-                        config->seedConfig.save(newNode.m_depth);
+                        config->seedConfig.save(newNode.depth);
                     }
 
                     // Get the incoming radiance
@@ -272,16 +272,16 @@ StochasticRaytracer::stchsRaytrcGetScttrRadn(
 
                     // Frame coherent & correlated sampling
                     if ( config->doFrameCoherent || config->doCorrelatedSampling ) {
-                        config->seedConfig.Restore(newNode.m_depth);
+                        config->seedConfig.Restore(newNode.depth);
                     }
 
                     // Collect outgoing radiance
-                    factor = newNode.m_G / (newNode.m_pdfFromPrev * numberOfSamples);
+                    factor = newNode.geometricFactor / (newNode.pdfFromPrev * numberOfSamples);
 
                     radiance = ColorRgb(
-                        radiance.getR() * ((double)(factor)) * thisNode->m_bsdfEval.getR(),
-                        radiance.getG() * ((double)(factor)) * thisNode->m_bsdfEval.getG(),
-                        radiance.getB() * ((double)(factor)) * thisNode->m_bsdfEval.getB());
+                        radiance.getR() * ((double)(factor)) * thisNode->bsdfEval.getR(),
+                        radiance.getG() * ((double)(factor)) * thisNode->bsdfEval.getG(),
+                        radiance.getB() * ((double)(factor)) * thisNode->bsdfEval.getB());
                     result = ColorRgb(
                         result.getR() + radiance.getR(),
                         result.getG() + radiance.getG(),
@@ -328,7 +328,7 @@ StochasticRaytracer::srGetDirectRadiance(
     // a medium or just about to leave to vacuum
     if ( (nes != NULL) &&
         (config->nextEventSamples > 0) &&
-        (prevNode->m_depth + 1 < config->samplerConfig.maxDepth) ) {
+        (prevNode->depth + 1 < config->samplerConfig.maxDepth) ) {
         SimpleRaytracingPathNode lightNode;
         double x1;
         double x2;
@@ -414,7 +414,7 @@ StochasticRaytracer::srGetDirectRadiance(
                                 weight = 1.0;
                             } else {
                                 // N direct * pdf  for the n.e.e.
-                                cl = SimpleRaytracingPathNode::multipleImportanceSampling(config->nextEventSamples * lightNode.m_pdfFromPrev);
+                                cl = SimpleRaytracingPathNode::multipleImportanceSampling(config->nextEventSamples * lightNode.pdfFromPrev);
 
                                 // N scatter * pdf  for possible scattering
                                 if ( si->DoneSomePreviousBounce(prevNode) ) {
@@ -423,22 +423,22 @@ StochasticRaytracer::srGetDirectRadiance(
                                     nrs = si->nrSamplesBefore;
                                 }
 
-                                cr = SimpleRaytracingPathNode::multipleImportanceSampling(nrs * lightNode.m_pdfFromNext);
+                                cr = SimpleRaytracingPathNode::multipleImportanceSampling(nrs * lightNode.pdfFromNext);
 
                                 // Are we deep enough to do russian roulette
-                                if ( lightNode.m_depth >= config->samplerConfig.minDepth ) {
-                                    cr *= SimpleRaytracingPathNode::multipleImportanceSampling(lightNode.m_rrPdfFromNext);
+                                if ( lightNode.depth >= config->samplerConfig.minDepth ) {
+                                    cr *= SimpleRaytracingPathNode::multipleImportanceSampling(lightNode.rrPdfFromNext);
                                 }
 
                                 weight = cl / (cl + cr);
                             }
 
-                            factor = weight * geom / (lightNode.m_pdfFromPrev *
+                            factor = weight * geom / (lightNode.pdfFromPrev *
                                                       config->nextEventSamples);
                             radiance = ColorRgb(
-                                prevNode->m_bsdfEval.getR() * ((double)(factor)) * lightNode.m_bsdfEval.getR(),
-                                prevNode->m_bsdfEval.getG() * ((double)(factor)) * lightNode.m_bsdfEval.getG(),
-                                prevNode->m_bsdfEval.getB() * ((double)(factor)) * lightNode.m_bsdfEval.getB());
+                                prevNode->bsdfEval.getR() * ((double)(factor)) * lightNode.bsdfEval.getR(),
+                                prevNode->bsdfEval.getG() * ((double)(factor)) * lightNode.bsdfEval.getG(),
+                                prevNode->bsdfEval.getB() * ((double)(factor)) * lightNode.bsdfEval.getB());
 
                             // Collect outgoing radiance
                             result = ColorRgb(
@@ -486,14 +486,14 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
     int edfFlags = ScatteringComponent::ALL;
 
     // Handle background
-    if ( thisNode->m_rayType == ENVIRONMENT ) {
+    if ( thisNode->rayType == ENVIRONMENT ) {
         // Check for  weighting
         double weight = 1;
         double cr;
         double cl;
         bool doWeight = true;
 
-        if ( thisNode->m_depth <= 1 ) {   // don't weight direct light
+        if ( thisNode->depth <= 1 ) {   // don't weight direct light
             doWeight = false;
         }
 
@@ -509,13 +509,13 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
             cl = config->nextEventSamples *
                  config->samplerConfig.neSampler->evalPDF(camera, thisNode->previous(), thisNode, epsilon);
             cl = SimpleRaytracingPathNode::multipleImportanceSampling(cl);
-            cr = usedScatterSamples * thisNode->m_pdfFromPrev;
+            cr = usedScatterSamples * thisNode->pdfFromPrev;
             cr = SimpleRaytracingPathNode::multipleImportanceSampling(cr);
             weight = cr / (cr + cl);
         }
 
-        Vector3Dd position = thisNode->previous()->m_hit.getPoint();
-        result = ColorRgb(RpkBackground::backgroundRadiance(sceneBackground, &position, &(thisNode->m_inDirF), NULL));
+        Vector3Dd position = thisNode->previous()->hit.getPoint();
+        result = ColorRgb(RpkBackground::backgroundRadiance(sceneBackground, &position, &(thisNode->inDirF), NULL));
         result = ColorRgb(
             result.getR() * ((double)(weight)),
             result.getG() * ((double)(weight)),
@@ -523,7 +523,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
     } else {
         // Handle non-background
         // The emitting material of the hit, null without material or emission
-        const PhongMaterial *thisMaterial = thisNode->m_hit.getMaterial();
+        const PhongMaterial *thisMaterial = thisNode->hit.getMaterial();
         const PhongMaterial *thisEdf = thisMaterial != NULL && thisMaterial->hasEmission() ? thisMaterial : NULL;
 
         result = ColorRgb(0.0, 0.0, 0.0);
@@ -536,7 +536,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 if ( config->radMode == STORED_PHOTON_MAP ) {
                     // Check if the distance to the previous point is big enough
                     // otherwise we need more scattering...
-                    double dist2 = thisNode->m_hit.getPoint().distanceSquared(thisNode->previous()->m_hit.getPoint());
+                    double dist2 = thisNode->hit.getPoint().distanceSquared(thisNode->previous()->hit.getPoint());
 
                     if ( dist2 > PHOTON_MAP_MIN_DIST2 ) {
                         radiance = photonMapMethod->getNodeGRadiance(thisNode, epsilon);
@@ -555,11 +555,11 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 double v;
 
                 // (u, v) coordinates of intersection point
-                Vector3Dd position = thisNode->m_hit.getPoint();
-                thisNode->m_hit.getPatch()->uv(&position, &u, &v);
+                Vector3Dd position = thisNode->hit.getPoint();
+                thisNode->hit.getPatch()->uv(&position, &u, &v);
 
-                radiance = ColorRgb(radianceMethod->getRadiance(
-                    camera, thisNode->m_hit.getPatch(), u, v, thisNode->m_inDirF, smoothShading, epsilon));
+                radiance = radianceMethod->getRadiance(
+                    camera, thisNode->hit.getPatch(), u, v, thisNode->inDirF, smoothShading, epsilon);
 
                 // This includes Le diffuse, subtraction first and handle total emitted later (possibly weighted)
                 // -- Interface mechanism needed to determine what a
@@ -570,11 +570,11 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                     diffEmit = ColorRgb(0.0, 0.0, 0.0);
                 } else {
                     bool shadingPointOk = false;
-                    SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                    SurfaceShadingPoint thisShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
                     if ( !shadingPointOk ) {
                         diffEmit = ColorRgb(0.0, 0.0, 0.0);
                     } else {
-                    diffEmit = thisEdf->emissionEvaluate(&thisShadingPoint, thisNode->m_inDirF, ScatteringComponent::REFLECTION_DIFFUSE, NULL);
+                    diffEmit = thisEdf->emissionEvaluate(&thisShadingPoint, thisNode->inDirF, ScatteringComponent::REFLECTION_DIFFUSE, NULL);
                     }
                 }
 
@@ -640,7 +640,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
             ColorRgb col;
             bool doWeight = true;
 
-            if ( thisNode->m_depth <= 1 ) {
+            if ( thisNode->depth <= 1 ) {
                 doWeight = false;
             }
 
@@ -649,8 +649,8 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
             }
 
             if ( config->reflectionSampling == PHOTON_MAP_SAMPLING
-              && thisNode->m_depth > 1
-              && ( thisNode->previous()->m_usedComponents & ScatteringComponent::SCATTERING_SPECULAR) ) {
+              && thisNode->depth > 1
+              && ( thisNode->previous()->usedComponents & ScatteringComponent::SCATTERING_SPECULAR) ) {
                 // Perfect Specular scatter, no weighting
                 doWeight = false;
             }
@@ -659,7 +659,7 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 cl = config->nextEventSamples *
                      config->samplerConfig.neSampler->evalPDF(camera, thisNode->previous(), thisNode, epsilon);
                 cl = SimpleRaytracingPathNode::multipleImportanceSampling(cl);
-                cr = usedScatterSamples * thisNode->m_pdfFromPrev;
+                cr = usedScatterSamples * thisNode->pdfFromPrev;
                 cr = SimpleRaytracingPathNode::multipleImportanceSampling(cr);
 
                 weight = cr / (cr + cl);
@@ -672,11 +672,11 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
                 col = ColorRgb(0.0, 0.0, 0.0);
             } else {
                 bool shadingPointOk = false;
-                SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+                SurfaceShadingPoint thisShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
                 if ( !shadingPointOk ) {
                     col = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    col = thisEdf->emissionEvaluate(&thisShadingPoint, thisNode->m_inDirF, edfFlags, NULL);
+                    col = thisEdf->emissionEvaluate(&thisShadingPoint, thisNode->inDirF, edfFlags, NULL);
                 }
 
             }
@@ -737,12 +737,12 @@ StochasticRaytracer::calcPixel(
         stratified.sample(&x1, &x2);
 
         if ( config->samplerConfig.dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, NULL, &eyeNode, &pixelNode, x1, x2, Numeric::EPSILON)
-             && ((pixelNode.m_rayType != ENVIRONMENT) || (config->backgroundDirect)) ) {
+             && ((pixelNode.rayType != ENVIRONMENT) || (config->backgroundDirect)) ) {
             pixelNode.assignBsdfAndNormal();
 
             // Frame coherent & correlated sampling
             if ( config->doFrameCoherent || config->doCorrelatedSampling ) {
-                config->seedConfig.save(pixelNode.m_depth);
+                config->seedConfig.save(pixelNode.depth);
             }
 
             col = stochasticRaytracerGetRadiance(
@@ -760,7 +760,7 @@ StochasticRaytracer::calcPixel(
 
             // Frame coherent & correlated sampling
             if ( config->doFrameCoherent || config->doCorrelatedSampling ) {
-                config->seedConfig.Restore(pixelNode.m_depth);
+                config->seedConfig.Restore(pixelNode.depth);
             }
 
             // col represents the radiance reflected towards the eye
@@ -771,9 +771,9 @@ StochasticRaytracer::calcPixel(
 
             // Account for pixel sampling
             col = ColorRgb(
-                col.getR() * ((double)(pixelNode.m_G / pixelNode.m_pdfFromPrev)),
-                col.getG() * ((double)(pixelNode.m_G / pixelNode.m_pdfFromPrev)),
-                col.getB() * ((double)(pixelNode.m_G / pixelNode.m_pdfFromPrev)));
+                col.getR() * ((double)(pixelNode.geometricFactor / pixelNode.pdfFromPrev)),
+                col.getG() * ((double)(pixelNode.geometricFactor / pixelNode.pdfFromPrev)),
+                col.getB() * ((double)(pixelNode.geometricFactor / pixelNode.pdfFromPrev)));
             result = ColorRgb(
                 result.getR() + col.getR(),
                 result.getG() + col.getG(),

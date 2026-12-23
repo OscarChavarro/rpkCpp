@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Patch } from "./Patch";
 
 /**

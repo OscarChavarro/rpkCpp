@@ -29,11 +29,11 @@ Global parameters controlling hierarchical refinement
 */
 public class ElementHierarchyState {
     public double epsilon; // Determines meshing accuracy
-    public int do_h_meshing; // If doing hierarchical meshing
+    public int doHMeshing; // If doing hierarchical meshing
     public double minimumArea; // Minimum allowed element area
-    public long nr_elements; // Number of elements
-    public long nr_clusters; // Number of clusters
-    public int tvertex_elimination; // If doing T-vertex elimination for rendering
+    public long nrElements; // Number of elements
+    public long nrClusters; // Number of clusters
+    public int tvertexElimination; // If doing T-vertex elimination for rendering
     public HierarchyClusteringMode clustering; // Clustering mode, 0 => no clustering
     public ORACLE oracle; // Refinement oracle to be used
     public StochasticRadiosityElement topCluster; // Top cluster element of element hierarchy
@@ -43,11 +43,11 @@ public class ElementHierarchyState {
 
     public ElementHierarchyState() {
         epsilon = 0.0;
-        do_h_meshing = 0;
+        doHMeshing = 0;
         minimumArea = 0.0;
-        nr_elements = 0;
-        nr_clusters = 0;
-        tvertex_elimination = 0;
+        nrElements = 0;
+        nrClusters = 0;
+        tvertexElimination = 0;
         clustering = null;
         oracle = null;
         topCluster = null;

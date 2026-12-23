@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { SoftIds } from "../../render/SoftIds";
 import { RpkBackground } from "../../scene/RpkBackground";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
@@ -77,7 +77,7 @@ export class ScreenIterate {
     for (let x = x0; x < x1; x++) {
       for (let y = y0; y < y1; y++) {
         const c = rgb[y * globalThis.Math.trunc(camera.getViewportXSize()) + x];
-        c!.set(col.r, col.g, col.b);
+        c!.set(col.red, col.green, col.blue);
       }
     }
   }
@@ -97,7 +97,7 @@ export class ScreenIterate {
     const srcOffset = yMin * width;
     for (let i = 0; i < segment.length; i++) {
       const src = rgb[srcOffset + i];
-      segment[i] = new ColorRgbMutable(src!.r, src!.g, src!.b);
+      segment[i] = new ColorRgbMutable(src!.red, src!.green, src!.blue);
     }
     SoftIds.softRenderPixels(width, height, segment, toneMapOptions);
   }
@@ -134,7 +134,7 @@ export class ScreenIterate {
     const white = new ColorRgbMutable(1.0, 1.0, 1.0);
 
     for (let i = 0; i < width * height; i++) {
-      rgb[i] = new ColorRgbMutable(white.r, white.g, white.b);
+      rgb[i] = new ColorRgbMutable(white.red, white.green, white.blue);
     }
 
     stepSize = 64;

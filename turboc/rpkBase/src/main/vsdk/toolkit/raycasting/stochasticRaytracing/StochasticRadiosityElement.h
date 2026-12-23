@@ -60,9 +60,9 @@ class StochasticRadiosityElement: public RpkElement{
     Niederreiter31::Index rayIndex; // Incremented each time a ray is shot from the element
     double quality; // For merging the result of multiple iterations
     double samplingProbability;
-    double ng; // Number of samples gathered on the patch
+    double numberOfGatheredSamples; // Number of samples gathered on the patch
 
-    GalerkinBasis *basis; // Radiosity approximation data
+    StochasticRadiosityBasis *basis; // Radiosity approximation data
         // Higher order approximations need an array of color values for representing radiance
     ColorRgb sourceRad; // Always constant source radiosity
 

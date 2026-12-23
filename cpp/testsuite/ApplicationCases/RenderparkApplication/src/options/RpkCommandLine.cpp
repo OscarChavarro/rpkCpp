@@ -9,47 +9,47 @@ const char *const RpkCommandLine::WINDOW_TITLE = "RPK";
 
 RpkCommandLine::RpkCommandLine():
     parser("rpk", "[options] SCENE.mgf"),
-    general(),
-    camera(),
-    render(),
-    toneMap(),
-    batch(),
-    galerkin(general.getRadianceMethodOption(), GeneralOptions::GALERKIN),
-    discontinuityMeshing(general.getRadianceMethodOption(), GeneralOptions::DISCONTINUITY_MESHING,
+    generalOptions(),
+    cameraOptions(),
+    renderOptions(),
+    toneMapOptions(),
+    batchOptions(),
+    galerkinOptions(generalOptions.getRadianceMethodOption(), GeneralOptions::GALERKIN),
+    discontinuityMeshingOptions(generalOptions.getRadianceMethodOption(), GeneralOptions::DISCONTINUITY_MESHING,
         DiscontinuityMeshingConfiguration()),
 #ifdef RAYTRACING_ENABLED
-    stochasticJacobi(general.getRadianceMethodOption(), GeneralOptions::STOCHASTIC_JACOBI),
-    randomWalk(general.getRadianceMethodOption(), GeneralOptions::RANDOM_WALK),
-    photonMap(general.getRadianceMethodOption(), GeneralOptions::PHOTON_MAP),
-    rayMatting(general.getRaytracingMethodOption(), GeneralOptions::RAY_MATTING),
-    stochasticRaytracing(general.getRaytracingMethodOption(), GeneralOptions::STOCHASTIC_RAYTRACING),
-    bidirectionalPathTracing(general.getRaytracingMethodOption(), GeneralOptions::BIDIRECTIONAL_PATH_TRACING),
+    stochasticJacobiOptions(generalOptions.getRadianceMethodOption(), GeneralOptions::STOCHASTIC_JACOBI),
+    randomWalkOptions(generalOptions.getRadianceMethodOption(), GeneralOptions::RANDOM_WALK),
+    photonMapOptions(generalOptions.getRadianceMethodOption(), GeneralOptions::PHOTON_MAP),
+    rayMattingOptions(generalOptions.getRaytracingMethodOption(), GeneralOptions::RAY_MATTING),
+    stochasticRaytracingOptions(generalOptions.getRaytracingMethodOption(), GeneralOptions::STOCHASTIC_RAYTRACING),
+    bidirectionalPathTracingOptions(generalOptions.getRaytracingMethodOption(), GeneralOptions::BIDIRECTIONAL_PATH_TRACING),
 #endif
 #ifdef OPEN_GL_ENABLED
-    window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, false),
+    windowOptions(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, false),
 #endif
     result()
 {
     parser.setDescription(DESCRIPTION);
     parser.setOperandCount(1, 1);
     parser.enablePrintConfiguration();
-    parser.addGroup(general);
-    parser.addGroup(camera);
-    parser.addGroup(render);
-    parser.addGroup(toneMap);
-    parser.addGroup(batch);
-    parser.addGroup(galerkin);
-    parser.addGroup(discontinuityMeshing);
+    parser.addGroup(generalOptions);
+    parser.addGroup(cameraOptions);
+    parser.addGroup(renderOptions);
+    parser.addGroup(toneMapOptions);
+    parser.addGroup(batchOptions);
+    parser.addGroup(galerkinOptions);
+    parser.addGroup(discontinuityMeshingOptions);
 #ifdef RAYTRACING_ENABLED
-    parser.addGroup(stochasticJacobi);
-    parser.addGroup(randomWalk);
-    parser.addGroup(photonMap);
-    parser.addGroup(rayMatting);
-    parser.addGroup(stochasticRaytracing);
-    parser.addGroup(bidirectionalPathTracing);
+    parser.addGroup(stochasticJacobiOptions);
+    parser.addGroup(randomWalkOptions);
+    parser.addGroup(photonMapOptions);
+    parser.addGroup(rayMattingOptions);
+    parser.addGroup(stochasticRaytracingOptions);
+    parser.addGroup(bidirectionalPathTracingOptions);
 #endif
 #ifdef OPEN_GL_ENABLED
-    parser.addGroup(window);
+    parser.addGroup(windowOptions);
 #endif
 }
 
@@ -59,12 +59,12 @@ The checks that need more than one option
 void
 RpkCommandLine::checkValues(double epsilon) {
     CommandLineDiagnostics &diagnostics = result.getDiagnostics();
-    const java::String cameraProblem = camera.checkView(epsilon);
+    const java::String cameraProblem = cameraOptions.checkView(epsilon);
     if ( !cameraProblem.isEmpty() ) {
         diagnostics.addError(cameraProblem);
     }
 #ifdef RAYTRACING_ENABLED
-    const java::String expressionProblem = bidirectionalPathTracing.checkExpressions();
+    const java::String expressionProblem = bidirectionalPathTracingOptions.checkExpressions();
     if ( !expressionProblem.isEmpty() ) {
         diagnostics.addError(expressionProblem);
     }
@@ -90,74 +90,74 @@ RpkCommandLine::getSceneFile() const {
 
 const GeneralOptions &
 RpkCommandLine::getGeneralOptions() const {
-    return general;
+    return generalOptions;
 }
 
 const CameraOptions &
 RpkCommandLine::getCameraOptions() const {
-    return camera;
+    return cameraOptions;
 }
 
 const RenderOptions &
 RpkCommandLine::getRenderOptions() const {
-    return render;
+    return renderOptions;
 }
 
 const ToneMapOptions &
 RpkCommandLine::getToneMapOptions() const {
-    return toneMap;
+    return toneMapOptions;
 }
 
 const BatchOutputOptions &
 RpkCommandLine::getBatchOptions() const {
-    return batch;
+    return batchOptions;
 }
 
 const GalerkinOptions &
 RpkCommandLine::getGalerkinOptions() const {
-    return galerkin;
+    return galerkinOptions;
 }
 
 const DiscontinuityMeshingOptions &
 RpkCommandLine::getDiscontinuityMeshingOptions() const {
-    return discontinuityMeshing;
+    return discontinuityMeshingOptions;
 }
 
 #ifdef RAYTRACING_ENABLED
 const StochasticJacobiOptions &
 RpkCommandLine::getStochasticJacobiOptions() const {
-    return stochasticJacobi;
+    return stochasticJacobiOptions;
 }
 
 const RandomWalkOptions &
 RpkCommandLine::getRandomWalkOptions() const {
-    return randomWalk;
+    return randomWalkOptions;
 }
 
 const PhotonMapOptions &
 RpkCommandLine::getPhotonMapOptions() const {
-    return photonMap;
+    return photonMapOptions;
 }
 
 const RayMattingOptions &
 RpkCommandLine::getRayMattingOptions() const {
-    return rayMatting;
+    return rayMattingOptions;
 }
 
 const StochasticRaytracingOptions &
 RpkCommandLine::getStochasticRaytracingOptions() const {
-    return stochasticRaytracing;
+    return stochasticRaytracingOptions;
 }
 
 const BidirectionalPathTracingOptions &
 RpkCommandLine::getBidirectionalPathTracingOptions() const {
-    return bidirectionalPathTracing;
+    return bidirectionalPathTracingOptions;
 }
 #endif
 
 #ifdef OPEN_GL_ENABLED
 const WindowSystemOptions &
 RpkCommandLine::getWindowOptions() const {
-    return window;
+    return windowOptions;
 }
 #endif

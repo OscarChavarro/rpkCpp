@@ -9,14 +9,14 @@
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 
-int Patch::patchId = 1;
+int Patch::nextId = 1;
 
 /**
 This routine returns the ID number the next patch would get
 */
 int
 Patch::getNextId() {
-    return patchId;
+    return nextId;
 }
 
 /**
@@ -25,7 +25,7 @@ Note that patch ID 0 is reserved. The smallest patch ID number should be 1
 */
 void
 Patch::setNextId(int id) {
-    patchId = id;
+    nextId = id;
 }
 
 bool
@@ -154,8 +154,8 @@ Patch::Patch(
     }
 
     twin = nullptr;
-    id = patchId;
-    patchId++;
+    id = nextId;
+    nextId++;
 
     material = nullptr;
 

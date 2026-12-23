@@ -110,7 +110,7 @@ Basismcrad::makeBasis(StochasticRadiosityElementType et, StochasticRaytracingApp
             Logger::reportMessage("Basismcrad", Logger::FATAL_ERROR, "Basismcrad::makeBasis", java::String::format("Invalid element type %d", et));
     }
 
-    basis.size = basisState.approxDesc[at].basis_size;
+    basis.size = basisState.approxDesc[at].basisSize;
 
     std::snprintf(
         desc, 100, "%s orthonormal basis for %s", basisState.approxDesc[at].name, elem);

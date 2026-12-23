@@ -7,8 +7,7 @@ import java.util.Locale;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.RpkElement;
-import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinElement;
+import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.geometry.vrml.WriterWrl;
@@ -137,12 +136,13 @@ This routine was copied from uit.c, leaving out all interface related things
     }
 
     /**
-    Adds the leaf elements of a Galerkin element hierarchy to the model, each
+    Adds the leaf elements of a Galerkin element hierarchy to the model, in the
+    order of a depth-first walk (irregular, then regular sub-elements), each
     one with the tone mapped radiance at its vertices
     */
-    private static void addGalerkinLeafFaces(RpkElement element, ToneMappingContext toneMapOptions, RadianceModelWrl model) {
-        final ArrayList<RpkElement> irregularSubElements = element.getIrregularSubElements();
-        final RpkElement[] regularSubElements = element.getRegularSubElements();
+    private static void addGalerkinLeafFaces(GalerkinElement element, ToneMappingContext toneMapOptions, RadianceModelWrl model) {
+        final ArrayList<GalerkinElement> irregularSubElements = element.getIrregularSubElements();
+        final GalerkinElement[] regularSubElements = element.getRegularSubElements();
 
         for ( int i = 0; irregularSubElements != null && i < irregularSubElements.size(); i++ ) {
             addGalerkinLeafFaces(irregularSubElements.get(i), toneMapOptions, model);
@@ -155,7 +155,7 @@ This routine was copied from uit.c, leaving out all interface related things
         }
 
         if ( irregularSubElements == null && regularSubElements == null ) {
-            final GalerkinElement leaf = (GalerkinElement)element;
+            final GalerkinElement leaf = element;
             Vector3Dd[] points = new Vector3Dd[8];
             ColorRgb[] radiances = new ColorRgb[4];
             ColorRgb[] colors = new ColorRgb[4];
@@ -197,12 +197,13 @@ This routine was copied from uit.c, leaving out all interface related things
 
         if ( radianceMethod != null
              && radianceMethod.className == RadianceMethodAlgorithm.GALERKIN
-             && GalerkinRadianceMethod.galerkinState.topCluster != null ) {
+             && ((GalerkinRadianceMethod)radianceMethod).getSolver().getTopCluster() != null ) {
             if ( !renderOptions.isSmoothShading() ) {
                 Logger.reportMessage("Batch", Logger.WARNING, "", "I assume you want a smooth shaded model ...");
             }
             RadianceModelWrl model = new RadianceModelWrl();
-            addGalerkinLeafFaces(GalerkinRadianceMethod.galerkinState.topCluster, toneMapOptions, model);
+            addGalerkinLeafFaces(
+                ((GalerkinRadianceMethod)radianceMethod).getSolver().getTopCluster(), toneMapOptions, model);
             final WrlDocument document = model.toDocument(scene.camera, renderOptions.isBackfaceCulling(), VSDK.EPSILON);
             // The element closes its stream: the caller's stream gets the bytes
             ByteArrayOutputStream text = new ByteArrayOutputStream();

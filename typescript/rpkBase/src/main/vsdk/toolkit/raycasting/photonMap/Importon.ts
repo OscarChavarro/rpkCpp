@@ -6,13 +6,13 @@ export class Importon extends IrrPhoton {
   public SetAll(imp: number, pot: number, foot: number): void {
     void pot;
     void foot;
-    this.m_power.r = imp;
+    this.photonPower.red = imp;
   }
 
   public PSetAll(imp: number, pot: number, foot: number): void {
     void pot;
     void foot;
-    this.m_irradiance.r = imp;
+    this.irradiance.red = imp;
   }
 
   public constructor();
@@ -32,18 +32,18 @@ export class Importon extends IrrPhoton {
   ) {
     super();
     if (pos !== undefined && importance !== undefined && potential !== undefined && footprint !== undefined && dir !== undefined) {
-      this.m_pos = new Vector3Dd(pos.x(), pos.y(), pos.z());
-      this.m_dir = new Vector3Dd(dir.x(), dir.y(), dir.z());
+      this.position = new Vector3Dd(pos.x(), pos.y(), pos.z());
+      this.photonDirection = new Vector3Dd(dir.x(), dir.y(), dir.z());
       this.SetAll(importance, potential, footprint);
     }
   }
 
   public Importance(): number {
-    return this.m_power.r;
+    return this.photonPower.red;
   }
 
   public PImportance(): number {
-    return this.m_irradiance.r;
+    return this.irradiance.red;
   }
 }
 

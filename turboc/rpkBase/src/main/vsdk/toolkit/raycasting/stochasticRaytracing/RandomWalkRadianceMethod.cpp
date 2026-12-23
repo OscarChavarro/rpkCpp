@@ -62,7 +62,7 @@ RandomWalkRadianceMethod::getRadianceMethodName() const {
     return "Random walk";
 }
 
-ColorRgbMutable
+ColorRgb
 RandomWalkRadianceMethod::getRadiance(
     const CameraRaySampler */*camera*/,
     const Patch *patch,
@@ -124,7 +124,7 @@ Used as un-normalised stochasticJacobiProbability for mimicking global lines
 */
  double
 RandomWalkRadianceMethod::randomWalkRadiosityPatchArea(const Patch *P) {
-    return P->area;
+    return P->getArea();
 }
 
 /**
@@ -133,7 +133,7 @@ stochasticJacobiProbability proportional to power to be propagated
  double
 RandomWalkRadianceMethod::rndmWalkRadSclrSrcPwr(const Patch *P) {
     ColorRgbMutable radiance = McradP::topLvlStochRadElem(P)->sourceRad;
-    return P->area * (Math::abs(radiance.getR()) + Math::abs(radiance.getG()) + Math::abs(radiance.getB()));
+    return P->getArea() * (Math::abs(radiance.getRed()) + Math::abs(radiance.getGreen()) + Math::abs(radiance.getBlue()));
 }
 
 /**
@@ -224,7 +224,7 @@ RandomWalkRadianceMethod::rndmWalkRadShootScr(const StochasticRaytracingPath *pa
     const StochasticRaytracingPathNode &firstNode = path->nodes[0];
 
     // path->nodes[0].probability is birth probability of the path
-    accumPow.scaledCopy(((double)(firstNode.patch->area / firstNode.probability)), McradP::topLvlStochRadElem(firstNode.patch)->sourceRad);
+    accumPow.scaledCopy(((double)(firstNode.patch->getArea() / firstNode.probability)), McradP::topLvlStochRadElem(firstNode.patch)->sourceRad);
     for ( int n = 1; n < path->numberOfNodes; n++ ) {
         const StochasticRaytracingPathNode &node = path->nodes[n];
         double uin = 0.0;
@@ -249,7 +249,7 @@ RandomWalkRadianceMethod::rndmWalkRadShootScr(const StochasticRaytracingPath *pa
         w = randomWalkRadiosityScoreWeight(path, n);
 
         for ( int i = 0; i < McradP::getTopLevelPatchBasis(P)->size; i++ ) {
-            double dual = McradP::getTopLevelPatchBasis(P)->dualFunction[i](uin, vin) / P->area;
+            double dual = McradP::getTopLevelPatchBasis(P)->dualFunction[i](uin, vin) / P->getArea();
             McradP::getTopLevelPatchReceivedRad(P)[i].addScaled(
                 McradP::getTopLevelPatchReceivedRad(P)[i],
                 ((double)(w * dual / ((double)(nr_paths)))),
@@ -257,7 +257,7 @@ RandomWalkRadianceMethod::rndmWalkRadShootScr(const StochasticRaytracingPath *pa
 
             if ( !StochasticRelaxation::activeState().continuousRandomWalk ) {
                 double basf = McradP::getTopLevelPatchBasis(P)->function[i](uOut, vOut);
-                r += dual * P->area * basf;
+                r += dual * P->getArea() * basf;
             }
         }
 
@@ -304,11 +304,11 @@ RandomWalkRadianceMethod::rndmWalkRadDShootItrtn(
 
     numberOfWalks = StochasticRelaxation::activeState().initialNumberOfRays;
     if ( StochasticRelaxation::activeState().continuousRandomWalk ) {
-        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
+        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize;
     } else {
         numberOfWalks *= ((long)(Math::pow(
             StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].
-            basis_size, 1. / (1. -
+            basisSize, 1. / (1. -
                               Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getR(), Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getG(), StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getB()))))));
     }
 
@@ -355,16 +355,16 @@ RandomWalkRadianceMethod::rndmWalkRadDetGthrnCtrlRad(const ArrayList<Patch *> *s
 
         Ed = McradP::topLvlStochRadElem(patch)->sourceRad;
         num.scalarProduct(absorb, Ed);
-        c1.addScaled(c1, patch->area, num); // A_P (1-rho_P) E_P
+        c1.addScaled(c1, patch->getArea(), num); // A_P (1-rho_P) E_P
 
         denominator.scalarProduct(absorb, absorb);
-        c2.addScaled(c2, patch->area, denominator); // A_P (1-rho_P)^2
+        c2.addScaled(c2, patch->getArea(), denominator); // A_P (1-rho_P)^2
     }
 
     cr.divide(c1, c2);
     System::err.printf("Control radiosity value = ");
     cr.print(&System::err);
-    System::err.printf(", luminosity = %g\n", StochasticRelaxation::activeState().toneMapOptions->getColorSpace().spectrumLuminance(cr.getR(), cr.getG(), cr.getB()));
+    System::err.printf(", luminosity = %g\n", StochasticRelaxation::activeState().toneMapOptions->getColorSpace().spectrumLuminance(cr.getRed(), cr.getGreen(), cr.getBlue()));
 
     return ColorRgb(cr);
 }
@@ -403,7 +403,7 @@ RandomWalkRadianceMethod::rndmWalkRadCllsnGthrnScr(const StochasticRaytracingPat
                 r += basf * dual;
             }
         }
-        McradP::topLvlStochRadElem(P)->ng++;
+        McradP::topLvlStochRadElem(P)->numberOfGatheredSamples++;
 
         accumRad.scale(((double)(r / node.probability)));
         accumRad.add(accumRad, McradP::topLvlStochRadElem(P)->sourceRad);
@@ -418,8 +418,8 @@ RandomWalkRadianceMethod::rndmWalkRadGthrnUpd(const Patch *P, double /*w*/) {
     Coefficientsmcrad::stchsRadCopyCoeff(McradP::getTopLevelPatchRad(P), McradP::getTopLevelPatchUnShotRad(P), McradP::getTopLevelPatchBasis(P));
 
     // Divide by nr of samples
-    if ( McradP::topLvlStochRadElem(P)->ng > 0 )
-        Coefficientsmcrad::stchsRadScaleCoeff((1.0 / McradP::topLvlStochRadElem(P)->ng), McradP::getTopLevelPatchRad(P), McradP::getTopLevelPatchBasis(P));
+    if ( McradP::topLvlStochRadElem(P)->numberOfGatheredSamples > 0 )
+        Coefficientsmcrad::stchsRadScaleCoeff((1.0 / McradP::topLvlStochRadElem(P)->numberOfGatheredSamples), McradP::getTopLevelPatchRad(P), McradP::getTopLevelPatchBasis(P));
 
     // Add source radiance (source term estimation suppression!)
     McradP::getTopLevelPatchRad(P)[0].add(McradP::getTopLevelPatchRad(P)[0], McradP::topLvlStochRadElem(P)->sourceRad);
@@ -449,11 +449,11 @@ RandomWalkRadianceMethod::rndmWalkRadDGthrnItrtn(
 {
     long numberOfWalks = StochasticRelaxation::activeState().initialNumberOfRays;
     if ( StochasticRelaxation::activeState().continuousRandomWalk ) {
-        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
+        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize;
     } else {
         numberOfWalks *= ((long)(Math::pow(
             StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].
-            basis_size,
+            basisSize,
             1.0 / (1.0 - Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getR(), Math::max(StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getG(), StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().getB()))))));
     }
 
@@ -495,7 +495,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoFirstShot(
     double epsilon)
 {
     long numberOfRays = StochasticRelaxation::activeState().initialNumberOfRays *
-        StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
+        StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize;
     System::err.printf("First shot (%ld rays):\n", numberOfRays);
     StochasticJacobi::doStochasticJacobiIteration(sceneQuery, sceneWorldSceneQueryWorkspace, numberOfRays, rndmWalkRadGetSelfEmitRadn, NULL,
                                 rndmWalkRadUpdSrcIllum, scenePatches, epsilon);

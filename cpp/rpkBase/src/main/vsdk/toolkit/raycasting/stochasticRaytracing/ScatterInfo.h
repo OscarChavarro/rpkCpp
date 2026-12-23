@@ -29,12 +29,12 @@ class ScatterInfo {
 
 inline bool
 ScatterInfo::DoneThisBounce(const SimpleRaytracingPathNode *node) const {
-    return (node->m_usedComponents == flags);
+    return (node->usedComponents == flags);
 }
 
 inline bool
 ScatterInfo::DoneSomePreviousBounce(const SimpleRaytracingPathNode *node) const {
-    return ((node->m_accUsedComponents & flags) == flags);
+    return ((node->accUsedComponents & flags) == flags);
 }
 
 #endif

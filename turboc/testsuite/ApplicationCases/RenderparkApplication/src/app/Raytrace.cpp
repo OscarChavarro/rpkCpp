@@ -95,7 +95,7 @@ Raytrace::rayTraceSaveImage(
     const Scene * /*scene*/,
     const RayTracer *rayTracer)
 {
-    long t;
+    long long t;
 
     if ( stream == NULL ) {
         return;

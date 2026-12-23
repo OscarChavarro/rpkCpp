@@ -11,11 +11,11 @@ import vsdk.toolkit.io.geometry.mgf.MgfMaterialConverter;
 import vsdk.toolkit.io.geometry.mgf.MgfMaterialDefinition;
 import vsdk.toolkit.io.geometry.mgf.MgfSceneBuilder;
 import vsdk.toolkit.io.geometry.mgf.MgfWarningReporter;
-import vsdk.toolkit.skin.MaterialColorFlags;
-import vsdk.toolkit.skin.Compound;
-import vsdk.toolkit.skin.GeometryClassId;
-import vsdk.toolkit.skin.MeshSurface;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.MaterialColorFlags;
+import vsdk.toolkit.environment.geometry.patchHierarchy.Compound;
+import vsdk.toolkit.environment.geometry.patchHierarchy.GeometryClassId;
+import vsdk.toolkit.environment.geometry.patchHierarchy.MeshSurface;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 
 /**
 Builds RenderPark's scene model from the MGF reader: RpkVertex, Patch and

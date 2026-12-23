@@ -49,15 +49,15 @@ public class StochasticRadiosityBasisState {
         triangleUpTransform = new Matrix2x2[4];
 
         approxDesc[0].name = "constant";
-        approxDesc[0].basis_size = 1;
+        approxDesc[0].basisSize = 1;
         approxDesc[1].name = "linear";
-        approxDesc[1].basis_size = 3;
+        approxDesc[1].basisSize = 3;
         approxDesc[2].name = "bilinear";
-        approxDesc[2].basis_size = 4;
+        approxDesc[2].basisSize = 4;
         approxDesc[3].name = "quadratic";
-        approxDesc[3].basis_size = 6;
+        approxDesc[3].basisSize = 6;
         approxDesc[4].name = "cubic";
-        approxDesc[4].basis_size = 10;
+        approxDesc[4].basisSize = 10;
 
         quadUpTransform[0] = createTransform(0.5, 0.0, 0.0, 0.5, 0.0, 0.0);
         quadUpTransform[1] = createTransform(0.5, 0.0, 0.0, 0.5, 0.5, 0.0);

@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import type { FaceColorTable } from "./FaceColorTable";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { VertexCompareFlags } from "./VertexCompareFlags";
@@ -54,9 +54,9 @@ export class RpkVertex {
         // Before the scene's face table exists (loading) every face is black
         if (faceColors !== null) {
           const patchColor = faceColors.get(this.patches[i]!.getFaceIndex());
-          r += patchColor.r;
-          g += patchColor.g;
-          b += patchColor.b;
+          r += patchColor.red;
+          g += patchColor.green;
+          b += patchColor.blue;
         }
       }
       this.color.set(r, g, b);
@@ -66,9 +66,9 @@ export class RpkVertex {
     if (numberOfPatches > 0) {
       const invPatchCount = 1.0 / numberOfPatches;
       this.color.set(
-        this.color.r * invPatchCount,
-        this.color.g * invPatchCount,
-        this.color.b * invPatchCount);
+        this.color.red * invPatchCount,
+        this.color.green * invPatchCount,
+        this.color.blue * invPatchCount);
     }
   }
 

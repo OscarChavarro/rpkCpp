@@ -122,12 +122,12 @@ pathNodesVisible : send a shadow ray
 
         // Determines visibility between two nodes,
         // Returns visibility and direction from eye to light node (newDir_e)
-        if (node1.m_hit.getPatch() == node2.m_hit.getPatch()) {
+        if (node1.hit.getPatch() == node2.hit.getPatch()) {
             // Same patch cannot see itself. Wrong for concave primitives!
             return false;
         }
 
-        dir = node2.m_hit.getPoint().subtract(node1.m_hit.getPoint());
+        dir = node2.hit.getPoint().subtract(node1.hit.getPoint());
 
         dist2 = dir.lengthSquared();
         dist = Math.sqrt(dist2);
@@ -136,11 +136,11 @@ pathNodesVisible : send a shadow ray
 
         dist = dist * (1 - epsilon);
 
-        ray = ray.withOrigin(node1.m_hit.getPoint());
+        ray = ray.withOrigin(node1.hit.getPoint());
         ray = ray.withDirection(dir);
 
-        cosRay1 = dir.dotProduct(node1.m_normal);
-        cosRay2 = -dir.dotProduct(node2.m_normal);
+        cosRay1 = dir.dotProduct(node1.normal);
+        cosRay2 = -dir.dotProduct(node2.normal);
 
         doTest = false;
 
@@ -151,26 +151,26 @@ pathNodesVisible : send a shadow ray
             }
             else {
                 // Node1 reflects, node2 transmits
-                if (node1.m_inBsdf == node2.m_outBsdf) {
+                if (node1.inBsdf == node2.outBsdf) {
                     doTest = true;
                 }
             }
         }
         else {
             if (cosRay2 > 0) {
-                if (node1.m_outBsdf == node2.m_inBsdf) {
+                if (node1.outBsdf == node2.inBsdf) {
                     doTest = true;
                 }
             }
             else {
-                if (node1.m_outBsdf == node2.m_outBsdf) {
+                if (node1.outBsdf == node2.outBsdf) {
                     doTest = true;
                 }
             }
         }
 
         if (doTest) {
-            if (node2.m_hit.getPatch().hasZeroVertices()) {
+            if (node2.hit.getPatch().hasZeroVertices()) {
                 fDistance[0] = Double.MAX_VALUE;
             }
             else {
@@ -178,9 +178,9 @@ pathNodesVisible : send a shadow ray
             }
 
             RayExclusionSet exclusions = new RayExclusionSet(
-                node2.m_hit.getPatch(),
-                node1.m_hit.getPatch(),
-                node1.m_hit.getPatch() != null ? node1.m_hit.getPatch().getTwin() : null);
+                node2.hit.getPatch(),
+                node1.hit.getPatch(),
+                node1.hit.getPatch() != null ? node1.hit.getPatch().getTwin() : null);
             hit = sceneQuery.intersect(
                 ray,
                 0.0,
@@ -231,7 +231,7 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
 
         // Determines visibility between two nodes,
         // Returns visibility and direction from eye to light node (newDir_e)
-        dir = node.m_hit.getPoint().subtract(eyeNode.m_hit.getPoint());
+        dir = node.hit.getPoint().subtract(eyeNode.hit.getPoint());
 
         dist2 = dir.lengthSquared();
         dist = Math.sqrt(dist2);
@@ -257,17 +257,17 @@ Can the eye see the node ?  If so, pix_x and pix_y are filled in
                     // Check normal directions
                     dist = dist * (1 - epsilon);
 
-                    ray = ray.withOrigin(eyeNode.m_hit.getPoint());
+                    ray = ray.withOrigin(eyeNode.hit.getPoint());
                     ray = ray.withDirection(dir);
 
-                    cosRayEye = dir.dotProduct(eyeNode.m_normal);
-                    cosRayLight = -dir.dotProduct(node.m_normal);
+                    cosRayEye = dir.dotProduct(eyeNode.normal);
+                    cosRayLight = -dir.dotProduct(node.normal);
 
                     if ((cosRayLight > 0) && (cosRayEye > 0)) {
                         fDistance[0] = (double)dist;
                         RayExclusionSet exclusions = new RayExclusionSet(
-                            node.m_hit.getPatch(), eyeNode.m_hit.getPatch(),
-                            eyeNode.m_hit.getPatch() != null ? eyeNode.m_hit.getPatch().getTwin() : null);
+                            node.hit.getPatch(), eyeNode.hit.getPatch(),
+                            eyeNode.hit.getPatch() != null ? eyeNode.hit.getPatch().getTwin() : null);
                         hit = sceneQuery.intersect(ray,
                             0.0, fDistance,
                             RayHitFlag.FRONT | RayHitFlag.ANY, hitStore,

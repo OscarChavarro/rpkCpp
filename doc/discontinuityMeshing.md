@@ -114,8 +114,11 @@ closes (step DM18); the ports follow afterwards by owner decision.
 A new radiance method, `--radiance-method discontinuity-meshing`, that
 combines hierarchical radiosity with discontinuity meshing as [LISC1993]
 does, over triangle elements, solved with parallel Jacobi iterations. It
-lives in its own package, `cpp/rpkBase/src/main/vsdk/toolkit/galerkin/discontinuityMeshing`,
-next to the existing Galerkin engine, which it does not change. The first
+lives in its own package, next to the existing Galerkin engine, which it does
+not change. Since phase 6 of `rpkGalerkinSimplificationPlan.md` the solver is
+in VITRAL, `vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing`,
+and RenderPark keeps the adapter
+`cpp/rpkBase/src/main/vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod`. The first
 target scene is `etc/cube.mgf`.
 
 ## References
@@ -202,7 +205,8 @@ for `getRadiance(patch, u, v, ...)` at every pixel. The VRML model export of
 
 ## Package layout
 
-`galerkin/discontinuityMeshing/` and sub-packages, every class with private
+`render/globalIllumination/galerkin/discontinuityMeshing/` (VITRAL) and
+sub-packages, every class with private
 attributes, getters, no `friend`, no mutable statics, private static
 constants (ground rules of `vitralAlignmentPlan.md`). Names are indicative.
 

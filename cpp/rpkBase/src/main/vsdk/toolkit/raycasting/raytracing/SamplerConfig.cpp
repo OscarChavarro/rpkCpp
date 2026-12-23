@@ -12,27 +12,27 @@
 #include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
 
 void
-SamplerConfig::init(bool useQMC, int qmcDepth) {
-    m_useQMC = useQMC;
-    m_qmcDepth = qmcDepth;
+SamplerConfig::init(bool inUseQmc, int inQmcDepth) {
+    useQMC = inUseQmc;
+    qmcDepth = inQmcDepth;
 
-    if ( m_useQMC ) {
-        m_qmcSeed = new unsigned[m_qmcDepth];
+    if ( useQMC ) {
+        qmcSeed = new unsigned[qmcDepth];
 
-        for ( int i = 0; i < m_qmcDepth; i++ ) {
-            m_qmcSeed[i] = static_cast<unsigned int>(Rand48::lrand48());
-            java::System::out.printf("Seed %i\n", m_qmcSeed[i]);
+        for ( int i = 0; i < qmcDepth; i++ ) {
+            qmcSeed[i] = static_cast<unsigned int>(Rand48::lrand48());
+            java::System::out.printf("Seed %i\n", qmcSeed[i]);
 
             // Every possible path depth gets its own qmc seed to prevent correlation
         }
     } else {
-        m_qmcSeed = nullptr;
+        qmcSeed = nullptr;
     }
 }
 
 void
 SamplerConfig::getRand(int depth, double *x1, double *x2) const {
-    if ( !m_useQMC || depth >= m_qmcDepth ) {
+    if ( !useQMC || depth >= qmcDepth ) {
         *x1 = Rand48::drand48();
         *x2 = Rand48::drand48();
     } else {
@@ -43,11 +43,11 @@ SamplerConfig::getRand(int depth, double *x1, double *x2) const {
         } else if ( depth == 1 ) {
             const Niederreiter31 niederreiter;
             Niederreiter31::Point nrs;
-            niederreiter.getPoint(m_qmcSeed[1]++, nrs);
+            niederreiter.getPoint(qmcSeed[1]++, nrs);
             *x1 = niederreiter.toUnitInterval(nrs[0]);
             *x2 = niederreiter.toUnitInterval(nrs[1]);
         } else {
-            java::System::out.printf("Hmmmm MD %i D%i\n", m_qmcDepth, depth);
+            java::System::out.printf("Hmmmm MD %i D%i\n", qmcDepth, depth);
             *x1 = Rand48::drand48();
             *x2 = Rand48::drand48();
         }
@@ -88,21 +88,21 @@ SamplerConfig::traceNode(
             Logger::reportMessage("SamplerConfig", Logger::WARNING, "SamplerConfig::traceNode", "Point sampler failed");
             return nullptr;
         }
-    } else if ( lastNode->m_depth == 0 ) {
+    } else if ( lastNode->depth == 0 ) {
         // Fill in second node : dir sampler
-        if ( (lastNode->m_depth + 1) < maxDepth ) {
+        if ( (lastNode->depth + 1) < maxDepth ) {
             if ( !dirSampler->sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nullptr, lastNode, nextNode, x1, x2, epsilon) ) {
                 // No point !
-                lastNode->m_rayType = PathRayType::STOPS;
+                lastNode->rayType = PathRayType::STOPS;
                 return nullptr;
             }
         } else {
-            lastNode->m_rayType = PathRayType::STOPS;
+            lastNode->rayType = PathRayType::STOPS;
             return nullptr;
         }
     } else {
         // In the middle of a path
-        if ( (lastNode->m_depth + 1) < maxDepth ) {
+        if ( (lastNode->depth + 1) < maxDepth ) {
             if ( !surfaceSampler->sample(
                 camera,
                 sceneQuery,
@@ -114,19 +114,19 @@ SamplerConfig::traceNode(
                 x1,
                 x2,
                 epsilon,
-                lastNode->m_depth >= minDepth,
+                lastNode->depth >= minDepth,
                 flags) ) {
-                lastNode->m_rayType = PathRayType::STOPS;
+                lastNode->rayType = PathRayType::STOPS;
                 return nullptr;
             }
         } else {
-            lastNode->m_rayType = PathRayType::STOPS;
+            lastNode->rayType = PathRayType::STOPS;
             return nullptr;
         }
     }
 
     // We're sure that nextNode contains a new sampled point
-    if ( nextNode->m_depth > 0 ) {
+    if ( nextNode->depth > 0 ) {
         // Lights and cam reside in vacuum
         nextNode->assignBsdfAndNormal();
     }
@@ -150,7 +150,7 @@ SamplerConfig::tracePath(
     if ( nextNode == nullptr || nextNode->previous() == nullptr ) {
         getRand(0, &x1, &x2);
     } else {
-        getRand(nextNode->previous()->m_depth + 1, &x1, &x2);
+        getRand(nextNode->previous()->depth + 1, &x1, &x2);
     }
 
     nextNode = traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1, x2, flags, epsilon);
@@ -193,7 +193,7 @@ SamplerConfig::pathNodeConnect(
     Vector3Dd dirLE;
     Vector3Dd dirEL;
 
-    dirEL = (nodeY->m_hit.getPoint()).subtract(nodeX->m_hit.getPoint());
+    dirEL = (nodeY->hit.getPoint()).subtract(nodeX->hit.getPoint());
     dist2 = dirEL.lengthSquared();
     dist = java::Math::sqrt(dist2);
     dirEL = dirEL.multiplyByInverse(static_cast<double>(dist), epsilon);
@@ -211,7 +211,7 @@ SamplerConfig::pathNodeConnect(
         // pdf (E->L)
 
         // Determine the sampler
-        if ( nodeX->m_depth < (eyeConfig->maxDepth - 1) ) {
+        if ( nodeX->depth < (eyeConfig->maxDepth - 1) ) {
             if ( nodeEP == nullptr ) {
                 // nodeE is the eye -> use the pixel sampler !
                 // -- Which pixel?
@@ -225,11 +225,11 @@ SamplerConfig::pathNodeConnect(
             pdfRR = 0.0; // Light point cannot be generated from eye sub-path
         }
 
-        nodeY->m_pdfFromNext = pdf;
-        nodeY->m_rrPdfFromNext = pdfRR;
+        nodeY->pdfFromNext = pdf;
+        nodeY->rrPdfFromNext = pdfRR;
 
         if ( (flags & FILL_OTHER_PDF) && (nodeLP != nullptr) ) {
-            if ( nodeX->m_depth < (eyeConfig->maxDepth - 2) ) {
+            if ( nodeX->depth < (eyeConfig->maxDepth - 2) ) {
                 lightConfig->surfaceSampler->EvalPDFPrev(nodeX, nodeY, nodeLP,
                                                          bsdfFlagsE,
                                                          &pdf, &pdfRR, epsilon);
@@ -239,8 +239,8 @@ SamplerConfig::pathNodeConnect(
                 pdfRR = 0.0;
             }
 
-            nodeLP->m_pdfFromNext = pdf;
-            nodeLP->m_rrPdfFromNext = pdfRR;
+            nodeLP->pdfFromNext = pdf;
+            nodeLP->rrPdfFromNext = pdfRR;
         }
 
     }
@@ -249,7 +249,7 @@ SamplerConfig::pathNodeConnect(
     if ( flags & CONNECT_LE ) {
         // pdf (L->E)
 
-        if ( nodeY->m_depth < (lightConfig->maxDepth - 1) ) {
+        if ( nodeY->depth < (lightConfig->maxDepth - 1) ) {
             // Determine the sampler
 
             if ( nodeLP == nullptr ) {
@@ -264,11 +264,11 @@ SamplerConfig::pathNodeConnect(
             pdfRR = 0.0; // Eye point cannot be generated from light sub-path
         }
 
-        nodeX->m_pdfFromNext = pdf;
-        nodeX->m_rrPdfFromNext = pdfRR;
+        nodeX->pdfFromNext = pdf;
+        nodeX->rrPdfFromNext = pdfRR;
 
         if ( (flags & FILL_OTHER_PDF) && (nodeEP != nullptr) ) {
-            if ( nodeY->m_depth < (lightConfig->maxDepth - 2) ) {
+            if ( nodeY->depth < (lightConfig->maxDepth - 2) ) {
                 lightConfig->surfaceSampler->EvalPDFPrev(nodeY, nodeX, nodeEP,
                                                          bsdfFlagsL,
                                                          &pdf, &pdfRR, epsilon);
@@ -278,8 +278,8 @@ SamplerConfig::pathNodeConnect(
                 pdfRR = 0.0;
             }
 
-            nodeEP->m_pdfFromNext = pdf;
-            nodeEP->m_rrPdfFromNext = pdfRR;
+            nodeEP->pdfFromNext = pdf;
+            nodeEP->rrPdfFromNext = pdfRR;
         }
     }
 
@@ -288,51 +288,51 @@ SamplerConfig::pathNodeConnect(
     // bsdf(EP->E->L)
     if ( nodeEP == nullptr ) {
         // Eye
-        nodeX->m_bsdfEval = ColorRgb(1.0, 1.0, 1.0);
-        nodeX->m_bsdfComp.Clear();
-        nodeX->m_bsdfComp.Fill(nodeX->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
+        nodeX->bsdfEval = ColorRgb(1.0, 1.0, 1.0);
+        nodeX->bsdfComp.Clear();
+        nodeX->bsdfComp.Fill(nodeX->bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
     } else {
-        nodeX->m_bsdfEval = eyeConfig->surfaceSampler->DoBsdfEval(
-            nodeX->m_useBsdf,
-            &nodeX->m_hit,
-            nodeX->m_inBsdf,
-            nodeX->m_outBsdf,
-            &nodeX->m_inDirF,
+        nodeX->bsdfEval = eyeConfig->surfaceSampler->DoBsdfEval(
+            nodeX->useBsdf,
+            &nodeX->hit,
+            nodeX->inBsdf,
+            nodeX->outBsdf,
+            &nodeX->inDirF,
             &dirEL,
             bsdfFlagsE,
-            &nodeX->m_bsdfComp,
+            &nodeX->bsdfComp,
             epsilon);
     }
 
     // bsdf LP->L->E reciprocity assumed!
     if ( nodeLP == nullptr ) {
         // nodeL is  light source
-        if ( nodeY->m_hit.getMaterial() == nullptr || !nodeY->m_hit.getMaterial()->hasEmission() ) {
-            nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
+        if ( nodeY->hit.getMaterial() == nullptr || !nodeY->hit.getMaterial()->hasEmission() ) {
+            nodeY->bsdfEval = ColorRgb(0.0, 0.0, 0.0);
         } else {
             bool shadingPointOk = false;
-            SurfaceShadingPoint lightShadingPoint = nodeY->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            SurfaceShadingPoint lightShadingPoint = nodeY->hit.shadingPoint(&shadingPointOk, epsilon);
             if ( !shadingPointOk ) {
-                nodeY->m_bsdfEval = ColorRgb(0.0, 0.0, 0.0);
+                nodeY->bsdfEval = ColorRgb(0.0, 0.0, 0.0);
             } else {
-            nodeY->m_bsdfEval = nodeY->m_hit.getMaterial()->emissionEvaluate(&lightShadingPoint, dirLE, bsdfFlagsL, nullptr);
+            nodeY->bsdfEval = nodeY->hit.getMaterial()->emissionEvaluate(&lightShadingPoint, dirLE, bsdfFlagsL, nullptr);
             }
         }
-        nodeY->m_bsdfComp.Clear();
-        nodeY->m_bsdfComp.Fill(nodeY->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
+        nodeY->bsdfComp.Clear();
+        nodeY->bsdfComp.Fill(nodeY->bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
     } else {
-        nodeY->m_bsdfEval = lightConfig->surfaceSampler->DoBsdfEval(
-            nodeY->m_useBsdf,
-            &nodeY->m_hit,
-            nodeY->m_inBsdf, nodeY->m_outBsdf,
-            &nodeY->m_inDirF, &dirLE,
+        nodeY->bsdfEval = lightConfig->surfaceSampler->DoBsdfEval(
+            nodeY->useBsdf,
+            &nodeY->hit,
+            nodeY->inBsdf, nodeY->outBsdf,
+            &nodeY->inDirF, &dirLE,
             bsdfFlagsL,
-            &nodeY->m_bsdfComp,
+            &nodeY->bsdfComp,
             epsilon);
     }
 
-    double cosA = -dirEL.dotProduct(nodeY->m_normal);
-    geom = java::Math::abs(cosA * nodeX->m_normal.dotProduct(dirEL) / dist2);
+    double cosA = -dirEL.dotProduct(nodeY->normal);
+    geom = java::Math::abs(cosA * nodeX->normal.dotProduct(dirEL) / dist2);
 
     // Geom is always positive !  Visibility checking cannot be done
     // by checking cos signs because materials can be refractive.

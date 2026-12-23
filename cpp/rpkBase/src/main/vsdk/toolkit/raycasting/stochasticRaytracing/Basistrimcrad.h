@@ -10,8 +10,8 @@ Orthonormal basis for the standard triangle (0, 0), (1, 0), (0, 1)
 class Basistrimcrad final {
   private:
     using BasisFunction = double (*)(double, double);
-    static BasisFunction f[StochasticRadiosityBasis::MAX_BASIS_SIZE];
-    static StochasticRadiosityBasis::FILTER_TABLE h;
+    static BasisFunction basisFunctionTable[StochasticRadiosityBasis::MAX_BASIS_SIZE];
+    static StochasticRadiosityBasis::FILTER_TABLE pushPullFilterTable;
     static StochasticRadiosityBasis stochasticRadiosityCreateTriBasis();
 
   public:

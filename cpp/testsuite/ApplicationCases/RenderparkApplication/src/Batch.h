@@ -11,12 +11,14 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "RadianceModelWrl.h"
 
+class GalerkinElement;
+
 class Batch final {
   private:
     /// The significant digits of the numbers of a saved model, as C's %g
     static const int MODEL_SIGNIFICANT_DIGITS = 6;
 
-    static void addGalerkinLeafFaces(RpkElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
+    static void addGalerkinLeafFaces(const GalerkinElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
     static const RayTracer *currentRayTracer;
 
 

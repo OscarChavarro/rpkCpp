@@ -111,21 +111,21 @@ RadianceImageExporter::getRadianceAtPixel(
     Vector3Dd rayDirection = screenBuffer->getPixelVector(x, y);
     rayDirection = rayDirection.normalized(epsilon);
 
-    const double denominator = patch->normal.dotProduct(rayDirection);
+    const double denominator = patch->getNormal().dotProduct(rayDirection);
     if ( denominator <= epsilon && denominator >= -epsilon ) {
         return radiance;
     }
 
     const double distance =
-        -(patch->normal.dotProduct(camera->getEyePosition()) + patch->planeConstant) / denominator;
+        -(patch->getNormal().dotProduct(camera->getEyePosition()) + patch->getPlaneConstant()) / denominator;
     Vector3Dd hitPoint;
     hitPoint = camera->getEyePosition().add(rayDirection.multiply(((double)(distance))));
 
     double u;
     double v;
     patch->uv(&hitPoint, &u, &v);
-    RadianceImageExporter::clipUv(patch->numberOfVertices, &u, &v, epsilon);
+    RadianceImageExporter::clipUv(patch->getNumberOfVertices(), &u, &v, epsilon);
 
     const Vector3Dd eyeDirection(-rayDirection.x(), -rayDirection.y(), -rayDirection.z());
-    return ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, smoothShading, epsilon));
+    return radianceMethod->getRadiance(camera, patch, u, v, eyeDirection, smoothShading, epsilon);
 }

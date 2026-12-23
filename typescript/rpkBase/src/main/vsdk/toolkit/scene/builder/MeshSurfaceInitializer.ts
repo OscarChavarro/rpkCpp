@@ -1,4 +1,4 @@
-import { MeshSurface } from "../../skin/MeshSurface";
+import { MeshSurface } from "../../environment/geometry/patchHierarchy/MeshSurface";
 import { Patch } from "../../environment/geometry/elements/Patch";
 
 export class MeshSurfaceInitializer {

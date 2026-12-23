@@ -8,11 +8,11 @@
 ElementHierarchyState::ElementHierarchyState():
     radianceElements(),
     epsilon(),
-    do_h_meshing(),
+    doHMeshing(),
     minimumArea(),
-    nr_elements(),
-    nr_clusters(),
-    tvertex_elimination(),
+    nrElements(),
+    nrClusters(),
+    tvertexElimination(),
     clustering(NO_CLUSTERING),
     oracle(),
     topCluster(),
@@ -46,12 +46,12 @@ void
 Hierarchy::elementHierarchyDefaults() {
     ElementHierarchyState::activeState().epsilon = DEFAULT_EH_EPSILON;
     ElementHierarchyState::activeState().minimumArea = DEFAULT_EH_MINIMUM_AREA;
-    ElementHierarchyState::activeState().do_h_meshing = DEFAULT_EH_HIERARCHICAL_MESHING;
+    ElementHierarchyState::activeState().doHMeshing = DEFAULT_EH_HIERARCHICAL_MESHING;
     ElementHierarchyState::activeState().clustering = DEFAULT_EH_CLUSTERING;
-    ElementHierarchyState::activeState().tvertex_elimination = DEFAULT_EH_T_VERTEX_ELIMINATION;
+    ElementHierarchyState::activeState().tvertexElimination = DEFAULT_EH_T_VERTEX_ELIMINATION;
     ElementHierarchyState::activeState().oracle = Hierarchy::powerOracle;
-    ElementHierarchyState::activeState().nr_elements = 0;
-    ElementHierarchyState::activeState().nr_clusters = 0;
+    ElementHierarchyState::activeState().nrElements = 0;
+    ElementHierarchyState::activeState().nrClusters = 0;
 }
 
 void

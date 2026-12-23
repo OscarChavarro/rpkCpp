@@ -5,25 +5,27 @@
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 #include "vsdk/toolkit/environment/material/PhongLobe.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterHierarchy.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterPair.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterTransport.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/clustering/ClusterRefinement.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/linking/TriangleLink.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/reconstruction/LinkShader.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/transport/PointFormFactor.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterHierarchy.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterPair.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterTransport.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterRefinement.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LinkShader.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/PointFormFactor.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
+#include "vsdk/toolkit/galerkin/GalerkinSceneTables.h"
+#include "vsdk/toolkit/galerkin/GalerkinSceneVisibility.h"
 #include "vsdk/toolkit/scene/Scene.h"
-#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/PatchSet.h"
 
 static bool near(double a, double b) { return std::fabs(a - b) < 1.0e-12; }
 
 int main() {
     java::ArrayList<PatchMesh *> empty;
-    ClusterHierarchy noScene(nullptr, empty);
+    ClusterHierarchy noScene(nullptr, -1, empty);
     if ( noScene.getRoot() != nullptr || noScene.getNumberOfClusters() != 0 ) return 1;
     java::ArrayList<ClusterPair> pairs;
     ClusterPair::buildInitial(noScene.getRoot(), &pairs);
@@ -49,14 +51,19 @@ int main() {
     patches.add(&second);
     PatchSet geometry(&patches, 1.0e-9);
     geometry.setFaceIndexRange(0, 1);
+    GalerkinFaceTable faceTable;
+    GalerkinSceneTables::addFace(&faceTable, &first);
+    GalerkinSceneTables::addFace(&faceTable, &second);
+    GalerkinGeometryTable geometries;
+    const int geometryRoot = GalerkinSceneTables::addGeometryNode(&geometries, &geometry);
     int nextId = 0;
-    PatchMesh firstMesh(&first, 0, &nextId), secondMesh(&second, 1, &nextId);
+    PatchMesh firstMesh(faceTable, 0, 0, 0, &nextId), secondMesh(faceTable, 1, -1, 1, &nextId);
     firstMesh.getRoot(0)->setRadiance(ColorRgb(1, 2, 3));
     secondMesh.getRoot(0)->setRadiance(ColorRgb(3, 4, 5));
     java::ArrayList<PatchMesh *> faces;
     faces.add(&firstMesh);
     faces.add(&secondMesh);
-    ClusterHierarchy hierarchy(&geometry, faces);
+    ClusterHierarchy hierarchy(&geometries, geometryRoot, faces);
     ClusterNode *root = hierarchy.getRoot();
     ClusterPair::buildInitial(root, &pairs);
     if ( pairs.size() != 2 || pairs.get(0).getReceiver().getFirstFace() != 0
@@ -70,15 +77,16 @@ int main() {
         scene.clusteredRootGeometry = &geometry;
         scene.buildFaceTable();
         scene.buildSceneQuery();
-        WorkerScratch scratch(scene.getSceneQuery());
+        const GalerkinSceneVisibility visibility(&scene);
+        WorkerScratch scratch(&visibility);
         ClusterTransport transport;
-        transport.evaluate(pairs.get(0), scene.getSceneQuery(), &scratch, 1.0e-9);
+        transport.evaluate(pairs.get(0), &visibility, &scratch, 1.0e-9);
         if ( transport.hasCoincidentSamples() || !near(transport.getFormFactor(), 0.13288549160357901)
           || !near(transport.getMinimumFactor(), 0.12575160365262655)
           || !near(transport.getMaximumFactor(), 0.14400763064513925) ) return 5;
         if ( ClusterRefinement::decide(pairs.get(0), transport, 1.0e-6, 1.0) != ClusterRefinement::KEEP ) return 8;
         const ClusterEndpoint same(root->getChild(0));
-        transport.evaluate(ClusterPair(same, same), scene.getSceneQuery(), &scratch, 1.0e-9);
+        transport.evaluate(ClusterPair(same, same), &visibility, &scratch, 1.0e-9);
         if ( !transport.hasCoincidentSamples() ) return 6;
         if ( ClusterRefinement::decide(ClusterPair(same, same), transport, 1.0e-6, 1.0)
           != ClusterRefinement::SPLIT_RECEIVER ) return 9;

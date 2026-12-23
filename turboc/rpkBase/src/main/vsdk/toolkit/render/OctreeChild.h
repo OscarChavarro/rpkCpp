@@ -1,7 +1,7 @@
 #ifndef __OCTREE_CHILD__
 #define __OCTREE_CHILD__
 
-#include "vsdk/toolkit/skin/RpkGeometry.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry.h"
 
 class OctreeChild {
   public:

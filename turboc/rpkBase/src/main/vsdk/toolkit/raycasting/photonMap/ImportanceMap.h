@@ -13,11 +13,11 @@ The real importance map storage
 
 class ImportanceMap: public PhotonMap {
   private:
-    double m_maxImp;
-    double m_avgImp;
-    double m_totalMaxDistance;
-    int m_preReconPhotons;
-    double *m_impScalePtr;
+    double maxImp;
+    double avgImp;
+    double totalMaxDistance;
+    int preReconPhotons;
+    double *impScalePtr;
 
   protected:
     void
@@ -31,7 +31,7 @@ class ImportanceMap: public PhotonMap {
 
   public:
     // Constructor: always use irradiance per computation
-    ImportanceMap(PhotonMapState &photonMapState, int *estimate_nrp, double *impScalePtr);
+    ImportanceMap(PhotonMapState &photonMapState, int *estimate_nrp, double *inImpScalePtr);
 
     // Override some photon map functions
     bool addPhoton(Photon &photon, Vector3Dd normal, short flags);
@@ -46,8 +46,8 @@ class ImportanceMap: public PhotonMap {
 };
 
 inline
-ImportanceMap::ImportanceMap(PhotonMapState &photonMapState, int *estimate_nrp, double *impScalePtr) : PhotonMap(photonMapState, estimate_nrp, true), m_maxImp(), m_avgImp(), m_totalMaxDistance(), m_preReconPhotons() {
-    m_impScalePtr = impScalePtr;
+ImportanceMap::ImportanceMap(PhotonMapState &photonMapState, int *estimate_nrp, double *inImpScalePtr) : PhotonMap(photonMapState, estimate_nrp, true), maxImp(), avgImp(), totalMaxDistance(), preReconPhotons() {
+    impScalePtr = inImpScalePtr;
 }
 
 #endif

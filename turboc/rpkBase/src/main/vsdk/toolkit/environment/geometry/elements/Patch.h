@@ -1,28 +1,23 @@
-#ifndef CONSTEXPR
-#define CONSTEXPR const
-#endif
-
 #ifndef __PATCH__
 #define __PATCH__
 
-#include "vsdk/toolkit/common/linealAlgebra/Jacobian.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
+#include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
-#include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
-
 #include "vsdk/toolkit/environment/geometry/elements/PatchConstants.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"
+#include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 
 class RpkRayHit;
 
 class FaceColorTable;
 
 class Patch {
-    #define TOLERANCE 1e-5
-
   private:
+    // A static counter which is increased every time a Patch is created in
+    // order to make a unique Patch id
+    static int nextId;
 
     static void
     pointInTriangle(
@@ -43,85 +38,76 @@ class Patch {
         double v,
         Vector3Dd &p);
 
-    // A static counter which is increased every time a Patch is created in
-    // order to make a unique Patch id
-    static int patchId;
+    // Geometry of the face: positions, plane, area, parametrization; immutable
+    PlanarFace face;
+    PhongMaterial *material;
+    unsigned id; // Identification number for debugging, ID rendering
     int faceIndex; // Dense zero-based index in the scene's face table, -1 until the scene assigns it
+    Patch *twin; // Twin face (for double-sided surfaces)
+    const char numberOfVertices; // Number of vertices: 3 or 4
+    // Pointers to the vertices. Turbo C++ port: not a const array (C++98 can
+    // not initialize an array member in the constructor's initializer list)
+    RpkVertex *vertex[MAXIMUM_VERTICES_PER_PATCH];
 
-    static double clipToUnitInterval(double x);
-    static bool solveQuadraticUnitInterval(double A, double B, double C, double *x);
-    static bool quadUv(const Patch *patch, const Vector3Dd *point, Vector2Dd *uv);
-    static Vector3Dd *patchNormal(const Patch *patch, Vector3Dd *normal);
-
-    void uniformToBiLinear(double *u, double *v) const;
     Vector3Dd interpolatedNormalAtUv(double u, double v, double epsilon) const;
-    int getNumberOfSamples() const;
-    bool hitInPatch(RpkRayHit *hit, const Patch *patch) const;
     bool allVerticesHaveANormal() const;
     Vector3Dd getInterpolatedNormalAtUv(double u, double v, double epsilon) const;
-    double computeTolerance() const;
-    bool triangleUv(const Vector3Dd *point, Vector2Dd *uv) const;
-    bool isAtLeastPartlyInFront(const Patch *other) const;
     void connectVertex(RpkVertex *paramVertex);
     void connectVertices();
-    double computeRandomWalkRadiosityArea();
-    void computeMidpoint(Vector3Dd *p) const;
 
   public:
-    unsigned id; // Identification number for debugging, ID rendering
-    Patch *twin; // Twin face (for double-sided surfaces)
-    RpkVertex *vertex[MAXIMUM_VERTICES_PER_PATCH]; // Pointers to the vertices
-    char numberOfVertices; // Number of vertices: 3 or 4
-    AxisAlignedBoundingBox *boundingBox;
-    Vector3Dd normal;
-    double planeConstant;
-    double tolerance; // Plane tolerance
-    double area; // Patch area
-    Vector3Dd midPoint; // Patch midpoint
-    Jacobian *jacobian; // Shape-related constants for irregular quadrilaterals.
-                        // Used for sampling the quadrilateral and for computing integrals
-    char index; // Indicates dominant part of patch normal
-    char omit; // Indicates that the patch should not be considered
-               // for a couple of things, such as intersection
-               // testing, shaft culling, ... set to FALSE by
-               // default. Don't forget to set to FALSE again
-			   // after you changed it!
-    PhongMaterial *material;
-
     static int getNextId();
     static void setNextId(int id);
 
     Patch(int inNumberOfVertices, RpkVertex *v1, RpkVertex *v2, RpkVertex *v3, RpkVertex *v4, double epsilon);
     ~Patch();
 
-    int getFaceIndex() const;
-    void setFaceIndex(int newFaceIndex);
-    double getTolerance() const;
-    bool hasZeroVertices() const;
-    Vector3Dd *pointBarycentricMapping(double u, double v, Vector3Dd *point) const;
-    Vector3Dd *uniformPoint(double u, double v, Vector3Dd *point) const;
-    bool uv(const Vector3Dd *point, double *u, double *v) const;
     void biLinearToUniform(double *u, double *v) const;
-    void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const;
+    void computeBounds(AxisAlignedBoundingBox *bounds) const;
     void computeVertexColors(const FaceColorTable *faceColors) const;
     bool facing(const Patch *other) const;
-    void computeBoundingBox();
-    void computeAndGetBoundingBox(AxisAlignedBoundingBox *bounds);
+    double getArea() const;
+    const PlanarFace &getFace() const;
+    char getDominantAxisIndex() const;
+    unsigned getId() const;
+    int getFaceIndex() const;
+    const PhongMaterial *getMaterial() const;
+    Vector3Dd getNormal() const;
+    char getNumberOfVertices() const;
+    double getPlaneConstant() const;
+    double getTolerance() const;
+    Patch *const &getTwin() const;
+    RpkVertex *const (&getVertices() const)[MAXIMUM_VERTICES_PER_PATCH];
+    bool hasZeroVertices() const;
+    void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const;
     RpkRayHit *intersect(const Ray *ray, double minimumDistance, double *maximumDistance, int hitFlags, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const;
+    Vector3Dd midPoint() const;
+    Vector3Dd *pointBarycentricMapping(double u, double v, Vector3Dd *point) const;
+    void setId(unsigned newId);
+    void setFaceIndex(int newFaceIndex);
+    void setMaterial(PhongMaterial *newMaterial);
+    void setTwin(Patch *newTwin);
+    Vector3Dd *uniformPoint(double u, double v, Vector3Dd *point) const;
+    bool uv(const Vector3Dd *point, double *u, double *v) const;
 
 #ifdef RAYTRACING_ENABLED
     bool uniformUv(const Vector3Dd *point, double *u, double *v) const;
-
 #endif
 };
 
 inline double
-Patch::clipToUnitInterval(double x) {
-    if ( x < VSDK::EPSILON ) {
-        return VSDK::EPSILON;
-    } else {
-        return x > (1.0 - VSDK::EPSILON) ? 1.0 - VSDK::EPSILON : x;
-    }
+Patch::getArea() const {
+    return face.getArea();
+}
+
+inline const PlanarFace &
+Patch::getFace() const {
+    return face;
+}
+
+inline char
+Patch::getDominantAxisIndex() const {
+    return ((char)(face.getDominantAxis()));
 }
 
 inline int
@@ -134,9 +120,64 @@ Patch::setFaceIndex(const int newFaceIndex) {
     faceIndex = newFaceIndex;
 }
 
+inline unsigned
+Patch::getId() const {
+    return id;
+}
+
+inline const PhongMaterial *
+Patch::getMaterial() const {
+    return material;
+}
+
+inline Vector3Dd
+Patch::getNormal() const {
+    return face.getNormal();
+}
+
+inline char
+Patch::getNumberOfVertices() const {
+    return numberOfVertices;
+}
+
+inline double
+Patch::getPlaneConstant() const {
+    return face.getPlaneConstant();
+}
+
 inline double
 Patch::getTolerance() const {
-    return tolerance;
+    return face.getTolerance();
+}
+
+inline Patch *const &
+Patch::getTwin() const {
+    return twin;
+}
+
+inline RpkVertex *const (&
+Patch::getVertices() const)[MAXIMUM_VERTICES_PER_PATCH] {
+    return vertex;
+}
+
+inline Vector3Dd
+Patch::midPoint() const {
+    return face.getMidPoint();
+}
+
+inline void
+Patch::setId(unsigned newId) {
+    id = newId;
+}
+
+inline void
+Patch::setMaterial(PhongMaterial *newMaterial) {
+    material = newMaterial;
+}
+
+inline void
+Patch::setTwin(Patch *newTwin) {
+    twin = newTwin;
 }
 
 #endif

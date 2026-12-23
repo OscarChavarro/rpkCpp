@@ -2,7 +2,7 @@
 #define __VOXEL_DATA__
 
 #include "vsdk/toolkit/scene/VoxelDataFlags.h"
-#include "vsdk/toolkit/skin/RpkGeometry.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 class VoxelGrid;

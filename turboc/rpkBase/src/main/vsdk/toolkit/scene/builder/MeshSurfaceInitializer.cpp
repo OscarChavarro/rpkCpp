@@ -14,7 +14,7 @@ MeshSurfaceInitializer::initializeFacesDefaults(MeshSurface *mesh) {
         if ( face == NULL ) {
             continue;
         }
-        face->material = mesh->material;
+        face->setMaterial(mesh->material);
     }
 }
 
@@ -23,7 +23,7 @@ Fills in the MeshSurface back pointer of the face belonging to the given surface
 */
 void
 MeshSurfaceInitializer::surfaceConnectFace(MeshSurface *mesh, Patch *face) {
-    face->material = mesh->material;
+    face->setMaterial(mesh->material);
     // Face display colors start black in the scene's FaceColorTable. The color
     // defaults that used to be derived here never applied: MeshSurface::colorFlags
     // is reset to NO_COLORS before the faces are connected.

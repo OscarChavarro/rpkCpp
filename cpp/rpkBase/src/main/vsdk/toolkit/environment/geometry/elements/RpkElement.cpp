@@ -8,8 +8,8 @@
 
 RpkElement::RpkElement():
     id(),
-    Ed(),
-    Rd(),
+    selfEmittedRadiance(),
+    diffuseReflectance(),
     radiance(),
     receivedRadiance(),
     unShotRadiance(),

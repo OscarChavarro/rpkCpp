@@ -1,5 +1,5 @@
 import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { RpkBackground } from "../../scene/RpkBackground";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
@@ -21,11 +21,11 @@ export class PhotonMapImportance {
 Store a importon/poton. Some acceptance tests are performed first
 **/
   private static hasDiffuseOrGlossy(node: SimpleRaytracingPathNode, epsilon: number): boolean {
-    const material = node.m_hit.getPatch() !== null ? node.m_hit.getPatch()!.material : null;
+    const material = node.hit.getPatch() !== null ? node.hit.getPatch()!.material : null;
     if (material !== null) {
       return !PhotonMap.zeroAlbedo(
         material,
-        node.m_hit,
+        node.hit,
         ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon
       );
     }
@@ -34,7 +34,7 @@ Store a importon/poton. Some acceptance tests are performed first
 
   private static bounceDiffuseOrGlossy(node: SimpleRaytracingPathNode): boolean {
     const mask = ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY;
-    return (node.m_usedComponents & mask) !== 0;
+    return (node.usedComponents & mask) !== 0;
   }
 
   private static doImportanceStore(map: ImportanceMap, node: SimpleRaytracingPathNode, importance: ColorRgbMutable, epsilon: number): boolean {
@@ -43,9 +43,9 @@ Store a importon/poton. Some acceptance tests are performed first
       const potentialF = 1.0;
       const footprintF = 1.0;
 
-      const importon = new Importon(node.m_hit.getPoint(), importanceF, potentialF, footprintF, node.m_inDirF);
+      const importon = new Importon(node.hit.getPoint(), importanceF, potentialF, footprintF, node.inDirF);
 
-      return map.addPhoton(importon, node.m_hit.getNormal(), 0);
+      return map.addPhoton(importon, node.hit.getNormal(), 0);
     }
     return false;
   }
@@ -60,7 +60,7 @@ Store a importon/poton. Some acceptance tests are performed first
     photonMapConfig: PhotonMapConfig,
     epsilon: number
   ): boolean {
-    let path = photonMapConfig.biPath.m_eyePath;
+    let path = photonMapConfig.biPath.eyePath;
     const scfg: SamplerConfig = photonMapConfig.eyeConfig;
 
     // The C++ port passes drand48() twice as arguments and gcc evaluates
@@ -71,12 +71,12 @@ Store a importon/poton. Some acceptance tests are performed first
     if (path === null) {
       return false;
     }
-    photonMapConfig.biPath.m_eyePath = path;
+    photonMapConfig.biPath.eyePath = path;
 
     const accImportance = new ColorRgbMutable();
     accImportance.setMonochrome(1.0);
 
-    let factor = path.m_G / path.m_pdfFromPrev;
+    let factor = path.geometricFactor / path.pdfFromPrev;
     accImportance.scale(factor);
 
     let indirectImportance = false;
@@ -103,14 +103,14 @@ Store a importon/poton. Some acceptance tests are performed first
       const prev = node.previous() as SimpleRaytracingPathNode;
 
       const didDG = PhotonMapImportance.bounceDiffuseOrGlossy(prev);
-      const tooClose = node.m_G > photonMapState.gThreshold;
+      const tooClose = node.geometricFactor > photonMapState.gThreshold;
 
       if (didDG && !tooClose) {
         indirectImportance = true;
       }
 
-      accImportance.selfScalarProduct(prev.m_bsdfEval);
-      factor = node.m_G / node.m_pdfFromPrev;
+      accImportance.selfScalarProduct(prev.bsdfEval);
+      factor = node.geometricFactor / node.pdfFromPrev;
       accImportance.scale(factor);
 
       const imap = indirectImportance ? photonMapConfig.importanceMap : photonMapConfig.importanceCMap;

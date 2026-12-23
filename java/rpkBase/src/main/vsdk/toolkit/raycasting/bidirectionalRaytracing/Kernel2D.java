@@ -11,21 +11,21 @@ import vsdk.toolkit.scene.builder.ScreenBuffer;
 public class Kernel2D {
     private static final double M_2_PI = (double)(2.0 / Math.PI);
 
-    private double m_h; // Kernel size.
-    private double m_h2; // h2=h*h.
-    private double m_h2inv; // h2inv=1/h2.
-    private double m_weight; // The weight of the kernel
+    private double kernelSize; // Kernel size.
+    private double squaredKernelSize; // h2=h*h.
+    private double inverseSquaredKernelSize; // h2inv=1/h2.
+    private double weight; // The weight of the kernel
 
     public Kernel2D() {
         Init(1.0, 1.0);
     }
 
     public void Init(double h, double w) {
-        m_h = h;
-        m_weight = w;
+        kernelSize = h;
+        weight = w;
 
-        m_h2 = h * h;
-        m_h2inv = 1.0 / m_h2;
+        squaredKernelSize = h * h;
+        inverseSquaredKernelSize = 1.0 / squaredKernelSize;
     }
 
     /**
@@ -35,7 +35,7 @@ public class Kernel2D {
     POST: The kernel size is newH.
     */
     public void SetH(double newH) {
-        Init(newH, m_weight);
+        Init(newH, weight);
     }
 
     /**
@@ -48,10 +48,10 @@ public class Kernel2D {
         // Find distance
         double tp = point.subtract(center).lengthSquared();
 
-        if ( tp < m_h2 ) {
+        if ( tp < squaredKernelSize ) {
             // Point inside kernel
-            tp = (1.0 - (tp * m_h2inv));
-            tp = M_2_PI * tp * m_h2inv;
+            tp = (1.0 - (tp * inverseSquaredKernelSize));
+            tp = M_2_PI * tp * inverseSquaredKernelSize;
             return tp;
         } else {
             return 0.0;
@@ -75,8 +75,8 @@ public class Kernel2D {
         double factor;
 
         // Get extents of possible pixels that are affected
-        screen.getPixel(point.x() - m_h, point.y() - m_h, nxMinV, nyMinV);
-        screen.getPixel(point.x() + m_h, point.y() + m_h, nxMaxV, nyMaxV);
+        screen.getPixel(point.x() - kernelSize, point.y() - kernelSize, nxMinV, nyMinV);
+        screen.getPixel(point.x() + kernelSize, point.y() + kernelSize, nxMaxV, nyMaxV);
 
         int nxMin = nxMinV[0];
         int nxMax = nxMaxV[0];

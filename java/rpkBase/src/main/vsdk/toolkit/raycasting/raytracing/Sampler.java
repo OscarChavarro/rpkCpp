@@ -27,7 +27,7 @@ public abstract class Sampler {
     sample transfer generates a new point on a surface by ray tracing
     given a certain direction and the pdf for that direction
     The medium the ray is traveling through must be known and
-    is given by newNode->m_inBsdf.
+    is given by newNode->inBsdf.
     The function fills in newNode: hit, normal, directions, pdf (area)
              geometry factor and depth  (rayType is un-touched)
     It returns false if no point was found when tracing a ray
@@ -44,34 +44,34 @@ public abstract class Sampler {
         double epsilon)
     {
         Ray ray = new Ray();
-        ray = ray.withOrigin(thisNode.m_hit.getPoint());
+        ray = ray.withOrigin(thisNode.hit.getPoint());
         ray = ray.withDirection(dir);
 
         // Fill in depth
-        newNode.m_depth = thisNode.m_depth + 1;
-        newNode.m_rayType = PathRayType.STOPS;
+        newNode.depth = thisNode.depth + 1;
+        newNode.rayType = PathRayType.STOPS;
         RpkRayHit hit = RayTools.findRayIntersection(
             sceneQuery,
             sceneSceneQueryWorkspace,
             ray,
-            thisNode.m_hit.getPatch(),
-            newNode.m_inBsdf,
-            newNode.m_hit, epsilon);
+            thisNode.hit.getPatch(),
+            newNode.inBsdf,
+            newNode.hit, epsilon);
 
         if ( hit == null ) {
             if ( sceneBackground != null ) {
                 // Fill in path node for background
-                newNode.m_hit.init(sceneBackground.bkgPatch, null, dir, null);
-                newNode.m_inDirT = dir;
-                newNode.m_inDirF = new Vector3Dd(dir.x(), dir.y(), dir.z());
-                newNode.m_pdfFromPrev = pdfDir;
-                newNode.m_G = Math.abs(thisNode.m_hit.getNormal().dotProduct(newNode.m_inDirT));
-                newNode.m_inBsdf = thisNode.m_outBsdf;
-                newNode.m_useBsdf = null;
-                newNode.m_outBsdf = null;
-                newNode.m_rayType = PathRayType.ENVIRONMENT;
-                int newFlags = newNode.m_hit.getFlags() | RayHitFlag.FRONT;
-                newNode.m_hit.setFlags(newFlags);
+                newNode.hit.init(sceneBackground.bkgPatch, null, dir, null);
+                newNode.inDirT = dir;
+                newNode.inDirF = new Vector3Dd(dir.x(), dir.y(), dir.z());
+                newNode.pdfFromPrev = pdfDir;
+                newNode.geometricFactor = Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
+                newNode.inBsdf = thisNode.outBsdf;
+                newNode.useBsdf = null;
+                newNode.outBsdf = null;
+                newNode.rayType = PathRayType.ENVIRONMENT;
+                int newFlags = newNode.hit.getFlags() | RayHitFlag.FRONT;
+                newNode.hit.setFlags(newFlags);
 
                 return true;
             } else {
@@ -81,17 +81,17 @@ public abstract class Sampler {
         }
 
         if ( (hit.getFlags() & RayHitFlag.BACK) != 0 ) {
-            // Back hit, invert normal (only happens when newNode->m_inBsdf != nullptr
+            // Back hit, invert normal (only happens when newNode->inBsdf != nullptr
             Vector3Dd normal = new Vector3Dd();
-            normal = newNode.m_hit.getNormal().multiply(-1.0);
-            newNode.m_hit.setNormal(normal);
+            normal = newNode.hit.getNormal().multiply(-1.0);
+            newNode.hit.setNormal(normal);
         }
 
-        newNode.m_inDirT = ray.getDirection();
-        newNode.m_inDirF = newNode.m_inDirT.multiply(-1.0);
+        newNode.inDirT = ray.getDirection();
+        newNode.inDirF = newNode.inDirT.multiply(-1.0);
 
         // Check for shading normal vs. geometric normal errors
-        if ( newNode.m_hit.getNormal().dotProduct(newNode.m_inDirF) < 0 ) {
+        if ( newNode.hit.getNormal().dotProduct(newNode.inDirF) < 0 ) {
             // Shading normal anomaly
             return false;
         }
@@ -99,9 +99,9 @@ public abstract class Sampler {
         // Compute geometry factor cos(a)*cos(b)/r^2
         Vector3Dd tmpVec = new Vector3Dd();
 
-        double cosA = Math.abs(thisNode.m_hit.getNormal().dotProduct(newNode.m_inDirT));
-        double cosB = Math.abs(newNode.m_hit.getNormal().dotProduct(newNode.m_inDirT));
-        tmpVec = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
+        double cosA = Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
+        double cosB = Math.abs(newNode.hit.getNormal().dotProduct(newNode.inDirT));
+        tmpVec = newNode.hit.getPoint().subtract(thisNode.hit.getPoint());
         double dist2 = tmpVec.lengthSquared();
 
         if ( dist2 < epsilon ) {
@@ -109,10 +109,10 @@ public abstract class Sampler {
             return false;
         }
 
-        newNode.m_G = cosA * cosB / dist2; // Integrate over area !
+        newNode.geometricFactor = cosA * cosB / dist2; // Integrate over area !
 
         // Fill in probability
-        newNode.m_pdfFromPrev = pdfDir * cosB / dist2;
+        newNode.pdfFromPrev = pdfDir * cosB / dist2;
 
         return true; // Transfer succeeded
     }

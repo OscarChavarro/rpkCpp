@@ -2,6 +2,7 @@ package vsdk.toolkit.app;
 
 import vsdk.toolkit.scene.RadianceElementTable;
 import vsdk.toolkit.app.options.GeneralOptions;
+import vsdk.toolkit.galerkin.DiscontinuityMeshingRadianceMethod;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
 import vsdk.toolkit.raycasting.photonMap.PhotonMapConfig;
 import vsdk.toolkit.raycasting.photonMap.PhotonMapRadianceMethod;
@@ -63,6 +64,8 @@ This routine sets the current radiance method to be used + initializes
         PhotonMapConfig photonMapConfig)
     {
         switch ( method ) {
+            case DISCONTINUITY_MESHING:
+                return new DiscontinuityMeshingRadianceMethod();
             case STOCHASTIC_JACOBI:
                 return new StochasticJacobiRadianceMethod(
                     stochasticRelaxationState,

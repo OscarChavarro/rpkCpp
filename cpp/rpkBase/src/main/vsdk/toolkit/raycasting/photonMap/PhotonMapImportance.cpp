@@ -18,9 +18,9 @@ Store a importon/poton. Some acceptance tests are performed first
 **/
 bool
 PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double epsilon) {
-    const PhongMaterial *material = node->m_hit.getPatch()->getMaterial();
+    const PhongMaterial *material = node->hit.getPatch()->getMaterial();
     if ( material != nullptr ) {
-        return !PhotonMap::zeroAlbedo(material, &node->m_hit,
+        return !PhotonMap::zeroAlbedo(material, &node->hit,
                            ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY,
                            epsilon);
     } else {
@@ -30,7 +30,7 @@ PhotonMapImportance::hasDiffuseOrGlossy(SimpleRaytracingPathNode *node, double e
 
 bool
 PhotonMapImportance::bounceDiffuseOrGlossy(const SimpleRaytracingPathNode *node) {
-    return node->m_usedComponents & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
+    return node->usedComponents & (ScatteringComponent::SCATTERING_DIFFUSE | ScatteringComponent::SCATTERING_GLOSSY);
 }
 
 bool
@@ -42,9 +42,9 @@ PhotonMapImportance::doImportanceStore(ImportanceMap *map, SimpleRaytracingPathN
         // Compute footprint
         double footprintF = 1.0;
 
-        Importon importon(node->m_hit.getPoint(), importanceF, potentialF, footprintF, node->m_inDirF);
+        Importon importon(node->hit.getPoint(), importanceF, potentialF, footprintF, node->inDirF);
 
-        return map->addPhoton(importon, node->m_hit.getNormal(), 0);
+        return map->addPhoton(importon, node->hit.getNormal(), 0);
     } else {
         return false;
     }
@@ -61,7 +61,7 @@ PhotonMapImportance::tracePotentialPath(
     PhotonMapConfig &photonMapConfig,
     double epsilon)
 {
-    SimpleRaytracingPathNode *path = photonMapConfig.biPath.m_eyePath;
+    SimpleRaytracingPathNode *path = photonMapConfig.biPath.eyePath;
     const SamplerConfig &scfg = photonMapConfig.eyeConfig;
 
     // Eye node
@@ -69,14 +69,14 @@ PhotonMapImportance::tracePotentialPath(
     if ( path == nullptr ) {
         return false;
     }
-    photonMapConfig.biPath.m_eyePath = path;  // In case no nodes were present
+    photonMapConfig.biPath.eyePath = path;  // In case no nodes were present
 
     double importanceR = 1.0;
     double importanceG = 1.0;
     double importanceB = 1.0;
 
     // Adjust importance for eye ray
-    double factor = static_cast<double>(path->m_G / path->m_pdfFromPrev);
+    double factor = static_cast<double>(path->geometricFactor / path->pdfFromPrev);
     importanceR *= factor;
     importanceG *= factor;
     importanceB *= factor;
@@ -111,17 +111,17 @@ PhotonMapImportance::tracePotentialPath(
 
         // Determine scatter type
         bool didDG = PhotonMapImportance::bounceDiffuseOrGlossy(prev);
-        bool tooClose = (node->m_G > photonMapState.gThreshold);
+        bool tooClose = (node->geometricFactor > photonMapState.gThreshold);
 
         if ( didDG && !tooClose ) {
             indirectImportance = true;
         }
 
         // Adjust importance
-        importanceR *= prev->m_bsdfEval.getR();
-        importanceG *= prev->m_bsdfEval.getG();
-        importanceB *= prev->m_bsdfEval.getB();
-        factor = static_cast<double>(node->m_G / node->m_pdfFromPrev);
+        importanceR *= prev->bsdfEval.getR();
+        importanceG *= prev->bsdfEval.getG();
+        importanceB *= prev->bsdfEval.getB();
+        factor = static_cast<double>(node->geometricFactor / node->pdfFromPrev);
         importanceR *= factor;
         importanceG *= factor;
         importanceB *= factor;

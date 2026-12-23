@@ -64,7 +64,7 @@ StochasticRadiosityElement::StochasticRadiosityElement():
     rayIndex(),
     quality(),
     samplingProbability(),
-    ng(),
+    numberOfGatheredSamples(),
     basis(),
     importance(),
     unShotImportance(),
@@ -98,7 +98,7 @@ StochasticRadiosityElement::createElement() {
 
     elem->rayIndex = 0;
     elem->quality = 0;
-    elem->ng = 0.0;
+    elem->numberOfGatheredSamples = 0.0;
 
     elem->importance = 0.0;
     elem->unShotImportance = 0.0;
@@ -115,7 +115,7 @@ StochasticRadiosityElement::createElement() {
     elem->numberOfVertices = 0;
     elem->setFlags(0x00);
 
-    ElementHierarchyState::activeState().nr_elements++;
+    ElementHierarchyState::activeState().nrElements++;
 
     return elem;
 }
@@ -125,11 +125,11 @@ StochasticRadiosityElement::stchsRadElemCreateFromPtch(Patch *patch) {
     StochasticRadiosityElement *elem = createElement();
     elem->patch = patch;
     elem->setFlags(0x00);
-    elem->setArea(patch->area);
-    elem->midPoint = patch->midPoint;
-    elem->numberOfVertices = patch->numberOfVertices;
+    elem->setArea(patch->getArea());
+    elem->midPoint = patch->midPoint();
+    elem->numberOfVertices = patch->getNumberOfVertices();
     for ( int i = 0; i < elem->numberOfVertices; i++ ) {
-        elem->vertices[i] = patch->vertex[i];
+        elem->vertices[i] = patch->getVertices()[i];
         vertexAttachElement(elem->vertices[i], elem);
     }
 
@@ -171,7 +171,7 @@ StochasticRadiosityElement::mntCarloRadCreateClust(RpkGeometry *geometry) {
     elem->unShotImportance = 0.0;
     elem->receivedImportance = 0.0;
 
-    ElementHierarchyState::activeState().nr_clusters++;
+    ElementHierarchyState::activeState().nrClusters++;
 
     return elem;
 }
@@ -424,7 +424,8 @@ StochasticRadiosityElement::mntCarloRadNewMidVtx(StochasticRadiosityElement *ele
         norm = (*(v1->normal)).add(*(v2->normal)).multiply(0.5);
         n = mntCarloRadInstNorm(&norm);
     } else {
-        n = &elem->patch->normal;
+        const Vector3Dd patchNormal = elem->patch->getNormal();
+        n = mntCarloRadInstNorm(&patchNormal);
     }
 
     return mntCarloRadInstVtx(p, n);
@@ -595,7 +596,9 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
     ColorRgbMutable albedo;
     ColorRgbMutable emittance;
     RpkRayHit hit;
-    hit.init(patch, &patch->midPoint, &patch->normal, patch->material);
+    const Vector3Dd patchMidPoint = patch->midPoint();
+    const Vector3Dd patchNormal = patch->getNormal();
+    hit.init(patch, &patchMidPoint, &patchNormal, patch->getMaterial());
 
     albedo.clear();
     emittance.clear();
@@ -611,20 +614,20 @@ StochasticRadiosityElement::mntCarloRadElemCompAvgReflAEmit(StochasticRadiosityE
     }
     hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
     Vector3Dd position = hit.getPoint();
-    patch->uniformPoint(hit.getUv().x, hit.getUv().y, &position);
+    patch->uniformPoint(hit.getUvParameters().x, hit.getUvParameters().y, &position);
     hit.setPoint(&position);
-    if ( patch->material != NULL ) {
+    if ( patch->getMaterial() != NULL ) {
         bool shadingPointOk = false;
         hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( shadingPointOk ) {
-            albedo.add(albedo, patch->material->scatteredPower(ScatteringComponent::REFLECTION_DIFFUSE, NULL));
+            albedo.add(albedo, patch->getMaterial()->scatteredPower(ScatteringComponent::REFLECTION_DIFFUSE, NULL));
         }
     }
-    if ( patch->material != NULL && patch->material->hasEmission() ) {
+    if ( patch->getMaterial() != NULL && patch->getMaterial()->hasEmission() ) {
         bool shadingPointOk = false;
         hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( shadingPointOk ) {
-            emittance.add(emittance, patch->material->emittance(ScatteringComponent::DIFFUSE));
+            emittance.add(emittance, patch->getMaterial()->emittance(ScatteringComponent::DIFFUSE));
         }
     }
     elem->setRd(albedo);
@@ -759,7 +762,7 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
         return NULL;
     }
 
-    if ( element->patch->jacobian ) {
+    if ( element->patch->getFace().hasJacobian() ) {
         static bool flag = false;
         if ( !flag ) {
             Logger::reportMessage("StochasticRadiosityElement", Logger::WARNING, "galerkinElementRegularSubDivide", "irregular quadrilateral patches are not correctly handled (but you probably won't notice it)");
@@ -785,9 +788,9 @@ StochasticRadiosityElement::stchsRadElemRegSbdvdElem(
 void
 StochasticRadiosityElement::mntCarloRadDestroyElem(StochasticRadiosityElement *elem) {
     if ( elem->isCluster() ) {
-        ElementHierarchyState::activeState().nr_clusters--;
+        ElementHierarchyState::activeState().nrClusters--;
     }
-    ElementHierarchyState::activeState().nr_elements--;
+    ElementHierarchyState::activeState().nrElements--;
 
     if ( elem->getIrregularSubElements() ) {
         for ( int j = 0; elem->getIrregularSubElements() != NULL && j < elem->getIrregularSubElements()->size(); j++ ) {

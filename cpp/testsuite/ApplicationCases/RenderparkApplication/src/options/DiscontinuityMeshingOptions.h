@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/DoubleOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/FileOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/IntegerOption.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/DiscontinuityMeshingConfiguration.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/DiscontinuityMeshingConfiguration.h"
 
 /**
 The options of --radiance-method discontinuity-meshing

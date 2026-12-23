@@ -36,23 +36,23 @@ class RpkCommandLine {
     static const int WINDOW_HEIGHT = 1200;
 
     CommandLineParser parser;
-    GeneralOptions general;
-    CameraOptions camera;
-    RenderOptions render;
-    ToneMapOptions toneMap;
-    BatchOutputOptions batch;
-    GalerkinOptions galerkin;
-    DiscontinuityMeshingOptions discontinuityMeshing;
+    GeneralOptions generalOptions;
+    CameraOptions cameraOptions;
+    RenderOptions renderOptions;
+    ToneMapOptions toneMapOptions;
+    BatchOutputOptions batchOptions;
+    GalerkinOptions galerkinOptions;
+    DiscontinuityMeshingOptions discontinuityMeshingOptions;
 #ifdef RAYTRACING_ENABLED
-    StochasticJacobiOptions stochasticJacobi;
-    RandomWalkOptions randomWalk;
-    PhotonMapOptions photonMap;
-    RayMattingOptions rayMatting;
-    StochasticRaytracingOptions stochasticRaytracing;
-    BidirectionalPathTracingOptions bidirectionalPathTracing;
+    StochasticJacobiOptions stochasticJacobiOptions;
+    RandomWalkOptions randomWalkOptions;
+    PhotonMapOptions photonMapOptions;
+    RayMattingOptions rayMattingOptions;
+    StochasticRaytracingOptions stochasticRaytracingOptions;
+    BidirectionalPathTracingOptions bidirectionalPathTracingOptions;
 #endif
 #ifdef OPEN_GL_ENABLED
-    WindowSystemOptions window;
+    WindowSystemOptions windowOptions;
 #endif
     CommandLineParseResult result;
 

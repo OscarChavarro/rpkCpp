@@ -17,7 +17,7 @@ import vsdk.toolkit.render.Potential;
 import vsdk.toolkit.scene.Scene;
 import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ElementTypes;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
@@ -117,7 +117,7 @@ Initialises patch data
 
         McradP.topLevelStochasticRadiosityElement(patch).rayIndex = patch.getId() * 11L;
         McradP.topLevelStochasticRadiosityElement(patch).quality = 0.0;
-        McradP.topLevelStochasticRadiosityElement(patch).ng = 0;
+        McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples = 0;
         McradP.topLevelStochasticRadiosityElement(patch).importance = 0.0;
         McradP.topLevelStochasticRadiosityElement(patch).unShotImportance = 0.0;
         McradP.topLevelStochasticRadiosityElement(patch).receivedImportance = 0.0;

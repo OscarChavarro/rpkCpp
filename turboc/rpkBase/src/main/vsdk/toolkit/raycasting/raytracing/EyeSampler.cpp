@@ -25,14 +25,14 @@ EyeSampler::sample(
 
     // Just fill in newNode with camera data. Appropriate pdf fields are set to 1
 
-    newNode->m_depth = 0; // We expect this to be the first node in an eye path
-    newNode->m_rayType = STOPS;
+    newNode->depth = 0; // We expect this to be the first node in an eye path
+    newNode->rayType = STOPS;
 
     // Choose eye : N/A
     // Choose point on eye : N/A
 
     // Fake a hit record
-    RpkRayHit *hit = &newNode->m_hit;
+    RpkRayHit *hit = &newNode->hit;
 
     // Shading frame: X to the right of the image, Y downwards, Z the viewing direction
     const Vector3Dd eyePosition = camera->getEyePosition();
@@ -44,20 +44,20 @@ EyeSampler::sample(
     hit->setFlags(newFlags);
     hit->setShadingFrame(&right, &down, &camera->getFront());
 
-    newNode->m_normal = newNode->m_hit.getNormal();
-    newNode->m_G = 1.0;
+    newNode->normal = newNode->hit.getNormal();
+    newNode->geometricFactor = 1.0;
 
     // outDir's not filled in
-    newNode->m_pdfFromPrev = 1.0; // Differential eye area cancels out with computing the flux
+    newNode->pdfFromPrev = 1.0; // Differential eye area cancels out with computing the flux
 
-    newNode->m_pdfFromNext = 0.0; // Eye cannot be hit accidentally, this pdf is never used
+    newNode->pdfFromNext = 0.0; // Eye cannot be hit accidentally, this pdf is never used
 
-    newNode->m_useBsdf = NULL;
-    newNode->m_inBsdf = NULL;
-    newNode->m_outBsdf = NULL;
+    newNode->useBsdf = NULL;
+    newNode->inBsdf = NULL;
+    newNode->outBsdf = NULL;
 
     // Component propagation
-    newNode->m_accUsedComponents = ScatteringComponent::NONE; // Eye had no accumulated comps.
+    newNode->accUsedComponents = ScatteringComponent::NONE; // Eye had no accumulated comps.
 
     newNode->accmlRssnRlttFctrs = 1.0; // No russian roulette
 

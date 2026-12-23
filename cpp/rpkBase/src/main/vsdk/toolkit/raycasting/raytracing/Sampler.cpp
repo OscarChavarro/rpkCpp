@@ -14,7 +14,7 @@
 sample transfer generates a new point on a surface by ray tracing
 given a certain direction and the pdf for that direction
 The medium the ray is traveling through must be known and
-is given by newNode->m_inBsdf.
+is given by newNode->inBsdf.
 The function fills in newNode: hit, normal, directions, pdf (area)
          geometry factor and depth  (rayType is un-touched)
 It returns false if no point was found when tracing a ray
@@ -32,35 +32,35 @@ Sampler::sampleTransfer(
     double epsilon)
 {
     Ray ray;
-    ray.setOrigin(thisNode->m_hit.getPoint());
+    ray.setOrigin(thisNode->hit.getPoint());
     ray.setDirection(*dir);
 
     // Fill in depth
-    newNode->m_depth = thisNode->m_depth + 1;
-    newNode->m_rayType = PathRayType::STOPS;
+    newNode->depth = thisNode->depth + 1;
+    newNode->rayType = PathRayType::STOPS;
     const RpkRayHit *hit = RayTools::findRayIntersection(
         sceneQuery,
         sceneSceneQueryWorkspace,
         &ray,
-        thisNode->m_hit.getPatch(),
-        newNode->m_inBsdf,
-        &newNode->m_hit,
+        thisNode->hit.getPatch(),
+        newNode->inBsdf,
+        &newNode->hit,
         epsilon);
 
     if ( hit == nullptr ) {
         if ( sceneBackground != nullptr ) {
             // Fill in path node for background
-            newNode->m_hit.init(sceneBackground->bkgPatch, nullptr, dir, nullptr);
-            newNode->m_inDirT = *dir;
-            newNode->m_inDirF = *dir;
-            newNode->m_pdfFromPrev = pdfDir;
-            newNode->m_G = java::Math::abs(thisNode->m_hit.getNormal().dotProduct(newNode->m_inDirT));
-            newNode->m_inBsdf = thisNode->m_outBsdf;
-            newNode->m_useBsdf = nullptr;
-            newNode->m_outBsdf = nullptr;
-            newNode->m_rayType = PathRayType::ENVIRONMENT;
-            unsigned int newFlags = newNode->m_hit.getFlags() | RayHitFlag::FRONT;
-            newNode->m_hit.setFlags(newFlags);
+            newNode->hit.init(sceneBackground->bkgPatch, nullptr, dir, nullptr);
+            newNode->inDirT = *dir;
+            newNode->inDirF = *dir;
+            newNode->pdfFromPrev = pdfDir;
+            newNode->geometricFactor = java::Math::abs(thisNode->hit.getNormal().dotProduct(newNode->inDirT));
+            newNode->inBsdf = thisNode->outBsdf;
+            newNode->useBsdf = nullptr;
+            newNode->outBsdf = nullptr;
+            newNode->rayType = PathRayType::ENVIRONMENT;
+            unsigned int newFlags = newNode->hit.getFlags() | RayHitFlag::FRONT;
+            newNode->hit.setFlags(newFlags);
 
             return true;
         } else {
@@ -70,17 +70,17 @@ Sampler::sampleTransfer(
     }
 
     if ( hit->getFlags() & RayHitFlag::BACK ) {
-        // Back hit, invert normal (only happens when newNode->m_inBsdf != nullptr
+        // Back hit, invert normal (only happens when newNode->inBsdf != nullptr
         Vector3Dd normal;
-        normal = (newNode->m_hit.getNormal()).multiply(-1);
-        newNode->m_hit.setNormal(&normal);
+        normal = (newNode->hit.getNormal()).multiply(-1);
+        newNode->hit.setNormal(&normal);
     }
 
-    newNode->m_inDirT = ray.getDirection();
-    newNode->m_inDirF = newNode->m_inDirT.multiply(-1);
+    newNode->inDirT = ray.getDirection();
+    newNode->inDirF = newNode->inDirT.multiply(-1);
 
     // Check for shading normal vs. geometric normal errors
-    if ( newNode->m_hit.getNormal().dotProduct(newNode->m_inDirF) < 0 ) {
+    if ( newNode->hit.getNormal().dotProduct(newNode->inDirF) < 0 ) {
         // Shading normal anomaly
         return false;
     }
@@ -89,9 +89,9 @@ Sampler::sampleTransfer(
     double dist2;
     Vector3Dd tmpVec;
 
-    double cosA = java::Math::abs(thisNode->m_hit.getNormal().dotProduct(newNode->m_inDirT));
-    double cosB = java::Math::abs(newNode->m_hit.getNormal().dotProduct(newNode->m_inDirT));
-    tmpVec = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
+    double cosA = java::Math::abs(thisNode->hit.getNormal().dotProduct(newNode->inDirT));
+    double cosB = java::Math::abs(newNode->hit.getNormal().dotProduct(newNode->inDirT));
+    tmpVec = (newNode->hit.getPoint()).subtract(thisNode->hit.getPoint());
     dist2 = tmpVec.lengthSquared();
 
     if ( dist2 < epsilon ) {
@@ -99,10 +99,10 @@ Sampler::sampleTransfer(
         return false;
     }
 
-    newNode->m_G = cosA * cosB / dist2; // Integrate over area !
+    newNode->geometricFactor = cosA * cosB / dist2; // Integrate over area !
 
     // Fill in probability
-    newNode->m_pdfFromPrev = pdfDir * cosB / dist2;
+    newNode->pdfFromPrev = pdfDir * cosB / dist2;
 
     return true; // Transfer succeeded
 }
@@ -113,21 +113,21 @@ SurfaceSampler::DetermineRayType(
     SimpleRaytracingPathNode *newNode,
     const Vector3Dd *dir)
 {
-    double cosThisPatch = dir->dotProduct(thisNode->m_normal);
+    double cosThisPatch = dir->dotProduct(thisNode->normal);
 
     if ( cosThisPatch < 0 ) {
         // Refraction !
-        if ( thisNode->m_hit.getFlags() & RayHitFlag::BACK ) {
-            thisNode->m_rayType = PathRayType::LEAVES;
+        if ( thisNode->hit.getFlags() & RayHitFlag::BACK ) {
+            thisNode->rayType = PathRayType::LEAVES;
         } else {
-            thisNode->m_rayType = PathRayType::ENTERS;
+            thisNode->rayType = PathRayType::ENTERS;
         }
 
-        newNode->m_inBsdf = thisNode->m_outBsdf;
+        newNode->inBsdf = thisNode->outBsdf;
     } else {
         // Reflection
-        thisNode->m_rayType = PathRayType::REFLECTS;
-        newNode->m_inBsdf = thisNode->m_inBsdf; // staying in same medium
+        thisNode->rayType = PathRayType::REFLECTS;
+        newNode->inBsdf = thisNode->inBsdf; // staying in same medium
     }
 }
 
@@ -151,7 +151,7 @@ SurfaceSampler::DoBsdfEval(
         return ColorRgb(0.0, 0.0, 0.0);
     }
 
-    if ( m_computeBsdfComponents ) {
+    if ( computeBsdfComponents ) {
         java::ArrayList<ColorRgb> componentArray(ScatteringComponent::SCATTERING_COMPONENTS);
         for ( int i = 0; i < ScatteringComponent::SCATTERING_COMPONENTS; i++ ) {
             componentArray.add(ColorRgb(0.0, 0.0, 0.0));

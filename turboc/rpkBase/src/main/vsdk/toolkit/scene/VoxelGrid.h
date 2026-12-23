@@ -6,8 +6,8 @@
 #define __VOXEL_GRID__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/skin/RpkGeometry.h"
-#include "vsdk/toolkit/skin/MinMaxBox.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/MinMaxBox.h"
 #include "vsdk/toolkit/scene/VoxelData.h"
 #include "vsdk/toolkit/scene/VoxelGridWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"

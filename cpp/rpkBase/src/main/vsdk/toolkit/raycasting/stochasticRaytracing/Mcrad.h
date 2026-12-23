@@ -9,7 +9,7 @@ Monte Carlo radiosity
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
-#include "vsdk/toolkit/skin/RpkGeometry.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 #include "vsdk/toolkit/scene/Scene.h"

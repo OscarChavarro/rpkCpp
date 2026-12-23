@@ -2,8 +2,9 @@ package vsdk.toolkit.app;
 
 import vsdk.toolkit.app.options.GeneralOptions;
 import vsdk.toolkit.app.options.RpkCommandLine;
+import vsdk.toolkit.galerkin.DiscontinuityMeshingRadianceMethod;
 import vsdk.toolkit.galerkin.GalerkinRadianceMethod;
-import vsdk.toolkit.galerkin.clustering.ClusterCreationStrategy;
+import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinState;
 import vsdk.toolkit.io.geometry.mgf.MgfReaderConfiguration;
 import vsdk.toolkit.scene.builder.MgfRpkSceneBuilder;
 import vsdk.toolkit.raycasting.bidirectionalRaytracing.BidirectionalPathTracingState;
@@ -137,8 +138,11 @@ Global initializations
             stochasticRadiosityBasisState,
             photonMapState,
             photonMapConfig);
-        GalerkinRadianceMethod.galerkinState.numberOfThreads = general.getThreads();
         switch ( general.getRadianceMethod() ) {
+            case DISCONTINUITY_MESHING:
+                ((DiscontinuityMeshingRadianceMethod)selectedRadianceMethod).setConfiguration(
+                    commandLine.getDiscontinuityMeshingOptions().createConfiguration(general.getThreads()));
+                break;
             case STOCHASTIC_JACOBI:
                 commandLine.getStochasticJacobiOptions().applyTo(stochasticRelaxationState, elementHierarchyState);
                 break;
@@ -148,11 +152,13 @@ Global initializations
             case PHOTON_MAP:
                 commandLine.getPhotonMapOptions().applyTo(photonMapState);
                 break;
-            default:
-                commandLine.getGalerkinOptions().applyTo(GalerkinRadianceMethod.galerkinState);
-                // The gathering strategy follows --galerkin-clustering
-                ((GalerkinRadianceMethod)selectedRadianceMethod).setStrategy();
+            default: {
+                // The solver chooses its gathering strategy from --galerkin-clustering when initialized
+                GalerkinState galerkinState = ((GalerkinRadianceMethod)selectedRadianceMethod).getSolver().getState();
+                galerkinState.numberOfThreads = general.getThreads();
+                commandLine.getGalerkinOptions().applyTo(galerkinState);
                 break;
+            }
         }
 
         switch ( general.getRaytracingMethod() ) {
@@ -202,9 +208,7 @@ Global initializations
 
     private static void freeMemory(MgfRpkSceneBuilder mgfSceneBuilder) {
         mgfSceneBuilder.freeModel();
-        GalerkinRadianceMethod.freeMemory();
         PatchClusterOctreeNode.deleteCachedGeometries();
-        ClusterCreationStrategy.freeClusterElements();
     }
 
     /**

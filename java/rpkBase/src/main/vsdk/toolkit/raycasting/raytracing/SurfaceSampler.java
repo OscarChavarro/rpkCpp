@@ -22,36 +22,36 @@ flags to indicate what components of the bsdf should be sampled
 and evaluated.
 */
 public abstract class SurfaceSampler extends Sampler {
-    protected boolean m_computeFromNextPdf;
-    protected boolean m_computeBsdfComponents;
+    protected boolean computeFromNextPdf;
+    protected boolean computeBsdfComponents;
 
     public SurfaceSampler() {
-        m_computeFromNextPdf = false;
-        m_computeBsdfComponents = false;
+        computeFromNextPdf = false;
+        computeBsdfComponents = false;
     }
 
     protected static void DetermineRayType(SimpleRaytracingPathNode thisNode, SimpleRaytracingPathNode newNode, Vector3Dd dir) {
-        double cosThisPatch = dir.dotProduct(thisNode.m_normal);
+        double cosThisPatch = dir.dotProduct(thisNode.normal);
 
         if ( cosThisPatch < 0 ) {
             // Refraction !
-            if ( (thisNode.m_hit.getFlags() & RayHitFlag.BACK) != 0 ) {
-                thisNode.m_rayType = PathRayType.LEAVES;
+            if ( (thisNode.hit.getFlags() & RayHitFlag.BACK) != 0 ) {
+                thisNode.rayType = PathRayType.LEAVES;
             } else {
-                thisNode.m_rayType = PathRayType.ENTERS;
+                thisNode.rayType = PathRayType.ENTERS;
             }
 
-            newNode.m_inBsdf = thisNode.m_outBsdf;
+            newNode.inBsdf = thisNode.outBsdf;
         } else {
             // Reflection
-            thisNode.m_rayType = PathRayType.REFLECTS;
-            newNode.m_inBsdf = thisNode.m_inBsdf; // staying in same medium
+            thisNode.rayType = PathRayType.REFLECTS;
+            newNode.inBsdf = thisNode.inBsdf; // staying in same medium
         }
     }
 
     /**
     DoBsdfEval : this just evaluates the bsdf but depending on
-    m_computeBsdfComponents uses BsdfEval or BsdfEvalComponents
+    computeBsdfComponents uses BsdfEval or BsdfEvalComponents
     Introduced to share code
     */
     public ColorRgb
@@ -76,7 +76,7 @@ public abstract class SurfaceSampler extends Sampler {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
 
-        if ( m_computeBsdfComponents ) {
+        if ( computeBsdfComponents ) {
             ColorRgb[] componentArray = new ColorRgb[ScatteringComponent.SCATTERING_COMPONENTS];
             for ( int i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++ ) {
                 componentArray[i] = new ColorRgb(0.0, 0.0, 0.0);
@@ -140,11 +140,11 @@ public abstract class SurfaceSampler extends Sampler {
     // bool computeFromNextPdf : if true the surface sampler will
     //   compute pdfFromNext in the prevNode. This is needed for
     //   bidirectional algorithm's
-    public void SetComputeFromNextPdf(boolean computeFromNextPdf) {
-        m_computeFromNextPdf = computeFromNextPdf;
+    public void SetComputeFromNextPdf(boolean inComputeFromNextPdf) {
+        computeFromNextPdf = inComputeFromNextPdf;
     }
 
-    public void SetComputeBsdfComponents(boolean computeBsdfComponents) {
-        m_computeBsdfComponents = computeBsdfComponents;
+    public void SetComputeBsdfComponents(boolean inComputeBsdfComponents) {
+        computeBsdfComponents = inComputeBsdfComponents;
     }
 }

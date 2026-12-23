@@ -10,28 +10,28 @@ an approximation to the sampled function into a screen buffer
 */
 class DensityHit {
   public:
-    double m_x; // Screen/Polygon Coordinates
-    double m_y;
+    double x; // Screen/Polygon Coordinates
+    double y;
     ColorRgb color; // Estimate of the function, NOT divided by number of samples
 
     DensityHit();
-    void init(double x, double y, ColorRgb col);
-    explicit DensityHit(double x, double y, ColorRgb col);
+    void init(double inX, double inY, ColorRgb col);
+    explicit DensityHit(double inX, double inY, ColorRgb col);
 };
 
 inline
-DensityHit::DensityHit(): m_x(), m_y() {
+DensityHit::DensityHit(): x(), y() {
 }
 
 inline
-DensityHit::DensityHit(double x, double y, ColorRgb col): m_x(), m_y() {
-    init(x, y, col);
+DensityHit::DensityHit(double inX, double inY, ColorRgb col): x(), y() {
+    init(inX, inY, col);
 }
 
 inline void
-DensityHit::init(double x, double y, ColorRgb col) {
-    m_x = x;
-    m_y = y;
+DensityHit::init(double inX, double inY, ColorRgb col) {
+    x = inX;
+    y = inY;
     color = col;
 }
 

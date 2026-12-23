@@ -1,5 +1,5 @@
 import { OutputStream } from "@vitral/base/java/io/OutputStream";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
@@ -65,7 +65,7 @@ export class ScreenBuffer {
     const black = new ColorRgbMutable(0.0, 0.0, 0.0);
     for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
       (this.radiance as ColorRgbMutable[])[i]!.setMonochrome(0.0);
-      (this.rgbColor as ColorRgbMutable[])[i]!.set(black.r, black.g, black.b);
+      (this.rgbColor as ColorRgbMutable[])[i]!.set(black.red, black.green, black.blue);
     }
 
     this.factor = 1.0;
@@ -97,7 +97,7 @@ export class ScreenBuffer {
     this.rgbImage = source.isRgbImage();
 
     for (let i = 0; i < this.getHRes() * this.getVRes(); i++) {
-      (this.radiance as ColorRgbMutable[])[i]!.set((source.radiance as ColorRgbMutable[])[i]!.r, (source.radiance as ColorRgbMutable[])[i]!.g, (source.radiance as ColorRgbMutable[])[i]!.b);
+      (this.radiance as ColorRgbMutable[])[i]!.set((source.radiance as ColorRgbMutable[])[i]!.red, (source.radiance as ColorRgbMutable[])[i]!.green, (source.radiance as ColorRgbMutable[])[i]!.blue);
     }
     this.synced = false;
   }
@@ -161,9 +161,9 @@ export class ScreenBuffer {
   }
 
   public static gammaCorrect(rgb: ColorRgbMutable, gamma: number[]): void {
-    rgb.r = gamma[0]! === 1.0 ? rgb.r : globalThis.Math.pow(rgb.r, 1.0 / gamma[0]!);
-    rgb.g = gamma[1]! === 1.0 ? rgb.g : globalThis.Math.pow(rgb.g, 1.0 / gamma[1]!);
-    rgb.b = gamma[2]! === 1.0 ? rgb.b : globalThis.Math.pow(rgb.b, 1.0 / gamma[2]!);
+    rgb.red = gamma[0]! === 1.0 ? rgb.red : globalThis.Math.pow(rgb.red, 1.0 / gamma[0]!);
+    rgb.green = gamma[1]! === 1.0 ? rgb.green : globalThis.Math.pow(rgb.green, 1.0 / gamma[1]!);
+    rgb.blue = gamma[2]! === 1.0 ? rgb.blue : globalThis.Math.pow(rgb.blue, 1.0 / gamma[2]!);
   }
 
   /**
@@ -206,7 +206,7 @@ export class ScreenBuffer {
               const i = height - 1 - row;
               for (let x = 0; x < width; x++) {
                 const color = radiance[i * width + x]!;
-                image.putPixel(x, row, color.r, color.g, color.b);
+                image.putPixel(x, row, color.red, color.green, color.blue);
               }
             }
             target.writeRadianceImage(image);
@@ -223,7 +223,7 @@ export class ScreenBuffer {
             const i = height - 1 - row;
             for (let x = 0; x < width; x++) {
               const color = radiance[i * width + x]!;
-              const displayRgb = new ColorRgbMutable(color.r, color.g, color.b);
+              const displayRgb = new ColorRgbMutable(color.red, color.green, color.blue);
               if (!this.isRgbImage()) {
                 // Convert RGB radiance to display RGB
                 displayRgb.setFromImmutable(ToneMap.radianceToRgb(color.toImmutable(), activeToneMapOptions));
@@ -232,9 +232,9 @@ export class ScreenBuffer {
               image.putPixel(
                 x,
                 row,
-                ScreenBuffer.javaIntCast(displayRgb.r * 255.0) & 0xFF,
-                ScreenBuffer.javaIntCast(displayRgb.g * 255.0) & 0xFF,
-                ScreenBuffer.javaIntCast(displayRgb.b * 255.0) & 0xFF
+                ScreenBuffer.javaIntCast(displayRgb.red * 255.0) & 0xFF,
+                ScreenBuffer.javaIntCast(displayRgb.green * 255.0) & 0xFF,
+                ScreenBuffer.javaIntCast(displayRgb.blue * 255.0) & 0xFF
               );
             }
           }
@@ -292,7 +292,7 @@ export class ScreenBuffer {
         (this.rgbColor as ColorRgbMutable[])[i]!.setFromImmutable(ToneMap.radianceToRgb(tmpRad.toImmutable(), activeToneMapOptions));
       }
       else {
-        tmpRad.set((this.rgbColor as ColorRgbMutable[])[i]!.r, (this.rgbColor as ColorRgbMutable[])[i]!.g, (this.rgbColor as ColorRgbMutable[])[i]!.b);
+        tmpRad.set((this.rgbColor as ColorRgbMutable[])[i]!.red, (this.rgbColor as ColorRgbMutable[])[i]!.green, (this.rgbColor as ColorRgbMutable[])[i]!.blue);
       }
     }
 

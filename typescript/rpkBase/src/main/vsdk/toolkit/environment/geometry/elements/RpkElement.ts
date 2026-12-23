@@ -1,12 +1,12 @@
-import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Matrix2x2 } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix2x2";
 import { ElementFlags } from "./ElementFlags";
 
 export class RpkElement {
   private id: number;
-  private Ed: ColorRgbMutable;
-  private Rd: ColorRgbMutable;
+  private selfEmittedRadiance: ColorRgbMutable;
+  private diffuseReflectance: ColorRgbMutable;
   private radiance: ColorRgbMutable[] | null;
   private receivedRadiance: ColorRgbMutable[] | null;
   private unShotRadiance: ColorRgbMutable[] | null;
@@ -21,8 +21,8 @@ export class RpkElement {
 
   public constructor() {
     this.id = 0;
-    this.Ed = new ColorRgbMutable();
-    this.Rd = new ColorRgbMutable();
+    this.selfEmittedRadiance = new ColorRgbMutable();
+    this.diffuseReflectance = new ColorRgbMutable();
     this.radiance = null;
     this.receivedRadiance = null;
     this.unShotRadiance = null;
@@ -35,8 +35,8 @@ export class RpkElement {
     this.irregularSubElements = null;
     this.transformToParent = null;
 
-    this.Ed.clear();
-    this.Rd.clear();
+    this.selfEmittedRadiance.clear();
+    this.diffuseReflectance.clear();
   }
 
   public getId(): number {
@@ -48,19 +48,19 @@ export class RpkElement {
   }
 
   public getEd(): ColorRgbMutable {
-    return this.Ed;
+    return this.selfEmittedRadiance;
   }
 
   public setEd(value: ColorRgbMutable): void {
-    this.Ed = value;
+    this.selfEmittedRadiance = value;
   }
 
   public getRd(): ColorRgbMutable {
-    return this.Rd;
+    return this.diffuseReflectance;
   }
 
   public setRd(value: ColorRgbMutable): void {
-    this.Rd = value;
+    this.diffuseReflectance = value;
   }
 
   public getRadiance(): ColorRgbMutable[] | null {

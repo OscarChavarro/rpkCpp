@@ -8,8 +8,8 @@
 
 RpkElement::RpkElement():
     id(),
-    Ed(),
-    Rd(),
+    selfEmittedRadiance(),
+    diffuseReflectance(),
     radiance(),
     receivedRadiance(),
     unShotRadiance(),
@@ -21,8 +21,8 @@ RpkElement::RpkElement():
     transformToParent()
 {
     flags = 0x00;
-    Ed = ColorRgbMutable(0.0, 0.0, 0.0);
-    Rd = ColorRgbMutable(0.0, 0.0, 0.0);
+    selfEmittedRadiance = ColorRgbMutable(0.0, 0.0, 0.0);
+    diffuseReflectance = ColorRgbMutable(0.0, 0.0, 0.0);
 }
 
 /**

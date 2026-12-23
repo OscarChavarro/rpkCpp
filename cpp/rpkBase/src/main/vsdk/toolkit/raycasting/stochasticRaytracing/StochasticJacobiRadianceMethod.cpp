@@ -121,8 +121,8 @@ StochasticJacobiRadianceMethod::getStats() const {
     appendStochasticStatsText(stats, &statsOffset, "Iteration nr: %d\n", StochasticRelaxation::activeState().currentIteration);
     appendStochasticStatsText(stats, &statsOffset, "CPU time: %g secs\n", StochasticRelaxation::activeState().cpuSeconds);
     appendStochasticStatsText(stats, &statsOffset, "%ld elements (%ld clusters, %ld surfaces)\n",
-                              ElementHierarchyState::activeState().nr_elements, ElementHierarchyState::activeState().nr_clusters,
-                              ElementHierarchyState::activeState().nr_elements - ElementHierarchyState::activeState().nr_clusters);
+                              ElementHierarchyState::activeState().nrElements, ElementHierarchyState::activeState().nrClusters,
+                              ElementHierarchyState::activeState().nrElements - ElementHierarchyState::activeState().nrClusters);
     appendStochasticStatsText(stats, &statsOffset, "Radiance rays: %ld\n", StochasticRelaxation::activeState().tracedRays);
     appendStochasticStatsText(stats, &statsOffset, "Importance rays: %ld\n", StochasticRelaxation::activeState().importanceTracedRays);
 
@@ -252,7 +252,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalRadian
         numberOfRays = stochasticRelaxationRadiosityRandomRound(
                 static_cast<double>(unShotFraction * static_cast<double>(StochasticRelaxation::activeState().initialNumberOfRays) *
                                    StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().
-                                       approximationOrderType].basis_size));
+                                       approximationOrderType].basisSize));
 
         stepNumber++;
         java::System::err.printf("Incremental radiance propagation step %ld: %.3F%% un-shot power left.\n",
@@ -308,7 +308,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalImport
 {
     long stepNumber = 0;
     int radiance_driven = StochasticRelaxation::activeState().radianceDriven;
-    int do_h_meshing = ElementHierarchyState::activeState().do_h_meshing;
+    int doHMeshing = ElementHierarchyState::activeState().doHMeshing;
     HierarchyClusteringMode clustering = ElementHierarchyState::activeState().clustering;
     int weighted_sampling = StochasticRelaxation::activeState().weightedSampling;
 
@@ -318,7 +318,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalImport
     }
 
     StochasticRelaxation::activeState().radianceDriven = false; // Temporary switch it off
-    ElementHierarchyState::activeState().do_h_meshing = false;
+    ElementHierarchyState::activeState().doHMeshing = false;
     ElementHierarchyState::activeState().clustering = HierarchyClusteringMode::NO_CLUSTERING;
     StochasticRelaxation::activeState().weightedSampling = false;
 
@@ -352,7 +352,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoIncrementalImport
     }
 
     StochasticRelaxation::activeState().radianceDriven = radiance_driven; // Switch on again
-    ElementHierarchyState::activeState().do_h_meshing = do_h_meshing;
+    ElementHierarchyState::activeState().doHMeshing = doHMeshing;
     ElementHierarchyState::activeState().clustering = clustering;
     StochasticRelaxation::activeState().weightedSampling = weighted_sampling;
 }
@@ -458,10 +458,10 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoRegularImportance
     double epsilon)
 {
     long numberOfRays;
-    int doHierarchicMeshing = ElementHierarchyState::activeState().do_h_meshing;
+    int doHierarchicMeshing = ElementHierarchyState::activeState().doHMeshing;
     HierarchyClusteringMode clustering = ElementHierarchyState::activeState().clustering;
     int weighted_sampling = StochasticRelaxation::activeState().weightedSampling;
-    ElementHierarchyState::activeState().do_h_meshing = false;
+    ElementHierarchyState::activeState().doHMeshing = false;
     ElementHierarchyState::activeState().clustering = HierarchyClusteringMode::NO_CLUSTERING;
     StochasticRelaxation::activeState().weightedSampling = false;
 
@@ -481,7 +481,7 @@ StochasticJacobiRadianceMethod::stochasticRelaxationRadiosityDoRegularImportance
     Mcrad::monteCarloRadiosityUpdateCpuSecs();
     stochasticRelaxationRadiosityPrintRegularStats();
 
-    ElementHierarchyState::activeState().do_h_meshing = doHierarchicMeshing;
+    ElementHierarchyState::activeState().doHMeshing = doHierarchicMeshing;
     ElementHierarchyState::activeState().clustering = clustering;
     StochasticRelaxation::activeState().weightedSampling = weighted_sampling;
 }

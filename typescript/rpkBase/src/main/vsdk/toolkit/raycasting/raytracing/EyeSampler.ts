@@ -35,10 +35,10 @@ export class EyeSampler extends Sampler {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "EyeSampler::sample", "Not first node in path ?!");
     }
 
-    newNode.m_depth = 0;
-    newNode.m_rayType = PathRayType.STOPS;
+    newNode.depth = 0;
+    newNode.rayType = PathRayType.STOPS;
 
-    const hit = newNode.m_hit;
+    const hit = newNode.hit;
 
     // Shading frame: X to the right of the image, Y downwards, Z the viewing direction
     const eyePosition = camera.getEyePosition();
@@ -50,18 +50,18 @@ export class EyeSampler extends Sampler {
     hit.setFlags(newFlags);
     hit.setShadingFrame(right, down, camera.getFront());
 
-    newNode.m_normal = newNode.m_hit.getNormal();
-    newNode.m_G = 1.0;
+    newNode.normal = newNode.hit.getNormal();
+    newNode.geometricFactor = 1.0;
 
-    newNode.m_pdfFromPrev = 1.0;
+    newNode.pdfFromPrev = 1.0;
 
-    newNode.m_pdfFromNext = 0.0;
+    newNode.pdfFromNext = 0.0;
 
-    newNode.m_useBsdf = null;
-    newNode.m_inBsdf = null;
-    newNode.m_outBsdf = null;
+    newNode.useBsdf = null;
+    newNode.inBsdf = null;
+    newNode.outBsdf = null;
 
-    newNode.m_accUsedComponents = 0;
+    newNode.accUsedComponents = 0;
 
     newNode.accumulatedRussianRouletteFactors = 1.0;
 

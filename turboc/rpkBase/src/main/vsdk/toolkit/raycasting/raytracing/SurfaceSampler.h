@@ -12,8 +12,8 @@ and evaluated.
 */
 class SurfaceSampler : public Sampler {
   protected:
-    bool m_computeFromNextPdf;
-    bool m_computeBsdfComponents;
+    bool computeFromNextPdf;
+    bool computeBsdfComponents;
 
     static void DetermineRayType(SimpleRaytracingPathNode *thisNode, SimpleRaytracingPathNode *newNode, const Vector3Dd *dir);
 
@@ -22,7 +22,7 @@ class SurfaceSampler : public Sampler {
 
     /**
     DoBsdfEval : this just evaluates the bsdf but depending on
-    m_computeBsdfComponents uses BsdfEval or BsdfEvalComponents
+    computeBsdfComponents uses BsdfEval or BsdfEvalComponents
     Introduced to share code
     */
     ColorRgb
@@ -81,28 +81,28 @@ class SurfaceSampler : public Sampler {
         double *probabilityDensityFunctionRR,
         double epsilon) = 0;
 
-    // bool computeFromNextPdf : if true the surface sampler will
+    // bool inComputeFromNextPdf : if true the surface sampler will
     //   compute pdfFromNext in the prevNode. This is needed for
     //   bidirectional algorithm's
-    void SetComputeFromNextPdf(bool computeFromNextPdf);
+    void SetComputeFromNextPdf(bool inComputeFromNextPdf);
 
-    void SetComputeBsdfComponents(bool computeBsdfComponents);
+    void SetComputeBsdfComponents(bool inComputeBsdfComponents);
 };
 
 inline
 SurfaceSampler::SurfaceSampler() {
-    m_computeFromNextPdf = false;
-    m_computeBsdfComponents = false;
+    computeFromNextPdf = false;
+    computeBsdfComponents = false;
 }
 
 inline void
-SurfaceSampler::SetComputeFromNextPdf(bool computeFromNextPdf) {
-    m_computeFromNextPdf = computeFromNextPdf;
+SurfaceSampler::SetComputeFromNextPdf(bool inComputeFromNextPdf) {
+    computeFromNextPdf = inComputeFromNextPdf;
 }
 
 inline void
-SurfaceSampler::SetComputeBsdfComponents(bool computeBsdfComponents) {
-    m_computeBsdfComponents = computeBsdfComponents;
+SurfaceSampler::SetComputeBsdfComponents(bool inComputeBsdfComponents) {
+    computeBsdfComponents = inComputeBsdfComponents;
 }
 
 #endif

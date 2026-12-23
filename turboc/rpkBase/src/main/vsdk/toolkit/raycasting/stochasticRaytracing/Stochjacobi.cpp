@@ -113,16 +113,16 @@ StochasticJacobi::stochasticJacobiProbability(const StochasticRadiosityElement *
         if ( StochasticRelaxation::activeState().radianceDriven ) {
             // Received-radiance weighted importance transport
             ColorRgb receivedRadiance = ColorRgb(
-                elem->getRadiance()[0].getR() - elem->sourceRad.getR(),
-                elem->getRadiance()[0].getG() - elem->sourceRad.getG(),
-                elem->getRadiance()[0].getB() - elem->sourceRad.getB());
+                elem->getRadiance()[0].getRed() - elem->sourceRad.getR(),
+                elem->getRadiance()[0].getGreen() - elem->sourceRad.getG(),
+                elem->getRadiance()[0].getBlue() - elem->sourceRad.getB());
             prob2 *= (Math::abs(receivedRadiance.getR()) + Math::abs(receivedRadiance.getG()) + Math::abs(receivedRadiance.getB()));
         }
 
         // Equal weight to importance and radiance propagation for constant approximation,
         // but higher weight to radiance for higher order approximations. Still OK
         // if only propagating importance
-        prob = prob * StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size + prob2;
+        prob = prob * StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize + prob2;
     }
 
     return prob;
@@ -243,7 +243,7 @@ StochasticJacobi::stchsJacPropRadnClustRec(
 {
     if ( currentElement != NULL && !currentElement->isCluster() ) {
         // Trivial case
-        double c = -dir * currentElement->patch->normal.dotProduct(ray->getDirection());
+        double c = -dir * currentElement->patch->getNormal().dotProduct(ray->getDirection());
         if ( c > 0.0 ) {
             double aFraction = fraction * (c * currentElement->getArea() / projectedArea);
             double w = aFraction / currentElement->getArea() / ((double)(numberOfRaysToShoot));
@@ -289,7 +289,7 @@ StochasticJacobi::stchsJacRecvPrjctAreaRec(
 {
     if ( currentElement != NULL && !currentElement->isCluster() ) {
         // Trivial case
-        double c = -dir * currentElement->patch->normal.dotProduct(ray->getDirection());
+        double c = -dir * currentElement->patch->getNormal().dotProduct(ray->getDirection());
         if ( c > 0.0 ) {
             *area += c * currentElement->getArea();
         }
@@ -352,9 +352,9 @@ StochasticJacobi::stchsJacPropRadn(
     radiance = stchsJacGetSrcRadn(src, us, vs);
     if ( StochasticRelaxation::activeState().constantControlVariate ) {
         radiance = ColorRgbMutable(
-            radiance.getR() - StochasticRelaxation::activeState().controlRadiance.getR(),
-            radiance.getG() - StochasticRelaxation::activeState().controlRadiance.getG(),
-            radiance.getB() - StochasticRelaxation::activeState().controlRadiance.getB());
+            radiance.getRed() - StochasticRelaxation::activeState().controlRadiance.getR(),
+            radiance.getGreen() - StochasticRelaxation::activeState().controlRadiance.getG(),
+            radiance.getBlue() - StochasticRelaxation::activeState().controlRadiance.getB());
     }
     rayPower.scaledCopy(((double)(weight)), radiance);
 
@@ -402,7 +402,7 @@ StochasticJacobi::stchsJacPropImp(
     double w = sumOfProbabilities / (src_prob + rcv_prob) / rcv->getArea() / ((double)(numberOfRaysToShoot));
     rcv->receivedImportance += ((double)(w * StochasticRadiosityElement::stchsRadElemSclrRefl(src, epsilon) * getImportanceCallback(src)));
 
-    if ( ElementHierarchyState::activeState().do_h_meshing ||
+    if ( ElementHierarchyState::activeState().doHMeshing ||
          ElementHierarchyState::activeState().clustering != NO_CLUSTERING ) {
         Logger::reportMessage("Stochjacobi", Logger::FATAL_ERROR, "Propagate", "Importance propagation not implemented in combination with hierarchical refinement");
     }
@@ -544,9 +544,9 @@ void
 StochasticJacobi::stchsJacUnfrmHitCrdnt(const RpkRayHit *hit, double *uHit, double *vHit, double epsilon) {
     if ( hit->getFlags() & UV ) {
         // (u,v) coordinates obtained as side result of intersection test
-        *uHit = hit->getUv().x;
-        *vHit = hit->getUv().y;
-        if ( hit->getPatch()->jacobian ) {
+        *uHit = hit->getUvParameters().x;
+        *vHit = hit->getUvParameters().y;
+        if ( hit->getPatch()->getFace().hasJacobian() ) {
             hit->getPatch()->biLinearToUniform(uHit, vHit);
         }
     } else {
@@ -726,9 +726,9 @@ StochasticJacobi::stochasticJacobiUpdateElement(StochasticRadiosityElement *elem
         if ( useControlVariate ) {
             // Add constant radiosity contribution to received flux
             elem->getReceivedRadiance()[0] = ColorRgbMutable(
-                elem->getReceivedRadiance()[0].getR() + StochasticRelaxation::activeState().controlRadiance.getR(),
-                elem->getReceivedRadiance()[0].getG() + StochasticRelaxation::activeState().controlRadiance.getG(),
-                elem->getReceivedRadiance()[0].getB() + StochasticRelaxation::activeState().controlRadiance.getB());
+                elem->getReceivedRadiance()[0].getRed() + StochasticRelaxation::activeState().controlRadiance.getR(),
+                elem->getReceivedRadiance()[0].getGreen() + StochasticRelaxation::activeState().controlRadiance.getG(),
+                elem->getReceivedRadiance()[0].getBlue() + StochasticRelaxation::activeState().controlRadiance.getB());
         }
         // Multiply with reflectivity on leaf elements only
         Coefficientsmcrad::stchsRadMltplCoeff(elem->getRd(), elem->getReceivedRadiance(), elem->basis);
@@ -738,18 +738,18 @@ StochasticJacobi::stochasticJacobiUpdateElement(StochasticRadiosityElement *elem
 
     const double kFlux = ((double)(M_PI)) * elem->getArea();
     StochasticRelaxation::activeState().unShotFlux = ColorRgb(
-        StochasticRelaxation::activeState().unShotFlux.getR() + kFlux * elem->getUnShotRadiance()[0].getR(),
-        StochasticRelaxation::activeState().unShotFlux.getG() + kFlux * elem->getUnShotRadiance()[0].getG(),
-        StochasticRelaxation::activeState().unShotFlux.getB() + kFlux * elem->getUnShotRadiance()[0].getB());
+        StochasticRelaxation::activeState().unShotFlux.getR() + kFlux * elem->getUnShotRadiance()[0].getRed(),
+        StochasticRelaxation::activeState().unShotFlux.getG() + kFlux * elem->getUnShotRadiance()[0].getGreen(),
+        StochasticRelaxation::activeState().unShotFlux.getB() + kFlux * elem->getUnShotRadiance()[0].getBlue());
     StochasticRelaxation::activeState().totalFlux = ColorRgb(
-        StochasticRelaxation::activeState().totalFlux.getR() + kFlux * elem->getRadiance()[0].getR(),
-        StochasticRelaxation::activeState().totalFlux.getG() + kFlux * elem->getRadiance()[0].getG(),
-        StochasticRelaxation::activeState().totalFlux.getB() + kFlux * elem->getRadiance()[0].getB());
+        StochasticRelaxation::activeState().totalFlux.getR() + kFlux * elem->getRadiance()[0].getRed(),
+        StochasticRelaxation::activeState().totalFlux.getG() + kFlux * elem->getRadiance()[0].getGreen(),
+        StochasticRelaxation::activeState().totalFlux.getB() + kFlux * elem->getRadiance()[0].getBlue());
     const double kImpFlux = ((double)(M_PI)) * elem->getArea() * (elem->importance - elem->sourceImportance);
     StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux = ColorRgb(
-        StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getR() + kImpFlux * elem->getUnShotRadiance()[0].getR(),
-        StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getG() + kImpFlux * elem->getUnShotRadiance()[0].getG(),
-        StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getB() + kImpFlux * elem->getUnShotRadiance()[0].getB());
+        StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getR() + kImpFlux * elem->getUnShotRadiance()[0].getRed(),
+        StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getG() + kImpFlux * elem->getUnShotRadiance()[0].getGreen(),
+        StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getB() + kImpFlux * elem->getUnShotRadiance()[0].getBlue());
     StochasticRelaxation::activeState().unShotYmp += (elem->getArea() * Math::abs(elem->unShotImportance));
     StochasticRelaxation::activeState().totalYmp += elem->getArea() * elem->importance;
 }
@@ -761,9 +761,9 @@ StochasticJacobi::stochasticJacobiPush(const StochasticRadiosityElement *parent,
             // Multiply with reflectance (See PropRadnTClustIstrp() above)
             ColorRgbMutable rad = parent->getReceivedRadiance()[0];
             rad = ColorRgbMutable(
-                rad.getR() * child->getRd().getR(),
-                rad.getG() * child->getRd().getG(),
-                rad.getB() * child->getRd().getB());
+                rad.getRed() * child->getRd().getRed(),
+                rad.getGreen() * child->getRd().getGreen(),
+                rad.getBlue() * child->getRd().getBlue());
             StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, &rad, child->getReceivedRadiance());
         } else
             StochasticRadiosityElement::stchsRadElemPushRadn(parent, child, parent->getReceivedRadiance(), child->getReceivedRadiance());
@@ -829,13 +829,13 @@ StochasticJacobi::stchsJacPullRdEdFromChld(RpkElement *element) {
     stochasticJacobiPullRdEd(child);
 
     parent->setEd(ColorRgbMutable(
-        parent->getEd().getR() + (child->getArea() / parent->getArea()) * child->getEd().getR(),
-        parent->getEd().getG() + (child->getArea() / parent->getArea()) * child->getEd().getG(),
-        parent->getEd().getB() + (child->getArea() / parent->getArea()) * child->getEd().getB()));
+        parent->getEd().getRed() + (child->getArea() / parent->getArea()) * child->getEd().getRed(),
+        parent->getEd().getGreen() + (child->getArea() / parent->getArea()) * child->getEd().getGreen(),
+        parent->getEd().getBlue() + (child->getArea() / parent->getArea()) * child->getEd().getBlue()));
     parent->setRd(ColorRgbMutable(
-        parent->getRd().getR() + (child->getArea() / parent->getArea()) * child->getRd().getR(),
-        parent->getRd().getG() + (child->getArea() / parent->getArea()) * child->getRd().getG(),
-        parent->getRd().getB() + (child->getArea() / parent->getArea()) * child->getRd().getB()));
+        parent->getRd().getRed() + (child->getArea() / parent->getArea()) * child->getRd().getRed(),
+        parent->getRd().getGreen() + (child->getArea() / parent->getArea()) * child->getRd().getGreen(),
+        parent->getRd().getBlue() + (child->getArea() / parent->getArea()) * child->getRd().getBlue()));
     if ( parent->isCluster() )
         parent->setRd(ColorRgbMutable(1.0, 1.0, 1.0));
 }
@@ -882,7 +882,7 @@ state parameters:
 - bidirectionalTransfers: use lines bidirectionally
 - importanceDriven: importance-driven radiance propagation
 - radianceDriven: radiance-driven importance propagation
-- hierarchy.do_h_meshing, hierarchy.clustering: hierarchical refinement/clustering
+- hierarchy.doHMeshing, hierarchy.clustering: hierarchical refinement/clustering
 
 This routine updates global ray counts and total/un-shot power/importance statistics.
 

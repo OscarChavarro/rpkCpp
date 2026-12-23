@@ -127,9 +127,9 @@ Mcrad::monteCarloRadiosityInitPatch(const Patch *patch) {
     McradP::getTopLevelPatchRad(patch)[0] = McradP::getTopLevelPatchUnShotRad(patch)[0] = McradP::topLvlStochRadElem(patch)->sourceRad = Ed;
     McradP::getTopLevelPatchReceivedRad(patch)[0] = ColorRgb(0.0, 0.0, 0.0);
 
-    McradP::topLvlStochRadElem(patch)->rayIndex = patch->id * 11;
+    McradP::topLvlStochRadElem(patch)->rayIndex = patch->getId() * 11;
     McradP::topLvlStochRadElem(patch)->quality = 0.0;
-    McradP::topLvlStochRadElem(patch)->ng = 0;
+    McradP::topLvlStochRadElem(patch)->numberOfGatheredSamples = 0;
     McradP::topLvlStochRadElem(patch)->importance = 0.0;
     McradP::topLvlStochRadElem(patch)->unShotImportance = 0.0;
     McradP::topLvlStochRadElem(patch)->receivedImportance = 0.0;
@@ -289,7 +289,7 @@ Mcrad::mntCarloRadDetAreaFrac(
     }
     for ( i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
         const Patch *patch = scenePatches->get(i);
-        areas[patch->id] = patch->area;
+        areas[patch->getId()] = patch->getArea();
     }
 
     // Sort the table to decreasing areas
@@ -353,7 +353,7 @@ Mcrad::monteCarloRadiosityReInit(Scene *scene, bool backfaceCulling, double epsi
     for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
         Patch *patch = scene->patchList->get(i);
         monteCarloRadiosityInitPatch(patch);
-        double k1 = ((double)(M_PI)) * patch->area;
+        double k1 = ((double)(M_PI)) * patch->getArea();
         ColorRgb us = ColorRgb(McradP::getTopLevelPatchUnShotRad(patch)[0]);
         ColorRgb tr = ColorRgb(McradP::getTopLevelPatchRad(patch)[0]);
         StochasticRelaxation::activeState().unShotFlux = ColorRgb(
@@ -364,14 +364,14 @@ Mcrad::monteCarloRadiosityReInit(Scene *scene, bool backfaceCulling, double epsi
             StochasticRelaxation::activeState().totalFlux.getR() + k1 * tr.getR(),
             StochasticRelaxation::activeState().totalFlux.getG() + k1 * tr.getG(),
             StochasticRelaxation::activeState().totalFlux.getB() + k1 * tr.getB());
-        double k2 = ((double)(M_PI)) * patch->area * (McradP::topLvlStochRadElem(patch)->importance - McradP::topLvlStochRadElem(patch)->sourceImportance);
+        double k2 = ((double)(M_PI)) * patch->getArea() * (McradP::topLvlStochRadElem(patch)->importance - McradP::topLvlStochRadElem(patch)->sourceImportance);
         StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux = ColorRgb(
             StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getR() + k2 * us.getR(),
             StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getG() + k2 * us.getG(),
             StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getB() + k2 * us.getB());
-        StochasticRelaxation::activeState().unShotYmp += patch->area * Math::abs(McradP::topLvlStochRadElem(patch)->unShotImportance);
-        StochasticRelaxation::activeState().totalYmp += patch->area * McradP::topLvlStochRadElem(patch)->importance;
-        StochasticRelaxation::activeState().sourceYmp += patch->area * McradP::topLvlStochRadElem(patch)->sourceImportance;
+        StochasticRelaxation::activeState().unShotYmp += patch->getArea() * Math::abs(McradP::topLvlStochRadElem(patch)->unShotImportance);
+        StochasticRelaxation::activeState().totalYmp += patch->getArea() * McradP::topLvlStochRadElem(patch)->importance;
+        StochasticRelaxation::activeState().sourceYmp += patch->getArea() * McradP::topLvlStochRadElem(patch)->sourceImportance;
         Mcrad::mntCarloRadPtchCompNewClr(patch, scene->getFaceColors());
     }
 
@@ -412,7 +412,8 @@ Mcrad::mntCarloRadDffsReflAPnt(const Patch *patch, double u, double v, double ep
     RpkRayHit hit;
     Vector3Dd point;
     patch->uniformPoint(u, v, &point);
-    hit.init(patch, &point, &patch->normal, patch->material);
+    const Vector3Dd patchNormal = patch->getNormal();
+    hit.init(patch, &point, &patchNormal, patch->getMaterial());
     hit.setUv(u, v);
     if ( hit.getMaterial() != NULL ) {
         bool shadingPointOk = false;
@@ -439,9 +440,9 @@ Mcrad::vertexReflectance(const RpkVertex *v) {
         const StochasticRadiosityElement *element = ((StochasticRadiosityElement *)(genericElement));
         if ( !element->getRegularSubElements() ) {
             rd = ColorRgb(
-                rd.getR() + element->getRd().getR(),
-                rd.getG() + element->getRd().getG(),
-                rd.getB() + element->getRd().getB());
+                rd.getR() + element->getRd().getRed(),
+                rd.getG() + element->getRd().getGreen(),
+                rd.getB() + element->getRd().getBlue());
             count++;
         }
     }
@@ -522,9 +523,9 @@ Mcrad::monteCarloRadiosityGetRadiance(const Patch *patch, double u, double v, Ve
         if ( StochasticRelaxation::activeState().indirectOnly || StochasticRelaxation::activeState().doNonDiffuseFirstShot ) {
             // Subtract self-emitted radiance
             sourceRad = ColorRgb(
-                sourceRad.getR() + leaf->getEd().getR(),
-                sourceRad.getG() + leaf->getEd().getG(),
-                sourceRad.getB() + leaf->getEd().getB());
+                sourceRad.getR() + leaf->getEd().getRed(),
+                sourceRad.getG() + leaf->getEd().getGreen(),
+                sourceRad.getB() + leaf->getEd().getBlue());
         }
     }
     radianceAtPoint = ColorRgb(

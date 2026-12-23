@@ -55,9 +55,9 @@ class GeneralOptions : public CommandLineOptionGroup {
     ChoiceOption sceneAcceleration;
     ColorRgbOption backgroundColor;
     IntegerOption threads;
-    ChoiceOption radianceMethod;
+    ChoiceOption radianceMethodOption;
 #ifdef RAYTRACING_ENABLED
-    ChoiceOption raytracingMethod;
+    ChoiceOption raytracingMethodOption;
 #endif
 
   public:

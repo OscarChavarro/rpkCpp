@@ -60,7 +60,7 @@ export class Basistrimcrad {
       + 63.498031465601095 * u * u * v + 158.745078663922413 * u * v * v + 105.830052442603559 * v * v * v;
   }
 
-  private static readonly f = [
+  private static readonly basisFunctionTable = [
     (u: number, v: number): number => Basistrimcrad.tm0(u, v),
     (u: number, v: number): number => Basistrimcrad.tm1(u, v),
     (u: number, v: number): number => Basistrimcrad.tm2(u, v),
@@ -73,7 +73,7 @@ export class Basistrimcrad {
     (u: number, v: number): number => Basistrimcrad.tm9(u, v),
   ];
 
-  private static readonly h = Basistrimcrad.create3DArray(4, StochasticRadiosityBasis.MAX_BASIS_SIZE, StochasticRadiosityBasis.MAX_BASIS_SIZE);
+  private static readonly pushPullFilterTable = Basistrimcrad.create3DArray(4, StochasticRadiosityBasis.MAX_BASIS_SIZE, StochasticRadiosityBasis.MAX_BASIS_SIZE);
 
   private static create3DArray(a: number, b: number, c: number): number[][][] {
     const out = new Array<number[][]>(a);
@@ -94,9 +94,9 @@ export class Basistrimcrad {
     const b = new StochasticRadiosityBasis();
     b.description = "orthonormal basis on the standard triangle";
     b.size = StochasticRadiosityBasis.MAX_BASIS_SIZE;
-    b.function = Basistrimcrad.f;
-    b.dualFunction = Basistrimcrad.f;
-    b.regularFilter = Basistrimcrad.h;
+    b.function = Basistrimcrad.basisFunctionTable;
+    b.dualFunction = Basistrimcrad.basisFunctionTable;
+    b.regularFilter = Basistrimcrad.pushPullFilterTable;
     return b;
   }
 }

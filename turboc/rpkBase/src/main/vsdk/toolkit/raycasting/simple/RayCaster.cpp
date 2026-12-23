@@ -131,8 +131,8 @@ RayCaster::getRadianceAtPixel(
 
         // Find intersection point of ray with patch
         Vector3Dd point;
-        double dist = patch->normal.dotProduct(ray.getDirection());
-        dist = -(patch->normal.dotProduct(ray.getOrigin()) + patch->planeConstant) / dist;
+        double dist = patch->getNormal().dotProduct(ray.getDirection());
+        dist = -(patch->getNormal().dotProduct(ray.getOrigin()) + patch->getPlaneConstant()) / dist;
         point = ray.getOrigin().add(ray.getDirection().multiply(((double)(dist))));
 
         // Find surface coordinates of hit point on patch
@@ -143,11 +143,11 @@ RayCaster::getRadianceAtPixel(
         // Boundary check is necessary because Z-buffer algorithm does
         // not yield exactly the same result as ray tracing at patch
         // boundaries.
-        clipUv(patch->numberOfVertices, &u, &v, epsilon);
+        clipUv(patch->getNumberOfVertices(), &u, &v, epsilon);
 
         // Reverse ray direction and get radiance emitted at hit point towards the eye
         Vector3Dd dir(-ray.getDirection().x(), -ray.getDirection().y(), -ray.getDirection().z());
-        radiance = ColorRgb(radianceMethod->getRadiance(camera, patch, u, v, dir, smoothShading, epsilon));
+        radiance = radianceMethod->getRadiance(camera, patch, u, v, dir, smoothShading, epsilon);
     }
     return radiance;
 }

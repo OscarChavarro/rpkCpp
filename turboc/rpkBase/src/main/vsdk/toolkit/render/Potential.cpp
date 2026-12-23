@@ -46,7 +46,7 @@ Potential::updateDirectPotential(const Scene *scene, bool backfaceCulling, doubl
     }
     for ( int i = 0; scene->patchList != NULL && i < scene->patchList->size(); i++ ) {
         Patch *patch = scene->patchList->get(i);
-        id2patch[patch->id] = patch;
+        id2patch[patch->getId()] = patch;
     }
 
     // Allocate space for an array to hold the new direct potential of the patches
@@ -67,7 +67,7 @@ Potential::updateDirectPotential(const Scene *scene, bool backfaceCulling, doubl
         for ( long i = 0; i < x; i++ ) {
             const FaceIndexSample face = target.getSample((int)i, (int)j);
             const unsigned long the_id = face.isBackground() ? 0 :
-                scene->getFace(face.getIndex())->id & 0xffffffUL;
+                scene->getFace(face.getIndex())->getId() & 0xffffffUL;
 
             if ( the_id > 0 && the_id <= maximumPatchId ) {
                 Vector3Dd pixDir;
@@ -99,7 +99,7 @@ Potential::updateDirectPotential(const Scene *scene, bool backfaceCulling, doubl
 
         if ( patch != NULL ) {
             const int faceIndex = patch->getFaceIndex();
-            directPotentials->set(faceIndex, ((double)(newDirectImportance[i] / patch->area)));
+            directPotentials->set(faceIndex, ((double)(newDirectImportance[i] / patch->getArea())));
 
             if ( directPotentials->get(faceIndex) > maximumPotential ) {
                 maximumPotential = directPotentials->get(faceIndex);

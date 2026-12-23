@@ -18,7 +18,7 @@ public class DensityHitArray {
 
     public boolean add(DensityHit hit) {
         if ( numHits < maxHits ) {
-            hits[numHits] = new DensityHit(hit.m_x, hit.m_y, hit.color);
+            hits[numHits] = new DensityHit(hit.x, hit.y, hit.color);
             numHits++;
             return true;
         } else {

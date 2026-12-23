@@ -26,7 +26,7 @@ PixelSampler::sample(
     // Pre-conditions: 1. thisNode == eye 2. prevNode == NULL 3. SetPixel called
 
     // Sample direction
-    dir = camera->generateDirection(m_px + x1, m_py + x2);
+    dir = camera->generateDirection(pixelX + x1, pixelY + x2);
     double distPixel2 = dir.lengthSquared();
     double distPixel = Math::sqrt(distPixel2);
     dir = dir.multiplyByInverse(((double)(distPixel)), epsilon);
@@ -39,27 +39,27 @@ PixelSampler::sample(
                      (distPixel2 / cosPixel));  // Spherical angle measure
 
     // Determine ray type
-    thisNode->m_rayType = STARTS;
-    newNode->m_inBsdf = thisNode->m_outBsdf; // The camera can be placed in a medium
+    thisNode->rayType = STARTS;
+    newNode->inBsdf = thisNode->outBsdf; // The camera can be placed in a medium
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
-        thisNode->m_rayType = STOPS;
+        thisNode->rayType = STOPS;
         return false;
     }
 
     // "Bsdf" in thisNode
 
     // Potential is one for all directions through a pixel
-    thisNode->m_bsdfEval = ColorRgb(1.0, 1.0, 1.0);
+    thisNode->bsdfEval = ColorRgb(1.0, 1.0, 1.0);
 
     // Make sure evaluation of eye components always includes the diff ref.
-    thisNode->m_bsdfComp.Clear();
-    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
+    thisNode->bsdfComp.Clear();
+    thisNode->bsdfComp.Fill(thisNode->bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
 
     // Component propagation
-    thisNode->m_usedComponents = ScatteringComponent::NONE; // the eye...
-    newNode->m_accUsedComponents = ((int)(thisNode->m_accUsedComponents | thisNode->m_usedComponents));
+    thisNode->usedComponents = ScatteringComponent::NONE; // the eye...
+    newNode->accUsedComponents = ((int)(thisNode->accUsedComponents | thisNode->usedComponents));
 
     newNode->accmlRssnRlttFctrs = thisNode->accmlRssnRlttFctrs; // No russian roulette
 
@@ -73,8 +73,8 @@ PixelSampler::SetPixel(const CameraRaySampler *defaultCamera, int nx, int ny, co
         camera = defaultCamera;
     }
 
-    m_px = ((double)(nx));
-    m_py = ((double)(ny));
+    pixelX = ((double)(nx));
+    pixelY = ((double)(ny));
 }
 
 double
@@ -95,14 +95,14 @@ PixelSampler::evalPDF(
     Vector3Dd outDir;
 
     // More efficient with extra params?
-    outDir = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
+    outDir = (newNode->hit.getPoint()).subtract(thisNode->hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = Math::sqrt(dist2);
     outDir = outDir.multiplyByInverse(((double)(dist)), epsilon);
 
     // pdf = 1 / A_pixel transformed to area measure
 
-    cosA = thisNode->m_normal.dotProduct(outDir);
+    cosA = thisNode->normal.dotProduct(outDir);
 
     // pdf = 1/APixel * (r^2 / cos(dir, eyeNormal) * (cos(dir, patchNormal) / d^2)
     //                 |__> to spherical.angle           |__> to area on patch
@@ -113,7 +113,7 @@ PixelSampler::evalPDF(
         (camera->getViewPlaneHeight() / camera->getViewportYSize());
     pdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
-    cosB = -newNode->m_normal.dotProduct(outDir);
+    cosB = -newNode->normal.dotProduct(outDir);
     pdf = pdf * cosB / dist2;
 
     return pdf;

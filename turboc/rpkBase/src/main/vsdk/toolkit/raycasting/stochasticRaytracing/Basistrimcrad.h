@@ -5,17 +5,17 @@ Orthonormal basis for the standard triangle (0, 0), (1, 0), (0, 1)
 #ifndef __BASISTRIMCRAD__
 #define __BASISTRIMCRAD__
 
-#include "vsdk/toolkit/raycasting/stochasticRaytracing/GalerkinBasis.h"
+#include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRadiosityBasis.h"
 
 class Basistrimcrad{
   private:
     typedef double (*BasisFunction)(double, double);
-    static BasisFunction f[GALERKIN_MAX_BASIS_SIZE];
-    static GalerkinBasis::FILTER_TABLE h;
-    static GalerkinBasis stchsRadCreateTriBasis();
+    static BasisFunction basisFunctionTable[GALERKIN_MAX_BASIS_SIZE];
+    static StochasticRadiosityBasis::FILTER_TABLE pushPullFilterTable;
+    static StochasticRadiosityBasis stchsRadCreateTriBasis();
 
   public:
-    static GalerkinBasis createBasis();
+    static StochasticRadiosityBasis createBasis();
     static double tm0(double u, double v);
     static double tm1(double u, double v);
     static double tm2(double u, double v);

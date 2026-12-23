@@ -21,12 +21,12 @@ class McradP{
 
     static ColorRgbMutable *getTopLevelPatchReceivedRad(const Patch *patch);
 
-    static GalerkinBasis *getTopLevelPatchBasis(const Patch *patch);
+    static StochasticRadiosityBasis *getTopLevelPatchBasis(const Patch *patch);
 };
 
 inline int
 McradP::numberOfVertices(const StochasticRadiosityElement *elem) {
-    return elem->patch->numberOfVertices;
+    return elem->patch->getNumberOfVertices();
 }
 
 inline StochasticRadiosityElement *
@@ -50,7 +50,7 @@ McradP::getTopLevelPatchReceivedRad(const Patch *patch) {
     return topLvlStochRadElem(patch)->getReceivedRadiance();
 }
 
-inline GalerkinBasis *
+inline StochasticRadiosityBasis *
 McradP::getTopLevelPatchBasis(const Patch *patch) {
     return topLvlStochRadElem(patch)->basis;
 }

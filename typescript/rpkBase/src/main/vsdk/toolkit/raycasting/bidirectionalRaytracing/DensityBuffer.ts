@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { BidirectionalPathRaytracerConfig } from "./BidirectionalPathRaytracerConfig";
@@ -88,8 +88,8 @@ export class DensityBuffer {
         for (let k = 0; k < maxK; k++) {
           const hit = this.hitGrid[i]![j]!.get(k);
 
-          center = center.withX(hit.m_x);
-          center = center.withY(hit.m_y);
+          center = center.withX(hit.x);
+          center = center.withY(hit.y);
 
           kernel.cover(center, 1.0 / this.baseConfig.totalSamples, hit.color, this.screenBuffer);
         }
@@ -112,8 +112,8 @@ export class DensityBuffer {
         for (let k = 0; k < maxK; k++) {
           const hit = this.hitGrid[i]![j]!.get(k);
 
-          center = center.withX(hit.m_x);
-          center = center.withY(hit.m_y);
+          center = center.withX(hit.x);
+          center = center.withY(hit.y);
 
           kernel.varCover(
             center,

@@ -5,7 +5,7 @@ Specular materials are treated as Fresnel reflectors/refractors.
 NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 */
 
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
@@ -27,11 +27,11 @@ import { ScatteringFrame } from "@vitral/base/vsdk/toolkit/environment/material/
 This is a hack to get fresnel factors for perfect specular reflection and refraction
 */
 export class PhotonMapSampler extends BsdfSampler {
-  private m_photonMap: PhotonMap | null;
+  private photonMap: PhotonMap | null;
 
   public constructor() {
     super();
-    this.m_photonMap = null;
+    this.photonMap = null;
   }
 
   /**
@@ -119,7 +119,7 @@ Returns true a component was chosen, false if absorbed
     doRR = false,
     flags = ScatteringComponent.SCATTERING_ALL
   ): boolean {
-    const bsdf = thisNode.m_useBsdf;
+    const bsdf = thisNode.useBsdf;
     const sChosen = [false];
     const pdfChoice = [0.0];
     let sFlagMask: number;
@@ -139,7 +139,7 @@ Returns true a component was chosen, false if absorbed
       sFLAGS & sFlagMask,
       gdFLAGS & flags,
       bsdf,
-      thisNode.m_hit,
+      thisNode.hit,
       doRR,
       x2a,
       pdfChoice,
@@ -159,8 +159,8 @@ Returns true a component was chosen, false if absorbed
     }
 
     if (ok) {
-      newNode.m_pdfFromPrev *= pdfChoice[0]!;
-      newNode.m_accUsedComponents = thisNode.m_accUsedComponents | thisNode.m_usedComponents;
+      newNode.pdfFromPrev *= pdfChoice[0]!;
+      newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
     }
 
     return ok;
@@ -197,12 +197,12 @@ The Fresnel sampler works as follows:
     doCosInverse: boolean[],
     epsilon: number
   ): boolean {
-    const ncIn = PhotonMapSampler.bsdfGeometricIOR(thisNode.m_inBsdf, epsilon);
-    const ncOut = PhotonMapSampler.bsdfGeometricIOR(thisNode.m_outBsdf, epsilon);
+    const ncIn = PhotonMapSampler.bsdfGeometricIOR(thisNode.inBsdf, epsilon);
+    const ncOut = PhotonMapSampler.bsdfGeometricIOR(thisNode.outBsdf, epsilon);
 
-    const bsdf = thisNode.m_useBsdf;
+    const bsdf = thisNode.useBsdf;
     const shadingPointOk = [false];
-    thisNode.m_hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+    thisNode.hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
     if (!shadingPointOk[0]) {
       return false;
     }
@@ -236,8 +236,8 @@ The Fresnel sampler works as follows:
     if (reflective) {
       if ((flags & ScatteringComponent.REFLECTION_SPECULAR) !== 0) {
         F = 1.0;
-        reflectedDir = ScatteringFrame.idealReflection(thisNode.m_inDirT, thisNode.m_normal);
-        cosI = thisNode.m_normal.dotProduct(thisNode.m_inDirF);
+        reflectedDir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
+        cosI = thisNode.normal.dotProduct(thisNode.inDirF);
         if (cosI < 0) {
           VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "fresnelSample", "cosI < 0");
         }
@@ -248,20 +248,20 @@ The Fresnel sampler works as follows:
     }
     else {
       refractedDir = ScatteringFrame.idealRefraction(
-        thisNode.m_inDirT, thisNode.m_normal, ncIn, ncOut, tir);
+        thisNode.inDirT, thisNode.normal, ncIn, ncOut, tir);
 
       if (!tir[0]) {
-        reflectedDir = ScatteringFrame.idealReflection(thisNode.m_inDirT, thisNode.m_normal);
+        reflectedDir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
       }
 
-      cosI = thisNode.m_normal.dotProduct(thisNode.m_inDirF);
+      cosI = thisNode.normal.dotProduct(thisNode.inDirF);
 
       if (cosI < 0) {
         VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "fresnelSample", "cosI < 0");
       }
 
       if (!tir[0]) {
-        cost = -thisNode.m_normal.dotProduct(refractedDir);
+        cost = -thisNode.normal.dotProduct(refractedDir);
 
         if (cost < 0) {
           VsdkLogger.reportMessage(null, VsdkLogger.ERROR, "fresnelSample", "cost < 0");
@@ -356,27 +356,27 @@ The Fresnel sampler works as follows:
     PhotonMapSampler.DetermineRayType(thisNode, newNode, dir);
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir[0]!, epsilon)) {
-      thisNode.m_rayType = PathRayType.STOPS;
+      thisNode.rayType = PathRayType.STOPS;
       return false;
     }
 
     if (doCosInverse[0]) {
-      const cosB = globalThis.Math.abs(newNode.m_hit.getNormal().dotProduct(newNode.m_inDirT));
-      thisNode.m_bsdfEval.scaleInverse(cosB, scatteringColor);
+      const cosB = globalThis.Math.abs(newNode.hit.getNormal().dotProduct(newNode.inDirT));
+      thisNode.bsdfEval.scaleInverse(cosB, scatteringColor);
     }
     else {
-      thisNode.m_bsdfEval.set(scatteringColor.r, scatteringColor.g, scatteringColor.b);
+      thisNode.bsdfEval.set(scatteringColor.red, scatteringColor.green, scatteringColor.blue);
     }
 
-    if (this.m_computeFromNextPdf && prevNode !== null) {
+    if (this.computeFromNextPdf && prevNode !== null) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "FresnelSampler", "FromNextPdf not supported");
     }
 
-    if (thisNode.m_rayType === PathRayType.REFLECTS) {
-      thisNode.m_usedComponents = ScatteringComponent.REFLECTION_SPECULAR;
+    if (thisNode.rayType === PathRayType.REFLECTS) {
+      thisNode.usedComponents = ScatteringComponent.REFLECTION_SPECULAR;
     }
     else {
-      thisNode.m_usedComponents = ScatteringComponent.TRANSMISSION_SPECULAR;
+      thisNode.usedComponents = ScatteringComponent.TRANSMISSION_SPECULAR;
     }
 
     return true;
@@ -399,15 +399,15 @@ The Fresnel sampler works as follows:
     const x1Holder = [x1];
     const x2Holder = [x2];
 
-    if (this.m_photonMap === null) {
+    if (this.photonMap === null) {
       ok = super.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, prevNode, thisNode, newNode, x1, x2, epsilon, false, flags);
-      thisNode.m_usedComponents = flags;
+      thisNode.usedComponents = flags;
       return ok;
     }
 
     // -- Currently NEVER reached!
 
-    const bsdf = thisNode.m_useBsdf;
+    const bsdf = thisNode.useBsdf;
     const dChosen = [false];
     const pdfChoice = [0.0];
 
@@ -415,7 +415,7 @@ The Fresnel sampler works as follows:
       ScatteringComponent.REFLECTION_DIFFUSE & flags,
       ScatteringComponent.REFLECTION_GLOSSY & flags,
       bsdf,
-      thisNode.m_hit,
+      thisNode.hit,
       false,
       x1Holder,
       pdfChoice,
@@ -428,7 +428,7 @@ The Fresnel sampler works as follows:
     let glossyExponent: number;
 
     if (dChosen[0]) {
-      coord.setFromZAxis(thisNode.m_normal, epsilon);
+      coord.setFromZAxis(thisNode.normal, epsilon);
       glossyExponent = 1;
       flags = ScatteringComponent.REFLECTION_DIFFUSE;
     }
@@ -438,7 +438,7 @@ The Fresnel sampler works as follows:
       return false;
     }
 
-    const photonMapPdf = this.m_photonMap.sample(thisNode.m_hit.getPoint(), x1Holder, x2Holder, coord, flags, epsilon, glossyExponent);
+    const photonMapPdf = this.photonMap.sample(thisNode.hit.getPoint(), x1Holder, x2Holder, coord, flags, epsilon, glossyExponent);
 
     ok = super.sample(
       camera,
@@ -456,8 +456,8 @@ The Fresnel sampler works as follows:
     );
 
     if (ok) {
-      newNode.m_pdfFromPrev *= pdfChoice[0]! * photonMapPdf;
-      thisNode.m_usedComponents = flags;
+      newNode.pdfFromPrev *= pdfChoice[0]! * photonMapPdf;
+      thisNode.usedComponents = flags;
     }
 
     return ok;

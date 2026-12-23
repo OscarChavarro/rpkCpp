@@ -5,10 +5,10 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineChoice;
 import vsdk.toolkit.common.commandLineOptions.CommandLineOptionGroup;
 import vsdk.toolkit.common.commandLineOptions.DoubleOption;
 import vsdk.toolkit.common.commandLineOptions.FlagOption;
-import vsdk.toolkit.galerkin.configuration.GalerkinClusteringStrategy;
-import vsdk.toolkit.galerkin.configuration.GalerkinIterationMethod;
-import vsdk.toolkit.galerkin.shaftCulling.GalerkinShaftCullMode;
-import vsdk.toolkit.galerkin.hierarchicalModel.GalerkinState;
+import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinClusteringStrategy;
+import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod;
+import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinShaftCullMode;
+import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinState;
 
 /**
 The options of the Galerkin radiosity method

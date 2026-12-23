@@ -3,10 +3,10 @@ import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineO
 import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
 import { DoubleOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/DoubleOption";
 import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
-import { GalerkinClusteringStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/configuration/GalerkinClusteringStrategy";
-import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/configuration/GalerkinIterationMethod";
-import { GalerkinShaftCullMode } from "rpk-base/dist/vsdk/toolkit/galerkin/shaftCulling/GalerkinShaftCullMode";
-import { GalerkinState } from "rpk-base/dist/vsdk/toolkit/galerkin/hierarchicalModel/GalerkinState";
+import { GalerkinClusteringStrategy } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinClusteringStrategy";
+import { GalerkinIterationMethod } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinIterationMethod";
+import { GalerkinShaftCullMode } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinShaftCullMode";
+import { GalerkinState } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinState";
 
 /**
 The options of --radiance-method galerkin

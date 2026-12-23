@@ -1,60 +1,110 @@
-#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinBasis.h"
-#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinElement.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement.h"
+#include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/galerkin/GalerkinHierarchyView.h"
 
 GalerkinHierarchyView::GalerkinHierarchyView(const GalerkinState *inGalerkinState):
-    galerkinState(inGalerkinState)
+    galerkinState(inGalerkinState),
+    scene(),
+    toneMapping()
 {
 }
 
+void
+GalerkinHierarchyView::setScene(const Scene *inScene) {
+    scene = inScene;
+}
+
+void
+GalerkinHierarchyView::setToneMapping(const ToneMappingContext *inToneMapping) {
+    toneMapping = inToneMapping;
+}
+
 const GalerkinElement *
-GalerkinHierarchyView::galerkinElement(const RpkElement *element) {
-    return static_cast<const GalerkinElement *>(element);
+GalerkinHierarchyView::galerkinElement(const int element) const {
+    return galerkinState->getElements()->getElement(element);
+}
+
+int
+GalerkinHierarchyView::numberOf(const GalerkinElement *element) {
+    return element == nullptr ? -1 : element->getNumber();
 }
 
 /**
 Top-level element of the patch of a surface element (whose reflectance the
 ambient term uses), or nullptr for a cluster element or an unbound patch
 */
-const RpkElement *
+const GalerkinElement *
 GalerkinHierarchyView::topLevelElementOf(const GalerkinElement *element) const {
-    return element->getPatch() == nullptr ? nullptr : galerkinState->boundElement(element->getPatch());
+    return element->getFaceIndex() < 0 ? nullptr : galerkinState->topLevelElementOrNull(element->getFaceIndex());
 }
 
 const ToneMappingContext *
 GalerkinHierarchyView::getToneMapping() const {
-    return galerkinState->toneMapOptions;
-}
-
-const Patch *
-GalerkinHierarchyView::getPatch(const RpkElement *element) const {
-    return galerkinElement(element)->getPatch();
+    return toneMapping;
 }
 
 int
-GalerkinHierarchyView::getVertices(const RpkElement *element, Vector3Dd *points) const {
+GalerkinHierarchyView::getTopLevelElement(const Patch *patch) const {
+    return patch == nullptr ? -1 : numberOf(galerkinState->topLevelElementOrNull(patch->getFaceIndex()));
+}
+
+int
+GalerkinHierarchyView::getElementId(const int element) const {
+    return galerkinElement(element)->getId();
+}
+
+bool
+GalerkinHierarchyView::isCluster(const int element) const {
+    return galerkinElement(element)->isCluster();
+}
+
+bool
+GalerkinHierarchyView::hasRegularSubElements(const int element) const {
+    return galerkinElement(element)->getRegularSubElements() != nullptr;
+}
+
+int
+GalerkinHierarchyView::getRegularSubElement(const int element, const int index) const {
+    return numberOf(galerkinElement(element)->getRegularSubElements()[index]);
+}
+
+ColorRgb
+GalerkinHierarchyView::getRadiance(const int element) const {
+    const GalerkinElement *galerkin = galerkinElement(element);
+    return galerkin->getRadiance() != nullptr ? galerkin->getRadiance()[0] : ColorRgb(0.0, 0.0, 0.0);
+}
+
+const Patch *
+GalerkinHierarchyView::getPatch(const int element) const {
+    const int faceIndex = galerkinElement(element)->getFaceIndex();
+    return faceIndex < 0 || scene == nullptr ? nullptr : scene->getFace(faceIndex);
+}
+
+int
+GalerkinHierarchyView::getVertices(const int element, Vector3Dd *points) const {
     return galerkinElement(element)->vertices(points);
 }
 
 Vector3Dd
-GalerkinHierarchyView::getMidPoint(const RpkElement *element) const {
+GalerkinHierarchyView::getMidPoint(const int element) const {
     return galerkinElement(element)->midPoint();
 }
 
 AxisAlignedBoundingBox
-GalerkinHierarchyView::getClusterBounds(const RpkElement *element) const {
-    return galerkinElement(element)->getGeometry()->getBoundingBox();
+GalerkinHierarchyView::getClusterBounds(const int element) const {
+    return galerkinElement(element)->getClusterBounds();
 }
 
 ColorRgb
-GalerkinHierarchyView::getDisplayRadiance(const RpkElement *element) const {
+GalerkinHierarchyView::getDisplayRadiance(const int element) const {
     const GalerkinElement *galerkin = galerkinElement(element);
     ColorRgb radiance{};
     if ( galerkin->getRadiance() != nullptr ) {
         radiance = galerkin->getRadiance()[0];
     }
 
-    const RpkElement *topLevelElement = topLevelElementOf(galerkin);
+    const GalerkinElement *topLevelElement = topLevelElementOf(galerkin);
     if ( galerkinState->useAmbientRadiance && topLevelElement != nullptr ) {
         const ColorRgb &rho = topLevelElement->getRd();
         const ColorRgb &ambient = galerkinState->ambientRadiance;
@@ -66,11 +116,11 @@ GalerkinHierarchyView::getDisplayRadiance(const RpkElement *element) const {
 }
 
 ColorRgb
-GalerkinHierarchyView::getDisplayRadianceAt(const RpkElement *element, const double u, const double v) const {
+GalerkinHierarchyView::getDisplayRadianceAt(const int element, const double u, const double v) const {
     const GalerkinElement *galerkin = galerkinElement(element);
     ColorRgb radiance = GalerkinBasis::radianceAtPoint(galerkin, galerkin->getRadiance(), u, v);
 
-    const RpkElement *topLevelElement = topLevelElementOf(galerkin);
+    const GalerkinElement *topLevelElement = topLevelElementOf(galerkin);
     if ( galerkinState->useAmbientRadiance && topLevelElement != nullptr ) {
         const ColorRgb &reflectivity = topLevelElement->getRd();
         const ColorRgb &ambientRadiance = galerkinState->ambientRadiance;
@@ -83,18 +133,18 @@ GalerkinHierarchyView::getDisplayRadianceAt(const RpkElement *element, const dou
 }
 
 int
-GalerkinHierarchyView::getNumberOfLinks(const RpkElement *element) const {
+GalerkinHierarchyView::getNumberOfLinks(const int element) const {
     return galerkinElement(element)->getNumberOfInteractions();
 }
 
 RadianceHierarchyLink
-GalerkinHierarchyView::getLink(const RpkElement *element, const int index) const {
+GalerkinHierarchyView::getLink(const int element, const int index) const {
     const Interaction *interaction = galerkinElement(element)->getInteraction(index);
     if ( interaction == nullptr ) {
         return RadianceHierarchyLink();
     }
     return RadianceHierarchyLink(
         interaction->getRow(),
-        interaction->getSourceElement(),
-        interaction->getReceiverElement());
+        numberOf(interaction->getSourceElement()),
+        numberOf(interaction->getReceiverElement()));
 }

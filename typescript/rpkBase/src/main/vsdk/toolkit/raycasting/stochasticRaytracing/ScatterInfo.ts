@@ -16,10 +16,10 @@ export class ScatterInfo {
   }
 
   public DoneThisBounce(node: SimpleRaytracingPathNode): boolean {
-    return node.m_usedComponents === this.flags;
+    return node.usedComponents === this.flags;
   }
 
   public DoneSomePreviousBounce(node: SimpleRaytracingPathNode): boolean {
-    return (node.m_accUsedComponents & this.flags) === this.flags;
+    return (node.accUsedComponents & this.flags) === this.flags;
   }
 }

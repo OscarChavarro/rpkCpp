@@ -3,12 +3,12 @@
 
 class PixelRGB {
 public:
-    unsigned char r;
-    unsigned char g;
-    unsigned char b;
+    unsigned char red;
+    unsigned char green;
+    unsigned char blue;
 
     PixelRGB();
-    PixelRGB(unsigned char red, unsigned char green, unsigned char blue);
+    PixelRGB(unsigned char inRed, unsigned char inGreen, unsigned char inBlue);
 };
 
 #endif

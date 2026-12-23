@@ -30,22 +30,22 @@ SpecularSampler::sample(
 
     // Choose a scattering mode : reflection vs. refraction
     ColorRgb reflectance(0.0, 0.0, 0.0);
-    if ( thisNode->m_useBsdf != nullptr ) {
+    if ( thisNode->useBsdf != nullptr ) {
         bool shadingPointOk = false;
-        thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
+        thisNode->hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk ) {
             return false;
         }
-        reflectance = thisNode->m_useBsdf->scatteredPower(ScatteringComponent::reflectionComponents(flags), nullptr);
+        reflectance = thisNode->useBsdf->scatteredPower(ScatteringComponent::reflectionComponents(flags), nullptr);
     }
     ColorRgb transmittance(0.0, 0.0, 0.0);
-    if ( thisNode->m_useBsdf != nullptr ) {
+    if ( thisNode->useBsdf != nullptr ) {
         bool shadingPointOk = false;
-        thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
+        thisNode->hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
         if ( !shadingPointOk ) {
             return false;
         }
-        transmittance = thisNode->m_useBsdf->scatteredPower(ScatteringComponent::transmissionComponents(flags), nullptr);
+        transmittance = thisNode->useBsdf->scatteredPower(ScatteringComponent::transmissionComponents(flags), nullptr);
     }
 
     double avgReflectance = static_cast<double>(reflectance.average());
@@ -62,7 +62,7 @@ SpecularSampler::sample(
         reflect = true;
         pdfDir *= avgReflectance / avgScattering;
 
-        dir = ScatteringFrame::idealReflection(thisNode->m_inDirT, thisNode->m_normal);
+        dir = ScatteringFrame::idealReflection(thisNode->inDirT, thisNode->normal);
     } else {
         // REFRACT
         bool dummyBoolean;
@@ -71,12 +71,12 @@ SpecularSampler::sample(
         pdfDir *= avgTransmittance / avgScattering;
 
         // A null medium is vacuum
-        const double inIndex = thisNode->m_inBsdf == nullptr ? 1.0 : thisNode->m_inBsdf->getRefractionIndex();
-        const double outIndex = thisNode->m_outBsdf == nullptr ? 1.0 : thisNode->m_outBsdf->getRefractionIndex();
+        const double inIndex = thisNode->inBsdf == nullptr ? 1.0 : thisNode->inBsdf->getRefractionIndex();
+        const double outIndex = thisNode->outBsdf == nullptr ? 1.0 : thisNode->outBsdf->getRefractionIndex();
 
         dir = ScatteringFrame::idealRefraction(
-            thisNode->m_inDirT,
-            thisNode->m_normal,
+            thisNode->inDirT,
+            thisNode->normal,
             inIndex,
             outIndex,
             &dummyBoolean);
@@ -86,7 +86,7 @@ SpecularSampler::sample(
         return false;
     }
 
-    // Reflection Type, changes thisNode->m_rayType and newNode->m_inBsdf
+    // Reflection Type, changes thisNode->rayType and newNode->inBsdf
     DetermineRayType(thisNode, newNode, &dir);
 
     // Transfer
@@ -99,21 +99,21 @@ SpecularSampler::sample(
             &dir,
             pdfDir,
             epsilon) ) {
-        thisNode->m_rayType = PathRayType::STOPS;
+        thisNode->rayType = PathRayType::STOPS;
         return false;
     }
 
     // Fill in bsdf evaluation. This is just reflectance or transmittance
     // No components yet here !!
     if ( reflect ) {
-        thisNode->m_bsdfEval = reflectance;
+        thisNode->bsdfEval = reflectance;
     } else {
-        thisNode->m_bsdfEval = transmittance;
+        thisNode->bsdfEval = transmittance;
     }
 
     // Fill in probability for previous node, normally not yet used
-    if ( m_computeFromNextPdf && prevNode ) {
-        double cosI = thisNode->m_normal.dotProduct(thisNode->m_inDirF);
+    if ( computeFromNextPdf && prevNode ) {
+        double cosI = thisNode->normal.dotProduct(thisNode->inDirF);
         double pdfDirI;
         double pdfRR;
 
@@ -123,8 +123,8 @@ SpecularSampler::sample(
         pdfRR = avgScattering;
         pdfDirI = pdfDir;
 
-        prevNode->m_rrPdfFromNext = pdfRR;
-        prevNode->m_pdfFromNext = pdfDirI * thisNode->m_G / cosI;
+        prevNode->rrPdfFromNext = pdfRR;
+        prevNode->pdfFromNext = pdfDirI * thisNode->geometricFactor / cosI;
     }
 
     return true; // Node filled in

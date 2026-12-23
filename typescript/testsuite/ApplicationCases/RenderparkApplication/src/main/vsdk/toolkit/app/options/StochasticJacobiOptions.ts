@@ -147,7 +147,7 @@ export class StochasticJacobiOptions extends CommandLineOptionGroup {
       relaxation.approximationOrderType = this.approximation.getValue() as StochasticRaytracingApproximation;
     }
     if (this.hierarchical.isGiven()) {
-      hierarchy.do_h_meshing = this.hierarchical.getValue() ? 1 : 0;
+      hierarchy.doHMeshing = this.hierarchical.getValue() ? 1 : 0;
     }
     if (this.clustering.isGiven()) {
       hierarchy.clustering = this.clustering.getValue() as HierarchyClusteringMode;

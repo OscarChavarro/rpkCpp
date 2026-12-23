@@ -4,6 +4,7 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineDiagnostics;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.gui.WindowSystemOptions;
+import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.DiscontinuityMeshingConfiguration;
 
 /**
 RenderPark's command line: the parser and the option groups, declared once
@@ -18,60 +19,64 @@ public class RpkCommandLine {
     private static final int WINDOW_HEIGHT = 1200;
 
     private final CommandLineParser parser;
-    private final GeneralOptions general;
-    private final CameraOptions camera;
-    private final RenderOptions render;
-    private final ToneMapOptions toneMap;
-    private final BatchOutputOptions batch;
-    private final GalerkinOptions galerkin;
-    private final StochasticJacobiOptions stochasticJacobi;
-    private final RandomWalkOptions randomWalk;
-    private final PhotonMapOptions photonMap;
-    private final RayMattingOptions rayMatting;
-    private final StochasticRaytracingOptions stochasticRaytracing;
-    private final BidirectionalPathTracingOptions bidirectionalPathTracing;
-    private final WindowSystemOptions window;
+    private final GeneralOptions generalOptions;
+    private final CameraOptions cameraOptions;
+    private final RenderOptions renderOptions;
+    private final ToneMapOptions toneMapOptions;
+    private final BatchOutputOptions batchOptions;
+    private final GalerkinOptions galerkinOptions;
+    private final DiscontinuityMeshingOptions discontinuityMeshingOptions;
+    private final StochasticJacobiOptions stochasticJacobiOptions;
+    private final RandomWalkOptions randomWalkOptions;
+    private final PhotonMapOptions photonMapOptions;
+    private final RayMattingOptions rayMattingOptions;
+    private final StochasticRaytracingOptions stochasticRaytracingOptions;
+    private final BidirectionalPathTracingOptions bidirectionalPathTracingOptions;
+    private final WindowSystemOptions windowOptions;
     private CommandLineParseResult result;
 
     public RpkCommandLine() {
         parser = new CommandLineParser("rpk", "[options] SCENE.mgf");
-        general = new GeneralOptions();
-        camera = new CameraOptions();
-        render = new RenderOptions();
-        toneMap = new ToneMapOptions();
-        batch = new BatchOutputOptions();
-        galerkin = new GalerkinOptions(general.getRadianceMethodOption(),
+        generalOptions = new GeneralOptions();
+        cameraOptions = new CameraOptions();
+        renderOptions = new RenderOptions();
+        toneMapOptions = new ToneMapOptions();
+        batchOptions = new BatchOutputOptions();
+        galerkinOptions = new GalerkinOptions(generalOptions.getRadianceMethodOption(),
             GeneralOptions.RadianceMethodChoice.GALERKIN.ordinal());
-        stochasticJacobi = new StochasticJacobiOptions(general.getRadianceMethodOption(),
+        discontinuityMeshingOptions = new DiscontinuityMeshingOptions(generalOptions.getRadianceMethodOption(),
+            GeneralOptions.RadianceMethodChoice.DISCONTINUITY_MESHING.ordinal(), new DiscontinuityMeshingConfiguration());
+        stochasticJacobiOptions = new StochasticJacobiOptions(generalOptions.getRadianceMethodOption(),
             GeneralOptions.RadianceMethodChoice.STOCHASTIC_JACOBI.ordinal());
-        randomWalk = new RandomWalkOptions(general.getRadianceMethodOption(),
+        randomWalkOptions = new RandomWalkOptions(generalOptions.getRadianceMethodOption(),
             GeneralOptions.RadianceMethodChoice.RANDOM_WALK.ordinal());
-        photonMap = new PhotonMapOptions(general.getRadianceMethodOption(),
+        photonMapOptions = new PhotonMapOptions(generalOptions.getRadianceMethodOption(),
             GeneralOptions.RadianceMethodChoice.PHOTON_MAP.ordinal());
-        rayMatting = new RayMattingOptions(general.getRaytracingMethodOption(),
+        rayMattingOptions = new RayMattingOptions(generalOptions.getRaytracingMethodOption(),
             GeneralOptions.RaytracingMethodChoice.RAY_MATTING.ordinal());
-        stochasticRaytracing = new StochasticRaytracingOptions(general.getRaytracingMethodOption(),
+        stochasticRaytracingOptions = new StochasticRaytracingOptions(generalOptions.getRaytracingMethodOption(),
             GeneralOptions.RaytracingMethodChoice.STOCHASTIC_RAYTRACING.ordinal());
-        bidirectionalPathTracing = new BidirectionalPathTracingOptions(general.getRaytracingMethodOption(),
+        bidirectionalPathTracingOptions = new BidirectionalPathTracingOptions(generalOptions.getRaytracingMethodOption(),
             GeneralOptions.RaytracingMethodChoice.BIDIRECTIONAL_PATH_TRACING.ordinal());
-        window = new WindowSystemOptions(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, false);
+        windowOptions = new WindowSystemOptions(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, false);
         result = new CommandLineParseResult();
         parser.setDescription(DESCRIPTION);
         parser.setOperandCount(1, 1);
         parser.enablePrintConfiguration();
-        parser.addGroup(general);
-        parser.addGroup(camera);
-        parser.addGroup(render);
-        parser.addGroup(toneMap);
-        parser.addGroup(batch);
-        parser.addGroup(galerkin);
-        parser.addGroup(stochasticJacobi);
-        parser.addGroup(randomWalk);
-        parser.addGroup(photonMap);
-        parser.addGroup(rayMatting);
-        parser.addGroup(stochasticRaytracing);
-        parser.addGroup(bidirectionalPathTracing);
-        parser.addGroup(window);
+        parser.addGroup(generalOptions);
+        parser.addGroup(cameraOptions);
+        parser.addGroup(renderOptions);
+        parser.addGroup(toneMapOptions);
+        parser.addGroup(batchOptions);
+        parser.addGroup(galerkinOptions);
+        parser.addGroup(discontinuityMeshingOptions);
+        parser.addGroup(stochasticJacobiOptions);
+        parser.addGroup(randomWalkOptions);
+        parser.addGroup(photonMapOptions);
+        parser.addGroup(rayMattingOptions);
+        parser.addGroup(stochasticRaytracingOptions);
+        parser.addGroup(bidirectionalPathTracingOptions);
+        parser.addGroup(windowOptions);
     }
 
     /**
@@ -79,11 +84,11 @@ public class RpkCommandLine {
     */
     private void checkValues(double epsilon) {
         final CommandLineDiagnostics diagnostics = result.getDiagnostics();
-        final String cameraProblem = camera.checkView(epsilon);
+        final String cameraProblem = cameraOptions.checkView(epsilon);
         if ( !cameraProblem.isEmpty() ) {
             diagnostics.addError(cameraProblem);
         }
-        final String expressionProblem = bidirectionalPathTracing.checkExpressions();
+        final String expressionProblem = bidirectionalPathTracingOptions.checkExpressions();
         if ( !expressionProblem.isEmpty() ) {
             diagnostics.addError(expressionProblem);
         }
@@ -115,54 +120,58 @@ public class RpkCommandLine {
     }
 
     public GeneralOptions getGeneralOptions() {
-        return general;
+        return generalOptions;
     }
 
     public CameraOptions getCameraOptions() {
-        return camera;
+        return cameraOptions;
     }
 
     public RenderOptions getRenderOptions() {
-        return render;
+        return renderOptions;
     }
 
     public ToneMapOptions getToneMapOptions() {
-        return toneMap;
+        return toneMapOptions;
     }
 
     public BatchOutputOptions getBatchOptions() {
-        return batch;
+        return batchOptions;
     }
 
     public GalerkinOptions getGalerkinOptions() {
-        return galerkin;
+        return galerkinOptions;
+    }
+
+    public DiscontinuityMeshingOptions getDiscontinuityMeshingOptions() {
+        return discontinuityMeshingOptions;
     }
 
     public StochasticJacobiOptions getStochasticJacobiOptions() {
-        return stochasticJacobi;
+        return stochasticJacobiOptions;
     }
 
     public RandomWalkOptions getRandomWalkOptions() {
-        return randomWalk;
+        return randomWalkOptions;
     }
 
     public PhotonMapOptions getPhotonMapOptions() {
-        return photonMap;
+        return photonMapOptions;
     }
 
     public RayMattingOptions getRayMattingOptions() {
-        return rayMatting;
+        return rayMattingOptions;
     }
 
     public StochasticRaytracingOptions getStochasticRaytracingOptions() {
-        return stochasticRaytracing;
+        return stochasticRaytracingOptions;
     }
 
     public BidirectionalPathTracingOptions getBidirectionalPathTracingOptions() {
-        return bidirectionalPathTracing;
+        return bidirectionalPathTracingOptions;
     }
 
     public WindowSystemOptions getWindowOptions() {
-        return window;
+        return windowOptions;
     }
 }

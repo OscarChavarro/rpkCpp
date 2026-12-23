@@ -28,17 +28,17 @@ BsdfSampler::sample(
     Vector3Dd dir = {0.0, 0.0, 0.0};
     pdfDir = 0.0;
 
-    if ( thisNode->m_useBsdf != nullptr ) {
+    if ( thisNode->useBsdf != nullptr ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        SurfaceShadingPoint thisShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
         if ( !shadingPointOk ) {
             return false;
         }
-        dir = thisNode->m_useBsdf->scatteringSample(
+        dir = thisNode->useBsdf->scatteringSample(
             thisShadingPoint,
-            thisNode->m_inBsdf,
-            thisNode->m_outBsdf,
-            thisNode->m_inDirF,
+            thisNode->inBsdf,
+            thisNode->outBsdf,
+            thisNode->inDirF,
             doRR != 0,
             flags,
             x1,
@@ -54,61 +54,61 @@ BsdfSampler::sample(
     newNode->accumulatedRussianRouletteFactors = thisNode->accumulatedRussianRouletteFactors;
     if ( doRR ) {
         ColorRgb albedo(0.0, 0.0, 0.0);
-        if ( thisNode->m_useBsdf != nullptr ) {
+        if ( thisNode->useBsdf != nullptr ) {
             bool shadingPointOk = false;
-            thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
+            thisNode->hit.shadingPoint(&shadingPointOk, epsilon); // Only whether the shading normal is known matters
             if ( shadingPointOk ) {
-                albedo = thisNode->m_useBsdf->scatteredPower(flags, nullptr);
+                albedo = thisNode->useBsdf->scatteredPower(flags, nullptr);
             }
         }
         newNode->accumulatedRussianRouletteFactors *= albedo.average();
     }
 
-    // Reflection Type, changes thisNode->m_rayType and newNode->m_inBsdf
+    // Reflection Type, changes thisNode->rayType and newNode->inBsdf
     DetermineRayType(thisNode, newNode, &dir);
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
-        thisNode->m_rayType = PathRayType::STOPS;
+        thisNode->rayType = PathRayType::STOPS;
         return false;
     }
 
     // Fill in bsdf of current node
-    thisNode->m_bsdfEval = DoBsdfEval(
-        thisNode->m_useBsdf,
-        &thisNode->m_hit,
-        thisNode->m_inBsdf,
-        thisNode->m_outBsdf,
-        &thisNode->m_inDirF,
-        &newNode->m_inDirT,
+    thisNode->bsdfEval = DoBsdfEval(
+        thisNode->useBsdf,
+        &thisNode->hit,
+        thisNode->inBsdf,
+        thisNode->outBsdf,
+        &thisNode->inDirF,
+        &newNode->inDirT,
         flags,
-        &thisNode->m_bsdfComp,
+        &thisNode->bsdfComp,
         epsilon);
 
     // Accumulate scattering components
-    thisNode->m_usedComponents = flags;
-    newNode->m_accUsedComponents = thisNode->m_accUsedComponents | thisNode->m_usedComponents;
+    thisNode->usedComponents = flags;
+    newNode->accUsedComponents = thisNode->accUsedComponents | thisNode->usedComponents;
 
     // Fill in probability for previous node
-    if ( m_computeFromNextPdf && prevNode ) {
-        double cosI = thisNode->m_normal.dotProduct(thisNode->m_inDirF);
+    if ( computeFromNextPdf && prevNode ) {
+        double cosI = thisNode->normal.dotProduct(thisNode->inDirF);
         double pdfDirI = 0.0;
         double pdfRR = 0.0;
 
-        if ( thisNode->m_useBsdf != nullptr ) {
+        if ( thisNode->useBsdf != nullptr ) {
             bool shadingPointOk = false;
-            SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            SurfaceShadingPoint thisShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
             if ( !shadingPointOk ) {
                 return false;
             }
             // prevpdf : new->this->prev pdf evaluation
             // normal direction is handled by the evalpdf routine
             // Are the flags usable in both directions?
-            thisNode->m_useBsdf->scatteringDensity(thisShadingPoint, thisNode->m_outBsdf, thisNode->m_inBsdf, newNode->m_inDirT, thisNode->m_inDirF, flags, &pdfDirI, &pdfRR);
+            thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->outBsdf, thisNode->inBsdf, newNode->inDirT, thisNode->inDirF, flags, &pdfDirI, &pdfRR);
         }
 
-        prevNode->m_rrPdfFromNext = pdfRR;
-        prevNode->m_pdfFromNext = pdfDirI * thisNode->m_G / cosI;
+        prevNode->rrPdfFromNext = pdfRR;
+        prevNode->pdfFromNext = pdfDirI * thisNode->geometricFactor / cosI;
     }
 
     return true; // Node filled in
@@ -139,7 +139,7 @@ BsdfSampler::evalPDF(
     double dist;
     Vector3Dd outDir;
 
-    outDir = newNode->m_hit.getPoint().subtract(thisNode->m_hit.getPoint());
+    outDir = newNode->hit.getPoint().subtract(thisNode->hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = java::Math::sqrt(dist2);
     outDir = outDir.multiplyByInverse(static_cast<double>(dist), epsilon);
@@ -148,21 +148,21 @@ BsdfSampler::evalPDF(
     double pdfDir;
     pdfDir = 0;
     *pdfRR = 0;
-    if ( thisNode->m_useBsdf != nullptr ) {
+    if ( thisNode->useBsdf != nullptr ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        SurfaceShadingPoint thisShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
         if ( !shadingPointOk ) {
             *pdf = 0.0;
             *pdfRR = 0.0;
             return 0.0;
         }
-        thisNode->m_useBsdf->scatteringDensity(thisShadingPoint, thisNode->m_inBsdf, thisNode->m_outBsdf, thisNode->m_inDirF, outDir, flags, &pdfDir, pdfRR);
+        thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->inBsdf, thisNode->outBsdf, thisNode->inDirF, outDir, flags, &pdfDir, pdfRR);
     }
 
     // To area measure
     double cosA;
 
-    cosA = -outDir.dotProduct(newNode->m_normal);
+    cosA = -outDir.dotProduct(newNode->normal);
 
     *pdf = pdfDir * cosA / dist2;
 
@@ -193,27 +193,27 @@ BsdfSampler::EvalPDFPrev(
     }
 
     // More efficient with extra params?
-    outDir = prevNode->m_hit.getPoint().subtract(thisNode->m_hit.getPoint());
+    outDir = prevNode->hit.getPoint().subtract(thisNode->hit.getPoint());
     outDir = outDir.normalized(epsilon);
 
     // Beware : NOT RECIPROCAL!
     pdfDir = 0.0;
     *pdfRR = 0.0;
-    if ( thisNode->m_useBsdf != nullptr ) {
+    if ( thisNode->useBsdf != nullptr ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        SurfaceShadingPoint thisShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
         if ( !shadingPointOk ) {
             *pdf = 0.0;
             *pdfRR = 0.0;
             return 0.0;
         }
-        thisNode->m_useBsdf->scatteringDensity(thisShadingPoint, thisNode->m_outBsdf, thisNode->m_inBsdf, outDir, thisNode->m_inDirF, flags, &pdfDir, pdfRR);
+        thisNode->useBsdf->scatteringDensity(thisShadingPoint, thisNode->outBsdf, thisNode->inBsdf, outDir, thisNode->inDirF, flags, &pdfDir, pdfRR);
     }
 
     // To area measure
-    cosB = thisNode->m_inDirF.dotProduct(thisNode->m_normal);
+    cosB = thisNode->inDirF.dotProduct(thisNode->normal);
 
-    *pdf = pdfDir * thisNode->m_G / cosB;
+    *pdf = pdfDir * thisNode->geometricFactor / cosB;
 
     return *pdf * *pdfRR;
 }

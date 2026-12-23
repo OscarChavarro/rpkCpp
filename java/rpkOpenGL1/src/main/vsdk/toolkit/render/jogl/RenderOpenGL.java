@@ -6,7 +6,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 
 public final class RenderOpenGL {
     private RenderOpenGL() {

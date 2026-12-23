@@ -9,38 +9,38 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 
 public class BiPath {
-    public SimpleRaytracingPathNode m_eyePath;
-    public SimpleRaytracingPathNode m_eyeEndNode;
-    public int m_eyeSize;
+    public SimpleRaytracingPathNode eyePath;
+    public SimpleRaytracingPathNode eyeEndNode;
+    public int eyeSize;
 
-    public SimpleRaytracingPathNode m_lightPath;
-    public SimpleRaytracingPathNode m_lightEndNode;
-    public int m_lightSize;
+    public SimpleRaytracingPathNode lightPath;
+    public SimpleRaytracingPathNode lightEndNode;
+    public int lightSize;
 
-    public double m_pdfLNE; // pdf for sampling the light point separately
+    public double pdfLNE; // pdf for sampling the light point separately
 
-    public Vector3Dd m_dirEL;
-    public Vector3Dd m_dirLE;  // connection dir's
+    public Vector3Dd dirEL;
+    public Vector3Dd dirLE;  // connection dir's
 
-    public double m_geomConnect;
+    public double geomConnect;
 
     // Constructor
     public BiPath() {
-        m_dirEL = new Vector3Dd();
-        m_dirLE = new Vector3Dd();
+        dirEL = new Vector3Dd();
+        dirLE = new Vector3Dd();
         init();
     }
 
     public void init() {
         // Empty path, no allocated nodes.
-        m_lightPath = null;
-        m_lightEndNode = null;
-        m_eyePath = null;
-        m_eyeEndNode = null;
-        m_eyeSize = 0;
-        m_lightSize = 0;
-        m_pdfLNE = 0.0;
-        m_geomConnect = 0.0;
+        lightPath = null;
+        lightEndNode = null;
+        eyePath = null;
+        eyeEndNode = null;
+        eyeSize = 0;
+        lightSize = 0;
+        pdfLNE = 0.0;
+        geomConnect = 0.0;
     }
 
     /**
@@ -54,23 +54,23 @@ public class BiPath {
 
         col = new ColorRgb(1.0, 1.0, 1.0);
 
-        node = m_eyePath;
+        node = eyePath;
 
-        for ( int i = 0; i < m_eyeSize; i++ ) {
-            col = col.multiply(new ColorRgb(node.m_bsdfEval));
-            factor *= node.m_G;
+        for ( int i = 0; i < eyeSize; i++ ) {
+            col = col.multiply(new ColorRgb(node.bsdfEval));
+            factor *= node.geometricFactor;
             node = node.next();
         }
 
-        node = m_lightPath;
+        node = lightPath;
 
-        for ( int i = 0; i < m_lightSize; i++ ) {
-            col = col.multiply(new ColorRgb(node.m_bsdfEval));
-            factor *= node.m_G;
+        for ( int i = 0; i < lightSize; i++ ) {
+            col = col.multiply(new ColorRgb(node.bsdfEval));
+            factor *= node.geometricFactor;
             node = node.next();
         }
 
-        factor *= m_geomConnect; // Next event ray geometry factor
+        factor *= geomConnect; // Next event ray geometry factor
 
         col = col.multiply((double)factor);
 
@@ -82,21 +82,21 @@ public class BiPath {
     */
     public double computeTotalGeomFactor() {
         double factor = 1.0;
-        SimpleRaytracingPathNode node = m_eyePath;
+        SimpleRaytracingPathNode node = eyePath;
 
-        for ( int i = 0; i < m_eyeSize; i++ ) {
-            factor *= node.m_G;
+        for ( int i = 0; i < eyeSize; i++ ) {
+            factor *= node.geometricFactor;
             node = node.next();
         }
 
-        node = m_lightPath;
+        node = lightPath;
 
-        for ( int i = 0; i < m_lightSize; i++ ) {
-            factor *= node.m_G;
+        for ( int i = 0; i < lightSize; i++ ) {
+            factor *= node.geometricFactor;
             node = node.next();
         }
 
-        factor *= m_geomConnect; // Next event ray geometry factor
+        factor *= geomConnect; // Next event ray geometry factor
 
         return factor;
     }
@@ -108,17 +108,17 @@ public class BiPath {
         SimpleRaytracingPathNode node;
         double pdfAcc = 1.0;
 
-        node = m_eyePath;
+        node = eyePath;
 
-        for ( int i = 0; i < m_eyeSize; i++ ) {
-            pdfAcc *= node.m_pdfFromPrev;
+        for ( int i = 0; i < eyeSize; i++ ) {
+            pdfAcc *= node.pdfFromPrev;
             node = node.next();
         }
 
-        node = m_lightPath;
+        node = lightPath;
 
-        for ( int i = 0; i < m_lightSize; i++ ) {
-            pdfAcc *= node.m_pdfFromPrev;
+        for ( int i = 0; i < lightSize; i++ ) {
+            pdfAcc *= node.pdfFromPrev;
             node = node.next();
         }
 
@@ -150,22 +150,22 @@ public class BiPath {
 
         // now we compute the weight using the recurrence relation (see Veach PhD)
 
-        currentConnect = m_eyeSize; // Position of real next event estimator
+        currentConnect = eyeSize; // Position of real next event estimator
         //    from this estimator position we go back to the eye and forth
         //    to the light and compute the pdf for those n.e.e. positions
         // currentConnect = depth of eyenode where connection starts
 
         currentPdf = pdfAcc; // Basis for subsequent pdf computations
 
-        if ( m_eyeSize == 1 ) {
+        if ( eyeSize == 1 ) {
             c = (double)baseConfig.totalSamples; // N.E. to the eye
         } else {
             c = baseConfig.samplesPerPixel;
         }
 
-        if ( m_lightSize == 1 ) {
+        if ( lightSize == 1 ) {
             // Account for the importance sampling of the light point
-            realPdf = pdfAcc * m_pdfLNE / m_lightEndNode.m_pdfFromPrev;
+            realPdf = pdfAcc * pdfLNE / lightEndNode.pdfFromPrev;
         } else {
             realPdf = pdfAcc;
         }
@@ -175,18 +175,18 @@ public class BiPath {
 
         // To the light
 
-        nextNode = m_lightEndNode;
+        nextNode = lightEndNode;
 
-        while ( currentConnect < m_eyeSize + m_lightSize )
+        while ( currentConnect < eyeSize + lightSize )
             // largest eyenode depth <= light source node (depth seen from eye)
         {
             currentConnect++; // Handle next N.E.E.
 
-            newPdf = currentPdf * nextNode.m_pdfFromNext / nextNode.m_pdfFromPrev;
+            newPdf = currentPdf * nextNode.pdfFromNext / nextNode.pdfFromPrev;
 
             if ( currentConnect - 1 >= baseConfig.minimumPathDepth ) {
                 // At this light depth, RR is applied
-                newPdf *= nextNode.m_rrPdfFromNext;
+                newPdf *= nextNode.rrPdfFromNext;
             }
 
             if ( currentConnect == 1 ) {
@@ -195,9 +195,9 @@ public class BiPath {
                 c = baseConfig.samplesPerPixel;
             }
 
-            if ( currentConnect == m_eyeSize + m_lightSize - 1 ) {
+            if ( currentConnect == eyeSize + lightSize - 1 ) {
                 // Account for light importance sampling pdf
-                tmpPdf = newPdf * m_pdfLNE / nextNode.previous().m_pdfFromPrev;
+                tmpPdf = newPdf * pdfLNE / nextNode.previous().pdfFromPrev;
             } else {
                 tmpPdf = newPdf;
             }
@@ -209,8 +209,8 @@ public class BiPath {
         }
 
         // To the eye
-        nextNode = m_eyeEndNode;
-        currentConnect = m_eyeSize;
+        nextNode = eyeEndNode;
+        currentConnect = eyeSize;
         currentPdf = pdfAcc; // Start from actual path pdf
 
         while ( currentConnect > 1 )  // N.E.E. to eye (=1) included, direct hit
@@ -218,11 +218,11 @@ public class BiPath {
         {
             currentConnect--; // Handle next N.E.E.
 
-            newPdf = currentPdf * nextNode.m_pdfFromNext / nextNode.m_pdfFromPrev;
+            newPdf = currentPdf * nextNode.pdfFromNext / nextNode.pdfFromPrev;
 
-            if ( m_eyeSize + m_lightSize - 2 - currentConnect >= baseConfig.minimumPathDepth ) {
+            if ( eyeSize + lightSize - 2 - currentConnect >= baseConfig.minimumPathDepth ) {
                 // At this light depth, RR is applied
-                newPdf *= nextNode.m_rrPdfFromNext;
+                newPdf *= nextNode.rrPdfFromNext;
             }
 
             if ( currentConnect == 1 ) {
@@ -231,12 +231,12 @@ public class BiPath {
                 c = baseConfig.samplesPerPixel;
             }
 
-            if ( currentConnect == m_eyeSize + m_lightSize - 1 ) {
+            if ( currentConnect == eyeSize + lightSize - 1 ) {
                 // Account for light importance sampling pdf
                 // This code is only reached for X_0 paths !
                 // A path that ends in the background can not be generated from
                 // a light: its pdfFromNext is 0
-                tmpPdf = nextNode.m_pdfFromNext > 0.0 ? newPdf * m_pdfLNE / nextNode.m_pdfFromNext : 0.0;
+                tmpPdf = nextNode.pdfFromNext > 0.0 ? newPdf * pdfLNE / nextNode.pdfFromNext : 0.0;
             } else {
                 tmpPdf = newPdf;
             }

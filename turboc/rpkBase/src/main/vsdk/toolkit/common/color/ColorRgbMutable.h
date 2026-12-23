@@ -6,9 +6,9 @@
 
 class ColorRgbMutable {
   private:
-    double r;
-    double g;
-    double b;
+    double red;
+    double green;
+    double blue;
 
   public:
     ColorRgbMutable();
@@ -19,9 +19,9 @@ class ColorRgbMutable {
     // `explicit operator ColorRgb()` is implicit here
     operator ColorRgb() const;
 
-    double getR() const;
-    double getG() const;
-    double getB() const;
+    double getRed() const;
+    double getGreen() const;
+    double getBlue() const;
 
     void clear();
     bool isBlack() const;
@@ -53,84 +53,84 @@ class ColorRgbMutable {
 };
 
 inline
-ColorRgbMutable::ColorRgbMutable(const ColorRgb &c) : r((double)c.getR()), g((double)c.getG()), b((double)c.getB()) {
+ColorRgbMutable::ColorRgbMutable(const ColorRgb &c) : red((double)c.getR()), green((double)c.getG()), blue((double)c.getB()) {
 }
 
 inline
 ColorRgbMutable::operator ColorRgb() const {
-    return ColorRgb(r, g, b);
+    return ColorRgb(red, green, blue);
 }
 
 inline double
-ColorRgbMutable::getR() const {
-    return r;
+ColorRgbMutable::getRed() const {
+    return red;
 }
 
 inline double
-ColorRgbMutable::getG() const {
-    return g;
+ColorRgbMutable::getGreen() const {
+    return green;
 }
 
 inline double
-ColorRgbMutable::getB() const {
-    return b;
+ColorRgbMutable::getBlue() const {
+    return blue;
 }
 
 inline ColorRgbMutable::ColorRgbMutable() {
-    r = 0;
-    g = 0;
-    b = 0;
+    red = 0;
+    green = 0;
+    blue = 0;
 }
 
 inline void
 ColorRgbMutable::addScaled(const ColorRgbMutable s, const double a, const ColorRgbMutable t) {
-    r = s.r + a * t.r;
-    g = s.g + a * t.g;
-    b = s.b + a * t.b;
+    red = s.red + a * t.red;
+    green = s.green + a * t.green;
+    blue = s.blue + a * t.blue;
 }
 
 inline void
 ColorRgbMutable::clear() {
-    r = 0;
-    g = 0;
-    b = 0;
+    red = 0;
+    green = 0;
+    blue = 0;
 }
 
 inline void
 ColorRgbMutable::scale(const double a) {
-    r *= a;
-    g *= a;
-    b *= a;
+    red *= a;
+    green *= a;
+    blue *= a;
 }
 
 inline double
 ColorRgbMutable::maximumComponent() const {
-    if ( r > g ) {
-        return r > b ? r : b;
+    if ( red > green ) {
+        return red > blue ? red : blue;
     } else {
-        return g > b ? g : b;
+        return green > blue ? green : blue;
     }
 }
 
 inline void
 ColorRgbMutable::scaledCopy(const double a, const ColorRgbMutable c) {
-    r = a * c.r;
-    g = a * c.g;
-    b = a * c.b;
+    red = a * c.red;
+    green = a * c.green;
+    blue = a * c.blue;
 }
 
 inline void
 ColorRgbMutable::divide(const ColorRgbMutable s, const ColorRgbMutable t) {
-    r = (t.r != 0.0) ? s.r / t.r : s.r;
-    g = (t.g != 0.0) ? s.g / t.g : s.g;
-    b = (t.b != 0.0) ? s.b / t.b : s.b;
+    red = (t.red != 0.0) ? s.red / t.red : s.red;
+    green = (t.green != 0.0) ? s.green / t.green : s.green;
+    blue = (t.blue != 0.0) ? s.blue / t.blue : s.blue;
 }
 
 inline void
 ColorRgbMutable::scalarProductScaled(const ColorRgbMutable s, const double a, const ColorRgbMutable t) {
-    r = s.r * a * t.r;
-    g = s.g * a * t.g;
-    b = s.b * a * t.b;
+    red = s.red * a * t.red;
+    green = s.green * a * t.green;
+    blue = s.blue * a * t.blue;
 }
 
 #endif

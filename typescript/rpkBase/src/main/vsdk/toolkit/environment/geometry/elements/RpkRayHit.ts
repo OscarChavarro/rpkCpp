@@ -17,7 +17,7 @@ export class RpkRayHit {
   private geometricNormal: Vector3Dd;
   private material: PhongMaterial | null;
   private shadingFrame: CoordinateSystem;
-  private uv: Vector2Dd;
+  private uvParameters: Vector2Dd;
   private flags: number;
 
   public constructor() {
@@ -26,7 +26,7 @@ export class RpkRayHit {
     this.geometricNormal = new Vector3Dd();
     this.material = null;
     this.shadingFrame = new CoordinateSystem();
-    this.uv = new Vector2Dd();
+    this.uvParameters = new Vector2Dd();
     this.flags = 0;
   }
 
@@ -40,8 +40,8 @@ export class RpkRayHit {
 
   private computeUv(inUv: Vector2Dd): boolean {
     if ((this.flags & RayHitFlag.UV) !== 0) {
-      inUv.x = this.uv.x;
-      inUv.y = this.uv.y;
+      inUv.x = this.uvParameters.x;
+      inUv.y = this.uvParameters.y;
       return true;
     }
 
@@ -49,10 +49,10 @@ export class RpkRayHit {
       const u = [0.0];
       const v = [0.0];
       this.patch.uv(this.point, u, v);
-      this.uv.x = u[0] ?? 0.0;
-      this.uv.y = v[0] ?? 0.0;
-      inUv.x = this.uv.x;
-      inUv.y = this.uv.y;
+      this.uvParameters.x = u[0] ?? 0.0;
+      this.uvParameters.y = v[0] ?? 0.0;
+      inUv.x = this.uvParameters.x;
+      inUv.y = this.uvParameters.y;
       this.flags |= RayHitFlag.UV;
       return true;
     }
@@ -69,14 +69,14 @@ export class RpkRayHit {
       return false;
     }
 
-    if (!this.computeUv(this.uv) || this.patch === null) {
+    if (!this.computeUv(this.uvParameters) || this.patch === null) {
       return false;
     }
 
     const x = inX !== null ? inX : [new Vector3Dd()];
     const y = inY !== null ? inY : [new Vector3Dd()];
     const z = inZ !== null ? inZ : [new Vector3Dd()];
-    this.patch.interpolatedFrameAtUv(this.uv.x, this.uv.y, x, y, z, epsilon);
+    this.patch.interpolatedFrameAtUv(this.uvParameters.x, this.uvParameters.y, x, y, z, epsilon);
     return true;
   }
 
@@ -110,8 +110,8 @@ export class RpkRayHit {
     this.shadingFrame.setXAxis(localNormal);
     this.shadingFrame.setYAxis(localNormal);
     this.shadingFrame.setZAxis(localNormal);
-    this.uv.x = 0.0;
-    this.uv.y = 0.0;
+    this.uvParameters.x = 0.0;
+    this.uvParameters.y = 0.0;
 
     return this.hitInitialised();
   }
@@ -201,8 +201,8 @@ export class RpkRayHit {
     this.material = inMaterial;
   }
 
-  public getUv(): Vector2Dd {
-    return this.uv;
+  public getUvParameters(): Vector2Dd {
+    return this.uvParameters;
   }
 
   public setUv(inUv: Vector2Dd): void;
@@ -220,8 +220,8 @@ export class RpkRayHit {
       return;
     }
 
-    this.uv.x = inUvOrU;
-    this.uv.y = inV as number;
+    this.uvParameters.x = inUvOrU;
+    this.uvParameters.y = inV as number;
     this.flags = (this.flags | RayHitFlag.UV)
       & ~(RayHitFlag.NORMAL | RayHitFlag.SHADING_FRAME);
   }
@@ -273,8 +273,8 @@ export class RpkRayHit {
     this.shadingFrame.setXAxis(other.shadingFrame.getXAxis());
     this.shadingFrame.setYAxis(other.shadingFrame.getYAxis());
     this.shadingFrame.setZAxis(other.shadingFrame.getZAxis());
-    this.uv.x = other.uv.x;
-    this.uv.y = other.uv.y;
+    this.uvParameters.x = other.uvParameters.x;
+    this.uvParameters.y = other.uvParameters.y;
     this.flags = other.flags;
   }
 

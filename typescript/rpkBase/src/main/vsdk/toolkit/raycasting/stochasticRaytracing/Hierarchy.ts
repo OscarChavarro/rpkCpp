@@ -3,10 +3,10 @@ Hierarchical refinement stuff (includes Jan's elementP.h)
 */
 
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
-import { RpkGeometry } from "../../skin/RpkGeometry";
+import { RpkGeometry } from "../../environment/geometry/patchHierarchy/RpkGeometry";
 import type { SceneRadiometry } from "../../scene/SceneRadiometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { RpkVertex } from "../../environment/geometry/elements/RpkVertex";
@@ -33,12 +33,12 @@ export class Hierarchy {
   public static elementHierarchyDefaults(): void {
     ElementHierarchyState.activeState().epsilon = Hierarchy.DEFAULT_EH_EPSILON;
     ElementHierarchyState.activeState().minimumArea = Hierarchy.DEFAULT_EH_MINIMUM_AREA;
-    ElementHierarchyState.activeState().do_h_meshing = Hierarchy.DEFAULT_EH_HIERARCHICAL_MESHING ? 1 : 0;
+    ElementHierarchyState.activeState().doHMeshing = Hierarchy.DEFAULT_EH_HIERARCHICAL_MESHING ? 1 : 0;
     ElementHierarchyState.activeState().clustering = Hierarchy.DEFAULT_EH_CLUSTERING;
-    ElementHierarchyState.activeState().tvertex_elimination = Hierarchy.DEFAULT_EH_T_VERTEX_ELIMINATION ? 1 : 0;
+    ElementHierarchyState.activeState().tvertexElimination = Hierarchy.DEFAULT_EH_T_VERTEX_ELIMINATION ? 1 : 0;
     ElementHierarchyState.activeState().oracle = Hierarchy.powerOracle;
-    ElementHierarchyState.activeState().nr_elements = 0;
-    ElementHierarchyState.activeState().nr_clusters = 0;
+    ElementHierarchyState.activeState().nrElements = 0;
+    ElementHierarchyState.activeState().nrClusters = 0;
   }
 
   public static elementHierarchyInit(clusteredWorldGeometry: RpkGeometry): void {
@@ -246,7 +246,7 @@ given toplevel surface elements is returned
     const link = new Link();
 
     if (
-      ElementHierarchyState.activeState().do_h_meshing !== 0
+      ElementHierarchyState.activeState().doHMeshing !== 0
       && ElementHierarchyState.activeState().clustering !== HierarchyClusteringMode.NO_CLUSTERING
     ) {
       src = ElementHierarchyState.activeState().topCluster as StochasticRadiosityElement;
@@ -286,7 +286,7 @@ after refinement
     vs: number[],
     evaluateLink: ORACLE
   ): Link {
-    if (ElementHierarchyState.activeState().do_h_meshing === 0) {
+    if (ElementHierarchyState.activeState().doHMeshing === 0) {
       link.rcv = rcvTop;
       link.src = srcTop;
     }

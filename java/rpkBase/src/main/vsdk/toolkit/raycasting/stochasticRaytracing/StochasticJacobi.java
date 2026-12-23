@@ -136,7 +136,7 @@ Compute (un-normalised) stochasticJacobiProbability of shooting a ray from elem
             // but higher weight to radiance for higher order approximations. Still OK
             // if only propagating importance
             prob = prob * StochasticRadiosityBasisState.activeState()
-                .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size + prob2;
+                .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basisSize + prob2;
         }
 
         return prob;
@@ -421,7 +421,7 @@ Idem but for importance
         rcv.receivedImportance += (double)(
             w * StochasticRadiosityElement.stochasticRadiosityElementScalarReflectance(src, epsilon) * getImportanceCallback.apply(src));
 
-        if ( ElementHierarchyState.activeState().do_h_meshing != 0 ||
+        if ( ElementHierarchyState.activeState().doHMeshing != 0 ||
              ElementHierarchyState.activeState().clustering != HierarchyClusteringMode.NO_CLUSTERING ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "Propagate", "Importance propagation not implemented in combination with hierarchical refinement");
         }
@@ -581,8 +581,8 @@ Determines uniform (u,v) parameters of hit point on hit patch
     private static void stochasticJacobiUniformHitCoordinates(RpkRayHit hit, double[] uHit, double[] vHit, double epsilon) {
         if ( (hit.getFlags() & RayHitFlag.UV) != 0 ) {
             // (u,v) coordinates obtained as side result of intersection test
-            uHit[0] = hit.getUv().x;
-            vHit[0] = hit.getUv().y;
+            uHit[0] = hit.getUvParameters().x;
+            vHit[0] = hit.getUvParameters().y;
             if ( hit.getPatch().getFace().hasJacobian() ) {
                 hit.getPatch().biLinearToUniform(uHit, vHit);
             }
@@ -904,7 +904,7 @@ state parameters:
 - bidirectionalTransfers: use lines bidirectionally
 - importanceDriven: importance-driven radiance propagation
 - radianceDriven: radiance-driven importance propagation
-- hierarchy.do_h_meshing, hierarchy.clustering: hierarchical refinement/clustering
+- hierarchy.doHMeshing, hierarchy.clustering: hierarchical refinement/clustering
 
 This routine updates global ray counts and total/un-shot power/importance statistics.
 

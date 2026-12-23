@@ -4,7 +4,7 @@ import { String as JavaString } from "@vitral/base/java/lang/String";
 import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
 import { System } from "../../../../java/lang/System";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
@@ -138,7 +138,7 @@ Initializes the computations for the current scene (if any)
     this.photonMapState.sceneArea = scene.getRadiometry().getTotalArea();
     this.photonMapState.gIterationNumber = 0;
     this.photonMapState.cIterationNumber = 0;
-    this.photonMapState.i_iteration_nr = 0;
+    this.photonMapState.iterationNr = 0;
     this.photonMapState.iterationNumber = 0;
     this.photonMapState.runStopNumber = 0;
     this.photonMapState.totalGPaths = 0;
@@ -202,13 +202,13 @@ Initializes the computations for the current scene (if any)
   }
 
   private static cloneColor(c: ColorRgbMutable): ColorRgbMutable {
-    return new ColorRgbMutable(c.r, c.g, c.b);
+    return new ColorRgbMutable(c.red, c.green, c.blue);
   }
 
   private static cloneBsdfComp(comp: BsdfComp): BsdfComp {
     const copy = new BsdfComp();
     for (let i = 0; i < copy.comp.length; i++) {
-      copy.comp[i]!.set(comp.comp[i]!.r, comp.comp[i]!.g, comp.comp[i]!.b);
+      copy.comp[i]!.set(comp.comp[i]!.red, comp.comp[i]!.green, comp.comp[i]!.blue);
     }
     return copy;
   }
@@ -224,38 +224,38 @@ Adapted from bi-directional path, this is a bit overkill for here
   ): ColorRgbMutable {
     void radianceMethod;
     const bp = config.biPath;
-    const eyeEndNode = bp.m_eyeEndNode as SimpleRaytracingPathNode;
-    const lightEndNode = bp.m_lightEndNode as SimpleRaytracingPathNode;
+    const eyeEndNode = bp.eyeEndNode as SimpleRaytracingPathNode;
+    const lightEndNode = bp.lightEndNode as SimpleRaytracingPathNode;
     const eyePrevNode = eyeEndNode.previous();
     const lightPrevNode = lightEndNode.previous();
 
-    const oldBsdfL = PhotonMapRadianceMethod.cloneColor(lightEndNode.m_bsdfEval);
-    const oldBsdfCompL = PhotonMapRadianceMethod.cloneBsdfComp(lightEndNode.m_bsdfComp);
+    const oldBsdfL = PhotonMapRadianceMethod.cloneColor(lightEndNode.bsdfEval);
+    const oldBsdfCompL = PhotonMapRadianceMethod.cloneBsdfComp(lightEndNode.bsdfComp);
 
-    const oldBsdfE = PhotonMapRadianceMethod.cloneColor(eyeEndNode.m_bsdfEval);
-    const oldBsdfCompE = PhotonMapRadianceMethod.cloneBsdfComp(eyeEndNode.m_bsdfComp);
+    const oldBsdfE = PhotonMapRadianceMethod.cloneColor(eyeEndNode.bsdfEval);
+    const oldBsdfCompE = PhotonMapRadianceMethod.cloneBsdfComp(eyeEndNode.bsdfComp);
 
-    const oldPdfL = lightEndNode.m_pdfFromNext;
-    const oldRRPdfL = lightEndNode.m_rrPdfFromNext;
+    const oldPdfL = lightEndNode.pdfFromNext;
+    const oldRRPdfL = lightEndNode.rrPdfFromNext;
 
     let oldPdfLP = 0.0;
     let oldRRPdfLP = 0.0;
     if (lightPrevNode !== null) {
-      oldPdfLP = lightPrevNode.m_pdfFromNext;
-      oldRRPdfLP = lightPrevNode.m_rrPdfFromNext;
+      oldPdfLP = lightPrevNode.pdfFromNext;
+      oldRRPdfLP = lightPrevNode.rrPdfFromNext;
     }
 
-    const oldPdfE = eyeEndNode.m_pdfFromNext;
-    const oldRRPdfE = eyeEndNode.m_rrPdfFromNext;
+    const oldPdfE = eyeEndNode.pdfFromNext;
+    const oldRRPdfE = eyeEndNode.rrPdfFromNext;
 
     let oldPdfEP = 0.0;
     let oldRRPdfEP = 0.0;
     if (eyePrevNode !== null) {
-      oldPdfEP = eyePrevNode.m_pdfFromNext;
-      oldRRPdfEP = eyePrevNode.m_rrPdfFromNext;
+      oldPdfEP = eyePrevNode.pdfFromNext;
+      oldRRPdfEP = eyePrevNode.rrPdfFromNext;
     }
 
-    bp.m_geomConnect = SamplerConfig.pathNodeConnect(
+    bp.geomConnect = SamplerConfig.pathNodeConnect(
       camera,
       eyeEndNode,
       lightEndNode,
@@ -265,35 +265,35 @@ Adapted from bi-directional path, this is a bit overkill for here
       epsilon,
       ScatteringComponent.SCATTERING_ALL,
       ScatteringComponent.SCATTERING_ALL,
-      bp.m_dirEL
+      bp.dirEL
     );
 
-    bp.m_dirLE = bp.m_dirEL.multiply(-1.0);
+    bp.dirLE = bp.dirEL.multiply(-1.0);
 
     const f = bp.evalRadiance();
     const factor = 1.0 / bp.evalPdfAcc();
     f.scale(factor);
 
-    lightEndNode.m_bsdfEval.set(oldBsdfL.r, oldBsdfL.g, oldBsdfL.b);
-    lightEndNode.m_bsdfComp = oldBsdfCompL;
+    lightEndNode.bsdfEval.set(oldBsdfL.red, oldBsdfL.green, oldBsdfL.blue);
+    lightEndNode.bsdfComp = oldBsdfCompL;
 
-    eyeEndNode.m_bsdfEval.set(oldBsdfE.r, oldBsdfE.g, oldBsdfE.b);
-    eyeEndNode.m_bsdfComp = oldBsdfCompE;
+    eyeEndNode.bsdfEval.set(oldBsdfE.red, oldBsdfE.green, oldBsdfE.blue);
+    eyeEndNode.bsdfComp = oldBsdfCompE;
 
-    lightEndNode.m_pdfFromNext = oldPdfL;
-    lightEndNode.m_rrPdfFromNext = oldRRPdfL;
+    lightEndNode.pdfFromNext = oldPdfL;
+    lightEndNode.rrPdfFromNext = oldRRPdfL;
 
     if (lightPrevNode !== null) {
-      lightPrevNode.m_pdfFromNext = oldPdfLP;
-      lightPrevNode.m_rrPdfFromNext = oldRRPdfLP;
+      lightPrevNode.pdfFromNext = oldPdfLP;
+      lightPrevNode.rrPdfFromNext = oldRRPdfLP;
     }
 
-    eyeEndNode.m_pdfFromNext = oldPdfE;
-    eyeEndNode.m_rrPdfFromNext = oldRRPdfE;
+    eyeEndNode.pdfFromNext = oldPdfE;
+    eyeEndNode.rrPdfFromNext = oldRRPdfE;
 
     if (eyePrevNode !== null) {
-      eyePrevNode.m_pdfFromNext = oldPdfEP;
-      eyePrevNode.m_rrPdfFromNext = oldRRPdfEP;
+      eyePrevNode.pdfFromNext = oldPdfEP;
+      eyePrevNode.rrPdfFromNext = oldRRPdfEP;
     }
 
     return f;
@@ -320,7 +320,7 @@ does not give correct display
     }
 
     const bp = config.biPath;
-    if (bp.m_eyeEndNode === null || bp.m_lightEndNode === null) {
+    if (bp.eyeEndNode === null || bp.lightEndNode === null) {
       return;
     }
 
@@ -333,8 +333,8 @@ does not give correct display
       camera,
       sceneQuery,
       sceneWorldSceneQueryWorkspace,
-      bp.m_eyeEndNode,
-      bp.m_lightEndNode,
+      bp.eyeEndNode,
+      bp.lightEndNode,
       pixX,
       pixY, epsilon
     )) {
@@ -363,20 +363,20 @@ Store a photon. Some acceptance tests are performed first
     power: ColorRgbMutable,
     epsilon: number
   ): boolean {
-    if (node.m_hit.getPatch() !== null && node.m_hit.getPatch()!.material !== null) {
+    if (node.hit.getPatch() !== null && node.hit.getPatch()!.material !== null) {
       // Only add photons on surfaces with a certain reflection
       // coefficient (none without material)
-      const bsdf = node.m_hit.getPatch()!.material;
+      const bsdf = node.hit.getPatch()!.material;
 
       if (!PhotonMap.zeroAlbedo(
         bsdf,
-        node.m_hit,
+        node.hit,
         ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon
       )) {
-        const photon = new Photon(node.m_hit.getPoint(), power, node.m_inDirF);
+        const photon = new Photon(node.hit.getPoint(), power, node.inDirF);
 
         let flags = 0;
-        if (node.m_depth === 1) {
+        if (node.depth === 1) {
           flags |= PhotonFlags.DIRECT_LIGHT_PHOTON;
         }
 
@@ -384,7 +384,7 @@ Store a photon. Some acceptance tests are performed first
           if (this.photonMapConfig.currentMap === null) {
             return false;
           }
-          return this.photonMapConfig.currentMap.addPhoton(photon, node.m_hit.getNormal(), flags);
+          return this.photonMapConfig.currentMap.addPhoton(photon, node.hit.getNormal(), flags);
         }
 
         let reqDensity: number;
@@ -397,15 +397,15 @@ Store a photon. Some acceptance tests are performed first
           }
           reqDensity = this.photonMapConfig.currentImpMap.getRequiredDensity(
             camera,
-            node.m_hit.getPoint(),
-            node.m_hit.getNormal()
+            node.hit.getPoint(),
+            node.hit.getNormal()
           );
         }
 
         if (this.photonMapConfig.currentMap === null) {
           return false;
         }
-        return this.photonMapConfig.currentMap.DC_AddPhoton(photon, node.m_hit, reqDensity, flags);
+        return this.photonMapConfig.currentMap.DC_AddPhoton(photon, node.hit, reqDensity, flags);
       }
     }
     return false;
@@ -425,41 +425,41 @@ Handle one path : store at all end positions and for testing, connect to the eye
     const bp: BiPath = config.biPath;
     const accPower = new ColorRgbMutable();
 
-    bp.m_lightSize = 1;
-    let currentNode = bp.m_lightPath;
-    if (currentNode === null || bp.m_eyePath === null) {
+    bp.lightSize = 1;
+    let currentNode = bp.lightPath;
+    if (currentNode === null || bp.eyePath === null) {
       return;
     }
 
-    bp.m_eyeSize = 1;
-    bp.m_eyeEndNode = bp.m_eyePath;
-    bp.m_geomConnect = 1.0;
+    bp.eyeSize = 1;
+    bp.eyeEndNode = bp.eyePath;
+    bp.geomConnect = 1.0;
 
     let lDone = false;
     accPower.setMonochrome(1.0);
 
     while (!lDone && currentNode !== null) {
-      const factor = currentNode.m_G / currentNode.m_pdfFromPrev;
+      const factor = currentNode.geometricFactor / currentNode.pdfFromPrev;
       accPower.scale(factor);
 
       if (config.currentMap === config.map) {
-        if (bp.m_lightSize > 1 && this.photonMapDoPhotonStore(camera, currentNode, accPower, epsilon)) {
-          bp.m_lightEndNode = currentNode;
+        if (bp.lightSize > 1 && this.photonMapDoPhotonStore(camera, currentNode, accPower, epsilon)) {
+          bp.lightEndNode = currentNode;
           this.photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
         }
       }
       else {
-        if (bp.m_lightSize > 2 && this.photonMapDoPhotonStore(camera, currentNode, accPower, epsilon)) {
-          bp.m_lightEndNode = currentNode;
+        if (bp.lightSize > 2 && this.photonMapDoPhotonStore(camera, currentNode, accPower, epsilon)) {
+          bp.lightEndNode = currentNode;
           this.photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
         }
       }
 
       if (!currentNode.ends()) {
-        accPower.selfScalarProduct(currentNode.m_bsdfEval);
+        accPower.selfScalarProduct(currentNode.bsdfEval);
 
         currentNode = currentNode.next();
-        bp.m_lightSize++;
+        bp.lightSize++;
       }
       else {
         lDone = true;
@@ -476,9 +476,9 @@ Handle one path : store at all end positions and for testing, connect to the eye
     bsdfFlags: number,
     epsilon: number
   ): void {
-    config.biPath.m_eyePath = config.eyeConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.biPath.m_eyePath, epsilon);
+    config.biPath.eyePath = config.eyeConfig.tracePathDefault(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.biPath.eyePath, epsilon);
 
-    let path = config.biPath.m_lightPath;
+    let path = config.biPath.lightPath;
 
     let x1 = Rand48.drand48();
     let x2 = Rand48.drand48();
@@ -488,7 +488,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
       return;
     }
 
-    config.biPath.m_lightPath = path;
+    config.biPath.lightPath = path;
 
     path.ensureNext();
 
@@ -539,9 +539,9 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
     if (this.photonMapState.densityControl === PhotonMapDensityControlOption.IMPORTANCE_RD
       && this.photonMapState.doImportanceMap !== 0) {
-      this.photonMapState.i_iteration_nr++;
+      this.photonMapState.iterationNr++;
       this.photonMapConfig.currentMap = this.photonMapConfig.importanceMap;
-      this.photonMapState.totalIPaths = this.photonMapState.i_iteration_nr * this.photonMapState.iPathsPerIteration;
+      this.photonMapState.totalIPaths = this.photonMapState.iterationNr * this.photonMapState.iPathsPerIteration;
       this.photonMapConfig.currentMap?.setTotalPaths(this.photonMapState.totalIPaths);
       this.photonMapConfig.importanceCMap?.setTotalPaths(this.photonMapState.totalIPaths);
 
@@ -668,11 +668,11 @@ Returns the radiance emitted in the node related direction
     }
     this.photonMapConfig.map.doBalancing(this.photonMapState.balanceKDTree !== 0);
     return this.photonMapConfig.map.reconstruct(
-      node.m_hit,
-      node.m_inDirF,
-      node.m_useBsdf,
-      node.m_inBsdf,
-      node.m_outBsdf, epsilon
+      node.hit,
+      node.inDirF,
+      node.useBsdf,
+      node.inBsdf,
+      node.outBsdf, epsilon
     );
   }
 
@@ -688,11 +688,11 @@ Returns the radiance emitted in the node related direction
     this.photonMapConfig.causticMap.doBalancing(this.photonMapState.balanceKDTree !== 0);
 
     return this.photonMapConfig.causticMap.reconstruct(
-      node.m_hit,
-      node.m_inDirF,
-      node.m_useBsdf,
-      node.m_inBsdf,
-      node.m_outBsdf, epsilon
+      node.hit,
+      node.inDirF,
+      node.useBsdf,
+      node.inBsdf,
+      node.outBsdf, epsilon
     );
   }
 

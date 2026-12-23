@@ -7,20 +7,20 @@
 const double Spar::ZERO_EPSILON = 1e-12;
 
 Spar::Spar() {
-    m_contrib = new ContribHandler[SPAR_MAX_PATH_GROUPS];
-    m_sparList = new SparList[SPAR_MAX_PATH_GROUPS];
+    contrib = new ContribHandler[SPAR_MAX_PATH_GROUPS];
+    sparList = new SparList[SPAR_MAX_PATH_GROUPS];
 }
 
 Spar::~Spar() {
-    delete[] m_contrib;
-    delete[] m_sparList;
+    delete[] contrib;
+    delete[] sparList;
 }
 
 void
 Spar::init(SparConfig *config, RadianceMethod */*radianceMethod*/) {
     for ( int i = 0; i < SPAR_MAX_PATH_GROUPS; i++ ) {
-        m_contrib[i].init(config->baseConfig->maximumPathDepth);
-        m_sparList[i].clear();
+        contrib[i].init(config->baseConfig->maximumPathDepth);
+        sparList[i].clear();
     }
 }
 
@@ -39,7 +39,7 @@ Spar::parseAndInit(int group, char *regExp) {
             tmpChar = regExp[endPos];
             regExp[endPos] = '\0';
 
-            m_contrib[group].addRegExp(regExp + beginPos);
+            contrib[group].addRegExp(regExp + beginPos);
 
             regExp[endPos] = tmpChar; // Restore
             beginPos = endPos + 1; // Begin next regexp
@@ -50,7 +50,7 @@ Spar::parseAndInit(int group, char *regExp) {
 
     // Still parse last regexp in list
     if ( beginPos != endPos ) {
-        m_contrib[group].addRegExp(regExp + beginPos);
+        contrib[group].addRegExp(regExp + beginPos);
     }
 }
 
@@ -69,17 +69,17 @@ Spar::handlePath(SparConfig */*config*/, BiPath */*path*/) {
 }
 
 ColorRgb
-Spar::evalFunction(const SparConfig *config, ContribHandler *contrib, BiPath *path) const {
+Spar::evalFunction(const SparConfig *config, ContribHandler *contribHandler, BiPath *path) const {
     // First readout is filled in the path
-    SimpleRaytracingPathNode *readoutNode = path->m_lightSize == 0 ? path->m_eyeEndNode : path->m_lightPath;
-    const BsdfComp oldComp = readoutNode->m_bsdfComp;
+    SimpleRaytracingPathNode *readoutNode = path->lightSize == 0 ? path->eyeEndNode : path->lightPath;
+    const BsdfComp oldComp = readoutNode->bsdfComp;
 
     getStoredRadiance(config, readoutNode);
 
-    const ColorRgb color = contrib->compute(path);
+    const ColorRgb color = contribHandler->compute(path);
 
     // Restore
-    readoutNode->m_bsdfComp = oldComp;
+    readoutNode->bsdfComp = oldComp;
 
     return color;
 }
@@ -91,9 +91,9 @@ double
 Spar::evalPdfAndWeight(const SparConfig * /*config*/, const BiPath *path) const {
     double pdf = path->evalPdfAcc();
 
-    if ( path->m_lightSize == 1 ) {
+    if ( path->lightSize == 1 ) {
         // Account for the importance sampling of the light point
-        pdf = pdf * path->m_pdfLNE / path->m_lightEndNode->m_pdfFromPrev;
+        pdf = pdf * path->pdfLNE / path->lightEndNode->pdfFromPrev;
     }
 
     return 1.0 / pdf;
@@ -101,7 +101,7 @@ Spar::evalPdfAndWeight(const SparConfig * /*config*/, const BiPath *path) const 
 
 void
 Spar::getStoredRadiance(const SparConfig * /*config*/, SimpleRaytracingPathNode *node) const {
-    node->m_bsdfComp.Clear();
+    node->bsdfComp.Clear();
 }
 
 void
@@ -115,7 +115,7 @@ LeSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
 
     if ( sparConfig->baseConfig->doWeighted ) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wleRegExp);
-        m_sparList[LD_GROUP].addFirst(sparConfig->ldSpar);
+        sparList[LD_GROUP].addFirst(sparConfig->ldSpar);
     }
 }
 
@@ -125,7 +125,7 @@ LeSpar::handlePath(SparConfig *config, BiPath *path) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
 
-    const ColorRgb color = evalFunction(config, &m_contrib[DISJOINT_GROUP], path);
+    const ColorRgb color = evalFunction(config, &contrib[DISJOINT_GROUP], path);
 
     if ( color.average() <= ZERO_EPSILON ) {
         return ColorRgb(0.0, 0.0, 0.0);
@@ -147,14 +147,14 @@ already filled in, otherwise any current value is made zero
 */
 void
 LeSpar::getStoredRadiance(const SparConfig * /*config*/, SimpleRaytracingPathNode *node) const {
-    if ( node->m_rayType == ENVIRONMENT ) {
+    if ( node->rayType == ENVIRONMENT ) {
         return;
     }
 
-    const PhongMaterial *material = node->m_hit.getMaterial();
+    const PhongMaterial *material = node->hit.getMaterial();
 
     if ( material == NULL || !material->hasEmission() ) {
-        node->m_bsdfComp.Clear();
+        node->bsdfComp.Clear();
     }
 }
 
@@ -177,18 +177,18 @@ LDSpar::init(SparConfig *sparConfig, RadianceMethod *radianceMethod) {
 
     if ( sparConfig->baseConfig->doWeighted ) {
         parseAndInit(LD_GROUP, sparConfig->baseConfig->wldRegExp);
-        m_sparList[LD_GROUP].addFirst(sparConfig->leSpar);
+        sparList[LD_GROUP].addFirst(sparConfig->leSpar);
     }
 }
 
 ColorRgb
 LDSpar::handlePath(SparConfig *config, BiPath *path) {
     // Only path tracing paths
-    if ( path->m_lightSize != 0 || !config->baseConfig->doLD ) {
+    if ( path->lightSize != 0 || !config->baseConfig->doLD ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
 
-    const ColorRgb color = evalFunction(config, &m_contrib[DISJOINT_GROUP], path);
+    const ColorRgb color = evalFunction(config, &contrib[DISJOINT_GROUP], path);
 
     if ( color.average() <= ZERO_EPSILON ) {
         return ColorRgb(0.0, 0.0, 0.0);
@@ -198,9 +198,9 @@ LDSpar::handlePath(SparConfig *config, BiPath *path) {
 
 void
 LDSpar::getStoredRadiance(const SparConfig *config, SimpleRaytracingPathNode *node) const {
-    node->m_bsdfComp.Clear();
+    node->bsdfComp.Clear();
 
-    const Patch *patch = node->m_hit.getPatch();
+    const Patch *patch = node->hit.getPatch();
 
     if ( config->radianceMethod == NULL || patch == NULL ) {
         return;
@@ -209,13 +209,13 @@ LDSpar::getStoredRadiance(const SparConfig *config, SimpleRaytracingPathNode *no
     // (u, v) coordinates of intersection point
     double u;
     double v;
-    const Vector3Dd position = node->m_hit.getPoint();
+    const Vector3Dd position = node->hit.getPoint();
     patch->uv(&position, &u, &v);
 
     const ColorRgb radiance = config->radianceMethod->getRadiance(
-        config->camera, patch, u, v, node->m_inDirF, config->smoothShading, config->epsilon);
+        config->camera, patch, u, v, node->inDirF, config->smoothShading, config->epsilon);
 
-    node->m_bsdfComp.Fill(
+    node->bsdfComp.Fill(
         radiance.maximum(ColorRgb(0.0, 0.0, 0.0)),
         ScatteringComponent::REFLECTION_DIFFUSE);
 }

@@ -17,11 +17,11 @@ Kernel2D::Kernel2D() {
 
 void
 Kernel2D::Init(double h, double w) {
-    m_h = h;
-    m_weight = w;
+    kernelSize = h;
+    weight = w;
 
-    m_h2 = h * h;
-    m_h2inv = 1 / m_h2;
+    squaredKernelSize = h * h;
+    inverseSquaredKernelSize = 1 / squaredKernelSize;
 }
 
 /**
@@ -32,7 +32,7 @@ POST: The kernel size is newH.
 */
 void
 Kernel2D::SetH(const double newH) {
-    Init(newH, m_weight);
+    Init(newH, weight);
 }
 
 /**
@@ -46,10 +46,10 @@ Kernel2D::Evaluate(const Vector2Dd &point, const Vector2Dd &center) const {
     // Find distance
     double tp = point.subtract(center).lengthSquared();
 
-    if ( tp < m_h2 ) {
+    if ( tp < squaredKernelSize ) {
         // Point inside kernel
-        tp = (1.0 - (tp * m_h2inv));
-        tp = static_cast<double>(M_2_PI) * tp * m_h2inv;
+        tp = (1.0 - (tp * inverseSquaredKernelSize));
+        tp = static_cast<double>(M_2_PI) * tp * inverseSquaredKernelSize;
         return tp;
     } else {
         return 0.0;
@@ -73,8 +73,8 @@ Kernel2D::cover(const Vector2Dd &point, double scale, const ColorRgb &col, Scree
     double factor;
 
     // Get extents of possible pixels that are affected
-    screen->getPixel(point.x - m_h, point.y - m_h, &nxMin, &nyMin);
-    screen->getPixel(point.x + m_h, point.y + m_h, &nxMax, &nyMax);
+    screen->getPixel(point.x - kernelSize, point.y - kernelSize, &nxMin, &nyMin);
+    screen->getPixel(point.x + kernelSize, point.y + kernelSize, &nxMax, &nyMax);
 
     for ( int nx = nxMin; nx <= nxMax; nx++ ) {
         for ( int ny = nyMin; ny <= nyMax; ny++ ) {

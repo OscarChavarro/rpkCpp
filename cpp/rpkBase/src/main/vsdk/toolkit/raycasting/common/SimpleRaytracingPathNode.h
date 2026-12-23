@@ -22,8 +22,8 @@ and contain necessary information for raytracing-like algorithms
 
 class SimpleRaytracingPathNode {
   private:
-    SimpleRaytracingPathNode *m_next;
-    SimpleRaytracingPathNode *m_previous;
+    SimpleRaytracingPathNode *nextNode;
+    SimpleRaytracingPathNode *previousNode;
 
   protected:
     SimpleRaytracingPathNode *GetMatchingNode() const;
@@ -35,34 +35,34 @@ class SimpleRaytracingPathNode {
     static double
     multipleImportanceSampling(double a);
 
-    RpkRayHit m_hit;
-    Vector3Dd m_inDirT; // towards the patch
-    Vector3Dd m_inDirF; // from the patch
-    Vector3Dd m_normal;
+    RpkRayHit hit;
+    Vector3Dd inDirT; // towards the patch
+    Vector3Dd inDirF; // from the patch
+    Vector3Dd normal;
 
-    double m_G; // Geometric factor x(i-1) -> x(i)
-    double m_pdfFromPrev;
-    double m_pdfFromNext;
-    double m_rrPdfFromNext; // Path length in other direction not
+    double geometricFactor; // Geometric factor x(i-1) -> x(i)
+    double pdfFromPrev;
+    double pdfFromNext;
+    double rrPdfFromNext; // Path length in other direction not
     //  known beforehand => separate components needed.
     double accumulatedRussianRouletteFactors;
 
-    ColorRgb m_bsdfEval;
-    BsdfComp m_bsdfComp;
+    ColorRgb bsdfEval;
+    BsdfComp bsdfComp;
 
-    int m_usedComponents; // Components used for scattering in this
+    int usedComponents; // Components used for scattering in this
     // node. For full bsdf sampling, these are all components, independent
     // of which component is actually used (M.I.S.), but other types
     // of sampling are possible.
-    int m_accUsedComponents; // Accumulated used components. This allows
+    int accUsedComponents; // Accumulated used components. This allows
     // one to check immediately if any previous node in the path had a certain
     // scattering component used. accUsed = prev->used | prev->accUsed
 
-    const PhongMaterial *m_useBsdf; // bsdf used for scattering
-    const PhongMaterial *m_inBsdf; // Medium of incoming ray
-    const PhongMaterial *m_outBsdf; //Medium of a possible transmitted ray (other side of normal)
-    PathRayType m_rayType;
-    int m_depth; // First node in a path has depth 0
+    const PhongMaterial *useBsdf; // bsdf used for scattering
+    const PhongMaterial *inBsdf; // Medium of incoming ray
+    const PhongMaterial *outBsdf; //Medium of a possible transmitted ray (other side of normal)
+    PathRayType rayType;
+    int depth; // First node in a path has depth 0
     SimpleRaytracingPathNode();
     ~SimpleRaytracingPathNode();
 
@@ -89,40 +89,40 @@ SimpleRaytracingPathNode::multipleImportanceSampling(double a) {
 
 inline SimpleRaytracingPathNode *
 SimpleRaytracingPathNode::next() const {
-    return m_next;
+    return nextNode;
 }
 
 inline SimpleRaytracingPathNode *
 SimpleRaytracingPathNode::previous() const {
-    return m_previous;
+    return previousNode;
 }
 
 inline void
 SimpleRaytracingPathNode::setNext(SimpleRaytracingPathNode *node) {
-    m_next = node;
+    nextNode = node;
 }
 
 inline void
 SimpleRaytracingPathNode::setPrevious(SimpleRaytracingPathNode *node) {
-    m_previous = node;
+    previousNode = node;
 }
 
 inline void
 SimpleRaytracingPathNode::attach(SimpleRaytracingPathNode *node) {
-    m_next = node;
+    nextNode = node;
     node->setPrevious(this);
 }
 
 inline void
 SimpleRaytracingPathNode::ensureNext() {
-    if ( m_next == nullptr ) {
+    if ( nextNode == nullptr ) {
         attach(new SimpleRaytracingPathNode);
     }
 }
 
 inline bool
 SimpleRaytracingPathNode::ends() const {
-    return (m_rayType == PathRayType::STOPS) || (m_rayType == PathRayType::ENVIRONMENT);
+    return (rayType == PathRayType::STOPS) || (rayType == PathRayType::ENVIRONMENT);
 }
 
 #endif

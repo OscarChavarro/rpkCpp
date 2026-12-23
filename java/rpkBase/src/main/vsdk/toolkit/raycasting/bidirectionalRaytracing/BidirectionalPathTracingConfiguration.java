@@ -20,8 +20,8 @@ public class BidirectionalPathTracingConfiguration {
     public ScreenBuffer screen;
     public ToneMappingContext toneMapOptions;
     public double fluxToRadFactor;
-    public int nx;
-    public int ny;
+    public int pixelX;
+    public int pixelY;
     public double pdfLNE; // pdf for sampling light point separately
 
     public DensityBuffer dBuffer;

@@ -24,22 +24,23 @@
 
 bool
 GlutDebugTools::isElementInHierarchy(
-    const RpkElement *hierarchyRoot,
-    const RpkElement *candidateElement)
+    const RadianceHierarchyView *view,
+    int hierarchyRoot,
+    int candidateElement)
 {
-    if ( hierarchyRoot == nullptr || candidateElement == nullptr ) {
+    if ( hierarchyRoot < 0 || candidateElement < 0 ) {
         return false;
     }
     if ( hierarchyRoot == candidateElement ) {
         return true;
     }
-    if ( hierarchyRoot->getRegularSubElements() == nullptr ) {
+    if ( !view->hasRegularSubElements(hierarchyRoot) ) {
         return false;
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const RpkElement *child = hierarchyRoot->getRegularSubElements()[i];
-        if ( child != nullptr && GlutDebugTools::isElementInHierarchy(child, candidateElement) ) {
+        int child = view->getRegularSubElement(hierarchyRoot, i);
+        if ( child >= 0 && GlutDebugTools::isElementInHierarchy(view, child, candidateElement) ) {
             return true;
         }
     }
@@ -49,15 +50,15 @@ GlutDebugTools::isElementInHierarchy(
 void
 GlutDebugTools::addInteractionsFromElementLevel(
     const RadianceHierarchyView *view,
-    const RpkElement *element,
+    int element,
     int hierarchyLevel,
     java::ArrayList<RadianceHierarchyLink> *interactions)
 {
-    if ( view == nullptr || element == nullptr || interactions == nullptr ) {
+    if ( view == nullptr || element < 0 || interactions == nullptr ) {
         return;
     }
 
-    if ( hierarchyLevel <= 0 || element->getRegularSubElements() == nullptr ) {
+    if ( hierarchyLevel <= 0 || !view->hasRegularSubElements(element) ) {
         for ( int i = 0; i < view->getNumberOfLinks(element); i++ ) {
             const RadianceHierarchyLink interaction = view->getLink(element, i);
             if ( interaction.getId() >= 0 && interaction.getReceiver() == element ) {
@@ -68,8 +69,8 @@ GlutDebugTools::addInteractionsFromElementLevel(
     }
 
     for ( int i = 0; i < 4; i++ ) {
-        const RpkElement *child = element->getRegularSubElements()[i];
-        if ( child != nullptr ) {
+        int child = view->getRegularSubElement(element, i);
+        if ( child >= 0 ) {
             GlutDebugTools::addInteractionsFromElementLevel(view, child, hierarchyLevel - 1, interactions);
         }
     }
@@ -189,8 +190,8 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
         return interactions;
     }
     const RadianceHierarchyView *view = RadianceHierarchyOpenGLRenderer::hierarchyView(model.scene);
-    const RpkElement *topLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, patch);
-    if ( topLevelElement == nullptr ) {
+    int topLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, patch);
+    if ( topLevelElement < 0 ) {
         return interactions;
     }
 
@@ -198,7 +199,7 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
     if ( clampedLevel < 0 ) {
         clampedLevel = 0;
     }
-    const int maxLevel = GlutDebugPatchHierarchy::maxLevelFromElement(topLevelElement);
+    const int maxLevel = GlutDebugPatchHierarchy::maxLevelFromElement(view, topLevelElement);
     if ( clampedLevel > maxLevel ) {
         clampedLevel = maxLevel;
     }
@@ -208,8 +209,8 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
         return interactions;
     }
 
-    const RpkElement *secondaryTopLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, secondaryPatch);
-    if ( secondaryTopLevelElement == nullptr ) {
+    int secondaryTopLevelElement = RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, secondaryPatch);
+    if ( secondaryTopLevelElement < 0 ) {
         delete interactions;
         interactions = new java::ArrayList<RadianceHierarchyLink>();
         return interactions;
@@ -218,8 +219,8 @@ GlutDebugTools::getInteractionsWherePatchParticipateAsSourceOrAsReceiver(
     java::ArrayList<RadianceHierarchyLink> *filteredInteractions = new java::ArrayList<RadianceHierarchyLink>();
     for ( int i = 0; i < interactions->size(); i++ ) {
         const RadianceHierarchyLink interaction = interactions->get(i);
-        if ( GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction.getSource())
-             || GlutDebugTools::isElementInHierarchy(secondaryTopLevelElement, interaction.getReceiver()) ) {
+        if ( GlutDebugTools::isElementInHierarchy(view, secondaryTopLevelElement, interaction.getSource())
+             || GlutDebugTools::isElementInHierarchy(view, secondaryTopLevelElement, interaction.getReceiver()) ) {
             GlutDebugTools::addInteractionIfNotPresent(filteredInteractions, interaction);
         }
     }
@@ -314,7 +315,7 @@ GlutDebugTools::syncCameraToViewport(double /*epsilon*/) const {
 }
 
 void
-GlutDebugTools::printElementHierarchy(const RadianceHierarchyView *view, const RpkElement *element, int level) {
+GlutDebugTools::printElementHierarchy(const RadianceHierarchyView *view, int element, int level) {
     switch ( level ) {
         case 0:
             break;
@@ -332,30 +333,18 @@ GlutDebugTools::printElementHierarchy(const RadianceHierarchyView *view, const R
             java::System::out.printf("-> ");
             break;
     }
-    const auto *sourceRadiance = element->getRadiance();
-    const bool hasRadiance = sourceRadiance != nullptr;
-    const ColorRgb radiance = hasRadiance
-        ? ColorRgb(sourceRadiance->getR(), sourceRadiance->getG(), sourceRadiance->getB())
-        : ColorRgb(0.0, 0.0, 0.0);
+    const ColorRgb radiance = view->getRadiance(element);
     const long int numberOfInteractions = view->getNumberOfLinks(element);
 
-    if ( element->getRegularSubElements() == nullptr ) {
-        if ( !hasRadiance ) {
-            java::System::out.printf("Child element no radiance\n");
-        } else {
-            java::System::out.printf("Child element radiance <%0.4F, %0.4F, %0.4F>, interactions: %ld\n",
-               radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
-        }
+    if ( !view->hasRegularSubElements(element) ) {
+        java::System::out.printf("Child element radiance <%0.4F, %0.4F, %0.4F>, interactions: %ld\n",
+           radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
     } else {
-        if ( !hasRadiance ) {
-            java::System::out.printf("Container element no radiance\n");
-        } else {
-            java::System::out.printf("Container element radiance <%0.4F, %0.4F, %0.4F>, interactions: %ld\n",
-               radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
-        }
+        java::System::out.printf("Container element radiance <%0.4F, %0.4F, %0.4F>, interactions: %ld\n",
+           radiance.getR(), radiance.getG(), radiance.getB(), numberOfInteractions);
         for ( int i = 0; i < 4; i++ ) {
-            const RpkElement *child = element->getRegularSubElements()[i];
-            if ( child != nullptr ) {
+            int child = view->getRegularSubElement(element, i);
+            if ( child >= 0 ) {
                 printElementHierarchy(view, child, level + 1);
             }
         }
@@ -369,8 +358,8 @@ GlutDebugTools::printElementHierarchyForPatch(const Scene *scene, int patchIndex
         return;
     }
     const Patch *patch = scene->patchList->get(patchIndex);
-    const RpkElement *element = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, patch);
-    if ( element == nullptr ) {
+    int element = RadianceHierarchyOpenGLRenderer::topLevelElement(scene, patch);
+    if ( element < 0 ) {
         return;
     }
     java::System::out.printf("Element hierarchy for patch[%d] %d\n", patchIndex, patch->getId());

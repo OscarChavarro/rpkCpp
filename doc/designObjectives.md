@@ -56,7 +56,8 @@ class-by-class comparison.
     statistics, command-line options.
   - `toolkit/environment/geometry/elements` — the patch-based geometric model:
     `Vertex`, `Patch`, `PatchSet`, `Element` (radiance data hook), `RayHit`.
-  - `toolkit/skin` — the geometry aggregation layer: `Geometry`, `Compound`,
+  - `toolkit/environment/geometry/patchHierarchy` (formerly `toolkit/skin`) —
+    the geometry aggregation layer: `Geometry`, `Compound`,
     `MeshSurface`, `AxisAlignedBoundingBox`, `MinMaxBox`.
   - `toolkit/scene` — `Scene`, `Camera`, `Background`, `VoxelGrid` (regular
     grid ray acceleration), `PatchClusterOctreeNode`, `RadianceMethod`.

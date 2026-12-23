@@ -32,17 +32,17 @@ SceneBuilder::sceneBldPtchAccumStats(
     ColorRgb emittance = PatchRadiometry::averageEmittance(patch, ScatteringComponent::ALL);
     ColorRgb reflectance = PatchRadiometry::averageNormalAlbedo(patch, ScatteringComponent::SCATTERING_ALL);
     ColorRgb power(
-        patch->area * emittance.getR(),
-        patch->area * emittance.getG(),
-        patch->area * emittance.getB());
+        patch->getArea() * emittance.getR(),
+        patch->getArea() * emittance.getG(),
+        patch->getArea() * emittance.getB());
 
-    *totalArea += patch->area;
+    *totalArea += patch->getArea();
     powerSum[0] += power.getR();
     powerSum[1] += power.getG();
     powerSum[2] += power.getB();
-    reflectivitySum[0] += patch->area * reflectance.getR();
-    reflectivitySum[1] += patch->area * reflectance.getG();
-    reflectivitySum[2] += patch->area * reflectance.getB();
+    reflectivitySum[0] += patch->getArea() * reflectance.getR();
+    reflectivitySum[1] += patch->getArea() * reflectance.getG();
+    reflectivitySum[2] += patch->getArea() * reflectance.getB();
     emittance = ColorRgb(
         emittance.getR() * (1.0 / ((double)(M_PI))),
         emittance.getG() * (1.0 / ((double)(M_PI))),
@@ -137,8 +137,8 @@ a light source (i.e. when the patch has a material and it emits)
 void
 SceneBuilder::sceBldAddPtcTLigSrcLisIfLigSrc(ArrayList<Patch *> *lights, Patch *patch) {
     if ( patch != NULL
-         && patch->material != NULL
-         && patch->material->hasEmission() ) {
+         && patch->getMaterial() != NULL
+         && patch->getMaterial()->hasEmission() ) {
         lights->add(patch);
     }
 }

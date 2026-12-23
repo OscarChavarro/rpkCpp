@@ -10,10 +10,10 @@ Many routines borrowed from Density Estimation master thesis by Olivier Ceuleman
 
 class Kernel2D{
   private:
-    double m_h; // Kernel size.
-    double m_h2; // h2=h*h.
-    double m_h2inv; // h2inv=1/h2.
-    double m_weight; // The weight of the kernel
+    double kernelSize; // Kernel size.
+    double squaredKernelSize; // h2=h*h.
+    double inverseSquaredKernelSize; // h2inv=1/h2.
+    double weight; // The weight of the kernel
 
   public:
     Kernel2D();

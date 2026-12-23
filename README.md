@@ -20,7 +20,7 @@ Basically, this program has two use cases:
 - Galerkin / geometric subdivision view independent solution.
 - Raytracer solution: Check the use of `RAYTRACING_ENABLED` macro on how to remove this code from project.
 
-The program is a command line application that reads a geometry description in [MGF file format](./doc/references/mgfFileFormatSpecs/), computes the 3D image and writes the resulting image in ppm format (note that Galerkin geometry is also exported in VRML). For example, [this scene](./etc/cube.mgf) is rendered as the classic Cornell Box:
+The program is a command line application that reads a geometry description in MGF file format (specification in VITRAL's `doc/references/mgfFileFormatSpecs/`), computes the 3D image and writes the resulting image in ppm format (note that Galerkin geometry is also exported in VRML). For example, [this scene](./etc/cube.mgf) is rendered as the classic Cornell Box:
 
 ![Cornell box](./doc/cornellBox.png)
 
@@ -29,7 +29,7 @@ binary fallback have been removed; MGF support is always built.
 
 ## Annotated math in code with respect to references
 
-Papers to understand the code are included in [doc/references](./doc/references). Where identified, key equations in code are annotated with citations to original papers or book chapters.
+Papers to understand the code are included in VITRAL's `doc/references`; [doc/references](./doc/references) keeps only the ones VITRAL does not have. Where identified, key equations in code are annotated with citations to original papers or book chapters.
 
 Here is an example:
 ![Annotated equations in code](./doc/annotatedEquationsInCode.png)
@@ -105,7 +105,7 @@ A binary compiled without OpenGL support does not have these options: it reports
 The C++ port answers every visibility and ray-casting query of the scene through one scene query, whose spatial index is chosen with `--scene-acceleration`:
 
 - `wald2007` (default): VITRAL's binned SAH hierarchy (`BinnedSahSpatialIndex`).
-- `voxel`: VITRAL's port of RenderPark's hierarchical voxel grid (`GridSpatialIndex`, after Snyder and Barr 1987, `doc/references/[SNYD1987]_*.pdf`).
+- `voxel`: VITRAL's port of RenderPark's hierarchical voxel grid (`GridSpatialIndex`, after Snyder and Barr 1987, VITRAL's `doc/references/[SNYD1987]_*.pdf`).
 - `bruteforce`: every face tested, as a reference.
 
 RenderPark's original voxel grid (`VoxelGrid`, option `legacy`) was retired from the C++ port in step 6 of the alignment plan: `wald2007` is 32 % faster on the corridor, and `voxel` gives the same answers. The Java, TypeScript and Turbo C++ ports still have `legacy` until they are synchronized.

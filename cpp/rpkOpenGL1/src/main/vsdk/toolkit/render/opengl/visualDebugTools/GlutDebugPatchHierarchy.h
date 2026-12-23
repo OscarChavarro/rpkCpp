@@ -3,7 +3,6 @@
 
 #include "vsdk/toolkit/options/RpkConfiguration.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyLink.h"
 #include "vsdk/toolkit/scene/RadianceHierarchyView.h"
 #include "vsdk/toolkit/scene/Scene.h"
@@ -24,9 +23,9 @@ class GlutDebugPatchHierarchy final {
         int primaryPatchIndex,
         int secondaryPatchIndex,
         const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
-    static void renderElementGray(const RadianceHierarchyView *view, const RpkElement *element, const RpkConfiguration *renderOptions);
-    static const RpkElement *selectedPatchRoot(const Scene *scene, int patchIndex);
-    static void renderElementAtLevel(const RadianceHierarchyView *view, const RpkElement *element, int hierarchyLevel, const RpkConfiguration *renderOptions);
+    static void renderElementGray(const RadianceHierarchyView *view, int element, const RpkConfiguration *renderOptions);
+    static int selectedPatchRoot(const Scene *scene, int patchIndex);
+    static void renderElementAtLevel(const RadianceHierarchyView *view, int element, int hierarchyLevel, const RpkConfiguration *renderOptions);
     static void drawCenterMark(
         const Vector3Dd &center,
         double radius,
@@ -38,21 +37,21 @@ class GlutDebugPatchHierarchy final {
     static void drawGradientLine(
         const Vector3Dd &start,
         const Vector3Dd &end);
-    static void drawSelectedPatchCenterMarker(const RadianceHierarchyView *view, const RpkElement *topLevelElement, const RpkConfiguration *renderOptions, double epsilon);
+    static void drawSelectedPatchCenterMarker(const RadianceHierarchyView *view, int topLevelElement, const RpkConfiguration *renderOptions, double epsilon);
     static void drawInteractions(const RadianceHierarchyView *view, const java::ArrayList<RadianceHierarchyLink> *interactionsToRender);
     static void addPatchIfNotPresent(
         java::ArrayList<const Patch *> *patches,
         const Patch *patch);
     static void drawSecondarySelectedPatchMarker(
         const RadianceHierarchyView *view,
-        const RpkElement *topLevelElement,
+        int topLevelElement,
         const RpkConfiguration *renderOptions,
         int hierarchyLevel);
 
   public:
     static int maxLevelForSelectedPatch(const Scene *scene, int patchIndex);
     static int maxLevelAcrossScene(const Scene *scene);
-    static int maxLevelFromElement(const RpkElement *element);
+    static int maxLevelFromElement(const RadianceHierarchyView *view, int element);
 
     static void renderSelectedPatchAtLevel(
         const Scene *scene,

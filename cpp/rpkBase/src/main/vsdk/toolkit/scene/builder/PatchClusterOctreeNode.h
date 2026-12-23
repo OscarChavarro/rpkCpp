@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
-#include "vsdk/toolkit/skin/RpkGeometry.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry.h"
 
 class PatchClusterOctreeNode {
   private:

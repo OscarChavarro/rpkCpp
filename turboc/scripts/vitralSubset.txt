@@ -42,10 +42,10 @@
 # and their context moved into VITRAL's common/color/toneMapping package
 # (VITRAL test base/src/test/tone_mapping_tests.cpp).
 # Files of the cpp port's subset left out of this port, although VITRAL's
-# turboc port carries them: PlanarFace (plan step 3 part 2) and the
-# thread support of parallel Jacobi (java/lang/Thread and Runnable): this port
-# has not taken those steps yet (its Patch keeps its own face data, its
-# Galerkin refinement is serial). The cpp
+# turboc port carries them: the thread support of parallel Jacobi
+# (java/lang/Thread and Runnable): this port's Galerkin refinement is serial.
+# PlanarFace joined the list with the Galerkin core (below), although this
+# port's Patch still keeps its own face data (plan step 3 part 2). The cpp
 # port's java/util/function/_LambdaHolder.h and GridSpatialIndex.txx (member
 # templates) have no turboc counterpart.
 # Synced with VITRAL a66c2ce1a: the alignment of the java layer with the JDK
@@ -86,6 +86,19 @@
 # (rpkBase common/commandLineOptions) was removed. The window system options
 # (gui/WindowGeometry, WindowGeometryOption, WindowSystemOptions) that the cpp
 # port takes for its visual debugger are not taken: this port has no window.
+# The hierarchical Galerkin radiosity core moved from rpkBase into VITRAL's
+# render/globalIllumination/galerkin package (doc/rpkGalerkinSimplificationPlan.md
+# phase 7; serial, without the parallel Jacobi of the cpp port), with
+# PlanarFace, which its face table holds, and the render/illumination
+# interfaces of its GalerkinIndirectIlluminationProvider. VITRAL's
+# RendererConfiguration now takes environment/material/IndirectIlluminationModel.
+# The discontinuity meshing solver of render/globalIllumination/galerkin
+# (discontinuityMeshing/, doc/rpkGalerkinSimplificationPlan.md phase 7; serial,
+# the cpp port's worker pool runs its workers in the calling thread) came with
+# the closure it needs: the Weiler-Atherton polygon clipper
+# (geometricProcessing/genericPolygonClipper), the polygon triangulators
+# (geometricProcessing/polygonTriangulation: Delaunay, conforming, refined) and
+# scene/csg/CsgDyadic, which their planar predicates use.
 java/io/BufferedInputStream.cpp
 java/io/BufferedInputStream.h
 java/io/BufferedOutputStream.cpp
@@ -333,6 +346,8 @@ vsdk/toolkit/environment/geometry/element/GeometryBounds.cpp
 vsdk/toolkit/environment/geometry/element/GeometryBounds.h
 vsdk/toolkit/environment/geometry/element/GeometryContainment.h
 vsdk/toolkit/environment/geometry/element/Intersection.h
+vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
+vsdk/toolkit/environment/geometry/element/PlanarFace.h
 vsdk/toolkit/environment/geometry/element/Ray.cpp
 vsdk/toolkit/environment/geometry/element/Ray.h
 vsdk/toolkit/environment/geometry/element/RayBoundary.cpp
@@ -458,6 +473,8 @@ vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_Polyhedra
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidNodesToString.cpp
 vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h
+vsdk/toolkit/environment/material/IndirectIlluminationModel.cpp
+vsdk/toolkit/environment/material/IndirectIlluminationModel.h
 vsdk/toolkit/environment/material/Material.h
 vsdk/toolkit/environment/material/PhongLobe.cpp
 vsdk/toolkit/environment/material/PhongLobe.h
@@ -554,6 +571,294 @@ vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h
 vsdk/toolkit/processing/ComputationalGeometry.cpp
 vsdk/toolkit/processing/ComputationalGeometry.h
 vsdk/toolkit/processing/Containment.h
+vsdk/toolkit/render/globalIllumination/galerkin/GalerkinFaceLocator.h
+vsdk/toolkit/render/globalIllumination/galerkin/GalerkinIndirectIlluminationProvider.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/GalerkinIndirectIlluminationProvider.h
+vsdk/toolkit/render/globalIllumination/galerkin/GalerkinSolver.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/GalerkinSolver.h
+vsdk/toolkit/render/globalIllumination/galerkin/GatheringClusteredStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/GatheringClusteredStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/GatheringSimpleStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/GatheringSimpleStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/GatheringStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/GatheringStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/ShootingStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/ShootingStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterCreationStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterCreationStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterLeafOperation.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterTraversalStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterTraversalStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/MaximumRadianceAccumulator.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/MaximumRadianceAccumulator.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/OrientedGatherer.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/OrientedGatherer.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/PowerAccumulator.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/PowerAccumulator.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ProjectedAreaAccumulator.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ProjectedAreaAccumulator.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ScratchRenderer.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ScratchRenderer.h
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ScratchVisibilityStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/clustering/ScratchVisibilityStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinBasisType.h
+vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinClusteringStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinElementRenderMode.h
+vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinErrorNorm.h
+vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinIterationMethod.h
+vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorClusteredStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorClusteredStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/BasisQuadGalerkin.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/BasisQuadGalerkin.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/BasisTriGalerkin.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/BasisTriGalerkin.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/ColorRgbMath.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/ElementSamples.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/FormFactorWorkspace.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/FormFactorWorkspace.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinDirectPotentials.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinDirectPotentials.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElementFlags.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElementTable.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElementTable.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinFaceTable.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinFaceTable.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinGeometryNodeKind.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinGeometryTable.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinGeometryTable.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinLinkListTable.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinLinkListTable.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinLinkTable.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinLinkTable.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinRadiometry.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinRadiometry.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinRole.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinState.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinState.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/Interaction.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/Interaction.h
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/ScratchVisibilityWorkspace.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/ScratchVisibilityWorkspace.h
+vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingClusteredStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingClusteredStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingSimpleStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingSimpleStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/refinement/HierarchicalRefinementStrategy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/refinement/HierarchicalRefinementStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/refinement/InteractionEvaluationCode.h
+vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementWorkspace.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinCandidateList.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinCandidateList.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinOccluderTest.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinOccluderTest.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinRayExclusions.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinShaftCullMode.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityQuery.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityQuery.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityWorkspace.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityWorkspace.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShadowCache.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShadowCache.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/Shaft.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/Shaft.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShaftCullStrategy.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShaftPlane.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShaftPlanePosition.h
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShaftPolygon.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShaftPolygon.h
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.h
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_CircularDoubleLinkedList.h
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_DoubleLinkedListNode.h
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DContourWA.h
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.h
+vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_VertexNode2D.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_BoundaryExtractor.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_BoundaryExtractor.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMesh.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMesh.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMeshTriangulator.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMeshTriangulator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstraintArrangement.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstraintArrangement.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstraintPiece.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_InteriorConstraints.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_PlanarPointKey.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_TriangulationBuilder.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_TriangulationBuilder.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedDelaunayTriangulation2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedDelaunayTriangulation2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedDelaunayTriangulationFaceBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedTriangulation2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedTriangulation2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedTriangulationFaceBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedTriangulationPlus2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_ConstrainedTriangulationPlus2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshFaceBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshVertexBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_MarkDomainInTriangulation.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_Sign.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_Triangulation2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_Triangulation2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_TriangulationFaceBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/_TriangulationVertexBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/internal/_TriangulationLineFaceCirculator2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/constrainedDelaunay/internal/_TriangulationLineFaceCirculator2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_EncroachedSubsegmentsLevelBase.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_EncroachedSubsegmentsLevelBase.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_EncroachedSubsegmentsLevelWithClusters.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_EncroachedSubsegmentsLevelWithClusters.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_FilterCirculator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_SubsegmentClusters.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_SubsegmentClusters.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_TriangulationConformer2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/encroachedSegments/_TriangulationConformer2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/holeFilling/_DelaunayHoleFiller.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/holeFilling/_DelaunayHoleFiller.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_FilteredQueueContainer.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_MesherLevel.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_MesherLevelDefaultImplementations.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_MesherLevelVisitors.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_RefinementPointStatus.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_TriangulationMesherLevelTraits2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_TriangulationRefImpl.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarBox.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarBox.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarConstructions.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarConstructions.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarLine.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarLine.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarSegment.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarSegment.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarTriangle.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarTriangle.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/pointLocation/_PointLocator.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/pointLocation/_PointLocator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_CompactContainer.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_FilterIterator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_HandleMap.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_HandlePair.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDataStructure2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDataStructure2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsCirculators2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsCirculators2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsFaceBase2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsFaceBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsIterators2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsIterators2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsVertexBase2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationUtils2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationUtils2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/_CircleTestCriterion.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/conforming/_CircleTestCriterion.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_BadTriangleQueue.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_BadTriangleQueue.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_BadTrianglesLevel.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_BadTrianglesLevel.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_DelaunayMeshCriteria2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_DelaunayMeshSizeCriteria2.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_DelaunayMeshSizeCriteria2.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_DelaunayTerminator.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_DelaunayTerminator.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_EncroachedSubsegmentsLevelVisitor.cpp
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_EncroachedSubsegmentsLevelVisitor.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_NoAfterNoInsertion.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_Treap.h
+vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/_TriangleBadness.h
+vsdk/toolkit/environment/scene/csg/CsgDyadic.cpp
+vsdk/toolkit/environment/scene/csg/CsgDyadic.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/DiscontinuityMeshingConfiguration.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/DiscontinuityMeshingConfiguration.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterEndpoint.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterEndpoint.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterHierarchy.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterHierarchy.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterLink.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterLink.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterPair.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterPair.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterRefinement.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterRefinement.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterRelinkResult.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterRelinkResult.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterTransport.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterTransport.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityLocator.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityLocator.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuitySegment.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuitySegment.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityTable.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityTable.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/OccluderIndex.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/OccluderIndex.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/CentralProjection.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/CentralProjection.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PatchFrame.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PatchFrame.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygon.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygon.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleElement.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleElement.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/InitialLinker.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/InitialLinker.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LinkShader.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LinkShader.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LocalMesh.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LocalMesh.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/QuadraticTriangle.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/QuadraticTriangle.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuard.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuard.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerPool.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerPool.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/PointFormFactor.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/PointFormFactor.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/TriangleFormFactor.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/TriangleFormFactor.h
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/VisibilityClassifier.cpp
+vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/VisibilityClassifier.h
+vsdk/toolkit/render/illumination/IndirectIlluminationProvider.h
+vsdk/toolkit/render/illumination/IndirectIlluminationQuery.h
+vsdk/toolkit/render/illumination/IndirectIlluminationReflectance.h
 vsdk/toolkit/render/raster/polygonScanConverter/PolygonBox.h
 vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.cpp
 vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.h

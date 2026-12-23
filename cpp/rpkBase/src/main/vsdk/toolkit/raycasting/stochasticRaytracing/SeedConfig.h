@@ -8,7 +8,7 @@
 
 class SeedConfig {
   private:
-    Seed *m_seeds;
+    Seed *seeds;
     static Seed xOrSeed;
 
   public:
@@ -34,20 +34,20 @@ class SeedConfig {
 inline
 SeedConfig::SeedConfig() {
     xOrSeed.SetSeed(0xF0, 0x65, 0xDE);
-    m_seeds = nullptr;
+    seeds = nullptr;
 }
 
 inline void
 SeedConfig::clear() {
-    if ( m_seeds ) {
-        delete[] m_seeds;
+    if ( seeds ) {
+        delete[] seeds;
     }
 }
 
 inline void
 SeedConfig::init(int maxDepth) {
     clear();
-    m_seeds = new Seed[maxDepth];
+    seeds = new Seed[maxDepth];
 }
 
 inline
@@ -58,12 +58,12 @@ SeedConfig::~SeedConfig() {
 inline void
 SeedConfig::save(int depth) {
     // Save the seed (supply dummy seed to seed48())
-    m_seeds[depth].SetSeed(Rand48::seed48(m_seeds[depth].GetSeed()));
+    seeds[depth].SetSeed(Rand48::seed48(seeds[depth].GetSeed()));
 
     //Generate a new seed, dependent on the current seed
     Seed tmpSeed{};
 
-    tmpSeed.SetSeed(m_seeds[depth]);
+    tmpSeed.SetSeed(seeds[depth]);
     // Fixed xor should do the trick. Note that you can not use
     // the random number generator itself to generate new seeds,
     // because the supplied random numbers *are* the (truncated) seeds
@@ -75,7 +75,7 @@ SeedConfig::save(int depth) {
 
 inline void
 SeedConfig::Restore(int depth) {
-    Rand48::seed48(m_seeds[depth].GetSeed());
+    Rand48::seed48(seeds[depth].GetSeed());
 }
 
 #endif

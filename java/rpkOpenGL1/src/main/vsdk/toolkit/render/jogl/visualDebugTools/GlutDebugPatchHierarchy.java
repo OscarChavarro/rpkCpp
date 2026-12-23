@@ -5,7 +5,6 @@ import com.jogamp.opengl.GL2;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.options.RpkConfiguration;
 import vsdk.toolkit.render.jogl.Opengl;
@@ -65,29 +64,29 @@ public final class GlutDebugPatchHierarchy {
         return level > maxLevel ? maxLevel : level;
     }
 
-    private static RpkElement selectedPatchRoot(Scene scene, int patchIndex) {
+    private static int selectedPatchRoot(Scene scene, int patchIndex) {
         if ( scene == null || scene.patchList == null ) {
-            return null;
+            return -1;
         }
         if ( patchIndex < 0 || patchIndex >= scene.patchList.size() ) {
-            return null;
+            return -1;
         }
 
         return RadianceHierarchyOpenGLRenderer.topLevelElement(scene, scene.patchList.get(patchIndex));
     }
 
-    public static int maxLevelFromElement(RpkElement element) {
-        if ( element == null || element.getRegularSubElements() == null ) {
+    public static int maxLevelFromElement(RadianceHierarchyView view, int element) {
+        if ( element < 0 || !view.hasRegularSubElements(element) ) {
             return 0;
         }
 
         int maxDepth = 0;
         for ( int i = 0; i < 4; i++ ) {
-            RpkElement child = element.getRegularSubElements()[i];
-            if ( child == null ) {
+            int child = view.getRegularSubElement(element, i);
+            if ( child < 0 ) {
                 continue;
             }
-            final int childDepth = 1 + maxLevelFromElement(child);
+            final int childDepth = 1 + maxLevelFromElement(view, child);
             if ( childDepth > maxDepth ) {
                 maxDepth = childDepth;
             }
@@ -97,17 +96,17 @@ public final class GlutDebugPatchHierarchy {
 
     private static void renderElementGray(
         RadianceHierarchyView view,
-        RpkElement element,
+        int element,
         RpkConfiguration renderOptions)
     {
-        if ( view == null || element == null || renderOptions == null ) {
+        if ( view == null || element < 0 || renderOptions == null ) {
             return;
         }
         ToneMappingContext toneMapOptions = view.getToneMapping();
         if ( toneMapOptions == null ) {
             return;
         }
-        if ( element.isCluster() ) {
+        if ( view.isCluster(element) ) {
             return;
         }
         GL2 gl = Opengl.getCurrentGl();
@@ -177,8 +176,8 @@ public final class GlutDebugPatchHierarchy {
             }
 
             Patch patch = scene.patchList.get(patchIndex);
-            RpkElement element = RadianceHierarchyOpenGLRenderer.topLevelElement(scene, patch);
-            if ( element == null ) {
+            int element = RadianceHierarchyOpenGLRenderer.topLevelElement(scene, patch);
+            if ( element < 0 ) {
                 continue;
             }
 
@@ -187,9 +186,9 @@ public final class GlutDebugPatchHierarchy {
                 for ( int i = 0; i < interactionsToRender.size(); i++ ) {
                     final RadianceHierarchyLink interaction = interactionsToRender.get(i);
                     final Patch sourcePatch =
-                        interaction.getSource() == null ? null : view.getPatch(interaction.getSource());
+                        interaction.getSource() < 0 ? null : view.getPatch(interaction.getSource());
                     final Patch receiverPatch =
-                        interaction.getReceiver() == null ? null : view.getPatch(interaction.getReceiver());
+                        interaction.getReceiver() < 0 ? null : view.getPatch(interaction.getReceiver());
 
                     final boolean isPrimaryInteraction =
                         sourcePatch == primaryPatch || receiverPatch == primaryPatch;
@@ -212,22 +211,22 @@ public final class GlutDebugPatchHierarchy {
 
     private static void renderElementAtLevel(
         RadianceHierarchyView view,
-        RpkElement element,
+        int element,
         int hierarchyLevel,
         RpkConfiguration renderOptions)
     {
-        if ( view == null || element == null || renderOptions == null ) {
+        if ( view == null || element < 0 || renderOptions == null ) {
             return;
         }
 
-        if ( hierarchyLevel <= 0 || element.getRegularSubElements() == null ) {
+        if ( hierarchyLevel <= 0 || !view.hasRegularSubElements(element) ) {
             RadianceHierarchyOpenGLRenderer.drawElement(view, element, RadianceHierarchyOpenGLRenderer.renderMode(renderOptions), renderOptions);
             return;
         }
 
         for ( int i = 0; i < 4; i++ ) {
-            RpkElement child = element.getRegularSubElements()[i];
-            if ( child != null ) {
+            int child = view.getRegularSubElement(element, i);
+            if ( child >= 0 ) {
                 renderElementAtLevel(view, child, hierarchyLevel - 1, renderOptions);
             }
         }
@@ -272,11 +271,11 @@ public final class GlutDebugPatchHierarchy {
 
     private static void drawSelectedPatchCenterMarker(
         RadianceHierarchyView view,
-        RpkElement topLevelElement,
+        int topLevelElement,
         RpkConfiguration renderOptions,
         double epsilon)
     {
-        if ( view == null || topLevelElement == null || renderOptions == null ) {
+        if ( view == null || topLevelElement < 0 || renderOptions == null ) {
             return;
         }
 
@@ -431,9 +430,9 @@ public final class GlutDebugPatchHierarchy {
         for ( int i = 0; i < interactionsToRender.size(); i++ ) {
             final RadianceHierarchyLink interaction = interactionsToRender.get(i);
             final Patch sourcePatch =
-                interaction.getSource() == null ? null : view.getPatch(interaction.getSource());
+                interaction.getSource() < 0 ? null : view.getPatch(interaction.getSource());
             final Patch receiverPatch =
-                interaction.getReceiver() == null ? null : view.getPatch(interaction.getReceiver());
+                interaction.getReceiver() < 0 ? null : view.getPatch(interaction.getReceiver());
 
             if ( sourcePatch != primaryPatch ) {
                 GlutDebugPatchHierarchy.addPatchIfNotPresent(interactingPatches, sourcePatch);
@@ -464,12 +463,12 @@ public final class GlutDebugPatchHierarchy {
         gl.glLineWidth(2.0f);
 
         for ( int i = 0; i < interactingPatches.size(); i++ ) {
-            final RpkElement topLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(scene, interactingPatches.get(i));
-            if ( topLevelElement == null || topLevelElement.isCluster() ) {
+            final int topLevelElement = RadianceHierarchyOpenGLRenderer.topLevelElement(scene, interactingPatches.get(i));
+            if ( topLevelElement < 0 || view.isCluster(topLevelElement) ) {
                 continue;
             }
 
-            final int maxLevel = maxLevelFromElement(topLevelElement);
+            final int maxLevel = maxLevelFromElement(view, topLevelElement);
             final int clampedLevel = clampLevel(hierarchyLevel, maxLevel);
             renderElementAtLevel(view, topLevelElement, clampedLevel, interactingRenderOptions);
         }
@@ -480,11 +479,11 @@ public final class GlutDebugPatchHierarchy {
 
     private static void drawSecondarySelectedPatchMarker(
         RadianceHierarchyView view,
-        RpkElement topLevelElement,
+        int topLevelElement,
         RpkConfiguration renderOptions,
         int hierarchyLevel)
     {
-        if ( topLevelElement == null || renderOptions == null || topLevelElement.isCluster() ) {
+        if ( topLevelElement < 0 || renderOptions == null || view.isCluster(topLevelElement) ) {
             return;
         }
         GL2 gl = Opengl.getCurrentGl();
@@ -492,7 +491,7 @@ public final class GlutDebugPatchHierarchy {
             return;
         }
 
-        final int maxLevel = maxLevelFromElement(topLevelElement);
+        final int maxLevel = maxLevelFromElement(view, topLevelElement);
         final int secondaryHierarchyLevel = clampLevel(hierarchyLevel, maxLevel);
 
         RpkConfiguration secondaryRenderOptions = new RpkConfiguration(renderOptions);
@@ -514,8 +513,8 @@ public final class GlutDebugPatchHierarchy {
     }
 
     public static int maxLevelForSelectedPatch(Scene scene, int patchIndex) {
-        final RpkElement topLevelElement = selectedPatchRoot(scene, patchIndex);
-        return maxLevelFromElement(topLevelElement);
+        final int topLevelElement = selectedPatchRoot(scene, patchIndex);
+        return maxLevelFromElement(RadianceHierarchyOpenGLRenderer.hierarchyView(scene), topLevelElement);
     }
 
     public static int maxLevelAcrossScene(Scene scene) {
@@ -525,8 +524,8 @@ public final class GlutDebugPatchHierarchy {
 
         int maxLevel = 0;
         for ( int patchIndex = 0; patchIndex < scene.patchList.size(); patchIndex++ ) {
-            final RpkElement topLevelElement = selectedPatchRoot(scene, patchIndex);
-            final int patchMaxLevel = maxLevelFromElement(topLevelElement);
+            final int topLevelElement = selectedPatchRoot(scene, patchIndex);
+            final int patchMaxLevel = maxLevelFromElement(RadianceHierarchyOpenGLRenderer.hierarchyView(scene), topLevelElement);
             if ( patchMaxLevel > maxLevel ) {
                 maxLevel = patchMaxLevel;
             }
@@ -555,9 +554,9 @@ public final class GlutDebugPatchHierarchy {
             interactionsToRender);
 
         final RadianceHierarchyView view = RadianceHierarchyOpenGLRenderer.hierarchyView(scene);
-        final RpkElement primaryTopLevelElement = selectedPatchRoot(scene, primaryPatchIndex);
-        if ( primaryTopLevelElement != null ) {
-            final int maxLevel = maxLevelFromElement(primaryTopLevelElement);
+        final int primaryTopLevelElement = selectedPatchRoot(scene, primaryPatchIndex);
+        if ( primaryTopLevelElement >= 0 ) {
+            final int maxLevel = maxLevelFromElement(view, primaryTopLevelElement);
             final int clampedLevel = clampLevel(hierarchyLevel, maxLevel);
 
             RpkConfiguration selectedRenderOptions = new RpkConfiguration(renderOptions);
@@ -579,7 +578,7 @@ public final class GlutDebugPatchHierarchy {
             return;
         }
 
-        final RpkElement secondaryTopLevelElement = selectedPatchRoot(scene, secondaryPatchIndex);
+        final int secondaryTopLevelElement = selectedPatchRoot(scene, secondaryPatchIndex);
         drawSecondarySelectedPatchMarker(
             RadianceHierarchyOpenGLRenderer.hierarchyView(scene),
             secondaryTopLevelElement,

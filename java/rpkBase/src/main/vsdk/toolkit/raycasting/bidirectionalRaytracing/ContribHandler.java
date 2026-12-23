@@ -29,7 +29,7 @@ public class ContribHandler {
     public ColorRgb compute(BiPath path) {
         int length;
 
-        length = path.m_eyeSize + path.m_lightSize;
+        length = path.eyeSize + path.lightSize;
 
         if ( length > maxLength ) {
             Logger.reportMessage(this, Logger.ERROR, "CContribHandler::Compute", "Path too long !!");

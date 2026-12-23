@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 
 /**
 Radiometric summary of the patches of a scene, computed once when the scene
@@ -78,7 +78,7 @@ export class SceneRadiometry {
       this.averageReflectivity,
     ];
     for (let i = 0; i < colors.length; i++) {
-      values.push(colors[i]!.r, colors[i]!.g, colors[i]!.b);
+      values.push(colors[i]!.red, colors[i]!.green, colors[i]!.blue);
     }
     return values;
   }

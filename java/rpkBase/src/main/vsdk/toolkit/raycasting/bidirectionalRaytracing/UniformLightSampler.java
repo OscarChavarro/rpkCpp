@@ -81,13 +81,13 @@ public class UniformLightSampler extends NextEventSampler {
         // sampler. Otherwise, pdf's cannot be calculated
         // Visibility is NOT determined here!
 
-        newNode.m_depth = 0;
-        newNode.m_rayType = PathRayType.STOPS;
+        newNode.depth = 0;
+        newNode.rayType = PathRayType.STOPS;
 
-        newNode.m_useBsdf = null;
-        newNode.m_inBsdf = null;
-        newNode.m_outBsdf = null;
-        newNode.m_G = 1.0;
+        newNode.useBsdf = null;
+        newNode.inBsdf = null;
+        newNode.outBsdf = null;
+        newNode.geometricFactor = 1.0;
 
         // Choose light
         if ( unitsActive ) {
@@ -122,21 +122,21 @@ public class UniformLightSampler extends NextEventSampler {
 
             if ( light.getMaterial() != null && light.getMaterial().hasEmission() ) {
                 boolean[] shadingPointOk = {false};
-                SurfaceShadingPoint thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+                SurfaceShadingPoint thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
                 if ( !shadingPointOk[0] ) {
                     return false;
                 }
                 dir = light.getMaterial().emissionSample(thisShadingPoint, flags, x1, x2, null, pdf);
             }
 
-            point = thisNode.m_hit.getPoint().subtract(dir); // Fake hit at distance 1!
+            point = thisNode.hit.getPoint().subtract(dir); // Fake hit at distance 1!
 
-            newNode.m_hit.init(light, point, null, light.getMaterial());
+            newNode.hit.init(light, point, null, light.getMaterial());
 
             // Fill in directions
-            newNode.m_inDirT = dir.multiply(-1.0);
-            newNode.m_inDirF = dir;
-            newNode.m_normal = dir;
+            newNode.inDirT = dir.multiply(-1.0);
+            newNode.inDirF = dir;
+            newNode.normal = dir;
 
             pdfPoint = pdf[0];   // every direction corresponds to 1 point
         } else {
@@ -144,18 +144,18 @@ public class UniformLightSampler extends NextEventSampler {
             pdfPoint = 1.0 / light.getArea();
 
             // Fake a hit record
-            newNode.m_hit.init(light, point, light.getNormal(), light.getMaterial());
+            newNode.hit.init(light, point, light.getNormal(), light.getMaterial());
             Vector3Dd[] normal = {new Vector3Dd()};
-            newNode.m_hit.shadingNormal(normal, epsilon);
-            newNode.m_hit.setNormal(normal[0]);
-            newNode.m_normal = newNode.m_hit.getNormal();
+            newNode.hit.shadingNormal(normal, epsilon);
+            newNode.hit.setNormal(normal[0]);
+            newNode.normal = newNode.hit.getNormal();
         }
 
         // inDir's not filled in
-        newNode.m_pdfFromPrev = pdfLight * pdfPoint;
+        newNode.pdfFromPrev = pdfLight * pdfPoint;
 
         // Component propagation
-        newNode.m_accUsedComponents = 0; // Light has no accumulated comps.
+        newNode.accUsedComponents = 0; // Light has no accumulated comps.
 
         newNode.accumulatedRussianRouletteFactors = 1.0;
 
@@ -182,21 +182,21 @@ public class UniformLightSampler extends NextEventSampler {
             if ( lightList == null ) {
                 return 0.0;
             }
-            Vector3Dd position = newNode.m_hit.getPoint();
-            localPdf = lightList.evalPdf(newNode.m_hit.getPatch(), position, epsilon);
+            Vector3Dd position = newNode.hit.getPoint();
+            localPdf = lightList.evalPdf(newNode.hit.getPatch(), position, epsilon);
         }
 
         // Prob for choosing this point(/direction)
-        if ( newNode.m_hit.getPatch().hasZeroVertices() ) {
+        if ( newNode.hit.getPatch().hasZeroVertices() ) {
             // virtual patch has no area!
             // choosing a point == choosing a dir --> use pdf from evalEdf
-            if ( newNode.m_hit.getPatch().getMaterial() == null || !newNode.m_hit.getPatch().getMaterial().hasEmission() ) {
+            if ( newNode.hit.getPatch().getMaterial() == null || !newNode.hit.getPatch().getMaterial().hasEmission() ) {
                 pdfDir = 0.0;
             } else {
                 double[] outPdfDir = new double[] {0.0};
-                newNode.m_hit.getPatch().getMaterial().emissionEvaluate(
+                newNode.hit.getPatch().getMaterial().emissionEvaluate(
                     null,
-                    newNode.m_inDirF,
+                    newNode.inDirF,
                     ScatteringComponent.DIFFUSE | ScatteringComponent.GLOSSY | ScatteringComponent.SPECULAR,
                     outPdfDir);
                 pdfDir = outPdfDir[0];
@@ -205,8 +205,8 @@ public class UniformLightSampler extends NextEventSampler {
             localPdf *= pdfDir;
         } else {
             // Normal patch, choosing point uniformly
-            if ( localPdf >= epsilon && newNode.m_hit.getPatch().getArea() > epsilon ) {
-                localPdf = localPdf / newNode.m_hit.getPatch().getArea();
+            if ( localPdf >= epsilon && newNode.hit.getPatch().getArea() > epsilon ) {
+                localPdf = localPdf / newNode.hit.getPatch().getArea();
             } else {
                 localPdf = 0.0;
             }

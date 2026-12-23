@@ -1,4 +1,4 @@
-import { RpkGeometry } from "../skin/RpkGeometry";
+import { RpkGeometry } from "../environment/geometry/patchHierarchy/RpkGeometry";
 
 export class OctreeChild {
   public geometry: RpkGeometry | null;

@@ -16,7 +16,7 @@ import vsdk.toolkit.render.jogl.visualDebugTools.GlutDebugState;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.scene.RadianceMethod;
 import vsdk.toolkit.scene.Scene;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.common.color.toneMapping.ToneMap;
 import vsdk.toolkit.common.color.toneMapping.ToneMappingContext;

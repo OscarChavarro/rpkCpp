@@ -136,8 +136,8 @@ public class FlagChain {
         ColorRgb result = new ColorRgb();
         ColorRgb tmpCol;
         result = new ColorRgb(1.0, 1.0, 1.0);
-        int eyeSize = path.m_eyeSize;
-        int lightSize = path.m_lightSize;
+        int eyeSize = path.eyeSize;
+        int lightSize = path.lightSize;
 
         SimpleRaytracingPathNode node;
 
@@ -147,18 +147,18 @@ public class FlagChain {
         }
 
         // Flag chain start at the light node and end at the eye node
-        node = path.m_lightPath;
+        node = path.lightPath;
 
         for ( int i = 0; i < lightSize; i++ ) {
-            tmpCol = node.m_bsdfComp.Sum(chain[i]);
+            tmpCol = node.bsdfComp.Sum(chain[i]);
             result = result.multiply(new ColorRgb(tmpCol));
             node = node.next();
         }
 
-        node = path.m_eyePath;
+        node = path.eyePath;
 
         for ( int i = 0; i < eyeSize; i++ ) {
-            tmpCol = node.m_bsdfComp.Sum(chain[length - 1 - i]);
+            tmpCol = node.bsdfComp.Sum(chain[length - 1 - i]);
             result = result.multiply(new ColorRgb(tmpCol));
             node = node.next();
         }

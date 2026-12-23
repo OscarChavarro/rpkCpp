@@ -115,8 +115,8 @@ FlagChain::compute(BiPath *path) const {
     double red = 1.0;
     double green = 1.0;
     double blue = 1.0;
-    int eyeSize = path->m_eyeSize;
-    int lightSize = path->m_lightSize;
+    int eyeSize = path->eyeSize;
+    int lightSize = path->lightSize;
 
     SimpleRaytracingPathNode *node;
 
@@ -126,20 +126,20 @@ FlagChain::compute(BiPath *path) const {
     }
 
     // Flag chain start at the light node and end at the eye node
-    node = path->m_lightPath;
+    node = path->lightPath;
 
     for ( int i = 0; i < lightSize; i++ ) {
-        const ColorRgb tmpCol = node->m_bsdfComp.Sum(chain[i]);
+        const ColorRgb tmpCol = node->bsdfComp.Sum(chain[i]);
         red *= tmpCol.getR();
         green *= tmpCol.getG();
         blue *= tmpCol.getB();
         node = node->next();
     }
 
-    node = path->m_eyePath;
+    node = path->eyePath;
 
     for ( int i = 0; i < eyeSize; i++ ) {
-        const ColorRgb tmpCol = node->m_bsdfComp.Sum(chain[length - 1 - i]);
+        const ColorRgb tmpCol = node->bsdfComp.Sum(chain[length - 1 - i]);
         red *= tmpCol.getR();
         green *= tmpCol.getG();
         blue *= tmpCol.getB();
@@ -318,7 +318,7 @@ ColorRgb
 ContribHandler::compute(BiPath *path) {
     int length;
 
-    length = path->m_eyeSize + path->m_lightSize;
+    length = path->eyeSize + path->lightSize;
 
     if ( length > maxLength ) {
         Logger::reportMessage("FlagChain", Logger::ERROR, "CContribHandler::Compute", "Path too long !!");

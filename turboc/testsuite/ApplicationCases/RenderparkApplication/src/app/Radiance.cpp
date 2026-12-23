@@ -4,6 +4,7 @@ Stuff common to all radiance methods
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
+#include "vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod.h"
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
     #include "vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkRadianceMethod.h"
@@ -50,6 +51,8 @@ Radiance::createRadianceMethod(
     (void) photonMapConfig;
 #endif
     switch ( method ) {
+        case GeneralOptions::DISCONTINUITY_MESHING:
+            return new DiscontinuityMeshingRadianceMethod();
 #ifdef RAYTRACING_ENABLED
         case GeneralOptions::STOCHASTIC_JACOBI:
             return new StochasticJacobiRadianceMethod(

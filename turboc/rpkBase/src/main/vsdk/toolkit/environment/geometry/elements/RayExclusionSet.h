@@ -1,6 +1,7 @@
 #ifndef __RAY_EXCLUSION_SET__
 #define __RAY_EXCLUSION_SET__
 
+#include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/elements/PatchConstants.h"
 #include "vsdk/toolkit/environment/geometry/elements/ExcludableGeometry.h"
 
@@ -20,7 +21,7 @@ below a geometry are a contiguous interval of face indices, so the face test
 is two comparisons per excluded geometry and needs no pointers. The caller
 gives each geometry together with its face index interval, so this class
 only knows geometries by identity (as ExcludableGeometry, the base of
-RpkGeometry) and stays below the skin level.
+RpkGeometry) and stays below the patch hierarchy level.
 
 Shared, read-only: it has no setters, and every query is const.
 */

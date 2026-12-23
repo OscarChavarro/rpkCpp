@@ -1,10 +1,10 @@
 // Description of the approximation types
 export class ApproximationTypeDescription {
   public name: string;
-  public basis_size: number;
+  public basisSize: number;
 
   public constructor() {
     this.name = "";
-    this.basis_size = 0;
+    this.basisSize = 0;
   }
 }

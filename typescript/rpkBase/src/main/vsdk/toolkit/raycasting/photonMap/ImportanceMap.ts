@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 /**
 The real importance map storage
 */
@@ -14,19 +14,19 @@ import { PhotonMapImportanceOptions } from "./PhotonMapImportanceOptions";
 import { PhotonMapState } from "./PhotonMapState";
 
 export class ImportanceMap extends PhotonMap {
-  private m_maxImp: number;
-  private m_avgImp: number;
-  private m_totalMaxDistance: number;
-  private m_preReconPhotons: number;
-  private m_impScalePtr: number[];
+  private maxImp: number;
+  private avgImp: number;
+  private totalMaxDistance: number;
+  private preReconPhotons: number;
+  private impScalePtr: number[];
 
   public constructor(photonMapState: PhotonMapState, estimate_nrp: number[], impScalePtr: number[]) {
     super(photonMapState, estimate_nrp, true);
-    this.m_maxImp = 0.0;
-    this.m_avgImp = 0.0;
-    this.m_totalMaxDistance = 0.0;
-    this.m_preReconPhotons = 0;
-    this.m_impScalePtr = impScalePtr;
+    this.maxImp = 0.0;
+    this.avgImp = 0.0;
+    this.totalMaxDistance = 0.0;
+    this.preReconPhotons = 0;
+    this.impScalePtr = impScalePtr;
   }
 
   public override addPhoton(photon: Photon, normal: Vector3Dd, flags: number): boolean {
@@ -34,13 +34,13 @@ export class ImportanceMap extends PhotonMap {
   }
 
   public reconstructImportance(pos: Vector3Dd, normal: Vector3Dd): number {
-    const maxDistance = this.m_distances[0]!;
+    const maxDistance = this.distances[0]!;
     let result = 0.0;
 
-    for (let i = 0; i < this.m_nrpFound; i++) {
-      const importon = this.m_photons[i]!;
+    for (let i = 0; i < this.nrpFound; i++) {
+      const importon = this.photons[i]!;
       const dir = importon.dir();
-      const importance = importon.power().r;
+      const importance = importon.power().red;
 
       const cosTheta = dir.dotProduct(normal);
       if (cosTheta > 0.0) {
@@ -52,7 +52,7 @@ export class ImportanceMap extends PhotonMap {
       return 0.0;
     }
 
-    const factor = 1.0 / (globalThis.Math.PI * maxDistance * this.m_totalPaths);
+    const factor = 1.0 / (globalThis.Math.PI * maxDistance * this.totalPaths);
     result *= factor;
 
     return result;
@@ -65,7 +65,7 @@ export class ImportanceMap extends PhotonMap {
   }
 
   public getRequiredDensity(camera: CameraRaySampler, pos: Vector3Dd, normal: Vector3Dd): number {
-    if (this.m_nrPhotons === 0) {
+    if (this.nrPhotons === 0) {
       return this.photonMapState.constantRD;
     }
 
@@ -73,18 +73,18 @@ export class ImportanceMap extends PhotonMap {
 
     this.checkNBalance();
 
-    if (this.m_precomputeIrradiance) {
-      if (!this.m_irradianceComputed || (this.m_preReconPhotons !== this.m_estimate_nrp[0])) {
+    if (this.irradiancePrecomputationEnabled) {
+      if (!this.irradianceComputed || (this.preReconPhotons !== this.estimateNrp[0])) {
         this.precomputeIrradiance();
       }
 
-      const photon = this.DoIrradianceQuery(pos, normal, this.m_totalMaxDistance);
+      const photon = this.DoIrradianceQuery(pos, normal, this.totalMaxDistance);
 
       if (photon !== null) {
         switch (this.photonMapState.importanceOption) {
           case PhotonMapImportanceOptions.USE_IMPORTANCE:
-            density = photon.m_irradiance.r;
-            density *= this.m_impScalePtr[0]!;
+            density = photon.irradiance.red;
+            density *= this.impScalePtr[0]!;
             break;
           default:
             VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "ImportanceMap::getRequiredDensity", "Unsupported importance option");
@@ -96,16 +96,16 @@ export class ImportanceMap extends PhotonMap {
       }
     }
     else {
-      this.m_nrpFound = this.doQuery(pos);
+      this.nrpFound = this.doQuery(pos);
 
-      if (this.m_nrpFound < 3) {
+      if (this.nrpFound < 3) {
         return 0.0;
       }
 
       switch (this.photonMapState.importanceOption) {
         case PhotonMapImportanceOptions.USE_IMPORTANCE:
           density = this.getImpReqDensity(camera, pos, normal);
-          density *= this.m_impScalePtr[0]!;
+          density *= this.impScalePtr[0]!;
           break;
         default:
           VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "ImportanceMap::getRequiredDensity", "Unsupported importance option");
@@ -127,8 +127,8 @@ export class ImportanceMap extends PhotonMap {
     pot: number[],
     diff: number[]
   ): void {
-    this.m_nrpFound = this.doQuery(pos);
-    if (this.m_nrpFound < 5) {
+    this.nrpFound = this.doQuery(pos);
+    if (this.nrpFound < 5) {
       imp[0] = 0.0;
       pot[0] = 0.0;
       diff[0] = 0.0;
@@ -151,32 +151,32 @@ export class ImportanceMap extends PhotonMap {
 
     this.ComputeAllRequiredDensities(camera, pos, normal, imp, pot, diff);
 
-    pot[0] = this.m_distances[0]!;
-    this.m_totalMaxDistance = globalThis.Math.max(pot[0], this.m_totalMaxDistance);
+    pot[0] = this.distances[0]!;
+    this.totalMaxDistance = globalThis.Math.max(pot[0], this.totalMaxDistance);
 
     photon.SetIrradiance(new ColorRgbMutable(imp[0]!, imp[0]!, imp[0]!));
-    if (imp[0]! > this.m_maxImp) {
-      this.m_maxImp = imp[0]!;
+    if (imp[0]! > this.maxImp) {
+      this.maxImp = imp[0]!;
     }
 
-    this.m_avgImp += imp[0]!;
+    this.avgImp += imp[0]!;
   }
 
   public override precomputeIrradiance(): void {
     process.stderr.write("ImportanceMap::precomputeIrradiance\n");
-    this.m_maxImp = 0.0;
-    this.m_avgImp = 0.0;
-    this.m_preReconPhotons = this.m_estimate_nrp[0]!;
-    this.m_totalMaxDistance = 0.0;
-    this.m_irradianceComputed = false;
+    this.maxImp = 0.0;
+    this.avgImp = 0.0;
+    this.preReconPhotons = this.estimateNrp[0]!;
+    this.totalMaxDistance = 0.0;
+    this.irradianceComputed = false;
 
     super.precomputeIrradiance();
 
-    if (this.m_nrPhotons > 0) {
-      this.m_avgImp /= this.m_nrPhotons;
+    if (this.nrPhotons > 0) {
+      this.avgImp /= this.nrPhotons;
     }
-    if (this.m_estimate_nrp[0]! > 0) {
-      this.m_totalMaxDistance *= 20.0 / this.m_estimate_nrp[0]!;
+    if (this.estimateNrp[0]! > 0) {
+      this.totalMaxDistance *= 20.0 / this.estimateNrp[0]!;
     }
   }
 }

@@ -4,27 +4,12 @@
 
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/environment/geometry/elements/Numeric.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
-#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinBasis.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy.h"
-#include "vsdk/toolkit/galerkin/GatheringClusteredStrategy.h"
-#include "vsdk/toolkit/galerkin/GatheringSimpleStrategy.h"
-#include "vsdk/toolkit/galerkin/clustering/ScratchVisibilityStrategy.h"
-#include "vsdk/toolkit/galerkin/ShootingStrategy.h"
-
-/**
-Galerkin radiosity, with the following variants:
-- With or without hierarchical refinement
-- With or without clusters
-- With Jacobi, Gauss-Seidel or South well iterations
-- With potential-driven or not
-*/
-
-GalerkinState GalerkinRadianceMethod::galerkinState;
+#include "vsdk/toolkit/galerkin/GalerkinSceneTables.h"
+#include "vsdk/toolkit/render/Potential.h"
 
 java::String
 GalerkinRadianceMethod::formatToString(const char *format, va_list arguments) {
@@ -80,16 +65,31 @@ GalerkinRadianceMethod::appendStatsText(char *buffer, int *offset, const char *f
     }
 }
 
-void
-GalerkinRadianceMethod::freeMemory() {
-    ScratchVisibilityStrategy::scratchTerminate(&GalerkinRadianceMethod::galerkinState);
-}
-
 GalerkinRadianceMethod::GalerkinRadianceMethod():
-    gatheringStrategy(nullptr),
-    hierarchyView(&galerkinState)
+    faces(),
+    geometries(),
+    directPotentials(),
+    visibility(nullptr),
+    toneMapOptions(nullptr),
+    solver(),
+    hierarchyView(solver.getState())
 {
     className = GALERKIN;
+    solver.setFaces(&faces);
+}
+
+GalerkinRadianceMethod::~GalerkinRadianceMethod() {
+    deleteVisibility();
+}
+
+GalerkinSolver &
+GalerkinRadianceMethod::getSolver() {
+    return solver;
+}
+
+const GalerkinSolver &
+GalerkinRadianceMethod::getSolver() const {
+    return solver;
 }
 
 const RadianceHierarchyView *
@@ -97,78 +97,43 @@ GalerkinRadianceMethod::getHierarchyView() const {
     return &hierarchyView;
 }
 
-GalerkinRadianceMethod::~GalerkinRadianceMethod() {
-    if ( galerkinState.topCluster != nullptr ) {
-        galerkinState.topCluster = nullptr;
+/**
+Copies the inputs of the solve that the scene keeps up to date: its radiometry
+and the direct potentials of its faces
+*/
+void
+GalerkinRadianceMethod::copyInputs(const Scene *scene) {
+    solver.setRadiometry(GalerkinSceneTables::radiometry(scene));
+    const DirectPotentialTable *sceneDirectPotentials = scene->getDirectPotentials();
+    const int numberOfFaces = sceneDirectPotentials != nullptr ? sceneDirectPotentials->getNumberOfFaces() : 0;
+    directPotentials.setNumberOfFaces(numberOfFaces);
+    for ( int i = 0; i < numberOfFaces; i++ ) {
+        directPotentials.set(i, sceneDirectPotentials->get(i));
     }
-    if ( gatheringStrategy != nullptr ) {
-        delete gatheringStrategy;
-        gatheringStrategy = nullptr;
+    if ( sceneDirectPotentials != nullptr ) {
+        directPotentials.setMaximums(sceneDirectPotentials->getMaximumPotential(), sceneDirectPotentials->getMaximumImportance());
+    } else {
+        directPotentials.setMaximums(0.0, 0.0);
     }
+    solver.setDirectPotentials(&directPotentials);
+}
+
+void
+GalerkinRadianceMethod::deleteVisibility() {
+    solver.setVisibility(nullptr, nullptr);
+    delete visibility;
+    visibility = nullptr;
 }
 
 /**
-For counting how much CPU time was used for the computations
+Recomputes the color of a patch from its radiance (with the ambient radiance
+when the option is on)
 */
 void
-GalerkinRadianceMethod::updateCpuSecs() {
-    const long long t = java::System::nanoTime();
-    galerkinState.cpuSeconds += static_cast<double>(static_cast<double>(t - galerkinState.lastClock) / 1000000000.0);
-    galerkinState.lastClock = t;
-}
-
-void
-GalerkinRadianceMethod::patchInit(Patch *patch, const DirectPotentialTable *directPotentials, FaceColorTable *faceColors) {
-    if ( galerkinState.useConstantRadiance ) {
-        // See Neumann et-al, "The Constant Radiosity Step", Euro-graphics Rendering Workshop
-        // '95, Dublin, Ireland, June 1995, p 336-344
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL ) {
-            galerkinState.topLevelElement(patch)->getUnShotRadiance()[0] =
-                galerkinGetRadiance(patch).subtract(galerkinState.constantRadiance);
-        }
-    } else {
-        galerkinSetRadiance(patch, galerkinState.topLevelElement(patch)->getEd());
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod::SOUTH_WELL ) {
-            galerkinState.topLevelElement(patch)->getUnShotRadiance()[0] = galerkinGetRadiance(patch);
-        }
-    }
-
-    if ( galerkinState.importanceDriven ) {
-        switch ( galerkinState.galerkinIterationMethod ) {
-            case GalerkinIterationMethod::GAUSS_SEIDEL:
-            case GalerkinIterationMethod::JACOBI:
-            case GalerkinIterationMethod::PARALLEL_JACOBI:
-                galerkinSetPotential(patch, directPotentials->get(patch->getFaceIndex()));
-                break;
-            case GalerkinIterationMethod::SOUTH_WELL:
-                galerkinSetPotential(patch, directPotentials->get(patch->getFaceIndex()));
-                galerkinSetUnShotPotential(patch, directPotentials->get(patch->getFaceIndex()));
-                break;
-            default:
-                Logger::reportMessage("GalerkinRadianceMethod", Logger::FATAL_ERROR, "patchInit", "Invalid iteration method");
-        }
-    }
-
-    recomputePatchColor(patch, faceColors);
-}
-
-/**
-Recomputes the color of a patch using ambient radiance term, ... if requested for
-*/
-void
-GalerkinRadianceMethod::recomputePatchColor(Patch *patch, FaceColorTable *faceColors) {
-    const ColorRgb reflectivity = galerkinState.topLevelElement(patch)->getRd();
-
-    // Compute the patches color based on its radiance + ambient radiance if desired
-    if ( galerkinState.useAmbientRadiance ) {
-        const ColorRgb radianceWithAmbient = reflectivity.multiply(galerkinState.ambientRadiance).add(galerkinGetRadiance(patch));
-        const ColorRgb patchColor = ToneMap::radianceToRgb(radianceWithAmbient, *galerkinState.toneMapOptions);
-        faceColors->set(patch->getFaceIndex(), patchColor);
-    } else {
-        const ColorRgb patchColor = ToneMap::radianceToRgb(galerkinGetRadiance(patch), *galerkinState.toneMapOptions);
-        faceColors->set(patch->getFaceIndex(), patchColor);
-    }
-    patch->computeVertexColors(faceColors);
+GalerkinRadianceMethod::recomputePatchColor(const Scene *scene, const int patch) const {
+    FaceColorTable *faceColors = scene->getFaceColors();
+    faceColors->set(patch, ToneMap::radianceToRgb(solver.getDisplayRadiance(patch), *toneMapOptions));
+    scene->getFace(patch)->computeVertexColors(faceColors);
 }
 
 const char *
@@ -176,132 +141,77 @@ GalerkinRadianceMethod::getRadianceMethodName() const  {
     return "Galerkin";
 }
 
+/**
+Fills the geometry table of the solve from the cluster hierarchy and the
+geometries of the scene
+*/
 void
-GalerkinRadianceMethod::setStrategy() {
-    if ( galerkinState.clustered ) {
-        gatheringStrategy = new GatheringClusteredStrategy();
-    } else {
-        gatheringStrategy = new GatheringSimpleStrategy();
+GalerkinRadianceMethod::buildGeometryTable(const Scene *scene) {
+    geometries.clear();
+    geometries.setClusterRoot(
+        scene->clusteredRootGeometry != nullptr ? GalerkinSceneTables::addGeometryNode(&geometries, scene->clusteredRootGeometry) : -1);
+    for ( int i = 0; scene->geometryList != nullptr && i < scene->geometryList->size(); i++ ) {
+        geometries.addToSceneWorld(GalerkinSceneTables::addGeometryNode(&geometries, scene->geometryList->get(i)));
     }
+    solver.setGeometries(&geometries);
 }
 
 void
-GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *toneMapOptions) {
-    galerkinState.setRadianceElements(scene->getRadianceElements());
-    galerkinState.setSceneRadiometry(&scene->getRadiometry());
-    galerkinState.setDirectPotentials(scene->getDirectPotentials());
-    galerkinState.toneMapOptions = toneMapOptions;
-    if ( galerkinState.toneMapOptions == nullptr ) {
+GalerkinRadianceMethod::initialize(Scene *scene, ToneMappingContext *inToneMapOptions) {
+    hierarchyView.setScene(scene);
+    toneMapOptions = inToneMapOptions;
+    hierarchyView.setToneMapping(inToneMapOptions);
+    deleteVisibility();
+    visibility = new GalerkinSceneVisibility(scene);
+    solver.setVisibility(visibility, GalerkinSceneVisibility::newSceneWorkspace());
+    copyInputs(scene);
+    if ( toneMapOptions == nullptr ) {
         Logger::reportMessage("GalerkinRadianceMethod", Logger::FATAL_ERROR, "GalerkinRadianceMethod::initialize", "Tone mapping context not provided");
     }
 
-    galerkinState.iterationNumber = 0;
-    galerkinState.cpuSeconds = 0.0;
+    buildGeometryTable(scene);
+    solver.initialize();
 
-    GalerkinElement::initializeBasis();
-    galerkinState.prepareLinks();
-
-    galerkinState.constantRadiance = scene->getRadiometry().getEstimatedAverageRadiance();
-    if ( galerkinState.useConstantRadiance ) {
-        galerkinState.ambientRadiance = ColorRgb(0.0, 0.0, 0.0);
-    } else {
-        galerkinState.ambientRadiance = scene->getRadiometry().getEstimatedAverageRadiance();
-    }
-
-    for ( int i = 0; scene->patchList != nullptr && i < scene->patchList->size(); i++ ) {
-        patchInit(scene->patchList->get(i), scene->getDirectPotentials(), scene->getFaceColors());
-    }
-
-    galerkinState.topCluster = ClusterCreationStrategy::createClusterHierarchy(
-        scene->clusteredRootGeometry, &galerkinState);
-
-    // Create a scratch software renderer for various operations on clusters
-    if ( galerkinState.clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY ) {
-        ScratchVisibilityStrategy::scratchInit(&galerkinState);
+    for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
+        recomputePatchColor(scene, faces.getFaceInOrder(i));
     }
 }
 
 bool
 GalerkinRadianceMethod::doStep(Scene *scene, bool backfaceCulling, double epsilon) {
-    if ( galerkinState.iterationNumber < 0 ) {
-        Logger::reportMessage("GalerkinRadianceMethod", Logger::ERROR, "doGalerkinOneStep", "method not initialized");
-        return true; // Done, don't continue!
+    if ( solver.getIterationNumber() < 0 ) {
+        return solver.doStep(false, epsilon); // Reports the solver is not initialized
     }
 
-    galerkinState.iterationNumber++;
-    galerkinState.lastClock = java::System::nanoTime();
-
-    bool done = true;
-
-    switch ( galerkinState.galerkinIterationMethod ) {
-        case GalerkinIterationMethod::JACOBI:
-        case GalerkinIterationMethod::PARALLEL_JACOBI:
-        case GalerkinIterationMethod::GAUSS_SEIDEL:
-            done = gatheringStrategy->doGatheringIteration(scene, &galerkinState, backfaceCulling, epsilon);
-            break;
-        case GalerkinIterationMethod::SOUTH_WELL:
-            done = ShootingStrategy::doShootingStep(scene, &galerkinState, backfaceCulling, epsilon);
-            break;
-        default:
-            Logger::reportMessage("GalerkinRadianceMethod", Logger::FATAL_ERROR, "doGalerkinOneStep", java::String::format("Invalid iteration method %d\n", galerkinState.galerkinIterationMethod));
+    // Input: the direct potentials of the faces, recomputed for the first
+    // iteration and after each change of the camera of an importance-driven
+    // solve, and the radiometry of the scene
+    const bool directPotentialsUpdated = solver.getState()->importanceDriven
+        && ( solver.getIterationNumber() < 1 || scene->isCameraChanged() );
+    if ( directPotentialsUpdated ) {
+        Potential::updateDirectPotential(scene, backfaceCulling, epsilon);
+        scene->acceptCameraChange();
     }
+    copyInputs(scene);
 
-    updateCpuSecs();
+    const bool done = solver.doStep(directPotentialsUpdated, epsilon);
 
+    // Output: the colors of the faces, from the radiance of the solution
+    if ( solver.isRadianceChanged() ) {
+        for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
+            recomputePatchColor(scene, faces.getFaceInOrder(i));
+        }
+        solver.acknowledgeRadianceChange();
+    }
     return done;
-}
-
-/**
-Disposes of the cluster hierarchy
-*/
-void
-GalerkinRadianceMethod::galerkinDestroyClusterHierarchy(GalerkinElement *clusterElement) {
-    if ( !clusterElement || !clusterElement->isCluster() ) {
-        return;
-    }
-
-    for ( int i = 0; clusterElement->getIrregularSubElements() != nullptr && i < clusterElement->getIrregularSubElements()->size(); i++ ) {
-        GalerkinRadianceMethod::galerkinDestroyClusterHierarchy(static_cast<GalerkinElement *>(clusterElement->getIrregularSubElements()->get(i)));
-    }
-    delete clusterElement;
 }
 
 void
 GalerkinRadianceMethod::terminate(java::ArrayList<Patch *> */*scenePatches*/) {
-    if ( galerkinState.clusteringStrategy == GalerkinClusteringStrategy::Z_VISIBILITY ) {
-        ScratchVisibilityStrategy::scratchTerminate(&galerkinState);
-    }
-    if ( galerkinState.topCluster != nullptr ) {
-        // Deletes the whole hierarchy, the top cluster included
-        GalerkinRadianceMethod::galerkinDestroyClusterHierarchy(galerkinState.topCluster);
-        galerkinState.topCluster = nullptr;
-    }
-}
-
-ColorRgb
-GalerkinRadianceMethod::computePatchRadiance(const Patch *patch, double u, double v) const
-{
-    const GalerkinElement *leaf;
-
-    if ( patch->getFace().hasJacobian() ) {
-        patch->biLinearToUniform(&u, &v);
-    }
-
-    GalerkinElement *topLevelElement = GalerkinElement::fromPatch(&galerkinState, patch);
-    leaf = topLevelElement->regularLeafAtPoint(&u, &v);
-
-    const ColorRgb rad = GalerkinBasis::radianceAtPoint(leaf, leaf->getRadiance(), u, v);
-
-    if ( galerkinState.useAmbientRadiance ) {
-        // Add ambient radiance
-        const ColorRgb &reflectivity = galerkinState.topLevelElement(patch)->getRd();
-        const ColorRgb &ambient = galerkinState.ambientRadiance;
-        return ColorRgb(rad.getR() + reflectivity.getR() * ambient.getR(),
-                        rad.getG() + reflectivity.getG() * ambient.getG(),
-                        rad.getB() + reflectivity.getB() * ambient.getB());
-    }
-
-    return rad;
+    solver.terminate();
+    faces.clear();
+    geometries.clear();
+    deleteVisibility();
 }
 
 ColorRgb
@@ -314,25 +224,28 @@ GalerkinRadianceMethod::getRadiance(
     bool /*smoothShading*/,
     double /*epsilon*/) const
 {
-    return computePatchRadiance(patch, u, v);
+    return solver.radianceAt(patch->getFaceIndex(), u, v);
 }
 
 /**
-Radiance data for a Patch is a surface element
+Adds the face of the patch to the face table of the solve (its geometry, its
+diffuse reflectance and emittance, whether it is a light source and its
+twin) and creates its top-level element. The elements are the solver's own,
+shown through the hierarchy view: nothing is bound in the scene's
+RadianceElementTable
 */
 RpkElement *
 GalerkinRadianceMethod::createPatchData(Patch *patch) {
-    return new GalerkinElement(patch, &galerkinState);
+    GalerkinSceneTables::addFace(&faces, patch);
+    solver.setFaces(&faces);
+    solver.createTopLevelElement(patch->getFaceIndex());
+    return nullptr;
 }
 
 void
 GalerkinRadianceMethod::destroyPatchData(Patch *patch) {
-    if ( patch == nullptr ) {
-        return;
-    }
-    // Elements are bound once the method has been initialized
-    if ( galerkinState.getRadianceElements() != nullptr ) {
-        delete galerkinState.getRadianceElements()->get(patch->getFaceIndex());
+    if ( patch != nullptr ) {
+        solver.destroyTopLevelElement(patch->getFaceIndex());
     }
 }
 
@@ -346,8 +259,8 @@ GalerkinRadianceMethod::getStats() const {
 
     int statsOffset = 0;
 
-    const SceneRadiometry radiometry =
-        galerkinState.getSceneRadiometry() != nullptr ? *galerkinState.getSceneRadiometry() : SceneRadiometry();
+    const GalerkinState &galerkinState = *solver.getState();
+    const GalerkinRadiometry &radiometry = galerkinState.getRadiometry();
     appendStatsText(stats, &statsOffset, "Galerkin Radiosity Statistics:\n\n");
     appendStatsText(stats, &statsOffset, "Iteration: %d\n\n", galerkinState.iterationNumber);
     appendStatsText(stats, &statsOffset, "Nr. elements: %d\n", GalerkinElement::getNumberOfElements());
@@ -365,9 +278,9 @@ GalerkinRadianceMethod::getStats() const {
     appendStatsText(stats, &statsOffset, "Link error threshold: %g %s\n\n",
          (galerkinState.errorNorm == RADIANCE_ERROR ?
                    M_PI * (galerkinState.relLinkErrorThreshold *
-                           galerkinState.toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedRadiance().getR(), radiometry.getMaxSelfEmittedRadiance().getG(), radiometry.getMaxSelfEmittedRadiance().getB())) :
+                           toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedRadiance().getR(), radiometry.getMaxSelfEmittedRadiance().getG(), radiometry.getMaxSelfEmittedRadiance().getB())) :
                    galerkinState.relLinkErrorThreshold *
-                   galerkinState.toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedPower().getR(), radiometry.getMaxSelfEmittedPower().getG(), radiometry.getMaxSelfEmittedPower().getB())),
+                   toneMapOptions->getColorSpace().spectrumLuminance(radiometry.getMaxSelfEmittedPower().getR(), radiometry.getMaxSelfEmittedPower().getG(), radiometry.getMaxSelfEmittedPower().getB())),
          (galerkinState.errorNorm == RADIANCE_ERROR ? "lux" : "lumen"));
 
     return stats;

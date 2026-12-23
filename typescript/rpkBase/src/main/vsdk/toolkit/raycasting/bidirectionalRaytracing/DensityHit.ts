@@ -1,15 +1,15 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 
 export class DensityHit {
-  public m_x: number;
-  public m_y: number;
+  public x: number;
+  public y: number;
   public color: ColorRgbMutable;
 
   public constructor();
   public constructor(x: number, y: number, col: ColorRgbMutable);
   public constructor(x?: number, y?: number, col?: ColorRgbMutable) {
-    this.m_x = 0.0;
-    this.m_y = 0.0;
+    this.x = 0.0;
+    this.y = 0.0;
     this.color = new ColorRgbMutable();
 
     if (x !== undefined && y !== undefined && col !== undefined) {
@@ -18,8 +18,8 @@ export class DensityHit {
   }
 
   public init(x: number, y: number, col: ColorRgbMutable): void {
-    this.m_x = x;
-    this.m_y = y;
-    this.color = new ColorRgbMutable(col.r, col.g, col.b);
+    this.x = x;
+    this.y = y;
+    this.color = new ColorRgbMutable(col.red, col.green, col.blue);
   }
 }

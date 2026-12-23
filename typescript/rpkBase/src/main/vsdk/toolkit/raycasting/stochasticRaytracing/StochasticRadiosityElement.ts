@@ -4,14 +4,14 @@ Monte Carlo radiosity element type
 
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Niederreiter63 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63";
-import { RpkGeometry } from "../../skin/RpkGeometry";
+import { RpkGeometry } from "../../environment/geometry/patchHierarchy/RpkGeometry";
 import { RpkElement } from "../../environment/geometry/elements/RpkElement";
 import { ElementFlags } from "../../environment/geometry/elements/ElementFlags";
 import { ElementTypes } from "../../environment/geometry/elements/ElementTypes";
@@ -36,7 +36,7 @@ export class StochasticRadiosityElement extends RpkElement {
   public rayIndex: Niederreiter63.Index; // Incremented each time a ray is shot from the element
   public quality: number;
   public samplingProbability: number;
-  public ng: number;
+  public numberOfGatheredSamples: number;
 
   public basis: StochasticRadiosityBasis | null;
   public sourceRad: ColorRgbMutable;
@@ -62,7 +62,7 @@ export class StochasticRadiosityElement extends RpkElement {
     this.rayIndex = 0n;
     this.quality = 0.0;
     this.samplingProbability = 0.0;
-    this.ng = 0.0;
+    this.numberOfGatheredSamples = 0.0;
     this.basis = null;
     this.sourceRad = new ColorRgbMutable();
     this.importance = 0.0;
@@ -111,7 +111,7 @@ export class StochasticRadiosityElement extends RpkElement {
 
     elem.rayIndex = 0n;
     elem.quality = 0;
-    elem.ng = 0.0;
+    elem.numberOfGatheredSamples = 0.0;
 
     elem.importance = 0.0;
     elem.unShotImportance = 0.0;
@@ -131,7 +131,7 @@ export class StochasticRadiosityElement extends RpkElement {
     elem.numberOfVertices = 0;
     elem.setFlags(0x00);
 
-    ElementHierarchyState.activeState().nr_elements++;
+    ElementHierarchyState.activeState().nrElements++;
 
     return elem;
   }
@@ -179,7 +179,7 @@ export class StochasticRadiosityElement extends RpkElement {
     elem.unShotImportance = 0.0;
     elem.receivedImportance = 0.0;
 
-    ElementHierarchyState.activeState().nr_clusters++;
+    ElementHierarchyState.activeState().nrClusters++;
 
     return elem;
   }
@@ -599,7 +599,7 @@ Uses elem->Rd for surface elements
       return;
     }
     hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
-    const position = patch.uniformPoint(hit.getUv().x, hit.getUv().y) ?? hit.getPoint();
+    const position = patch.uniformPoint(hit.getUvParameters().x, hit.getUvParameters().y) ?? hit.getPoint();
     hit.setPoint(position);
     if (patch.material !== null) {
       const shadingPointOk = [false];
@@ -615,15 +615,15 @@ Uses elem->Rd for surface elements
         emittance.add(emittance, new ColorRgbMutable(patch.material.emittance(ScatteringComponent.DIFFUSE)));
       }
     }
-    elem.getRd().set(albedo.getR(), albedo.getG(), albedo.getB());
-    elem.getEd().set(emittance.getR(), emittance.getG(), emittance.getB());
+    elem.getRd().set(albedo.getRed(), albedo.getGreen(), albedo.getBlue());
+    elem.getEd().set(emittance.getRed(), emittance.getGreen(), emittance.getBlue());
   }
 
   /**
 Initial push operation for surface sub-elements
 */
   private static monteCarloRadiosityInitSurfacePush(parent: StochasticRadiosityElement, child: StochasticRadiosityElement, epsilon: number): void {
-    child.sourceRad = new ColorRgbMutable(parent.sourceRad.r, parent.sourceRad.g, parent.sourceRad.b);
+    child.sourceRad = new ColorRgbMutable(parent.sourceRad.red, parent.sourceRad.green, parent.sourceRad.blue);
     StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getRadiance()!, child.getRadiance()!);
     StochasticRadiosityElement.stochasticRadiosityElementPushRadiance(parent, child, parent.getUnShotRadiance()!, child.getUnShotRadiance()!);
 
@@ -646,8 +646,8 @@ Initial push operation for surface sub-elements
     child.quality = parent.quality;
     child.samplingProbability = parent.samplingProbability * child.getArea() / parent.getArea();
 
-    child.setRd(new ColorRgbMutable(parent.getRd().r, parent.getRd().g, parent.getRd().b));
-    child.setEd(new ColorRgbMutable(parent.getEd().r, parent.getEd().g, parent.getEd().b));
+    child.setRd(new ColorRgbMutable(parent.getRd().red, parent.getRd().green, parent.getRd().blue));
+    child.setEd(new ColorRgbMutable(parent.getEd().red, parent.getEd().green, parent.getEd().blue));
     StochasticRadiosityElement.monteCarloRadiosityElementComputeAverageReflectanceAndEmittance(child, epsilon);
   }
 
@@ -779,9 +779,9 @@ done so before. Returns the list of created sub-elements
       return;
     }
     if (elem.isCluster()) {
-      ElementHierarchyState.activeState().nr_clusters--;
+      ElementHierarchyState.activeState().nrClusters--;
     }
-    ElementHierarchyState.activeState().nr_elements--;
+    ElementHierarchyState.activeState().nrElements--;
 
     if (elem.getIrregularSubElements() !== null) {
       elem.getIrregularSubElements()!.length = 0;
@@ -1026,9 +1026,9 @@ Compute new vertex colors
       const color = StochasticRadiosityElement.stochasticRadiosityElementColor(stochasticRadiosityElement);
       for (let i = 0; i < stochasticRadiosityElement.numberOfVertices; i++) {
         if (m[i] !== null) {
-          m[i]!.color.r = (m[i]!.color.r + color.r) * 0.5;
-          m[i]!.color.g = (m[i]!.color.g + color.g) * 0.5;
-          m[i]!.color.b = (m[i]!.color.b + color.b) * 0.5;
+          m[i]!.color.red = (m[i]!.color.red + color.red) * 0.5;
+          m[i]!.color.green = (m[i]!.color.green + color.green) * 0.5;
+          m[i]!.color.blue = (m[i]!.color.blue + color.blue) * 0.5;
         }
       }
     }

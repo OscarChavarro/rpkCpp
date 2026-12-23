@@ -4,7 +4,7 @@ import { String as JavaString } from "@vitral/base/java/lang/String";
 import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
 import { System } from "../../../../java/lang/System";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
@@ -163,9 +163,9 @@ export class StochasticJacobiRadianceMethod extends RadianceMethod {
       stats,
       statsOffset,
       "%d elements (%d clusters, %d surfaces)\n",
-      ElementHierarchyState.activeState().nr_elements,
-      ElementHierarchyState.activeState().nr_clusters,
-      ElementHierarchyState.activeState().nr_elements - ElementHierarchyState.activeState().nr_clusters
+      ElementHierarchyState.activeState().nrElements,
+      ElementHierarchyState.activeState().nrClusters,
+      ElementHierarchyState.activeState().nrElements - ElementHierarchyState.activeState().nrClusters
     );
     StochasticJacobiRadianceMethod.appendStochasticStatsText(stats, statsOffset, "Radiance rays: %d\n", StochasticRelaxation.activeState().tracedRays);
     StochasticJacobiRadianceMethod.appendStochasticStatsText(stats, statsOffset, "Importance rays: %d\n", StochasticRelaxation.activeState().importanceTracedRays);
@@ -226,8 +226,8 @@ Computes quality factor on given leaf element.
     Coefficientsmcrad.stochasticRadiosityAddCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
     Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getUnShotRadiance(), elem.getReceivedRadiance(), elem.basis);
     if (StochasticRelaxation.activeState().setSource !== 0) {
-      elem.getRadiance()![0]!.set(elem.getReceivedRadiance()![0]!.r, elem.getReceivedRadiance()![0]!.g, elem.getReceivedRadiance()![0]!.b);
-      elem.sourceRad.set(elem.getReceivedRadiance()![0]!.r, elem.getReceivedRadiance()![0]!.g, elem.getReceivedRadiance()![0]!.b);
+      elem.getRadiance()![0]!.set(elem.getReceivedRadiance()![0]!.red, elem.getReceivedRadiance()![0]!.green, elem.getReceivedRadiance()![0]!.blue);
+      elem.sourceRad.set(elem.getReceivedRadiance()![0]!.red, elem.getReceivedRadiance()![0]!.green, elem.getReceivedRadiance()![0]!.blue);
     }
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
   }
@@ -281,7 +281,7 @@ Computes quality factor on given leaf element.
         ?? StochasticRaytracingApproximation.CONSTANT) as number;
       numberOfRays = StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityRandomRound(
         unShotFraction * StochasticRelaxation.activeState().initialNumberOfRays
-        * StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size
+        * StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basisSize
       );
 
       stepNumber++;
@@ -354,7 +354,7 @@ Computes quality factor on given leaf element.
   ): void {
     let stepNumber = 0;
     const radianceDriven = StochasticRelaxation.activeState().radianceDriven;
-    const doHMeshing = ElementHierarchyState.activeState().do_h_meshing;
+    const doHMeshing = ElementHierarchyState.activeState().doHMeshing;
     const clustering = ElementHierarchyState.activeState().clustering;
     const weightedSampling = StochasticRelaxation.activeState().weightedSampling;
 
@@ -364,7 +364,7 @@ Computes quality factor on given leaf element.
     }
 
     StochasticRelaxation.activeState().radianceDriven = 0;
-    ElementHierarchyState.activeState().do_h_meshing = 0;
+    ElementHierarchyState.activeState().doHMeshing = 0;
     ElementHierarchyState.activeState().clustering = HierarchyClusteringMode.NO_CLUSTERING;
     StochasticRelaxation.activeState().weightedSampling = 0;
 
@@ -401,7 +401,7 @@ Computes quality factor on given leaf element.
     }
 
     StochasticRelaxation.activeState().radianceDriven = radianceDriven;
-    ElementHierarchyState.activeState().do_h_meshing = doHMeshing;
+    ElementHierarchyState.activeState().doHMeshing = doHMeshing;
     ElementHierarchyState.activeState().clustering = clustering;
     StochasticRelaxation.activeState().weightedSampling = weightedSampling;
   }
@@ -509,10 +509,10 @@ Computes quality factor on given leaf element.
     epsilon: number
   ): void {
     let numberOfRays: number;
-    const doHierarchicMeshing = ElementHierarchyState.activeState().do_h_meshing;
+    const doHierarchicMeshing = ElementHierarchyState.activeState().doHMeshing;
     const clustering = ElementHierarchyState.activeState().clustering;
     const weightedSampling = StochasticRelaxation.activeState().weightedSampling;
-    ElementHierarchyState.activeState().do_h_meshing = 0;
+    ElementHierarchyState.activeState().doHMeshing = 0;
     ElementHierarchyState.activeState().clustering = HierarchyClusteringMode.NO_CLUSTERING;
     StochasticRelaxation.activeState().weightedSampling = 0;
 
@@ -533,7 +533,7 @@ Computes quality factor on given leaf element.
     Mcrad.monteCarloRadiosityUpdateCpuSecs();
     StochasticJacobiRadianceMethod.stochasticRelaxationRadiosityPrintRegularStats();
 
-    ElementHierarchyState.activeState().do_h_meshing = doHierarchicMeshing;
+    ElementHierarchyState.activeState().doHMeshing = doHierarchicMeshing;
     ElementHierarchyState.activeState().clustering = clustering;
     StochasticRelaxation.activeState().weightedSampling = weightedSampling;
   }

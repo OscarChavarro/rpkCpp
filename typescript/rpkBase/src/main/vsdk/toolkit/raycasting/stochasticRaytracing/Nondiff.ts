@@ -4,7 +4,7 @@ Non diffuse first shot
 
 import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import type { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
@@ -31,7 +31,7 @@ export class Nondiff {
   private static totalFlux = 0.0;
 
   // Scratch of nextLightSample: the sample and folding cells C++ keeps on the stack
-  private static readonly xi: number[] = [0.0, 0.0, 0.0, 0.0];
+  private static readonly sampleScratch: number[] = [0.0, 0.0, 0.0, 0.0];
   private static readonly u: number[] = [0.0];
   private static readonly v: number[] = [0.0];
 
@@ -64,7 +64,7 @@ export class Nondiff {
   }
 
   public static nextLightSample(patch: Patch, zeta: number[]): void {
-    const xi = Nondiff.xi;
+    const xi = Nondiff.sampleScratch;
     const sampler4D = StochasticRelaxation.activeState().getSampler4D();
     sampler4D.sample4D(Number(BigInt.asUintN(32, McradP.topLevelStochasticRadiosityElement(patch).rayIndex)), xi);
     McradP.topLevelStochasticRadiosityElement(patch).rayIndex++;

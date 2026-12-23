@@ -12,12 +12,12 @@ and contain necessary information for raytracing-like algorithms
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 
 SimpleRaytracingPathNode::SimpleRaytracingPathNode():
-        m_G(), m_pdfFromPrev(), m_pdfFromNext(), m_rrPdfFromNext(), accmlRssnRlttFctrs(),
-        m_usedComponents(), m_accUsedComponents(), m_useBsdf(), m_inBsdf(), m_outBsdf(),
-        m_rayType(STARTS), m_depth()
+        geometricFactor(), pdfFromPrev(), pdfFromNext(), rrPdfFromNext(), accmlRssnRlttFctrs(),
+        usedComponents(), accUsedComponents(), useBsdf(), inBsdf(), outBsdf(),
+        rayType(STARTS), depth()
 {
-    m_next = NULL;
-    m_previous = NULL;
+    nextNode = NULL;
+    previousNode = NULL;
 
 }
 
@@ -30,26 +30,26 @@ SimpleRaytracingPathNode::print(PrintStream *out) const {
         return;
     }
 
-    out->printf("Path node at depth %i\n", m_depth);
+    out->printf("Path node at depth %i\n", depth);
     out->printf("Pos : ");
-    Vector3DPrinter::print(m_hit.getPoint(), out);
+    Vector3DPrinter::print(hit.getPoint(), out);
     out->printf("\n");
     out->printf("Norm: ");
-    Vector3DPrinter::print(m_normal, out);
+    Vector3DPrinter::print(normal, out);
     out->printf("\n");
-    if ( m_previous ) {
+    if ( previousNode ) {
         out->printf("InF: ");
-        Vector3DPrinter::print(m_inDirF, out);
+        Vector3DPrinter::print(inDirF, out);
         out->printf("\n");
-        out->printf("Cos in  %f\n", m_normal.dotProduct(m_inDirF));
-        out->printf("GCos in %f\n", m_hit.getPatch()->normal.dotProduct(m_inDirF));
+        out->printf("Cos in  %f\n", normal.dotProduct(inDirF));
+        out->printf("GCos in %f\n", hit.getPatch()->getNormal().dotProduct(inDirF));
     }
-    if ( m_next ) {
+    if ( nextNode ) {
         out->printf("OutF: ");
-        Vector3DPrinter::print(m_next->m_inDirT, out);
+        Vector3DPrinter::print(nextNode->inDirT, out);
         out->printf("\n");
-        out->printf("Cos out %f\n", m_normal.dotProduct(m_next->m_inDirT));
-        out->printf("GCos out %f\n", m_hit.getPatch()->normal.dotProduct(m_next->m_inDirT));
+        out->printf("Cos out %f\n", normal.dotProduct(nextNode->inDirT));
+        out->printf("GCos out %f\n", hit.getPatch()->getNormal().dotProduct(nextNode->inDirT));
     }
 }
 
@@ -68,21 +68,21 @@ Helper routine, searches the corresponding 'Enters' node for this node
 
 SimpleRaytracingPathNode *
 SimpleRaytracingPathNode::GetMatchingNode() const {
-    const PhongMaterial *const thisBsdf = m_useBsdf;
+    const PhongMaterial *const thisBsdf = useBsdf;
     int backHits;
     SimpleRaytracingPathNode *tmpNode = previous();
     SimpleRaytracingPathNode *matchedNode = NULL;
     backHits = 1;
 
     while ( tmpNode && backHits > 0 ) {
-        switch ( tmpNode->m_rayType ) {
+        switch ( tmpNode->rayType ) {
             case ENTERS:
-                if ( tmpNode->m_hit.getPatch()->material == thisBsdf ) {
+                if ( tmpNode->hit.getPatch()->getMaterial() == thisBsdf ) {
                     backHits--; // Entering point in this material
                 }
                 break;
             case LEAVES:
-                if ( tmpNode->m_inBsdf == thisBsdf ) {
+                if ( tmpNode->inBsdf == thisBsdf ) {
                     backHits++; // Leaves the same material more than one time
                 }
                 break;
@@ -105,12 +105,12 @@ SimpleRaytracingPathNode::GetMatchingNode() const {
 
 const PhongMaterial *
 SimpleRaytracingPathNode::getPreviousBsdf() const {
-    if ( !(m_hit.getFlags() & BACK) ) {
+    if ( !(hit.getFlags() & BACK) ) {
         Logger::reportMessage("SimpleRaytracingPathNode", Logger::ERROR, "CPathNode::getPreviousBsdf", "Last node not a back hit");
-        return m_inBsdf;  // Should not happen
+        return inBsdf;  // Should not happen
     }
 
-    if ( m_hit.getPatch()->material != m_inBsdf ) {
+    if ( hit.getPatch()->getMaterial() != inBsdf ) {
         Logger::reportMessage("SimpleRaytracingPathNode", Logger::WARNING, "CPathNode::GetPreviousBtdf", "Last back hit has wrong bsdf");
     }
 
@@ -119,33 +119,33 @@ SimpleRaytracingPathNode::getPreviousBsdf() const {
 
     if ( matchedNode == NULL ) {
         Logger::reportMessage("SimpleRaytracingPathNode", Logger::WARNING, "CPathNode::GetPreviousBtdf", "No corresponding entering ray");
-        return m_inBsdf;  // Should not happen
+        return inBsdf;  // Should not happen
     }
 
-    return matchedNode->m_inBsdf;
+    return matchedNode->inBsdf;
 }
 
 void
 SimpleRaytracingPathNode::assignBsdfAndNormal() {
     const PhongMaterial *thisMaterial;
 
-    if ( m_hit.getPatch() == NULL ) {
+    if ( hit.getPatch() == NULL ) {
         // Invalid node
         return;
     }
 
-    thisMaterial = m_hit.getPatch()->material;
+    thisMaterial = hit.getPatch()->getMaterial();
 
-    m_normal = m_hit.getNormal(); // Possible double format
+    normal = hit.getNormal(); // Possible double format
 
     // Assign bsdf's
-    m_useBsdf = thisMaterial;
+    useBsdf = thisMaterial;
 
-    if ( m_hit.getFlags() & FRONT ) {
-        m_outBsdf = m_useBsdf; // In filled in when creating this node
+    if ( hit.getFlags() & FRONT ) {
+        outBsdf = useBsdf; // In filled in when creating this node
     } else {
         // BACK HIT
-        m_outBsdf = getPreviousBsdf();
+        outBsdf = getPreviousBsdf();
     }
 }
 

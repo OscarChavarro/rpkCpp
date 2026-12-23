@@ -169,9 +169,9 @@ StochasticRadiosityElement::stchsRadElemAdjTVtxClrs(RpkElement *element) {
     ColorRgb
 StochasticRadiosityElement::stchsRadElemDispRadn(const StochasticRadiosityElement *elem) {
     ColorRgb radiance(
-        elem->getRadiance()[0].getR() - elem->sourceRad.getR(),
-        elem->getRadiance()[0].getG() - elem->sourceRad.getG(),
-        elem->getRadiance()[0].getB() - elem->sourceRad.getB());
+        elem->getRadiance()[0].getRed() - elem->sourceRad.getR(),
+        elem->getRadiance()[0].getGreen() - elem->sourceRad.getG(),
+        elem->getRadiance()[0].getBlue() - elem->sourceRad.getB());
 
     if ( StochasticRelaxation::activeState().show != SHOW_INDIRECT_RADIANCE ) {
         // sourceRad is self-emitted radiance when indirect-only is disabled.
@@ -183,9 +183,9 @@ StochasticRadiosityElement::stchsRadElemDispRadn(const StochasticRadiosityElemen
         if ( StochasticRelaxation::activeState().indirectOnly || StochasticRelaxation::activeState().doNonDiffuseFirstShot ) {
             // Add self-emitted radiance
             radiance = ColorRgb(
-                radiance.getR() + elem->getEd().getR(),
-                radiance.getG() + elem->getEd().getG(),
-                radiance.getB() + elem->getEd().getB());
+                radiance.getR() + elem->getEd().getRed(),
+                radiance.getG() + elem->getEd().getGreen(),
+                radiance.getB() + elem->getEd().getBlue());
         }
     }
     return radiance;

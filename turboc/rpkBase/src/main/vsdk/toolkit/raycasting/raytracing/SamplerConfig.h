@@ -24,9 +24,9 @@ class SamplerConfig {
     SurfaceSampler *surfaceSampler; // Samples on surfaces
     NextEventSampler *neSampler; // Samples last point separately for next event
 
-    bool m_useQMC;
-    int m_qmcDepth;
-    unsigned *m_qmcSeed;
+    bool useQMC;
+    int qmcDepth;
+    unsigned *qmcSeed;
 
     int minDepth;
     int maxDepth;
@@ -104,7 +104,7 @@ SamplerConfig::clearVars() {
     dirSampler = NULL;
     surfaceSampler = NULL;
     neSampler = NULL;
-    m_qmcSeed = NULL;
+    qmcSeed = NULL;
 }
 
 inline void
@@ -125,14 +125,14 @@ SamplerConfig::releaseVars() {
         delete neSampler;
         neSampler = NULL;
     }
-    if ( m_qmcSeed ) {
-        delete[] m_qmcSeed;
-        m_qmcSeed = NULL;
+    if ( qmcSeed ) {
+        delete[] qmcSeed;
+        qmcSeed = NULL;
     }
 }
 
 inline SamplerConfig::SamplerConfig():
-    pointSampler(), dirSampler(), surfaceSampler(), neSampler(), m_useQMC(), m_qmcDepth(), m_qmcSeed(),
+    pointSampler(), dirSampler(), surfaceSampler(), neSampler(), useQMC(), qmcDepth(), qmcSeed(),
     minDepth(), maxDepth()
 {
     clearVars();
@@ -141,8 +141,8 @@ inline SamplerConfig::SamplerConfig():
 
 inline
 SamplerConfig::~SamplerConfig() {
-    if ( m_qmcSeed ) {
-        delete[] m_qmcSeed;
+    if ( qmcSeed ) {
+        delete[] qmcSeed;
     }
 }
 

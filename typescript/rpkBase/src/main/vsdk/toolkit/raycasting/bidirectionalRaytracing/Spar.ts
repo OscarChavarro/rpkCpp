@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { BsdfComp } from "../common/BsdfComp";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
@@ -12,24 +12,24 @@ export class Spar {
   // Contributions not above this average are taken as zero
   protected static readonly ZERO_EPSILON = 1e-12;
 
-  public m_contrib: ContribHandler[];
-  public m_sparList: SparList[];
+  public contrib: ContribHandler[];
+  public sparList: SparList[];
 
   public constructor() {
-    this.m_contrib = new Array<ContribHandler>(SparPathGroupInfo.MAX_PATH_GROUPS);
-    this.m_sparList = new Array<SparList>(SparPathGroupInfo.MAX_PATH_GROUPS);
+    this.contrib = new Array<ContribHandler>(SparPathGroupInfo.MAX_PATH_GROUPS);
+    this.sparList = new Array<SparList>(SparPathGroupInfo.MAX_PATH_GROUPS);
 
     for (let i = 0; i < SparPathGroupInfo.MAX_PATH_GROUPS; i++) {
-      this.m_contrib[i] = new ContribHandler();
-      this.m_sparList[i] = new SparList();
+      this.contrib[i] = new ContribHandler();
+      this.sparList[i] = new SparList();
     }
   }
 
   public init(config: SparConfig, radianceMethod: RadianceMethod | null): void {
     void radianceMethod;
     for (let i = 0; i < SparPathGroupInfo.MAX_PATH_GROUPS; i++) {
-      this.m_contrib[i]!.init(config.baseConfig!.maximumPathDepth);
-      this.m_sparList[i]!.clear();
+      this.contrib[i]!.init(config.baseConfig!.maximumPathDepth);
+      this.sparList[i]!.clear();
     }
   }
 
@@ -43,7 +43,7 @@ export class Spar {
 
     while (endPos < regExp.length) {
       if (regExp.charAt(endPos) === ",") {
-        this.m_contrib[group]!.addRegExp(regExp.substring(beginPos, endPos));
+        this.contrib[group]!.addRegExp(regExp.substring(beginPos, endPos));
         beginPos = endPos + 1;
       }
 
@@ -51,7 +51,7 @@ export class Spar {
     }
 
     if (beginPos !== endPos) {
-      this.m_contrib[group]!.addRegExp(regExp.substring(beginPos, endPos));
+      this.contrib[group]!.addRegExp(regExp.substring(beginPos, endPos));
     }
   }
 
@@ -71,15 +71,15 @@ export class Spar {
   */
   public evalFunction(config: SparConfig, contrib: ContribHandler, path: BiPath): ColorRgbMutable {
     // First readout is filled in the path
-    const readoutNode = (path.m_lightSize === 0 ? path.m_eyeEndNode : path.m_lightPath)!;
-    const oldComp = new BsdfComp(readoutNode.m_bsdfComp);
+    const readoutNode = (path.lightSize === 0 ? path.eyeEndNode : path.lightPath)!;
+    const oldComp = new BsdfComp(readoutNode.bsdfComp);
 
     this.getStoredRadiance(config, readoutNode);
 
     const color = contrib.compute(path);
 
     // Restore
-    readoutNode.m_bsdfComp = oldComp;
+    readoutNode.bsdfComp = oldComp;
 
     return color;
   }
@@ -91,9 +91,9 @@ export class Spar {
     void config;
     let pdf = path.evalPdfAcc();
 
-    if (path.m_lightSize === 1) {
+    if (path.lightSize === 1) {
       // Account for the importance sampling of the light point
-      pdf = pdf * path.m_pdfLNE / path.m_lightEndNode!.m_pdfFromPrev;
+      pdf = pdf * path.pdfLNE / path.lightEndNode!.pdfFromPrev;
     }
 
     return 1.0 / pdf;
@@ -104,6 +104,6 @@ export class Spar {
   */
   public getStoredRadiance(config: SparConfig, node: SimpleRaytracingPathNode): void {
     void config;
-    node.m_bsdfComp.Clear();
+    node.bsdfComp.Clear();
   }
 }

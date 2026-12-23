@@ -297,11 +297,11 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoShootingIteration(
 
     numberOfWalks = StochasticRelaxation::activeState().initialNumberOfRays;
     if ( StochasticRelaxation::activeState().continuousRandomWalk ) {
-        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
+        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize;
     } else {
         numberOfWalks *= static_cast<long>(java::Math::pow(
             StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].
-            basis_size, 1. / (1. -
+            basisSize, 1. / (1. -
                               StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())));
     }
 
@@ -396,7 +396,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityCollisionGatheringScore(const Stoch
                 r += basf * dual;
             }
         }
-        McradP::topLevelStochasticRadiosityElement(P)->ng++;
+        McradP::topLevelStochasticRadiosityElement(P)->numberOfGatheredSamples++;
 
         accumRad = accumRad.multiply(static_cast<double>(r / node.probability));
         accumRad = accumRad.add(McradP::topLevelStochasticRadiosityElement(P)->sourceRad);
@@ -411,8 +411,8 @@ RandomWalkRadianceMethod::randomWalkRadiosityGatheringUpdate(const Patch *P, dou
     Coefficientsmcrad::stochasticRadiosityCopyCoefficients(McradP::getTopLevelPatchRad(P), McradP::getTopLevelPatchUnShotRad(P), McradP::getTopLevelPatchBasis(P));
 
     // Divide by nr of samples
-    if ( McradP::topLevelStochasticRadiosityElement(P)->ng > 0 )
-        Coefficientsmcrad::stochasticRadiosityScaleCoefficients((1.0 / McradP::topLevelStochasticRadiosityElement(P)->ng), McradP::getTopLevelPatchRad(P), McradP::getTopLevelPatchBasis(P));
+    if ( McradP::topLevelStochasticRadiosityElement(P)->numberOfGatheredSamples > 0 )
+        Coefficientsmcrad::stochasticRadiosityScaleCoefficients((1.0 / McradP::topLevelStochasticRadiosityElement(P)->numberOfGatheredSamples), McradP::getTopLevelPatchRad(P), McradP::getTopLevelPatchBasis(P));
 
     // Add source radiance (source term estimation suppression!)
     McradP::getTopLevelPatchRad(P)[0] = McradP::getTopLevelPatchRad(P)[0].add(McradP::topLevelStochasticRadiosityElement(P)->sourceRad);
@@ -442,11 +442,11 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoGatheringIteration(
 {
     long numberOfWalks = StochasticRelaxation::activeState().initialNumberOfRays;
     if ( StochasticRelaxation::activeState().continuousRandomWalk ) {
-        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
+        numberOfWalks *= StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize;
     } else {
         numberOfWalks *= static_cast<long>(java::Math::pow(
             StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].
-            basis_size,
+            basisSize,
             1.0 / (1.0 - StochasticRelaxation::activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())));
     }
 
@@ -488,7 +488,7 @@ RandomWalkRadianceMethod::randomWalkRadiosityDoFirstShot(
     double epsilon)
 {
     long numberOfRays = StochasticRelaxation::activeState().initialNumberOfRays *
-        StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basis_size;
+        StochasticRadiosityBasisState::activeState().approxDesc[StochasticRelaxation::activeState().approximationOrderType].basisSize;
     java::System::err.printf("First shot (%ld rays):\n", numberOfRays);
     StochasticJacobi::doStochasticJacobiIteration(sceneQuery, sceneWorldSceneQueryWorkspace, numberOfRays, randomWalkRadiosityGetSelfEmittedRadiance, nullptr,
                                 randomWalkRadiosityUpdateSourceIllumination, scenePatches, epsilon);

@@ -16,7 +16,7 @@ import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.geometry.elements.RpkElement;
 import vsdk.toolkit.environment.geometry.elements.ElementFlags;
 import vsdk.toolkit.environment.geometry.elements.ElementTypes;
-import vsdk.toolkit.skin.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.environment.geometry.elements.RpkVertex;
@@ -28,7 +28,7 @@ public final class StochasticRadiosityElement extends RpkElement {
     public long rayIndex; // Incremented each time a ray is shot from the element
     public double quality; // For merging the result of multiple iterations
     public double samplingProbability;
-    public double ng; // Number of samples gathered on the patch
+    public double numberOfGatheredSamples; // Number of samples gathered on the patch
 
     public StochasticRadiosityBasis basis; // Radiosity approximation data
     // Higher order approximations need an array of color values for representing radiance
@@ -46,8 +46,8 @@ public final class StochasticRadiosityElement extends RpkElement {
     public byte numberOfVertices; // Number of surface element vertices
 
     // The colour data that C++ keeps in RpkElement (see RpkElement)
-    private ColorRgb Ed; // Diffuse emittance radiance
-    private ColorRgb Rd; // Reflectance
+    private ColorRgb selfEmittedRadiance; // Diffuse emittance radiance
+    private ColorRgb diffuseReflectance; // Reflectance
     private ColorRgb[] radiance; // Total radiance on the element as computed so far
     private ColorRgb[] receivedRadiance; // Radiance received during iteration
     private ColorRgb[] unShotRadiance; // For progressive refinement radiosity
@@ -57,8 +57,8 @@ public final class StochasticRadiosityElement extends RpkElement {
 
     public StochasticRadiosityElement() {
         super();
-        Ed = new ColorRgb(0.0, 0.0, 0.0);
-        Rd = new ColorRgb(0.0, 0.0, 0.0);
+        selfEmittedRadiance = new ColorRgb(0.0, 0.0, 0.0);
+        diffuseReflectance = new ColorRgb(0.0, 0.0, 0.0);
         radiance = null;
         receivedRadiance = null;
         unShotRadiance = null;
@@ -67,7 +67,7 @@ public final class StochasticRadiosityElement extends RpkElement {
         rayIndex = 0L;
         quality = 0.0;
         samplingProbability = 0.0;
-        ng = 0.0;
+        numberOfGatheredSamples = 0.0;
         basis = null;
         sourceRad = new ColorRgb();
         importance = 0.0;
@@ -83,19 +83,19 @@ public final class StochasticRadiosityElement extends RpkElement {
     }
 
     public ColorRgb getEd() {
-        return Ed;
+        return selfEmittedRadiance;
     }
 
     public void setEd(ColorRgb value) {
-        Ed = value;
+        selfEmittedRadiance = value;
     }
 
     public ColorRgb getRd() {
-        return Rd;
+        return diffuseReflectance;
     }
 
     public void setRd(ColorRgb value) {
-        Rd = value;
+        diffuseReflectance = value;
     }
 
     public ColorRgb[] getRadiance() {
@@ -157,7 +157,7 @@ public final class StochasticRadiosityElement extends RpkElement {
 
         elem.rayIndex = 0L;
         elem.quality = 0;
-        elem.ng = 0.0;
+        elem.numberOfGatheredSamples = 0.0;
 
         elem.importance = 0.0;
         elem.unShotImportance = 0.0;
@@ -174,7 +174,7 @@ public final class StochasticRadiosityElement extends RpkElement {
         elem.numberOfVertices = 0;
         elem.setFlags(0x00);
 
-        ElementHierarchyState.activeState().nr_elements++;
+        ElementHierarchyState.activeState().nrElements++;
 
         return elem;
     }
@@ -223,7 +223,7 @@ public final class StochasticRadiosityElement extends RpkElement {
         elem.unShotImportance = 0.0;
         elem.receivedImportance = 0.0;
 
-        ElementHierarchyState.activeState().nr_clusters++;
+        ElementHierarchyState.activeState().nrClusters++;
 
         return elem;
     }
@@ -626,7 +626,7 @@ Uses elem->Rd for surface elements
             return;
         }
         hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
-        hit.setPoint(patch.uniformPoint(hit.getUv().x, hit.getUv().y));
+        hit.setPoint(patch.uniformPoint(hit.getUvParameters().x, hit.getUvParameters().y));
         if ( patch.getMaterial() != null ) {
             boolean[] shadingPointOk = {false};
             hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
@@ -803,9 +803,9 @@ done so before. Returns the list of created sub-elements
             return;
         }
         if ( elem.isCluster() ) {
-            ElementHierarchyState.activeState().nr_clusters--;
+            ElementHierarchyState.activeState().nrClusters--;
         }
-        ElementHierarchyState.activeState().nr_elements--;
+        ElementHierarchyState.activeState().nrElements--;
 
         if ( elem.getIrregularSubElements() != null ) {
             elem.getIrregularSubElements().clear();

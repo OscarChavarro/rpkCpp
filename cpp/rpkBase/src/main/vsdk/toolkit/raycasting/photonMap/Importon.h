@@ -28,16 +28,16 @@ class Importon : public IrrPhoton {
 
 inline void
 Importon::SetAll(double imp, double /*pot*/, double /*foot*/) {
-    // Abuse m_power for importance estimates.
+    // Abuse photonPower for importance estimates.
     // -- AT LEAST 3 COLOR components needed!  Watch out with compact photon repr.
-    m_power = ColorRgb(imp, imp, imp);
+    photonPower = ColorRgb(imp, imp, imp);
 }
 
 inline void
 Importon::PSetAll(double imp, double /*pot*/, double /*foot*/) {
-    // Abuse m_power for importance estimates.
+    // Abuse photonPower for importance estimates.
     // -- AT LEAST 3 COLOR components needed!  Watch out with compact photon repr.
-    m_irradiance = ColorRgb(imp, imp, imp);
+    irradiance = ColorRgb(imp, imp, imp);
 }
 
 inline
@@ -47,20 +47,20 @@ Importon::Importon(
     double potential,
     double footprint,
     const Vector3Dd &dir) {
-    m_pos = pos;
-    m_dir = dir;
+    position = pos;
+    photonDirection = dir;
 
     SetAll(importance, potential, footprint);
 }
 
 inline double
 Importon::Importance() const {
-    return static_cast<double>(m_power.getR());
+    return static_cast<double>(photonPower.getR());
 }
 
 inline double
 Importon::PImportance() const {
-    return static_cast<double>(m_irradiance.getR());
+    return static_cast<double>(irradiance.getR());
 }
 
 #endif

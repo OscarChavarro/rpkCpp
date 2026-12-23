@@ -5,12 +5,12 @@
 // IrrPhoton: photon with extra irradiance info
 class IrrPhoton : public Photon {
   public:
-    Vector3Dd m_normal;
-    ColorRgb m_irradiance;
+    Vector3Dd normal;
+    ColorRgb irradiance;
 
     inline Vector3Dd Normal() const;
 
-    inline void setNormal(const Vector3Dd &normal);
+    inline void setNormal(const Vector3Dd &inNormal);
 
     inline void SetIrradiance(const ColorRgb &irr);
 
@@ -20,24 +20,24 @@ class IrrPhoton : public Photon {
 
 inline Vector3Dd
 IrrPhoton::Normal() const {
-    return m_normal;
+    return normal;
 }
 
 inline void
-IrrPhoton::setNormal(const Vector3Dd &normal) {
-    m_normal = normal;
+IrrPhoton::setNormal(const Vector3Dd &inNormal) {
+    normal = inNormal;
 }
 
 inline void
 IrrPhoton::SetIrradiance(const ColorRgb &irr) {
-    m_irradiance = irr;
+    irradiance = irr;
 }
 
 inline void
 IrrPhoton::copy(const Photon &photon) {
-    m_pos = photon.pos();
-    m_power = photon.power();
-    m_dir = photon.dir();
+    position = photon.pos();
+    photonPower = photon.power();
+    photonDirection = photon.dir();
 }
 
 #endif

@@ -18,9 +18,9 @@ Creates a coordinate system on the patch P with Z direction along the normal
 */
 void
 Localline::patchCoordSys(const Patch *patch, CoordinateSystem *coord, double epsilon) {
-    Vector3Dd z = patch->normal;
+    Vector3Dd z = patch->getNormal();
     Vector3Dd x;
-    x = (*patch->vertex[1]->point).subtract(*patch->vertex[0]->point);
+    x = (*patch->getVertices()[1]->point).subtract(*patch->getVertices()[0]->point);
     x = x.normalized(epsilon);
     Vector3Dd y;
     y = z.crossProduct(x);
@@ -78,10 +78,10 @@ Localline::mcrShootRay(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneW
     RpkRayHit *hit;
 
     // Reject self-intersections
-    const RayExclusionSet exclusions(P, P->twin);
+    const RayExclusionSet exclusions(P, P->getTwin());
     hit = sceneQuery->intersect(
         ray,
-        epsilon < P->tolerance ? epsilon : P->tolerance,
+        epsilon < P->getTolerance() ? epsilon : P->getTolerance(),
         &distance,
         FRONT | POINT,
         hitStore,

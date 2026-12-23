@@ -1,6 +1,6 @@
 package vsdk.toolkit.scene.builder;
 
-import vsdk.toolkit.skin.MeshSurface;
+import vsdk.toolkit.environment.geometry.patchHierarchy.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 
 public class MeshSurfaceInitializer {

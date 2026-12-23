@@ -32,11 +32,11 @@ class ElementHierarchyState {
 
   public:
     double epsilon; // Determines meshing accuracy
-    int do_h_meshing; // If doing hierarchical meshing
+    int doHMeshing; // If doing hierarchical meshing
     double minimumArea; // Minimum allowed element area
-    long nr_elements; // Number of elements
-    long nr_clusters; // Number of clusters
-    int tvertex_elimination; // If doing T-vertex elimination for rendering
+    long nrElements; // Number of elements
+    long nrClusters; // Number of clusters
+    int tvertexElimination; // If doing T-vertex elimination for rendering
     HierarchyClusteringMode clustering; // Clustering mode, 0 => no clustering
     ORACLE oracle; // Refinement oracle to be used
     StochasticRadiosityElement *topCluster; // Top cluster element of element hierarchy

@@ -53,11 +53,11 @@ double Basistrimcrad::tm9(double u, double v) {
            63.498031465601095 * u * u * v + 158.745078663922413 * u * v * v + 105.830052442603559 * v * v * v;
 }
 
-Basistrimcrad::BasisFunction Basistrimcrad::f[StochasticRadiosityBasis::MAX_BASIS_SIZE] =
+Basistrimcrad::BasisFunction Basistrimcrad::basisFunctionTable[StochasticRadiosityBasis::MAX_BASIS_SIZE] =
         {Basistrimcrad::tm0, Basistrimcrad::tm1, Basistrimcrad::tm2, Basistrimcrad::tm3, Basistrimcrad::tm4,
          Basistrimcrad::tm5, Basistrimcrad::tm6, Basistrimcrad::tm7, Basistrimcrad::tm8, Basistrimcrad::tm9}; // Functions
 
-StochasticRadiosityBasis::FILTER_TABLE Basistrimcrad::h; // push-pull filter: computed in basis.c
+StochasticRadiosityBasis::FILTER_TABLE Basistrimcrad::pushPullFilterTable; // push-pull filter: computed in basis.c
 
 StochasticRadiosityBasis
 Basistrimcrad::createBasis() {
@@ -69,7 +69,7 @@ Basistrimcrad::stochasticRadiosityCreateTriBasis() {
     return {
         "orthonormal basis on the standard triangle", // description
         StochasticRadiosityBasis::MAX_BASIS_SIZE, // size
-        Basistrimcrad::f, Basistrimcrad::f,
-        &Basistrimcrad::h
+        Basistrimcrad::basisFunctionTable, Basistrimcrad::basisFunctionTable,
+        &Basistrimcrad::pushPullFilterTable
     };
 }

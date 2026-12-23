@@ -33,7 +33,7 @@ Nondiff::makeLightSourceTable(const ArrayList<Patch *> *scenePatches, const Arra
     for ( int i = 0; lightPatches != NULL && i < lightPatches->size(); i++ ) {
         Patch *light = lightPatches->get(i);
         ColorRgb emittedRadiance = PatchRadiometry::averageEmittance(light, ScatteringComponent::ALL);
-        double flux = M_PI * light->area * (Math::abs(emittedRadiance.getR()) + Math::abs(emittedRadiance.getG()) + Math::abs(emittedRadiance.getB()));
+        double flux = M_PI * light->getArea() * (Math::abs(emittedRadiance.getR()) + Math::abs(emittedRadiance.getG()) + Math::abs(emittedRadiance.getB()));
         totalFlux += flux;
         lights[i] = LightSourceTable(light, flux);
     }
@@ -53,7 +53,7 @@ Nondiff::nextLightSample(const Patch *patch, double *zeta) {
     const Sample4d &sampler4D = StochasticRelaxation::activeState().getSampler4D();
     sampler4D.sample4D(((unsigned long)(McradP::topLvlStochRadElem(patch)->rayIndex)), xi);
     McradP::topLvlStochRadElem(patch)->rayIndex++;
-    if ( patch->numberOfVertices == 3 ) {
+    if ( patch->getNumberOfVertices() == 3 ) {
         double u = xi[0];
         double v = xi[1];
         sampler4D.foldSample(&u, &v);
@@ -79,17 +79,19 @@ Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selec
         patch->uniformPoint(zeta[0], zeta[1], &origin);
         ray.setOrigin(origin);
 
-        hit.init(patch, &ray.getOrigin(), &patch->normal, patch->material);
+        const Vector3Dd patchNormal = patch->getNormal();
+
+        hit.init(patch, &ray.getOrigin(), &patchNormal, patch->getMaterial());
         *dirSelectionPdf = 0.0;
         ray.setDirection(Vector3Dd(0.0, 0.0, 0.0));
-        if ( patch->material != NULL && patch->material->hasEmission() ) {
+        if ( patch->getMaterial() != NULL && patch->getMaterial()->hasEmission() ) {
             bool shadingPointOk = false;
             SurfaceShadingPoint shadingPoint = hit.shadingPoint(&shadingPointOk, epsilon);
             if ( !shadingPointOk ) {
                 continue;
             }
             ColorRgb emittedRadiance(0.0, 0.0, 0.0);
-            ray.setDirection(patch->material->emissionSample(&shadingPoint, ScatteringComponent::ALL, zeta[2], zeta[3], &emittedRadiance, dirSelectionPdf));
+            ray.setDirection(patch->getMaterial()->emissionSample(&shadingPoint, ScatteringComponent::ALL, zeta[2], zeta[3], &emittedRadiance, dirSelectionPdf));
             *emitted_rad = emittedRadiance;
 
         }
@@ -97,7 +99,7 @@ Nondiff::sampleLightRay(Patch *patch, ColorRgb *emitted_rad, double *point_selec
 
     // The following is only correct if no rejections would result in the
     // loop above, i.o.w. there are no areas that are non-self emitting
-    *point_selection_pdf = 1.0 / patch->area;  // Uniform area sampling
+    *point_selection_pdf = 1.0 / patch->getArea();  // Uniform area sampling
     return ray;
 }
 
@@ -114,22 +116,22 @@ Nondiff::sampleLight(const SceneQuery *sceneQuery, SceneQueryWorkspace *sceneWor
     hit = Localline::mcrShootRay(sceneQuery, sceneWorldSceneQueryWorkspace, light->patch, &ray, &hitStore, epsilon);
     if ( hit ) {
         double pdf = light_selection_pdf * pointSelectionPdf * dirSelectionPdf;
-        double outCos = ray.getDirection().dotProduct(light->patch->normal);
+        double outCos = ray.getDirection().dotProduct(light->patch->getNormal());
         ColorRgb receivedRadiosity;
         ColorRgbMutable Rd = McradP::topLvlStochRadElem(hit->getPatch())->getRd();
-        double k = ((double)(outCos / (M_PI * hit->getPatch()->area * pdf * numberOfSamples)));
+        double k = ((double)(outCos / (M_PI * hit->getPatch()->getArea() * pdf * numberOfSamples)));
         receivedRadiosity = ColorRgb(
-            k * rad.getR() * Rd.getR(),
-            k * rad.getG() * Rd.getG(),
-            k * rad.getB() * Rd.getB());
+            k * rad.getR() * Rd.getRed(),
+            k * rad.getG() * Rd.getGreen(),
+            k * rad.getB() * Rd.getBlue());
         McradP::getTopLevelPatchRad(hit->getPatch())[0] = ColorRgb(
-            McradP::getTopLevelPatchRad(hit->getPatch())[0].getR() + receivedRadiosity.getR(),
-            McradP::getTopLevelPatchRad(hit->getPatch())[0].getG() + receivedRadiosity.getG(),
-            McradP::getTopLevelPatchRad(hit->getPatch())[0].getB() + receivedRadiosity.getB());
+            McradP::getTopLevelPatchRad(hit->getPatch())[0].getRed() + receivedRadiosity.getR(),
+            McradP::getTopLevelPatchRad(hit->getPatch())[0].getGreen() + receivedRadiosity.getG(),
+            McradP::getTopLevelPatchRad(hit->getPatch())[0].getBlue() + receivedRadiosity.getB());
         McradP::getTopLevelPatchUnShotRad(hit->getPatch())[0] = ColorRgb(
-            McradP::getTopLevelPatchUnShotRad(hit->getPatch())[0].getR() + receivedRadiosity.getR(),
-            McradP::getTopLevelPatchUnShotRad(hit->getPatch())[0].getG() + receivedRadiosity.getG(),
-            McradP::getTopLevelPatchUnShotRad(hit->getPatch())[0].getB() + receivedRadiosity.getB());
+            McradP::getTopLevelPatchUnShotRad(hit->getPatch())[0].getRed() + receivedRadiosity.getR(),
+            McradP::getTopLevelPatchUnShotRad(hit->getPatch())[0].getGreen() + receivedRadiosity.getG(),
+            McradP::getTopLevelPatchUnShotRad(hit->getPatch())[0].getBlue() + receivedRadiosity.getB());
         McradP::topLvlStochRadElem(hit->getPatch())->sourceRad = ColorRgb(
             McradP::topLvlStochRadElem(hit->getPatch())->sourceRad.getR() + receivedRadiosity.getR(),
             McradP::topLvlStochRadElem(hit->getPatch())->sourceRad.getG() + receivedRadiosity.getG(),
@@ -170,7 +172,7 @@ Nondiff::summarize(const ArrayList<Patch *> *scenePatches, FaceColorTable *faceC
     StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux = ColorRgb(0.0, 0.0, 0.0);
     for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
         Patch *patch = scenePatches->get(i);
-        double k1 = ((double)(M_PI)) * patch->area;
+        double k1 = ((double)(M_PI)) * patch->getArea();
         ColorRgb us = ColorRgb(McradP::getTopLevelPatchUnShotRad(patch)[0]);
         ColorRgb tr = ColorRgb(McradP::getTopLevelPatchRad(patch)[0]);
         StochasticRelaxation::activeState().unShotFlux = ColorRgb(
@@ -181,15 +183,15 @@ Nondiff::summarize(const ArrayList<Patch *> *scenePatches, FaceColorTable *faceC
             StochasticRelaxation::activeState().totalFlux.getR() + k1 * tr.getR(),
             StochasticRelaxation::activeState().totalFlux.getG() + k1 * tr.getG(),
             StochasticRelaxation::activeState().totalFlux.getB() + k1 * tr.getB());
-        double k2 = ((double)(M_PI)) * patch->area * (McradP::topLvlStochRadElem(patch)->importance - McradP::topLvlStochRadElem(patch)->sourceImportance);
+        double k2 = ((double)(M_PI)) * patch->getArea() * (McradP::topLvlStochRadElem(patch)->importance - McradP::topLvlStochRadElem(patch)->sourceImportance);
         StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux = ColorRgb(
             StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getR() + k2 * us.getR(),
             StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getG() + k2 * us.getG(),
             StochasticRelaxation::activeState().indrcImpWghtdUnShotFlux.getB() + k2 * us.getB());
-        StochasticRelaxation::activeState().unShotYmp += patch->area * Math::abs(
+        StochasticRelaxation::activeState().unShotYmp += patch->getArea() * Math::abs(
                 McradP::topLvlStochRadElem(patch)->unShotImportance);
-        StochasticRelaxation::activeState().totalYmp += patch->area * McradP::topLvlStochRadElem(patch)->importance;
-        StochasticRelaxation::activeState().sourceYmp += patch->area * McradP::topLvlStochRadElem(patch)->sourceImportance;
+        StochasticRelaxation::activeState().totalYmp += patch->getArea() * McradP::topLvlStochRadElem(patch)->importance;
+        StochasticRelaxation::activeState().sourceYmp += patch->getArea() * McradP::topLvlStochRadElem(patch)->sourceImportance;
         Mcrad::mntCarloRadPtchCompNewClr(patch, faceColors);
     }
 }

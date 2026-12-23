@@ -17,7 +17,7 @@ public final class GlutDebugToolsKeyControl {
             return false;
         }
 
-        return RadianceHierarchyOpenGLRenderer.topLevelElement(scene, scene.patchList.get(patchIndex)) != null;
+        return RadianceHierarchyOpenGLRenderer.topLevelElement(scene, scene.patchList.get(patchIndex)) >= 0;
     }
 
     private static void stepSelectedPatchIndex(int[] selectedPatchIndex, int delta, Scene scene) {

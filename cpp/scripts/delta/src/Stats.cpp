@@ -27,9 +27,9 @@ void Stats::track(unsigned char value) {
 }
 
 void Stats::trackPixel(const PixelRGB& pixel) {
-    track(pixel.r);
-    track(pixel.g);
-    track(pixel.b);
+    track(pixel.red);
+    track(pixel.green);
+    track(pixel.blue);
 }
 
 void Stats::trackDifference(double difference) {

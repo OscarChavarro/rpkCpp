@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 
 /**
 Display color of every face of a scene, indexed by the dense face index
@@ -28,6 +28,6 @@ export class FaceColorTable {
 
   /** Stores a copy of color, as the source's assignment by value */
   public set(faceIndex: number, color: ColorRgbMutable): void {
-    this.colors[faceIndex]!.set(color.r, color.g, color.b);
+    this.colors[faceIndex]!.set(color.red, color.green, color.blue);
   }
 }

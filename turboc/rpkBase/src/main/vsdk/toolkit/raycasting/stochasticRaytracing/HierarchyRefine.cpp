@@ -101,11 +101,11 @@ Hierarchy::formFactorEstimate(const StochasticRadiosityElement *rcv, const Stoch
     double d = D.length();
     double f = src->getArea() / (M_PI * d * d + src->getArea());
     double f2 = 2.0 * f;
-    double c1 = rcv->isCluster() ? 1.0 /*0.25*/ : Math::abs(D.dotProduct(rcv->patch->normal)) / d;
+    double c1 = rcv->isCluster() ? 1.0 /*0.25*/ : Math::abs(D.dotProduct(rcv->patch->getNormal())) / d;
     if ( c1 < f2 ) {
         c1 = f2;
     }
-    double c2 = src->isCluster() ? 1.0 /*0.25*/ : Math::abs(D.dotProduct(src->patch->normal)) / d;
+    double c2 = src->isCluster() ? 1.0 /*0.25*/ : Math::abs(D.dotProduct(src->patch->getNormal())) / d;
     if ( c2 < f2 ) {
         c2 = f2;
     }
@@ -127,15 +127,15 @@ Hierarchy::lowPowerLink(
 
     // Compute receiver reflectance times source radiosity
     rhoSrcRad = ColorRgb(
-        ((double)(M_PI)) * src->getRadiance()[0].getR(),
-        ((double)(M_PI)) * src->getRadiance()[0].getG(),
-        ((double)(M_PI)) * src->getRadiance()[0].getB());
+        ((double)(M_PI)) * src->getRadiance()[0].getRed(),
+        ((double)(M_PI)) * src->getRadiance()[0].getGreen(),
+        ((double)(M_PI)) * src->getRadiance()[0].getBlue());
     if ( !rcv->isCluster() ) {
         ColorRgbMutable Rd = McradP::topLvlStochRadElem(rcv->patch)->getRd();
         rhoSrcRad = ColorRgb(
-            rhoSrcRad.getR() * Rd.getR(),
-            rhoSrcRad.getG() * Rd.getG(),
-            rhoSrcRad.getB() * Rd.getB());
+            rhoSrcRad.getR() * Rd.getRed(),
+            rhoSrcRad.getG() * Rd.getGreen(),
+            rhoSrcRad.getB() * Rd.getBlue());
     }
 
     threshold = ElementHierarchyState::activeState().epsilon * Math::max(
@@ -193,7 +193,7 @@ Hierarchy::topLink(StochasticRadiosityElement *rcvTop, StochasticRadiosityElemen
     StochasticRadiosityElement *src;
     Link link = Link();
 
-    if ( ElementHierarchyState::activeState().do_h_meshing
+    if ( ElementHierarchyState::activeState().doHMeshing
       && ElementHierarchyState::activeState().clustering != NO_CLUSTERING ) {
         src = rcv = ElementHierarchyState::activeState().topCluster;
     } else {
@@ -231,7 +231,7 @@ Hierarchy::hierarchyRefine(
     double *vs,
     ORACLE evaluateLink)
 {
-    if ( !ElementHierarchyState::activeState().do_h_meshing ) {
+    if ( !ElementHierarchyState::activeState().doHMeshing ) {
         link->rcv = rcvTop;
         link->src = srcTop;
     } else {

@@ -1,84 +1,80 @@
-#ifndef CONSTEXPR
-#define CONSTEXPR const
-#endif
-
 #ifndef __GALERKIN_RADIANCE_METHOD__
 #define __GALERKIN_RADIANCE_METHOD__
 
 #include <stdarg.h>
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/scene/RadianceMethod.h"
 #include "vsdk/toolkit/scene/Scene.h"
-#include "vsdk/toolkit/scene/SceneQuery.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
-#include "vsdk/toolkit/galerkin/hierarchicalModel/GalerkinState.h"
-#include "vsdk/toolkit/galerkin/GatheringStrategy.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/GalerkinSolver.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinDirectPotentials.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinFaceTable.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinGeometryTable.h"
+#include "vsdk/toolkit/galerkin/GalerkinSceneVisibility.h"
 
-class GalerkinRadianceMethod: public RadianceMethod{
-    #define STRING_LENGTH 2000
+/**
+Galerkin radiosity in RenderPark: the adapter between the RenderPark scene and
+the GalerkinSolver of Vitral, with the following variants:
+- With or without hierarchical refinement
+- With or without clusters
+- With Jacobi, Gauss-Seidel or South well iterations
+- With potential-driven or not
+It gives the solver the face table, the geometry table, the radiometry, the
+direct potentials and the visibility query of the scene, and turns its
+radiance into the colors of the faces and the radiance of the image.
 
+Turbo C++ port: this port has no OpenGL viewer and no RadianceHierarchyView,
+so the method has no hierarchy view (the cpp port's GalerkinHierarchyView)
+*/
+class GalerkinRadianceMethod : public RadianceMethod {
   private:
-    GatheringStrategy *gatheringStrategy;
-    ColorRgbMutable computePatchRadiance(const Patch *patch, double u, double v) const;
+    static const int STRING_LENGTH = 2000;
 
-    static void patchInit(Patch *patch, const DirectPotentialTable *directPotentials, FaceColorTable *faceColors);
-    static void updateCpuSecs();
+    // The inputs of the solve: declared before the solver, which uses them
+    // until it is destroyed
+    // The faces of the scene as the solver sees them, filled by createPatchData
+    GalerkinFaceTable faces;
+    // The cluster hierarchy and the scene hierarchy as the solver sees them, filled by initialize
+    GalerkinGeometryTable geometries;
+    // The direct potentials of the faces, copied from the scene before each iteration
+    GalerkinDirectPotentials directPotentials;
+    // The solver's visibility query over the scene (owned, created by initialize)
+    GalerkinSceneVisibility *visibility;
+    const ToneMappingContext *toneMapOptions; // Not owned; set by initialize
+
+    GalerkinSolver solver;
+
+    // Not copyable: declared, not defined
+    GalerkinRadianceMethod(const GalerkinRadianceMethod &);
+    GalerkinRadianceMethod &operator=(const GalerkinRadianceMethod &);
+
+    void buildGeometryTable(const Scene *scene);
+    void deleteVisibility();
+    void copyInputs(const Scene *scene);
+
+    // The color of a face (and of its vertices) for the viewer, from the
+    // radiance of the solution
+    void recomputePatchColor(const Scene *scene, int patch) const;
+
     static String formatToString(const char *format, va_list arguments);
     static void appendStatsText(char *buffer, int *offset, const char *format, ...);
 
-    static ColorRgbMutable
-    galerkinGetRadiance(Patch *patch);
-
-    static void
-    galerkinSetRadiance(Patch *patch, ColorRgbMutable value);
-
-    static void
-    galerkinSetPotential(Patch *patch, double value);
-
-    static void
-    galerkinSetUnShotPotential(Patch *patch, double value);
-
-    static void galerkinDestroyClusterHierarchy(GalerkinElement *clusterElement);
-
   public:
-    static GalerkinState galerkinState;
-    static void freeMemory();
-
-    static void recomputePatchColor(Patch *patch, FaceColorTable *faceColors);
-
     GalerkinRadianceMethod();
     ~GalerkinRadianceMethod();
+
+    /** The solver: its state takes the options of the solve before initialize */
+    GalerkinSolver &getSolver();
+    const GalerkinSolver &getSolver() const;
+
     const char *getRadianceMethodName() const;
     void initialize(Scene *scene, ToneMappingContext *toneMapOptions);
     bool doStep(Scene *scene, bool backfaceCulling, double epsilon);
     void terminate(ArrayList<Patch *> *scenePatches);
-    ColorRgbMutable getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const;
+    ColorRgb getRadiance(const CameraRaySampler *camera, const Patch *patch, double u, double v, Vector3Dd dir, bool smoothShading, double epsilon) const;
     RpkElement *createPatchData(Patch *patch);
     void destroyPatchData(Patch *patch);
     char *getStats() const;
-    void setStrategy();
 };
-
-inline ColorRgbMutable
-GalerkinRadianceMethod::galerkinGetRadiance(Patch *patch) {
-    return galerkinState.topLevelElement(patch)->getRadiance()[0];
-}
-
-inline void
-GalerkinRadianceMethod::galerkinSetRadiance(Patch *patch, ColorRgbMutable value) {
-    galerkinState.topLevelElement(patch)->getRadiance()[0] = value;
-}
-
-inline void
-GalerkinRadianceMethod::galerkinSetPotential(Patch *patch, double value) {
-    galerkinState.topLevelElement(patch)->setPotential(value);
-}
-
-inline void
-GalerkinRadianceMethod::galerkinSetUnShotPotential(Patch *patch, double value) {
-    galerkinState.topLevelElement(patch)->setUnShotPotential(value);
-}
 
 #endif

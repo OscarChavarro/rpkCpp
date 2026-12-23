@@ -75,13 +75,13 @@ UniformLightSampler::sample(
     // sampler. Otherwise, pdf's cannot be calculated
     // Visibility is NOT determined here!
 
-    newNode->m_depth = 0;
-    newNode->m_rayType = PathRayType::STOPS;
+    newNode->depth = 0;
+    newNode->rayType = PathRayType::STOPS;
 
-    newNode->m_useBsdf = nullptr;
-    newNode->m_inBsdf = nullptr;
-    newNode->m_outBsdf = nullptr;
-    newNode->m_G = 1.0;
+    newNode->useBsdf = nullptr;
+    newNode->inBsdf = nullptr;
+    newNode->outBsdf = nullptr;
+    newNode->geometricFactor = 1.0;
 
     // Choose light
     if ( unitsActive ) {
@@ -112,21 +112,21 @@ UniformLightSampler::sample(
 
         if ( light->getMaterial() != nullptr && light->getMaterial()->hasEmission() ) {
             bool shadingPointOk = false;
-            SurfaceShadingPoint thisShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+            SurfaceShadingPoint thisShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
             if ( !shadingPointOk ) {
                 return false;
             }
             dir = light->getMaterial()->emissionSample(&thisShadingPoint, flags, x1, x2, nullptr, &pdf);
         }
 
-        point = (thisNode->m_hit.getPoint()).subtract(dir); // Fake hit at distance 1!
+        point = (thisNode->hit.getPoint()).subtract(dir); // Fake hit at distance 1!
 
-        newNode->m_hit.init(light, &point, nullptr, light->getMaterial());
+        newNode->hit.init(light, &point, nullptr, light->getMaterial());
 
         // Fill in directions
-        newNode->m_inDirT = dir.multiply(-1);
-        newNode->m_inDirF = dir;
-        newNode->m_normal = dir;
+        newNode->inDirT = dir.multiply(-1);
+        newNode->inDirF = dir;
+        newNode->normal = dir;
 
         pdfPoint = pdf;   // every direction corresponds to 1 point
     } else {
@@ -135,18 +135,18 @@ UniformLightSampler::sample(
 
         // Fake a hit record
         const Vector3Dd lightNormal = light->getNormal();
-        newNode->m_hit.init(light, &point, &lightNormal, light->getMaterial());
-        Vector3Dd normal = newNode->m_hit.getNormal();
-        newNode->m_hit.shadingNormal(&normal, epsilon);
-        newNode->m_hit.setNormal(&normal);
-        newNode->m_normal = newNode->m_hit.getNormal();
+        newNode->hit.init(light, &point, &lightNormal, light->getMaterial());
+        Vector3Dd normal = newNode->hit.getNormal();
+        newNode->hit.shadingNormal(&normal, epsilon);
+        newNode->hit.setNormal(&normal);
+        newNode->normal = newNode->hit.getNormal();
     }
 
     // inDir's not filled in
-    newNode->m_pdfFromPrev = pdfLight * pdfPoint;
+    newNode->pdfFromPrev = pdfLight * pdfPoint;
 
     // Component propagation
-    newNode->m_accUsedComponents = ScatteringComponent::NONE; // Light has no accumulated comps.
+    newNode->accUsedComponents = ScatteringComponent::NONE; // Light has no accumulated comps.
 
     newNode->accumulatedRussianRouletteFactors = 1.0;
 
@@ -173,25 +173,25 @@ UniformLightSampler::evalPDF(
         if ( lightList == nullptr ) {
             return 0.0;
         }
-        Vector3Dd position = newNode->m_hit.getPoint();
-        pdf = lightList->evalPdf(newNode->m_hit.getPatch(), &position, epsilon);
+        Vector3Dd position = newNode->hit.getPoint();
+        pdf = lightList->evalPdf(newNode->hit.getPatch(), &position, epsilon);
     }
 
     // Prob for choosing this point(/direction)
-    if ( newNode->m_hit.getPatch()->hasZeroVertices() ) {
+    if ( newNode->hit.getPatch()->hasZeroVertices() ) {
         // virtual patch has no area!
         // choosing a point == choosing a dir --> use pdf from evalEdf
-        if ( newNode->m_hit.getPatch()->getMaterial() == nullptr || !newNode->m_hit.getPatch()->getMaterial()->hasEmission() ) {
+        if ( newNode->hit.getPatch()->getMaterial() == nullptr || !newNode->hit.getPatch()->getMaterial()->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->m_hit.getPatch()->getMaterial()->emissionEvaluate(nullptr, newNode->m_inDirF, ScatteringComponent::ALL, &pdfDir);
+            newNode->hit.getPatch()->getMaterial()->emissionEvaluate(nullptr, newNode->inDirF, ScatteringComponent::ALL, &pdfDir);
         }
 
         pdf *= pdfDir;
     } else {
         // Normal patch, choosing point uniformly
-        if ( pdf >= epsilon && newNode->m_hit.getPatch()->getArea() > epsilon ) {
-            pdf = pdf / newNode->m_hit.getPatch()->getArea();
+        if ( pdf >= epsilon && newNode->hit.getPatch()->getArea() > epsilon ) {
+            pdf = pdf / newNode->hit.getPatch()->getArea();
         } else {
             pdf = 0.0;
         }
@@ -232,34 +232,34 @@ ImportantLightSampler::sample(
     // use the Connect method of a surface sampler and a light direction
     // sampler. Otherwise, pdf's cannot be calculated
     // Visibility is NOT determined here!
-    newNode->m_depth = 0;
-    newNode->m_rayType = PathRayType::STOPS;
-    newNode->m_useBsdf = nullptr;
-    newNode->m_inBsdf = nullptr;
-    newNode->m_outBsdf = nullptr;
-    newNode->m_G = 1.0;
+    newNode->depth = 0;
+    newNode->rayType = PathRayType::STOPS;
+    newNode->useBsdf = nullptr;
+    newNode->inBsdf = nullptr;
+    newNode->outBsdf = nullptr;
+    newNode->geometricFactor = 1.0;
 
     // Choose light
     if ( lightList == nullptr ) {
         return false;
     }
 
-    if ( thisNode->m_hit.getFlags() & RayHitFlag::BACK ) {
-        if ( thisNode->m_outBsdf == nullptr ) {
+    if ( thisNode->hit.getFlags() & RayHitFlag::BACK ) {
+        if ( thisNode->outBsdf == nullptr ) {
             Vector3Dd invNormal;
 
-            invNormal = thisNode->m_normal.multiply(-1);
+            invNormal = thisNode->normal.multiply(-1);
 
-            Vector3Dd position = thisNode->m_hit.getPoint();
+            Vector3Dd position = thisNode->hit.getPoint();
             light = lightList->sampleImportant(&position, &invNormal, &x1, &pdfLight, epsilon);
         } else {
             // No (important) light sampling inside a material
             light = nullptr;
         }
     } else {
-        if ( thisNode->m_inBsdf == nullptr ) {
-            Vector3Dd position = thisNode->m_hit.getPoint();
-            light = lightList->sampleImportant(&position, &thisNode->m_normal, &x1, &pdfLight, epsilon);
+        if ( thisNode->inBsdf == nullptr ) {
+            Vector3Dd position = thisNode->hit.getPoint();
+            light = lightList->sampleImportant(&position, &thisNode->normal, &x1, &pdfLight, epsilon);
         } else {
             light = nullptr;
         }
@@ -279,14 +279,14 @@ ImportantLightSampler::sample(
             dir = light->getMaterial()->emissionSample(nullptr, flags, x1, x2, nullptr, &pdf);
         }
 
-        point = (thisNode->m_hit.getPoint()).add(dir);   // fake hit at distance 1!
+        point = (thisNode->hit.getPoint()).add(dir);   // fake hit at distance 1!
 
-        newNode->m_hit.init(light, &point, nullptr, light->getMaterial());
+        newNode->hit.init(light, &point, nullptr, light->getMaterial());
 
         // fill in directions
-        newNode->m_inDirT = dir.multiply(-1);
-        newNode->m_inDirF = dir;
-        newNode->m_normal = dir;
+        newNode->inDirT = dir.multiply(-1);
+        newNode->inDirF = dir;
+        newNode->normal = dir;
 
         pdfPoint = pdf; // Every direction corresponds to 1 point
     } else {
@@ -298,16 +298,16 @@ ImportantLightSampler::sample(
 
         // Fake a hit record
         const Vector3Dd lightNormal = light->getNormal();
-        newNode->m_hit.init(light, &point, &lightNormal, light->getMaterial());
-        Vector3Dd normal = newNode->m_hit.getNormal();
-        newNode->m_hit.shadingNormal(&normal, epsilon);
-        newNode->m_hit.setNormal(&normal);
-        newNode->m_normal = newNode->m_hit.getNormal();
+        newNode->hit.init(light, &point, &lightNormal, light->getMaterial());
+        Vector3Dd normal = newNode->hit.getNormal();
+        newNode->hit.shadingNormal(&normal, epsilon);
+        newNode->hit.setNormal(&normal);
+        newNode->normal = newNode->hit.getNormal();
     }
 
-    // outDir's, m_G not filled in yet (light direction sampler does this)
+    // outDir's, geometricFactor not filled in yet (light direction sampler does this)
 
-    newNode->m_pdfFromPrev = pdfLight * pdfPoint;
+    newNode->pdfFromPrev = pdfLight * pdfPoint;
 
     return true;
 }
@@ -329,30 +329,30 @@ ImportantLightSampler::evalPDF(
     if ( lightList == nullptr ) {
         return 0.0;
     }
-    Vector3Dd newPosition = newNode->m_hit.getPoint();
-    Vector3Dd thisPosition = thisNode->m_hit.getPoint();
+    Vector3Dd newPosition = newNode->hit.getPoint();
+    Vector3Dd thisPosition = thisNode->hit.getPoint();
     pdf = lightList->evalPdfImportant(
-        newNode->m_hit.getPatch(),
+        newNode->hit.getPatch(),
         &newPosition,
         &thisPosition,
-        &thisNode->m_normal,
+        &thisNode->normal,
         epsilon);
 
     // Prob for choosing this point(/direction)
-    if ( newNode->m_hit.getPatch()->hasZeroVertices() ) {
+    if ( newNode->hit.getPatch()->hasZeroVertices() ) {
         // virtual patch has no area!
         // choosing newPosition point == choosing newPosition dir --> use pdf from evalEdf
-        if ( newNode->m_hit.getPatch()->getMaterial() == nullptr || !newNode->m_hit.getPatch()->getMaterial()->hasEmission() ) {
+        if ( newNode->hit.getPatch()->getMaterial() == nullptr || !newNode->hit.getPatch()->getMaterial()->hasEmission() ) {
             pdfDir = 0.0;
         } else {
-            newNode->m_hit.getPatch()->getMaterial()->emissionEvaluate(nullptr, newNode->m_inDirF, ScatteringComponent::ALL, &pdfDir);
+            newNode->hit.getPatch()->getMaterial()->emissionEvaluate(nullptr, newNode->inDirF, ScatteringComponent::ALL, &pdfDir);
         }
 
         pdf *= pdfDir;
     } else {
         // Normal patch, choosing point uniformly
-        if ( pdf >= epsilon && newNode->m_hit.getPatch()->getArea() > epsilon ) {
-            pdf = pdf / newNode->m_hit.getPatch()->getArea();
+        if ( pdf >= epsilon && newNode->hit.getPatch()->getArea() > epsilon ) {
+            pdf = pdf / newNode->hit.getPatch()->getArea();
         } else {
             pdf = 0.0;
         }

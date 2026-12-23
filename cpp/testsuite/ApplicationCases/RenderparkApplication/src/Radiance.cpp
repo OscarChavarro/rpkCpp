@@ -4,7 +4,7 @@ Stuff common to all radiance methods
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/discontinuityMeshing/DiscontinuityMeshingRadianceMethod.h"
+#include "vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod.h"
 #ifdef RAYTRACING_ENABLED
     #include "vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod.h"
     #include "vsdk/toolkit/raycasting/stochasticRaytracing/RandomWalkRadianceMethod.h"

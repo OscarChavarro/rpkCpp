@@ -43,7 +43,7 @@ class PhotonMapState {
     int iterationNumber;
     int gIterationNumber;
     int cIterationNumber;
-    int i_iteration_nr;
+    int iterationNr;
     long totalCPaths;
     long totalGPaths;
     long totalIPaths;

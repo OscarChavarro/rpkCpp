@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { BiPath } from "./BiPath";
 
@@ -109,26 +109,26 @@ export class FlagChain {
   public compute(path: BiPath): ColorRgbMutable {
     const result = new ColorRgbMutable();
     result.setMonochrome(1.0);
-    const eyeSize = path.m_eyeSize;
-    const lightSize = path.m_lightSize;
+    const eyeSize = path.eyeSize;
+    const lightSize = path.lightSize;
 
     if (lightSize + eyeSize !== this.length) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "FlagChain::Compute", "Wrong path length");
       return result;
     }
 
-    let node = path.m_lightPath;
+    let node = path.lightPath;
 
     for (let i = 0; i < lightSize; i++) {
-      const tmpCol = node!.m_bsdfComp.Sum((this.chain as number[])[i]);
+      const tmpCol = node!.bsdfComp.Sum((this.chain as number[])[i]);
       result.selfScalarProduct(tmpCol);
       node = node!.next();
     }
 
-    node = path.m_eyePath;
+    node = path.eyePath;
 
     for (let i = 0; i < eyeSize; i++) {
-      const tmpCol = node!.m_bsdfComp.Sum((this.chain as number[])[this.length - 1 - i]);
+      const tmpCol = node!.bsdfComp.Sum((this.chain as number[])[this.length - 1 - i]);
       result.selfScalarProduct(tmpCol);
       node = node!.next();
     }

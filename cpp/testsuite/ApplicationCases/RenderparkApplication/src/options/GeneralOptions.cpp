@@ -63,11 +63,11 @@ GeneralOptions::GeneralOptions():
     backgroundColor("background-color", "R G B", "Color of a uniform background; without it there is no "
         "background."),
     threads("threads", "N", THREADS_DESCRIPTION, 0),
-    radianceMethod("radiance-method", "METHOD", "Method of the radiance (world space) solution.",
+    radianceMethodOption("radiance-method", "METHOD", "Method of the radiance (world space) solution.",
         RADIANCE_METHODS, RADIANCE_METHOD_COUNT, GALERKIN)
 #ifdef RAYTRACING_ENABLED
     ,
-    raytracingMethod("raytracing-method", "METHOD", "Method of the pixel-based radiance computation.",
+    raytracingMethodOption("raytracing-method", "METHOD", "Method of the pixel-based radiance computation.",
         RAYTRACING_METHODS, RAYTRACING_METHOD_COUNT, NO_RAYTRACING)
 #endif
 {
@@ -77,7 +77,7 @@ GeneralOptions::GeneralOptions():
     reflectorQuarterCircleDivs.setMinimum(1);
     backgroundColor.setRange(0.0, 1.0);
     threads.setMinimum(0);
-    radianceMethod.setRequired();
+    radianceMethodOption.setRequired();
     addOption(width);
     addOption(height);
     addOption(lightQuarterCircleDivs);
@@ -90,9 +90,9 @@ GeneralOptions::GeneralOptions():
     addOption(sceneAcceleration);
     addOption(backgroundColor);
     addOption(threads);
-    addOption(radianceMethod);
+    addOption(radianceMethodOption);
 #ifdef RAYTRACING_ENABLED
-    addOption(raytracingMethod);
+    addOption(raytracingMethodOption);
 #endif
 }
 
@@ -155,13 +155,13 @@ GeneralOptions::getThreads() const {
 
 GeneralOptions::RadianceMethodChoice
 GeneralOptions::getRadianceMethod() const {
-    return static_cast<RadianceMethodChoice>(radianceMethod.getValue());
+    return static_cast<RadianceMethodChoice>(radianceMethodOption.getValue());
 }
 
 GeneralOptions::RaytracingMethodChoice
 GeneralOptions::getRaytracingMethod() const {
 #ifdef RAYTRACING_ENABLED
-    return static_cast<RaytracingMethodChoice>(raytracingMethod.getValue());
+    return static_cast<RaytracingMethodChoice>(raytracingMethodOption.getValue());
 #else
     return NO_RAYTRACING;
 #endif
@@ -185,12 +185,12 @@ GeneralOptions::getRaytracerName() const {
 
 const ChoiceOption &
 GeneralOptions::getRadianceMethodOption() const {
-    return radianceMethod;
+    return radianceMethodOption;
 }
 
 #ifdef RAYTRACING_ENABLED
 const ChoiceOption &
 GeneralOptions::getRaytracingMethodOption() const {
-    return raytracingMethod;
+    return raytracingMethodOption;
 }
 #endif

@@ -5,16 +5,16 @@ BiPath method implementation
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BiPath.h"
 
 BiPath::BiPath():
-    m_eyePath(),
-    m_eyeEndNode(),
-    m_eyeSize(),
-    m_lightPath(),
-    m_lightEndNode(),
-    m_lightSize(),
-    m_pdfLNE(),
-    m_dirEL(),
-    m_dirLE(),
-    m_geomConnect()
+    eyePath(),
+    eyeEndNode(),
+    eyeSize(),
+    lightPath(),
+    lightEndNode(),
+    lightSize(),
+    pdfLNE(),
+    dirEL(),
+    dirLE(),
+    geomConnect()
 {
     init();
 }
@@ -22,9 +22,9 @@ BiPath::BiPath():
 void
 BiPath::init() {
     // Empty path, no allocated nodes.
-    m_lightPath = m_lightEndNode = NULL;
-    m_eyePath = m_eyeEndNode = NULL;
-    m_eyeSize = m_lightSize = 0;
+    lightPath = lightEndNode = NULL;
+    eyePath = eyeEndNode = NULL;
+    eyeSize = lightSize = 0;
 }
 
 /**
@@ -40,27 +40,27 @@ BiPath::evalRadiance() const {
     SimpleRaytracingPathNode *node;
     int i;
 
-    node = m_eyePath;
+    node = eyePath;
 
-    for ( i = 0; i < m_eyeSize; i++ ) {
-        r *= node->m_bsdfEval.getR();
-        g *= node->m_bsdfEval.getG();
-        b *= node->m_bsdfEval.getB();
-        factor *= node->m_G;
+    for ( i = 0; i < eyeSize; i++ ) {
+        r *= node->bsdfEval.getR();
+        g *= node->bsdfEval.getG();
+        b *= node->bsdfEval.getB();
+        factor *= node->geometricFactor;
         node = node->next();
     }
 
-    node = m_lightPath;
+    node = lightPath;
 
-    for ( i = 0; i < m_lightSize; i++ ) {
-        r *= node->m_bsdfEval.getR();
-        g *= node->m_bsdfEval.getG();
-        b *= node->m_bsdfEval.getB();
-        factor *= node->m_G;
+    for ( i = 0; i < lightSize; i++ ) {
+        r *= node->bsdfEval.getR();
+        g *= node->bsdfEval.getG();
+        b *= node->bsdfEval.getB();
+        factor *= node->geometricFactor;
         node = node->next();
     }
 
-    factor *= m_geomConnect; // Next event ray geometry factor
+    factor *= geomConnect; // Next event ray geometry factor
 
     return ColorRgb(
         r * ((double)(factor)),
@@ -74,22 +74,22 @@ Product of the geometry factors of all nodes and of the connection
 double
 BiPath::computeTotalGeomFactor() const {
     double factor = 1.0;
-    const SimpleRaytracingPathNode *node = m_eyePath;
+    const SimpleRaytracingPathNode *node = eyePath;
     int i;
 
-    for ( i = 0; i < m_eyeSize; i++ ) {
-        factor *= node->m_G;
+    for ( i = 0; i < eyeSize; i++ ) {
+        factor *= node->geometricFactor;
         node = node->next();
     }
 
-    node = m_lightPath;
+    node = lightPath;
 
-    for ( i = 0; i < m_lightSize; i++ ) {
-        factor *= node->m_G;
+    for ( i = 0; i < lightSize; i++ ) {
+        factor *= node->geometricFactor;
         node = node->next();
     }
 
-    factor *= m_geomConnect; // Next event ray geometry factor
+    factor *= geomConnect; // Next event ray geometry factor
 
     return factor;
 }
@@ -103,17 +103,17 @@ BiPath::evalPdfAcc() const {
     double pdfAcc = 1.0;
     int i;
 
-    node = m_eyePath;
+    node = eyePath;
 
-    for ( i = 0; i < m_eyeSize; i++ ) {
-        pdfAcc *= node->m_pdfFromPrev;
+    for ( i = 0; i < eyeSize; i++ ) {
+        pdfAcc *= node->pdfFromPrev;
         node = node->next();
     }
 
-    node = m_lightPath;
+    node = lightPath;
 
-    for ( i = 0; i < m_lightSize; i++ ) {
-        pdfAcc *= node->m_pdfFromPrev;
+    for ( i = 0; i < lightSize; i++ ) {
+        pdfAcc *= node->pdfFromPrev;
         node = node->next();
     }
 
@@ -145,22 +145,22 @@ BiPath::evalPdfAndWeight(
 
     // now we compute the weight using the recurrence relation (see Veach PhD)
 
-    currentConnect = m_eyeSize; // Position of real next event estimator
+    currentConnect = eyeSize; // Position of real next event estimator
     //    from this estimator position we go back to the eye and forth
     //    to the light and compute the pdf for those n.e.e. positions
     // currentConnect = depth of eyenode where connection starts
 
     currentPdf = pdfAcc; // Basis for subsequent pdf computations
 
-    if ( m_eyeSize == 1 ) {
+    if ( eyeSize == 1 ) {
         c = ((double)(baseConfig->totalSamples)); // N.E. to the eye
     } else {
         c = baseConfig->samplesPerPixel;
     }
 
-    if ( m_lightSize == 1 ) {
+    if ( lightSize == 1 ) {
         // Account for the importance sampling of the light point
-        realPdf = pdfAcc * m_pdfLNE / m_lightEndNode->m_pdfFromPrev;
+        realPdf = pdfAcc * pdfLNE / lightEndNode->pdfFromPrev;
     } else {
         realPdf = pdfAcc;
     }
@@ -170,19 +170,19 @@ BiPath::evalPdfAndWeight(
 
     // To the light
 
-    nextNode = m_lightEndNode;
+    nextNode = lightEndNode;
 
-    while ( currentConnect < m_eyeSize + m_lightSize )
+    while ( currentConnect < eyeSize + lightSize )
         // largest eyenode depth <= light source node (depth seen from eye)
     {
         currentConnect++; // Handle next N.E.E.
 
-        newPdf = currentPdf * nextNode->m_pdfFromNext / nextNode->m_pdfFromPrev;
+        newPdf = currentPdf * nextNode->pdfFromNext / nextNode->pdfFromPrev;
 
         if ( currentConnect - 1 >=
              baseConfig->minimumPathDepth ) {
             // At this light depth, RR is applied
-            newPdf *= nextNode->m_rrPdfFromNext;
+            newPdf *= nextNode->rrPdfFromNext;
         }
 
         if ( currentConnect == 1 ) {
@@ -191,9 +191,9 @@ BiPath::evalPdfAndWeight(
             c = baseConfig->samplesPerPixel;
         }
 
-        if ( currentConnect == m_eyeSize + m_lightSize - 1 ) {
+        if ( currentConnect == eyeSize + lightSize - 1 ) {
             // Account for light importance sampling pdf
-            tmpPdf = newPdf * m_pdfLNE / nextNode->previous()->m_pdfFromPrev;
+            tmpPdf = newPdf * pdfLNE / nextNode->previous()->pdfFromPrev;
         } else {
             tmpPdf = newPdf;
         }
@@ -205,8 +205,8 @@ BiPath::evalPdfAndWeight(
     }
 
     // To the eye
-    nextNode = m_eyeEndNode;
-    currentConnect = m_eyeSize;
+    nextNode = eyeEndNode;
+    currentConnect = eyeSize;
     currentPdf = pdfAcc; // Start from actual path pdf
 
     while ( currentConnect > 1 )  // N.E.E. to eye (=1) included, direct hit
@@ -214,12 +214,12 @@ BiPath::evalPdfAndWeight(
     {
         currentConnect--; // Handle next N.E.E.
 
-        newPdf = currentPdf * nextNode->m_pdfFromNext / nextNode->m_pdfFromPrev;
+        newPdf = currentPdf * nextNode->pdfFromNext / nextNode->pdfFromPrev;
 
-        if ( m_eyeSize + m_lightSize - 2 - currentConnect >=
+        if ( eyeSize + lightSize - 2 - currentConnect >=
              baseConfig->minimumPathDepth ) {
             // At this light depth, RR is applied
-            newPdf *= nextNode->m_rrPdfFromNext;
+            newPdf *= nextNode->rrPdfFromNext;
         }
 
         if ( currentConnect == 1 ) {
@@ -228,12 +228,12 @@ BiPath::evalPdfAndWeight(
             c = baseConfig->samplesPerPixel;
         }
 
-        if ( currentConnect == m_eyeSize + m_lightSize - 1 ) {
+        if ( currentConnect == eyeSize + lightSize - 1 ) {
             // Account for light importance sampling pdf
             // This code is only reached for X_0 paths !
             // A path that ends in the background can not be generated from
             // a light: its pdfFromNext is 0
-            tmpPdf = nextNode->m_pdfFromNext > 0.0 ? newPdf * m_pdfLNE / nextNode->m_pdfFromNext : 0.0;
+            tmpPdf = nextNode->pdfFromNext > 0.0 ? newPdf * pdfLNE / nextNode->pdfFromNext : 0.0;
         } else {
             tmpPdf = newPdf;
         }

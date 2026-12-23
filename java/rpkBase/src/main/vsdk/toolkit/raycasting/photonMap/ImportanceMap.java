@@ -11,20 +11,20 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 
 public class ImportanceMap extends PhotonMap {
-    private double m_maxImp;
-    private double m_avgImp;
-    private double m_totalMaxDistance;
-    private int m_preReconPhotons;
-    private double[] m_impScalePtr;
+    private double maxImp;
+    private double avgImp;
+    private double totalMaxDistance;
+    private int preReconPhotons;
+    private double[] impScalePtr;
 
     // Constructor: always use irradiance per computation
-    public ImportanceMap(PhotonMapState photonMapState, int[] estimate_nrp, double[] impScalePtr) {
+    public ImportanceMap(PhotonMapState photonMapState, int[] estimate_nrp, double[] inImpScalePtr) {
         super(photonMapState, estimate_nrp, true);
-        m_maxImp = 0.0;
-        m_avgImp = 0.0;
-        m_totalMaxDistance = 0.0;
-        m_preReconPhotons = 0;
-        m_impScalePtr = impScalePtr;
+        maxImp = 0.0;
+        avgImp = 0.0;
+        totalMaxDistance = 0.0;
+        preReconPhotons = 0;
+        impScalePtr = inImpScalePtr;
     }
 
     // Override some photon map functions
@@ -43,10 +43,10 @@ public class ImportanceMap extends PhotonMap {
         // Nearest photons must be found beforehand!
 
         // Construct radiance estimate
-        maxDistance = m_distances[0];
+        maxDistance = distances[0];
 
-        for ( int i = 0; i < m_nrpFound; i++ ) {
-            Photon importon = m_photons[i];
+        for ( int i = 0; i < nrpFound; i++ ) {
+            Photon importon = photons[i];
 
             Vector3Dd dir = importon.dir();
 
@@ -66,7 +66,7 @@ public class ImportanceMap extends PhotonMap {
             return 0;
         }
 
-        factor = 1.0 / ((double)Math.PI * maxDistance * (double)m_totalPaths);
+        factor = 1.0 / ((double)Math.PI * maxDistance * (double)totalPaths);
         result *= factor;
 
         return result;
@@ -85,7 +85,7 @@ public class ImportanceMap extends PhotonMap {
     }
 
     public double getRequiredDensity(CameraRaySampler camera, Vector3Dd pos, Vector3Dd normal) {
-        if ( m_nrPhotons == 0 ) {
+        if ( nrPhotons == 0 ) {
             return photonMapState.constantRD;
         }  // Safety, if no importance map was constructed
 
@@ -93,18 +93,18 @@ public class ImportanceMap extends PhotonMap {
 
         checkNBalance();
 
-        if ( m_precomputeIrradiance ) {
-            if ( !m_irradianceComputed || (m_preReconPhotons != m_estimate_nrp[0])) {
+        if ( irradiancePrecomputationEnabled ) {
+            if ( !irradianceComputed || (preReconPhotons != estimateNrp[0])) {
                 precomputeIrradiance();
             }
 
-            IrrPhoton photon = DoIrradianceQuery(pos, normal, m_totalMaxDistance);
+            IrrPhoton photon = DoIrradianceQuery(pos, normal, totalMaxDistance);
 
             if ( photon != null ) {
                 switch ( photonMapState.importanceOption ) {
                     case PhotonMapImportanceOptions.USE_IMPORTANCE:
-                        density = (double)photon.m_irradiance.getR();
-                        density *= m_impScalePtr[0];
+                        density = (double)photon.irradiance.getR();
+                        density *= impScalePtr[0];
                         break;
                     default:
                         Logger.reportMessage(this, Logger.ERROR, "ImportanceMap::getRequiredDensity", "Unsupported importance option");
@@ -117,16 +117,16 @@ public class ImportanceMap extends PhotonMap {
             // normal query or no irradiance photon found
 
             // Query photons, to be used by the appropriate req dest method
-            m_nrpFound = doQuery(pos);
+            nrpFound = doQuery(pos);
 
-            if ( m_nrpFound < 3 ) {
+            if ( nrpFound < 3 ) {
                 return 0; // State for minimumImpRD
             }
 
             switch ( photonMapState.importanceOption ) {
                 case PhotonMapImportanceOptions.USE_IMPORTANCE:
                     density = getImpReqDensity(camera, pos, normal);
-                    density *= m_impScalePtr[0];
+                    density *= impScalePtr[0];
                     break;
                 default:
                     Logger.reportMessage(this, Logger.ERROR, "ImportanceMap::getRequiredDensity", "Unsupported importance option");
@@ -151,8 +151,8 @@ public class ImportanceMap extends PhotonMap {
         double[] diff)
     {
         // Query photons, to be used by the appropriate req dest method
-        m_nrpFound = doQuery(pos);
-        if ( m_nrpFound < 5 ) {
+        nrpFound = doQuery(pos);
+        if ( nrpFound < 5 ) {
             // not enough photons
             imp[0] = 0.0;
             pot[0] = 0.0;
@@ -174,33 +174,33 @@ public class ImportanceMap extends PhotonMap {
         ComputeAllRequiredDensities(camera, pos, normal, imp, pot, diff);
 
         // Abuse pot for tail enhancement
-        pot[0] = m_distances[0]; // Only valid since max heap is used in kd-tree
-        m_totalMaxDistance = Math.max(pot[0], m_totalMaxDistance);
+        pot[0] = distances[0]; // Only valid since max heap is used in kd-tree
+        totalMaxDistance = Math.max(pot[0], totalMaxDistance);
 
         photon.SetIrradiance(new vsdk.toolkit.common.color.ColorRgb(imp[0], imp[0], imp[0]));
-        if ( imp[0] > m_maxImp ) {
-            m_maxImp = imp[0];
+        if ( imp[0] > maxImp ) {
+            maxImp = imp[0];
         }
 
-        m_avgImp += imp[0];
+        avgImp += imp[0];
     }
 
     @Override
     public void precomputeIrradiance() {
         System.err.printf("ImportanceMap::precomputeIrradiance\n");
-        m_maxImp = 0;
-        m_avgImp = 0;
-        m_preReconPhotons = m_estimate_nrp[0];
-        m_totalMaxDistance = 0.0;
-        m_irradianceComputed = false;
+        maxImp = 0;
+        avgImp = 0;
+        preReconPhotons = estimateNrp[0];
+        totalMaxDistance = 0.0;
+        irradianceComputed = false;
 
         super.precomputeIrradiance();
 
-        if ( m_nrPhotons > 0 ) {
-            m_avgImp /= (double)m_nrPhotons;
+        if ( nrPhotons > 0 ) {
+            avgImp /= (double)nrPhotons;
         }
-        if ( m_estimate_nrp[0] > 0 ) {
-            m_totalMaxDistance *= 20.0 / (double)m_estimate_nrp[0];
+        if ( estimateNrp[0] > 0 ) {
+            totalMaxDistance *= 20.0 / (double)estimateNrp[0];
         }
     }
 }

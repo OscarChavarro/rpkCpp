@@ -6,13 +6,13 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.skin.Compound;
-import vsdk.toolkit.skin.RpkGeometry;
-import vsdk.toolkit.skin.GeometryClassId;
-import vsdk.toolkit.skin.MeshSurface;
+import vsdk.toolkit.environment.geometry.patchHierarchy.Compound;
+import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
+import vsdk.toolkit.environment.geometry.patchHierarchy.GeometryClassId;
+import vsdk.toolkit.environment.geometry.patchHierarchy.MeshSurface;
 import vsdk.toolkit.environment.geometry.elements.FaceColorTable;
 import vsdk.toolkit.environment.geometry.elements.Patch;
-import vsdk.toolkit.skin.PatchSet;
+import vsdk.toolkit.environment.geometry.patchHierarchy.PatchSet;
 
 public class Scene {
     private static final String compoundType = "Compound";

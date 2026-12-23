@@ -23,33 +23,33 @@ export abstract class Sampler {
     epsilon: number
   ): boolean {
     let ray = new Ray();
-    ray = ray.withOrigin(thisNode.m_hit.getPoint());
+    ray = ray.withOrigin(thisNode.hit.getPoint());
     ray = ray.withDirection(dir);
 
-    newNode.m_depth = thisNode.m_depth + 1;
-    newNode.m_rayType = PathRayType.STOPS;
+    newNode.depth = thisNode.depth + 1;
+    newNode.rayType = PathRayType.STOPS;
     const hit = RayTools.findRayIntersection(
       sceneQuery,
       sceneSceneQueryWorkspace,
       ray,
-      thisNode.m_hit.getPatch(),
-      newNode.m_inBsdf,
-      newNode.m_hit, epsilon
+      thisNode.hit.getPatch(),
+      newNode.inBsdf,
+      newNode.hit, epsilon
     );
 
     if (hit === null) {
       if (sceneBackground !== null) {
-        newNode.m_hit.init(sceneBackground.bkgPatch, null, dir, null);
-        newNode.m_inDirT = dir;
-        newNode.m_inDirF = new Vector3Dd(dir.x(), dir.y(), dir.z());
-        newNode.m_pdfFromPrev = pdfDir;
-        newNode.m_G = globalThis.Math.abs(thisNode.m_hit.getNormal().dotProduct(newNode.m_inDirT));
-        newNode.m_inBsdf = thisNode.m_outBsdf;
-        newNode.m_useBsdf = null;
-        newNode.m_outBsdf = null;
-        newNode.m_rayType = PathRayType.ENVIRONMENT;
-        const newFlags = newNode.m_hit.getFlags() | RayHitFlag.FRONT;
-        newNode.m_hit.setFlags(newFlags);
+        newNode.hit.init(sceneBackground.bkgPatch, null, dir, null);
+        newNode.inDirT = dir;
+        newNode.inDirF = new Vector3Dd(dir.x(), dir.y(), dir.z());
+        newNode.pdfFromPrev = pdfDir;
+        newNode.geometricFactor = globalThis.Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
+        newNode.inBsdf = thisNode.outBsdf;
+        newNode.useBsdf = null;
+        newNode.outBsdf = null;
+        newNode.rayType = PathRayType.ENVIRONMENT;
+        const newFlags = newNode.hit.getFlags() | RayHitFlag.FRONT;
+        newNode.hit.setFlags(newFlags);
 
         return true;
       }
@@ -58,31 +58,31 @@ export abstract class Sampler {
 
     if ((hit.getFlags() & RayHitFlag.BACK) !== 0) {
       let normal = new Vector3Dd();
-      normal = newNode.m_hit.getNormal().multiply(-1.0);
-      newNode.m_hit.setNormal(normal);
+      normal = newNode.hit.getNormal().multiply(-1.0);
+      newNode.hit.setNormal(normal);
     }
 
-    newNode.m_inDirT = ray.getDirection();
-    newNode.m_inDirF = newNode.m_inDirT.multiply(-1.0);
+    newNode.inDirT = ray.getDirection();
+    newNode.inDirF = newNode.inDirT.multiply(-1.0);
 
-    if (newNode.m_hit.getNormal().dotProduct(newNode.m_inDirF) < 0.0) {
+    if (newNode.hit.getNormal().dotProduct(newNode.inDirF) < 0.0) {
       return false;
     }
 
     let tmpVec = new Vector3Dd();
 
-    const cosA = globalThis.Math.abs(thisNode.m_hit.getNormal().dotProduct(newNode.m_inDirT));
-    const cosB = globalThis.Math.abs(newNode.m_hit.getNormal().dotProduct(newNode.m_inDirT));
-    tmpVec = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
+    const cosA = globalThis.Math.abs(thisNode.hit.getNormal().dotProduct(newNode.inDirT));
+    const cosB = globalThis.Math.abs(newNode.hit.getNormal().dotProduct(newNode.inDirT));
+    tmpVec = newNode.hit.getPoint().subtract(thisNode.hit.getPoint());
     const dist2 = tmpVec.lengthSquared();
 
     if (dist2 < epsilon) {
       return false;
     }
 
-    newNode.m_G = cosA * cosB / dist2;
+    newNode.geometricFactor = cosA * cosB / dist2;
 
-    newNode.m_pdfFromPrev = pdfDir * cosB / dist2;
+    newNode.pdfFromPrev = pdfDir * cosB / dist2;
 
     return true;
   }

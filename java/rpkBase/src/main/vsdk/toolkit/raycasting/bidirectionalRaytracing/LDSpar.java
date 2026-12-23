@@ -32,18 +32,18 @@ public final class LDSpar extends Spar {
 
         if ( sparConfig.baseConfig.doWeighted != 0 ) {
             parseAndInit(SparPathGroup.LD_GROUP, sparConfig.baseConfig.wldRegExp);
-            m_sparList[SparPathGroup.LD_GROUP].addFirst(sparConfig.leSpar);
+            sparList[SparPathGroup.LD_GROUP].addFirst(sparConfig.leSpar);
         }
     }
 
     @Override
     public ColorRgb handlePath(SparConfig config, BiPath path) {
         // Only path tracing paths
-        if ( path.m_lightSize != 0 || config.baseConfig.doLD == 0 ) {
+        if ( path.lightSize != 0 || config.baseConfig.doLD == 0 ) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
 
-        final ColorRgb color = evalFunction(config, m_contrib[SparPathGroup.DISJOINT_GROUP], path);
+        final ColorRgb color = evalFunction(config, contrib[SparPathGroup.DISJOINT_GROUP], path);
 
         if ( color.average() <= ZERO_EPSILON ) {
             return new ColorRgb(0.0, 0.0, 0.0);
@@ -53,9 +53,9 @@ public final class LDSpar extends Spar {
 
     @Override
     public void getStoredRadiance(SparConfig config, SimpleRaytracingPathNode node) {
-        node.m_bsdfComp.Clear();
+        node.bsdfComp.Clear();
 
-        final Patch patch = node.m_hit.getPatch();
+        final Patch patch = node.hit.getPatch();
 
         if ( config.radianceMethod == null || patch == null ) {
             return;
@@ -64,13 +64,13 @@ public final class LDSpar extends Spar {
         // (u, v) coordinates of intersection point
         double[] u = {0.0};
         double[] v = {0.0};
-        final Vector3Dd position = node.m_hit.getPoint();
+        final Vector3Dd position = node.hit.getPoint();
         patch.uv(position, u, v);
 
         final ColorRgb radiance = config.radianceMethod.getRadiance(
-            config.camera, patch, u[0], v[0], node.m_inDirF, config.smoothShading, config.epsilon);
+            config.camera, patch, u[0], v[0], node.inDirF, config.smoothShading, config.epsilon);
 
-        node.m_bsdfComp.Fill(
+        node.bsdfComp.Fill(
             radiance.maximum(new ColorRgb(0.0, 0.0, 0.0)),
             ScatteringComponent.REFLECTION_DIFFUSE);
     }

@@ -2,23 +2,23 @@ import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandom
 import { Seed } from "./Seed";
 
 export class SeedConfig {
-  private m_seeds: Seed[] | null;
+  private seeds: Seed[] | null;
   private static readonly xOrSeed = new Seed();
 
   public constructor() {
     SeedConfig.xOrSeed.SetSeed(0xF0, 0x65, 0xDE);
-    this.m_seeds = null;
+    this.seeds = null;
   }
 
   public clear(): void {
-    this.m_seeds = null;
+    this.seeds = null;
   }
 
   public init(maxDepth: number): void {
     this.clear();
-    this.m_seeds = new Array<Seed>(maxDepth);
+    this.seeds = new Array<Seed>(maxDepth);
     for (let i = 0; i < maxDepth; i++) {
-      this.m_seeds[i] = new Seed();
+      this.seeds[i] = new Seed();
     }
   }
 
@@ -27,12 +27,12 @@ export class SeedConfig {
   seed, mirroring the C++ port's use of the libc seed48() interface.
   */
   public save(depth: number): void {
-    if (this.m_seeds === null || depth < 0 || depth >= this.m_seeds.length) {
+    if (this.seeds === null || depth < 0 || depth >= this.seeds.length) {
       return;
     }
 
     // Save the seed (supply dummy seed to seed48())
-    const current = this.m_seeds[depth]!;
+    const current = this.seeds[depth]!;
     current.SetSeed(Rand48.seed48(current.GetSeed()));
 
     // Generate a new seed, dependent on the current seed
@@ -52,9 +52,9 @@ export class SeedConfig {
   Restores seed for a certain depth.
   */
   public Restore(depth: number): void {
-    if (this.m_seeds === null || depth < 0 || depth >= this.m_seeds.length) {
+    if (this.seeds === null || depth < 0 || depth >= this.seeds.length) {
       return;
     }
-    Rand48.seed48(this.m_seeds[depth]!.GetSeed());
+    Rand48.seed48(this.seeds[depth]!.GetSeed());
   }
 }

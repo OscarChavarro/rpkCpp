@@ -15,7 +15,7 @@ public class Patch {
 
     // A static counter which is increased every time a Patch is created in
     // order to make a unique Patch id
-    private static int patchId = 1;
+    private static int nextId = 1;
 
     // Geometry of the face: positions, plane, area, parametrization; immutable
     private PlanarFace face;
@@ -24,13 +24,13 @@ public class Patch {
     private int faceIndex; // Dense zero-based index in the scene's face table, -1 until the scene assigns it
     private Patch twin; // Twin face (for double-sided surfaces)
     private final byte numberOfVertices; // Number of vertices: 3 or 4
-    private final RpkVertex[] vertex; // Pointers to the vertices
+    private final RpkVertex[] vertices; // Pointers to the vertices
 
     /**
     This routine returns the ID number the next patch would get.
     */
     public static int getNextId() {
-        return patchId;
+        return nextId;
     }
 
     /**
@@ -38,13 +38,13 @@ public class Patch {
     Note that patch ID 0 is reserved. The smallest patch ID number should be 1.
     */
     public static void setNextId(int id) {
-        patchId = id;
+        nextId = id;
     }
 
     private boolean allVerticesHaveANormal() {
         int i;
         for (i = 0; i < numberOfVertices; i++) {
-            if (vertex[i].normal == null) {
+            if (vertices[i].normal == null) {
                 break;
             }
         }
@@ -95,16 +95,16 @@ public class Patch {
 
     private Vector3Dd getInterpolatedNormalAtUv(double u, double v, double epsilon) {
         Vector3Dd localNormal = new Vector3Dd();
-        Vector3Dd v1 = vertex[0].normal;
-        Vector3Dd v2 = vertex[1].normal;
-        Vector3Dd v3 = vertex[2].normal;
+        Vector3Dd v1 = vertices[0].normal;
+        Vector3Dd v2 = vertices[1].normal;
+        Vector3Dd v3 = vertices[2].normal;
 
         switch (numberOfVertices) {
             case 3:
                 localNormal = pointInTriangle(v1, v2, v3, (double)u, (double)v);
                 break;
             case 4:
-                Vector3Dd v4 = vertex[3].normal;
+                Vector3Dd v4 = vertices[3].normal;
                 localNormal = pointInQuadrilateral(v1, v2, v3, v4, (double)u, (double)v);
                 break;
             default:
@@ -131,7 +131,7 @@ public class Patch {
     */
     private void connectVertices() {
         for (int i = 0; i < numberOfVertices; i++) {
-            connectVertex(vertex[i]);
+            connectVertex(vertices[i]);
         }
     }
 
@@ -157,7 +157,7 @@ public class Patch {
     */
     public Patch(int inNumberOfVertices, RpkVertex v1, RpkVertex v2, RpkVertex v3, RpkVertex v4, double epsilon) {
         numberOfVertices = (byte)inNumberOfVertices;
-        vertex = new RpkVertex[] {v1, v2, v3, v4};
+        vertices = new RpkVertex[] {v1, v2, v3, v4};
         if (v1 == null || v2 == null || v3 == null || (inNumberOfVertices == 4 && v4 == null)) {
             Logger.reportMessage(this, Logger.ERROR, "Patch::Patch", "Null vertex");
             System.exit(1);
@@ -170,8 +170,8 @@ public class Patch {
         }
 
         twin = null;
-        id = patchId;
-        patchId++;
+        id = nextId;
+        nextId++;
         faceIndex = -1;
 
         material = null;
@@ -247,7 +247,7 @@ public class Patch {
     }
 
     public RpkVertex[] getVertices() {
-        return vertex;
+        return vertices;
     }
 
     public Vector3Dd midPoint() {
@@ -274,7 +274,7 @@ public class Patch {
     public AxisAlignedBoundingBox computeBounds() {
         AxisAlignedBoundingBox bounds = AxisAlignedBoundingBox.empty();
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            bounds = bounds.expandedBy(vertex[i].point);
+            bounds = bounds.expandedBy(vertices[i].point);
         }
         return bounds;
     }
@@ -477,7 +477,7 @@ public class Patch {
     */
     public void computeVertexColors(FaceColorTable faceColors) {
         for (int i = 0; i < numberOfVertices; i++) {
-            vertex[i].computeColor(faceColors);
+            vertices[i].computeColor(faceColors);
         }
     }
 

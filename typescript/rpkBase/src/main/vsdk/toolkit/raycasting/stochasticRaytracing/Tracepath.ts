@@ -24,7 +24,7 @@ export class Tracepath {
   private static sumProbabilities = 0.0;
 
   // Scratch of tracePath: the sample C++ keeps on the stack
-  private static readonly xi: number[] = [0.0, 0.0, 0.0, 0.0];
+  private static readonly sampleScratch: number[] = [0.0, 0.0, 0.0, 0.0];
 
   private constructor() {
   }
@@ -119,7 +119,7 @@ when no longer needed
     Tracepath.pathAddNode(path, origin, birthProb, inPoint, outpoint);
     do {
       StochasticRelaxation.activeState().tracedRays++;
-      const xi = Tracepath.xi;
+      const xi = Tracepath.sampleScratch;
       StochasticRelaxation.activeState().getSampler4D().sample4D(Number(BigInt.asUintN(32, McradP.topLevelStochasticRadiosityElement(P).rayIndex)), xi);
       ray = Localline.mcrGenerateLocalLine(P, xi, epsilon);
       McradP.topLevelStochasticRadiosityElement(P).rayIndex++;

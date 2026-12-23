@@ -1,5 +1,6 @@
 export enum RadianceMethodAlgorithm {
   GALERKIN,
+  DISCONTINUITY_MESHING,
   STOCHASTIC_JACOBI,
   RANDOM_WALK,
   PHOTON_MAP

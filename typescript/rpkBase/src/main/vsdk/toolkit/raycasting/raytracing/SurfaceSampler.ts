@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import type { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
@@ -15,13 +15,13 @@ import { Sampler } from "./Sampler";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export abstract class SurfaceSampler extends Sampler {
-  protected m_computeFromNextPdf: boolean;
-  protected m_computeBsdfComponents: boolean;
+  protected computeFromNextPdf: boolean;
+  protected computeBsdfComponents: boolean;
 
   public constructor() {
     super();
-    this.m_computeFromNextPdf = false;
-    this.m_computeBsdfComponents = false;
+    this.computeFromNextPdf = false;
+    this.computeBsdfComponents = false;
   }
 
   protected static DetermineRayType(
@@ -29,21 +29,21 @@ export abstract class SurfaceSampler extends Sampler {
     newNode: SimpleRaytracingPathNode,
     dir: Vector3Dd
   ): void {
-    const cosThisPatch = dir.dotProduct(thisNode.m_normal);
+    const cosThisPatch = dir.dotProduct(thisNode.normal);
 
     if (cosThisPatch < 0.0) {
-      if ((thisNode.m_hit.getFlags() & RayHitFlag.BACK) !== 0) {
-        thisNode.m_rayType = PathRayType.LEAVES;
+      if ((thisNode.hit.getFlags() & RayHitFlag.BACK) !== 0) {
+        thisNode.rayType = PathRayType.LEAVES;
       }
       else {
-        thisNode.m_rayType = PathRayType.ENTERS;
+        thisNode.rayType = PathRayType.ENTERS;
       }
 
-      newNode.m_inBsdf = thisNode.m_outBsdf;
+      newNode.inBsdf = thisNode.outBsdf;
     }
     else {
-      thisNode.m_rayType = PathRayType.REFLECTS;
-      newNode.m_inBsdf = thisNode.m_inBsdf;
+      thisNode.rayType = PathRayType.REFLECTS;
+      newNode.inBsdf = thisNode.inBsdf;
     }
   }
 
@@ -68,7 +68,7 @@ export abstract class SurfaceSampler extends Sampler {
       return new ColorRgbMutable(0.0, 0.0, 0.0);
     }
 
-    if (this.m_computeBsdfComponents) {
+    if (this.computeBsdfComponents) {
       const componentArray = new Array<ColorRgb>(ScatteringComponent.SCATTERING_COMPONENTS);
       const radiance = bsdf.scatteringEvaluateComponents(context, inBsdf, outBsdf, incoming, outgoing, flags, componentArray);
       if (bsdfComp !== null) {
@@ -118,10 +118,10 @@ export abstract class SurfaceSampler extends Sampler {
   ): number;
 
   public SetComputeFromNextPdf(computeFromNextPdf: boolean): void {
-    this.m_computeFromNextPdf = computeFromNextPdf;
+    this.computeFromNextPdf = computeFromNextPdf;
   }
 
   public SetComputeBsdfComponents(computeBsdfComponents: boolean): void {
-    this.m_computeBsdfComponents = computeBsdfComponents;
+    this.computeBsdfComponents = computeBsdfComponents;
   }
 }

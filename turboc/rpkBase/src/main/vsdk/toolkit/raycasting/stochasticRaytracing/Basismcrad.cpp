@@ -33,15 +33,15 @@ StochasticRadiosityBasisState::StochasticRadiosityBasisState():
     inited(false)
 {
     approxDesc[0].name = "constant";
-    approxDesc[0].basis_size = 1;
+    approxDesc[0].basisSize = 1;
     approxDesc[1].name = "linear";
-    approxDesc[1].basis_size = 3;
+    approxDesc[1].basisSize = 3;
     approxDesc[2].name = "bilinear";
-    approxDesc[2].basis_size = 4;
+    approxDesc[2].basisSize = 4;
     approxDesc[3].name = "quadratic";
-    approxDesc[3].basis_size = 6;
+    approxDesc[3].basisSize = 6;
     approxDesc[4].name = "cubic";
-    approxDesc[4].basis_size = 10;
+    approxDesc[4].basisSize = 10;
 
     dummyBasis.description = "dummy basis";
     dummyBasis.size = 0;
@@ -91,10 +91,10 @@ StochasticRadiosityBasisState::createTransform(double m00, double m01, double m1
     return Matrix2x2(m00, m01, m10, m11, t0, t1);
 }
 
-GalerkinBasis
+StochasticRadiosityBasis
 Basismcrad::makeBasis(StochasticRadiosityElementType et, StochRaytrApprx at) {
     StochasticRadiosityBasisState &basisState = StochasticRadiosityBasisState::activeState();
-    GalerkinBasis basis = basisState.quadBasis;
+    StochasticRadiosityBasis basis = basisState.quadBasis;
     char desc[100];
     const char *elem = "elements";
 
@@ -111,7 +111,7 @@ Basismcrad::makeBasis(StochasticRadiosityElementType et, StochRaytrApprx at) {
             Logger::reportMessage("Basismcrad", Logger::FATAL_ERROR, "Basismcrad::makeBasis", LoggerFormat::format("Invalid element type %d", et));
     }
 
-    basis.size = basisState.approxDesc[at].basis_size;
+    basis.size = basisState.approxDesc[at].basisSize;
 
     snprintf(
         desc, 100, "%s orthonormal basis for %s", basisState.approxDesc[at].name, elem);
@@ -136,13 +136,13 @@ standard triangle), and (u',v') the result of "up-transforming" (u,v).
 */
 void
 Basismcrad::computeFilterCoefficients(
-    const GalerkinBasis *parent_basis,
+    const StochasticRadiosityBasis *parent_basis,
     const int parent_size,
-    const GalerkinBasis *child_basis,
+    const StochasticRadiosityBasis *child_basis,
     const int child_size,
     const Matrix2x2 *upxfm,
     const CubatureRule *cr,
-    GalerkinBasis::FILTER *filter)
+    StochasticRadiosityBasis::FILTER *filter)
 {
     for ( int a = 0; a < parent_size; a++ ) {
         for ( int b = 0; b < child_size; b++ ) {
@@ -167,7 +167,7 @@ basis->regular_filter table
 */
 void
 Basismcrad::bssGalCompRegFiltCoeff(
-    GalerkinBasis *basis,
+    StochasticRadiosityBasis *basis,
     const Matrix2x2 *upxfm,
     const CubatureRule *cr)
 {
@@ -215,15 +215,15 @@ Basismcrad::monteCarloRadiosityInitBasis() {
 Returns color at a given point, with parameters (u,v)
 */
 ColorRgbMutable
-Basismcrad::colorAtUv(const GalerkinBasis *basis, const ColorRgbMutable *rad, double u, double v) {
+Basismcrad::colorAtUv(const StochasticRadiosityBasis *basis, const ColorRgbMutable *rad, double u, double v) {
     double r = 0.0;
     double g = 0.0;
     double b = 0.0;
     for ( int i = 0; i < basis->size; i++ ) {
         double s = basis->function[i](u, v);
-        r += ((double)(s)) * rad[i].getR();
-        g += ((double)(s)) * rad[i].getG();
-        b += ((double)(s)) * rad[i].getB();
+        r += ((double)(s)) * rad[i].getRed();
+        g += ((double)(s)) * rad[i].getGreen();
+        b += ((double)(s)) * rad[i].getBlue();
     }
     return ColorRgbMutable(r, g, b);
 }
@@ -233,33 +233,33 @@ These routine filter the source coefficients down/up and add
 the result to the destination coefficients
 */
 void
-Basismcrad::filterColorDown(const ColorRgbMutable *parent, GalerkinBasis::FILTER *h, ColorRgbMutable *child, int n) {
+Basismcrad::filterColorDown(const ColorRgbMutable *parent, StochasticRadiosityBasis::FILTER *h, ColorRgbMutable *child, int n) {
     for ( int i = 0; i < n; i++ ) {
-        double r = child[i].getR();
-        double g = child[i].getG();
-        double b = child[i].getB();
+        double r = child[i].getRed();
+        double g = child[i].getGreen();
+        double b = child[i].getBlue();
         for ( int j = 0; j < n; j++ ) {
             double w = ((double)((*h)[j][i]));
-            r += w * parent[j].getR();
-            g += w * parent[j].getG();
-            b += w * parent[j].getB();
+            r += w * parent[j].getRed();
+            g += w * parent[j].getGreen();
+            b += w * parent[j].getBlue();
         }
         child[i] = ColorRgbMutable(r, g, b);
     }
 }
 
 void
-Basismcrad::filterColorUp(const ColorRgbMutable *child, GalerkinBasis::FILTER *h, ColorRgbMutable *parent, int n, double areaFactor) {
+Basismcrad::filterColorUp(const ColorRgbMutable *child, StochasticRadiosityBasis::FILTER *h, ColorRgbMutable *parent, int n, double areaFactor) {
     for ( int i = 0; i < n; i++ ) {
-        double r = parent[i].getR();
-        double g = parent[i].getG();
-        double b = parent[i].getB();
+        double r = parent[i].getRed();
+        double g = parent[i].getGreen();
+        double b = parent[i].getBlue();
         for ( int j = 0; j < n; j++ ) {
             double H = (*h)[i][j] * areaFactor;
             double w = ((double)(H));
-            r += w * child[j].getR();
-            g += w * child[j].getG();
-            b += w * child[j].getB();
+            r += w * child[j].getRed();
+            g += w * child[j].getGreen();
+            b += w * child[j].getBlue();
         }
         parent[i] = ColorRgbMutable(r, g, b);
     }

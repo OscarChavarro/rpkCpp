@@ -64,7 +64,7 @@ StochasticRadiosityElement::StochasticRadiosityElement():
     rayIndex(),
     quality(),
     samplingProbability(),
-    ng(),
+    numberOfGatheredSamples(),
     basis(),
     importance(),
     unShotImportance(),
@@ -96,7 +96,7 @@ StochasticRadiosityElement::createElement() {
 
     elem->rayIndex = 0;
     elem->quality = 0;
-    elem->ng = 0.0;
+    elem->numberOfGatheredSamples = 0.0;
 
     elem->importance = 0.0;
     elem->unShotImportance = 0.0;
@@ -113,7 +113,7 @@ StochasticRadiosityElement::createElement() {
     elem->numberOfVertices = 0;
     elem->setFlags(0x00);
 
-    ElementHierarchyState::activeState().nr_elements++;
+    ElementHierarchyState::activeState().nrElements++;
 
     return elem;
 }
@@ -167,7 +167,7 @@ StochasticRadiosityElement::monteCarloRadiosityCreateCluster(RpkGeometry *geomet
     elem->unShotImportance = 0.0;
     elem->receivedImportance = 0.0;
 
-    ElementHierarchyState::activeState().nr_clusters++;
+    ElementHierarchyState::activeState().nrClusters++;
 
     return elem;
 }
@@ -603,7 +603,7 @@ StochasticRadiosityElement::monteCarloRadiosityElementComputeAverageReflectanceA
     }
     hit.setUv(niederreiter.toUnitInterval(xi[0]), niederreiter.toUnitInterval(xi[1]));
     Vector3Dd position = hit.getPoint();
-    patch->uniformPoint(hit.getUv().x, hit.getUv().y, &position);
+    patch->uniformPoint(hit.getUvParameters().x, hit.getUvParameters().y, &position);
     hit.setPoint(&position);
     if ( patch->getMaterial() != nullptr ) {
         bool shadingPointOk = false;
@@ -777,9 +777,9 @@ StochasticRadiosityElement::stochasticRadiosityElementRegularSubdivideElement(
 void
 StochasticRadiosityElement::monteCarloRadiosityDestroyElement(StochasticRadiosityElement *elem) {
     if ( elem->isCluster() ) {
-        ElementHierarchyState::activeState().nr_clusters--;
+        ElementHierarchyState::activeState().nrClusters--;
     }
-    ElementHierarchyState::activeState().nr_elements--;
+    ElementHierarchyState::activeState().nrElements--;
 
     if ( elem->getIrregularSubElements() ) {
         for ( int j = 0; elem->getIrregularSubElements() != nullptr && j < elem->getIrregularSubElements()->size(); j++ ) {

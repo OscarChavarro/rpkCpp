@@ -3,8 +3,8 @@
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/skin/MeshSurface.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/MeshSurface.h"
 #include "vsdk/toolkit/scene/builder/MeshSurfaceInitializer.h"
 #include "vsdk/toolkit/scene/builder/MgfRpkSceneBuilder.h"
 

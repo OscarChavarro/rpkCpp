@@ -1,9 +1,9 @@
 #ifndef __SCENE__
 #define __SCENE__
 
-#include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/skin/PatchSet.h"
-#include "vsdk/toolkit/skin/MeshSurface.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/MeshSurface.h"
 #include "vsdk/toolkit/scene/RpkBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/scene/FaceBoundsTable.h"

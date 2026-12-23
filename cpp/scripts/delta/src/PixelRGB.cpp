@@ -1,6 +1,6 @@
 #include "PixelRGB.h"
 
-PixelRGB::PixelRGB() : r(0), g(0), b(0) {}
+PixelRGB::PixelRGB() : red(0), green(0), blue(0) {}
 
-PixelRGB::PixelRGB(unsigned char red, unsigned char green, unsigned char blue)
-    : r(red), g(green), b(blue) {}
+PixelRGB::PixelRGB(unsigned char inRed, unsigned char inGreen, unsigned char inBlue)
+    : red(inRed), green(inGreen), blue(inBlue) {}

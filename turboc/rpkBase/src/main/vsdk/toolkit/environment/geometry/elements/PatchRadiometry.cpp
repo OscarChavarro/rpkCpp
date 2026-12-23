@@ -9,7 +9,7 @@ material scatters nothing.
 */
 ColorRgb
 PatchRadiometry::averageNormalAlbedo(const Patch *patch, const int components) {
-    const PhongMaterial *material = patch->material;
+    const PhongMaterial *material = patch->getMaterial();
     if ( material == NULL ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
@@ -22,7 +22,7 @@ not vary over the patch. A patch without material emits nothing.
 */
 ColorRgb
 PatchRadiometry::averageEmittance(const Patch *patch, const int components) {
-    const PhongMaterial *material = patch->material;
+    const PhongMaterial *material = patch->getMaterial();
     if ( material == NULL ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }

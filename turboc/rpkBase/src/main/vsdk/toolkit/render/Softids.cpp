@@ -18,14 +18,14 @@ SoftIds::drawPatch(
     double epsilon)
 {
     if ( backfaceCulling &&
-         patch.normal.dotProduct(camera.getPosition()) + patch.planeConstant < epsilon ) {
+         patch.getNormal().dotProduct(camera.getPosition()) + patch.getPlaneConstant() < epsilon ) {
         return;
     }
 
     Vector3Dd vertices[4];
-    const int count = patch.numberOfVertices;
+    const int count = patch.getNumberOfVertices();
     for ( int i = 0; i < count; i++ ) {
-        vertices[i] = *patch.vertex[i]->point;
+        vertices[i] = *patch.getVertices()[i]->point;
     }
     target.drawPolygon(count, vertices, FaceIndexSample(patch.getFaceIndex()));
 }
@@ -58,7 +58,7 @@ SoftIds::softRenderIds(long *width, long *height, const Scene *scene, bool backf
         const long rowStart = y * *width;
         for ( int x = 0; x < *width; x++ ) {
             const FaceIndexSample face = target.getSample(x, y);
-            ids[rowStart + x] = face.isBackground() ? 0 : scene->getFace(face.getIndex())->id;
+            ids[rowStart + x] = face.isBackground() ? 0 : scene->getFace(face.getIndex())->getId();
         }
     }
     return ids;

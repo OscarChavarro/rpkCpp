@@ -8,41 +8,41 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 
 // Non-compact photon representation
 public class Photon {
-    protected Vector3Dd m_pos;  // Position: 3 floats, MUST COME FIRST for kd tree storage
-    protected ColorRgb m_power;  // power represented by this photon
+    protected Vector3Dd position;  // Position: 3 floats, MUST COME FIRST for kd tree storage
+    protected ColorRgb photonPower;  // power represented by this photon
     //  double m_dcWeight; // Weight for density control
-    protected Vector3Dd m_dir;  // Direction
+    protected Vector3Dd photonDirection;  // Direction
 
     public Photon() {
-        m_pos = new Vector3Dd();
-        m_power = new ColorRgb();
-        m_dir = new Vector3Dd();
+        position = new Vector3Dd();
+        photonPower = new ColorRgb();
+        photonDirection = new Vector3Dd();
     }
 
     public Photon(Vector3Dd pos, ColorRgb power, Vector3Dd dir) {
-        m_pos = new Vector3Dd(pos.x(), pos.y(), pos.z());
-        m_power = new ColorRgb(power.getR(), power.getG(), power.getB());
-        m_dir = new Vector3Dd(dir.x(), dir.y(), dir.z());
+        position = new Vector3Dd(pos.x(), pos.y(), pos.z());
+        photonPower = new ColorRgb(power.getR(), power.getG(), power.getB());
+        photonDirection = new Vector3Dd(dir.x(), dir.y(), dir.z());
     }
 
     public Vector3Dd
     pos() {
-        return m_pos;
+        return position;
     }
 
     public ColorRgb
     power() {
-        return m_power;
+        return photonPower;
     }
 
     public void
     addPower(ColorRgb col) {
-        m_power = m_power.add(col);
+        photonPower = photonPower.add(col);
     }
 
     public Vector3Dd
     dir() {
-        return m_dir;
+        return photonDirection;
     }
 
     // Importance sampling utility functions
@@ -54,7 +54,7 @@ public class Photon {
         double[] theta = new double[1];
         // Equation [ARVO1995b](6): rectangularToSphericalCoord projects onto the
         // plane orthogonal to the local Z-axis before recovering (phi, theta).
-        coord.rectangularToSphericalCoord(m_dir, phi, theta, epsilon);
+        coord.rectangularToSphericalCoord(photonDirection, phi, theta, epsilon);
 
         // Compute r, s
         if ( flag == ScatteringComponent.REFLECTION_DIFFUSE ) {

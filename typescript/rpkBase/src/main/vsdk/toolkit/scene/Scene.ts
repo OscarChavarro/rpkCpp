@@ -1,9 +1,9 @@
-import { Compound } from "../skin/Compound";
-import { RpkGeometry } from "../skin/RpkGeometry";
-import { GeometryClassId } from "../skin/GeometryClassId";
-import { MeshSurface } from "../skin/MeshSurface";
+import { Compound } from "../environment/geometry/patchHierarchy/Compound";
+import { RpkGeometry } from "../environment/geometry/patchHierarchy/RpkGeometry";
+import { GeometryClassId } from "../environment/geometry/patchHierarchy/GeometryClassId";
+import { MeshSurface } from "../environment/geometry/patchHierarchy/MeshSurface";
 import { Patch } from "../environment/geometry/elements/Patch";
-import { PatchSet } from "../skin/PatchSet";
+import { PatchSet } from "../environment/geometry/patchHierarchy/PatchSet";
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import { HeapArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";

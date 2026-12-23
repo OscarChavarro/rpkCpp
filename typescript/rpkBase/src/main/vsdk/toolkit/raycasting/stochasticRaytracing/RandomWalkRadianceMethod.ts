@@ -3,7 +3,7 @@ import { String as JavaString } from "@vitral/base/java/lang/String";
 import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
 import { System } from "../../../../java/lang/System";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
@@ -212,9 +212,9 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
       newSourceRadiance.selfScalarProduct(StochasticRelaxation.activeState().controlRadiance);
       newSourceRadiance.subtract(McradP.topLevelStochasticRadiosityElement(patch).sourceRad, newSourceRadiance);
       McradP.topLevelStochasticRadiosityElement(patch).sourceRad.set(
-        newSourceRadiance.r,
-        newSourceRadiance.g,
-        newSourceRadiance.b
+        newSourceRadiance.red,
+        newSourceRadiance.green,
+        newSourceRadiance.blue
       );
     }
   }
@@ -360,11 +360,11 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
     const approx = (StochasticRelaxation.activeState().approximationOrderType
       ?? StochasticRaytracingApproximation.CONSTANT) as number;
     if (StochasticRelaxation.activeState().continuousRandomWalk !== 0) {
-      numberOfWalks *= StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size;
+      numberOfWalks *= StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basisSize;
     }
     else {
       numberOfWalks *= globalThis.Math.trunc(globalThis.Math.pow(
-        StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size,
+        StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basisSize,
         1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())
       ));
     }
@@ -420,7 +420,7 @@ Determines control radiosity value for collision gathering estimator
     cr.divide(c1, c2);
     System.err.printf("Control radiosity value = ");
     cr.print(System.err);
-    System.err.printf(", luminosity = %g\n", StochasticRelaxation.activeState().toneMapOptions!.getColorSpace().spectrumLuminance(cr.r, cr.g, cr.b));
+    System.err.printf(", luminosity = %g\n", StochasticRelaxation.activeState().toneMapOptions!.getColorSpace().spectrumLuminance(cr.red, cr.green, cr.blue));
 
     return cr;
   }
@@ -509,9 +509,9 @@ Determines control radiosity value for collision gathering estimator
 
     if (StochasticRelaxation.activeState().constantControlVariate !== 0) {
       const cr = new ColorRgbMutable(
-        StochasticRelaxation.activeState().controlRadiance.r,
-        StochasticRelaxation.activeState().controlRadiance.g,
-        StochasticRelaxation.activeState().controlRadiance.b
+        StochasticRelaxation.activeState().controlRadiance.red,
+        StochasticRelaxation.activeState().controlRadiance.green,
+        StochasticRelaxation.activeState().controlRadiance.blue
       );
       if (StochasticRelaxation.activeState().indirectOnly !== 0) {
         const Rd = McradP.topLevelStochasticRadiosityElement(patch).Rd;
@@ -536,11 +536,11 @@ Determines control radiosity value for collision gathering estimator
     const approx = (StochasticRelaxation.activeState().approximationOrderType
       ?? StochasticRaytracingApproximation.CONSTANT) as number;
     if (StochasticRelaxation.activeState().continuousRandomWalk !== 0) {
-      numberOfWalks *= StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size;
+      numberOfWalks *= StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basisSize;
     }
     else {
       numberOfWalks *= globalThis.Math.trunc(globalThis.Math.pow(
-        StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size,
+        StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basisSize,
         1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent())
       ));
     }
@@ -576,7 +576,7 @@ Determines control radiosity value for collision gathering estimator
       // Keep C++ signature.
     }
     Coefficientsmcrad.stochasticRadiosityCopyCoefficients(elem.getRadiance(), elem.getReceivedRadiance(), elem.basis);
-    elem.sourceRad.set(elem.getReceivedRadiance()![0]!.r, elem.getReceivedRadiance()![0]!.g, elem.getReceivedRadiance()![0]!.b);
+    elem.sourceRad.set(elem.getReceivedRadiance()![0]!.red, elem.getReceivedRadiance()![0]!.green, elem.getReceivedRadiance()![0]!.blue);
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getUnShotRadiance(), elem.basis);
     Coefficientsmcrad.stochasticRadiosityClearCoefficients(elem.getReceivedRadiance(), elem.basis);
   }
@@ -590,7 +590,7 @@ Determines control radiosity value for collision gathering estimator
     const approx = (StochasticRelaxation.activeState().approximationOrderType
       ?? StochasticRaytracingApproximation.CONSTANT) as number;
     const numberOfRays = StochasticRelaxation.activeState().initialNumberOfRays *
-      StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basis_size;
+      StochasticRadiosityBasisState.activeState().approxDesc[approx]!.basisSize;
 
     System.err.printf("First shot (%d rays):\n", numberOfRays);
     StochasticJacobi.doStochasticJacobiIteration(

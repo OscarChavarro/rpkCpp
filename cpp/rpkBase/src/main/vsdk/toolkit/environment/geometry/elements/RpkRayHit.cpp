@@ -9,7 +9,7 @@ RpkRayHit::RpkRayHit():
     geometricNormal(),
     material(),
     shadingFrame(),
-    uv(),
+    uvParameters(),
     flags()
 {
 }
@@ -63,8 +63,8 @@ RpkRayHit::init(
     shadingFrame.setXAxis(localNormal);
     shadingFrame.setYAxis(localNormal);
     shadingFrame.setZAxis(localNormal);
-    uv.x = 0.0;
-    uv.y = 0.0;
+    uvParameters.x = 0.0;
+    uvParameters.y = 0.0;
     return hitInitialised();
 }
 
@@ -75,13 +75,13 @@ computed before. Returns FALSE if the (u,v) parameters could not be determined
 bool
 RpkRayHit::computeUv(Vector2Dd *inUv) {
     if ( flags & RayHitFlag::UV ) {
-        *inUv = uv;
+        *inUv = uvParameters;
         return true;
     }
 
     if ((flags & RayHitFlag::PATCH) && (flags & RayHitFlag::POINT) ) {
-        patch->uv(&point, &uv.x, &uv.y);
-        *inUv = uv;
+        patch->uv(&point, &uvParameters.x, &uvParameters.y);
+        *inUv = uvParameters;
         flags |= RayHitFlag::UV;
         return true;
     }
@@ -145,11 +145,11 @@ RpkRayHit::pointShadingFrame(Vector3Dd *inX, Vector3Dd *inY, Vector3Dd *inZ, dou
         return false;
     }
 
-    if ( !computeUv(&uv) ) {
+    if ( !computeUv(&uvParameters) ) {
         return false;
     }
 
-    patch->interpolatedFrameAtUv(uv.x, uv.y, inX, inY, inZ, epsilon);
+    patch->interpolatedFrameAtUv(uvParameters.x, uvParameters.y, inX, inY, inZ, epsilon);
     return true;
 }
 

@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
-#include "vsdk/toolkit/skin/RpkGeometry.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/RpkGeometry.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkVertex.h"
 

@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
@@ -22,23 +22,23 @@ export class SamplerConfig {
   public surfaceSampler: SurfaceSampler | null;
   public neSampler: NextEventSampler | null;
 
-  public m_useQMC: boolean;
-  public m_qmcDepth: number;
-  public m_qmcSeed: number[] | null;
+  public useQMC: boolean;
+  public qmcDepth: number;
+  public qmcSeed: number[] | null;
 
   public minDepth: number;
   public maxDepth: number;
 
   public constructor() {
-    this.m_useQMC = false;
-    this.m_qmcDepth = 0;
+    this.useQMC = false;
+    this.qmcDepth = 0;
     this.minDepth = 0;
     this.maxDepth = 0;
     this.pointSampler = null;
     this.dirSampler = null;
     this.surfaceSampler = null;
     this.neSampler = null;
-    this.m_qmcSeed = null;
+    this.qmcSeed = null;
 
     this.clearVars();
     this.init();
@@ -49,7 +49,7 @@ export class SamplerConfig {
     this.dirSampler = null;
     this.surfaceSampler = null;
     this.neSampler = null;
-    this.m_qmcSeed = null;
+    this.qmcSeed = null;
   }
 
   public releaseVars(): void {
@@ -57,25 +57,25 @@ export class SamplerConfig {
     this.dirSampler = null;
     this.surfaceSampler = null;
     this.neSampler = null;
-    this.m_qmcSeed = null;
+    this.qmcSeed = null;
   }
 
   public init(): void;
   public init(useQMC: boolean, qmcDepth: number): void;
   public init(useQMC?: boolean, qmcDepth?: number): void {
-    this.m_useQMC = useQMC ?? false;
-    this.m_qmcDepth = qmcDepth ?? 0;
+    this.useQMC = useQMC ?? false;
+    this.qmcDepth = qmcDepth ?? 0;
 
-    if (this.m_useQMC) {
-      this.m_qmcSeed = new Array<number>(this.m_qmcDepth);
+    if (this.useQMC) {
+      this.qmcSeed = new Array<number>(this.qmcDepth);
 
-      for (let i = 0; i < this.m_qmcDepth; i++) {
-        this.m_qmcSeed[i] = globalThis.Math.floor(Rand48.drand48() * 2147483647.0);
-        process.stdout.write(`Seed ${this.m_qmcSeed[i]}\n`);
+      for (let i = 0; i < this.qmcDepth; i++) {
+        this.qmcSeed[i] = globalThis.Math.floor(Rand48.drand48() * 2147483647.0);
+        process.stdout.write(`Seed ${this.qmcSeed[i]}\n`);
       }
     }
     else {
-      this.m_qmcSeed = null;
+      this.qmcSeed = null;
     }
   }
 
@@ -84,7 +84,7 @@ export class SamplerConfig {
       return;
     }
 
-    if (!this.m_useQMC || depth >= this.m_qmcDepth || this.m_qmcSeed === null) {
+    if (!this.useQMC || depth >= this.qmcDepth || this.qmcSeed === null) {
       x1[0] = Rand48.drand48();
       x2[0] = Rand48.drand48();
     }
@@ -96,12 +96,12 @@ export class SamplerConfig {
       else if (depth === 1) {
         const niederreiter = new Niederreiter31();
         const nrs: Niederreiter31.Point = [0, 0, 0, 0];
-        niederreiter.getPoint(this.m_qmcSeed[1]!++, nrs);
+        niederreiter.getPoint(this.qmcSeed[1]!++, nrs);
         x1[0] = niederreiter.toUnitInterval(nrs[0]);
         x2[0] = niederreiter.toUnitInterval(nrs[1]);
       }
       else {
-        process.stdout.write(`Hmmmm MD ${this.m_qmcDepth} D${depth}\n`);
+        process.stdout.write(`Hmmmm MD ${this.qmcDepth} D${depth}\n`);
         x1[0] = Rand48.drand48();
         x2[0] = Rand48.drand48();
       }
@@ -135,28 +135,28 @@ export class SamplerConfig {
         return null;
       }
     }
-    else if (lastNode.m_depth === 0) {
-      if (lastNode.m_depth + 1 < this.maxDepth) {
+    else if (lastNode.depth === 0) {
+      if (lastNode.depth + 1 < this.maxDepth) {
         if (this.dirSampler === null) {
           VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "SamplerConfig::traceNode", "Direction sampler not configured");
-          lastNode.m_rayType = PathRayType.STOPS;
+          lastNode.rayType = PathRayType.STOPS;
           return null;
         }
         if (!this.dirSampler.sample(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, null, lastNode, nextNode, x1, x2, epsilon)) {
-          lastNode.m_rayType = PathRayType.STOPS;
+          lastNode.rayType = PathRayType.STOPS;
           return null;
         }
       }
       else {
-        lastNode.m_rayType = PathRayType.STOPS;
+        lastNode.rayType = PathRayType.STOPS;
         return null;
       }
     }
     else {
-      if (lastNode.m_depth + 1 < this.maxDepth) {
+      if (lastNode.depth + 1 < this.maxDepth) {
         if (this.surfaceSampler === null) {
           VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "SamplerConfig::traceNode", "Surface sampler not configured");
-          lastNode.m_rayType = PathRayType.STOPS;
+          lastNode.rayType = PathRayType.STOPS;
           return null;
         }
         if (!this.surfaceSampler.sample(
@@ -170,20 +170,20 @@ export class SamplerConfig {
           x1,
           x2,
           epsilon,
-          lastNode.m_depth >= this.minDepth,
+          lastNode.depth >= this.minDepth,
           flags
         )) {
-          lastNode.m_rayType = PathRayType.STOPS;
+          lastNode.rayType = PathRayType.STOPS;
           return null;
         }
       }
       else {
-        lastNode.m_rayType = PathRayType.STOPS;
+        lastNode.rayType = PathRayType.STOPS;
         return null;
       }
     }
 
-    if (nextNode.m_depth > 0) {
+    if (nextNode.depth > 0) {
       nextNode.assignBsdfAndNormal();
     }
 
@@ -206,7 +206,7 @@ export class SamplerConfig {
       this.getRand(0, x1, x2);
     }
     else {
-      this.getRand(nextNode.previous()!.m_depth + 1, x1, x2);
+      this.getRand(nextNode.previous()!.depth + 1, x1, x2);
     }
 
     const sampledNode = this.traceNode(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, nextNode, x1[0]!, x2[0]!, flags, epsilon);
@@ -292,7 +292,7 @@ export class SamplerConfig {
     let dirLE = new Vector3Dd();
     let dirEL = new Vector3Dd();
 
-    dirEL = nodeY.m_hit.getPoint().subtract(nodeX.m_hit.getPoint());
+    dirEL = nodeY.hit.getPoint().subtract(nodeX.hit.getPoint());
     const dist2 = dirEL.lengthSquared();
     const dist = globalThis.Math.sqrt(dist2);
     dirEL = dirEL.multiplyByInverse(dist, epsilon);
@@ -303,7 +303,7 @@ export class SamplerConfig {
     }
 
     if ((flags & SampleConnectionFlags.CONNECT_EL) !== 0) {
-      if (nodeX.m_depth < eyeConfig.maxDepth - 1) {
+      if (nodeX.depth < eyeConfig.maxDepth - 1) {
         if (nodeEP === null) {
           if (eyeConfig.dirSampler === null) {
             pdf[0] = 0.0;
@@ -326,11 +326,11 @@ export class SamplerConfig {
         pdfRR[0] = 0.0;
       }
 
-      nodeY.m_pdfFromNext = pdf[0]!;
-      nodeY.m_rrPdfFromNext = pdfRR[0]!;
+      nodeY.pdfFromNext = pdf[0]!;
+      nodeY.rrPdfFromNext = pdfRR[0]!;
 
       if ((flags & SampleConnectionFlags.FILL_OTHER_PDF) !== 0 && nodeLP !== null) {
-        if (nodeX.m_depth < eyeConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
+        if (nodeX.depth < eyeConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
           lightConfig.surfaceSampler.EvalPDFPrev(nodeX, nodeY, nodeLP, bsdfFlagsE, pdf, pdfRR, epsilon);
         }
         else {
@@ -338,13 +338,13 @@ export class SamplerConfig {
           pdfRR[0] = 0.0;
         }
 
-        nodeLP.m_pdfFromNext = pdf[0]!;
-        nodeLP.m_rrPdfFromNext = pdfRR[0]!;
+        nodeLP.pdfFromNext = pdf[0]!;
+        nodeLP.rrPdfFromNext = pdfRR[0]!;
       }
     }
 
     if ((flags & SampleConnectionFlags.CONNECT_LE) !== 0) {
-      if (nodeY.m_depth < lightConfig.maxDepth - 1) {
+      if (nodeY.depth < lightConfig.maxDepth - 1) {
         if (nodeLP === null) {
           if (lightConfig.dirSampler === null) {
             pdf[0] = 0.0;
@@ -367,11 +367,11 @@ export class SamplerConfig {
         pdfRR[0] = 0.0;
       }
 
-      nodeX.m_pdfFromNext = pdf[0]!;
-      nodeX.m_rrPdfFromNext = pdfRR[0]!;
+      nodeX.pdfFromNext = pdf[0]!;
+      nodeX.rrPdfFromNext = pdfRR[0]!;
 
       if ((flags & SampleConnectionFlags.FILL_OTHER_PDF) !== 0 && nodeEP !== null) {
-        if (nodeY.m_depth < lightConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
+        if (nodeY.depth < lightConfig.maxDepth - 2 && lightConfig.surfaceSampler !== null) {
           lightConfig.surfaceSampler.EvalPDFPrev(nodeY, nodeX, nodeEP, bsdfFlagsLValue, pdf, pdfRR, epsilon);
         }
         else {
@@ -379,69 +379,69 @@ export class SamplerConfig {
           pdfRR[0] = 0.0;
         }
 
-        nodeEP.m_pdfFromNext = pdf[0]!;
-        nodeEP.m_rrPdfFromNext = pdfRR[0]!;
+        nodeEP.pdfFromNext = pdf[0]!;
+        nodeEP.rrPdfFromNext = pdfRR[0]!;
       }
     }
 
     if (nodeEP === null) {
-      nodeX.m_bsdfEval.setMonochrome(1.0);
-      nodeX.m_bsdfComp.Clear();
-      nodeX.m_bsdfComp.Fill(nodeX.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+      nodeX.bsdfEval.setMonochrome(1.0);
+      nodeX.bsdfComp.Clear();
+      nodeX.bsdfComp.Fill(nodeX.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
     }
     else if (eyeConfig.surfaceSampler !== null) {
-      nodeX.m_bsdfEval = eyeConfig.surfaceSampler.DoBsdfEval(
-        nodeX.m_useBsdf,
-        nodeX.m_hit,
-        nodeX.m_inBsdf,
-        nodeX.m_outBsdf,
-        nodeX.m_inDirF,
+      nodeX.bsdfEval = eyeConfig.surfaceSampler.DoBsdfEval(
+        nodeX.useBsdf,
+        nodeX.hit,
+        nodeX.inBsdf,
+        nodeX.outBsdf,
+        nodeX.inDirF,
         dirEL,
         bsdfFlagsE,
-        nodeX.m_bsdfComp, epsilon
+        nodeX.bsdfComp, epsilon
       );
     }
     else {
-      nodeX.m_bsdfEval.clear();
-      nodeX.m_bsdfComp.Clear();
+      nodeX.bsdfEval.clear();
+      nodeX.bsdfComp.Clear();
     }
 
     if (nodeLP === null) {
-      if (nodeY.m_hit.getMaterial() === null || !nodeY.m_hit.getMaterial()!.hasEmission()) {
-        nodeY.m_bsdfEval.clear();
+      if (nodeY.hit.getMaterial() === null || !nodeY.hit.getMaterial()!.hasEmission()) {
+        nodeY.bsdfEval.clear();
       }
       else {
         const lightContextOk = [false];
-        const lightContext = nodeY.m_hit.shadingPoint(lightContextOk, epsilon);
+        const lightContext = nodeY.hit.shadingPoint(lightContextOk, epsilon);
         if (!lightContextOk[0]) {
-          nodeY.m_bsdfEval.clear();
+          nodeY.bsdfEval.clear();
         }
         else {
-          nodeY.m_bsdfEval = new ColorRgbMutable(nodeY.m_hit.getMaterial()!.emissionEvaluate(lightContext, dirLE, bsdfFlagsLValue, null));
+          nodeY.bsdfEval = new ColorRgbMutable(nodeY.hit.getMaterial()!.emissionEvaluate(lightContext, dirLE, bsdfFlagsLValue, null));
         }
       }
-      nodeY.m_bsdfComp.Clear();
-      nodeY.m_bsdfComp.Fill(nodeY.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+      nodeY.bsdfComp.Clear();
+      nodeY.bsdfComp.Fill(nodeY.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
     }
     else if (lightConfig.surfaceSampler !== null) {
-      nodeY.m_bsdfEval = lightConfig.surfaceSampler.DoBsdfEval(
-        nodeY.m_useBsdf,
-        nodeY.m_hit,
-        nodeY.m_inBsdf,
-        nodeY.m_outBsdf,
-        nodeY.m_inDirF,
+      nodeY.bsdfEval = lightConfig.surfaceSampler.DoBsdfEval(
+        nodeY.useBsdf,
+        nodeY.hit,
+        nodeY.inBsdf,
+        nodeY.outBsdf,
+        nodeY.inDirF,
         dirLE,
         bsdfFlagsLValue,
-        nodeY.m_bsdfComp, epsilon
+        nodeY.bsdfComp, epsilon
       );
     }
     else {
-      nodeY.m_bsdfEval.clear();
-      nodeY.m_bsdfComp.Clear();
+      nodeY.bsdfEval.clear();
+      nodeY.bsdfComp.Clear();
     }
 
-    const cosA = -dirEL.dotProduct(nodeY.m_normal);
-    const geom = globalThis.Math.abs(cosA * nodeX.m_normal.dotProduct(dirEL) / dist2);
+    const cosA = -dirEL.dotProduct(nodeY.normal);
+    const geom = globalThis.Math.abs(cosA * nodeX.normal.dotProduct(dirEL) / dist2);
 
     return geom;
   }

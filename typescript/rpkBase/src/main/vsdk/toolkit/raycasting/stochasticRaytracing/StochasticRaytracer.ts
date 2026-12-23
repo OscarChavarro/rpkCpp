@@ -1,7 +1,7 @@
 import { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { StratifiedSampling2D } from "@vitral/base/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D";
 import { SplitMix64Sequence } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence";
@@ -247,9 +247,9 @@ Raytrace the current scene as seen with the current camera.
       for (let x = 0; x < width; x++) {
         sampleSequence.startSequence(((y * width + x) ^ config.baseSeed) >>> 0);
         const pixel = StochasticRaytracer.calcPixel(raySampler, sceneQuery, workspace, scene.background, x, y, callbackData);
-        record[position++] = pixel.r;
-        record[position++] = pixel.g;
-        record[position++] = pixel.b;
+        record[position++] = pixel.red;
+        record[position++] = pixel.green;
+        record[position++] = pixel.blue;
       }
     }
     config.sampleSequence = null;
@@ -295,7 +295,7 @@ Raytrace the current scene as seen with the current camera.
     result.clear();
 
     if ((config.samplerConfig.surfaceSampler === null) ||
-      (thisNode.m_depth >= config.samplerConfig.maxDepth)) {
+      (thisNode.depth >= config.samplerConfig.maxDepth)) {
       return result;
     }
 
@@ -322,11 +322,11 @@ Raytrace the current scene as seen with the current camera.
       if (numberOfSamples > 2) {
         let albedo = new ColorRgbMutable();
         albedo.clear();
-        if (thisNode.m_useBsdf !== null) {
+        if (thisNode.useBsdf !== null) {
           const shadingPointOk = [false];
-          thisNode.m_hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+          thisNode.hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
           if (shadingPointOk[0]) {
-            albedo = new ColorRgbMutable(thisNode.m_useBsdf.scatteredPower(si.flags, null));
+            albedo = new ColorRgbMutable(thisNode.useBsdf.scatteredPower(si.flags, null));
           }
           else {
             albedo = new ColorRgbMutable(0.0, 0.0, 0.0);
@@ -337,13 +337,13 @@ Raytrace the current scene as seen with the current camera.
         }
       }
 
-      if ((numberOfSamples > 0) && (thisNode.m_depth + 1 < config.samplerConfig.maxDepth)) {
+      if ((numberOfSamples > 0) && (thisNode.depth + 1 < config.samplerConfig.maxDepth)) {
         const x1 = [0.0];
         const x2 = [0.0];
         let factor: number;
         const stratified = new StratifiedSampling2D(numberOfSamples);
         let radiance: ColorRgbMutable;
-        const doRR = thisNode.m_depth >= config.samplerConfig.minDepth;
+        const doRR = thisNode.depth >= config.samplerConfig.minDepth;
 
         for (let i = 0; i < numberOfSamples; i++) {
           stratified.sample(x1, x2, config.sampleSequence);
@@ -363,14 +363,14 @@ Raytrace the current scene as seen with the current camera.
               doRR,
               si.flags
             )
-            && ((newNode.m_rayType !== PathRayType.ENVIRONMENT) || (config.backgroundIndirect))
+            && ((newNode.rayType !== PathRayType.ENVIRONMENT) || (config.backgroundIndirect))
           ) {
-            if (newNode.m_rayType !== PathRayType.ENVIRONMENT) {
+            if (newNode.rayType !== PathRayType.ENVIRONMENT) {
               newNode.assignBsdfAndNormal();
             }
 
             if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-              config.seedConfig.save(newNode.m_depth);
+              config.seedConfig.save(newNode.depth);
             }
 
             if (siCurrent === -1) {
@@ -403,12 +403,12 @@ Raytrace the current scene as seen with the current camera.
             }
 
             if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-              config.seedConfig.Restore(newNode.m_depth);
+              config.seedConfig.Restore(newNode.depth);
             }
 
-            factor = newNode.m_G / (newNode.m_pdfFromPrev * numberOfSamples);
+            factor = newNode.geometricFactor / (newNode.pdfFromPrev * numberOfSamples);
 
-            radiance.scalarProductScaled(radiance, factor, thisNode.m_bsdfEval);
+            radiance.scalarProductScaled(radiance, factor, thisNode.bsdfEval);
             result.add(radiance, result);
           }
         }
@@ -447,7 +447,7 @@ Raytrace the current scene as seen with the current camera.
 
     if ((nes !== null) &&
       (config.nextEventSamples > 0) &&
-      (prevNode.m_depth + 1 < config.samplerConfig.maxDepth)) {
+      (prevNode.depth + 1 < config.samplerConfig.maxDepth)) {
       const lightNode = new SimpleRaytracingPathNode();
       const x1 = [0.0];
       const x2 = [0.0];
@@ -525,7 +525,7 @@ Raytrace the current scene as seen with the current camera.
                   weight = 1.0;
                 }
                 else {
-                  cl = SimpleRaytracingPathNode.multipleImportanceSampling(config.nextEventSamples * lightNode.m_pdfFromPrev);
+                  cl = SimpleRaytracingPathNode.multipleImportanceSampling(config.nextEventSamples * lightNode.pdfFromPrev);
 
                   if (si.DoneSomePreviousBounce(prevNode)) {
                     nrs = si.nrSamplesAfter;
@@ -534,17 +534,17 @@ Raytrace the current scene as seen with the current camera.
                     nrs = si.nrSamplesBefore;
                   }
 
-                  cr = SimpleRaytracingPathNode.multipleImportanceSampling(nrs * lightNode.m_pdfFromNext);
+                  cr = SimpleRaytracingPathNode.multipleImportanceSampling(nrs * lightNode.pdfFromNext);
 
-                  if (lightNode.m_depth >= config.samplerConfig.minDepth) {
-                    cr *= SimpleRaytracingPathNode.multipleImportanceSampling(lightNode.m_rrPdfFromNext);
+                  if (lightNode.depth >= config.samplerConfig.minDepth) {
+                    cr *= SimpleRaytracingPathNode.multipleImportanceSampling(lightNode.rrPdfFromNext);
                   }
 
                   weight = cl / (cl + cr);
                 }
 
-                factor = weight * geom / (lightNode.m_pdfFromPrev * config.nextEventSamples);
-                radiance.scalarProductScaled(prevNode.m_bsdfEval, factor, lightNode.m_bsdfEval);
+                factor = weight * geom / (lightNode.pdfFromPrev * config.nextEventSamples);
+                radiance.scalarProductScaled(prevNode.bsdfEval, factor, lightNode.bsdfEval);
 
                 result.add(result, radiance);
               }
@@ -585,13 +585,13 @@ Raytrace the current scene as seen with the current camera.
     let radiance = new ColorRgbMutable();
     let edfFlags = 0x01 | 0x02 | 0x04;
 
-    if (thisNode.m_rayType === PathRayType.ENVIRONMENT) {
+    if (thisNode.rayType === PathRayType.ENVIRONMENT) {
       let weight = 1;
       let cr: number;
       let cl: number;
       let doWeight = true;
 
-      if (thisNode.m_depth <= 1) {
+      if (thisNode.depth <= 1) {
         doWeight = false;
       }
 
@@ -608,19 +608,19 @@ Raytrace the current scene as seen with the current camera.
         cl = config.nextEventSamples *
           config.samplerConfig.neSampler!.evalPDF(camera, prevNode, thisNode, epsilon);
         cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
-        cr = usedScatterSamples * thisNode.m_pdfFromPrev;
+        cr = usedScatterSamples * thisNode.pdfFromPrev;
         cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
         weight = cr / (cr + cl);
       }
 
-      const position = thisNode.previous()!.m_hit.getPoint();
-      const bkgRad = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.m_inDirF, null);
+      const position = thisNode.previous()!.hit.getPoint();
+      const bkgRad = RpkBackground.backgroundRadiance(sceneBackground, position, thisNode.inDirF, null);
       bkgRad.scale(weight);
       return bkgRad;
     }
     else {
       // The emitting material of the hit, null without material or emission
-      const thisMaterial: PhongMaterial | null = thisNode.m_hit.getMaterial();
+      const thisMaterial: PhongMaterial | null = thisNode.hit.getMaterial();
       const thisEdf: PhongMaterial | null = thisMaterial !== null && thisMaterial.hasEmission() ? thisMaterial : null;
 
       result.clear();
@@ -630,7 +630,7 @@ Raytrace the current scene as seen with the current camera.
         if (radianceMethod.className === RadianceMethodAlgorithm.PHOTON_MAP) {
           const photonMapMethod = radianceMethod as PhotonMapRadianceMethod;
           if (config.radMode === RayTracingRadMode.STORED_PHOTON_MAP) {
-            const dist2 = thisNode.m_hit.getPoint().distanceSquared(thisNode.previous()!.m_hit.getPoint());
+            const dist2 = thisNode.hit.getPoint().distanceSquared(thisNode.previous()!.hit.getPoint());
 
             if (dist2 > StochasticRaytracer.PHOTON_MAP_MIN_DIST2) {
               radiance = photonMapMethod.getNodeGRadiance(thisNode, epsilon);
@@ -648,15 +648,15 @@ Raytrace the current scene as seen with the current camera.
           const u = [0.0];
           const v = [0.0];
 
-          const position = thisNode.m_hit.getPoint();
-          thisNode.m_hit.getPatch()!.uv(position, u, v);
+          const position = thisNode.hit.getPoint();
+          thisNode.hit.getPatch()!.uv(position, u, v);
 
           radiance = radianceMethod.getRadiance(
             camera,
-            thisNode.m_hit.getPatch() as Patch,
+            thisNode.hit.getPatch() as Patch,
             u[0]!,
             v[0]!,
-            thisNode.m_inDirF,
+            thisNode.inDirF,
             smoothShading, epsilon
           );
 
@@ -667,12 +667,12 @@ Raytrace the current scene as seen with the current camera.
           }
           else {
             const shadingPointOk = [false];
-            const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+            const thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
             if (!shadingPointOk[0]) {
               diffEmit = new ColorRgbMutable(0.0, 0.0, 0.0);
             }
             else {
-              diffEmit = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
+              diffEmit = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.inDirF, ScatteringComponent.REFLECTION_DIFFUSE, null));
             }
           }
 
@@ -718,7 +718,7 @@ Raytrace the current scene as seen with the current camera.
         let col: ColorRgbMutable;
         let doWeight = true;
 
-        if (thisNode.m_depth <= 1) {
+        if (thisNode.depth <= 1) {
           doWeight = false;
         }
 
@@ -727,8 +727,8 @@ Raytrace the current scene as seen with the current camera.
         }
 
         if (config.reflectionSampling === RayTracingSamplingMode.PHOTON_MAP_SAMPLING
-          && thisNode.m_depth > 1
-          && ((thisNode.previous()!.m_usedComponents & ScatteringComponent.SCATTERING_SPECULAR) !== 0)) {
+          && thisNode.depth > 1
+          && ((thisNode.previous()!.usedComponents & ScatteringComponent.SCATTERING_SPECULAR) !== 0)) {
           doWeight = false;
         }
 
@@ -737,7 +737,7 @@ Raytrace the current scene as seen with the current camera.
           cl = config.nextEventSamples *
             config.samplerConfig.neSampler!.evalPDF(camera, prevNode, thisNode, epsilon);
           cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
-          cr = usedScatterSamples * thisNode.m_pdfFromPrev;
+          cr = usedScatterSamples * thisNode.pdfFromPrev;
           cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
 
           weight = cr / (cr + cl);
@@ -752,12 +752,12 @@ Raytrace the current scene as seen with the current camera.
         }
         else {
           const shadingPointOk = [false];
-          const thisShadingPoint = thisNode.m_hit.shadingPoint(shadingPointOk, epsilon);
+          const thisShadingPoint = thisNode.hit.shadingPoint(shadingPointOk, epsilon);
           if (!shadingPointOk[0]) {
             col = new ColorRgbMutable(0.0, 0.0, 0.0);
           }
           else {
-            col = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.m_inDirF, edfFlags, null));
+            col = new ColorRgbMutable(thisEdf.emissionEvaluate(thisShadingPoint, thisNode.inDirF, edfFlags, null));
           }
         }
 
@@ -817,11 +817,11 @@ Raytrace the current scene as seen with the current camera.
         x1[0]!,
         x2[0]!, Numeric.EPSILON
       )
-        && ((pixelNode.m_rayType !== PathRayType.ENVIRONMENT) || (config.backgroundDirect))) {
+        && ((pixelNode.rayType !== PathRayType.ENVIRONMENT) || (config.backgroundDirect))) {
         pixelNode.assignBsdfAndNormal();
 
         if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-          config.seedConfig.save(pixelNode.m_depth);
+          config.seedConfig.save(pixelNode.depth);
         }
 
         col = StochasticRaytracer.stochasticRaytracerGetRadiance(
@@ -839,10 +839,10 @@ Raytrace the current scene as seen with the current camera.
         );
 
         if (config.doFrameCoherent !== 0 || config.doCorrelatedSampling !== 0) {
-          config.seedConfig.Restore(pixelNode.m_depth);
+          config.seedConfig.Restore(pixelNode.depth);
         }
 
-        col.scale(pixelNode.m_G / pixelNode.m_pdfFromPrev);
+        col.scale(pixelNode.geometricFactor / pixelNode.pdfFromPrev);
         result.add(result, col);
       }
     }

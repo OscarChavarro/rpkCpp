@@ -10,8 +10,8 @@
 
 class PixelSampler : public Sampler {
   private:
-    double m_px; // Viewport position of the upper left corner of the pixel
-    double m_py;
+    double pixelX; // Viewport position of the upper left corner of the pixel
+    double pixelY;
 
   public:
     // Sample : newNode gets filled, others may change

@@ -21,8 +21,8 @@ class Basisquadmcrad final {
     static double qm7(double u, double v);
     static double qm8(double u, double v);
     static double qm9(double u, double v);
-    static BasisFunction f[StochasticRadiosityBasis::MAX_BASIS_SIZE];
-    static StochasticRadiosityBasis::FILTER_TABLE h;
+    static BasisFunction basisFunctionTable[StochasticRadiosityBasis::MAX_BASIS_SIZE];
+    static StochasticRadiosityBasis::FILTER_TABLE pushPullFilterTable;
 };
 
 double Basisquadmcrad::qm0(double /*u*/, double /*v*/) {
@@ -67,20 +67,20 @@ double Basisquadmcrad::qm9(double /*u*/, double v) {
     return -2.645751311064409 + 31.749015732781054 * v + -79.372539331951486 * v * v + 52.915026221299712 * v * v * v;
 }
 
-Basisquadmcrad::BasisFunction Basisquadmcrad::f[StochasticRadiosityBasis::MAX_BASIS_SIZE] =
+Basisquadmcrad::BasisFunction Basisquadmcrad::basisFunctionTable[StochasticRadiosityBasis::MAX_BASIS_SIZE] =
         {Basisquadmcrad::qm0, Basisquadmcrad::qm1, Basisquadmcrad::qm2, Basisquadmcrad::qm3, Basisquadmcrad::qm4,
          Basisquadmcrad::qm5, Basisquadmcrad::qm6, Basisquadmcrad::qm7, Basisquadmcrad::qm8, Basisquadmcrad::qm9}; // Functions
 
-StochasticRadiosityBasis::FILTER_TABLE Basisquadmcrad::h;  /* push-pull filter: computed in basis.c */
+StochasticRadiosityBasis::FILTER_TABLE Basisquadmcrad::pushPullFilterTable;  /* push-pull filter: computed in basis.c */
 
 Basisquadmcrad::BasisFunction *
 Basisquadmcrad::basisFunctions() {
-    return Basisquadmcrad::f;
+    return Basisquadmcrad::basisFunctionTable;
 }
 
 StochasticRadiosityBasis::FILTER_TABLE *
 Basisquadmcrad::filterTable() {
-    return &Basisquadmcrad::h;
+    return &Basisquadmcrad::pushPullFilterTable;
 }
 
 StochasticRadiosityBasis

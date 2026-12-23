@@ -16,8 +16,8 @@ Reference:
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/PatchSet.h"
 #include "vsdk/toolkit/scene/builder/PatchClusterOctreeNode.h"
 
 java::ArrayList<RpkGeometry *> *PatchClusterOctreeNode::clusterNodeGeometriesToDelete = nullptr;

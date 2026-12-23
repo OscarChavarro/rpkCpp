@@ -17,7 +17,7 @@
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapState.h"
 #include "vsdk/toolkit/raycasting/photonMap/PhotonMapConfig.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
-#include "vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy.h"
+#include "vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod.h"
 #include "app/Batch.h"
 #include "app/Radiance.h"
 #include "app/RpkApplication.h"
@@ -135,6 +135,11 @@ RpkApplication::applyOptions(
         photonMapState,
         photonMapConfig);
     switch ( general.getRadianceMethod() ) {
+        case GeneralOptions::DISCONTINUITY_MESHING:
+            // No --threads in this port (item 15): the solver is serial
+            ((DiscontinuityMeshingRadianceMethod *)selectedRadianceMethod)->setConfiguration(
+                commandLine->getDiscontinuityMeshingOptions().createConfiguration(1));
+            break;
 #ifdef RAYTRACING_ENABLED
         case GeneralOptions::STOCHASTIC_JACOBI:
             commandLine->getStochasticJacobiOptions().applyTo(stochasticRelaxationState, elementHierarchyState);
@@ -146,11 +151,12 @@ RpkApplication::applyOptions(
             commandLine->getPhotonMapOptions().applyTo(photonMapState);
             break;
 #endif
-        default:
-            commandLine->getGalerkinOptions().applyTo(GalerkinRadianceMethod::galerkinState);
-            // The gathering strategy follows --galerkin-clustering
-            ((GalerkinRadianceMethod *)selectedRadianceMethod)->setStrategy();
+        default: {
+            // The solver chooses its gathering strategy from --galerkin-clustering when initialized
+            GalerkinState *galerkinState = ((GalerkinRadianceMethod *)selectedRadianceMethod)->getSolver().getState();
+            commandLine->getGalerkinOptions().applyTo(*galerkinState);
             break;
+        }
     }
 
 #ifdef RAYTRACING_ENABLED
@@ -215,9 +221,7 @@ RpkApplication::executeRendering(
 void
 RpkApplication::freeMemory(MgfRpkSceneBuilder *mgfSceneBuilder, RadianceMethod *radianceMethod) {
     mgfSceneBuilder->freeModel();
-    GalerkinRadianceMethod::freeMemory();
     PatchClusterOctreeNode::deleteCachedGeometries();
-    ClusterCreationStrategy::freeClusterElements();
     if ( radianceMethod != NULL ) {
         delete radianceMethod;
     }

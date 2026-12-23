@@ -20,8 +20,8 @@ import { SpatialIndexWorkspace } from "@vitral/base/vsdk/toolkit/environment/geo
 import type { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
 import { SpatialQueryMode } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryMode";
 import type { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
-import type { Compound } from "../skin/Compound";
-import { RpkGeometry } from "../skin/RpkGeometry";
+import type { Compound } from "../environment/geometry/patchHierarchy/Compound";
+import { RpkGeometry } from "../environment/geometry/patchHierarchy/RpkGeometry";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
 import { SceneFaceRayTest } from "./SceneFaceRayTest";
 import type { Scene } from "./Scene";

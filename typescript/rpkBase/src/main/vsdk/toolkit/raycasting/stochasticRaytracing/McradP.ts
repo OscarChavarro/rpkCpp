@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { ElementHierarchyState } from "./ElementHierarchyState";
 import { StochasticRadiosityBasis } from "./StochasticRadiosityBasis";

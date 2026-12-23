@@ -4,7 +4,7 @@ import { CommandLineChoice } from "@vitral/base/vsdk/toolkit/common/commandLineO
 import { CommandLineOptionGroup } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup";
 import { FlagOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/FlagOption";
 import { IntegerOption } from "@vitral/base/vsdk/toolkit/common/commandLineOptions/IntegerOption";
-import { ColorRgbMutable } from "rpk-base/dist/vsdk/toolkit/common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { RpkBackground } from "rpk-base/dist/vsdk/toolkit/scene/RpkBackground";
 import { ConstantColorBackground } from "rpk-base/dist/vsdk/toolkit/scene/builder/ConstantColorBackground";
 import { SceneAccelerationMethod } from "rpk-base/dist/vsdk/toolkit/scene/SceneAccelerationMethod";
@@ -23,6 +23,7 @@ export class GeneralOptions extends CommandLineOptionGroup {
   public static readonly STOCHASTIC_JACOBI = 1;
   public static readonly RANDOM_WALK = 2;
   public static readonly PHOTON_MAP = 3;
+  public static readonly DISCONTINUITY_MESHING = 4;
 
   // Values of --raytracing-method (C++ enumeration RaytracingMethodChoice)
   public static readonly NO_RAYTRACING = 0;
@@ -33,6 +34,10 @@ export class GeneralOptions extends CommandLineOptionGroup {
 
   private static readonly RADIANCE_METHODS: readonly CommandLineChoice[] = [
     new CommandLineChoice("galerkin", GeneralOptions.GALERKIN, "Galerkin radiosity"),
+    new CommandLineChoice(
+      "discontinuity-meshing",
+      GeneralOptions.DISCONTINUITY_MESHING,
+      "Hierarchical radiosity with discontinuity meshing"),
     new CommandLineChoice("stochastic-jacobi", GeneralOptions.STOCHASTIC_JACOBI, "Stochastic Jacobi radiosity"),
     new CommandLineChoice("random-walk", GeneralOptions.RANDOM_WALK, "Random walk radiosity"),
     new CommandLineChoice("photon-map", GeneralOptions.PHOTON_MAP, "Photon map"),
@@ -53,8 +58,8 @@ export class GeneralOptions extends CommandLineOptionGroup {
       "Bidirectional path tracing"),
   ];
 
-  private static readonly THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi (0: "
-    + "one per processor) and of the final pass of --raytracing-method stochastic-raytracing over a random walk "
+  private static readonly THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi and "
+    + "of --radiance-method discontinuity-meshing (0: one per processor) and of the final pass of --raytracing-method stochastic-raytracing over a random walk "
     + "solution (0 or 1: none).";
 
   private static readonly SCENE_ACCELERATIONS: readonly CommandLineChoice[] = [
@@ -78,8 +83,8 @@ export class GeneralOptions extends CommandLineOptionGroup {
   private readonly sceneAcceleration: ChoiceOption;
   private readonly backgroundColor: ColorRgbOption;
   private readonly threads: IntegerOption;
-  private readonly radianceMethod: ChoiceOption;
-  private readonly raytracingMethod: ChoiceOption;
+  private readonly radianceMethodOption: ChoiceOption;
+  private readonly raytracingMethodOption: ChoiceOption;
 
   public constructor() {
     super("general", "General options");
@@ -100,9 +105,9 @@ export class GeneralOptions extends CommandLineOptionGroup {
     this.backgroundColor = new ColorRgbOption("background-color", "R G B", "Color of a uniform background; "
       + "without it there is no background.");
     this.threads = new IntegerOption("threads", "N", GeneralOptions.THREADS_DESCRIPTION, 0);
-    this.radianceMethod = new ChoiceOption("radiance-method", "METHOD",
+    this.radianceMethodOption = new ChoiceOption("radiance-method", "METHOD",
       "Method of the radiance (world space) solution.", GeneralOptions.RADIANCE_METHODS, GeneralOptions.GALERKIN);
-    this.raytracingMethod = new ChoiceOption("raytracing-method", "METHOD",
+    this.raytracingMethodOption = new ChoiceOption("raytracing-method", "METHOD",
       "Method of the pixel-based radiance computation.", GeneralOptions.RAYTRACING_METHODS,
       GeneralOptions.NO_RAYTRACING);
 
@@ -112,7 +117,7 @@ export class GeneralOptions extends CommandLineOptionGroup {
     this.reflectorQuarterCircleDivs.setMinimum(1);
     this.backgroundColor.setRange(0.0, 1.0);
     this.threads.setMinimum(0);
-    this.radianceMethod.setRequired();
+    this.radianceMethodOption.setRequired();
     this.addOption(this.width);
     this.addOption(this.height);
     this.addOption(this.lightQuarterCircleDivs);
@@ -122,8 +127,8 @@ export class GeneralOptions extends CommandLineOptionGroup {
     this.addOption(this.sceneAcceleration);
     this.addOption(this.backgroundColor);
     this.addOption(this.threads);
-    this.addOption(this.radianceMethod);
-    this.addOption(this.raytracingMethod);
+    this.addOption(this.radianceMethodOption);
+    this.addOption(this.raytracingMethodOption);
   }
 
   public getWidth(): number {
@@ -169,11 +174,11 @@ export class GeneralOptions extends CommandLineOptionGroup {
   }
 
   public getRadianceMethod(): number {
-    return this.radianceMethod.getValue();
+    return this.radianceMethodOption.getValue();
   }
 
   public getRaytracingMethod(): number {
-    return this.raytracingMethod.getValue();
+    return this.raytracingMethodOption.getValue();
   }
 
   /**
@@ -197,10 +202,10 @@ export class GeneralOptions extends CommandLineOptionGroup {
   }
 
   public getRadianceMethodOption(): ChoiceOption {
-    return this.radianceMethod;
+    return this.radianceMethodOption;
   }
 
   public getRaytracingMethodOption(): ChoiceOption {
-    return this.raytracingMethod;
+    return this.raytracingMethodOption;
   }
 }

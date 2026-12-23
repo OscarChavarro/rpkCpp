@@ -209,15 +209,15 @@ Tracepath::tracePaths(
     for ( int i = 0; scenePatches != NULL && i < scenePatches->size(); i++ ) {
         const Patch *patch = scenePatches->get(i);
         updateCallBack(patch, ((double)(numberOfPaths)) / sumProbabilities);
-        const double k = ((double)(M_PI)) * patch->area;
+        const double k = ((double)(M_PI)) * patch->getArea();
         StochasticRelaxation::activeState().unShotFlux = ColorRgb(
-            StochasticRelaxation::activeState().unShotFlux.getR() + k * McradP::getTopLevelPatchUnShotRad(patch)[0].getR(),
-            StochasticRelaxation::activeState().unShotFlux.getG() + k * McradP::getTopLevelPatchUnShotRad(patch)[0].getG(),
-            StochasticRelaxation::activeState().unShotFlux.getB() + k * McradP::getTopLevelPatchUnShotRad(patch)[0].getB());
+            StochasticRelaxation::activeState().unShotFlux.getR() + k * McradP::getTopLevelPatchUnShotRad(patch)[0].getRed(),
+            StochasticRelaxation::activeState().unShotFlux.getG() + k * McradP::getTopLevelPatchUnShotRad(patch)[0].getGreen(),
+            StochasticRelaxation::activeState().unShotFlux.getB() + k * McradP::getTopLevelPatchUnShotRad(patch)[0].getBlue());
         StochasticRelaxation::activeState().totalFlux = ColorRgb(
-            StochasticRelaxation::activeState().totalFlux.getR() + k * McradP::getTopLevelPatchRad(patch)[0].getR(),
-            StochasticRelaxation::activeState().totalFlux.getG() + k * McradP::getTopLevelPatchRad(patch)[0].getG(),
-            StochasticRelaxation::activeState().totalFlux.getB() + k * McradP::getTopLevelPatchRad(patch)[0].getB());
+            StochasticRelaxation::activeState().totalFlux.getR() + k * McradP::getTopLevelPatchRad(patch)[0].getRed(),
+            StochasticRelaxation::activeState().totalFlux.getG() + k * McradP::getTopLevelPatchRad(patch)[0].getGreen(),
+            StochasticRelaxation::activeState().totalFlux.getB() + k * McradP::getTopLevelPatchRad(patch)[0].getBlue());
     }
 }
 

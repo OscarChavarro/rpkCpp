@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/render/Canvas.h"
 #include "vsdk/toolkit/scene/builder/RadianceImageExporter.h"
 #include "vsdk/toolkit/galerkin/GalerkinRadianceMethod.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElement.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
@@ -89,7 +90,7 @@ Batch::batchSaveRadianceImage(
     ToneMappingContext *toneMapOptions,
     const RpkConfiguration *renderOptions)
 {
-    long t;
+    long long t;
     const char *extension;
 
     if ( outputStream == NULL ) {
@@ -118,13 +119,13 @@ Batch::batchSaveRadianceImage(
 
 /**
 Adds the leaf elements of a Galerkin element hierarchy to the model, in the
-order of RpkElement::traverseAllLeafElements: each leaf is one face, with the
+order of a depth-first walk (irregular, then regular sub-elements): each leaf is one face, with the
 radiance at its vertices mapped to display colors
 */
 void
-Batch::addGalerkinLeafFaces(RpkElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model) {
-    const ArrayList<RpkElement *> *irregularSubElements = element->getIrregularSubElements();
-    RpkElement **regularSubElements = element->getRegularSubElements();
+Batch::addGalerkinLeafFaces(const GalerkinElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model) {
+    const ArrayList<GalerkinElement *> *irregularSubElements = element->getIrregularSubElements();
+    GalerkinElement **regularSubElements = element->getRegularSubElements();
 
     for ( int i = 0; irregularSubElements != NULL && i < irregularSubElements->size(); i++ ) {
         addGalerkinLeafFaces(irregularSubElements->get(i), toneMapOptions, model);
@@ -137,7 +138,7 @@ Batch::addGalerkinLeafFaces(RpkElement *element, const ToneMappingContext &toneM
     }
 
     if ( irregularSubElements == NULL && regularSubElements == NULL ) {
-        const GalerkinElement *leaf = ((const GalerkinElement *)(element));
+        const GalerkinElement *leaf = element;
         Vector3Dd points[8];
         ColorRgb radiances[4];
         ColorRgb colors[4];
@@ -166,7 +167,7 @@ Batch::batchSaveRadianceModel(
     ToneMappingContext *toneMapOptions,
     const RpkConfiguration *renderOptions)
 {
-    long t;
+    long long t;
 
     if ( outputStream == NULL ) {
         return;
@@ -179,12 +180,13 @@ Batch::batchSaveRadianceModel(
 
     if ( radianceMethod != NULL
          && radianceMethod->className == GALERKIN
-         && GalerkinRadianceMethod::galerkinState.topCluster != NULL ) {
+         && ((const GalerkinRadianceMethod *)radianceMethod)->getSolver().getTopCluster() != NULL ) {
         if ( !renderOptions->isSmoothShading() ) {
             Logger::reportMessage("Batch", Logger::WARNING, "", "I assume you want a smooth shaded model ...");
         }
         RadianceModelWrl model;
-        addGalerkinLeafFaces(GalerkinRadianceMethod::galerkinState.topCluster, *toneMapOptions, &model);
+        addGalerkinLeafFaces(
+            ((const GalerkinRadianceMethod *)radianceMethod)->getSolver().getTopCluster(), *toneMapOptions, &model);
         const WrlDocument *document = model.toDocument(*scene->camera, renderOptions->isBackfaceCulling(), VSDK::EPSILON);
         // The element closes its stream: the caller's stream gets the bytes
         ByteArrayOutputStream text;
@@ -215,8 +217,8 @@ Batch::batchExecuteRadianceSimulation(
     const BatchOutputOptions &batchOptions,
     double epsilon)
 {
-    long startTime;
-    long wasted_start;
+    long long startTime;
+    long long wasted_start;
     double wastedSecs;
 
     if ( scene->geometryList == NULL || scene->geometryList->size() == 0 ) {

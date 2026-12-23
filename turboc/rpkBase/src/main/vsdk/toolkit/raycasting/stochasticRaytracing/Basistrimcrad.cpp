@@ -53,24 +53,24 @@ double Basistrimcrad::tm9(double u, double v) {
            63.498031465601095 * u * u * v + 158.745078663922413 * u * v * v + 105.830052442603559 * v * v * v;
 }
 
-Basistrimcrad::BasisFunction Basistrimcrad::f[GALERKIN_MAX_BASIS_SIZE] =
+Basistrimcrad::BasisFunction Basistrimcrad::basisFunctionTable[GALERKIN_MAX_BASIS_SIZE] =
         {Basistrimcrad::tm0, Basistrimcrad::tm1, Basistrimcrad::tm2, Basistrimcrad::tm3, Basistrimcrad::tm4,
          Basistrimcrad::tm5, Basistrimcrad::tm6, Basistrimcrad::tm7, Basistrimcrad::tm8, Basistrimcrad::tm9}; // Functions
 
-GalerkinBasis::FILTER_TABLE Basistrimcrad::h; // push-pull filter: computed in basis.c
+StochasticRadiosityBasis::FILTER_TABLE Basistrimcrad::pushPullFilterTable; // push-pull filter: computed in basis.c
 
-GalerkinBasis
+StochasticRadiosityBasis
 Basistrimcrad::createBasis() {
     return Basistrimcrad::stchsRadCreateTriBasis();
 }
 
-GalerkinBasis
+StochasticRadiosityBasis
 Basistrimcrad::stchsRadCreateTriBasis() {
-    GalerkinBasis basis = GalerkinBasis();
+    StochasticRadiosityBasis basis = StochasticRadiosityBasis();
     basis.description = "orthonormal basis on the standard triangle";
     basis.size = GALERKIN_MAX_BASIS_SIZE;
-    basis.function = Basistrimcrad::f;
-    basis.dualFunction = Basistrimcrad::f;
-    basis.regularFilter = &Basistrimcrad::h;
+    basis.function = Basistrimcrad::basisFunctionTable;
+    basis.dualFunction = Basistrimcrad::basisFunctionTable;
+    basis.regularFilter = &Basistrimcrad::pushPullFilterTable;
     return basis;
 }

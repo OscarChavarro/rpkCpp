@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { BiPath } from "./BiPath";
 import { FlagChain } from "./FlagChain";
@@ -28,7 +28,7 @@ export class ContribHandler {
     const result = new ColorRgbMutable();
     result.clear();
 
-    const length = path.m_eyeSize + path.m_lightSize;
+    const length = path.eyeSize + path.lightSize;
 
     if (length > this.maxLength) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "CContribHandler::Compute", "Path too long !!");

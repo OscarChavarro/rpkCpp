@@ -22,7 +22,7 @@ public final class LeSpar extends Spar {
 
         if ( sparConfig.baseConfig.doWeighted != 0 ) {
             parseAndInit(SparPathGroup.LD_GROUP, sparConfig.baseConfig.wleRegExp);
-            m_sparList[SparPathGroup.LD_GROUP].addFirst(sparConfig.ldSpar);
+            sparList[SparPathGroup.LD_GROUP].addFirst(sparConfig.ldSpar);
         }
     }
 
@@ -32,7 +32,7 @@ public final class LeSpar extends Spar {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
 
-        final ColorRgb color = evalFunction(config, m_contrib[SparPathGroup.DISJOINT_GROUP], path);
+        final ColorRgb color = evalFunction(config, contrib[SparPathGroup.DISJOINT_GROUP], path);
 
         if ( color.average() <= ZERO_EPSILON ) {
             return new ColorRgb(0.0, 0.0, 0.0);
@@ -54,14 +54,14 @@ public final class LeSpar extends Spar {
     */
     @Override
     public void getStoredRadiance(SparConfig config, SimpleRaytracingPathNode node) {
-        if ( node.m_rayType == PathRayType.ENVIRONMENT ) {
+        if ( node.rayType == PathRayType.ENVIRONMENT ) {
             return;
         }
 
-        final PhongMaterial material = node.m_hit.getMaterial();
+        final PhongMaterial material = node.hit.getMaterial();
 
         if ( material == null || !material.hasEmission() ) {
-            node.m_bsdfComp.Clear();
+            node.bsdfComp.Clear();
         }
     }
 }

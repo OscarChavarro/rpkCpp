@@ -309,11 +309,11 @@ Subtracts (1 - rho) * control radiosity from the source radiosity of each patch
         long numberOfWalks = StochasticRelaxation.activeState().initialNumberOfRays;
         if ( StochasticRelaxation.activeState().continuousRandomWalk != 0 ) {
             numberOfWalks *= StochasticRadiosityBasisState.activeState()
-                .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size;
+                .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basisSize;
         } else {
             numberOfWalks *= (long)Math.pow(
                 StochasticRadiosityBasisState.activeState()
-                    .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size,
+                    .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basisSize,
                 1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent()));
         }
 
@@ -403,7 +403,7 @@ Determines control radiosity value for collision gathering estimator
                     r += basf * dual;
                 }
             }
-            McradP.topLevelStochasticRadiosityElement(patch).ng++;
+            McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples++;
 
             accumRad = accumRad.multiply((double)(r / node.probability));
             accumRad = accumRad.add(McradP.topLevelStochasticRadiosityElement(patch).sourceRad);
@@ -419,8 +419,8 @@ Determines control radiosity value for collision gathering estimator
         Coefficientsmcrad.stochasticRadiosityCopyCoefficients( McradP.getTopLevelPatchRad(patch), McradP.getTopLevelPatchUnShotRad(patch), McradP.getTopLevelPatchBasis(patch));
 
         // Divide by nr of samples
-        if ( McradP.topLevelStochasticRadiosityElement(patch).ng > 0 ) {
-            Coefficientsmcrad.stochasticRadiosityScaleCoefficients( (1.0 / McradP.topLevelStochasticRadiosityElement(patch).ng), McradP.getTopLevelPatchRad(patch), McradP.getTopLevelPatchBasis(patch));
+        if ( McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples > 0 ) {
+            Coefficientsmcrad.stochasticRadiosityScaleCoefficients( (1.0 / McradP.topLevelStochasticRadiosityElement(patch).numberOfGatheredSamples), McradP.getTopLevelPatchRad(patch), McradP.getTopLevelPatchBasis(patch));
         }
 
         // Add source radiance (source term estimation suppression!)
@@ -451,11 +451,11 @@ Determines control radiosity value for collision gathering estimator
         long numberOfWalks = StochasticRelaxation.activeState().initialNumberOfRays;
         if ( StochasticRelaxation.activeState().continuousRandomWalk != 0 ) {
             numberOfWalks *= StochasticRadiosityBasisState.activeState()
-                .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size;
+                .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basisSize;
         } else {
             numberOfWalks *= (long)Math.pow(
                 StochasticRadiosityBasisState.activeState()
-                    .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size,
+                    .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basisSize,
                 1.0 / (1.0 - StochasticRelaxation.activeState().getSceneRadiometry().getAverageReflectivity().maximumComponent()));
         }
 
@@ -488,7 +488,7 @@ Determines control radiosity value for collision gathering estimator
         double epsilon)
     {
         long numberOfRays = StochasticRelaxation.activeState().initialNumberOfRays *
-            StochasticRadiosityBasisState.activeState() .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size;
+            StochasticRadiosityBasisState.activeState() .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basisSize;
         System.err.printf("First shot (%d rays):\n", numberOfRays);
         StochasticJacobi.doStochasticJacobiIteration( sceneQuery, sceneWorldSceneQueryWorkspace, numberOfRays, RandomWalkRadianceMethod::randomWalkRadiosityGetSelfEmittedRadiance, null, RandomWalkRadianceMethod::randomWalkRadiosityUpdateSourceIllumination, scenePatches, epsilon);
         randomWalkRadiosityPrintStats();

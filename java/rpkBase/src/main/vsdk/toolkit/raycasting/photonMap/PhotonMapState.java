@@ -36,7 +36,7 @@ public class PhotonMapState {
     public int iterationNumber;
     public int gIterationNumber;
     public int cIterationNumber;
-    public int i_iteration_nr;
+    public int iterationNr;
     public long totalCPaths;
     public long totalGPaths;
     public long totalIPaths;

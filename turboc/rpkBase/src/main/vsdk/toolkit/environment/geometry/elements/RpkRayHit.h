@@ -12,7 +12,7 @@ used as a parameter for BSDF/EDF queries
 #include "vsdk/toolkit/environment/material/SurfaceShadingPoint.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
 
-class Patch; // TODO: this is coupling RpkRayHit with skin level classes :(
+class Patch; // TODO: this is coupling RpkRayHit with the patch level classes :(
 class PhongMaterial;
 
 /**
@@ -26,7 +26,7 @@ class RpkRayHit {
     Vector3Dd geometricNormal;
     const PhongMaterial *material; // Material of hit surface
     CoordinateSystem shadingFrame; // Shading frame (Z = shading normal: hit->shadingFrame.getZAxis() == hit->normal)
-    Vector2Dd uv; // Bi-linear / barycentric parameters of hit
+    Vector2Dd uvParameters; // Bi-linear / barycentric parameters of hit
     unsigned int flags; // Flags indicating which of the above fields have been filled in
 
     bool computeUv(Vector2Dd *inUv);
@@ -52,7 +52,7 @@ class RpkRayHit {
     void setPoint(const Vector3Dd *position);
     void setGeometricNormal(const Vector3Dd *inNormal);
     void setMaterial(const PhongMaterial *inMaterial);
-    Vector2Dd getUv() const;
+    Vector2Dd getUvParameters() const;
     void setUv(const Vector2Dd *inUv);
     void setUv(const double inU, const double inV);
     unsigned int getFlags() const;
@@ -97,8 +97,8 @@ RpkRayHit::setMaterial(const PhongMaterial *inMaterial) {
 }
 
 inline Vector2Dd
-RpkRayHit::getUv() const {
-    return uv;
+RpkRayHit::getUvParameters() const {
+    return uvParameters;
 }
 
 /**
@@ -110,8 +110,8 @@ reused for several samples on one patch evaluates each sample at its own
 */
 inline void
 RpkRayHit::setUv(const double inU, const double inV) {
-    uv.x = inU;
-    uv.y = inV;
+    uvParameters.x = inU;
+    uvParameters.y = inV;
     flags = (flags | UV)
         & ~(NORMAL | SHADING_FRAME);
 }

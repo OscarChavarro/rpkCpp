@@ -27,22 +27,22 @@ LightDirSampler::sample(
 {
     double pdfDir = 0.0;
 
-    if ( thisNode->m_hit.getMaterial() == NULL || !thisNode->m_hit.getMaterial()->hasEmission() ) {
+    if ( thisNode->hit.getMaterial() == NULL || !thisNode->hit.getMaterial()->hasEmission() ) {
         Logger::reportMessage("LightDirSampler", Logger::ERROR, "CLightDirSampler::sample", "No EDF");
         return false;
     }
 
     // Sample a light direction
     Vector3Dd dir(0.0, 0.0, 0.0);
-    if ( thisNode->m_hit.getMaterial() != NULL && thisNode->m_hit.getMaterial()->hasEmission() ) {
+    if ( thisNode->hit.getMaterial() != NULL && thisNode->hit.getMaterial()->hasEmission() ) {
         bool shadingPointOk = false;
-        SurfaceShadingPoint lightShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        SurfaceShadingPoint lightShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
         if ( !shadingPointOk ) {
             return false;
         }
         ColorRgb emittedRadiance(0.0, 0.0, 0.0);
-        dir = thisNode->m_hit.getMaterial()->emissionSample(&lightShadingPoint, ScatteringComponent::DIFFUSE, x1, x2, &emittedRadiance, &pdfDir);
-        thisNode->m_bsdfEval = emittedRadiance;
+        dir = thisNode->hit.getMaterial()->emissionSample(&lightShadingPoint, ScatteringComponent::DIFFUSE, x1, x2, &emittedRadiance, &pdfDir);
+        thisNode->bsdfEval = emittedRadiance;
     }
 
     if ( pdfDir < epsilon ) {
@@ -50,23 +50,23 @@ LightDirSampler::sample(
     } // Zero probabilityDensityFunction event, no valid sample
 
     // Determine ray type
-    thisNode->m_rayType = STARTS;
-    newNode->m_inBsdf = thisNode->m_outBsdf; // Light can be placed in a medium
+    thisNode->rayType = STARTS;
+    newNode->inBsdf = thisNode->outBsdf; // Light can be placed in a medium
 
     // Transfer
     if ( !sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, &dir, pdfDir, epsilon) ) {
-        thisNode->m_rayType = STOPS;
+        thisNode->rayType = STOPS;
         return false;
     }
 
     // Diffuse lights only, put this correctly in 'bsdfEval'
-    thisNode->m_bsdfComp.Clear();
-    thisNode->m_bsdfComp.Fill(thisNode->m_bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
+    thisNode->bsdfComp.Clear();
+    thisNode->bsdfComp.Fill(thisNode->bsdfEval, ScatteringComponent::REFLECTION_DIFFUSE);
 
     // Component propagation
-    thisNode->m_usedComponents = ScatteringComponent::NONE; // the light...
-    newNode->m_accUsedComponents = ((int)(
-        thisNode->m_accUsedComponents | thisNode->m_usedComponents));
+    thisNode->usedComponents = ScatteringComponent::NONE; // the light...
+    newNode->accUsedComponents = ((int)(
+        thisNode->accUsedComponents | thisNode->usedComponents));
 
     newNode->accmlRssnRlttFctrs = thisNode->accmlRssnRlttFctrs;
 
@@ -89,27 +89,27 @@ LightDirSampler::evalPDF(
     double dist2;
     Vector3Dd outDir;
 
-    if ( thisNode->m_hit.getMaterial() == NULL || !thisNode->m_hit.getMaterial()->hasEmission() ) {
+    if ( thisNode->hit.getMaterial() == NULL || !thisNode->hit.getMaterial()->hasEmission() ) {
         Logger::reportMessage("LightDirSampler", Logger::ERROR, "CLightDirSampler::evalPdf", "No EDF");
         return false;
     }
     // More efficient with extra params?
 
-    outDir = (newNode->m_hit.getPoint()).subtract(thisNode->m_hit.getPoint());
+    outDir = (newNode->hit.getPoint()).subtract(thisNode->hit.getPoint());
     dist2 = outDir.lengthSquared();
     dist = Math::sqrt(dist2);
     outDir = outDir.multiplyByInverse(((double)(dist)), epsilon);
 
     // EDF sampling
-    if ( thisNode->m_hit.getMaterial() == NULL || !thisNode->m_hit.getMaterial()->hasEmission() ) {
+    if ( thisNode->hit.getMaterial() == NULL || !thisNode->hit.getMaterial()->hasEmission() ) {
         pdfDir = 0.0;
     } else {
         bool shadingPointOk = false;
-        SurfaceShadingPoint lightShadingPoint = thisNode->m_hit.shadingPoint(&shadingPointOk, epsilon);
+        SurfaceShadingPoint lightShadingPoint = thisNode->hit.shadingPoint(&shadingPointOk, epsilon);
         if ( !shadingPointOk ) {
             return 0.0;
         }
-        thisNode->m_hit.getMaterial()->emissionEvaluate(&lightShadingPoint, outDir, ScatteringComponent::DIFFUSE, &pdfDir);
+        thisNode->hit.getMaterial()->emissionEvaluate(&lightShadingPoint, outDir, ScatteringComponent::DIFFUSE, &pdfDir);
 
     }
 
@@ -118,7 +118,7 @@ LightDirSampler::evalPDF(
         return 0.0;
     }
 
-    cosA = -outDir.dotProduct(newNode->m_normal);
+    cosA = -outDir.dotProduct(newNode->normal);
 
     return pdfDir * cosA / dist2;
 }

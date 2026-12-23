@@ -1,5 +1,5 @@
+import { DiscontinuityMeshingRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
-import { ClusterCreationStrategy } from "rpk-base/dist/vsdk/toolkit/galerkin/clustering/ClusterCreationStrategy";
 import { MgfReaderConfiguration } from "@vitral/base/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration";
 import { MgfRpkSceneBuilder } from "rpk-base/dist/vsdk/toolkit/scene/builder/MgfRpkSceneBuilder";
 import { BidirectionalPathTracingState } from "rpk-base/dist/vsdk/toolkit/raycasting/bidirectionalRaytracing/BidirectionalPathTracingState";
@@ -25,7 +25,7 @@ import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneM
 import { TumblinRushmeierToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap";
 import { WardToneMap } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/WardToneMap";
 import { RpkConfiguration } from "rpk-base/dist/vsdk/toolkit/options/RpkConfiguration";
-import { GalerkinIterationMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/configuration/GalerkinIterationMethod";
+import { GalerkinIterationMethod } from "@vitral/base/vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinIterationMethod";
 import { RadianceMethodAlgorithm } from "rpk-base/dist/vsdk/toolkit/scene/RadianceMethodAlgorithm";
 import { SharedMemorySupport } from "@vitral/base/java/concurrent/SharedMemorySupport";
 import { SharedArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
@@ -140,8 +140,11 @@ export class RpkApplication {
       photonMapState,
       photonMapConfig
     );
-    GalerkinRadianceMethod.galerkinState.numberOfThreads = general.getThreads();
     switch (general.getRadianceMethod()) {
+      case GeneralOptions.DISCONTINUITY_MESHING:
+        (this.selectedRadianceMethod as DiscontinuityMeshingRadianceMethod).setConfiguration(
+          this.commandLine.getDiscontinuityMeshingOptions().createConfiguration(general.getThreads()));
+        break;
       case GeneralOptions.STOCHASTIC_JACOBI:
         this.commandLine.getStochasticJacobiOptions().applyTo(stochasticRelaxationState, elementHierarchyState);
         break;
@@ -151,11 +154,13 @@ export class RpkApplication {
       case GeneralOptions.PHOTON_MAP:
         this.commandLine.getPhotonMapOptions().applyTo(photonMapState);
         break;
-      default:
-        this.commandLine.getGalerkinOptions().applyTo(GalerkinRadianceMethod.galerkinState);
-        // The gathering strategy follows --galerkin-clustering
-        (this.selectedRadianceMethod as GalerkinRadianceMethod).setStrategy();
+      default: {
+        // The solver chooses its gathering strategy from --galerkin-clustering when initialized
+        const galerkinState = (this.selectedRadianceMethod as GalerkinRadianceMethod).getSolver().getState();
+        galerkinState.numberOfThreads = general.getThreads();
+        this.commandLine.getGalerkinOptions().applyTo(galerkinState);
         break;
+      }
     }
 
     switch (general.getRaytracingMethod()) {
@@ -184,10 +189,11 @@ export class RpkApplication {
     if (!SharedMemorySupport.isAvailable() || this.selectedRadianceMethod === null) {
       return false;
     }
-    const galerkinState = GalerkinRadianceMethod.galerkinState;
-    const threads = galerkinState.numberOfThreads;
+    const threads = this.commandLine.getGeneralOptions().getThreads();
     if (this.selectedRadianceMethod.className === RadianceMethodAlgorithm.GALERKIN) {
-      return galerkinState.galerkinIterationMethod === GalerkinIterationMethod.PARALLEL_JACOBI && threads !== 1;
+      const galerkinState = (this.selectedRadianceMethod as GalerkinRadianceMethod).getSolver().getState();
+      return galerkinState.galerkinIterationMethod === GalerkinIterationMethod.PARALLEL_JACOBI
+        && galerkinState.numberOfThreads !== 1;
     }
     return this.selectedRadianceMethod.className === RadianceMethodAlgorithm.RANDOM_WALK && threads > 1;
   }
@@ -232,9 +238,7 @@ export class RpkApplication {
 
   private static freeMemory(mgfSceneBuilder: MgfRpkSceneBuilder): void {
     mgfSceneBuilder.freeModel();
-    GalerkinRadianceMethod.freeMemory();
     PatchClusterOctreeNode.deleteCachedGeometries();
-    ClusterCreationStrategy.freeClusterElements();
   }
 
   /**

@@ -10,8 +10,8 @@
 class RpkElement {
   private:
     int id; // Unique ID number for the element
-    ColorRgbMutable Ed; // Diffuse emittance radiance
-    ColorRgbMutable Rd; // Reflectance
+    ColorRgbMutable selfEmittedRadiance; // Diffuse emittance radiance
+    ColorRgbMutable diffuseReflectance; // Reflectance
     ColorRgbMutable *radiance; // Total radiance on the element as computed so far
     ColorRgbMutable *receivedRadiance; // Radiance received during iteration
     ColorRgbMutable *unShotRadiance; // For progressive refinement radiosity
@@ -87,22 +87,22 @@ RpkElement::setId(int value) {
 
 inline const ColorRgbMutable &
 RpkElement::getEd() const {
-    return Ed;
+    return selfEmittedRadiance;
 }
 
 inline void
 RpkElement::setEd(const ColorRgbMutable &value) {
-    Ed = value;
+    selfEmittedRadiance = value;
 }
 
 inline const ColorRgbMutable &
 RpkElement::getRd() const {
-    return Rd;
+    return diffuseReflectance;
 }
 
 inline void
 RpkElement::setRd(const ColorRgbMutable &value) {
-    Rd = value;
+    diffuseReflectance = value;
 }
 
 inline ColorRgbMutable *

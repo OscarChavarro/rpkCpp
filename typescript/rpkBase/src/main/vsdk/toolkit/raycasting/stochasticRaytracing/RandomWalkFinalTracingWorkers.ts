@@ -7,7 +7,7 @@ import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/L
 import { SharedArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedArrayAllocator";
 import { SharedRegion } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedRegion";
 import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import type { Patch } from "../../environment/geometry/elements/Patch";
 import type { RpkBackground } from "../../scene/RpkBackground";
 import type { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
@@ -16,7 +16,7 @@ import { CameraSnapshot } from "@vitral/base/vsdk/toolkit/environment/camera/Cam
 import { ConstantColorBackground } from "../../scene/builder/ConstantColorBackground";
 import type { Scene } from "../../scene/Scene";
 import { SharedSceneInput, type SharedSceneInputData } from "../../scene/SharedSceneInput";
-import type { RpkGeometry } from "../../skin/RpkGeometry";
+import type { RpkGeometry } from "../../environment/geometry/patchHierarchy/RpkGeometry";
 import { StochasticRayTracingState } from "./StochasticRayTracingState";
 
 /**
@@ -104,7 +104,7 @@ export class RandomWalkFinalTracingWorkers {
   private static missingFactoryReported = false;
 
   private readonly worker: number;
-  private readonly workers: number;
+  private readonly numberOfWorkers: number;
   private readonly control: Int32Array;
   private readonly records: Float64Array[];
   private readonly barrier: SharedBarrier;
@@ -112,7 +112,7 @@ export class RandomWalkFinalTracingWorkers {
 
   private constructor(worker: number, workers: number, control: Int32Array, records: Float64Array[]) {
     this.worker = worker;
-    this.workers = workers;
+    this.numberOfWorkers = workers;
     this.control = control;
     this.records = records;
     this.barrier = new SharedBarrier(control, RandomWalkFinalTracingWorkers.BARRIER_COUNT,
@@ -197,7 +197,7 @@ export class RandomWalkFinalTracingWorkers {
   }
 
   public getNumberOfWorkers(): number {
-    return this.workers;
+    return this.numberOfWorkers;
   }
 
   /** The record of a worker: its ray count, then the r, g, b of its pixels in the order it traced them */
@@ -216,7 +216,7 @@ export class RandomWalkFinalTracingWorkers {
   the workers are then terminated
   */
   public finish(): void {
-    if (this.workers > 1 && !this.barrier.arrive(null)) {
+    if (this.numberOfWorkers > 1 && !this.barrier.arrive(null)) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "RandomWalkFinalTracingWorkers::finish", "A final tracing worker failed");
     }
     for (const executor of this.executors) {
@@ -255,7 +255,7 @@ export class RandomWalkFinalTracingWorkers {
           "Only a constant colour background can be given to the final tracing workers");
       }
       const color = (scene.background as ConstantColorBackground).getColor();
-      background = [color.r, color.g, color.b];
+      background = [color.red, color.green, color.blue];
     }
 
     const options: { [key: string]: number } = {};

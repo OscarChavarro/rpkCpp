@@ -1,4 +1,5 @@
 import { GeneralOptions } from "./options/GeneralOptions";
+import { DiscontinuityMeshingRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod";
 import { GalerkinRadianceMethod } from "rpk-base/dist/vsdk/toolkit/galerkin/GalerkinRadianceMethod";
 import { PhotonMapConfig } from "rpk-base/dist/vsdk/toolkit/raycasting/photonMap/PhotonMapConfig";
 import { PhotonMapRadianceMethod } from "rpk-base/dist/vsdk/toolkit/raycasting/photonMap/PhotonMapRadianceMethod";
@@ -76,6 +77,8 @@ export class Radiance {
         );
       case GeneralOptions.PHOTON_MAP:
         return new PhotonMapRadianceMethod(photonMapState, photonMapConfig);
+      case GeneralOptions.DISCONTINUITY_MESHING:
+        return new DiscontinuityMeshingRadianceMethod();
       default:
         return new GalerkinRadianceMethod();
     }

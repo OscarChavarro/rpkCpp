@@ -24,7 +24,7 @@ GlutDebugToolsKeyControl::isHierarchyPatchIndex(const Scene *scene, int patchInd
         return false;
     }
 
-    return RadianceHierarchyOpenGLRenderer::topLevelElement(scene, scene->patchList->get(patchIndex)) != nullptr;
+    return RadianceHierarchyOpenGLRenderer::topLevelElement(scene, scene->patchList->get(patchIndex)) >= 0;
 }
 
 void

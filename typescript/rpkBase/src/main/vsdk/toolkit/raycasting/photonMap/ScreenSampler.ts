@@ -49,20 +49,20 @@ export class ScreenSampler extends Sampler {
       (1.0 / (camera.getViewPlaneWidth() * camera.getViewPlaneHeight())) // 1 / Area screen
       * (distScreen2 / cosScreen);
 
-    thisNode.m_rayType = PathRayType.STARTS;
-    newNode.m_inBsdf = thisNode.m_outBsdf;
+    thisNode.rayType = PathRayType.STARTS;
+    newNode.inBsdf = thisNode.outBsdf;
 
     if (!this.sampleTransfer(sceneQuery, sceneSceneQueryWorkspace, sceneBackground, thisNode, newNode, dir, pdfDir, epsilon)) {
-      thisNode.m_rayType = PathRayType.STOPS;
+      thisNode.rayType = PathRayType.STOPS;
       return false;
     }
 
-    thisNode.m_bsdfEval.setMonochrome(1.0);
-    thisNode.m_bsdfComp.Clear();
-    thisNode.m_bsdfComp.Fill(thisNode.m_bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
+    thisNode.bsdfEval.setMonochrome(1.0);
+    thisNode.bsdfComp.Clear();
+    thisNode.bsdfComp.Fill(thisNode.bsdfEval, ScatteringComponent.REFLECTION_DIFFUSE);
 
-    thisNode.m_usedComponents = 0;
-    newNode.m_accUsedComponents = thisNode.m_accUsedComponents | thisNode.m_usedComponents;
+    thisNode.usedComponents = 0;
+    newNode.accUsedComponents = thisNode.accUsedComponents | thisNode.usedComponents;
     return true;
   }
 
@@ -79,16 +79,16 @@ export class ScreenSampler extends Sampler {
 
     let outDir = new Vector3Dd();
 
-    outDir = newNode.m_hit.getPoint().subtract(thisNode.m_hit.getPoint());
+    outDir = newNode.hit.getPoint().subtract(thisNode.hit.getPoint());
     const dist2 = outDir.lengthSquared();
     const dist = globalThis.Math.sqrt(dist2);
     outDir = outDir.multiplyByInverse(dist, epsilon);
 
-    const cosA = thisNode.m_normal.dotProduct(outDir);
+    const cosA = thisNode.normal.dotProduct(outDir);
     let pdf = 1.0 /
       (camera.getViewPlaneHeight() * camera.getViewPlaneWidth() * cosA * cosA * cosA);
 
-    const cosB = -newNode.m_normal.dotProduct(outDir);
+    const cosB = -newNode.normal.dotProduct(outDir);
     pdf = pdf * cosB / dist2;
 
     if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {

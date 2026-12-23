@@ -130,7 +130,7 @@ Initializes the computations for the current scene (if any)
         photonMapState.sceneArea = scene.getRadiometry().getTotalArea();
         photonMapState.gIterationNumber = 0;
         photonMapState.cIterationNumber = 0;
-        photonMapState.i_iteration_nr = 0;
+        photonMapState.iterationNr = 0;
         photonMapState.iterationNumber = 0;
         photonMapState.runStopNumber = 0;
         photonMapState.totalGPaths = 0;
@@ -239,45 +239,45 @@ Adapted from bi-directional path, this is a bit overkill for here
         SimpleRaytracingPathNode lightEndNode;
 
         // Store PDF and BSDF evaluations that will be overwritten
-        eyeEndNode = bp.m_eyeEndNode;
-        lightEndNode = bp.m_lightEndNode;
+        eyeEndNode = bp.eyeEndNode;
+        lightEndNode = bp.lightEndNode;
         eyePrevNode = eyeEndNode.previous();
         lightPrevNode = lightEndNode.previous();
 
-        oldBsdfL = cloneColor(lightEndNode.m_bsdfEval);
-        oldBsdfCompL = cloneBsdfComp(lightEndNode.m_bsdfComp);
+        oldBsdfL = cloneColor(lightEndNode.bsdfEval);
+        oldBsdfCompL = cloneBsdfComp(lightEndNode.bsdfComp);
 
-        oldBsdfE = cloneColor(eyeEndNode.m_bsdfEval);
-        oldBsdfCompE = cloneBsdfComp(eyeEndNode.m_bsdfComp);
+        oldBsdfE = cloneColor(eyeEndNode.bsdfEval);
+        oldBsdfCompE = cloneBsdfComp(eyeEndNode.bsdfComp);
 
-        oldPdfL = lightEndNode.m_pdfFromNext;
+        oldPdfL = lightEndNode.pdfFromNext;
 
-        oldRRPdfL = lightEndNode.m_rrPdfFromNext;
+        oldRRPdfL = lightEndNode.rrPdfFromNext;
 
         if ( lightPrevNode != null ) {
-            oldPdfLP = lightPrevNode.m_pdfFromNext;
-            oldRRPdfLP = lightPrevNode.m_rrPdfFromNext;
+            oldPdfLP = lightPrevNode.pdfFromNext;
+            oldRRPdfLP = lightPrevNode.rrPdfFromNext;
         }
 
-        oldPdfE = eyeEndNode.m_pdfFromNext;
-        oldRRPdfE = eyeEndNode.m_rrPdfFromNext;
+        oldPdfE = eyeEndNode.pdfFromNext;
+        oldRRPdfE = eyeEndNode.rrPdfFromNext;
 
         if ( eyePrevNode != null ) {
-            oldPdfEP = eyePrevNode.m_pdfFromNext;
-            oldRRPdfEP = eyePrevNode.m_rrPdfFromNext;
+            oldPdfEP = eyePrevNode.pdfFromNext;
+            oldRRPdfEP = eyePrevNode.rrPdfFromNext;
         }
 
         // Connect the sub-paths
-        final Vector3Dd[] dirEL = {bp.m_dirEL};
-        bp.m_geomConnect =
+        final Vector3Dd[] dirEL = {bp.dirEL};
+        bp.geomConnect =
             SamplerConfig.pathNodeConnect(camera, eyeEndNode, lightEndNode,
                 config.eyeConfig, config.lightConfig,
                 SampleConnectionFlags.CONNECT_EL | SampleConnectionFlags.CONNECT_LE,
                 epsilon,
                 ScatteringComponent.SCATTERING_ALL, ScatteringComponent.SCATTERING_ALL, dirEL);
-        bp.m_dirEL = dirEL[0];
+        bp.dirEL = dirEL[0];
 
-        bp.m_dirLE = bp.m_dirEL.multiply(-1.0);
+        bp.dirLE = bp.dirEL.multiply(-1.0);
 
         // Evaluate radiance and probabilityDensityFunction and weight
         f = bp.evalRadiance();
@@ -287,26 +287,26 @@ Adapted from bi-directional path, this is a bit overkill for here
         f = f.multiply(factor); // Flux estimate
 
         // Restore old values
-        lightEndNode.m_bsdfEval = new ColorRgb(oldBsdfL.getR(), oldBsdfL.getG(), oldBsdfL.getB());
-        lightEndNode.m_bsdfComp = oldBsdfCompL;
+        lightEndNode.bsdfEval = new ColorRgb(oldBsdfL.getR(), oldBsdfL.getG(), oldBsdfL.getB());
+        lightEndNode.bsdfComp = oldBsdfCompL;
 
-        eyeEndNode.m_bsdfEval = new ColorRgb(oldBsdfE.getR(), oldBsdfE.getG(), oldBsdfE.getB());
-        eyeEndNode.m_bsdfComp = oldBsdfCompE;
+        eyeEndNode.bsdfEval = new ColorRgb(oldBsdfE.getR(), oldBsdfE.getG(), oldBsdfE.getB());
+        eyeEndNode.bsdfComp = oldBsdfCompE;
 
-        lightEndNode.m_pdfFromNext = oldPdfL;
-        lightEndNode.m_rrPdfFromNext = oldRRPdfL;
+        lightEndNode.pdfFromNext = oldPdfL;
+        lightEndNode.rrPdfFromNext = oldRRPdfL;
 
         if ( lightPrevNode != null ) {
-            lightPrevNode.m_pdfFromNext = oldPdfLP;
-            lightPrevNode.m_rrPdfFromNext = oldRRPdfLP;
+            lightPrevNode.pdfFromNext = oldPdfLP;
+            lightPrevNode.rrPdfFromNext = oldRRPdfLP;
         }
 
-        eyeEndNode.m_pdfFromNext = oldPdfE;
-        eyeEndNode.m_rrPdfFromNext = oldRRPdfE;
+        eyeEndNode.pdfFromNext = oldPdfE;
+        eyeEndNode.rrPdfFromNext = oldRRPdfE;
 
         if ( eyePrevNode != null ) {
-            eyePrevNode.m_pdfFromNext = oldPdfEP;
-            eyePrevNode.m_rrPdfFromNext = oldRRPdfEP;
+            eyePrevNode.pdfFromNext = oldPdfEP;
+            eyePrevNode.rrPdfFromNext = oldRRPdfEP;
         }
 
         return f;
@@ -343,8 +343,8 @@ does not give correct display
             camera,
             sceneQuery,
             sceneWorldSceneQueryWorkspace,
-            bp.m_eyeEndNode,
-            bp.m_lightEndNode,
+            bp.eyeEndNode,
+            bp.lightEndNode,
             pixX,
             pixY, epsilon) ) {
             // Visible !
@@ -379,26 +379,26 @@ Store a photon. Some acceptance tests are performed first
         ColorRgb power,
         double epsilon)
     {
-        if ( node.m_hit.getPatch() != null && node.m_hit.getPatch().getMaterial() != null ) {
+        if ( node.hit.getPatch() != null && node.hit.getPatch().getMaterial() != null ) {
             // Only add photons on surfaces with a certain reflection
             // coefficient (none without material)
 
-            PhongMaterial bsdf = node.m_hit.getPatch().getMaterial();
+            PhongMaterial bsdf = node.hit.getPatch().getMaterial();
 
-            if ( !PhotonMap.zeroAlbedo(bsdf, node.m_hit,
+            if ( !PhotonMap.zeroAlbedo(bsdf, node.hit,
                     ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY, epsilon) ) {
-                Photon photon = new Photon(node.m_hit.getPoint(), power, node.m_inDirF);
+                Photon photon = new Photon(node.hit.getPoint(), power, node.inDirF);
 
                 // Determine photon flags
                 short flags = 0;
 
-                if ( node.m_depth == 1 ) {
+                if ( node.depth == 1 ) {
                     // Direct light photon
                     flags |= PhotonFlags.DIRECT_LIGHT_PHOTON;
                 }
 
                 if ( photonMapState.densityControl == PhotonMapDensityControlOption.NO_DENSITY_CONTROL ) {
-                    return photonMapConfig.currentMap.addPhoton(photon, node.m_hit.getNormal(), flags);
+                    return photonMapConfig.currentMap.addPhoton(photon, node.hit.getNormal(), flags);
                 } else {
                     double reqDensity;
                     if ( photonMapState.densityControl == PhotonMapDensityControlOption.CONSTANT_RD ) {
@@ -406,11 +406,11 @@ Store a photon. Some acceptance tests are performed first
                     } else {
                         reqDensity = photonMapConfig.currentImpMap.getRequiredDensity(
                             camera,
-                            node.m_hit.getPoint(),
-                            node.m_hit.getNormal());
+                            node.hit.getPoint(),
+                            node.hit.getNormal());
                     }
 
-                    return photonMapConfig.currentMap.DC_AddPhoton(photon, node.m_hit, reqDensity, flags);
+                    return photonMapConfig.currentMap.DC_AddPhoton(photon, node.hit, reqDensity, flags);
                 }
             }
         }
@@ -435,36 +435,36 @@ Handle one path : store at all end positions and for testing, connect to the eye
         double factor;
 
         // Iterate over all light nodes
-        bp.m_lightSize = 1;
-        SimpleRaytracingPathNode currentNode = bp.m_lightPath;
+        bp.lightSize = 1;
+        SimpleRaytracingPathNode currentNode = bp.lightPath;
 
-        bp.m_eyeSize = 1;
-        bp.m_eyeEndNode = bp.m_eyePath;
-        bp.m_geomConnect = 1.0; // No connection yet
+        bp.eyeSize = 1;
+        bp.eyeEndNode = bp.eyePath;
+        bp.geomConnect = 1.0; // No connection yet
 
         lDone = false;
         accPower = new ColorRgb(1.0, 1.0, 1.0);
 
         while ( !lDone ) {
             // Adjust accPower
-            factor = (double)(currentNode.m_G / currentNode.m_pdfFromPrev);
+            factor = (double)(currentNode.geometricFactor / currentNode.pdfFromPrev);
             accPower = accPower.multiply(factor);
 
             // Store photon, but not emitted light
             if ( config.currentMap == config.map ) {
                 // Store
-                if ( bp.m_lightSize > 1 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
+                if ( bp.lightSize > 1 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
                     // Screen next event estimation for testing
-                    bp.m_lightEndNode = currentNode;
+                    bp.lightEndNode = currentNode;
                     photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
                 }
             } else {
                 // Caustic map...
                 // Store
-                if ( bp.m_lightSize > 2 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
+                if ( bp.lightSize > 2 && photonMapDoPhotonStore(camera, currentNode, accPower, epsilon) ) {
                     // Screen next event estimation for testing
 
-                    bp.m_lightEndNode = currentNode;
+                    bp.lightEndNode = currentNode;
                     photonMapDoScreenNEE(camera, sceneQuery, sceneWorldSceneQueryWorkspace, config, radianceMethod, epsilon);
                 }
             }
@@ -472,10 +472,10 @@ Handle one path : store at all end positions and for testing, connect to the eye
             // Account for bsdf, node that for the first node, this accounts
             // for the emitted radiance.
             if ( !currentNode.ends() ) {
-                accPower = accPower.multiply(currentNode.m_bsdfEval);
+                accPower = accPower.multiply(currentNode.bsdfEval);
 
                 currentNode = currentNode.next();
-                bp.m_lightSize++;
+                bp.lightSize++;
             } else {
                 lDone = true;
             }
@@ -491,10 +491,10 @@ Handle one path : store at all end positions and for testing, connect to the eye
         PhotonMapConfig config,
         int bsdfFlags,
         double epsilon) {
-        config.biPath.m_eyePath = config.eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.biPath.m_eyePath, epsilon);
+        config.biPath.eyePath = config.eyeConfig.tracePath(camera, sceneQuery, sceneSceneQueryWorkspace, sceneBackground, config.biPath.eyePath, epsilon);
 
         // Use qmc for light sampling
-        SimpleRaytracingPathNode path = config.biPath.m_lightPath;
+        SimpleRaytracingPathNode path = config.biPath.lightPath;
 
         // First node
         double x1 = Rand48.drand48(); // nrs[0] * RECIP
@@ -505,7 +505,7 @@ Handle one path : store at all end positions and for testing, connect to the eye
             return;
         }
 
-        config.biPath.m_lightPath = path;  // In case no nodes were present
+        config.biPath.lightPath = path;  // In case no nodes were present
 
         path.ensureNext();
 
@@ -560,9 +560,9 @@ Handle one path : store at all end positions and for testing, connect to the eye
 
         if ( photonMapState.densityControl == PhotonMapDensityControlOption.IMPORTANCE_RD
           && photonMapState.doImportanceMap != 0 ) {
-            photonMapState.i_iteration_nr++;
+            photonMapState.iterationNr++;
             photonMapConfig.currentMap = photonMapConfig.importanceMap;
-            photonMapState.totalIPaths = photonMapState.i_iteration_nr * photonMapState.iPathsPerIteration;
+            photonMapState.totalIPaths = photonMapState.iterationNr * photonMapState.iPathsPerIteration;
             photonMapConfig.currentMap.setTotalPaths(photonMapState.totalIPaths);
             photonMapConfig.importanceCMap.setTotalPaths(photonMapState.totalIPaths);
 
@@ -677,9 +677,9 @@ Returns the radiance emitted in the node related direction
 */
     public ColorRgb getNodeGRadiance(SimpleRaytracingPathNode node, double epsilon) {
         photonMapConfig.map.doBalancing(photonMapState.balanceKDTree != 0);
-        return photonMapConfig.map.reconstruct(node.m_hit, node.m_inDirF,
-            node.m_useBsdf,
-            node.m_inBsdf, node.m_outBsdf, epsilon);
+        return photonMapConfig.map.reconstruct(node.hit, node.inDirF,
+            node.useBsdf,
+            node.inBsdf, node.outBsdf, epsilon);
     }
 
     /**
@@ -688,9 +688,9 @@ Returns the radiance emitted in the node related direction
     public ColorRgb getNodeCRadiance(SimpleRaytracingPathNode node, double epsilon) {
         photonMapConfig.causticMap.doBalancing(photonMapState.balanceKDTree != 0);
 
-        return photonMapConfig.causticMap.reconstruct(node.m_hit, node.m_inDirF,
-            node.m_useBsdf,
-            node.m_inBsdf, node.m_outBsdf, epsilon);
+        return photonMapConfig.causticMap.reconstruct(node.hit, node.inDirF,
+            node.useBsdf,
+            node.inBsdf, node.outBsdf, epsilon);
     }
 
     @Override

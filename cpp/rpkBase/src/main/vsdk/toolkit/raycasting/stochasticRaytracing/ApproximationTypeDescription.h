@@ -5,7 +5,7 @@
 class ApproximationTypeDescription {
   public:
     const char *name;
-    int basis_size;
+    int basisSize;
 };
 
 #endif

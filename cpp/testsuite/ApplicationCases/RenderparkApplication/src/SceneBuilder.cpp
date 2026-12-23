@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
-#include "vsdk/toolkit/skin/Compound.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
 
 #include "java/io/FileInputStream.h"
 #include "java/lang/System.h"

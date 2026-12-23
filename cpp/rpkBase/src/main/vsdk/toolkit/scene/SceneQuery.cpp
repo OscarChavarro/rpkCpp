@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.txx"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.h"
-#include "vsdk/toolkit/skin/Compound.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/SceneFaceRayTest.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"

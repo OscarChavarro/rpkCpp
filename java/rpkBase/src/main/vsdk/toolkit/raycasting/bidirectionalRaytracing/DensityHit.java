@@ -8,22 +8,22 @@ New samples are added with 'Add'. 'reconstruct' reconstructs
 an approximation to the sampled function into a screen buffer
 */
 public class DensityHit {
-    public double m_x; // Screen/Polygon Coordinates
-    public double m_y;
+    public double x; // Screen/Polygon Coordinates
+    public double y;
     public ColorRgb color; // Estimate of the function, NOT divided by number of samples
 
     public DensityHit() {
         color = new ColorRgb();
     }
 
-    public void init(double x, double y, ColorRgb col) {
-        m_x = x;
-        m_y = y;
+    public void init(double inX, double inY, ColorRgb col) {
+        x = inX;
+        y = inY;
         color = new ColorRgb(col.getR(), col.getG(), col.getB());
     }
 
-    public DensityHit(double x, double y, ColorRgb col) {
+    public DensityHit(double inX, double inY, ColorRgb col) {
         this();
-        init(x, y, col);
+        init(inX, inY, col);
     }
 }

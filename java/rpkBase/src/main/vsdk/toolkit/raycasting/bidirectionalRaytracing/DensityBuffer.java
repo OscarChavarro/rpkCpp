@@ -95,8 +95,8 @@ public class DensityBuffer {
                 for ( int k = 0; k < maxK; k++ ) {
                     hit = hitGrid[i][j].get(k);
 
-                    center = center.withX(hit.m_x);
-                    center = center.withY(hit.m_y);
+                    center = center.withX(hit.x);
+                    center = center.withY(hit.y);
 
                     kernel.cover(center, 1.0 / (double)baseConfig.totalSamples, hit.color, screenBuffer);
                 }
@@ -126,8 +126,8 @@ public class DensityBuffer {
                 for ( int k = 0; k < maxK; k++ ) {
                     hit = hitGrid[i][j].get(k);
 
-                    center = center.withX(hit.m_x);
-                    center = center.withY(hit.m_y);
+                    center = center.withX(hit.x);
+                    center = center.withY(hit.y);
 
                     kernel.varCover(center, hit.color, screenBuffer, dest, (int)baseConfig.totalSamples,
                         baseConfig.samplesPerPixel, epsilon, baseSize);

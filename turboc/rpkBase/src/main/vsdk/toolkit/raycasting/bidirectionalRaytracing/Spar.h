@@ -20,8 +20,8 @@ class Spar {
     static const double ZERO_EPSILON;
 
   public:
-    ContribHandler *m_contrib;
-    SparList *m_sparList;
+    ContribHandler *contrib;
+    SparList *sparList;
 
     Spar();
     virtual ~Spar();
@@ -31,7 +31,7 @@ class Spar {
     virtual ColorRgb handlePath(SparConfig *config, BiPath *path);
 
     // Evaluates the radiance function with a certain contrib handler
-    ColorRgb evalFunction(const SparConfig *config, ContribHandler *contrib, BiPath *path) const;
+    ColorRgb evalFunction(const SparConfig *config, ContribHandler *contribHandler, BiPath *path) const;
 
     // Returns weight / pdf
     virtual double evalPdfAndWeight(const SparConfig *config, const BiPath *path) const;

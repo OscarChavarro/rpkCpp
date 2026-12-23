@@ -1,7 +1,7 @@
 import { Rand48 } from "@vitral/base/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48";
 import { PrintStream } from "@vitral/base/java/io/PrintStream";
 import { StringBuilder } from "@vitral/base/java/lang/StringBuilder";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { KDTree } from "@vitral/base/vsdk/toolkit/common/dataStructures/KDTree";
 import { CoordinateSystem } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/CoordinateSystem";
@@ -23,30 +23,30 @@ import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/mater
 
 export class PhotonMap {
   protected photonMapState: PhotonMapState;
-  protected m_balanced: boolean;
-  protected m_doBalancing: boolean;
+  protected balanced: boolean;
+  protected balancingEnabled: boolean;
 
-  protected m_precomputeIrradiance: boolean;
-  protected m_irradianceComputed: boolean;
+  protected irradiancePrecomputationEnabled: boolean;
+  protected irradianceComputed: boolean;
 
-  protected m_estimate_nrp: number[];
-  protected m_sample_nrp: number;
-  protected m_nrPhotons: number;
-  protected m_totalPhotons: number;
-  protected m_totalPaths: number;
+  protected estimateNrp: number[];
+  protected sampleNrp: number;
+  protected nrPhotons: number;
+  protected totalPhotons: number;
+  protected totalPaths: number;
 
-  protected m_kdtree: PhotonKDTree;
+  protected kdtree: PhotonKDTree;
 
-  protected m_grid: SampleGrid2D;
-  protected m_sampleLastPos: Vector3Dd;
+  protected grid: SampleGrid2D;
+  protected sampleLastPos: Vector3Dd;
 
-  protected m_nrpFound: number;
-  protected m_nrpCosinePos: number;
+  protected nrpFound: number;
+  protected nrpCosinePos: number;
 
-  protected m_photons: Photon[];
-  protected m_distances: number[];
-  protected m_cosines: number[];
-  protected m_cosinesOk: boolean;
+  protected photons: Photon[];
+  protected distances: number[];
+  protected cosines: number[];
+  protected cosinesOk: boolean;
 
   protected doQuery(
     position: Vector3Dd,
@@ -61,24 +61,24 @@ export class PhotonMap {
     maximumRadius?: number,
     excludeFlags?: number
   ): number {
-    this.m_cosinesOk = false;
+    this.cosinesOk = false;
 
     if (numberOfPhotons !== undefined && maximumRadius !== undefined && excludeFlags !== undefined) {
-      return this.m_kdtree.query(
+      return this.kdtree.query(
         positionOrPos,
         numberOfPhotons,
-        this.m_photons,
-        this.m_distances,
+        this.photons,
+        this.distances,
         maximumRadius,
         excludeFlags
       );
     }
 
-    return this.m_kdtree.query(
+    return this.kdtree.query(
       positionOrPos,
-      this.m_estimate_nrp[0]!,
-      this.m_photons,
-      this.m_distances,
+      this.estimateNrp[0]!,
+      this.photons,
+      this.distances,
       this.GetMaxR2(),
       0
     );
@@ -87,34 +87,34 @@ export class PhotonMap {
   protected DoIrradianceQuery(position: Vector3Dd, normal: Vector3Dd, maxR2: number): IrrPhoton | null;
   protected DoIrradianceQuery(position: Vector3Dd, normal: Vector3Dd): IrrPhoton | null;
   protected DoIrradianceQuery(position: Vector3Dd, normal: Vector3Dd, maxR2 = Double.MAX_VALUE): IrrPhoton | null {
-    return this.m_kdtree.normalPhotonQuery(position, normal, 0.8, maxR2);
+    return this.kdtree.normalPhotonQuery(position, normal, 0.8, maxR2);
   }
 
   protected computeCosines(normal: Vector3Dd): void {
-    if (!this.m_cosinesOk) {
-      this.m_nrpCosinePos = 0;
+    if (!this.cosinesOk) {
+      this.nrpCosinePos = 0;
 
-      for (let i = 0; i < this.m_nrpFound; i++) {
-        const dir = this.m_photons[i]!.dir();
-        this.m_cosines[i] = dir.dotProduct(normal);
-        if (this.m_cosines[i]! > 0) {
-          this.m_nrpCosinePos++;
+      for (let i = 0; i < this.nrpFound; i++) {
+        const dir = this.photons[i]!.dir();
+        this.cosines[i] = dir.dotProduct(normal);
+        if (this.cosines[i]! > 0) {
+          this.nrpCosinePos++;
         }
       }
 
-      this.m_cosinesOk = true;
+      this.cosinesOk = true;
     }
   }
 
   protected doAddPhoton(photon: Photon, normal: Vector3Dd, flags: number): void {
-    if (this.m_precomputeIrradiance) {
+    if (this.irradiancePrecomputationEnabled) {
       const irrPhoton = new IrrPhoton();
       irrPhoton.copy(photon);
       irrPhoton.setNormal(normal);
-      this.m_kdtree.addIrradiancePhoton(irrPhoton, flags);
+      this.kdtree.addIrradiancePhoton(irrPhoton, flags);
     }
     else {
-      this.m_kdtree.addPhoton(photon, flags);
+      this.kdtree.addPhoton(photon, flags);
     }
   }
 
@@ -194,52 +194,52 @@ export class PhotonMap {
   public constructor(inPhotonMapState: PhotonMapState, estimate_nrp: number[]);
   public constructor(inPhotonMapState: PhotonMapState, estimate_nrp: number[], doPrecomputeIrradiance = false) {
     this.photonMapState = inPhotonMapState;
-    this.m_sample_nrp = 0;
-    this.m_nrpCosinePos = 0;
+    this.sampleNrp = 0;
+    this.nrpCosinePos = 0;
 
-    this.m_balanced = true;
-    this.m_doBalancing = false;
+    this.balanced = true;
+    this.balancingEnabled = false;
 
-    this.m_estimate_nrp = estimate_nrp ?? [0];
+    this.estimateNrp = estimate_nrp ?? [0];
 
-    this.m_precomputeIrradiance = doPrecomputeIrradiance;
-    this.m_irradianceComputed = false;
+    this.irradiancePrecomputationEnabled = doPrecomputeIrradiance;
+    this.irradianceComputed = false;
 
-    this.m_kdtree = new PhotonKDTree(doPrecomputeIrradiance);
+    this.kdtree = new PhotonKDTree(doPrecomputeIrradiance);
 
-    this.m_totalPaths = 0;
-    this.m_nrPhotons = 0;
-    this.m_totalPhotons = 0;
+    this.totalPaths = 0;
+    this.nrPhotons = 0;
+    this.totalPhotons = 0;
 
-    this.m_grid = new SampleGrid2D(2, 4);
-    this.m_sampleLastPos = new Vector3Dd(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
+    this.grid = new SampleGrid2D(2, 4);
+    this.sampleLastPos = new Vector3Dd(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
 
-    this.m_photons = new Array<Photon>(PhotonMapState.MAXIMUM_RECON_PHOTONS);
-    for (let i = 0; i < this.m_photons.length; i++) {
-      this.m_photons[i] = new Photon();
+    this.photons = new Array<Photon>(PhotonMapState.MAXIMUM_RECON_PHOTONS);
+    for (let i = 0; i < this.photons.length; i++) {
+      this.photons[i] = new Photon();
     }
-    this.m_distances = new Array<number>(PhotonMapState.MAXIMUM_RECON_PHOTONS).fill(0.0);
-    this.m_cosines = new Array<number>(PhotonMapState.MAXIMUM_RECON_PHOTONS).fill(0.0);
+    this.distances = new Array<number>(PhotonMapState.MAXIMUM_RECON_PHOTONS).fill(0.0);
+    this.cosines = new Array<number>(PhotonMapState.MAXIMUM_RECON_PHOTONS).fill(0.0);
 
-    this.m_nrpFound = 0;
-    this.m_cosinesOk = true;
+    this.nrpFound = 0;
+    this.cosinesOk = true;
   }
 
   public dispose(): void {
-    this.m_photons = [];
-    this.m_distances = [];
-    this.m_cosines = [];
+    this.photons = [];
+    this.distances = [];
+    this.cosines = [];
   }
 
   public setTotalPaths(totalPaths: number): void {
-    this.m_totalPaths = totalPaths;
+    this.totalPaths = totalPaths;
   }
 
   public printStats(stream: PrintStream | null): void {
     if (stream === null) {
       return;
     }
-    stream.printf("%d stored photons\n", this.m_nrPhotons);
+    stream.printf("%d stored photons\n", this.nrPhotons);
   }
 
   public getStats(p: StringBuilder | null, n: number): void {
@@ -247,7 +247,7 @@ export class PhotonMap {
       return;
     }
 
-    const text = `${this.m_nrPhotons} stored photons, ${this.m_totalPhotons} total, ${this.m_totalPaths} paths\n`;
+    const text = `${this.nrPhotons} stored photons, ${this.totalPhotons} total, ${this.totalPaths} paths\n`;
     const available = globalThis.Math.max(0, n - p.length());
     if (available <= 0) {
       return;
@@ -267,10 +267,10 @@ Adding photons, returns if photon was added
     Rand48.drand48();
 
     this.doAddPhoton(photon, normal, flags);
-    this.m_nrPhotons++;
-    this.m_totalPhotons++;
-    this.m_balanced = false;
-    this.m_irradianceComputed = false;
+    this.nrPhotons++;
+    this.totalPhotons++;
+    this.balanced = false;
+    this.irradianceComputed = false;
 
     return true;
   }
@@ -294,14 +294,14 @@ Adding photons, returns if photon was added
 
   public redistribute(photon: Photon): void {
     const deltaPower = new ColorRgbMutable();
-    const factor = 1.0 / this.m_nrpCosinePos;
+    const factor = 1.0 / this.nrpCosinePos;
 
     const pow = photon.power();
     deltaPower.scaledCopy(factor, pow);
 
-    for (let i = 0; i < this.m_nrpFound; i++) {
-      if (this.m_cosines[i]! > 0.0) {
-        this.m_photons[i]!.addPower(deltaPower);
+    for (let i = 0; i < this.nrpFound; i++) {
+      if (this.cosines[i]! > 0.0) {
+        this.photons[i]!.addPower(deltaPower);
       }
     }
   }
@@ -315,9 +315,9 @@ Adding photons, returns if photon was added
 
     if (Rand48.drand48() < acceptProb) {
       this.doAddPhoton(photon, hit.getNormal(), flags);
-      this.m_nrPhotons++;
-      this.m_balanced = false;
-      this.m_irradianceComputed = false;
+      this.nrPhotons++;
+      this.balanced = false;
+      this.irradianceComputed = false;
       stored = true;
     }
     else {
@@ -325,7 +325,7 @@ Adding photons, returns if photon was added
       this.redistribute(photon);
     }
 
-    this.m_totalPhotons++;
+    this.totalPhotons++;
 
     return stored;
   }
@@ -336,13 +336,13 @@ Get a maximum radius^2 to be used when locating photons
   public GetMaxR2(): number {
     const radFraction = 0.03;
 
-    if (this.m_totalPaths <= 0) {
+    if (this.totalPaths <= 0) {
       return Numeric.HUGE_DOUBLE_VALUE;
     }
 
     return (
-      (this.m_estimate_nrp[0]! * this.photonMapState.sceneArea)
-      / (globalThis.Math.PI * this.m_totalPaths * radFraction)
+      (this.estimateNrp[0]! * this.photonMapState.sceneArea)
+      / (globalThis.Math.PI * this.totalPaths * radFraction)
     );
   }
 
@@ -353,19 +353,19 @@ Get a maximum radius^2 to be used when locating photons
     irradiance.clear();
 
     const pos = photon.pos();
-    this.m_nrpFound = this.doQuery(pos);
+    this.nrpFound = this.doQuery(pos);
 
-    if (this.m_nrpFound > 3) {
-      const maxDistance = this.m_distances[0]!;
+    if (this.nrpFound > 3) {
+      const maxDistance = this.distances[0]!;
 
-      for (let i = 0; i < this.m_nrpFound; i++) {
-        if (photon.Normal().dotProduct(this.m_photons[i]!.dir()) > 0) {
-          const power = this.m_photons[i]!.power();
+      for (let i = 0; i < this.nrpFound; i++) {
+        if (photon.Normal().dotProduct(this.photons[i]!.dir()) > 0) {
+          const power = this.photons[i]!.power();
           irradiance.add(irradiance, power);
         }
       }
 
-      const factor = 1.0 / (globalThis.Math.PI * globalThis.Math.PI * maxDistance * this.m_totalPaths);
+      const factor = 1.0 / (globalThis.Math.PI * globalThis.Math.PI * maxDistance * this.totalPaths);
       irradiance.scale(factor);
     }
 
@@ -374,12 +374,12 @@ Get a maximum radius^2 to be used when locating photons
 
   public precomputeIrradiance(): void {
     process.stderr.write("PhotonMap::precomputeIrradiance\n");
-    if (this.m_precomputeIrradiance && !this.m_irradianceComputed) {
+    if (this.irradiancePrecomputationEnabled && !this.irradianceComputed) {
       const map = this;
-      this.m_kdtree.iterateIrradiance({
+      this.kdtree.iterateIrradiance({
         visit(photon: IrrPhoton): void { map.photonPrecomputeIrradiance(null, photon); }
       });
-      this.m_irradianceComputed = true;
+      this.irradianceComputed = true;
     }
   }
 
@@ -391,7 +391,7 @@ Get a maximum radius^2 to be used when locating photons
   ): boolean {
     void outDir;
 
-    if (!this.m_irradianceComputed) {
+    if (!this.irradianceComputed) {
       this.precomputeIrradiance();
     }
 
@@ -401,7 +401,7 @@ Get a maximum radius^2 to be used when locating photons
     hit.setNormal(normal);
 
     if (photon !== null) {
-      result.scalarProduct(photon.m_irradiance, diffuseAlbedo);
+      result.scalarProduct(photon.irradiance, diffuseAlbedo);
       return true;
     }
     return false;
@@ -442,7 +442,7 @@ Get a maximum radius^2 to be used when locating photons
         return result;
       }
 
-      if (this.m_precomputeIrradiance) {
+      if (this.irradiancePrecomputationEnabled) {
         if (this.irradianceReconstruct(hit, outDir, diffuseAlbedo, result)) {
           return result;
         }
@@ -450,16 +450,16 @@ Get a maximum radius^2 to be used when locating photons
     }
 
     const position = hit.getPoint();
-    this.m_nrpFound = this.doQuery(position);
+    this.nrpFound = this.doQuery(position);
 
-    if (this.m_nrpFound < 3) {
+    if (this.nrpFound < 3) {
       return result;
     }
 
-      const maxDistance = this.m_distances[0]!;
+      const maxDistance = this.distances[0]!;
 
-    for (let i = 0; i < this.m_nrpFound; i++) {
-      const dir = this.m_photons[i]!.dir();
+    for (let i = 0; i < this.nrpFound; i++) {
+      const dir = this.photons[i]!.dir();
 
       if (bsdf === null || !shadingPointOk[0]) {
         evalColor.clear();
@@ -470,13 +470,13 @@ Get a maximum radius^2 to be used when locating photons
           ScatteringComponent.SCATTERING_DIFFUSE | ScatteringComponent.SCATTERING_GLOSSY);
         evalColor.set(evaluated.getR(), evaluated.getG(), evaluated.getB());
       }
-      const power = this.m_photons[i]!.power();
+      const power = this.photons[i]!.power();
 
       col.scalarProduct(evalColor, power);
       result.add(result, col);
     }
 
-    const factor = 1.0 / (globalThis.Math.PI * maxDistance * this.m_totalPaths);
+    const factor = 1.0 / (globalThis.Math.PI * maxDistance * this.totalPaths);
     result.scale(factor);
 
     return result;
@@ -485,7 +485,7 @@ Get a maximum radius^2 to be used when locating photons
   public getCurrentDensity(hit: RpkRayHit, nrPhotons: number): number {
     let localNrPhotons = nrPhotons;
     if (localNrPhotons === 0) {
-      localNrPhotons = this.m_estimate_nrp[0]!;
+      localNrPhotons = this.estimateNrp[0]!;
     }
 
     if (localNrPhotons === 0) {
@@ -493,21 +493,21 @@ Get a maximum radius^2 to be used when locating photons
     }
 
     const position = hit.getPoint();
-    this.m_nrpFound = this.doQuery(position, localNrPhotons, this.GetMaxR2(), 0);
+    this.nrpFound = this.doQuery(position, localNrPhotons, this.GetMaxR2(), 0);
 
-    if (this.m_nrpFound < 3) {
+    if (this.nrpFound < 3) {
       return 0.0;
     }
 
-    const maxDistance = this.m_distances[0]!;
+    const maxDistance = this.distances[0]!;
 
     this.computeCosines(hit.getGeometricNormal());
 
-    if (this.m_nrpCosinePos <= 3) {
+    if (this.nrpCosinePos <= 3) {
       return 0.0;
     }
 
-    return this.m_nrpCosinePos / (globalThis.Math.PI * maxDistance);
+    return this.nrpCosinePos / (globalThis.Math.PI * maxDistance);
   }
 
   /**
@@ -520,12 +520,12 @@ Return a color coded density of the photon map
   }
 
   public sample(position: Vector3Dd, r: number[], s: number[], coord: CoordinateSystem, flag: number, epsilon: number, n: number): number {
-    if (!Numeric.vectorsEqual(this.m_sampleLastPos, position, 0.0001)) {
-      this.m_grid.init();
+    if (!Numeric.vectorsEqual(this.sampleLastPos, position, 0.0001)) {
+      this.grid.init();
 
-      this.m_nrpFound = this.doQuery(
+      this.nrpFound = this.doQuery(
         position,
-        this.m_sample_nrp,
+        this.sampleNrp,
         KDTree.KD_MAX_RADIUS,
         PhotonFlags.NO_IMPSAMP_PHOTON
       );
@@ -533,35 +533,35 @@ Return a color coded density of the photon map
       const pr = [0.0];
       const ps = [0.0];
 
-      for (let i = 0; i < this.m_nrpFound; i++) {
-        this.m_photons[i]!.findRS(pr, ps, coord, flag, n, epsilon);
+      for (let i = 0; i < this.nrpFound; i++) {
+        this.photons[i]!.findRS(pr, ps, coord, flag, n, epsilon);
 
-        const color = this.m_photons[i]!.power();
-        this.m_grid.add(pr[0]!, ps[0]!, color.average() / this.m_nrPhotons);
+        const color = this.photons[i]!.power();
+        this.grid.add(pr[0]!, ps[0]!, color.average() / this.nrPhotons);
       }
 
-      this.m_grid.EnsureNonZeroEntries();
-      this.m_sampleLastPos = position;
+      this.grid.EnsureNonZeroEntries();
+      this.sampleLastPos = position;
     }
 
     const probabilityDensityFunction = [0.0];
-    this.m_grid.sample(r, s, probabilityDensityFunction, epsilon);
+    this.grid.sample(r, s, probabilityDensityFunction, epsilon);
 
     return probabilityDensityFunction[0]!;
   }
 
   public Balance(): void {
-    this.m_kdtree.balance();
+    this.kdtree.balance();
   }
 
   public checkNBalance(): void {
-    if ((!this.m_balanced) && (this.m_doBalancing || this.m_precomputeIrradiance)) {
+    if ((!this.balanced) && (this.balancingEnabled || this.irradiancePrecomputationEnabled)) {
       this.Balance();
-      this.m_balanced = true;
+      this.balanced = true;
     }
   }
 
   public doBalancing(state: boolean): void {
-    this.m_doBalancing = state;
+    this.balancingEnabled = state;
   }
 }

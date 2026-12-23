@@ -16,8 +16,8 @@ Reference:
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/skin/Compound.h"
-#include "vsdk/toolkit/skin/PatchSet.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
+#include "vsdk/toolkit/environment/geometry/patchHierarchy/PatchSet.h"
 #include "vsdk/toolkit/scene/builder/PatchClusterOctreeNode.h"
 
 ArrayList<RpkGeometry *> *PatchClusterOctreeNode::clusterNodeGeometriesToDelete = NULL;
@@ -106,12 +106,7 @@ PatchClusterOctreeNode::clusterAddPatch(Patch *patch) {
         patches->add(patch);
 
         AxisAlignedBoundingBox patchBoundingBox = AxisAlignedBoundingBox::empty();
-
-        if ( patch->boundingBox != NULL ) {
-            patchBoundingBox = *patch->boundingBox;
-        } else {
-            patch->computeAndGetBoundingBox(&patchBoundingBox);
-        }
+        patch->computeBounds(&patchBoundingBox);
         boundingBox = boundingBox.enclosing(patchBoundingBox);
     }
 }
@@ -134,7 +129,9 @@ PatchClusterOctreeNode::movePatchToSubOctantCluster(const int patchIndexOnParent
     // All patches that were added to the top cluster, which is being split now,
     // have a bounding box computed for them
     Patch *patch = patches->get(patchIndexOnParent);
-    const AxisAlignedBoundingBox *patchBoundingBox = patch->boundingBox;
+    AxisAlignedBoundingBox patchBoundsStore = AxisAlignedBoundingBox::empty();
+    patch->computeBounds(&patchBoundsStore);
+    const AxisAlignedBoundingBox *patchBoundingBox = &patchBoundsStore;
 
     // If the patch is larger than an octant, don´t move current patch from parent to sub-cluster
     double smallestBoxDimension = 10.0 * epsilon;
@@ -268,7 +265,7 @@ PatchClusterOctreeNode::print(const int level) const {
     }
     System::out.printf("%ld patches: ", patches->size());
     for ( int i = 0; i < patches->size(); i++ ) {
-        System::out.printf("[%d]", patches->get(i)->id);
+        System::out.printf("[%d]", patches->get(i)->getId());
     }
     System::out.printf("\n");
     for ( int i = 0; i < 8; i++ ) {

@@ -3,25 +3,25 @@ package vsdk.toolkit.raycasting.stochasticRaytracing;
 import vsdk.toolkit.numericalAnalysis.pseudoRandomNumberGeneration.Rand48;
 
 public class SeedConfig {
-    private Seed[] m_seeds;
+    private Seed[] seeds;
     private static final Seed xOrSeed = new Seed();
 
     public SeedConfig() {
         xOrSeed.SetSeed(0xF0, 0x65, 0xDE);
-        m_seeds = null;
+        seeds = null;
     }
 
     public void
     clear() {
-        m_seeds = null;
+        seeds = null;
     }
 
     public void
     init(int maxDepth) {
         clear();
-        m_seeds = new Seed[maxDepth];
+        seeds = new Seed[maxDepth];
         for (int i = 0; i < maxDepth; i++) {
-            m_seeds[i] = new Seed();
+            seeds[i] = new Seed();
         }
     }
 
@@ -29,12 +29,12 @@ public class SeedConfig {
     // on the current seed
     public void
     save(int depth) {
-        if (m_seeds == null || depth < 0 || depth >= m_seeds.length) {
+        if (seeds == null || depth < 0 || depth >= seeds.length) {
             return;
         }
 
         // Save the seed (supply dummy seed to seed48())
-        Seed current = m_seeds[depth];
+        Seed current = seeds[depth];
         current.SetSeed(Rand48.seed48(current.GetSeed()));
 
         //Generate a new seed, dependent on the current seed
@@ -53,9 +53,9 @@ public class SeedConfig {
 
     // Restores seed for a certain depth
     public void Restore(int depth) {
-        if (m_seeds == null || depth < 0 || depth >= m_seeds.length) {
+        if (seeds == null || depth < 0 || depth >= seeds.length) {
             return;
         }
-        Rand48.seed48(m_seeds[depth].GetSeed());
+        Rand48.seed48(seeds[depth].GetSeed());
     }
 }

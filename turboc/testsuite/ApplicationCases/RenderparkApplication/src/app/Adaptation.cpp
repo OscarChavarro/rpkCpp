@@ -65,7 +65,7 @@ void
 Adaptation::patchComputeLogAreaLum(Patch *patch, const Cie &colorSpace, double epsilon) {
     const double brightness = Adaptation::patchBrightnessEstimate(patch, colorSpace, epsilon);
     // Area-weighted sum of log(L_w) over the patches, for E{log(L_w)} of [TUMB1993](11)
-    logAreaLum += patch->area * Math::log(brightness);
+    logAreaLum += patch->getArea() * Math::log(brightness);
 }
 
 void
@@ -74,7 +74,7 @@ Adaptation::patchFillLumArea(Patch *patch, const Cie &colorSpace, double epsilon
 
     LuminanceArea &entry = lumArea[lumAreaIndex];
     entry.luminance = brightness;
-    entry.area = patch->area;
+    entry.area = patch->getArea();
 
     lumMin = Math::min(lumMin, entry.luminance);
     lumMax = Math::max(lumMax, entry.luminance);

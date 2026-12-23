@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { RadianceMethod } from "../../scene/RadianceMethod";
 import { PathRayType } from "../common/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
@@ -17,7 +17,7 @@ export class LeSpar extends Spar {
 
     if (sparConfig.baseConfig !== null && sparConfig.baseConfig.doWeighted !== 0) {
       this.parseAndInit(SparPathGroup.LD_GROUP, sparConfig.baseConfig.wleRegExp);
-      this.m_sparList[SparPathGroup.LD_GROUP]?.addFirst(sparConfig.ldSpar as Spar);
+      this.sparList[SparPathGroup.LD_GROUP]?.addFirst(sparConfig.ldSpar as Spar);
     }
   }
 
@@ -26,7 +26,7 @@ export class LeSpar extends Spar {
       return new ColorRgbMutable(0.0, 0.0, 0.0);
     }
 
-    const color = this.evalFunction(config, this.m_contrib[SparPathGroup.DISJOINT_GROUP]!, path);
+    const color = this.evalFunction(config, this.contrib[SparPathGroup.DISJOINT_GROUP]!, path);
 
     if (color.average() <= Spar.ZERO_EPSILON) {
       return new ColorRgbMutable(0.0, 0.0, 0.0);
@@ -48,14 +48,14 @@ export class LeSpar extends Spar {
   */
   public override getStoredRadiance(config: SparConfig, node: SimpleRaytracingPathNode): void {
     void config;
-    if (node.m_rayType === PathRayType.ENVIRONMENT) {
+    if (node.rayType === PathRayType.ENVIRONMENT) {
       return;
     }
 
-    const material = node.m_hit.getMaterial();
+    const material = node.hit.getMaterial();
 
     if (material === null || !material.hasEmission()) {
-      node.m_bsdfComp.Clear();
+      node.bsdfComp.Clear();
     }
   }
 }

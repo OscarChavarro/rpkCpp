@@ -189,7 +189,7 @@ Hierarchy::topLink(StochasticRadiosityElement *rcvTop, StochasticRadiosityElemen
     StochasticRadiosityElement *src;
     Link link{};
 
-    if ( ElementHierarchyState::activeState().do_h_meshing
+    if ( ElementHierarchyState::activeState().doHMeshing
       && ElementHierarchyState::activeState().clustering != HierarchyClusteringMode::NO_CLUSTERING ) {
         src = rcv = ElementHierarchyState::activeState().topCluster;
     } else {
@@ -227,7 +227,7 @@ Hierarchy::hierarchyRefine(
     double *vs,
     ORACLE evaluateLink)
 {
-    if ( !ElementHierarchyState::activeState().do_h_meshing ) {
+    if ( !ElementHierarchyState::activeState().doHMeshing ) {
         link->rcv = rcvTop;
         link->src = srcTop;
     } else {

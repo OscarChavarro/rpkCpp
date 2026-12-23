@@ -154,11 +154,12 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `double`, except `PersistenceElement` (the 4-byte binary model format);
      `Numeric::EPSILON_FLOAT` became `Numeric::EPSILON` and `Float::MAX_VALUE`
      became `Double::MAX_VALUE`
-   - Kept, unlike the cpp port, because this port has not taken the steps that retired
-     them there: `Patch` keeps its own face data (`normal`, `midPoint`, the `Jacobian`
-     class) since it does not hold a VITRAL `PlanarFace` yet, and `MinMaxBox` stays
-     for the legacy voxel grid (`scene/VoxelGrid`), which this port still offers;
-     both now sit on VITRAL's `AxisAlignedBoundingBox` (item 24)
+   - `Patch` holds a VITRAL `PlanarFace`, as in the cpp port (item 30), so
+     RenderPark's `Jacobian` class is gone
+   - Kept, unlike the cpp port, because this port has not taken the step that
+     retired it there: `MinMaxBox` stays for the legacy voxel grid
+     (`scene/VoxelGrid`), which this port still offers; it sits on VITRAL's
+     `AxisAlignedBoundingBox` (item 24)
 
 17. The MGF reader is VITRAL's turboc port's (`io/geometry/mgf`, plan
     `doc/mgfPortsPlan.md` step P-C2), as in the cpp port: RenderPark's own
@@ -203,19 +204,20 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
     built by `Scene::buildFaceTable`
    - `Patch` no longer holds `radianceData`, `directPotential`, `color` or the
      visibility flag; `Radiance::setRadianceMethod` binds the elements that
-     `RadianceMethod::createPatchData` returns, and the Galerkin and stochastic
-     solvers read them through `GalerkinState::topLevelElement`/`boundElement`
-     and `ElementHierarchyState::getRadianceElements`
+     `RadianceMethod::createPatchData` returns, and the stochastic solvers read
+     them through `ElementHierarchyState::getRadianceElements` (the Galerkin
+     solver keeps its own elements, item 30)
    - The binary model format is unchanged: the direct potential, flags byte and
      display color of a patch are written as zero and discarded when read
    - `RadianceMethod::getRadiance`, `SoftIdsWrapper::getPatchAtPixel`, `RpkRayHit`
      and the ray tracing helpers take `const Patch *`, as in the cpp port
+   - `Patch` is the cpp port's (item 30): private fields behind getters and
+     setters over a VITRAL `PlanarFace`, bounds from `Patch::computeBounds`
    - Still unlike the cpp port, because this port has not taken the cpp
-     alignment line that brought them (f14cfb91 and after): `Patch` keeps public
-     fields (`normal`, `area`, `vertex`, `material`, `omit`, ...) instead of a
-     VITRAL `PlanarFace`, shafts take their bounds from `Patch::computeAndGetBoundingBox`
-     rather than the scene's `FaceBoundsTable`, and radiance arithmetic keeps
-     `ColorRgbMutable` where the cpp port has the immutable `ColorRgb` (item 11)
+     alignment line that removed it: the radiance arithmetic of the stochastic
+     and photon map methods keeps `ColorRgbMutable` where the cpp port has the
+     immutable `ColorRgb` (item 11); `RadianceMethod::getRadiance` returns a
+     `ColorRgb`, as in the cpp port, and those methods convert at the return
 21. Lineal algebra and persistence support moved into VITRAL, as in the cpp port
     (19b6fc7b): `CoordinateAxis` and `CoordinateSystem` are VITRAL's turboc port's
     (`common/linealAlgebra`), with the epsilon of `setFromZAxis` and
@@ -257,15 +259,15 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - `GalerkinLinkListTable` (step 11.1e, owned by `GalerkinState`, created by
      `prepareElements`): the link rows of each element in segments of
      power-of-two classes, to which those five methods delegate
-   - Unlike the cpp port: the colors of the table are `ColorRgbMutable` (item 11);
-     the accessors of the basis and cubature counts carry 31 character names
+   - These tables are VITRAL's now (item 30), with VITRAL's `ColorRgb` columns
+   - Unlike the cpp port: the accessors of the basis and cubature counts carry 31 character names
      (`getNumOBasisFnctnORecv`, `getNumOBasisFnctnOSrc`, `getNumORecvCbtrPstns`)
      and `uncountedDuplicate` is left out (item 15); under `__TURBOC__` the chunks
      are smaller (64 link rows, 256 element rows, link list segments of 16384
      cells, 7 segment chunks per class and classes up to `1 << 14` rows) so that
      each column stays below the 64 KB of one allocation of the large model and
      every row, segment and list index fits a 16 bit `int`; Turbo C++ 3.0 is not given placement new, so there the color
-     columns are only cast (zero doubles are the default `ColorRgbMutable`)
+     columns are only cast (zero doubles are the default `ColorRgb`)
 24. The cpp port's architecture revision of 3f7ecaff to aed1c7b4, taken as in the
     cpp port
    - Bounding boxes are VITRAL's `AxisAlignedBoundingBox` (with
@@ -287,8 +289,9 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `WriterWrl` writes; RenderPark's own `io/wrl` writer was removed
    - The data structures are VITRAL's `ArrayList` (aed1c7b4): RenderPark's
      `CircularList` and `LookUpTable` families (`common/dataStructures`) were
-     removed, `PatchSet` moved to `skin/` and `RayExclusionSet` became header
-     only
+     removed, `PatchSet` moved to `skin/` (now
+     `environment/geometry/patchHierarchy/`, item 30) and `RayExclusionSet`
+     became header only
    - Unlike the cpp port: shafts keep the `Polygon` class and build plain
      `PatchSet`s (no pool) and `SparList::handlePath` keeps its output parameters
 25. The tone mapping operators are VITRAL's, as in the cpp port (695a55e1,
@@ -377,6 +380,87 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
      `-iconic`: no OpenGL viewer); they are unknown options (exit status 2).
      `--scene-acceleration` offers `legacy` too, the voxel grid this port keeps
      (item 16). The corpus scripts are the cpp port's, without those options
+30. The Galerkin core is VITRAL's, as in the cpp port
+    (`doc/rpkGalerkinSimplificationPlan.md` phase 7)
+   - The hierarchical Galerkin solver (`GalerkinSolver`, its gathering and
+     shooting strategies and the `clustering`, `configuration`, `formFactors`,
+     `hierarchicalModel`, `linking`, `refinement` and `shaftCulling` packages)
+     moved from `rpkBase` `galerkin/` into VITRAL's turboc port
+     (`render/globalIllumination/galerkin`) and comes with the shared subset
+     (`scripts/vitralSubset.txt`), with `PlanarFace`, which its face table holds
+   - `rpkBase` `galerkin/` keeps the cpp port's adapters: `GalerkinRadianceMethod`
+     drives a `GalerkinSolver` of its own (no static state; `getSolver()`, as
+     `Batch` and `RpkApplication` use it), `GalerkinSceneTables` turns the scene
+     into the face table, the geometry table and the radiometry of the solve,
+     and `GalerkinSceneVisibility` is the solver's visibility query over the
+     scene's `SceneQuery`. `GalerkinRadianceMethod::freeMemory` and
+     `ClusterCreationStrategy::freeClusterElements` are gone; the elements are
+     the solver's own, so `createPatchData` binds nothing in the
+     `RadianceElementTable`
+   - `skin/` became `environment/geometry/patchHierarchy/`, as in the cpp port
+     (`MinMaxBox` moved with it, item 16)
+   - The stochastic radiosity basis of `raycasting/stochasticRaytracing` is
+     `StochasticRadiosityBasis` (`StochasticRadiosityBasis.h`), as in the cpp
+     port, so it no longer shares a class name with the Galerkin basis
+     (`scripts/classAudit.allow` is empty)
+   - `Patch` is the cpp port's, written in C++98: it holds its VITRAL
+     `PlanarFace` (`getFace()`) and keeps its fields private (`getArea`,
+     `getNormal`, `midPoint`, `getMaterial`/`setMaterial`, `getTwin`/`setTwin`,
+     `getId`/`setId`, `getNumberOfVertices`, `getVertices`, `computeBounds`), so
+     `GalerkinSceneTables::addFace` hands `patch->getFace()` to the face table
+     as the cpp port does. Its own geometry code (`patchNormal`, `quadUv`, the
+     `TOLERANCE` macro, `computeAndGetBoundingBox`, the public `normal`, `area`,
+     `midPoint`, `jacobian`, `boundingBox`, `omit` fields) is gone. The only
+     C++98 differences: the vertex array is assigned in the constructor body
+     (no array member initialization), so it is not `const`; the positions
+     handed to the `PlanarFace` are assigned one by one (Turbo C++ 3.0
+     mishandles a class temporary in a conditional expression); the Logger
+     messages are formatted with `LoggerFormat::format`
+   - Unlike the cpp port: no `GalerkinHierarchyView` (this port has no OpenGL
+     viewer and no `RadianceHierarchyView`); the solver is serial (item 15), so
+     `RpkApplication` sets no `numberOfThreads` and `--galerkin-iteration-method`
+     has no `parallel-jacobi`; the DOS chunk sizes of item 23 and the 31
+     character names stay in VITRAL's turboc copy of the tables
+31. Discontinuity meshing is the cpp port's (`doc/discontinuityMeshing.md`,
+    `doc/rpkGalerkinSimplificationPlan.md` phase 7):
+    `--radiance-method discontinuity-meshing` runs VITRAL's turboc
+    `render/globalIllumination/galerkin/discontinuityMeshing` solver through
+    `rpkBase` `galerkin/DiscontinuityMeshingRadianceMethod`, with the
+    `--discontinuity-meshing-*` options of `app/options/DiscontinuityMeshingOptions`
+    (the cpp names and defaults, VITRAL's command line framework). The solver
+    and the Weiler-Atherton clipper and polygon triangulators it needs come
+    with the shared subset (`scripts/vitralSubset.txt`); VITRAL's turboc
+    README ("Galerkin radiosity") lists its deviations
+   - Serial (item 15): the solver's worker pool runs its single worker in the
+     calling thread, so the local pass needs no lock and the iteration of the
+     local meshes is a plain field; there is no `--threads`, so
+     `RpkApplication` passes 1 to `DiscontinuityMeshingOptions::createConfiguration`
+     and the statistics say `Threads: 1`. The cpp result does not depend on the
+     number of threads: the cube segments, elements and images are the cpp
+     port's byte for byte
+   - `--discontinuity-meshing-memory-limit` works in the 32-bit Linux build
+     (`/proc/self/statm`); under DOS the guard never trips
+   - Turbo C++ 3.0 has no `mutable`: `getRadiance` and `getStats` cast `this`
+     to build the local pass and to give the statistics buffer
+   - `DiscontinuityMeshingRadianceMethod` (34 characters) is renamed
+     `DiscMeshingRadianceMethod` at 8.3 mapping time (VITRAL's
+     `class_renames_32.csv`), and the include guards of the adapter and of the
+     options are `__DM_RADIANCE_METHOD__` and `__DISCONT_MESHING_OPTIONS__`
+32. Attribute names follow VITRAL's `scripts/checkAttributeNames.py`, as in the
+    cpp port (no `m_` prefixes, snake case or one and two letter names; a
+    trivial getter `getX` returns the attribute `x`), with the cpp port's
+    names (for example `RpkElement::selfEmittedRadiance`/`diffuseReflectance`,
+    `RpkRayHit::uvParameters` and `getUvParameters`, `Patch::nextId`, the
+    `...Options` groups of `RpkCommandLine`), and the parameters that would
+    shadow a renamed attribute renamed as in the cpp port
+   - Unlike the cpp port: `ColorRgbMutable` (item 11), which the cpp port no
+     longer has, stores `red`, `green` and `blue` behind `getRed`, `getGreen`
+     and `getBlue`; `RpkCommandLine::getBidirPathTracingOptions` and its
+     attribute `bidirPathTracingOptions` keep 31 characters (cpp:
+     `getBidirectionalPathTracingOptions`)
+   - The image save and ray tracing times of `Batch` and `Raytrace` are kept in
+     `long long`, as in the cpp port (a 32-bit `long` truncated
+     `System::nanoTime`)
 
 ## Library layout
 

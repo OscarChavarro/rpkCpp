@@ -17,7 +17,7 @@ NO DIFFUSE OR GLOSSY TRANSMITTING SURFACES SUPPORTED YET!
 
 class PhotonMapSampler: public BsdfSampler{
   private:
-    PhotonMap *m_photonMap; // To be used for importance sampling
+    PhotonMap *photonMap; // To be used for importance sampling
 
     static double
     bsdfGeometricIOR(const PhongMaterial *bsdf, double epsilon);

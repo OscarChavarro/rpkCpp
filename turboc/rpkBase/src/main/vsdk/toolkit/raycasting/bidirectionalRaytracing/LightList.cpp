@@ -39,21 +39,21 @@ LightList::LightList(const ArrayList<Patch *> *list, bool includeVirtualPatches)
     for ( int i = 0; list != NULL && i < list->size(); i++ ) {
         Patch *light = list->get(i);
         if ( (!light->hasZeroVertices() || includeVirtual)
-            && ( light->material != NULL && light->material->hasEmission() ) ) {
+            && ( light->getMaterial() != NULL && light->getMaterial()->hasEmission() ) ) {
             info.light = light;
 
             // calc emittedFlux
             if ( light->hasZeroVertices() ) {
                 ColorRgb e;
-                if ( light->material == NULL || !light->material->hasEmission() ) {
+                if ( light->getMaterial() == NULL || !light->getMaterial()->hasEmission() ) {
                     e = ColorRgb(0.0, 0.0, 0.0);
                 } else {
-                    e = light->material->emittance(ScatteringComponent::DIFFUSE);
+                    e = light->getMaterial()->emittance(ScatteringComponent::DIFFUSE);
                 }
                 info.emittedFlux = ColorRgbMutable(e).average();
             } else {
                 lightColor = PatchRadiometry::averageEmittance(light, ScatteringComponent::DIFFUSE);
-                info.emittedFlux = ColorRgbMutable(lightColor).average() * light->area;
+                info.emittedFlux = ColorRgbMutable(lightColor).average() * light->getArea();
             }
 
             totalFlux += info.emittedFlux;
@@ -136,10 +136,10 @@ LightList::evalPdfVirtual(const Patch *light, const Vector3Dd */*point*/) const 
     int all = ScatteringComponent::DIFFUSE | ScatteringComponent::GLOSSY | ScatteringComponent::SPECULAR;
 
     ColorRgb e;
-    if ( light->material == NULL || !light->material->hasEmission()) {
+    if ( light->getMaterial() == NULL || !light->getMaterial()->hasEmission()) {
         e = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        e = light->material->emittance(all);
+        e = light->getMaterial()->emittance(all);
     }
     probabilityDensityFunction = ColorRgbMutable(e).average() / totalFlux;
 
@@ -155,7 +155,7 @@ LightList::evalPdfReal(const Patch *light, const Vector3Dd */*point*/) const {
     color = PatchRadiometry::averageEmittance(light, ScatteringComponent::DIFFUSE);
 
     // Prob for choosing this light
-    pdf = ColorRgbMutable(color).average() * light->area / totalFlux;
+    pdf = ColorRgbMutable(color).average() * light->getArea() / totalFlux;
 
     return pdf;
 }
@@ -188,10 +188,10 @@ LightList::cmptOneLightImpVrtl(
 
     ColorRgb e;
 
-    if ( light->material == NULL || !light->material->hasEmission() ) {
+    if ( light->getMaterial() == NULL || !light->getMaterial()->hasEmission() ) {
         e = ColorRgb(0.0, 0.0, 0.0);
     } else {
-        e = light->material->emittance(all);
+        e = light->getMaterial()->emittance(all);
     }
     return ColorRgbMutable(e).average();
 }
@@ -214,18 +214,18 @@ LightList::computeOneLightImportanceReal(
     double cosRayLight;
     double dist2;
 
-    while ( !done && tried <= light->numberOfVertices ) {
+    while ( !done && tried <= light->getNumberOfVertices() ) {
         // Choose a point on the patch according to 'tried'
 
         if ( tried == 0 ) {
-            lightPoint = light->midPoint;
-            lightNormal = light->normal;
+            lightPoint = light->midPoint();
+            lightNormal = light->getNormal();
         } else {
-            lightPoint = *(light->vertex[tried - 1]->point);
-            if ( light->vertex[tried - 1]->normal != NULL ) {
-                lightNormal = *(light->vertex[tried - 1]->normal);
+            lightPoint = *(light->getVertices()[tried - 1]->point);
+            if ( light->getVertices()[tried - 1]->normal != NULL ) {
+                lightNormal = *(light->getVertices()[tried - 1]->normal);
             } else {
-                lightNormal = light->normal;
+                lightNormal = light->getNormal();
             }
         }
 

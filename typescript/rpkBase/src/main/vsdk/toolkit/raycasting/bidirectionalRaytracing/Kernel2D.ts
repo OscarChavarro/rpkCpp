@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
 import { ScreenBuffer } from "../../scene/builder/ScreenBuffer";
 import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
@@ -6,37 +6,37 @@ import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 export class Kernel2D {
   private static readonly M_2_PI = 2.0 / globalThis.Math.PI;
 
-  private m_h: number;
-  private m_h2: number;
-  private m_h2inv: number;
-  private m_weight: number;
+  private kernelSize: number;
+  private squaredKernelSize: number;
+  private inverseSquaredKernelSize: number;
+  private weight: number;
 
   public constructor() {
-    this.m_h = 1.0;
-    this.m_h2 = 1.0;
-    this.m_h2inv = 1.0;
-    this.m_weight = 1.0;
+    this.kernelSize = 1.0;
+    this.squaredKernelSize = 1.0;
+    this.inverseSquaredKernelSize = 1.0;
+    this.weight = 1.0;
     this.Init(1.0, 1.0);
   }
 
   public Init(h: number, w: number): void {
-    this.m_h = h;
-    this.m_weight = w;
+    this.kernelSize = h;
+    this.weight = w;
 
-    this.m_h2 = h * h;
-    this.m_h2inv = 1.0 / this.m_h2;
+    this.squaredKernelSize = h * h;
+    this.inverseSquaredKernelSize = 1.0 / this.squaredKernelSize;
   }
 
   public SetH(newH: number): void {
-    this.Init(newH, this.m_weight);
+    this.Init(newH, this.weight);
   }
 
   public Evaluate(point: Vector2Dd, center: Vector2Dd): number {
     let tp = point.subtract(center).lengthSquared();
 
-    if (tp < this.m_h2) {
-      tp = 1.0 - tp * this.m_h2inv;
-      tp = Kernel2D.M_2_PI * tp * this.m_h2inv;
+    if (tp < this.squaredKernelSize) {
+      tp = 1.0 - tp * this.inverseSquaredKernelSize;
+      tp = Kernel2D.M_2_PI * tp * this.inverseSquaredKernelSize;
       return tp;
     }
     return 0.0;
@@ -49,8 +49,8 @@ export class Kernel2D {
     const nyMaxV = [0];
     const addCol = new ColorRgbMutable();
 
-    screen.getPixel(point.x - this.m_h, point.y - this.m_h, nxMinV, nyMinV);
-    screen.getPixel(point.x + this.m_h, point.y + this.m_h, nxMaxV, nyMaxV);
+    screen.getPixel(point.x - this.kernelSize, point.y - this.kernelSize, nxMinV, nyMinV);
+    screen.getPixel(point.x + this.kernelSize, point.y + this.kernelSize, nxMaxV, nyMaxV);
 
     const nxMin = nxMinV[0]!;
     const nxMax = nxMaxV[0]!;

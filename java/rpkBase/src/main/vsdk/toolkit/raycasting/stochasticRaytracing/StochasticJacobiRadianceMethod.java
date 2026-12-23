@@ -142,9 +142,9 @@ public final class StochasticJacobiRadianceMethod extends RadianceMethod {
         appendStochasticStatsText(stats, statsOffset, "CPU time: %g secs\n", StochasticRelaxation.activeState().cpuSeconds);
         appendStochasticStatsText(
             stats, statsOffset, "%d elements (%d clusters, %d surfaces)\n",
-            ElementHierarchyState.activeState().nr_elements,
-            ElementHierarchyState.activeState().nr_clusters,
-            ElementHierarchyState.activeState().nr_elements - ElementHierarchyState.activeState().nr_clusters);
+            ElementHierarchyState.activeState().nrElements,
+            ElementHierarchyState.activeState().nrClusters,
+            ElementHierarchyState.activeState().nrElements - ElementHierarchyState.activeState().nrClusters);
         appendStochasticStatsText(stats, statsOffset, "Radiance rays: %d\n", StochasticRelaxation.activeState().tracedRays);
         appendStochasticStatsText(stats, statsOffset, "Importance rays: %d\n", StochasticRelaxation.activeState().importanceTracedRays);
 
@@ -268,7 +268,7 @@ distribution
             numberOfRays = stochasticRelaxationRadiosityRandomRound(
                 (double)(unShotFraction * (double)StochasticRelaxation.activeState().initialNumberOfRays *
                     StochasticRadiosityBasisState.activeState()
-                        .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basis_size));
+                        .approxDesc[StochasticRelaxation.activeState().approximationOrderType.ordinal()].basisSize));
 
             stepNumber++;
             System.err.printf("Incremental radiance propagation step %d: %.3f%% un-shot power left.\n",
@@ -332,7 +332,7 @@ distribution
     {
         long stepNumber = 0;
         int radianceDriven = StochasticRelaxation.activeState().radianceDriven;
-        int doHMeshing = ElementHierarchyState.activeState().do_h_meshing;
+        int doHMeshing = ElementHierarchyState.activeState().doHMeshing;
         HierarchyClusteringMode clustering = ElementHierarchyState.activeState().clustering;
         int weightedSampling = StochasticRelaxation.activeState().weightedSampling;
 
@@ -342,7 +342,7 @@ distribution
         }
 
         StochasticRelaxation.activeState().radianceDriven = 0; // Temporary switch it off
-        ElementHierarchyState.activeState().do_h_meshing = 0;
+        ElementHierarchyState.activeState().doHMeshing = 0;
         ElementHierarchyState.activeState().clustering = HierarchyClusteringMode.NO_CLUSTERING;
         StochasticRelaxation.activeState().weightedSampling = 0;
 
@@ -376,7 +376,7 @@ distribution
         }
 
         StochasticRelaxation.activeState().radianceDriven = radianceDriven; // Switch on again
-        ElementHierarchyState.activeState().do_h_meshing = doHMeshing;
+        ElementHierarchyState.activeState().doHMeshing = doHMeshing;
         ElementHierarchyState.activeState().clustering = clustering;
         StochasticRelaxation.activeState().weightedSampling = weightedSampling;
     }
@@ -482,10 +482,10 @@ distribution
         double epsilon)
     {
         long numberOfRays;
-        int doHierarchicMeshing = ElementHierarchyState.activeState().do_h_meshing;
+        int doHierarchicMeshing = ElementHierarchyState.activeState().doHMeshing;
         HierarchyClusteringMode clustering = ElementHierarchyState.activeState().clustering;
         int weightedSampling = StochasticRelaxation.activeState().weightedSampling;
-        ElementHierarchyState.activeState().do_h_meshing = 0;
+        ElementHierarchyState.activeState().doHMeshing = 0;
         ElementHierarchyState.activeState().clustering = HierarchyClusteringMode.NO_CLUSTERING;
         StochasticRelaxation.activeState().weightedSampling = 0;
 
@@ -505,7 +505,7 @@ distribution
         Mcrad.monteCarloRadiosityUpdateCpuSecs();
         stochasticRelaxationRadiosityPrintRegularStats();
 
-        ElementHierarchyState.activeState().do_h_meshing = doHierarchicMeshing;
+        ElementHierarchyState.activeState().doHMeshing = doHierarchicMeshing;
         ElementHierarchyState.activeState().clustering = clustering;
         StochasticRelaxation.activeState().weightedSampling = weightedSampling;
     }

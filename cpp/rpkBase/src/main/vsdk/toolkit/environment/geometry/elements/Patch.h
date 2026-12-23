@@ -17,7 +17,7 @@ class Patch {
   private:
     // A static counter which is increased every time a Patch is created in
     // order to make a unique Patch id
-    static int patchId;
+    static int nextId;
 
     static void
     pointInTriangle(

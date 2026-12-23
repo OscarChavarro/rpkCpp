@@ -15,7 +15,7 @@ below a geometry are a contiguous interval of face indices, so the face test
 is two comparisons per excluded geometry and needs no references. The caller
 gives each geometry together with its face index interval, so this class
 only knows geometries by identity (as ExcludableGeometry, the base of
-Geometry) and stays below the skin level.
+Geometry) and stays below the patch hierarchy level.
 
 Shared, read-only: it has no setters, and every query is const.
 */

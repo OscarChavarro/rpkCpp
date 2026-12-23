@@ -20,7 +20,8 @@ public class GeneralOptions extends CommandLineOptionGroup {
         GALERKIN,
         STOCHASTIC_JACOBI,
         RANDOM_WALK,
-        PHOTON_MAP
+        PHOTON_MAP,
+        DISCONTINUITY_MESHING
     }
 
     /// Values of --raytracing-method
@@ -34,6 +35,8 @@ public class GeneralOptions extends CommandLineOptionGroup {
 
     private static final CommandLineChoice[] RADIANCE_METHODS = {
         new CommandLineChoice("galerkin", RadianceMethodChoice.GALERKIN.ordinal(), "Galerkin radiosity"),
+        new CommandLineChoice("discontinuity-meshing", RadianceMethodChoice.DISCONTINUITY_MESHING.ordinal(),
+            "Hierarchical radiosity with discontinuity meshing"),
         new CommandLineChoice("stochastic-jacobi", RadianceMethodChoice.STOCHASTIC_JACOBI.ordinal(),
             "Stochastic Jacobi radiosity"),
         new CommandLineChoice("random-walk", RadianceMethodChoice.RANDOM_WALK.ordinal(), "Random walk radiosity"),
@@ -53,9 +56,9 @@ public class GeneralOptions extends CommandLineOptionGroup {
             RaytracingMethodChoice.BIDIRECTIONAL_PATH_TRACING.ordinal(), "Bidirectional path tracing")
     };
 
-    private static final String THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi (0: "
-        + "one per processor) and of the final pass of --raytracing-method stochastic-raytracing over a random walk "
-        + "solution (0 or 1: none).";
+    private static final String THREADS_DESCRIPTION = "Threads of --galerkin-iteration-method parallel-jacobi and "
+        + "of --radiance-method discontinuity-meshing (0: one per processor) and of the final pass of "
+        + "--raytracing-method stochastic-raytracing over a random walk solution (0 or 1: none).";
 
     private static final CommandLineChoice[] SCENE_ACCELERATIONS = {
         new CommandLineChoice("wald2007", SceneAccelerationMethod.WALD2007_ACCELERATION.ordinal(),
@@ -76,8 +79,8 @@ public class GeneralOptions extends CommandLineOptionGroup {
     private final ChoiceOption sceneAcceleration;
     private final ColorRgbOption backgroundColor;
     private final IntegerOption threads;
-    private final ChoiceOption radianceMethod;
-    private final ChoiceOption raytracingMethod;
+    private final ChoiceOption radianceMethodOption;
+    private final ChoiceOption raytracingMethodOption;
 
     public GeneralOptions() {
         super("general", "General options");
@@ -100,10 +103,10 @@ public class GeneralOptions extends CommandLineOptionGroup {
         backgroundColor = new ColorRgbOption("background-color", "R G B",
             "Color of a uniform background; without it there is no background.");
         threads = new IntegerOption("threads", "N", THREADS_DESCRIPTION, 0);
-        radianceMethod = new ChoiceOption("radiance-method", "METHOD",
+        radianceMethodOption = new ChoiceOption("radiance-method", "METHOD",
             "Method of the radiance (world space) solution.", RADIANCE_METHODS,
             RadianceMethodChoice.GALERKIN.ordinal());
-        raytracingMethod = new ChoiceOption("raytracing-method", "METHOD",
+        raytracingMethodOption = new ChoiceOption("raytracing-method", "METHOD",
             "Method of the pixel-based radiance computation.", RAYTRACING_METHODS,
             RaytracingMethodChoice.NO_RAYTRACING.ordinal());
         width.setMinimum(1);
@@ -112,7 +115,7 @@ public class GeneralOptions extends CommandLineOptionGroup {
         reflectorQuarterCircleDivs.setMinimum(1);
         backgroundColor.setRange(0.0, 1.0);
         threads.setMinimum(0);
-        radianceMethod.setRequired();
+        radianceMethodOption.setRequired();
         addOption(width);
         addOption(height);
         addOption(lightQuarterCircleDivs);
@@ -123,8 +126,8 @@ public class GeneralOptions extends CommandLineOptionGroup {
         addOption(sceneAcceleration);
         addOption(backgroundColor);
         addOption(threads);
-        addOption(radianceMethod);
-        addOption(raytracingMethod);
+        addOption(radianceMethodOption);
+        addOption(raytracingMethodOption);
     }
 
     public int getWidth() {
@@ -174,11 +177,11 @@ public class GeneralOptions extends CommandLineOptionGroup {
     }
 
     public RadianceMethodChoice getRadianceMethod() {
-        return RadianceMethodChoice.values()[radianceMethod.getValue()];
+        return RadianceMethodChoice.values()[radianceMethodOption.getValue()];
     }
 
     public RaytracingMethodChoice getRaytracingMethod() {
-        return RaytracingMethodChoice.values()[raytracingMethod.getValue()];
+        return RaytracingMethodChoice.values()[raytracingMethodOption.getValue()];
     }
 
     /**
@@ -202,10 +205,10 @@ public class GeneralOptions extends CommandLineOptionGroup {
     }
 
     public ChoiceOption getRadianceMethodOption() {
-        return radianceMethod;
+        return radianceMethodOption;
     }
 
     public ChoiceOption getRaytracingMethodOption() {
-        return raytracingMethod;
+        return raytracingMethodOption;
     }
 }

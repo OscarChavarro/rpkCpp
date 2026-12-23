@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
 
 export class BsdfComp {
@@ -39,7 +39,7 @@ export class BsdfComp {
     const useFlags = flags ?? ScatteringComponent.SCATTERING_ALL;
     for (let i = 0; i < ScatteringComponent.SCATTERING_COMPONENTS; i++) {
       if ((useFlags & (1 << i)) !== 0) {
-        this.comp[i]!.set(col.r, col.g, col.b);
+        this.comp[i]!.set(col.red, col.green, col.blue);
       }
     }
   }

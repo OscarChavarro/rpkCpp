@@ -1,4 +1,4 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { StochasticRadiosityBasis } from "./StochasticRadiosityBasis";
 import { McradP } from "./McradP";
 import { StochasticRadiosityBasisState } from "./StochasticRadiosityBasisState";
@@ -32,7 +32,7 @@ export class Coefficientsmcrad {
       if (src[i] === undefined || src[i] === null) {
         src[i] = new ColorRgbMutable();
       }
-      dst[i]!.set(src[i]!.r, src[i]!.g, src[i]!.b);
+      dst[i]!.set(src[i]!.red, src[i]!.green, src[i]!.blue);
     }
   }
 
@@ -67,7 +67,7 @@ export class Coefficientsmcrad {
     if (coefficients === null || galerkinBasis === null || color === null) {
       return;
     }
-    const c = new ColorRgbMutable(color.r, color.g, color.b);
+    const c = new ColorRgbMutable(color.red, color.green, color.blue);
 
     for (let i = 0; i < galerkinBasis.size; i++) {
       if (coefficients[i] === undefined || coefficients[i] === null) {

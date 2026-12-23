@@ -258,7 +258,7 @@ GlutDebugToolsMouseControl::pickPatchAtMousePosition(
         if ( patch == nullptr ) {
             continue;
         }
-        if ( RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, patch) == nullptr ) {
+        if ( RadianceHierarchyOpenGLRenderer::topLevelElement(model.scene, patch) < 0 ) {
             continue;
         }
 

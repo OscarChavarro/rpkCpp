@@ -24,38 +24,38 @@ class PhotonMap {
 
   protected:
     PhotonMapState &photonMapState;
-    bool m_balanced;
-    bool m_doBalancing;
+    bool balanced;
+    bool balancingEnabled;
 
-    bool m_precomputeIrradiance;
-    bool m_irradianceComputed;
+    bool irradiancePrecomputationEnabled;
+    bool irradianceComputed;
 
     // kdtree storage
 
-    int *m_estimate_nrp; // Points to GUI changeable value (comfort)
-    int m_sample_nrp;
-    int m_nrPhotons;
-    int m_totalPhotons;
-    long m_totalPaths; // Number of traced paths, not number of photons!!
+    int *estimateNrp; // Points to GUI changeable value (comfort)
+    int sampleNrp;
+    int nrPhotons;
+    int totalPhotons;
+    long totalPaths; // Number of traced paths, not number of photons!!
     // Stored flux value still has to be divided by the total number of paths.
 
-    PhotonKDTree *m_kdtree;
+    PhotonKDTree *kdtree;
 
     // A grid is permanently allocated for importance sampling
-    SampleGrid2D *m_grid;
-    Vector3Dd m_sampleLastPos;
+    SampleGrid2D *grid;
+    Vector3Dd sampleLastPos;
 
     // Space to hold the photons and distances for queries
 
-    int m_nrpFound; // Number of photons in the array
-    int m_nrpCosinePos; /* Number of photons in the array that have
+    int nrpFound; // Number of photons in the array
+    int nrpCosinePos; /* Number of photons in the array that have
 			direction * normal > 0, where normal is
 			the supplied reconstruction normal. */
 
-    Photon **m_photons;
-    double *m_distances;
-    double *m_cosines; // photon dir * reconstruction normal
-    bool m_cosinesOk; // indicates if cosines are computed
+    Photon **photons;
+    double *distances;
+    double *cosines; // photon dir * reconstruction normal
+    bool cosinesOk; // indicates if cosines are computed
 
     // nearest photon queries must use these functions!
     int
@@ -86,7 +86,7 @@ class PhotonMap {
     explicit PhotonMap(PhotonMapState &photonMapState, int *estimate_nrp, bool doPrecomputeIrradiance = false);
     virtual ~PhotonMap();
 
-    void setTotalPaths(long totalPaths);
+    void setTotalPaths(long inTotalPaths);
 
     virtual bool addPhoton(Photon &photon, Vector3Dd normal, short flags);
 
@@ -152,48 +152,48 @@ PhotonMap::doQuery(
         int numberOfPhotons,
         double maximumRadius,
         short excludeFlags) {
-    m_cosinesOk = false;
-    return m_kdtree->query(
+    cosinesOk = false;
+    return kdtree->query(
         *position,
         numberOfPhotons,
-        m_photons,
-        m_distances,
+        photons,
+        distances,
         maximumRadius,
         excludeFlags);
 }
 
 inline int
 PhotonMap::doQuery(Vector3Dd *pos) {
-    m_cosinesOk = false;
-    return m_kdtree->query(*pos, *m_estimate_nrp /*pmapstate.reconPhotons*/,
-                           m_photons, m_distances, ((double)(GetMaxR2())));
+    cosinesOk = false;
+    return kdtree->query(*pos, *estimateNrp /*pmapstate.reconPhotons*/,
+                           photons, distances, ((double)(GetMaxR2())));
 }
 
 inline IrrPhoton *
 PhotonMap::DoIrradianceQuery(Vector3Dd *position, const Vector3Dd *normal, double maxR2) {
-    return m_kdtree->normalPhotonQuery(position, normal, 0.8, maxR2);
+    return kdtree->normalPhotonQuery(position, normal, 0.8, maxR2);
 }
 
 inline void
-PhotonMap::setTotalPaths(long totalPaths) {
-    m_totalPaths = totalPaths;
+PhotonMap::setTotalPaths(long inTotalPaths) {
+    totalPaths = inTotalPaths;
 }
 
 inline void
 PhotonMap::Balance() {
-    m_kdtree->balance();
+    kdtree->balance();
 }
 
 inline void
 PhotonMap::checkNBalance() {
-    if ((!m_balanced) && (m_doBalancing || m_precomputeIrradiance) ) {
+    if ((!balanced) && (balancingEnabled || irradiancePrecomputationEnabled) ) {
         Balance();
     }
 }
 
 inline void
 PhotonMap::doBalancing(bool state) {
-    m_doBalancing = state;
+    balancingEnabled = state;
 }
 
 #endif

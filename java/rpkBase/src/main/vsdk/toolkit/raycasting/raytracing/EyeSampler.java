@@ -39,14 +39,14 @@ public class EyeSampler extends Sampler {
 
         // Just fill in newNode with camera data. Appropriate pdf fields are set to 1
 
-        newNode.m_depth = 0; // We expect this to be the first node in an eye path
-        newNode.m_rayType = PathRayType.STOPS;
+        newNode.depth = 0; // We expect this to be the first node in an eye path
+        newNode.rayType = PathRayType.STOPS;
 
         // Choose eye : N/A
         // Choose point on eye : N/A
 
         // Fake a hit record
-        RpkRayHit hit = newNode.m_hit;
+        RpkRayHit hit = newNode.hit;
 
         // Shading frame: X to the right of the image, Y downwards, Z the viewing direction
         final Vector3Dd eyePosition = camera.getEyePosition();
@@ -58,20 +58,20 @@ public class EyeSampler extends Sampler {
         hit.setFlags(newFlags);
         hit.setShadingFrame(right, down, camera.getFront());
 
-        newNode.m_normal = newNode.m_hit.getNormal();
-        newNode.m_G = 1.0;
+        newNode.normal = newNode.hit.getNormal();
+        newNode.geometricFactor = 1.0;
 
         // outDir's not filled in
-        newNode.m_pdfFromPrev = 1.0; // Differential eye area cancels out with computing the flux
+        newNode.pdfFromPrev = 1.0; // Differential eye area cancels out with computing the flux
 
-        newNode.m_pdfFromNext = 0.0; // Eye cannot be hit accidentally, this pdf is never used
+        newNode.pdfFromNext = 0.0; // Eye cannot be hit accidentally, this pdf is never used
 
-        newNode.m_useBsdf = null;
-        newNode.m_inBsdf = null;
-        newNode.m_outBsdf = null;
+        newNode.useBsdf = null;
+        newNode.inBsdf = null;
+        newNode.outBsdf = null;
 
         // Component propagation
-        newNode.m_accUsedComponents = 0; // Eye had no accumulated comps.
+        newNode.accUsedComponents = 0; // Eye had no accumulated comps.
 
         newNode.accumulatedRussianRouletteFactors = 1.0; // No russian roulette
 

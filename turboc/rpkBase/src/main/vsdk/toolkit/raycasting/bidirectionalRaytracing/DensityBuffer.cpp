@@ -89,7 +89,7 @@ DensityBuffer::reconstruct() {
             for ( int k = 0; k < maxK; k++ ) {
                 hit = (hitGrid[i][j])[k];
 
-                center = Vector2Dd(hit.m_x, hit.m_y);
+                center = Vector2Dd(hit.x, hit.y);
 
                 kernel.cover(center, 1.0 / ((double)(baseConfig->totalSamples)), hit.color, screenBuffer);
             }
@@ -120,7 +120,7 @@ DensityBuffer::reconstructVariable(ScreenBuffer *dest, double epsilon, double ba
             for ( int k = 0; k < maxK; k++ ) {
                 hit = (hitGrid[i][j])[k];
 
-                center = Vector2Dd(hit.m_x, hit.m_y);
+                center = Vector2Dd(hit.x, hit.y);
 
                 kernel.varCover(center, hit.color, screenBuffer, dest, ((int)(baseConfig->totalSamples)),
                                 baseConfig->samplesPerPixel, epsilon, baseSize);

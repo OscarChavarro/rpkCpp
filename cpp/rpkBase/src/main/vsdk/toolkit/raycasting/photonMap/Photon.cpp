@@ -15,7 +15,7 @@ Photon::findRS(
     double theta;
     // Equation [ARVO1995b](6): rectangularToSphericalCoord projects onto the
     // plane orthogonal to the local Z-axis before recovering (phi, theta).
-    coord->rectangularToSphericalCoord(&m_dir, &phi, &theta, epsilon);
+    coord->rectangularToSphericalCoord(&photonDirection, &phi, &theta, epsilon);
 
     // Compute r, s
     if ( flag == ScatteringComponent::REFLECTION_DIFFUSE ) {

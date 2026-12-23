@@ -12,6 +12,8 @@
 #include "vsdk/toolkit/common/color/toneMapping/ToneMappingContext.h"
 #include "app/RadianceModelWrl.h"
 
+class GalerkinElement;
+
 class Batch {
   private:
     /// The significant digits of the numbers of a saved model, as C's %g
@@ -19,7 +21,7 @@ class Batch {
         MODEL_SIGNIFICANT_DIGITS = 6
     };
 
-    static void addGalerkinLeafFaces(RpkElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
+    static void addGalerkinLeafFaces(const GalerkinElement *element, const ToneMappingContext &toneMapOptions, RadianceModelWrl *model);
     static const RayTracer *currentRayTracer;
 
 #ifdef RAYTRACING_ENABLED

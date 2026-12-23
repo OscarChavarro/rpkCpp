@@ -1,5 +1,5 @@
 import { PrintStream } from "@vitral/base/java/io/PrintStream";
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Vector3DPrinter } from "@vitral/base/vsdk/toolkit/io/wrapper/Vector3DPrinter";
@@ -14,82 +14,82 @@ export class SimpleRaytracingPathNode {
     return a * a;
   }
 
-  public m_hit: RpkRayHit;
-  public m_inDirT: Vector3Dd;
-  public m_inDirF: Vector3Dd;
-  public m_normal: Vector3Dd;
+  public hit: RpkRayHit;
+  public inDirT: Vector3Dd;
+  public inDirF: Vector3Dd;
+  public normal: Vector3Dd;
 
-  public m_G: number;
-  public m_pdfFromPrev: number;
-  public m_pdfFromNext: number;
-  public m_rrPdfFromNext: number;
+  public geometricFactor: number;
+  public pdfFromPrev: number;
+  public pdfFromNext: number;
+  public rrPdfFromNext: number;
   public accumulatedRussianRouletteFactors: number;
 
-  public m_bsdfEval: ColorRgbMutable;
-  public m_bsdfComp: BsdfComp;
+  public bsdfEval: ColorRgbMutable;
+  public bsdfComp: BsdfComp;
 
-  public m_usedComponents: number;
-  public m_accUsedComponents: number;
+  public usedComponents: number;
+  public accUsedComponents: number;
 
-  public m_useBsdf: PhongMaterial | null;
-  public m_inBsdf: PhongMaterial | null;
-  public m_outBsdf: PhongMaterial | null;
-  public m_rayType: PathRayType;
-  public m_depth: number;
+  public useBsdf: PhongMaterial | null;
+  public inBsdf: PhongMaterial | null;
+  public outBsdf: PhongMaterial | null;
+  public rayType: PathRayType;
+  public depth: number;
 
-  private m_next: SimpleRaytracingPathNode | null;
-  private m_previous: SimpleRaytracingPathNode | null;
+  private nextNode: SimpleRaytracingPathNode | null;
+  private previousNode: SimpleRaytracingPathNode | null;
 
   public constructor() {
-    this.m_hit = new RpkRayHit();
-    this.m_inDirT = new Vector3Dd();
-    this.m_inDirF = new Vector3Dd();
-    this.m_normal = new Vector3Dd();
+    this.hit = new RpkRayHit();
+    this.inDirT = new Vector3Dd();
+    this.inDirF = new Vector3Dd();
+    this.normal = new Vector3Dd();
 
-    this.m_G = 0.0;
-    this.m_pdfFromPrev = 0.0;
-    this.m_pdfFromNext = 0.0;
-    this.m_rrPdfFromNext = 0.0;
+    this.geometricFactor = 0.0;
+    this.pdfFromPrev = 0.0;
+    this.pdfFromNext = 0.0;
+    this.rrPdfFromNext = 0.0;
     this.accumulatedRussianRouletteFactors = 0.0;
 
-    this.m_bsdfEval = new ColorRgbMutable();
-    this.m_bsdfComp = new BsdfComp();
+    this.bsdfEval = new ColorRgbMutable();
+    this.bsdfComp = new BsdfComp();
 
-    this.m_usedComponents = 0;
-    this.m_accUsedComponents = 0;
-    this.m_useBsdf = null;
-    this.m_inBsdf = null;
-    this.m_outBsdf = null;
-    this.m_rayType = PathRayType.STARTS;
-    this.m_depth = 0;
+    this.usedComponents = 0;
+    this.accUsedComponents = 0;
+    this.useBsdf = null;
+    this.inBsdf = null;
+    this.outBsdf = null;
+    this.rayType = PathRayType.STARTS;
+    this.depth = 0;
 
-    this.m_next = null;
-    this.m_previous = null;
+    this.nextNode = null;
+    this.previousNode = null;
   }
 
   public next(): SimpleRaytracingPathNode | null {
-    return this.m_next;
+    return this.nextNode;
   }
 
   public previous(): SimpleRaytracingPathNode | null {
-    return this.m_previous;
+    return this.previousNode;
   }
 
   public setNext(node: SimpleRaytracingPathNode | null): void {
-    this.m_next = node;
+    this.nextNode = node;
   }
 
   public setPrevious(node: SimpleRaytracingPathNode | null): void {
-    this.m_previous = node;
+    this.previousNode = node;
   }
 
   public attach(node: SimpleRaytracingPathNode): void {
-    this.m_next = node;
+    this.nextNode = node;
     node.setPrevious(this);
   }
 
   public ensureNext(): void {
-    if (this.m_next === null) {
+    if (this.nextNode === null) {
       this.attach(new SimpleRaytracingPathNode());
     }
   }
@@ -99,45 +99,45 @@ export class SimpleRaytracingPathNode {
       return;
     }
 
-    out.printf("Path node at depth %d\n", this.m_depth);
+    out.printf("Path node at depth %d\n", this.depth);
     out.printf("Pos : ");
-    Vector3DPrinter.print(this.m_hit.getPoint(), out);
+    Vector3DPrinter.print(this.hit.getPoint(), out);
     out.printf("\n");
     out.printf("Norm: ");
-    Vector3DPrinter.print(this.m_normal, out);
+    Vector3DPrinter.print(this.normal, out);
     out.printf("\n");
-    if (this.m_previous !== null) {
+    if (this.previousNode !== null) {
       out.printf("InF: ");
-      Vector3DPrinter.print(this.m_inDirF, out);
+      Vector3DPrinter.print(this.inDirF, out);
       out.printf("\n");
-      out.printf("Cos in  %f\n", this.m_normal.dotProduct(this.m_inDirF));
-      const patch = this.m_hit.getPatch();
+      out.printf("Cos in  %f\n", this.normal.dotProduct(this.inDirF));
+      const patch = this.hit.getPatch();
       if (patch !== null) {
-        out.printf("GCos in %f\n", patch.getNormal().dotProduct(this.m_inDirF));
+        out.printf("GCos in %f\n", patch.getNormal().dotProduct(this.inDirF));
       }
     }
-    if (this.m_next !== null) {
+    if (this.nextNode !== null) {
       out.printf("OutF: ");
-      Vector3DPrinter.print(this.m_next.m_inDirT, out);
+      Vector3DPrinter.print(this.nextNode.inDirT, out);
       out.printf("\n");
-      out.printf("Cos out %f\n", this.m_normal.dotProduct(this.m_next.m_inDirT));
-      const patch = this.m_hit.getPatch();
+      out.printf("Cos out %f\n", this.normal.dotProduct(this.nextNode.inDirT));
+      const patch = this.hit.getPatch();
       if (patch !== null) {
-        out.printf("GCos out %f\n", patch.getNormal().dotProduct(this.m_next.m_inDirT));
+        out.printf("GCos out %f\n", patch.getNormal().dotProduct(this.nextNode.inDirT));
       }
     }
   }
 
   protected GetMatchingNode(): SimpleRaytracingPathNode | null {
-    const thisBsdf = this.m_useBsdf;
+    const thisBsdf = this.useBsdf;
     let backHits = 1;
     let tmpNode = this.previous();
     let matchedNode: SimpleRaytracingPathNode | null = null;
 
     while (tmpNode !== null && backHits > 0) {
-      switch (tmpNode.m_rayType) {
+      switch (tmpNode.rayType) {
         case PathRayType.ENTERS: {
-          const hitPatch = tmpNode.m_hit.getPatch();
+          const hitPatch = tmpNode.hit.getPatch();
           const hitBsdf = hitPatch !== null ? hitPatch.material : null;
           if (hitBsdf === thisBsdf) {
             backHits--;
@@ -145,7 +145,7 @@ export class SimpleRaytracingPathNode {
           break;
         }
         case PathRayType.LEAVES:
-          if (tmpNode.m_inBsdf === thisBsdf) {
+          if (tmpNode.inBsdf === thisBsdf) {
             backHits++;
           }
           break;
@@ -163,14 +163,14 @@ export class SimpleRaytracingPathNode {
   }
 
   public getPreviousBsdf(): PhongMaterial | null {
-    if ((this.m_hit.getFlags() & RayHitFlag.BACK) === 0) {
+    if ((this.hit.getFlags() & RayHitFlag.BACK) === 0) {
       VsdkLogger.reportMessage(this, VsdkLogger.ERROR, "CPathNode::getPreviousBsdf", "Last node not a back hit");
-      return this.m_inBsdf;
+      return this.inBsdf;
     }
 
-    const patch = this.m_hit.getPatch();
+    const patch = this.hit.getPatch();
     const patchBsdf = patch !== null ? patch.material : null;
-    if (patchBsdf !== this.m_inBsdf) {
+    if (patchBsdf !== this.inBsdf) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CPathNode::GetPreviousBtdf", "Last back hit has wrong bsdf");
     }
 
@@ -178,32 +178,32 @@ export class SimpleRaytracingPathNode {
 
     if (matchedNode === null) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CPathNode::GetPreviousBtdf", "No corresponding entering ray");
-      return this.m_inBsdf;
+      return this.inBsdf;
     }
 
-    return matchedNode.m_inBsdf;
+    return matchedNode.inBsdf;
   }
 
   public assignBsdfAndNormal(): void {
-    const patch = this.m_hit.getPatch();
+    const patch = this.hit.getPatch();
     if (patch === null) {
       // Invalid node
       return;
     }
 
-    this.m_normal = this.m_hit.getNormal();
+    this.normal = this.hit.getNormal();
 
-    this.m_useBsdf = patch.material;
+    this.useBsdf = patch.material;
 
-    if ((this.m_hit.getFlags() & RayHitFlag.FRONT) !== 0) {
-      this.m_outBsdf = this.m_useBsdf;
+    if ((this.hit.getFlags() & RayHitFlag.FRONT) !== 0) {
+      this.outBsdf = this.useBsdf;
     }
     else {
-      this.m_outBsdf = this.getPreviousBsdf();
+      this.outBsdf = this.getPreviousBsdf();
     }
   }
 
   public ends(): boolean {
-    return this.m_rayType === PathRayType.STOPS || this.m_rayType === PathRayType.ENVIRONMENT;
+    return this.rayType === PathRayType.STOPS || this.rayType === PathRayType.ENVIRONMENT;
   }
 }

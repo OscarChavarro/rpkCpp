@@ -4,16 +4,18 @@
 #ifdef RAYTRACING_ENABLED
 const CommandLineChoice GeneralOptions::RADIANCE_METHODS[] = {
     {"galerkin", GALERKIN, "Galerkin radiosity"},
+    {"discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing"},
     {"stochastic-jacobi", STOCHASTIC_JACOBI, "Stochastic Jacobi radiosity"},
     {"random-walk", RANDOM_WALK, "Random walk radiosity"},
     {"photon-map", PHOTON_MAP, "Photon map"}
 };
-const int GeneralOptions::RADIANCE_METHOD_COUNT = 4;
+const int GeneralOptions::RADIANCE_METHOD_COUNT = 5;
 #else
 const CommandLineChoice GeneralOptions::RADIANCE_METHODS[] = {
-    {"galerkin", GALERKIN, "Galerkin radiosity"}
+    {"galerkin", GALERKIN, "Galerkin radiosity"},
+    {"discontinuity-meshing", DISCONTINUITY_MESHING, "Hierarchical radiosity with discontinuity meshing"}
 };
-const int GeneralOptions::RADIANCE_METHOD_COUNT = 1;
+const int GeneralOptions::RADIANCE_METHOD_COUNT = 2;
 #endif
 
 // The names in the second column of the comments are the ones of Raytrace::rayTraceCreate
@@ -49,11 +51,11 @@ GeneralOptions::GeneralOptions():
         SCENE_ACCELERATIONS, SCENE_ACCELERATION_COUNT, WALD2007_ACCELERATION),
     backgroundColor("background-color", "R G B", "Color of a uniform background; without it there is no "
         "background."),
-    radianceMethod("radiance-method", "METHOD", "Method of the radiance (world space) solution.",
+    radianceMethodOption("radiance-method", "METHOD", "Method of the radiance (world space) solution.",
         RADIANCE_METHODS, RADIANCE_METHOD_COUNT, GALERKIN)
 #ifdef RAYTRACING_ENABLED
     ,
-    raytracingMethod("raytracing-method", "METHOD", "Method of the pixel-based radiance computation.",
+    raytracingMethodOption("raytracing-method", "METHOD", "Method of the pixel-based radiance computation.",
         RAYTRACING_METHODS, RAYTRACING_METHOD_COUNT, NO_RAYTRACING)
 #endif
 {
@@ -62,7 +64,7 @@ GeneralOptions::GeneralOptions():
     lightQuarterCircleDivs.setMinimum(1);
     reflectorQuarterCircleDivs.setMinimum(1);
     backgroundColor.setRange(0.0, 1.0);
-    radianceMethod.setRequired();
+    radianceMethodOption.setRequired();
     addOption(width);
     addOption(height);
     addOption(lightQuarterCircleDivs);
@@ -71,9 +73,9 @@ GeneralOptions::GeneralOptions():
     addOption(monochrome);
     addOption(sceneAcceleration);
     addOption(backgroundColor);
-    addOption(radianceMethod);
+    addOption(radianceMethodOption);
 #ifdef RAYTRACING_ENABLED
-    addOption(raytracingMethod);
+    addOption(raytracingMethodOption);
 #endif
 }
 
@@ -122,13 +124,13 @@ GeneralOptions::createBackground() const {
 
 GeneralOptions::RadianceMethodChoice
 GeneralOptions::getRadianceMethod() const {
-    return (RadianceMethodChoice)(radianceMethod.getValue());
+    return (RadianceMethodChoice)(radianceMethodOption.getValue());
 }
 
 GeneralOptions::RaytracingMethodChoice
 GeneralOptions::getRaytracingMethod() const {
 #ifdef RAYTRACING_ENABLED
-    return (RaytracingMethodChoice)(raytracingMethod.getValue());
+    return (RaytracingMethodChoice)(raytracingMethodOption.getValue());
 #else
     return NO_RAYTRACING;
 #endif
@@ -152,12 +154,12 @@ GeneralOptions::getRaytracerName() const {
 
 const ChoiceOption &
 GeneralOptions::getRadianceMethodOption() const {
-    return radianceMethod;
+    return radianceMethodOption;
 }
 
 #ifdef RAYTRACING_ENABLED
 const ChoiceOption &
 GeneralOptions::getRaytracingMethodOption() const {
-    return raytracingMethod;
+    return raytracingMethodOption;
 }
 #endif

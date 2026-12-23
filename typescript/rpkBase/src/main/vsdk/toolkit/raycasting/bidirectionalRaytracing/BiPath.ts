@@ -1,39 +1,39 @@
-import { ColorRgbMutable } from "../../common/color/ColorRgbMutable";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { BidirectionalPathRaytracerConfig } from "./BidirectionalPathRaytracerConfig";
 
 export class BiPath {
-  public m_eyePath: SimpleRaytracingPathNode | null = null;
-  public m_eyeEndNode: SimpleRaytracingPathNode | null = null;
-  public m_eyeSize = 0;
+  public eyePath: SimpleRaytracingPathNode | null = null;
+  public eyeEndNode: SimpleRaytracingPathNode | null = null;
+  public eyeSize = 0;
 
-  public m_lightPath: SimpleRaytracingPathNode | null = null;
-  public m_lightEndNode: SimpleRaytracingPathNode | null = null;
-  public m_lightSize = 0;
+  public lightPath: SimpleRaytracingPathNode | null = null;
+  public lightEndNode: SimpleRaytracingPathNode | null = null;
+  public lightSize = 0;
 
-  public m_pdfLNE = 0.0;
+  public pdfLNE = 0.0;
 
-  public m_dirEL: Vector3Dd;
-  public m_dirLE: Vector3Dd;
+  public dirEL: Vector3Dd;
+  public dirLE: Vector3Dd;
 
-  public m_geomConnect = 0.0;
+  public geomConnect = 0.0;
 
   public constructor() {
-    this.m_dirEL = new Vector3Dd();
-    this.m_dirLE = new Vector3Dd();
+    this.dirEL = new Vector3Dd();
+    this.dirLE = new Vector3Dd();
     this.init();
   }
 
   public init(): void {
-    this.m_lightPath = null;
-    this.m_lightEndNode = null;
-    this.m_eyePath = null;
-    this.m_eyeEndNode = null;
-    this.m_eyeSize = 0;
-    this.m_lightSize = 0;
-    this.m_pdfLNE = 0.0;
-    this.m_geomConnect = 0.0;
+    this.lightPath = null;
+    this.lightEndNode = null;
+    this.eyePath = null;
+    this.eyeEndNode = null;
+    this.eyeSize = 0;
+    this.lightSize = 0;
+    this.pdfLNE = 0.0;
+    this.geomConnect = 0.0;
   }
 
   public evalRadiance(): ColorRgbMutable {
@@ -42,23 +42,23 @@ export class BiPath {
 
     col.setMonochrome(1.0);
 
-    let node = this.m_eyePath;
+    let node = this.eyePath;
 
-    for (let i = 0; i < this.m_eyeSize; i++) {
-      col.selfScalarProduct(node!.m_bsdfEval);
-      factor *= node!.m_G;
+    for (let i = 0; i < this.eyeSize; i++) {
+      col.selfScalarProduct(node!.bsdfEval);
+      factor *= node!.geometricFactor;
       node = node!.next();
     }
 
-    node = this.m_lightPath;
+    node = this.lightPath;
 
-    for (let i = 0; i < this.m_lightSize; i++) {
-      col.selfScalarProduct(node!.m_bsdfEval);
-      factor *= node!.m_G;
+    for (let i = 0; i < this.lightSize; i++) {
+      col.selfScalarProduct(node!.bsdfEval);
+      factor *= node!.geometricFactor;
       node = node!.next();
     }
 
-    factor *= this.m_geomConnect;
+    factor *= this.geomConnect;
 
     col.scale(factor);
 
@@ -70,21 +70,21 @@ export class BiPath {
   */
   public computeTotalGeomFactor(): number {
     let factor = 1.0;
-    let node = this.m_eyePath;
+    let node = this.eyePath;
 
-    for (let i = 0; i < this.m_eyeSize; i++) {
-      factor *= node!.m_G;
+    for (let i = 0; i < this.eyeSize; i++) {
+      factor *= node!.geometricFactor;
       node = node!.next();
     }
 
-    node = this.m_lightPath;
+    node = this.lightPath;
 
-    for (let i = 0; i < this.m_lightSize; i++) {
-      factor *= node!.m_G;
+    for (let i = 0; i < this.lightSize; i++) {
+      factor *= node!.geometricFactor;
       node = node!.next();
     }
 
-    factor *= this.m_geomConnect; // Next event ray geometry factor
+    factor *= this.geomConnect; // Next event ray geometry factor
 
     return factor;
   }
@@ -92,17 +92,17 @@ export class BiPath {
   public evalPdfAcc(): number {
     let pdfAcc = 1.0;
 
-    let node = this.m_eyePath;
+    let node = this.eyePath;
 
-    for (let i = 0; i < this.m_eyeSize; i++) {
-      pdfAcc *= node!.m_pdfFromPrev;
+    for (let i = 0; i < this.eyeSize; i++) {
+      pdfAcc *= node!.pdfFromPrev;
       node = node!.next();
     }
 
-    node = this.m_lightPath;
+    node = this.lightPath;
 
-    for (let i = 0; i < this.m_lightSize; i++) {
-      pdfAcc *= node!.m_pdfFromPrev;
+    for (let i = 0; i < this.lightSize; i++) {
+      pdfAcc *= node!.pdfFromPrev;
       node = node!.next();
     }
 
@@ -125,19 +125,19 @@ export class BiPath {
     let tmpPdf: number;
     let weight: number;
 
-    currentConnect = this.m_eyeSize;
+    currentConnect = this.eyeSize;
 
     currentPdf = pdfAcc;
 
-    if (this.m_eyeSize === 1) {
+    if (this.eyeSize === 1) {
       c = baseConfig.totalSamples;
     }
     else {
       c = baseConfig.samplesPerPixel;
     }
 
-    if (this.m_lightSize === 1) {
-      realPdf = pdfAcc * this.m_pdfLNE / this.m_lightEndNode!.m_pdfFromPrev;
+    if (this.lightSize === 1) {
+      realPdf = pdfAcc * this.pdfLNE / this.lightEndNode!.pdfFromPrev;
     }
     else {
       realPdf = pdfAcc;
@@ -146,15 +146,15 @@ export class BiPath {
     weight = SimpleRaytracingPathNode.multipleImportanceSampling(c * realPdf);
     pdfSum = weight;
 
-    nextNode = this.m_lightEndNode;
+    nextNode = this.lightEndNode;
 
-    while (currentConnect < this.m_eyeSize + this.m_lightSize) {
+    while (currentConnect < this.eyeSize + this.lightSize) {
       currentConnect++;
 
-      newPdf = currentPdf * nextNode!.m_pdfFromNext / nextNode!.m_pdfFromPrev;
+      newPdf = currentPdf * nextNode!.pdfFromNext / nextNode!.pdfFromPrev;
 
       if (currentConnect - 1 >= baseConfig.minimumPathDepth) {
-        newPdf *= nextNode!.m_rrPdfFromNext;
+        newPdf *= nextNode!.rrPdfFromNext;
       }
 
       if (currentConnect === 1) {
@@ -164,8 +164,8 @@ export class BiPath {
         c = baseConfig.samplesPerPixel;
       }
 
-      if (currentConnect === this.m_eyeSize + this.m_lightSize - 1) {
-        tmpPdf = newPdf * this.m_pdfLNE / nextNode!.previous()!.m_pdfFromPrev;
+      if (currentConnect === this.eyeSize + this.lightSize - 1) {
+        tmpPdf = newPdf * this.pdfLNE / nextNode!.previous()!.pdfFromPrev;
       }
       else {
         tmpPdf = newPdf;
@@ -177,17 +177,17 @@ export class BiPath {
       nextNode = nextNode!.previous();
     }
 
-    nextNode = this.m_eyeEndNode;
-    currentConnect = this.m_eyeSize;
+    nextNode = this.eyeEndNode;
+    currentConnect = this.eyeSize;
     currentPdf = pdfAcc;
 
     while (currentConnect > 1) {
       currentConnect--;
 
-      newPdf = currentPdf * nextNode!.m_pdfFromNext / nextNode!.m_pdfFromPrev;
+      newPdf = currentPdf * nextNode!.pdfFromNext / nextNode!.pdfFromPrev;
 
-      if (this.m_eyeSize + this.m_lightSize - 2 - currentConnect >= baseConfig.minimumPathDepth) {
-        newPdf *= nextNode!.m_rrPdfFromNext;
+      if (this.eyeSize + this.lightSize - 2 - currentConnect >= baseConfig.minimumPathDepth) {
+        newPdf *= nextNode!.rrPdfFromNext;
       }
 
       if (currentConnect === 1) {
@@ -197,10 +197,10 @@ export class BiPath {
         c = baseConfig.samplesPerPixel;
       }
 
-      if (currentConnect === this.m_eyeSize + this.m_lightSize - 1) {
+      if (currentConnect === this.eyeSize + this.lightSize - 1) {
         // A path that ends in the background can not be generated from
         // a light: its pdfFromNext is 0
-        tmpPdf = nextNode!.m_pdfFromNext > 0.0 ? newPdf * this.m_pdfLNE / nextNode!.m_pdfFromNext : 0.0;
+        tmpPdf = nextNode!.pdfFromNext > 0.0 ? newPdf * this.pdfLNE / nextNode!.pdfFromNext : 0.0;
       }
       else {
         tmpPdf = newPdf;

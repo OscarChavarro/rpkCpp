@@ -42,7 +42,7 @@ public final class Basismcrad {
         }
 
         StochasticRadiosityBasis out = cloneBasis(basis);
-        out.size = basisState.approxDesc[at.ordinal()].basis_size;
+        out.size = basisState.approxDesc[at.ordinal()].basisSize;
         out.description = String.format("%s orthonormal basis for %s", basisState.approxDesc[at.ordinal()].name, elem);
 
         return out;
@@ -233,7 +233,7 @@ Cubic orthonormal basis for the unit square [0, 1] ^ 2
             return -2.645751311064409 + 31.749015732781054 * v + -79.372539331951486 * v * v + 52.915026221299712 * v * v * v;
         }
 
-        private static final StochasticRadiosityBasis.BasisFunction[] f = new StochasticRadiosityBasis.BasisFunction[] {
+        private static final StochasticRadiosityBasis.BasisFunction[] basisFunctionTable = new StochasticRadiosityBasis.BasisFunction[] {
             Basisquadmcrad::qm0,
             Basisquadmcrad::qm1,
             Basisquadmcrad::qm2,
@@ -246,15 +246,15 @@ Cubic orthonormal basis for the unit square [0, 1] ^ 2
             Basisquadmcrad::qm9
         }; // Functions
 
-        private static final double[][][] h = new double[4][StochasticRadiosityBasis.MAX_BASIS_SIZE][StochasticRadiosityBasis.MAX_BASIS_SIZE];  /* push-pull filter: computed in basis.c */
+        private static final double[][][] pushPullFilterTable = new double[4][StochasticRadiosityBasis.MAX_BASIS_SIZE][StochasticRadiosityBasis.MAX_BASIS_SIZE];  /* push-pull filter: computed in basis.c */
 
         private static StochasticRadiosityBasis stochasticRadiosityCreateQuadBasis() {
             StochasticRadiosityBasis b = new StochasticRadiosityBasis();
             b.description = "orthonormal basis on the unit square"; // Description
             b.size = StochasticRadiosityBasis.MAX_BASIS_SIZE; // Size
-            b.function = f;
-            b.dualFunction = f; // Primary and dual canonical basis functions are equal
-            b.regularFilter = h; // Push-pull filter coefficients
+            b.function = basisFunctionTable;
+            b.dualFunction = basisFunctionTable; // Primary and dual canonical basis functions are equal
+            b.regularFilter = pushPullFilterTable; // Push-pull filter coefficients
             return b;
         }
     }
