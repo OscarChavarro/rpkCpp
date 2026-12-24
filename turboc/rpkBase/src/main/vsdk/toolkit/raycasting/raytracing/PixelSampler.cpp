@@ -114,7 +114,7 @@ PixelSampler::evalPDF(
     pdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
     cosB = -newNode->normal.dotProduct(outDir);
-    pdf = pdf * cosB / dist2;
+    pdf = PathVertex::areaDensity(pdf, cosB, dist2);
 
     return pdf;
 }

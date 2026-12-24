@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/raycasting/stochasticRaytracing/StochasticRaytracer.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"
 #include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h"
+#include "vsdk/toolkit/render/sampling/MultipleImportanceSampling.h"
 
 class StochasticPixelCallback : public ScreenPixelCallback {
   private:
@@ -414,7 +415,7 @@ StochasticRaytracer::srGetDirectRadiance(
                                 weight = 1.0;
                             } else {
                                 // N direct * pdf  for the n.e.e.
-                                cl = SimpleRaytracingPathNode::multipleImportanceSampling(config->nextEventSamples * lightNode.pdfFromPrev);
+                                cl = MultipleImportanceSampling::power(config->nextEventSamples * lightNode.pdfFromPrev);
 
                                 // N scatter * pdf  for possible scattering
                                 if ( si->DoneSomePreviousBounce(prevNode) ) {
@@ -423,14 +424,14 @@ StochasticRaytracer::srGetDirectRadiance(
                                     nrs = si->nrSamplesBefore;
                                 }
 
-                                cr = SimpleRaytracingPathNode::multipleImportanceSampling(nrs * lightNode.pdfFromNext);
+                                cr = MultipleImportanceSampling::power(nrs * lightNode.pdfFromNext);
 
                                 // Are we deep enough to do russian roulette
                                 if ( lightNode.depth >= config->samplerConfig.minDepth ) {
-                                    cr *= SimpleRaytracingPathNode::multipleImportanceSampling(lightNode.rrPdfFromNext);
+                                    cr *= MultipleImportanceSampling::power(lightNode.rrPdfFromNext);
                                 }
 
-                                weight = cl / (cl + cr);
+                                weight = MultipleImportanceSampling::weight(cl, cr);
                             }
 
                             factor = weight * geom / (lightNode.pdfFromPrev *
@@ -508,10 +509,10 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
         if ( doWeight ) {
             cl = config->nextEventSamples *
                  config->samplerConfig.neSampler->evalPDF(camera, thisNode->previous(), thisNode, epsilon);
-            cl = SimpleRaytracingPathNode::multipleImportanceSampling(cl);
+            cl = MultipleImportanceSampling::power(cl);
             cr = usedScatterSamples * thisNode->pdfFromPrev;
-            cr = SimpleRaytracingPathNode::multipleImportanceSampling(cr);
-            weight = cr / (cr + cl);
+            cr = MultipleImportanceSampling::power(cr);
+            weight = MultipleImportanceSampling::weight(cr, cl);
         }
 
         Vector3Dd position = thisNode->previous()->hit.getPoint();
@@ -658,11 +659,11 @@ StochasticRaytracer::stochasticRaytracerGetRadiance(
             if ( doWeight ) {
                 cl = config->nextEventSamples *
                      config->samplerConfig.neSampler->evalPDF(camera, thisNode->previous(), thisNode, epsilon);
-                cl = SimpleRaytracingPathNode::multipleImportanceSampling(cl);
+                cl = MultipleImportanceSampling::power(cl);
                 cr = usedScatterSamples * thisNode->pdfFromPrev;
-                cr = SimpleRaytracingPathNode::multipleImportanceSampling(cr);
+                cr = MultipleImportanceSampling::power(cr);
 
-                weight = cr / (cr + cl);
+                weight = MultipleImportanceSampling::weight(cr, cl);
             } else {
                 // We don't do N.E.E. from the eye !
                 weight = 1;

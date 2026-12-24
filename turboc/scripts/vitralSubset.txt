@@ -388,8 +388,6 @@ vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.cpp
 vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.h
 vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.cpp
 vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.h
-vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.cpp
-vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.h
 vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.cpp
 vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.h
 vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.cpp
@@ -1000,3 +998,24 @@ vsdk/toolkit/io/geometry/mgf/_MgfVertexRegistry.cpp
 vsdk/toolkit/io/geometry/mgf/_MgfVertexRegistry.h
 vsdk/toolkit/io/geometry/mgf/_MgfVitralPrimitiveTessellator.cpp
 vsdk/toolkit/io/geometry/mgf/_MgfVitralPrimitiveTessellator.h
+# The generic ray queries (environment/scene/PreparedScene and SceneRayQuery,
+# the PlanarFaceTable of the faces) and the vertices of the stochastic paths
+# (render/sampling) came with the generic raytracing interface of VITRAL
+# (doc/genericRaytracerPlan.md there); LinearSpatialIndex left the list, as the
+# brute force queries do not use an index.
+vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversal.h
+vsdk/toolkit/environment/geometry/element/PlanarFaceParametrization.h
+vsdk/toolkit/environment/geometry/element/PlanarFaceTable.cpp
+vsdk/toolkit/environment/geometry/element/PlanarFaceTable.h
+vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRangeRayTest.cpp
+vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRangeRayTest.h
+vsdk/toolkit/environment/scene/PreparedScene.cpp
+vsdk/toolkit/environment/scene/PreparedScene.h
+vsdk/toolkit/environment/scene/SceneIndexMethod.h
+vsdk/toolkit/environment/scene/SceneRayQuery.cpp
+vsdk/toolkit/environment/scene/SceneRayQuery.h
+vsdk/toolkit/render/sampling/MultipleImportanceSampling.h
+vsdk/toolkit/render/sampling/PathRayType.h
+vsdk/toolkit/render/sampling/PathVertex.h
+vsdk/toolkit/render/sampling/WeightedChoice.cpp
+vsdk/toolkit/render/sampling/WeightedChoice.h

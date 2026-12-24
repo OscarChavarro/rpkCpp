@@ -7,7 +7,7 @@ The spatial index behind the scene query (option -scene-acceleration):
   until step 6 of the VITRAL alignment plan retires it;
 - VOXEL_ACCELERATION: VITRAL's GridSpatialIndex, the port of that grid;
 - WALD2007_ACCELERATION: VITRAL's BinnedSahSpatialIndex (the default);
-- BRUTE_FORCE_ACCELERATION: VITRAL's LinearSpatialIndex, every face tested.
+- BRUTE_FORCE_ACCELERATION: every face tested, in the order of the table.
 Every method prunes only: the exact face test decides each hit.
 */
 enum SceneAccelerationMethod {

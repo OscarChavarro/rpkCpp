@@ -122,6 +122,10 @@ Changes actually applied in this port are listed here. C++98/C++11 differences.
    - It is VITRAL's turboc port's (`base/`): `SpatialQueryMode` is a plain enum nested
      in a class (`SpatialQueryMode::ANY_HIT`, of type `SpatialQueryMode::Value`), and
      `GridSpatialIndex::queryWith` is `query` (no member templates)
+   - `SceneQuery` is the adapter to VITRAL's `PreparedScene` and `SceneRayQuery`, as in
+     the cpp port. `SceneFaceRayTest` extends VITRAL's abstract `PrimitiveRangeRayTest`
+     and `PlanarFaceFilter` instead of being a template argument, so there is one virtual
+     call per leaf and per face that is hit. The original grid (`legacy`) is still offered
 14. Ray capture was removed, as in the cpp port: `VisibilityQueryRecorder`,
     `scripts/captureRays.sh`, `WITH_RAY_CAPTURE`/`RAY_CAPTURE` and every
     `RPK_RAY_CAPTURE` block are gone

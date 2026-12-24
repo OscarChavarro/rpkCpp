@@ -2,44 +2,64 @@
 #define __SCENE_FACE_RAY_TEST__
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/environment/geometry/element/PlanarFaceTable.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
-#include "vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.h"
+#include "vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRangeRayTest.h"
+#include "vsdk/toolkit/environment/scene/PreparedScene.h"
 
 class Scene;
 
 /**
-RenderPark's exact face test as the PrimitiveRayTest of a VITRAL
-SpatialIndex: primitive i is face i of the scene's face table, tested with
-Patch::intersect on the original single precision ray, flags and exclusions,
-so an index answer is decided by the same arithmetic as the voxel grid's,
-the exclusions included (a face below an excluded geometry is rejected by
-its face-index range, plan decision D5).
-The interval ends arrive as doubles that hold double values, and the accepted
-hit distance leaves as the double the face test produced.
+RenderPark's exact face test as the range test of a VITRAL SceneRayQuery:
+primitive i is face i of the scene's face table, with the
+answer of Patch::intersect on the original ray, flags and exclusions, so an
+index answer is decided by the same arithmetic as the voxel grid's, the
+exclusions included (a face below an excluded geometry is rejected by its
+face-index range, plan decision D5).
 
-One object per query: it writes the accepted hit into the caller's hit
-record, so after a closest-hit query the record holds the closest face.
+The faces are read from a PlanarFaceTable, in the order of
+PreparedScene::getPrimitiveAt, not from their patches: the patch
+is visited only by the few rays that cross its face, to look for it in the
+exclusions, and the hit record is filled once, with the final hit, by
+storeHit.
+
+One object per query.
+
+C++ port note: it is also the filter of the faces that are hit (`accepts`), a
+lambda of testRange in the cpp port.
 */
-class SceneFaceRayTest : public PrimitiveRayTest {
+class SceneFaceRayTest : public PrimitiveRangeRayTest, public PlanarFaceFilter {
   private:
     const Scene &scene;
+    const PreparedScene &preparedScene;
+    const PlanarFaceTable &faces;
     const Ray *ray;
-    int hitFlags;
+    const BOOLEAN acceptFront;
+    const BOOLEAN acceptBack;
     const RayExclusionSet &exclusions;
-    RpkRayHit *hitStore;
+    PlanarFace::RayHit accepted;
 
   public:
     SceneFaceRayTest(
         const Scene &inScene,
+        const PreparedScene &inPreparedScene,
+        const PlanarFaceTable &inFaces,
         const Ray *inRay,
         int inHitFlags,
-        const RayExclusionSet &inExclusions,
-        RpkRayHit *inHitStore);
-    ~SceneFaceRayTest();
+        const RayExclusionSet &inExclusions);
+    virtual ~SceneFaceRayTest();
 
-    BOOLEAN test(int primitive, double minimumT, double maximumT, double *hitT);
+    /** See SceneRayQuery::closestHitInRanges */
+    virtual BOOLEAN testRange(int first, int count, double minimumT, double &inOutBestT, BOOLEAN anyHit,
+        int &position);
+
+    /** True if the exclusions do not hold the face at this position of the table */
+    virtual BOOLEAN accepts(int face) const;
+
+    /** Fills in the hit record of the face the query answered */
+    void storeHit(int primitive, RpkRayHit *hitStore) const;
 };
 
 #endif

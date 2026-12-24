@@ -183,9 +183,7 @@ BOOLEAN Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const 
     outHit->tangent = Vector3Dd(0, 0, 0);
     outHit->u = 0;
     outHit->v = 0;
-    outHit->material = NULL;
-    outHit->texture = NULL;
-    outHit->normalMap = NULL;
+    outHit->setMaterialIndex(-1);
     return TRUE;
 }
 

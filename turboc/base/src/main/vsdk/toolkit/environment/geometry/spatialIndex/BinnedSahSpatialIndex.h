@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
+#include "vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRangeRayTest.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex.h"
 
 /**
@@ -55,6 +56,23 @@ class BinnedSahSpatialIndex : public SpatialIndex {
         double maximumT,
         SpatialQueryMode::Value mode,
         PrimitiveRayTest &test,
+        SpatialIndexWorkspace &workspace) const;
+
+    /**
+    `query` for a test that answers a whole leaf at once: see
+    `SceneRayQuery::closestHitInRanges`. The unbounded primitives are the range
+    that follows those of the hierarchy.
+
+    C++ port note: legacy compilers have no member templates, so the test is
+    the abstract class `PrimitiveRangeRayTest`; for the same reason `query` is
+    also the `queryWith` of the cpp port.
+    */
+    SpatialQueryResult queryRangesWith(
+        const Ray &ray,
+        double minimumT,
+        double maximumT,
+        SpatialQueryMode::Value mode,
+        PrimitiveRangeRayTest &test,
         SpatialIndexWorkspace &workspace) const;
 };
 

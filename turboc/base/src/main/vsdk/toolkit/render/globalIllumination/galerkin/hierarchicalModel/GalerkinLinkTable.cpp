@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/Interaction.h"
@@ -17,6 +19,8 @@ GalerkinLinkTable::GalerkinLinkTable(
     freeRows(),
     lock()
 {
+    memset(isolationBefore, 0, sizeof(isolationBefore));
+    memset(isolationAfter, 0, sizeof(isolationAfter));
     chunks = new Chunk *[MAXIMUM_CHUNKS];
     for ( int i = 0; i < MAXIMUM_CHUNKS; i++ ) {
         chunks[i] = NULL;

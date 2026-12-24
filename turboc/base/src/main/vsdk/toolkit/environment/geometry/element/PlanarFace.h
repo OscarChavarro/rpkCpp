@@ -108,7 +108,7 @@ class PlanarFace {
     static BOOLEAN solveQuadraticUnitInterval(double A, double B, double C, double *x);
     BOOLEAN triangleParameters(const Vector3Dd &point, Vector2Dd *uv) const;
     BOOLEAN quadrilateralParameters(const Vector3Dd &point, Vector2Dd *uv) const;
-    void projectedPosition(int i, double *a, double *b) const;
+    void projectedPoint(const Vector3Dd &point, double *a, double *b) const;
 
   public:
     PlanarFace();
@@ -118,6 +118,8 @@ class PlanarFace {
     BOOLEAN isValid() const;
     int getNumberOfVertices() const;
     Vector3Dd getPosition(int i) const;
+    // Coordinates of vertex i projected along the dominant axis
+    void projectedPosition(int i, double *a, double *b) const;
     Vector3Dd getNormal() const;
     Vector3Dd getMidPoint() const;
     double getPlaneConstant() const;

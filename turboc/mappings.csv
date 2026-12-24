@@ -288,8 +288,6 @@ base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialInd
 base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BISASPIN.H,BinnedSahSpatialIndex.h,BISASPIN.H
 base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/GRSPAIND.CPP,GridSpatialIndex.cpp,GRSPAIND.CPP
 base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/GRSPAIND.H,GridSpatialIndex.h,GRSPAIND.H
-base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/LINSPAIN.CPP,LinearSpatialIndex.cpp,LINSPAIN.CPP
-base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/LINSPAIN.H,LinearSpatialIndex.h,LINSPAIN.H
 base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/PRIRAYTE.CPP,PrimitiveRayTest.cpp,PRIRAYTE.CPP
 base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/PRIRAYTE.H,PrimitiveRayTest.h,PRIRAYTE.H
 base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/SPAGRTRE.CPP,SpatialGroupTree.cpp,SPAGRTRE.CPP
@@ -668,7 +666,6 @@ rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LDSpar.h,RPKBAS
 rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LeSpar.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/BIDIRAYT/LESPARLE.H,LeSpar.h,LESPARLE.H
 rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightDirSampler.cpp,RPKBASE/SRC/MAIN/V/T/RAYCASTI/BIDIRAYT/LIDISAGH.CPP,LightDirSampler.cpp,LIDISAGH.CPP
 rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightDirSampler.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/BIDIRAYT/LIDISAGH.H,LightDirSampler.h,LIDISAGH.H
-rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightInfo.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/BIDIRAYT/LIINGHTF.H,LightInfo.h,LIINGHTF.H
 rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.cpp,RPKBASE/SRC/MAIN/V/T/RAYCASTI/BIDIRAYT/LILIGHTS.CPP,LightList.cpp,LILIGHTS.CPP
 rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightList.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/BIDIRAYT/LILIGHTS.H,LightList.h,LILIGHTS.H
 rpkBase/src/main/vsdk/toolkit/raycasting/bidirectionalRaytracing/LightListIterator.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/BIDIRAYT/LILIITGH.H,LightListIterator.h,LILIITGH.H
@@ -685,7 +682,6 @@ rpkBase/src/main/vsdk/toolkit/raycasting/common/BoxFilter.h,RPKBASE/SRC/MAIN/V/T
 rpkBase/src/main/vsdk/toolkit/raycasting/common/BsdfComp.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/COMMON/BSCODFMP.H,BsdfComp.h,BSCODFMP.H
 rpkBase/src/main/vsdk/toolkit/raycasting/common/NormalFilter.cpp,RPKBASE/SRC/MAIN/V/T/RAYCASTI/COMMON/NOFIRMAL.CPP,NormalFilter.cpp,NOFIRMAL.CPP
 rpkBase/src/main/vsdk/toolkit/raycasting/common/NormalFilter.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/COMMON/NOFIRMAL.H,NormalFilter.h,NOFIRMAL.H
-rpkBase/src/main/vsdk/toolkit/raycasting/common/PathRayType.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/COMMON/PARATYTH.H,PathRayType.h,PARATYTH.H
 rpkBase/src/main/vsdk/toolkit/raycasting/common/PixelFilter.cpp,RPKBASE/SRC/MAIN/V/T/RAYCASTI/COMMON/PIFIXELL.CPP,PixelFilter.cpp,PIFIXELL.CPP
 rpkBase/src/main/vsdk/toolkit/raycasting/common/PixelFilter.h,RPKBASE/SRC/MAIN/V/T/RAYCASTI/COMMON/PIFIXELL.H,PixelFilter.h,PIFIXELL.H
 rpkBase/src/main/vsdk/toolkit/raycasting/common/RayTracer.cpp,RPKBASE/SRC/MAIN/V/T/RAYCASTI/COMMON/RATRYACE.CPP,RayTracer.cpp,RATRYACE.CPP
@@ -1300,3 +1296,19 @@ rpkBase/src/main/vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod.cpp,RP
 rpkBase/src/main/vsdk/toolkit/galerkin/DiscontinuityMeshingRadianceMethod.h,RPKBASE/SRC/MAIN/V/T/GALERKIN/DIMERAME.H,DiscontinuityMeshingRadianceMethod.h,DIMERAME.H
 testsuite/ApplicationCases/RenderparkApplication/src/app/options/DiscontinuityMeshingOptions.cpp,TESTSUIT/APPLCASE/RENDAPPL/SRC/APP/OPTIONS/DISMESOP.CPP,DiscontinuityMeshingOptions.cpp,DISMESOP.CPP
 testsuite/ApplicationCases/RenderparkApplication/src/app/options/DiscontinuityMeshingOptions.h,TESTSUIT/APPLCASE/RENDAPPL/SRC/APP/OPTIONS/DISMESOP.H,DiscontinuityMeshingOptions.h,DISMESOP.H
+base/src/main/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversal.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/BVH/BINSAHTR.H,BinnedSahTraversal.h,BINSAHTR.H
+base/src/main/vsdk/toolkit/environment/geometry/element/PlanarFaceParametrization.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/ELEMENT/PLAFACPA.H,PlanarFaceParametrization.h,PLAFACPA.H
+base/src/main/vsdk/toolkit/environment/geometry/element/PlanarFaceTable.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/ELEMENT/PLAFACTA.CPP,PlanarFaceTable.cpp,PLAFACTA.CPP
+base/src/main/vsdk/toolkit/environment/geometry/element/PlanarFaceTable.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/ELEMENT/PLAFACTA.H,PlanarFaceTable.h,PLAFACTA.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRangeRayTest.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/PRRARATE.CPP,PrimitiveRangeRayTest.cpp,PRRARATE.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRangeRayTest.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/PRRARATE.H,PrimitiveRangeRayTest.h,PRRARATE.H
+base/src/main/vsdk/toolkit/environment/scene/PreparedScene.cpp,BASE/SRC/MAIN/V/T/ENVI/SCENE/PREPSCEN.CPP,PreparedScene.cpp,PREPSCEN.CPP
+base/src/main/vsdk/toolkit/environment/scene/PreparedScene.h,BASE/SRC/MAIN/V/T/ENVI/SCENE/PREPSCEN.H,PreparedScene.h,PREPSCEN.H
+base/src/main/vsdk/toolkit/environment/scene/SceneIndexMethod.h,BASE/SRC/MAIN/V/T/ENVI/SCENE/SCEINDME.H,SceneIndexMethod.h,SCEINDME.H
+base/src/main/vsdk/toolkit/environment/scene/SceneRayQuery.cpp,BASE/SRC/MAIN/V/T/ENVI/SCENE/SCERAYQU.CPP,SceneRayQuery.cpp,SCERAYQU.CPP
+base/src/main/vsdk/toolkit/environment/scene/SceneRayQuery.h,BASE/SRC/MAIN/V/T/ENVI/SCENE/SCERAYQU.H,SceneRayQuery.h,SCERAYQU.H
+base/src/main/vsdk/toolkit/render/sampling/MultipleImportanceSampling.h,BASE/SRC/MAIN/V/T/RENDER/SAMPLING/MULIMPSA.H,MultipleImportanceSampling.h,MULIMPSA.H
+base/src/main/vsdk/toolkit/render/sampling/PathRayType.h,BASE/SRC/MAIN/V/T/RENDER/SAMPLING/PATRAYTY.H,PathRayType.h,PATRAYTY.H
+base/src/main/vsdk/toolkit/render/sampling/PathVertex.h,BASE/SRC/MAIN/V/T/RENDER/SAMPLING/PATHVERT.H,PathVertex.h,PATHVERT.H
+base/src/main/vsdk/toolkit/render/sampling/WeightedChoice.cpp,BASE/SRC/MAIN/V/T/RENDER/SAMPLING/WEIGCHOI.CPP,WeightedChoice.cpp,WEIGCHOI.CPP
+base/src/main/vsdk/toolkit/render/sampling/WeightedChoice.h,BASE/SRC/MAIN/V/T/RENDER/SAMPLING/WEIGCHOI.H,WeightedChoice.h,WEIGCHOI.H

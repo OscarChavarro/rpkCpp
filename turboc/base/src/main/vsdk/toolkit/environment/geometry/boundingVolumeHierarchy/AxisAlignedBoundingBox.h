@@ -79,6 +79,11 @@ class AxisAlignedBoundingBox {
     BOOLEAN intersectsRayForward(const Ray &ray, const RaySlabReciprocals &reciprocals) const;
     /** Slab test for ray parameters in [0, maxT]. */
     BOOLEAN intersectsRayBefore(const Ray &ray, double maxT) const;
+    /** `intersectsRayBefore` for a row of a table of boxes (minimum x, y, z
+    and maximum x, y, z), with the reciprocals of the ray direction computed
+    beforehand. */
+    static BOOLEAN intersectsRayBefore(const double *box, const Vector3Dd &origin,
+        const RaySlabReciprocals &reciprocals, double maxT);
     /** Clips the ray parameter interval `[*tMin, *tMax]` against the box,
     with the far end of each slab scaled by `1 + epsilon` as tolerance; a
     direction component that is exactly zero tests the origin coordinate
@@ -284,6 +289,22 @@ inline BOOLEAN AxisAlignedBoundingBox::intersectsRayBefore(const Ray &ray, doubl
         aabbUpdateDirectionAxis(origin.x(), direction.x(), min.x(), max.x(), tMin, tMax) &&
         aabbUpdateDirectionAxis(origin.y(), direction.y(), min.y(), max.y(), tMin, tMax) &&
         aabbUpdateDirectionAxis(origin.z(), direction.z(), min.z(), max.z(), tMin, tMax) &&
+        tMax >= 0.0;
+}
+
+inline BOOLEAN AxisAlignedBoundingBox::intersectsRayBefore(const double *box, const Vector3Dd &origin,
+    const RaySlabReciprocals &reciprocals, double maxT)
+{
+    double tMin = 0.0;
+    double tMax = maxT;
+
+    return
+        aabbUpdateSlabAxis(origin.x(), reciprocals.getInverseX(), reciprocals.isDegenerateX(),
+                   box[0], box[3], tMin, tMax) &&
+        aabbUpdateSlabAxis(origin.y(), reciprocals.getInverseY(), reciprocals.isDegenerateY(),
+                   box[1], box[4], tMin, tMax) &&
+        aabbUpdateSlabAxis(origin.z(), reciprocals.getInverseZ(), reciprocals.isDegenerateZ(),
+                   box[2], box[5], tMin, tMax) &&
         tMax >= 0.0;
 }
 

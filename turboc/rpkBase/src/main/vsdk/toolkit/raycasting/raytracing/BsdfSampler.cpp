@@ -107,7 +107,7 @@ BsdfSampler::sample(
         }
 
         prevNode->rrPdfFromNext = pdfRR;
-        prevNode->pdfFromNext = pdfDirI * thisNode->geometricFactor / cosI;
+        prevNode->pdfFromNext = thisNode->previousAreaDensity(pdfDirI, cosI);
     }
 
     return true; // Node filled in
@@ -163,7 +163,7 @@ BsdfSampler::evalPDF(
 
     cosA = -outDir.dotProduct(newNode->normal);
 
-    *pdf = pdfDir * cosA / dist2;
+    *pdf = PathVertex::areaDensity(pdfDir, cosA, dist2);
 
     return *pdf * *pdfRR;
 }
@@ -212,7 +212,7 @@ BsdfSampler::EvalPDFPrev(
     // To area measure
     cosB = thisNode->inDirF.dotProduct(thisNode->normal);
 
-    *pdf = pdfDir * thisNode->geometricFactor / cosB;
+    *pdf = thisNode->previousAreaDensity(pdfDir, cosB);
 
     return *pdf * *pdfRR;
 }

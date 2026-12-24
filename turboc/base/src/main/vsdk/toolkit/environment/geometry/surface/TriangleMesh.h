@@ -52,7 +52,6 @@ private:
 
     void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection) const;
     Vector3Dd faceNormal(int triangleIndex) const;
-    void fillMaterialAndTexture(int triangleIndex, RayHit* outHit) const;
     BOOLEAN doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
         RayQueryWorkspace* workspace) const;
     void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit) const;
@@ -146,6 +145,14 @@ public:
     ArrayList< ArrayList<int> >& getMaterialRanges();
     ArrayList<int> getMaterialRangeAt(int spanRange) const;
     void setMaterialRanges(const ArrayList< ArrayList<int> >& ranges);
+
+    /**
+    @return the index in `getMaterials` of the material of a triangle, by the
+    material ranges (0 for a triangle outside them), or -1 without materials
+    */
+    int getMaterialIndexOfTriangle(int triangleIndex) const;
+    /** @return the texture of a triangle, by the texture ranges, or null */
+    Image* getTextureOfTriangle(int triangleIndex) const;
 
     void calculateNormals();
     void reorientateNormals();

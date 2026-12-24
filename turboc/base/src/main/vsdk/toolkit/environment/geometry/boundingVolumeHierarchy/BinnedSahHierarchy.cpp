@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversal.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
@@ -404,89 +405,43 @@ BinnedSahHierarchy::build(const ArrayList<double> &boxValues,
     freezeNodes(arrayAllocator, scratchBounds, scratchLinks, nodeBounds, nodeLinks);
 }
 
-/**
-The traversal loop shared by traverseClosest and traverse, on a non empty
-hierarchy: a stack, nearest child first, nodes farther than the closest hit
-skipped. Counts node visits and leaf entries locally; returns false on stack
-overflow. The stacks are those of one level of the workspace.
+// C++ port note: classes of this file (in an unnamed namespace in the cpp
+// port), named after it
 
-C++ port note: the cpp port makes it a function template over two adapters
-of the visitors; here it takes the closest hit visitor, which never stops,
-or (when that one is null) the stopping visitor (no virtual call is added).
-*/
-static BOOLEAN
-traverseNodes(
-    const double *bounds,
-    const int *links,
-    const int *order,
-    const Ray &ray,
-    BinnedSahLeafVisitor *closestVisitor,
-    BinnedSahStoppingLeafVisitor *stoppingVisitor,
-    double &inOutBestT,
-    long int &nodeVisits,
-    long int &entryTests,
-    int *nodeStack,
-    double *distanceStack)
+/** Adapts a closest hit visitor, which never stops, to the shared loop */
+class _NeverStoppingVisitor {
+  private:
+    BinnedSahLeafVisitor &visitor;
+  public:
+    explicit _NeverStoppingVisitor(BinnedSahLeafVisitor &inVisitor) : visitor(inVisitor) {}
+    BOOLEAN visit(int primitive, double &inOutBestT)
+    {
+        visitor.visit(primitive, inOutBestT);
+        return FALSE;
+    }
+    BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests);
+};
+
+inline BOOLEAN
+_NeverStoppingVisitor::visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
 {
-    const BinnedSahHierarchy::RaySlab slab(ray);
-    const double rootDistance = slab.entry(bounds, 0, inOutBestT);
-    if (rootDistance < 0.0) {
-        return TRUE;
-    }
-    int sp = 0;
-    nodeStack[sp] = 0;
-    distanceStack[sp] = rootDistance;
-    sp++;
-    while (sp > 0) {
-        sp--;
-        if (distanceStack[sp] > inOutBestT) {
-            continue;
-        }
-        const int node = nodeStack[sp];
-        const int leftOrFirst = links[2L * node];
-        const int count = links[2L * node + 1];
-        nodeVisits++;
-        if (count > 0) {
-            for (int i = leftOrFirst; i < leftOrFirst + count; i++) {
-                if (closestVisitor != NULL) {
-                    closestVisitor->visit(order[i], inOutBestT);
-                }
-                else if (stoppingVisitor->visit(order[i], inOutBestT)) {
-                    entryTests += i - leftOrFirst + 1;
-                    return TRUE;
-                }
-            }
-            entryTests += count;
-            continue;
-        }
-        int left = leftOrFirst;
-        int right = left + 1;
-        double dl = slab.entry(bounds, left, inOutBestT);
-        double dr = slab.entry(bounds, right, inOutBestT);
-        // Push the farther child first, so the nearer one is visited first.
-        if (dl >= 0.0 && dr >= 0.0 && dl < dr) {
-            const int swapNode = left;
-            left = right;
-            right = swapNode;
-            const double swapDistance = dl;
-            dl = dr;
-            dr = swapDistance;
-        }
-        if (sp + 2 > BinnedSahHierarchy::STACK_SIZE) {
-            return FALSE;
-        }
-        if (dl >= 0.0) {
-            nodeStack[sp] = left;
-            distanceStack[sp] = dl;
-            sp++;
-        }
-        if (dr >= 0.0) {
-            nodeStack[sp] = right;
-            distanceStack[sp] = dr;
-            sp++;
-        }
-    }
-    return TRUE;
+    return BinnedSahTraversal<_NeverStoppingVisitor>::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
+}
+
+/** Adapts the visitor interface that may stop the traversal to the shared loop */
+class _StoppingVisitor {
+  private:
+    BinnedSahStoppingLeafVisitor &visitor;
+  public:
+    explicit _StoppingVisitor(BinnedSahStoppingLeafVisitor &inVisitor) : visitor(inVisitor) {}
+    BOOLEAN visit(int primitive, double &inOutBestT) { return visitor.visit(primitive, inOutBestT); }
+    BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests);
+};
+
+inline BOOLEAN
+_StoppingVisitor::visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
+{
+    return BinnedSahTraversal<_StoppingVisitor>::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
 }
 
 BOOLEAN
@@ -512,9 +467,10 @@ BinnedSahHierarchy::traverseClosest(const Ray &ray, BinnedSahLeafVisitor &visito
     // Counted locally, reported once: no shared write per node.
     long int nodeVisits = 0;
     long int entryTests = 0;
-    const BOOLEAN completed = traverseNodes(ArrayListStorage<double>::data(nodeBounds), ArrayListStorage<int>::data(nodeLinks),
+    _NeverStoppingVisitor loopVisitor(visitor);
+    const BOOLEAN completed = BinnedSahTraversal<_NeverStoppingVisitor>::traverseNodes(ArrayListStorage<double>::data(nodeBounds), ArrayListStorage<int>::data(nodeLinks),
         ArrayListStorage<int>::data(primitiveOrder), ray,
-        &visitor, (BinnedSahStoppingLeafVisitor *)NULL, inOutBestT, nodeVisits, entryTests,
+        loopVisitor, inOutBestT, nodeVisits, entryTests,
         scratch->getNodeStack(level), scratch->getDistanceStack(level));
     RaytraceStatistics::recordInstanceLevelTraversal(scratch->getStatistics(),
         nodeVisits, entryTests);
@@ -543,9 +499,10 @@ BinnedSahHierarchy::traverse(const Ray &ray, BinnedSahStoppingLeafVisitor &visit
     BinnedSahTraversalWorkspace *temporary =
         workspace != NULL ? (BinnedSahTraversalWorkspace *)NULL : new BinnedSahTraversalWorkspace();
     BinnedSahTraversalWorkspace *scratch = workspace != NULL ? workspace : temporary;
-    const BOOLEAN completed = traverseNodes(ArrayListStorage<double>::data(nodeBounds), ArrayListStorage<int>::data(nodeLinks),
-        ArrayListStorage<int>::data(primitiveOrder), ray,
-        (BinnedSahLeafVisitor *)NULL, &visitor, inOutBestT, nodeVisits, entryTests,
+    _StoppingVisitor loopVisitor(visitor);
+    const BOOLEAN completed = BinnedSahTraversal<_StoppingVisitor>::traverseNodes(ArrayListStorage<double>::data(nodeBounds), ArrayListStorage<int>::data(nodeLinks),
+        ArrayListStorage<int>::data(primitiveOrder), ray, loopVisitor,
+        inOutBestT, nodeVisits, entryTests,
         scratch->getNodeStack(level), scratch->getDistanceStack(level));
     delete temporary;
     return completed;

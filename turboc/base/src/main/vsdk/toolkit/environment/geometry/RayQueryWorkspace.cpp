@@ -27,6 +27,12 @@ RayQueryWorkspace::getGrid()
     return grid;
 }
 
+SpatialIndexWorkspace &
+RayQueryWorkspace::getSpatialIndex()
+{
+    return spatialIndex;
+}
+
 RaytraceCounters &
 RayQueryWorkspace::getStatistics()
 {

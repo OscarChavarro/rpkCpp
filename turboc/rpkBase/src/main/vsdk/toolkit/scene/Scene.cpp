@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/elements/RpkElement.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/logging/LoggerFormat.h"
+#include "vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.h"
 #include "vsdk/toolkit/scene/Scene.h"
 
 const char *Scene::compoundType = "Compound";
@@ -300,6 +301,11 @@ Scene::printSceneQuery() const {
         SceneQuery::methodName(accelerationMethod));
     if ( sceneQuery != NULL && sceneQuery->getLegacyGrid() != NULL ) {
         sceneQuery->getLegacyGrid()->print();
+    }
+    if ( sceneQuery != NULL && accelerationMethod == VOXEL_ACCELERATION ) {
+        const GridSpatialIndex *grid = (const GridSpatialIndex *)sceneQuery->getPreparedScene().getIndex();
+        System::out.printf("%d items in %d grids, %d cells per axis in the top grid\n",
+            grid->getNumberOfItems(), grid->getNumberOfGrids(), grid->getResolution(0));
     }
 }
 

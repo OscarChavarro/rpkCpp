@@ -658,21 +658,18 @@ static int findRangeIndex(const ArrayList< ArrayList<int> >& ranges, int triangl
     return -1;
 }
 
-void TriangleMesh::fillMaterialAndTexture(int triangleIndex, RayHit* outHit) const
+int TriangleMesh::getMaterialIndexOfTriangle(int triangleIndex) const
 {
-    int index;
+    if (materials.size() == 0) return -1;
+    const int index = findRangeIndex(materialRanges, triangleIndex);
+    return index >= 0 && index < (int)materials.size() ? index : 0;
+}
 
-    if (outHit == 0) return;
-    if (materials.size() != 0) {
-        outHit->material = materials.get(0);
-        index = findRangeIndex(materialRanges, triangleIndex);
-        if (index >= 0 && index < (int)materials.size()) outHit->material = materials.get(index);
-    }
-
-    outHit->texture = 0;
+Image* TriangleMesh::getTextureOfTriangle(int triangleIndex) const
+{
     // Texture indexes start at 1: 0 is for triangles without texture
-    index = findRangeIndex(textureRanges, triangleIndex) - 1;
-    if (index >= 0 && index < (int)textures.size()) outHit->texture = textures.get(index);
+    const int index = findRangeIndex(textureRanges, triangleIndex) - 1;
+    return index >= 0 && index < (int)textures.size() ? textures.get(index) : 0;
 }
 
 BOOLEAN TriangleMesh::doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
@@ -724,7 +721,7 @@ void TriangleMesh::fillTriangleHit(const Ray& inRay, int triangle, double t, dou
     outHit->u = 0;
     outHit->v = 0;
     interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
-    fillMaterialAndTexture(triangle, outHit);
+    outHit->setMaterialIndex(getMaterialIndexOfTriangle(triangle));
 }
 
 BOOLEAN TriangleMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const

@@ -2,11 +2,12 @@
 #define __SCENE_QUERY__
 
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/environment/geometry/element/PlanarFaceTable.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayExclusionSet.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
-#include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.h"
+#include "vsdk/toolkit/environment/scene/PreparedScene.h"
 #include "vsdk/toolkit/scene/SceneAccelerationMethod.h"
 #include "vsdk/toolkit/scene/VoxelGrid.h"
 #include "vsdk/toolkit/scene/VoxelGridWorkspace.h"
@@ -26,13 +27,22 @@ answer is the same.
 Shared, read-only after construction: intersect is const and writes only to
 the hit record and the workspace it is given. Built after the face table;
 a change of the scene geometry requires a new query.
+
+This class is the adapter between the RenderPark scene and the geometric
+kernel of VITRAL: it bakes the face table into a PreparedScene and a table of
+their planes and vertices (PlanarFaceTable), and asks its
+questions with SceneRayQuery. Primitive i is face i, and i is also its opaque
+material index: the material is the one of that face.
 */
 class SceneQuery {
   private:
     const Scene *scene;
     SceneAccelerationMethod method;
     VoxelGrid *legacyGrid; // Owned; LEGACY_VOXEL_ACCELERATION only
-    SpatialIndex *index; // Owned; the other methods
+    PreparedScene preparedScene; // The other methods; empty with the legacy grid
+    PlanarFaceTable faces;
+
+    void prepare();
 
     // Not copyable
     SceneQuery(const SceneQuery &);
@@ -42,16 +52,6 @@ class SceneQuery {
     SceneQuery(const Scene *inScene, SceneAccelerationMethod inMethod);
     ~SceneQuery();
 
-    /**
-    The VITRAL index of a method over the scene's face table, primitive i
-    being face i, or null for LEGACY_VOXEL_ACCELERATION. The caller owns it.
-    WALD2007 gets the face boxes padded by the face tolerance plus a relative
-    margin, so that each contains every point the face test may accept; the
-    grid gets the unpadded boxes (it pads them as the legacy grid does) and
-    the cluster hierarchy as its tree of groups.
-    */
-    static SpatialIndex *buildIndex(const Scene &scene, SceneAccelerationMethod method);
-
     /** The option name of a method: legacy, voxel, wald2007, bruteforce */
     static const char *methodName(SceneAccelerationMethod method);
 
@@ -60,7 +60,7 @@ class SceneQuery {
 
     inline SceneAccelerationMethod getMethod() const;
     inline const VoxelGrid *getLegacyGrid() const;
-    inline const SpatialIndex *getIndex() const;
+    inline const PreparedScene &getPreparedScene() const;
 
     /**
     As RenderPark's VoxelGrid::gridIntersect: returns hitStore filled with the
@@ -115,9 +115,9 @@ SceneQuery::getLegacyGrid() const {
     return legacyGrid;
 }
 
-inline const SpatialIndex *
-SceneQuery::getIndex() const {
-    return index;
+inline const PreparedScene &
+SceneQuery::getPreparedScene() const {
+    return preparedScene;
 }
 
 inline VoxelGridWorkspace *

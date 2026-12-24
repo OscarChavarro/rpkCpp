@@ -70,9 +70,15 @@ class GalerkinLinkTable {
     const GalerkinElementTable *elements;
     ArrayAllocator *allocator;
     Chunk **chunks;
+    // Every worker reads the fields above at each access to a row, and writes
+    // the ones below at each allocation: the padding keeps them in different
+    // cache lines, wherever the heap places the table
+    enum { CACHE_LINE_BYTES = 64 };
+    char isolationBefore[CACHE_LINE_BYTES];
     int rowCount;
     ArrayList<int> freeRows;
     ReentrantLock lock;
+    char isolationAfter[CACHE_LINE_BYTES];
 
     // Not copyable: declared, not defined
     GalerkinLinkTable(const GalerkinLinkTable &);

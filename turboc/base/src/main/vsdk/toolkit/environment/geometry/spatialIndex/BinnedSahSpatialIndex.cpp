@@ -5,15 +5,17 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversal.h"
+#include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.h"
 
-/**
-Leaf visitor of one query: runs the caller's exact test
+// C++ port note: these visitors and the queries are templates on the class of
+// the exact test in the cpp port (BinnedSahSpatialIndex.txx); here the test is
+// an abstract class
 
-C++ port note: a class of this file (in an unnamed namespace in the cpp
-port), named after it
-*/
-class _BinnedSahQueryVisitor : public BinnedSahStoppingLeafVisitor {
+/** Leaf visitor of one query: runs the caller's exact test */
+class _BinnedSahQueryVisitor {
   private:
     PrimitiveRayTest &test;
     const double minimumT;
@@ -27,7 +29,7 @@ class _BinnedSahQueryVisitor : public BinnedSahStoppingLeafVisitor {
     {
     }
 
-    virtual BOOLEAN visit(const int primitive, double &inOutBestT)
+    inline BOOLEAN visit(const int primitive, double &inOutBestT)
     {
         double hitT;
         tests++;
@@ -39,15 +41,42 @@ class _BinnedSahQueryVisitor : public BinnedSahStoppingLeafVisitor {
         return FALSE;
     }
 
-    const SpatialQueryResult &getResult() const
+    inline BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
     {
-        return result;
+        return BinnedSahTraversal<_BinnedSahQueryVisitor>::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
     }
 
-    long int getTests() const
+    const SpatialQueryResult &getResult() const { return result; }
+    long int getTests() const { return tests; }
+};
+
+/** Leaf visitor of one query by ranges: the test receives the positions of the leaf */
+class _BinnedSahRangeVisitor {
+  private:
+    PrimitiveRangeRayTest &test;
+    const double minimumT;
+    const BOOLEAN anyHit;
+    BOOLEAN found;
+    int position;
+
+  public:
+    _BinnedSahRangeVisitor(PrimitiveRangeRayTest &inTest, const double inMinimumT, const BOOLEAN inAnyHit) :
+        test(inTest), minimumT(inMinimumT), anyHit(inAnyHit), found(FALSE), position(-1)
     {
-        return tests;
     }
+
+    inline BOOLEAN visitLeaf(const int *, const int first, const int count, double &inOutBestT, long int &entryTests)
+    {
+        entryTests += count;
+        if ( test.testRange(first, count, minimumT, inOutBestT, anyHit, position) ) {
+            found = TRUE;
+            return anyHit;
+        }
+        return FALSE;
+    }
+
+    BOOLEAN hasHit() const { return found; }
+    int getPosition() const { return position; }
 };
 
 BinnedSahSpatialIndex::BinnedSahSpatialIndex(
@@ -108,6 +137,47 @@ BinnedSahSpatialIndex::getHierarchy() const
 }
 
 SpatialQueryResult
+BinnedSahSpatialIndex::queryRangesWith(
+    const Ray &ray,
+    const double minimumT,
+    const double maximumT,
+    const SpatialQueryMode::Value mode,
+    PrimitiveRangeRayTest &test,
+    SpatialIndexWorkspace &workspace) const
+{
+    _BinnedSahRangeVisitor visitor(test, minimumT, mode == SpatialQueryMode::ANY_HIT);
+    const int boundedCount = (int)hierarchy.getPrimitiveOrder().size();
+    double bestT = maximumT;
+    long int tests = 0;
+
+    const int unboundedCount = (int)unboundedPrimitives.size();
+    const BOOLEAN stopped = unboundedCount > 0 &&
+        visitor.visitLeaf((const int *)NULL, boundedCount, unboundedCount, bestT, tests);
+    if ( !stopped && hierarchy.getNodeCount() > 0 && boundedCount > 0 ) {
+        long int nodeVisits = 0;
+        BinnedSahTraversalWorkspace &stacks = workspace.getTraversal();
+        if ( !BinnedSahTraversal<_BinnedSahRangeVisitor>::traverseNodes(
+                 ArrayListStorage<double>::data(hierarchy.getNodeBounds()),
+                 ArrayListStorage<int>::data(hierarchy.getNodeLinks()),
+                 ArrayListStorage<int>::data(hierarchy.getPrimitiveOrder()),
+                 ray, visitor, bestT, nodeVisits, tests,
+                 stacks.getNodeStack(BinnedSahTraversalWorkspace::INSTANCE_LEVEL),
+                 stacks.getDistanceStack(BinnedSahTraversalWorkspace::INSTANCE_LEVEL)) ) {
+            // Stack overflow, as in `query`
+            visitor.visitLeaf((const int *)NULL, 0, boundedCount, bestT, tests);
+        }
+        workspace.addNodeVisits(nodeVisits);
+    }
+    workspace.addPrimitiveTests(tests);
+    if ( !visitor.hasHit() ) {
+        return SpatialQueryResult();
+    }
+    const int position = visitor.getPosition();
+    return SpatialQueryResult(position < boundedCount
+        ? hierarchy.getPrimitiveOrder().get(position) : unboundedPrimitives.get(position - boundedCount), bestT);
+}
+
+SpatialQueryResult
 BinnedSahSpatialIndex::query(
     const Ray &ray,
     const double minimumT,
@@ -116,8 +186,7 @@ BinnedSahSpatialIndex::query(
     PrimitiveRayTest &test,
     SpatialIndexWorkspace &workspace) const
 {
-    const BOOLEAN anyHit = mode == SpatialQueryMode::ANY_HIT;
-    _BinnedSahQueryVisitor visitor(test, minimumT, anyHit);
+    _BinnedSahQueryVisitor visitor(test, minimumT, mode == SpatialQueryMode::ANY_HIT);
     double bestT = maximumT;
 
     BOOLEAN stopped = FALSE;
@@ -125,10 +194,17 @@ BinnedSahSpatialIndex::query(
         stopped = visitor.visit(unboundedPrimitives.get(i), bestT);
     }
 
-    if ( !stopped ) {
+    if ( !stopped && hierarchy.getNodeCount() > 0 && hierarchy.getPrimitiveOrder().size() > 0 ) {
         long int nodeVisits = 0;
         long int entryTests = 0;
-        if ( !hierarchy.traverse(ray, visitor, bestT, nodeVisits, entryTests) ) {
+        BinnedSahTraversalWorkspace &stacks = workspace.getTraversal();
+        if ( !BinnedSahTraversal<_BinnedSahQueryVisitor>::traverseNodes(
+                 ArrayListStorage<double>::data(hierarchy.getNodeBounds()),
+                 ArrayListStorage<int>::data(hierarchy.getNodeLinks()),
+                 ArrayListStorage<int>::data(hierarchy.getPrimitiveOrder()),
+                 ray, visitor, bestT, nodeVisits, entryTests,
+                 stacks.getNodeStack(BinnedSahTraversalWorkspace::INSTANCE_LEVEL),
+                 stacks.getDistanceStack(BinnedSahTraversalWorkspace::INSTANCE_LEVEL)) ) {
             // Stack overflow (not reachable while MAXIMUM_DEPTH < STACK_SIZE):
             // the bounded primitives are tested linearly instead
             for ( int primitive = 0; primitive < numberOfPrimitives; primitive++ ) {

@@ -120,7 +120,7 @@ LightDirSampler::evalPDF(
 
     cosA = -outDir.dotProduct(newNode->normal);
 
-    return pdfDir * cosA / dist2;
+    return PathVertex::areaDensity(pdfDir, cosA, dist2);
 }
 
 #endif

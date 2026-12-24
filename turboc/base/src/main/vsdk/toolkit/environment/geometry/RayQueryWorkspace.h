@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/common/statistics/RaytraceCounters.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.h"
+#include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.h"
 
 /**
 Scratch of the ray queries of one thread (`doIntersectionFirstHit` with a
@@ -28,6 +29,7 @@ class RayQueryWorkspace {
     RaytraceCounters statistics;
     BinnedSahTraversalWorkspace binnedSah;
     GridTraversalWorkspace grid;
+    SpatialIndexWorkspace spatialIndex;
 
   public:
     RayQueryWorkspace();
@@ -39,6 +41,9 @@ class RayQueryWorkspace {
     BinnedSahTraversalWorkspace &getBinnedSah();
 
     GridTraversalWorkspace &getGrid();
+
+    /** @return the scratch of the index of a prepared scene */
+    SpatialIndexWorkspace &getSpatialIndex();
 
     /** @return the statistics counters of the thread */
     RaytraceCounters &getStatistics();
