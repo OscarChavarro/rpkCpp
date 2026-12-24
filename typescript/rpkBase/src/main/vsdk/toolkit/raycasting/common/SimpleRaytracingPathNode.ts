@@ -1,67 +1,38 @@
 import { PrintStream } from "@vitral/base/java/io/PrintStream";
-import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Vector3DPrinter } from "@vitral/base/vsdk/toolkit/io/wrapper/Vector3DPrinter";
 import type { PhongMaterial } from "@vitral/base/vsdk/toolkit/environment/material/PhongMaterial";
 import { RayHitFlag } from "../../environment/geometry/elements/RayHitFlag";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
 import { BsdfComp } from "./BsdfComp";
-import { PathRayType } from "./PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
+import { PathVertex } from "@vitral/base/vsdk/toolkit/render/sampling/PathVertex";
 
-export class SimpleRaytracingPathNode {
-  public static multipleImportanceSampling(a: number): number {
-    return a * a;
-  }
-
+/**
+Class definition of path nodes. These node are building blocks of paths.
+and contain necessary information for raytracing-like algorithms: the vertex
+of VITRAL (directions, densities, scattering value) with the RenderPark hit,
+the media around it and the links of the path
+*/
+export class SimpleRaytracingPathNode extends PathVertex {
   public hit: RpkRayHit;
-  public inDirT: Vector3Dd;
-  public inDirF: Vector3Dd;
-  public normal: Vector3Dd;
-
-  public geometricFactor: number;
-  public pdfFromPrev: number;
-  public pdfFromNext: number;
-  public rrPdfFromNext: number;
-  public accumulatedRussianRouletteFactors: number;
-
-  public bsdfEval: ColorRgbMutable;
   public bsdfComp: BsdfComp;
 
-  public usedComponents: number;
-  public accUsedComponents: number;
-
-  public useBsdf: PhongMaterial | null;
-  public inBsdf: PhongMaterial | null;
-  public outBsdf: PhongMaterial | null;
-  public rayType: PathRayType;
-  public depth: number;
+  public useBsdf: PhongMaterial | null; // bsdf used for scattering
+  public inBsdf: PhongMaterial | null; // Medium of incoming ray
+  public outBsdf: PhongMaterial | null; // Medium of a possible transmitted ray (other side of normal)
 
   private nextNode: SimpleRaytracingPathNode | null;
   private previousNode: SimpleRaytracingPathNode | null;
 
   public constructor() {
+    super();
     this.hit = new RpkRayHit();
-    this.inDirT = new Vector3Dd();
-    this.inDirF = new Vector3Dd();
-    this.normal = new Vector3Dd();
-
-    this.geometricFactor = 0.0;
-    this.pdfFromPrev = 0.0;
-    this.pdfFromNext = 0.0;
-    this.rrPdfFromNext = 0.0;
-    this.accumulatedRussianRouletteFactors = 0.0;
-
-    this.bsdfEval = new ColorRgbMutable();
     this.bsdfComp = new BsdfComp();
 
-    this.usedComponents = 0;
-    this.accUsedComponents = 0;
     this.useBsdf = null;
     this.inBsdf = null;
     this.outBsdf = null;
-    this.rayType = PathRayType.STARTS;
-    this.depth = 0;
 
     this.nextNode = null;
     this.previousNode = null;

@@ -16,7 +16,7 @@ import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { BsdfComp } from "../common/BsdfComp";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { RayTools } from "../common/RayTools";
 import { RayTracer } from "../common/RayTracer";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";

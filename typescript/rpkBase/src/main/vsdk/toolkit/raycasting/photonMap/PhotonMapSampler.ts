@@ -15,7 +15,7 @@ import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/C
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { RpkRayHit } from "../../environment/geometry/elements/RpkRayHit";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { BsdfSampler } from "../raytracing/BsdfSampler";
 import { PhotonMap } from "./PhotonMap";

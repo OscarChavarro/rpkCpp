@@ -5,11 +5,12 @@ import { RpkBackground } from "../../scene/RpkBackground";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { SurfaceSampler } from "./SurfaceSampler";
 import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
+import { PathVertex } from "@vitral/base/vsdk/toolkit/render/sampling/PathVertex";
 
 export class BsdfSampler extends SurfaceSampler {
   public override sample(
@@ -101,7 +102,7 @@ export class BsdfSampler extends SurfaceSampler {
       }
 
       prevNode.rrPdfFromNext = pdfRR[0]!;
-      prevNode.pdfFromNext = pdfDirI[0]! * thisNode.geometricFactor / cosI;
+      prevNode.pdfFromNext = thisNode.previousAreaDensity(pdfDirI[0]!, cosI);
     }
 
     return true;
@@ -149,7 +150,7 @@ export class BsdfSampler extends SurfaceSampler {
 
     const cosA = -outDir.dotProduct(newNode.normal);
 
-    outPdf[0] = pdfDir[0]! * cosA / dist2;
+    outPdf[0] = PathVertex.areaDensity(pdfDir[0]!, cosA, dist2);
 
     return outPdf[0] * outPdfRR[0];
   }
@@ -193,7 +194,7 @@ export class BsdfSampler extends SurfaceSampler {
 
     const cosB = thisNode.inDirF.dotProduct(thisNode.normal);
 
-    outPdf[0] = pdfDir[0]! * thisNode.geometricFactor / cosB;
+    outPdf[0] = thisNode.previousAreaDensity(pdfDir[0]!, cosB);
 
     return outPdf[0] * outPdfRR[0];
   }

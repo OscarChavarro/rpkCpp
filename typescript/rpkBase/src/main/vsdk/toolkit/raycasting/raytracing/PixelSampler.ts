@@ -4,10 +4,11 @@ import { RpkBackground } from "../../scene/RpkBackground";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "./Sampler";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
+import { PathVertex } from "@vitral/base/vsdk/toolkit/render/sampling/PathVertex";
 
 export class PixelSampler extends Sampler {
   private pixelX: number; // Viewport position of the upper left corner of the pixel
@@ -109,7 +110,7 @@ export class PixelSampler extends Sampler {
     localPdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
     cosB = -newNode.normal.dotProduct(outDir);
-    localPdf = localPdf * cosB / dist2;
+    localPdf = PathVertex.areaDensity(localPdf, cosB, dist2);
 
     if (pdf !== null && pdf.length > 0) {
       pdf[0] = localPdf;

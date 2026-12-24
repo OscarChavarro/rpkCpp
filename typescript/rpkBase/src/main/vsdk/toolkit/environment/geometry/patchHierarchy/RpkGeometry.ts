@@ -184,7 +184,7 @@ export class RpkGeometry extends ExcludableGeometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RpkRayHit | null,
+    hitStore: RpkRayHit,
     exclusions: RayExclusionSet,
     epsilon: number
   ): RpkRayHit | null {
@@ -210,7 +210,7 @@ export class RpkGeometry extends ExcludableGeometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RpkRayHit | null,
+    hitStore: RpkRayHit,
     exclusions: RayExclusionSet,
     epsilon: number
   ): RpkRayHit | null {
@@ -246,7 +246,7 @@ export class RpkGeometry extends ExcludableGeometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RpkRayHit | null,
+    hitStore: RpkRayHit,
     exclusions: RayExclusionSet
   ): RpkRayHit | null {
     let hit: RpkRayHit | null = null;

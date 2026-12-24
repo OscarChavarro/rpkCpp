@@ -5,27 +5,26 @@ import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { PatchRadiometry } from "../../environment/geometry/elements/PatchRadiometry";
 import { Patch } from "../../environment/geometry/elements/Patch";
-import { LightInfo } from "./LightInfo";
 import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
+import { WeightedChoice } from "@vitral/base/vsdk/toolkit/render/sampling/WeightedChoice";
 
 export class LightList {
-  // Lights in insertion order (the order in which they are sampled)
-  private lights: LightInfo[];
-  private totalFlux: number;
-  private totalImp: number;
-  private includeVirtual: boolean;
-  private lightCount: number;
+  // Lights in insertion order (the order in which they are sampled). The
+  // virtual ones are there only when they are included.
+  private readonly lights: ArrayList<Patch>;
 
+  private readonly flux: WeightedChoice; // By emitted flux (L * A * PI)
+  private readonly importance: WeightedChoice; // By importance at lastPoint
+  private includeVirtual: boolean;
   private lastPoint: Vector3Dd;
   private lastNormal: Vector3Dd;
 
   public constructor(list: ArrayList<Patch>, includeVirtualPatches = false) {
-    this.lights = [];
-    this.totalFlux = 0.0;
-    this.lightCount = 0;
+    this.lights = new ArrayList<Patch>();
+    this.flux = new WeightedChoice();
+    this.importance = new WeightedChoice();
     this.includeVirtual = includeVirtualPatches;
-    this.totalImp = 0.0;
 
     this.lastPoint = new Vector3Dd();
     this.lastNormal = new Vector3Dd();
@@ -34,9 +33,7 @@ export class LightList {
       const light = list.get(i)!;
       const hasEdf = light.material !== null && light.material.hasEmission();
       if ((!light.hasZeroVertices() || this.includeVirtual) && hasEdf) {
-        const info = new LightInfo();
-        info.light = light;
-
+        // calc emittedFlux
         if (light.hasZeroVertices()) {
           let e = new ColorRgbMutable();
           if (light.material === null || !light.material.hasEmission()) {
@@ -45,75 +42,40 @@ export class LightList {
           else {
             e = new ColorRgbMutable(light.material.emittance(ScatteringComponent.DIFFUSE));
           }
-          info.emittedFlux = e.average();
+          this.flux.add(e.average());
         }
         else {
           const lightColor = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
-          info.emittedFlux = lightColor.average() * light.getArea();
+          this.flux.add(lightColor.average() * light.getArea());
         }
 
-        this.totalFlux += info.emittedFlux;
-        this.lightCount++;
-        this.lights.push(info);
+        this.lights.add(light);
       }
     }
   }
 
   public size(): number {
-    return this.lights.length;
+    return this.lights.size();
   }
 
-  public lightAt(index: number): Patch | null {
-    return this.lights[index]!.light;
+  public lightAt(index: number): Patch {
+    return this.lights.get(index);
   }
 
   /**
-  Index of the first light at or after `from` that the sampling routines
-  consider (virtual lights only when they are included), or size() when none
+  The light that a choice samples; scales x1 back to a random in 0..1
   */
-  public nextSampledIndex(from: number): number {
-    const count = this.lights.length;
-    let index = from;
-    while (index < count && this.lights[index]!.light!.hasZeroVertices() && !this.includeVirtual) {
-      index++;
-    }
-    return index;
-  }
-
-  public sample(x1: number[], pdf: number[] | null): Patch | null {
-    const count = this.lights.length;
-    let rnd = x1[0]! * this.totalFlux;
-    let currentSum: number;
-
-    let index = this.nextSampledIndex(0);
-    if (index >= count) {
+  private sampleFrom(choice: WeightedChoice, x1: number[], pdf: number[]): Patch | null {
+    const index = choice.sample(x1, pdf);
+    if (index < 0) {
       VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CLightList::sample", "No lights available");
       return null;
     }
-    let info = this.lights[index]!;
+    return this.lights.get(index);
+  }
 
-    currentSum = info.emittedFlux;
-
-    while (rnd > currentSum) {
-      const lastInfo = info;
-      index = this.nextSampledIndex(index + 1);
-
-      if (index < count) {
-        info = this.lights[index]!;
-        currentSum += info.emittedFlux;
-      }
-      else {
-        info = lastInfo;
-        rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
-      }
-    }
-
-    x1[0] = (x1[0]! - ((currentSum - info.emittedFlux) / this.totalFlux))
-      / (info.emittedFlux / this.totalFlux);
-    if (pdf !== null && pdf.length > 0) {
-      pdf[0] = info.emittedFlux / this.totalFlux;
-    }
-    return info.light;
+  public sample(x1: number[], pdf: number[]): Patch | null {
+    return this.sampleFrom(this.flux, x1, pdf);
   }
 
   private evalPdfVirtual(light: Patch, point: Vector3Dd): number {
@@ -131,7 +93,7 @@ export class LightList {
     else {
       e = new ColorRgbMutable(light.material.emittance(all));
     }
-    probabilityDensityFunction = e.average() / this.totalFlux;
+    probabilityDensityFunction = e.average() / this.flux.getTotal();
 
     return probabilityDensityFunction;
   }
@@ -140,11 +102,11 @@ export class LightList {
     void point;
     const color = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
 
-    return color.average() * light.getArea() / this.totalFlux;
+    return color.average() * light.getArea() / this.flux.getTotal();
   }
 
   public evalPdf(light: Patch, point: Vector3Dd, epsilon: number): number {
-    if (this.totalFlux < epsilon) {
+    if (this.flux.getTotal() < epsilon) {
       return 0.0;
     }
     if (light.hasZeroVertices()) {
@@ -241,60 +203,24 @@ export class LightList {
       return;
     }
 
-    const count = this.lights.length;
-
-    this.totalImp = 0.0;
-
-    for (let index = this.nextSampledIndex(0); index < count; index = this.nextSampledIndex(index + 1)) {
-      const info = this.lights[index]!;
-      const imp = LightList.computeOneLightImportance(info.light as Patch, point, normal, info.emittedFlux);
-      this.totalImp += imp;
-      info.importance = imp;
+    this.importance.clear();
+    for (let i = 0; i < this.lights.size(); i++) {
+      this.importance.add(LightList.computeOneLightImportance(this.lights.get(i), point, normal, this.flux.getWeight(i)));
     }
 
     this.lastPoint = point;
     this.lastNormal = normal;
   }
 
-  public sampleImportant(point: Vector3Dd, normal: Vector3Dd, x1: number[], pdf: number[] | null, epsilon: number): Patch | null {
+  public sampleImportant(point: Vector3Dd, normal: Vector3Dd, x1: number[], pdf: number[], epsilon: number): Patch | null {
     this.computeLightImportance(point, normal, epsilon);
 
-    if (this.totalImp === 0) {
+    if (this.importance.getTotal() === 0) {
+      // No light is important, but we must return one (->optimize ?)
       return this.sample(x1, pdf);
     }
 
-    const count = this.lights.length;
-    let rnd = x1[0]! * this.totalImp;
-
-    let index = this.nextSampledIndex(0);
-    if (index >= count) {
-      VsdkLogger.reportMessage(this, VsdkLogger.WARNING, "CLightList::sample", "No lights available");
-      return null;
-    }
-    let info = this.lights[index]!;
-
-    let currentSum = info.importance;
-
-    while (rnd > currentSum) {
-      const lastInfo = info;
-      index = this.nextSampledIndex(index + 1);
-
-      if (index < count) {
-        info = this.lights[index]!;
-        currentSum += info.importance;
-      }
-      else {
-        info = lastInfo;
-        rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
-      }
-    }
-
-    x1[0] = (x1[0]! - ((currentSum - info.importance) / this.totalImp))
-      / (info.importance / this.totalImp);
-    if (pdf !== null && pdf.length > 0) {
-      pdf[0] = info.importance / this.totalImp;
-    }
-    return info.light;
+    return this.sampleFrom(this.importance, x1, pdf);
   }
 
   public evalPdfImportant(
@@ -307,9 +233,9 @@ export class LightList {
     void lightPoint;
     this.computeLightImportance(litPoint, normal, epsilon);
 
-    const count = this.lights.length;
+    const count = this.lights.size();
     let index = 0;
-    while (index < count && this.lights[index]!.light !== light) {
+    while (index < count && this.lights.get(index) !== light) {
       index++;
     }
 
@@ -319,11 +245,11 @@ export class LightList {
     }
 
     let pdf: number;
-    if (this.totalImp < epsilon) {
+    if (this.importance.getTotal() < epsilon) {
       pdf = 0.0;
     }
     else {
-      pdf = this.lights[index]!.importance / this.totalImp;
+      pdf = this.importance.getWeight(index) / this.importance.getTotal();
     }
 
     return pdf;

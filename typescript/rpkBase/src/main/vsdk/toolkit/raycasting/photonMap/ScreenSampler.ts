@@ -8,10 +8,11 @@ import { RpkBackground } from "../../scene/RpkBackground";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { Sampler } from "../raytracing/Sampler";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
+import { PathVertex } from "@vitral/base/vsdk/toolkit/render/sampling/PathVertex";
 
 export class ScreenSampler extends Sampler {
   public override sample(
@@ -89,7 +90,7 @@ export class ScreenSampler extends Sampler {
       (camera.getViewPlaneHeight() * camera.getViewPlaneWidth() * cosA * cosA * cosA);
 
     const cosB = -newNode.normal.dotProduct(outDir);
-    pdf = pdf * cosB / dist2;
+    pdf = PathVertex.areaDensity(pdf, cosB, dist2);
 
     if (probabilityDensityFunction !== null && probabilityDensityFunction.length > 0) {
       probabilityDensityFunction[0] = pdf;

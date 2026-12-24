@@ -5,7 +5,7 @@ import { RpkBackground } from "../../scene/RpkBackground";
 import { CameraRaySampler } from "@vitral/base/vsdk/toolkit/environment/camera/CameraRaySampler";
 import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { RayTools } from "../common/RayTools";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
@@ -80,9 +80,7 @@ export abstract class Sampler {
       return false;
     }
 
-    newNode.geometricFactor = cosA * cosB / dist2;
-
-    newNode.pdfFromPrev = pdfDir * cosB / dist2;
+    newNode.arrive(pdfDir, cosA, cosB, dist2); // Integrate over area !
 
     return true;
   }

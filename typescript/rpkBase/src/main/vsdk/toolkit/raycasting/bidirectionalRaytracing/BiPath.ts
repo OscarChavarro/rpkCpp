@@ -2,6 +2,7 @@ import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { BidirectionalPathRaytracerConfig } from "./BidirectionalPathRaytracerConfig";
+import { MultipleImportanceSampling } from "@vitral/base/vsdk/toolkit/render/sampling/MultipleImportanceSampling";
 
 export class BiPath {
   public eyePath: SimpleRaytracingPathNode | null = null;
@@ -143,7 +144,7 @@ export class BiPath {
       realPdf = pdfAcc;
     }
 
-    weight = SimpleRaytracingPathNode.multipleImportanceSampling(c * realPdf);
+    weight = MultipleImportanceSampling.power(c * realPdf);
     pdfSum = weight;
 
     nextNode = this.lightEndNode;
@@ -171,7 +172,7 @@ export class BiPath {
         tmpPdf = newPdf;
       }
 
-      pdfSum += SimpleRaytracingPathNode.multipleImportanceSampling(c * tmpPdf);
+      pdfSum += MultipleImportanceSampling.power(c * tmpPdf);
 
       currentPdf = newPdf;
       nextNode = nextNode!.previous();
@@ -206,7 +207,7 @@ export class BiPath {
         tmpPdf = newPdf;
       }
 
-      pdfSum += SimpleRaytracingPathNode.multipleImportanceSampling(c * tmpPdf);
+      pdfSum += MultipleImportanceSampling.power(c * tmpPdf);
 
       currentPdf = newPdf;
       nextNode = nextNode!.previous();

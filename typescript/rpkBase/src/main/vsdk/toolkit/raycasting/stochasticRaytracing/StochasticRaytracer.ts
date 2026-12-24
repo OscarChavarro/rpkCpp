@@ -19,7 +19,7 @@ import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { Patch } from "../../environment/geometry/elements/Patch";
 import { ToneMappingContext } from "@vitral/base/vsdk/toolkit/common/color/toneMapping/ToneMappingContext";
 import { LightList } from "../bidirectionalRaytracing/LightList";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { RayTools } from "../common/RayTools";
 import { RayTracer } from "../common/RayTracer";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
@@ -41,6 +41,7 @@ import { StorageReadout } from "./StorageReadout";
 import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { Numeric } from "../../environment/geometry/elements/Numeric";
 import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
+import { MultipleImportanceSampling } from "@vitral/base/vsdk/toolkit/render/sampling/MultipleImportanceSampling";
 
 export class StochasticRaytracer extends RayTracer {
   private static readonly PHOTON_MAP_MIN_DIST = 0.02;
@@ -525,7 +526,7 @@ Raytrace the current scene as seen with the current camera.
                   weight = 1.0;
                 }
                 else {
-                  cl = SimpleRaytracingPathNode.multipleImportanceSampling(config.nextEventSamples * lightNode.pdfFromPrev);
+                  cl = MultipleImportanceSampling.power(config.nextEventSamples * lightNode.pdfFromPrev);
 
                   if (si.DoneSomePreviousBounce(prevNode)) {
                     nrs = si.nrSamplesAfter;
@@ -534,13 +535,13 @@ Raytrace the current scene as seen with the current camera.
                     nrs = si.nrSamplesBefore;
                   }
 
-                  cr = SimpleRaytracingPathNode.multipleImportanceSampling(nrs * lightNode.pdfFromNext);
+                  cr = MultipleImportanceSampling.power(nrs * lightNode.pdfFromNext);
 
                   if (lightNode.depth >= config.samplerConfig.minDepth) {
-                    cr *= SimpleRaytracingPathNode.multipleImportanceSampling(lightNode.rrPdfFromNext);
+                    cr *= MultipleImportanceSampling.power(lightNode.rrPdfFromNext);
                   }
 
-                  weight = cl / (cl + cr);
+                  weight = MultipleImportanceSampling.weight(cl, cr);
                 }
 
                 factor = weight * geom / (lightNode.pdfFromPrev * config.nextEventSamples);
@@ -607,10 +608,10 @@ Raytrace the current scene as seen with the current camera.
         const prevNode = thisNode.previous() as SimpleRaytracingPathNode;
         cl = config.nextEventSamples *
           config.samplerConfig.neSampler!.evalPDF(camera, prevNode, thisNode, epsilon);
-        cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
+        cl = MultipleImportanceSampling.power(cl);
         cr = usedScatterSamples * thisNode.pdfFromPrev;
-        cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
-        weight = cr / (cr + cl);
+        cr = MultipleImportanceSampling.power(cr);
+        weight = MultipleImportanceSampling.weight(cr, cl);
       }
 
       const position = thisNode.previous()!.hit.getPoint();
@@ -736,11 +737,11 @@ Raytrace the current scene as seen with the current camera.
           const prevNode = thisNode.previous() as SimpleRaytracingPathNode;
           cl = config.nextEventSamples *
             config.samplerConfig.neSampler!.evalPDF(camera, prevNode, thisNode, epsilon);
-          cl = SimpleRaytracingPathNode.multipleImportanceSampling(cl);
+          cl = MultipleImportanceSampling.power(cl);
           cr = usedScatterSamples * thisNode.pdfFromPrev;
-          cr = SimpleRaytracingPathNode.multipleImportanceSampling(cr);
+          cr = MultipleImportanceSampling.power(cr);
 
-          weight = cr / (cr + cl);
+          weight = MultipleImportanceSampling.weight(cr, cl);
         }
         else {
           weight = 1;

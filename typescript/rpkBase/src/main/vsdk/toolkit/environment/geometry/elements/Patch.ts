@@ -285,13 +285,12 @@ export class Patch {
     }
   }
 
-  // Reused records, mirroring the local stack variables of the C++ port.
-  // Results are copied into the caller's hitStore before returning, so the
-  // scratch objects never escape this method.
-  private static readonly intersectScratchHit = new RpkRayHit();
+  // Reused record, mirroring the local stack variable of the C++ port. Its
+  // values are copied into the caller's hitStore before returning, so it never
+  // escapes intersect.
   private static readonly intersectScratchFaceHit = new PlanarFace.RayHit();
-  private static readonly intersectScratchU = [0.0];
-  private static readonly intersectScratchV = [0.0];
+  // The value of a new hit record, never written
+  private static readonly EMPTY_HIT = new RpkRayHit();
 
   /**
   Ray-patch intersection test, for computing form factors, creating ray-cast
@@ -308,66 +307,48 @@ export class Patch {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RpkRayHit | null,
+    hitStore: RpkRayHit,
     exclusions: RayExclusionSet
   ): RpkRayHit | null {
-    const hit = Patch.intersectScratchHit;
-    hit.setFlags(0);
-    hit.setPatch(null);
-    hit.setMaterial(null);
-
     if (exclusions.excludesPatch(this) || exclusions.excludesFace(this.getFaceIndex())) {
       return null;
     }
 
     // Side, plane hit, hit point and (u, v) in one call into the face
     const faceHit = Patch.intersectScratchFaceHit;
-    const inside = this.face.rayHit(
+    if (!this.face.rayHit(
       ray.getOrigin(),
       ray.getDirection(),
       (hitFlags & RayHitFlag.FRONT) !== 0,
       (hitFlags & RayHitFlag.BACK) !== 0,
       minimumDistance,
       maximumDistance[0]!,
-      faceHit);
-    if (inside) {
-      const distance = faceHit.getDistance();
-      let position = new Vector3Dd(faceHit.getPointX(), faceHit.getPointY(), faceHit.getPointZ());
-      hit.setPoint(position);
-      hit.setUv(faceHit.getU(), faceHit.getV());
-      hit.setFlags(hit.getFlags()
-        | (faceHit.getSide() === PlanarFace.Side.BACK ? RayHitFlag.BACK : RayHitFlag.FRONT)
-        | RayHitFlag.UV);
-      hit.setPatch(this);
-      hit.setMaterial(this.material);
-      hit.setGeometricNormal(this.normal);
-      let newFlags = hit.getFlags()
-        | RayHitFlag.PATCH
-        | RayHitFlag.POINT
-        | RayHitFlag.MATERIAL
-        | RayHitFlag.GEOMETRIC_NORMAL
-        | RayHitFlag.DISTANCE;
-      hit.setFlags(newFlags);
-      if ((hitFlags & RayHitFlag.UV) !== 0 && (hit.getFlags() & RayHitFlag.UV) === 0) {
-        position = hit.getPoint();
-        const u = Patch.intersectScratchU;
-        const v = Patch.intersectScratchV;
-        hit.getPatch()!.uv(position, u, v);
-        hit.setUv(u[0]!, v[0]!);
-        hit.setPoint(position);
-        newFlags = hit.getFlags() & RayHitFlag.UV;
-        hit.setFlags(newFlags);
-      }
-      maximumDistance[0] = distance;
-
-      if (hitStore !== null) {
-        hitStore.copyFrom(hit);
-        return hitStore;
-      }
-      return hit;
+      faceHit)) {
+      return null;
     }
+    this.recordHit(faceHit, hitStore);
+    maximumDistance[0] = faceHit.getDistance();
+    return hitStore;
+  }
 
-    return null;
+  /**
+  Fills in the hit record of an accepted hit of the face of this patch
+  */
+  public recordHit(faceHit: PlanarFace.RayHit, hitStore: RpkRayHit): void {
+    hitStore.copyFrom(Patch.EMPTY_HIT);
+    hitStore.setPoint(new Vector3Dd(faceHit.getPointX(), faceHit.getPointY(), faceHit.getPointZ()));
+    hitStore.setUv(faceHit.getU(), faceHit.getV());
+    hitStore.setPatch(this);
+    hitStore.setMaterial(this.material);
+    hitStore.setGeometricNormal(this.normal);
+    hitStore.setFlags(
+      (faceHit.getSide() === PlanarFace.Side.BACK ? RayHitFlag.BACK : RayHitFlag.FRONT)
+      | RayHitFlag.UV
+      | RayHitFlag.PATCH
+      | RayHitFlag.POINT
+      | RayHitFlag.MATERIAL
+      | RayHitFlag.GEOMETRIC_NORMAL
+      | RayHitFlag.DISTANCE);
   }
 
   /**

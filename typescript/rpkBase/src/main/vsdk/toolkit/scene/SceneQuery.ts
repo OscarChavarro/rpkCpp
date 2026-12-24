@@ -7,24 +7,28 @@ import type { RpkRayHit } from "../environment/geometry/elements/RpkRayHit";
 import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import { HeapArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
-import {
-  BinnedSahSpatialIndex,
-  type BinnedSahSpatialIndexArrays,
-} from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
-import { BinnedSahHierarchy } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy";
-import { GridSpatialIndex } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex";
-import { LinearSpatialIndex } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex";
+import { PlanarFaceTable, type PlanarFaceTableArrays } from "@vitral/base/vsdk/toolkit/environment/geometry/element/PlanarFaceTable";
 import { SpatialGroupTree } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree";
-import type { SpatialIndex } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex";
 import { SpatialIndexWorkspace } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace";
 import type { RenderRayStatistics } from "@vitral/base/vsdk/toolkit/common/statistics/RenderRayStatistics";
-import { SpatialQueryMode } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/SpatialQueryMode";
+import { PreparedScene, type PreparedSceneArrays } from "@vitral/base/vsdk/toolkit/environment/scene/PreparedScene";
+import { SceneIndexMethod } from "@vitral/base/vsdk/toolkit/environment/scene/SceneIndexMethod";
+import { SceneRayQuery } from "@vitral/base/vsdk/toolkit/environment/scene/SceneRayQuery";
 import type { AxisAlignedBoundingBox } from "@vitral/base/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox";
 import type { Compound } from "../environment/geometry/patchHierarchy/Compound";
 import { RpkGeometry } from "../environment/geometry/patchHierarchy/RpkGeometry";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
 import { SceneFaceRayTest } from "./SceneFaceRayTest";
 import type { Scene } from "./Scene";
+
+/**
+The flat arrays of a WALD2007 SceneQuery (describe), from which attach makes
+the query of another realm
+*/
+export type SceneQueryArrays = {
+  readonly preparedScene: PreparedSceneArrays;
+  readonly faces: PlanarFaceTableArrays;
+};
 
 function boxValues(box: AxisAlignedBoundingBox, values: number[]): void {
   values[0] = box.getMin().x();
@@ -70,128 +74,124 @@ Shared, read-only after construction: intersect writes only to the hit
 record and the workspace it is given. Built after the face table; a change
 of the scene geometry requires a new query.
 
-TypeScript adaptation: a WALD2007 index can be built in shared memory (an
-allocator given to the constructor), described as its flat arrays
-(describeIndex) and attached by a worker thread over the same arrays
-(attach), which then traverses the very index of the main thread.
+This class is the adapter between the RenderPark scene and the geometric
+kernel of VITRAL: it bakes the face table into a PreparedScene and a table of
+their planes and vertices (PlanarFaceTable), and asks its
+questions with SceneRayQuery. Primitive i is face i, and i is also its opaque
+material index: the material is the one of that face.
+
+TypeScript adaptation: the tables of a WALD2007 query can be built in shared
+memory (an allocator given to the constructor), described as flat arrays
+(describe) and attached by a worker thread over the same arrays (attach),
+which then traverses the very index of the main thread.
 */
 export class SceneQuery {
   private readonly scene: Scene;
   private readonly method: SceneAccelerationMethod;
-  private readonly index: SpatialIndex | null;
+  private readonly preparedScene: PreparedScene;
+  private readonly faces: PlanarFaceTable;
 
   /**
-  @param inArrayAllocator allocator of the arrays of a WALD2007 index (the
-  heap when omitted; a SharedArrayAllocator for an index the workers attach)
-  @param inIndex the index, when it is attached instead of built
+  @param inArrayAllocator allocator of the tables and of the arrays of a
+  WALD2007 index (the heap when omitted; a SharedArrayAllocator for a query the
+  workers attach)
+  @param arrays the tables, when they are attached instead of built
   */
   public constructor(
     inScene: Scene,
     inMethod: SceneAccelerationMethod,
     inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance(),
-    inIndex: SpatialIndex | null = null
+    arrays: SceneQueryArrays | null = null
   ) {
     this.scene = inScene;
     this.method = inMethod;
-    this.index = inIndex !== null ? inIndex : SceneQuery.buildIndex(this.scene, this.method, inArrayAllocator);
+    if (arrays !== null) {
+      this.preparedScene = PreparedScene.attach(arrays.preparedScene);
+      this.faces = PlanarFaceTable.attach(arrays.faces);
+      return;
+    }
+    this.preparedScene = new PreparedScene();
+    this.faces = new PlanarFaceTable();
+    this.prepare(inArrayAllocator);
   }
 
   /**
-  A WALD2007 query over the index of another realm's query, from the flat
-  arrays of its describeIndex: the same traversal, without building it. The
-  scene's face table must be the one of the described query.
+  A WALD2007 query over the tables and the index of another realm's query,
+  from the flat arrays of its describe: the same traversal, without building
+  them. The scene's face table must be the one of the described query.
   */
-  public static attach(inScene: Scene, arrays: BinnedSahSpatialIndexArrays): SceneQuery {
-    if (arrays.numberOfPrimitives !== inScene.getNumberOfFaces()) {
+  public static attach(inScene: Scene, arrays: SceneQueryArrays): SceneQuery {
+    if (arrays.preparedScene.index.numberOfPrimitives !== inScene.getNumberOfFaces()) {
       VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "SceneQuery::attach",
         "The index arrays are not those of the scene's face table");
     }
     return new SceneQuery(inScene, SceneAccelerationMethod.WALD2007_ACCELERATION,
-      HeapArrayAllocator.getInstance(), BinnedSahSpatialIndex.attach(arrays));
+      HeapArrayAllocator.getInstance(), arrays);
   }
 
   /**
-  The flat arrays of a WALD2007 index, for attach: as they are when the index
-  was built with a SharedArrayAllocator, else copied to inArrayAllocator; null
-  for the other methods (their index is built by every thread)
+  The flat arrays of a WALD2007 query, for attach: in shared memory when the
+  query was built with a SharedArrayAllocator (inArrayAllocator is for the
+  copies of an index that was not); null for the other methods (their query is
+  built by every thread)
   */
-  public describeIndex(inArrayAllocator: ArrayAllocator): BinnedSahSpatialIndexArrays | null {
-    if (!(this.index instanceof BinnedSahSpatialIndex)) {
-      return null;
-    }
-    return this.index.describe(inArrayAllocator);
+  public describe(inArrayAllocator: ArrayAllocator): SceneQueryArrays | null {
+    const preparedScene = this.preparedScene.describe(inArrayAllocator);
+    return preparedScene === null ? null : { preparedScene, faces: this.faces.describe() };
   }
 
   public destroy(): void {
   }
 
   /**
-  The VITRAL index of a method over the scene's face table, primitive i
-  being face i, or null for LEGACY_VOXEL_ACCELERATION. WALD2007 gets the face
-  boxes padded by the face tolerance plus a relative margin, so that each
-  contains every point the face test may accept; the grid gets the unpadded
-  boxes (it pads them as the legacy grid does) and the cluster hierarchy as
-  its tree of groups.
+  Bakes the faces and the index of the method. The boxes of the faces are padded
+  by the face tolerance plus a relative margin, so that each contains every point
+  the face test may accept; the grid gets the unpadded boxes (it pads them as
+  RenderPark's grid did) and the cluster hierarchy as its tree of groups.
   */
-  public static buildIndex(
-    scene: Scene,
-    method: SceneAccelerationMethod,
-    inArrayAllocator: ArrayAllocator = HeapArrayAllocator.getInstance()
-  ): SpatialIndex | null {
-    const faceBounds = scene.getFaceBounds()!;
+  private prepare(inArrayAllocator: ArrayAllocator): void {
+    const faceBounds = this.scene.getFaceBounds()!;
     const numberOfFaces = faceBounds.getNumberOfFaces();
+    const box = [0, 0, 0, 0, 0, 0];
 
-    if (method === SceneAccelerationMethod.BRUTE_FORCE_ACCELERATION) {
-      return new LinearSpatialIndex(numberOfFaces);
-    }
-
-    if (method === SceneAccelerationMethod.WALD2007_ACCELERATION) {
-      const boxes = new ArrayList<number>(6 * numberOfFaces);
-      const low = [0, 0, 0];
-      const high = [0, 0, 0];
-      for (let i = 0; i < numberOfFaces; i++) {
-        const box = faceBounds.get(i);
-        const extent = box.maxExtent();
-        low[0] = box.getMin().x();
-        low[1] = box.getMin().y();
-        low[2] = box.getMin().z();
-        high[0] = box.getMax().x();
-        high[1] = box.getMax().y();
-        high[2] = box.getMax().z();
-        const tolerance = scene.getFace(i).getTolerance();
-        for (let axis = 0; axis < 3; axis++) {
-          const magnitude = globalThis.Math.max(globalThis.Math.abs(low[axis]!), globalThis.Math.abs(high[axis]!));
-          const padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
-          boxes.add(low[axis]! - padding);
-        }
-        for (let axis = 0; axis < 3; axis++) {
-          const magnitude = globalThis.Math.max(globalThis.Math.abs(low[axis]!), globalThis.Math.abs(high[axis]!));
-          const padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
-          boxes.add(high[axis]! + padding);
-        }
+    for (let i = 0; i < numberOfFaces; i++) {
+      const bounds = faceBounds.get(i);
+      const extent = bounds.maxExtent();
+      const tolerance = this.scene.getFace(i).getTolerance();
+      boxValues(bounds, box);
+      for (let axis = 0; axis < 3; axis++) {
+        const magnitude = globalThis.Math.max(globalThis.Math.abs(box[axis]!), globalThis.Math.abs(box[axis + 3]!));
+        const padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
+        box[axis]! -= padding;
+        box[axis + 3]! += padding;
       }
-      return new BinnedSahSpatialIndex(
-        boxes, new ArrayList<number>(), BinnedSahHierarchy.DEFAULT_MAXIMUM_LEAF_SIZE, inArrayAllocator);
+      this.preparedScene.addPrimitive(0, box, i);
     }
 
-    if (method === SceneAccelerationMethod.VOXEL_ACCELERATION) {
+    if (this.method === SceneAccelerationMethod.VOXEL_ACCELERATION) {
       const rawBoxes = new ArrayList<number>(6 * numberOfFaces);
-      const box = [0, 0, 0, 0, 0, 0];
       for (let i = 0; i < numberOfFaces; i++) {
         boxValues(faceBounds.get(i), box);
         for (let k = 0; k < 6; k++) {
           rawBoxes.add(box[k]!);
         }
       }
-      const root = scene.clusteredRootGeometry as RpkGeometry;
+      const root = this.scene.clusteredRootGeometry as RpkGeometry;
       const rootBox = [0, 0, 0, 0, 0, 0];
       boxValues(root.boundingBox, rootBox);
       const tree = new SpatialGroupTree(rawBoxes, rootBox);
       addMembers(tree, 0, root);
-      return new GridSpatialIndex(tree);
+      this.preparedScene.buildGridIndex(tree);
     }
-
-    return null;
+    else {
+      this.preparedScene.buildIndex(this.method === SceneAccelerationMethod.WALD2007_ACCELERATION
+        ? SceneIndexMethod.WALD2007_BINNED_SAH : SceneIndexMethod.BRUTE_FORCE, inArrayAllocator);
+    }
+    // In the order of the leaves, so a leaf is a range of the table
+    for (let i = 0; i < numberOfFaces; i++) {
+      this.faces.addFace(this.scene.getFace(this.preparedScene.getPrimitiveAt(i)).getFace());
+    }
+    this.faces.close(inArrayAllocator);
   }
 
   /** The option name of a method: voxel, wald2007, bruteforce */
@@ -233,8 +233,8 @@ export class SceneQuery {
     return this.method;
   }
 
-  public getIndex(): SpatialIndex | null {
-    return this.index;
+  public getPreparedScene(): PreparedScene {
+    return this.preparedScene;
   }
 
   /**
@@ -252,15 +252,16 @@ export class SceneQuery {
     exclusions: RayExclusionSet,
     workspace: SceneQueryWorkspace
   ): RpkRayHit | null {
-    const test = new SceneFaceRayTest(this.scene, ray, hitFlags, exclusions, hitStore);
+    const test = new SceneFaceRayTest(this.scene, this.preparedScene, this.faces, ray, hitFlags, exclusions);
     const indexRay = Ray.fromAffine(ray.getOrigin(), ray.getDirection());
-    const mode = (hitFlags & RayHitFlag.ANY) !== 0
-      ? SpatialQueryMode.ANY_HIT : SpatialQueryMode.CLOSEST_HIT;
-    const result = this.index!.query(
-      indexRay, minimumDistance, maximumDistance[0]!, mode, test, workspace.getIndexWorkspace()!);
+    const indexWorkspace = workspace.getIndexWorkspace()!;
+    const result = (hitFlags & RayHitFlag.ANY) !== 0
+      ? SceneRayQuery.anyHitInRanges(this.preparedScene, indexRay, minimumDistance, maximumDistance[0]!, test, indexWorkspace)
+      : SceneRayQuery.closestHitInRanges(this.preparedScene, indexRay, minimumDistance, maximumDistance[0]!, test, indexWorkspace);
     if (!result.hasHit()) {
       return null;
     }
+    test.storeHit(result.getPrimitive(), hitStore);
     maximumDistance[0] = result.getParameter();
     return hitStore;
   }
@@ -278,7 +279,7 @@ export class SceneQueryWorkspace {
   private rayStatistics: RenderRayStatistics | null; // Optional, owned by the caller
 
   public constructor(query: SceneQuery) {
-    this.indexWorkspace = new SpatialIndexWorkspace(query.getIndex()!.getWorkspaceSize());
+    this.indexWorkspace = new SpatialIndexWorkspace(query.getPreparedScene().getWorkspaceSize());
     this.rayStatistics = null;
   }
 

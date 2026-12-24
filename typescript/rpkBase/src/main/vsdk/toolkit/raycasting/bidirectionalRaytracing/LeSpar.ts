@@ -1,6 +1,6 @@
 import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
 import { RadianceMethod } from "../../scene/RadianceMethod";
-import { PathRayType } from "../common/PathRayType";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { BiPath } from "./BiPath";
 import { Spar } from "./Spar";

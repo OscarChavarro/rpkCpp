@@ -122,7 +122,7 @@ export class MeshSurface extends RpkGeometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RpkRayHit | null,
+    hitStore: RpkRayHit,
     exclusions: RayExclusionSet,
     _epsilon: number
   ): RpkRayHit | null {

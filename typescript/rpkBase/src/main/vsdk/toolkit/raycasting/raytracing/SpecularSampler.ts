@@ -4,6 +4,12 @@ import { SceneQuery } from "../../scene/SceneQuery";
 import type { SceneQueryWorkspace } from "../../scene/SceneQuery";
 import { SimpleRaytracingPathNode } from "../common/SimpleRaytracingPathNode";
 import { SurfaceSampler } from "./SurfaceSampler";
+import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
+import { ColorRgbMutable } from "@vitral/base/vsdk/toolkit/common/color/ColorRgbMutable";
+import type { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { ScatteringComponent } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringComponent";
+import { ScatteringFrame } from "@vitral/base/vsdk/toolkit/environment/material/ScatteringFrame";
+import { PathRayType } from "@vitral/base/vsdk/toolkit/render/sampling/PathRayType";
 
 export class SpecularSampler extends SurfaceSampler {
   public override sample(
@@ -21,16 +27,112 @@ export class SpecularSampler extends SurfaceSampler {
     flags = 0
   ): boolean {
     void camera;
-    void sceneQuery;
-    void sceneBackground;
-    void prevNode;
-    void thisNode;
-    void newNode;
-    void x1;
     void x2;
     void doRR;
-    void flags;
-    return false;
+    let dir: Vector3Dd;
+    let pdfDir = 1.0;
+    let reflect: boolean;
+
+    // Choose a scattering mode : reflection vs. refraction
+    let reflectance = new ColorRgb(0.0, 0.0, 0.0);
+    if (thisNode.useBsdf !== null) {
+      const shadingPointOk = [false];
+      thisNode.hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+      if (!shadingPointOk[0]) {
+        return false;
+      }
+      reflectance = thisNode.useBsdf.scatteredPower(ScatteringComponent.reflectionComponents(flags), null);
+    }
+    let transmittance = new ColorRgb(0.0, 0.0, 0.0);
+    if (thisNode.useBsdf !== null) {
+      const shadingPointOk = [false];
+      thisNode.hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+      if (!shadingPointOk[0]) {
+        return false;
+      }
+      transmittance = thisNode.useBsdf.scatteredPower(ScatteringComponent.transmissionComponents(flags), null);
+    }
+
+    const avgReflectance = reflectance.average();
+    const avgTransmittance = transmittance.average();
+    const avgScattering = avgReflectance + avgTransmittance;
+
+    if (avgScattering < epsilon) {
+      return false;
+    }
+
+    // Just using one of the random numbers for scatter mode choice
+    if (x1 * avgScattering < avgReflectance) {
+      // REFLECT
+      reflect = true;
+      pdfDir *= avgReflectance / avgScattering;
+
+      dir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
+    }
+    else {
+      // REFRACT
+      const dummyBoolean = [false];
+
+      reflect = false;
+      pdfDir *= avgTransmittance / avgScattering;
+
+      // A null medium is vacuum
+      const inIndex = thisNode.inBsdf === null ? 1.0 : thisNode.inBsdf.getRefractionIndex();
+      const outIndex = thisNode.outBsdf === null ? 1.0 : thisNode.outBsdf.getRefractionIndex();
+
+      dir = ScatteringFrame.idealRefraction(
+        thisNode.inDirT,
+        thisNode.normal,
+        inIndex,
+        outIndex,
+        dummyBoolean);
+    }
+
+    if (pdfDir < epsilon) {
+      return false;
+    }
+
+    // Reflection Type, changes thisNode.rayType and newNode.inBsdf
+    SurfaceSampler.DetermineRayType(thisNode, newNode, dir);
+
+    // Transfer
+    if (!this.sampleTransfer(
+      sceneQuery,
+      sceneSceneQueryWorkspace,
+      sceneBackground,
+      thisNode,
+      newNode,
+      dir,
+      pdfDir,
+      epsilon)) {
+      thisNode.rayType = PathRayType.STOPS;
+      return false;
+    }
+
+    // Fill in bsdf evaluation. This is just reflectance or transmittance
+    // No components yet here !!
+    if (reflect) {
+      thisNode.bsdfEval = new ColorRgbMutable(reflectance);
+    }
+    else {
+      thisNode.bsdfEval = new ColorRgbMutable(transmittance);
+    }
+
+    // Fill in probability for previous node, normally not yet used
+    if (this.computeFromNextPdf && prevNode !== null) {
+      const cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+
+      // prevPdf : new->this->prev pdf evaluation
+      // normal direction is handled by the evalPdf routine
+
+      const pdfRR = avgScattering;
+      const pdfDirI = pdfDir;
+
+      prevNode.rrPdfFromNext = pdfRR;
+      prevNode.pdfFromNext = thisNode.previousAreaDensity(pdfDirI, cosI);
+    }
+
+    return true; // Node filled in
   }
 
   public override evalPDF(

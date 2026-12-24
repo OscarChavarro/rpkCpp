@@ -2,7 +2,7 @@
 The spatial index behind the scene query (option -scene-acceleration):
 - VOXEL_ACCELERATION: VITRAL's GridSpatialIndex, the port of RenderPark's grid;
 - WALD2007_ACCELERATION: VITRAL's BinnedSahSpatialIndex (the default);
-- BRUTE_FORCE_ACCELERATION: VITRAL's LinearSpatialIndex, every face tested.
+- BRUTE_FORCE_ACCELERATION: every face tested, in the order of the table.
 Every method prunes only: the exact face test decides each hit.
 */
 export enum SceneAccelerationMethod {

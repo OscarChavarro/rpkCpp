@@ -27,7 +27,7 @@ export class Compound extends RpkGeometry {
     minimumDistance: number,
     maximumDistance: number[],
     hitFlags: number,
-    hitStore: RpkRayHit | null,
+    hitStore: RpkRayHit,
     exclusions: RayExclusionSet,
     epsilon: number
   ): RpkRayHit | null {

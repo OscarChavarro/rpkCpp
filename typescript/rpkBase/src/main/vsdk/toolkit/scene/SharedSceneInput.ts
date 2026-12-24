@@ -3,7 +3,6 @@ import type { WorkerTransferValue } from "@vitral/base/java/concurrent/WorkerPro
 import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
-import type { BinnedSahSpatialIndexArrays } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
 import { Patch } from "../environment/geometry/elements/Patch";
 import { PatchSet } from "../environment/geometry/patchHierarchy/PatchSet";
 import { RpkVertex } from "../environment/geometry/elements/RpkVertex";
@@ -15,6 +14,7 @@ import { RpkGeometry } from "../environment/geometry/patchHierarchy/RpkGeometry"
 import { GeometryClassId } from "../environment/geometry/patchHierarchy/GeometryClassId";
 import { Scene } from "./Scene";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
+import type { SceneQueryArrays } from "./SceneQuery";
 import { SceneRadiometry } from "./SceneRadiometry";
 
 /**
@@ -45,9 +45,9 @@ the arrays when they are over shared memory (a SharedArrayAllocator).
 export interface SharedSceneInputData {
   readonly [key: string]: WorkerTransferValue;
   readonly accelerationMethod: number;
-  // The main thread's WALD2007 index (SceneQuery.describeIndex), or null for
-  // the other methods
-  readonly sceneIndex: BinnedSahSpatialIndexArrays | null;
+  // The tables of the main thread's WALD2007 query (SceneQuery.describe), or
+  // null for the other methods
+  readonly sceneQuery: SceneQueryArrays | null;
   // Vertices: the distinct RpkVertex objects of the faces, in their first use
   readonly vertexPoints: Float64Array; // 3 per vertex
   readonly vertexNormals: Float64Array; // 3 per vertex, when the flag says so
@@ -91,8 +91,8 @@ and geometries are made by their constructors from the same values, so their
 derived data (planes, areas, tolerances, bounds) are the main thread's, bit for
 bit; the boxes of the geometries are then set to the main thread's values,
 and the face table is checked against the main thread's. The scene query
-attaches the main thread's WALD2007 index (Scene.attachSceneQuery, over the
-arrays of SceneQuery.describeIndex, in shared memory when the main thread
+attaches the main thread's WALD2007 tables and index (Scene.attachSceneQuery, over the
+arrays of SceneQuery.describe, in shared memory when the main thread
 built it with a SharedArrayAllocator): the very nodes, so the same traversal
 order. With another method (no index arrays), the index is built again by
 the same deterministic build over the same face boxes.
@@ -275,7 +275,7 @@ export class SharedSceneInput {
 
     return {
       accelerationMethod: scene.getAccelerationMethod(),
-      sceneIndex: scene.getSceneQuery() === null ? null : scene.getSceneQuery()!.describeIndex(allocator),
+      sceneQuery: scene.getSceneQuery() === null ? null : scene.getSceneQuery()!.describe(allocator),
       vertexPoints,
       vertexNormals,
       vertexFlags,
@@ -455,9 +455,9 @@ export class SharedSceneInput {
         VsdkLogger.reportMessage(null, VsdkLogger.FATAL_ERROR, "SharedSceneInput::restore", "Face table out of step with the main thread");
       }
     }
-    if (data.sceneIndex !== null
+    if (data.sceneQuery !== null
       && data.accelerationMethod === SceneAccelerationMethod.WALD2007_ACCELERATION) {
-      scene.attachSceneQuery(data.sceneIndex);
+      scene.attachSceneQuery(data.sceneQuery);
     }
     else {
       scene.buildSceneQuery();

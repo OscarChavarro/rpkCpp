@@ -7,7 +7,7 @@ import { PatchSet } from "../environment/geometry/patchHierarchy/PatchSet";
 import { String as JavaString } from "@vitral/base/java/lang/String";
 import type { ArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/ArrayAllocator";
 import { HeapArrayAllocator } from "@vitral/base/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator";
-import type { BinnedSahSpatialIndexArrays } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex";
+import type { GridSpatialIndex } from "@vitral/base/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex";
 import { Logger as VsdkLogger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import { RpkBackground } from "./RpkBackground";
 import { Camera } from "@vitral/base/vsdk/toolkit/environment/camera/Camera";
@@ -19,7 +19,7 @@ import { FaceColorTable } from "../environment/geometry/elements/FaceColorTable"
 import { FaceVisibilityTable } from "./FaceVisibilityTable";
 import { RadianceElementTable } from "./RadianceElementTable";
 import { SceneAccelerationMethod } from "./SceneAccelerationMethod";
-import { SceneQuery, SceneQueryWorkspace } from "./SceneQuery";
+import { SceneQuery, type SceneQueryArrays, SceneQueryWorkspace } from "./SceneQuery";
 import { SceneRadiometry } from "./SceneRadiometry";
 
 export class Scene {
@@ -349,6 +349,10 @@ export class Scene {
 
   private printSceneQuery(): void {
     process.stdout.write(`= scene query (${SceneQuery.methodName(this.accelerationMethod)}) ===========================================================\n`);
+    if (this.sceneQuery !== null && this.accelerationMethod === SceneAccelerationMethod.VOXEL_ACCELERATION) {
+      const grid = this.sceneQuery.getPreparedScene().getIndex() as GridSpatialIndex;
+      process.stdout.write(`${grid.getNumberOfItems()} items in ${grid.getNumberOfGrids()} grids, ${grid.getResolution(0)} cells per axis in the top grid\n`);
+    }
   }
 
   /** The index buildSceneQuery uses; set while the scene is being built */
@@ -373,7 +377,7 @@ export class Scene {
   }
 
   /**
-  The allocator of the arrays of the index buildSceneQuery builds (WALD2007):
+  The allocator of the arrays of the query buildSceneQuery builds (WALD2007):
   a SharedArrayAllocator when worker threads will attach it (see
   SceneQuery.attach); the arrays hold the same values, so the queries are
   the same
@@ -383,11 +387,11 @@ export class Scene {
   }
 
   /**
-  A worker thread: the scene query over the index of the main thread's scene
-  query (its describeIndex arrays), instead of buildSceneQuery. Called once,
+  A worker thread: the scene query over the tables of the main thread's scene
+  query (its describe arrays), instead of buildSceneQuery. Called once,
   after buildFaceTable.
   */
-  public attachSceneQuery(arrays: BinnedSahSpatialIndexArrays): void {
+  public attachSceneQuery(arrays: SceneQueryArrays): void {
     if (this.sceneQuery !== null) {
       this.sceneQuery.destroy();
     }
