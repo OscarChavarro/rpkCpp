@@ -124,7 +124,7 @@ SpecularSampler::sample(
         pdfDirI = pdfDir;
 
         prevNode->rrPdfFromNext = pdfRR;
-        prevNode->pdfFromNext = pdfDirI * thisNode->geometricFactor / cosI;
+        prevNode->pdfFromNext = thisNode->previousAreaDensity(pdfDirI, cosI);
     }
 
     return true; // Node filled in

@@ -6,12 +6,9 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 #include "vsdk/toolkit/environment/geometry/elements/RayHitFlag.h"
-#include "vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.h"
-#include "vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.h"
-#include "vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.txx"
-#include "vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.h"
 #include "vsdk/toolkit/environment/geometry/patchHierarchy/Compound.h"
+#include "vsdk/toolkit/environment/scene/SceneRayQuery.h"
 #include "vsdk/toolkit/scene/Scene.h"
 #include "vsdk/toolkit/scene/SceneFaceRayTest.h"
 #include "vsdk/toolkit/scene/SceneQuery.h"
@@ -52,44 +49,39 @@ addMembers(SpatialGroupTree *tree, const int group, const RpkGeometry *geometry)
 SceneQuery::SceneQuery(const Scene *inScene, const SceneAccelerationMethod inMethod):
     scene(inScene),
     method(inMethod),
-    index(buildIndex(*inScene, inMethod))
+    preparedScene(),
+    faces()
 {
+    prepare();
 }
 
 SceneQuery::~SceneQuery() {
-    delete index;
-    index = nullptr;
 }
 
-SpatialIndex *
-SceneQuery::buildIndex(const Scene &scene, const SceneAccelerationMethod method) {
-    const FaceBoundsTable *faceBounds = scene.getFaceBounds();
+/**
+Bakes the faces and the index of the method. The boxes of the faces are padded
+by the face tolerance plus a relative margin, so that each contains every point
+the face test may accept; the grid gets the unpadded boxes (it pads them as
+RenderPark's grid did) and the cluster hierarchy as its tree of groups.
+*/
+void
+SceneQuery::prepare() {
+    const FaceBoundsTable *faceBounds = scene->getFaceBounds();
     const int numberOfFaces = faceBounds->getNumberOfFaces();
 
-    if ( method == SceneAccelerationMethod::BRUTE_FORCE_ACCELERATION ) {
-        return new LinearSpatialIndex(numberOfFaces);
-    }
-
-    if ( method == SceneAccelerationMethod::WALD2007_ACCELERATION ) {
-        java::ArrayList<double> boxes(6L * numberOfFaces);
-        for ( int i = 0; i < numberOfFaces; i++ ) {
-            const AxisAlignedBoundingBox &box = faceBounds->get(i);
-            const double extent = box.maxExtent();
-            const double low[3] = {box.getMin().x(), box.getMin().y(), box.getMin().z()};
-            const double high[3] = {box.getMax().x(), box.getMax().y(), box.getMax().z()};
-            const double tolerance = scene.getFace(i)->getTolerance();
-            for ( int axis = 0; axis < 3; axis++ ) {
-                const double magnitude = java::Math::max(java::Math::abs(low[axis]), java::Math::abs(high[axis]));
-                const double padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
-                boxes.add(low[axis] - padding);
-            }
-            for ( int axis = 0; axis < 3; axis++ ) {
-                const double magnitude = java::Math::max(java::Math::abs(low[axis]), java::Math::abs(high[axis]));
-                const double padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
-                boxes.add(high[axis] + padding);
-            }
+    for ( int i = 0; i < numberOfFaces; i++ ) {
+        const AxisAlignedBoundingBox &bounds = faceBounds->get(i);
+        const double extent = bounds.maxExtent();
+        const double tolerance = scene->getFace(i)->getTolerance();
+        double box[6];
+        boxValues(bounds, box);
+        for ( int axis = 0; axis < 3; axis++ ) {
+            const double magnitude = java::Math::max(java::Math::abs(box[axis]), java::Math::abs(box[axis + 3]));
+            const double padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
+            box[axis] -= padding;
+            box[axis + 3] += padding;
         }
-        return new BinnedSahSpatialIndex(boxes, java::ArrayList<int>());
+        preparedScene.addPrimitive(0, box, i);
     }
 
     if ( method == SceneAccelerationMethod::VOXEL_ACCELERATION ) {
@@ -101,15 +93,21 @@ SceneQuery::buildIndex(const Scene &scene, const SceneAccelerationMethod method)
                 rawBoxes.add(box[k]);
             }
         }
-        const RpkGeometry *root = scene.clusteredRootGeometry;
+        const RpkGeometry *root = scene->clusteredRootGeometry;
         double rootBox[6];
         boxValues(root->boundingBox, rootBox);
         SpatialGroupTree tree(rawBoxes, rootBox);
         addMembers(&tree, 0, root);
-        return new GridSpatialIndex(tree);
+        preparedScene.buildGridIndex(tree);
+    } else {
+        preparedScene.buildIndex(method == SceneAccelerationMethod::WALD2007_ACCELERATION
+            ? SceneIndexMethod::WALD2007_BINNED_SAH : SceneIndexMethod::BRUTE_FORCE);
     }
-
-    return nullptr;
+    // In the order of the leaves, so a leaf is a range of the table
+    for ( int i = 0; i < numberOfFaces; i++ ) {
+        faces.addFace(scene->getFace(preparedScene.getPrimitiveAt(i))->getFace());
+    }
+    faces.close();
 }
 
 const char *
@@ -154,25 +152,22 @@ SceneQuery::intersect(
     const RayExclusionSet &exclusions,
     SceneQueryWorkspace *workspace) const
 {
-    SceneFaceRayTest test(*scene, ray, hitFlags, exclusions, hitStore);
+    SceneFaceRayTest test(*scene, preparedScene, faces, ray, hitFlags, exclusions);
     const Ray indexRay = Ray::fromAffine(ray->getOrigin(), ray->getDirection());
-    const SpatialQueryMode mode = (hitFlags & RayHitFlag::ANY) != 0
-        ? SpatialQueryMode::ANY_HIT : SpatialQueryMode::CLOSEST_HIT;
-    // The ported grid takes the face test by its type, so the compiler can
-    // inline it into the cell loop (no virtual call per candidate face)
-    const SpatialQueryResult result = method == SceneAccelerationMethod::VOXEL_ACCELERATION
-        ? static_cast<const GridSpatialIndex *>(index)->queryWith(
-            indexRay, minimumDistance, *maximumDistance, mode, test, *workspace->getIndexWorkspace())
-        : index->query(indexRay, minimumDistance, *maximumDistance, mode, test, *workspace->getIndexWorkspace());
+    SpatialIndexWorkspace &indexWorkspace = *workspace->getIndexWorkspace();
+    const SpatialQueryResult result = (hitFlags & RayHitFlag::ANY) != 0
+        ? SceneRayQuery::anyHitInRanges(preparedScene, indexRay, minimumDistance, *maximumDistance, test, indexWorkspace)
+        : SceneRayQuery::closestHitInRanges(preparedScene, indexRay, minimumDistance, *maximumDistance, test, indexWorkspace);
     if ( !result.hasHit() ) {
         return nullptr;
     }
-    *maximumDistance = static_cast<double>(result.getParameter());
+    test.storeHit(result.getPrimitive(), hitStore);
+    *maximumDistance = result.getParameter();
     return hitStore;
 }
 
 SceneQueryWorkspace::SceneQueryWorkspace(const SceneQuery &query):
-    indexWorkspace(new SpatialIndexWorkspace(query.getIndex()->getWorkspaceSize()))
+    indexWorkspace(new SpatialIndexWorkspace(query.getPreparedScene().getWorkspaceSize()))
 {
 }
 

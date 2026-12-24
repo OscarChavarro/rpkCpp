@@ -29,22 +29,16 @@ LightListIterator::Next() {
 }
 
 LightList::LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPatches):
-    lights()
+    lights(), flux(), importance()
 {
-    LightInfo info{};
     ColorRgb lightColor(0.0, 0.0, 0.0);
 
-    totalFlux = 0.0;
-    lightCount = 0;
     includeVirtual = includeVirtualPatches;
-    totalImp = 0.0;
 
     for ( int i = 0; list != nullptr && i < list->size(); i++ ) {
         Patch *light = list->get(i);
         if ( (!light->hasZeroVertices() || includeVirtual)
             && ( light->getMaterial() != nullptr && light->getMaterial()->hasEmission() ) ) {
-            info.light = light;
-
             // calc emittedFlux
             if ( light->hasZeroVertices() ) {
                 ColorRgb e(0.0, 0.0, 0.0);
@@ -53,15 +47,13 @@ LightList::LightList(const java::ArrayList<Patch *> *list, bool includeVirtualPa
                 } else {
                     e = light->getMaterial()->emittance(ScatteringComponent::DIFFUSE);
                 }
-                info.emittedFlux = e.average();
+                flux.add(e.average());
             } else {
                 lightColor = PatchRadiometry::averageEmittance(light, ScatteringComponent::DIFFUSE);
-                info.emittedFlux = lightColor.average() * light->getArea();
+                flux.add(lightColor.average() * light->getArea());
             }
 
-            totalFlux += info.emittedFlux;
-            lightCount++;
-            lights.add(info);
+            lights.add(light);
         }
     }
 }
@@ -76,58 +68,25 @@ LightList::size() const {
 
 Patch *
 LightList::lightAt(long index) const {
-    return lights.get(index).light;
+    return lights.get(index);
 }
 
 /**
-Index of the first light at or after `from` that the sampling routines
-consider (virtual lights only when they are included), or size() when none
-*/
-long
-LightList::nextSampledIndex(long from) const {
-    const long count = lights.size();
-    long index = from;
-    while ( index < count && lights.get(index).light->hasZeroVertices() && !includeVirtual ) {
-        index++;
-    }
-    return index;
-}
-
-/**
-Returns sampled patch, scales x_1 back to a random in 0..1
+The light that a choice samples; scales x_1 back to a random in 0..1
 */
 Patch *
-LightList::sample(double *x1, double *pdf) {
-    const long count = lights.size();
-    double rnd = *x1 * totalFlux;
-    double currentSum;
-
-    long index = nextSampledIndex(0);
-    if ( index >= count ) {
+LightList::sampleFrom(const WeightedChoice &choice, double *x1, double *pdf) const {
+    const int index = choice.sample(x1, pdf);
+    if ( index < 0 ) {
         Logger::reportMessage("LightList", Logger::WARNING, "CLightList::sample", "No lights available");
         return nullptr;
     }
-    const LightInfo *info = &lights.get(index);
+    return lights.get(index);
+}
 
-    currentSum = info->emittedFlux;
-
-    while ( rnd > currentSum ) {
-        const LightInfo *lastInfo = info;
-        index = nextSampledIndex(index + 1);
-
-        if ( index < count ) {
-            info = &lights.get(index);
-            currentSum += info->emittedFlux;
-        } else {
-            info = lastInfo;
-            rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
-        }
-    }
-
-    *x1 = ((*x1 - ((currentSum - info->emittedFlux) / totalFlux)) /
-           (info->emittedFlux / totalFlux));
-    *pdf = info->emittedFlux / totalFlux;
-    return info->light;
+Patch *
+LightList::sample(double *x1, double *pdf) {
+    return sampleFrom(flux, x1, pdf);
 }
 
 double
@@ -144,7 +103,7 @@ LightList::evalPdfVirtual(const Patch *light, const Vector3Dd */*point*/) const 
     } else {
         e = light->getMaterial()->emittance(all);
     }
-    probabilityDensityFunction = e.average() / totalFlux;
+    probabilityDensityFunction = e.average() / flux.getTotal();
 
     return probabilityDensityFunction;
 }
@@ -158,7 +117,7 @@ LightList::evalPdfReal(const Patch *light, const Vector3Dd */*point*/) const {
     color = PatchRadiometry::averageEmittance(light, ScatteringComponent::DIFFUSE);
 
     // Prob for choosing this light
-    pdf = color.average() * light->getArea() / totalFlux;
+    pdf = color.average() * light->getArea() / flux.getTotal();
 
     return pdf;
 }
@@ -168,7 +127,7 @@ LightList::evalPdf(const Patch *light, const Vector3Dd *point, double epsilon) c
     // TODO!!!  1) patch should become class
     //          2) virtual patch should become child-class
     //          3) this method should be handled by specialisation
-    if ( totalFlux < epsilon ) {
+    if ( flux.getTotal() < epsilon ) {
         return 0.0;
     }
     if ( light->hasZeroVertices() ) {
@@ -283,15 +242,9 @@ LightList::computeLightImportance(const Vector3Dd *point, const Vector3Dd *norma
         return; // Still ok !!
     }
 
-    const long count = lights.size();
-
-    totalImp = 0.0;
-
-    for ( long index = nextSampledIndex(0); index < count; index = nextSampledIndex(index + 1) ) {
-        LightInfo &info = lights.get(index);
-        const double imp = computeOneLightImportance(info.light, point, normal, info.emittedFlux);
-        totalImp += imp;
-        info.importance = imp;
+    importance.clear();
+    for ( int i = 0; i < lights.size(); i++ ) {
+        importance.add(computeOneLightImportance(lights.get(i), point, normal, flux.getWeight(i)));
     }
 }
 
@@ -299,40 +252,12 @@ Patch *
 LightList::sampleImportant(const Vector3Dd *point, const Vector3Dd *normal, double *x1, double *pdf, double epsilon) {
     computeLightImportance(point, normal, epsilon);
 
-    if ( totalImp == 0 ) {
+    if ( importance.getTotal() == 0 ) {
         // No light is important, but we must return one (->optimize ?)
         return (sample(x1, pdf));
     }
 
-    const long count = lights.size();
-    double rnd = *x1 * totalImp;
-
-    long index = nextSampledIndex(0);
-    if ( index >= count ) {
-        Logger::reportMessage("LightList", Logger::WARNING, "CLightList::sample", "No lights available");
-        return nullptr;
-    }
-    const LightInfo *info = &lights.get(index);
-
-    double currentSum = info->importance;
-
-    while ( rnd > currentSum ) {
-        const LightInfo *lastInfo = info;
-        index = nextSampledIndex(index + 1);
-
-        if ( index < count ) {
-            info = &lights.get(index);
-            currentSum += info->importance;
-        } else {
-            info = lastInfo;
-            rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
-        }
-    }
-
-    *x1 = ((*x1 - ((currentSum - info->importance) / totalImp)) /
-           (info->importance / totalImp));
-    *pdf = info->importance / totalImp;
-    return info->light;
+    return sampleFrom(importance, x1, pdf);
 }
 
 double
@@ -350,7 +275,7 @@ LightList::evalPdfImportant(
     // Search the light in the list :-(
     const long count = lights.size();
     long index = 0;
-    while ( index < count && lights.get(index).light != light ) {
+    while ( index < count && lights.get(index) != light ) {
         index++;
     }
 
@@ -360,10 +285,10 @@ LightList::evalPdfImportant(
     }
 
     // Prob for choosing this light
-    if ( totalImp < epsilon ) {
+    if ( importance.getTotal() < epsilon ) {
         pdf = 0.0;
     } else {
-        pdf = lights.get(index).importance / totalImp;
+        pdf = importance.getWeight(static_cast<int>(index)) / importance.getTotal();
     }
 
     return pdf;

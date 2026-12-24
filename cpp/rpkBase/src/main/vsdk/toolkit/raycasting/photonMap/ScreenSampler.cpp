@@ -99,7 +99,7 @@ ScreenSampler::evalPDF(
         (camera->getViewPlaneHeight() * camera->getViewPlaneWidth() * cosA * cosA * cosA);
 
     cosB = -newNode->normal.dotProduct(outDir);
-    probabilityDensityFunction = probabilityDensityFunction * cosB / dist2;
+    probabilityDensityFunction = PathVertex::areaDensity(probabilityDensityFunction, cosB, dist2);
 
     return probabilityDensityFunction;
 }

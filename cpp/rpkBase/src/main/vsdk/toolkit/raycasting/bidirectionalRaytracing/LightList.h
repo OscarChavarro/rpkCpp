@@ -7,23 +7,22 @@ this class can be used for sampling lights
 #define __LIGHT_LIST__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/raycasting/bidirectionalRaytracing/LightInfo.h"
+#include "vsdk/toolkit/render/sampling/WeightedChoice.h"
 #include "vsdk/toolkit/environment/geometry/elements/Patch.h"
 
 class LightList final {
   private:
-    // Lights in insertion order (the order in which they are sampled)
-    java::ArrayList<LightInfo> lights;
+    // Lights in insertion order (the order in which they are sampled). The
+    // virtual ones are there only when they are included.
+    java::ArrayList<Patch *> lights;
 
-    // Total flux ( sum(L * A * PI))
-    double totalFlux;
-    double totalImp;
+    WeightedChoice flux; // By emitted flux (L * A * PI)
+    WeightedChoice importance; // By importance at lastPoint
     bool includeVirtual;
-    int lightCount;
     Vector3Dd lastPoint;
     Vector3Dd lastNormal;
 
-    long nextSampledIndex(long from) const;
+    Patch *sampleFrom(const WeightedChoice &choice, double *x1, double *pdf) const;
 
     void computeLightImportance(const Vector3Dd *point, const Vector3Dd *normal, double epsilon);
 

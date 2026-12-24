@@ -79,6 +79,7 @@ class Patch {
     bool hasZeroVertices() const;
     void interpolatedFrameAtUv(double u, double v, Vector3Dd *X, Vector3Dd *Y, Vector3Dd *Z, double epsilon) const;
     RpkRayHit *intersect(const Ray *ray, double minimumDistance, double *maximumDistance, int hitFlags, RpkRayHit *hitStore, const RayExclusionSet &exclusions) const;
+    void recordHit(const PlanarFace::RayHit &faceHit, RpkRayHit *hitStore) const;
     Vector3Dd midPoint() const;
     Vector3Dd *pointBarycentricMapping(double u, double v, Vector3Dd *point) const;
     void setId(unsigned newId);

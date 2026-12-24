@@ -299,7 +299,7 @@ Scene::printSceneQuery() const {
     java::System::out.printf("= scene query (%s) ===========================================================\n",
         SceneQuery::methodName(accelerationMethod));
     if ( sceneQuery != nullptr && accelerationMethod == SceneAccelerationMethod::VOXEL_ACCELERATION ) {
-        const GridSpatialIndex *grid = static_cast<const GridSpatialIndex *>(sceneQuery->getIndex());
+        const GridSpatialIndex *grid = static_cast<const GridSpatialIndex *>(sceneQuery->getPreparedScene().getIndex());
         java::System::out.printf("%d items in %d grids, %d cells per axis in the top grid\n",
             grid->getNumberOfItems(), grid->getNumberOfGrids(), grid->getResolution(0));
     }

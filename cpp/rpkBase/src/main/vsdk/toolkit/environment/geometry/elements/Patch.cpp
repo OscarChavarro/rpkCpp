@@ -255,58 +255,48 @@ Patch::intersect(
     RpkRayHit *hitStore,
     const RayExclusionSet &exclusions) const
 {
-    RpkRayHit hit;
-
     if ( exclusions.excludesPatch(this) || exclusions.excludesFace(getFaceIndex()) ) {
         return nullptr;
     }
 
     // Side, plane hit, hit point and (u, v) in one call into the face
     PlanarFace::RayHit faceHit;
-    const bool inside = face.rayHit(
-        ray->getOrigin(),
-        ray->getDirection(),
-        (hitFlags & RayHitFlag::FRONT) != 0,
-        (hitFlags & RayHitFlag::BACK) != 0,
-        minimumDistance,
-        *maximumDistance,
-        &faceHit);
-    if ( inside ) {
-        const double distance = faceHit.getDistance();
-        Vector3Dd position(faceHit.getPointX(), faceHit.getPointY(), faceHit.getPointZ());
-        hit.setPoint(&position);
-        hit.setUv(faceHit.getU(), faceHit.getV());
-        hit.setFlags(hit.getFlags()
-            | (faceHit.getSide() == PlanarFace::Side::BACK ? RayHitFlag::BACK : RayHitFlag::FRONT)
-            | RayHitFlag::UV);
-        hit.setPatch(this);
-        hit.setMaterial(material);
-        const Vector3Dd geometricNormal = face.getNormal();
-        hit.setGeometricNormal(&geometricNormal);
-        unsigned int newFlags = hit.getFlags()
-            | RayHitFlag::PATCH
-            | RayHitFlag::POINT
-            | RayHitFlag::MATERIAL
-            | RayHitFlag::GEOMETRIC_NORMAL
-            | RayHitFlag::DISTANCE;
-        hit.setFlags(newFlags);
-        if ( hitFlags & RayHitFlag::UV && !(hit.getFlags() & RayHitFlag::UV) ) {
-            position = hit.getPoint();
-            double u;
-            double v;
-            hit.getPatch()->uv(&position, &u, &v);
-            hit.setUv(u, v);
-            hit.setPoint(&position);
-            newFlags = hit.getFlags() & RayHitFlag::UV;
-            hit.setFlags(newFlags);
-        }
-        *hitStore = hit;
-        *maximumDistance = distance;
-
-        return hitStore;
+    if ( !face.rayHit(
+            ray->getOrigin(),
+            ray->getDirection(),
+            (hitFlags & RayHitFlag::FRONT) != 0,
+            (hitFlags & RayHitFlag::BACK) != 0,
+            minimumDistance,
+            *maximumDistance,
+            &faceHit) ) {
+        return nullptr;
     }
+    recordHit(faceHit, hitStore);
+    *maximumDistance = faceHit.getDistance();
+    return hitStore;
+}
 
-    return nullptr;
+/**
+Fills in the hit record of an accepted hit of the face of this patch
+*/
+void
+Patch::recordHit(const PlanarFace::RayHit &faceHit, RpkRayHit *hitStore) const {
+    const Vector3Dd position(faceHit.getPointX(), faceHit.getPointY(), faceHit.getPointZ());
+    const Vector3Dd geometricNormal = face.getNormal();
+    *hitStore = RpkRayHit();
+    hitStore->setPoint(&position);
+    hitStore->setUv(faceHit.getU(), faceHit.getV());
+    hitStore->setPatch(this);
+    hitStore->setMaterial(material);
+    hitStore->setGeometricNormal(&geometricNormal);
+    hitStore->setFlags(
+        (faceHit.getSide() == PlanarFace::Side::BACK ? RayHitFlag::BACK : RayHitFlag::FRONT)
+        | RayHitFlag::UV
+        | RayHitFlag::PATCH
+        | RayHitFlag::POINT
+        | RayHitFlag::MATERIAL
+        | RayHitFlag::GEOMETRIC_NORMAL
+        | RayHitFlag::DISTANCE);
 }
 
 /**

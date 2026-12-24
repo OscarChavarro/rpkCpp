@@ -3,6 +3,7 @@ BiPath method implementation
 */
 
 #include "vsdk/toolkit/raycasting/bidirectionalRaytracing/BiPath.h"
+#include "vsdk/toolkit/render/sampling/MultipleImportanceSampling.h"
 
 BiPath::BiPath():
     eyePath(),
@@ -162,7 +163,7 @@ BiPath::evalPdfAndWeight(
         realPdf = pdfAcc;
     }
 
-    weight = SimpleRaytracingPathNode::multipleImportanceSampling(c * realPdf); // Still needs to be divided by the sum
+    weight = MultipleImportanceSampling::power(c * realPdf); // Still needs to be divided by the sum
     pdfSum = weight;
 
     // To the light
@@ -195,7 +196,7 @@ BiPath::evalPdfAndWeight(
             tmpPdf = newPdf;
         }
 
-        pdfSum += SimpleRaytracingPathNode::multipleImportanceSampling(c * tmpPdf);
+        pdfSum += MultipleImportanceSampling::power(c * tmpPdf);
 
         currentPdf = newPdf;
         nextNode = nextNode->previous();
@@ -236,7 +237,7 @@ BiPath::evalPdfAndWeight(
         }
 
 
-        pdfSum += SimpleRaytracingPathNode::multipleImportanceSampling(c * tmpPdf);
+        pdfSum += MultipleImportanceSampling::power(c * tmpPdf);
 
         currentPdf = newPdf;
         nextNode = nextNode->previous();

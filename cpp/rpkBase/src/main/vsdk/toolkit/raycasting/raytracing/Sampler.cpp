@@ -99,10 +99,7 @@ Sampler::sampleTransfer(
         return false;
     }
 
-    newNode->geometricFactor = cosA * cosB / dist2; // Integrate over area !
-
-    // Fill in probability
-    newNode->pdfFromPrev = pdfDir * cosB / dist2;
+    newNode->arrive(pdfDir, cosA, cosB, dist2); // Integrate over area !
 
     return true; // Transfer succeeded
 }

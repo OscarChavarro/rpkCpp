@@ -1,6 +1,8 @@
 /**
 Class definition of path nodes. These node are building blocks of paths.
-and contain necessary information for raytracing-like algorithms
+and contain necessary information for raytracing-like algorithms: the vertex
+of VITRAL (directions, densities, scattering value) with the RenderPark hit,
+the media around it and the links of the path
 */
 
 #ifndef __SIMPLE_RAYTRACING_PATH_NODE__
@@ -11,7 +13,7 @@ and contain necessary information for raytracing-like algorithms
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/raycasting/common/BsdfComp.h"
-#include "vsdk/toolkit/raycasting/common/PathRayType.h"
+#include "vsdk/toolkit/render/sampling/PathVertex.h"
 #include "vsdk/toolkit/environment/geometry/elements/RpkRayHit.h"
 
 // Type definitions used in CPathNode
@@ -20,7 +22,7 @@ and contain necessary information for raytracing-like algorithms
 // -- in the samplers, accessor methods, splitting in a
 // -- path node and spear rate connections
 
-class SimpleRaytracingPathNode {
+class SimpleRaytracingPathNode : public PathVertex {
   private:
     SimpleRaytracingPathNode *nextNode;
     SimpleRaytracingPathNode *previousNode;
@@ -29,40 +31,12 @@ class SimpleRaytracingPathNode {
     SimpleRaytracingPathNode *GetMatchingNode() const;
 
   public:
-    /**
-    Heuristic for multiple Importance sampling / weighting
-    */
-    static double
-    multipleImportanceSampling(double a);
-
     RpkRayHit hit;
-    Vector3Dd inDirT; // towards the patch
-    Vector3Dd inDirF; // from the patch
-    Vector3Dd normal;
-
-    double geometricFactor; // Geometric factor x(i-1) -> x(i)
-    double pdfFromPrev;
-    double pdfFromNext;
-    double rrPdfFromNext; // Path length in other direction not
-    //  known beforehand => separate components needed.
-    double accumulatedRussianRouletteFactors;
-
-    ColorRgb bsdfEval;
     BsdfComp bsdfComp;
-
-    int usedComponents; // Components used for scattering in this
-    // node. For full bsdf sampling, these are all components, independent
-    // of which component is actually used (M.I.S.), but other types
-    // of sampling are possible.
-    int accUsedComponents; // Accumulated used components. This allows
-    // one to check immediately if any previous node in the path had a certain
-    // scattering component used. accUsed = prev->used | prev->accUsed
 
     const PhongMaterial *useBsdf; // bsdf used for scattering
     const PhongMaterial *inBsdf; // Medium of incoming ray
     const PhongMaterial *outBsdf; //Medium of a possible transmitted ray (other side of normal)
-    PathRayType rayType;
-    int depth; // First node in a path has depth 0
     SimpleRaytracingPathNode();
     ~SimpleRaytracingPathNode();
 
@@ -81,11 +55,6 @@ class SimpleRaytracingPathNode {
 
     bool ends() const;
 };
-
-inline double
-SimpleRaytracingPathNode::multipleImportanceSampling(double a) {
-    return a * a;
-}
 
 inline SimpleRaytracingPathNode *
 SimpleRaytracingPathNode::next() const {

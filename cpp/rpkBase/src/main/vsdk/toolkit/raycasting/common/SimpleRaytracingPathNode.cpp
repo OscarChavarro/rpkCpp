@@ -13,9 +13,7 @@ and contain necessary information for raytracing-like algorithms
 #include "vsdk/toolkit/raycasting/common/SimpleRaytracingPathNode.h"
 
 SimpleRaytracingPathNode::SimpleRaytracingPathNode():
-        geometricFactor(), pdfFromPrev(), pdfFromNext(), rrPdfFromNext(), accumulatedRussianRouletteFactors(),
-        usedComponents(), accUsedComponents(), useBsdf(), inBsdf(), outBsdf(),
-        rayType(), depth()
+        useBsdf(), inBsdf(), outBsdf()
 {
     nextNode = nullptr;
     previousNode = nullptr;
