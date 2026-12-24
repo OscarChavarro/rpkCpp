@@ -84,10 +84,7 @@ public class Scene {
             patchList = null;
         }
         sceneQueryWorkspace = null;
-        if (sceneQuery != null) {
-            sceneQuery.destroy();
-            sceneQuery = null;
-        }
+        sceneQuery = null;
         faceBounds = null;
         directPotentials = null;
         faceVisibility = null;
@@ -270,7 +267,7 @@ public class Scene {
         System.out.printf("= scene query (%s) ===========================================================\n",
             SceneQuery.methodName(accelerationMethod));
         if (sceneQuery != null && accelerationMethod == SceneAccelerationMethod.VOXEL_ACCELERATION) {
-            GridSpatialIndex grid = (GridSpatialIndex)sceneQuery.getIndex();
+            GridSpatialIndex grid = (GridSpatialIndex)sceneQuery.getPreparedScene().getIndex();
             System.out.printf("%d items in %d grids, %d cells per axis in the top grid\n",
                 grid.getNumberOfItems(), grid.getNumberOfGrids(), grid.getResolution(0));
         }
@@ -290,9 +287,6 @@ public class Scene {
     and the scene's workspace for it. Called once, after buildFaceTable.
     */
     public void buildSceneQuery() {
-        if (sceneQuery != null) {
-            sceneQuery.destroy();
-        }
         sceneQuery = new SceneQuery(this, accelerationMethod);
         sceneQueryWorkspace = new SceneQueryWorkspace(sceneQuery);
     }

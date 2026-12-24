@@ -8,7 +8,8 @@ import vsdk.toolkit.common.color.ColorRgb;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.raycasting.common.PathRayType;
+import vsdk.toolkit.render.sampling.PathRayType;
+import vsdk.toolkit.render.sampling.PathVertex;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.scene.RpkBackground;
@@ -112,7 +113,7 @@ newNode gets filled, others may change
             (camera.getViewPlaneHeight() * camera.getViewPlaneWidth() * cosA * cosA * cosA);
 
         cosB = -newNode.normal.dotProduct(outDir);
-        pdf = pdf * cosB / dist2;
+        pdf = PathVertex.areaDensity(pdf, cosB, dist2);
 
         if ( probabilityDensityFunction != null && probabilityDensityFunction.length > 0 ) {
             probabilityDensityFunction[0] = pdf;

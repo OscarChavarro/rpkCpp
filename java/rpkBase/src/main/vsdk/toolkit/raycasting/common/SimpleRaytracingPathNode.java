@@ -1,6 +1,8 @@
 /**
 Class definition of path nodes. These node are building blocks of paths.
-and contain necessary information for raytracing-like algorithms
+and contain necessary information for raytracing-like algorithms: the vertex
+of VITRAL (directions, densities, scattering value) with the RenderPark hit,
+the media around it and the links of the path
 */
 
 package vsdk.toolkit.raycasting.common;
@@ -9,11 +11,11 @@ import vsdk.toolkit.environment.material.PhongMaterial;
 import java.io.PrintStream;
 
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.io.wrapper.Vector3DPrinter;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
+import vsdk.toolkit.render.sampling.PathRayType;
+import vsdk.toolkit.render.sampling.PathVertex;
 
 // Type definitions used in CPathNode
 
@@ -21,68 +23,24 @@ import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 // -- in the samplers, accessor methods, splitting in a
 // -- path node and spear rate connections
 
-public class SimpleRaytracingPathNode {
-    /**
-    Heuristic for multiple Importance sampling / weighting
-    */
-    public static double multipleImportanceSampling(double a) {
-        return a * a;
-    }
-
+public class SimpleRaytracingPathNode extends PathVertex {
     public RpkRayHit hit;
-    public Vector3Dd inDirT; // towards the patch
-    public Vector3Dd inDirF; // from the patch
-    public Vector3Dd normal;
-
-    public double geometricFactor; // Geometric factor x(i-1) -> x(i)
-    public double pdfFromPrev;
-    public double pdfFromNext;
-    public double rrPdfFromNext; // Path length in other direction not
-    //  known beforehand => separate components needed.
-    public double accumulatedRussianRouletteFactors;
-
-    public ColorRgb bsdfEval;
     public BsdfComp bsdfComp;
-
-    public int usedComponents; // Components used for scattering in this
-    // node. For full bsdf sampling, these are all components, independent
-    // of which component is actually used (M.I.S.), but other types
-    // of sampling are possible.
-    public int accUsedComponents; // Accumulated used components. This allows
-    // one to check immediately if any previous node in the path had a certain
-    // scattering component used. accUsed = prev->used | prev->accUsed
 
     public PhongMaterial useBsdf; // bsdf used for scattering
     public PhongMaterial inBsdf; // Medium of incoming ray
     public PhongMaterial outBsdf; //Medium of a possible transmitted ray (other side of normal)
-    public PathRayType rayType;
-    public int depth; // First node in a path has depth 0
 
     private SimpleRaytracingPathNode nextNode;
     private SimpleRaytracingPathNode previousNode;
 
     public SimpleRaytracingPathNode() {
         hit = new RpkRayHit();
-        inDirT = new Vector3Dd();
-        inDirF = new Vector3Dd();
-        normal = new Vector3Dd();
-
-        geometricFactor = 0.0;
-        pdfFromPrev = 0.0;
-        pdfFromNext = 0.0;
-        rrPdfFromNext = 0.0;
-        accumulatedRussianRouletteFactors = 0.0;
-
-        bsdfEval = new ColorRgb();
         bsdfComp = new BsdfComp();
 
-        usedComponents = 0;
-        accUsedComponents = 0;
         useBsdf = null;
         inBsdf = null;
         outBsdf = null;
-        rayType = PathRayType.STARTS;
-        depth = 0;
 
         nextNode = null;
         previousNode = null;

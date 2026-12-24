@@ -14,7 +14,12 @@ I currently use it only in classical raytracing
 
 package vsdk.toolkit.raycasting.raytracing;
 
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.material.ScatteringComponent;
+import vsdk.toolkit.environment.material.ScatteringFrame;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
+import vsdk.toolkit.render.sampling.PathRayType;
 import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.scene.SceneQuery;
@@ -36,7 +41,110 @@ public class SpecularSampler extends SurfaceSampler {
         boolean doRR,
         int flags)
     {
-        return false;
+        final Vector3Dd dir;
+        double pdfDir = 1.0;
+        final boolean reflect;
+
+        // Choose a scattering mode : reflection vs. refraction
+        ColorRgb reflectance = new ColorRgb(0.0, 0.0, 0.0);
+        if ( thisNode.useBsdf != null ) {
+            boolean[] shadingPointOk = {false};
+            thisNode.hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+            if ( !shadingPointOk[0] ) {
+                return false;
+            }
+            reflectance = thisNode.useBsdf.scatteredPower(ScatteringComponent.reflectionComponents(flags), null);
+        }
+        ColorRgb transmittance = new ColorRgb(0.0, 0.0, 0.0);
+        if ( thisNode.useBsdf != null ) {
+            boolean[] shadingPointOk = {false};
+            thisNode.hit.shadingPoint(shadingPointOk, epsilon); // Only whether the shading normal is known matters
+            if ( !shadingPointOk[0] ) {
+                return false;
+            }
+            transmittance = thisNode.useBsdf.scatteredPower(ScatteringComponent.transmissionComponents(flags), null);
+        }
+
+        double avgReflectance = reflectance.average();
+        double avgTransmittance = transmittance.average();
+        double avgScattering = avgReflectance + avgTransmittance;
+
+        if ( avgScattering < epsilon ) {
+            return false;
+        }
+
+        // Just using one of the random numbers for scatter mode choice
+        if ( x1 * avgScattering < avgReflectance ) {
+            // REFLECT
+            reflect = true;
+            pdfDir *= avgReflectance / avgScattering;
+
+            dir = ScatteringFrame.idealReflection(thisNode.inDirT, thisNode.normal);
+        } else {
+            // REFRACT
+            boolean[] dummyBoolean = {false};
+
+            reflect = false;
+            pdfDir *= avgTransmittance / avgScattering;
+
+            // A null medium is vacuum
+            final double inIndex = thisNode.inBsdf == null ? 1.0 : thisNode.inBsdf.getRefractionIndex();
+            final double outIndex = thisNode.outBsdf == null ? 1.0 : thisNode.outBsdf.getRefractionIndex();
+
+            dir = ScatteringFrame.idealRefraction(
+                thisNode.inDirT,
+                thisNode.normal,
+                inIndex,
+                outIndex,
+                dummyBoolean);
+        }
+
+        if ( pdfDir < epsilon ) {
+            return false;
+        }
+
+        // Reflection Type, changes thisNode->rayType and newNode->inBsdf
+        DetermineRayType(thisNode, newNode, dir);
+
+        // Transfer
+        if ( !sampleTransfer(
+                sceneQuery,
+                sceneSceneQueryWorkspace,
+                sceneBackground,
+                thisNode,
+                newNode,
+                dir,
+                pdfDir,
+                epsilon) ) {
+            thisNode.rayType = PathRayType.STOPS;
+            return false;
+        }
+
+        // Fill in bsdf evaluation. This is just reflectance or transmittance
+        // No components yet here !!
+        if ( reflect ) {
+            thisNode.bsdfEval = reflectance;
+        } else {
+            thisNode.bsdfEval = transmittance;
+        }
+
+        // Fill in probability for previous node, normally not yet used
+        if ( computeFromNextPdf && prevNode != null ) {
+            double cosI = thisNode.normal.dotProduct(thisNode.inDirF);
+            double pdfDirI;
+            double pdfRR;
+
+            // prevPdf : new->this->prev pdf evaluation
+            // normal direction is handled by the evalPdf routine
+
+            pdfRR = avgScattering;
+            pdfDirI = pdfDir;
+
+            prevNode.rrPdfFromNext = pdfRR;
+            prevNode.pdfFromNext = thisNode.previousAreaDensity(pdfDirI, cosI);
+        }
+
+        return true; // Node filled in
     }
 
     @Override

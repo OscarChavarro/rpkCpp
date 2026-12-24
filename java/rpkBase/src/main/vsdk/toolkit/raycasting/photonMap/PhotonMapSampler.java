@@ -15,7 +15,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.ScatteringFrame;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.raycasting.common.PathRayType;
+import vsdk.toolkit.render.sampling.PathRayType;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.BsdfSampler;
 import vsdk.toolkit.scene.RpkBackground;

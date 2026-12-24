@@ -4,7 +4,8 @@ import vsdk.toolkit.common.color.ColorRgb;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.raycasting.common.PathRayType;
+import vsdk.toolkit.render.sampling.PathRayType;
+import vsdk.toolkit.render.sampling.PathVertex;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
@@ -126,7 +127,7 @@ public class PixelSampler extends Sampler {
         localPdf = 1.0 / (pixelArea * cosA * cosA * cosA);
 
         cosB = -newNode.normal.dotProduct(outDir);
-        localPdf = localPdf * cosB / dist2;
+        localPdf = PathVertex.areaDensity(localPdf, cosB, dist2);
 
         if ( pdf != null && pdf.length > 0 ) {
             pdf[0] = localPdf;

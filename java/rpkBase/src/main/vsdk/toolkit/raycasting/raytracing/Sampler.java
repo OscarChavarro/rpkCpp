@@ -13,7 +13,7 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
 import vsdk.toolkit.environment.material.ScatteringComponent;
-import vsdk.toolkit.raycasting.common.PathRayType;
+import vsdk.toolkit.render.sampling.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.RpkBackground;
@@ -109,10 +109,7 @@ public abstract class Sampler {
             return false;
         }
 
-        newNode.geometricFactor = cosA * cosB / dist2; // Integrate over area !
-
-        // Fill in probability
-        newNode.pdfFromPrev = pdfDir * cosB / dist2;
+        newNode.arrive(pdfDir, cosA, cosB, dist2); // Integrate over area !
 
         return true; // Transfer succeeded
     }

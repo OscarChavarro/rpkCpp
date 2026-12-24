@@ -7,7 +7,8 @@ package vsdk.toolkit.raycasting.raytracing;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.raycasting.common.PathRayType;
+import vsdk.toolkit.render.sampling.PathRayType;
+import vsdk.toolkit.render.sampling.PathVertex;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.scene.RpkBackground;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
@@ -107,7 +108,7 @@ public class BsdfSampler extends SurfaceSampler {
             }
 
             prevNode.rrPdfFromNext = pdfRR[0];
-            prevNode.pdfFromNext = pdfDirI[0] * thisNode.geometricFactor / cosI;
+            prevNode.pdfFromNext = thisNode.previousAreaDensity(pdfDirI[0], cosI);
         }
 
         return true; // Node filled in
@@ -159,7 +160,7 @@ public class BsdfSampler extends SurfaceSampler {
 
         cosA = -outDir.dotProduct(newNode.normal);
 
-        pdf[0] = pdfDir[0] * cosA / dist2;
+        pdf[0] = PathVertex.areaDensity(pdfDir[0], cosA, dist2);
 
         return pdf[0] * pdfRR[0];
     }
@@ -206,7 +207,7 @@ public class BsdfSampler extends SurfaceSampler {
         // To area measure
         double cosB = thisNode.inDirF.dotProduct(thisNode.normal);
 
-        pdf[0] = pdfDir[0] * thisNode.geometricFactor / cosB;
+        pdf[0] = thisNode.previousAreaDensity(pdfDir[0], cosB);
 
         return pdf[0] * pdfRR[0];
     }

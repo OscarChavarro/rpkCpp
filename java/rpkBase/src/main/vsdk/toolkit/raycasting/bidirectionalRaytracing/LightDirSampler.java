@@ -11,7 +11,8 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.material.SurfaceShadingPoint;
-import vsdk.toolkit.raycasting.common.PathRayType;
+import vsdk.toolkit.render.sampling.PathRayType;
+import vsdk.toolkit.render.sampling.PathVertex;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
 import vsdk.toolkit.raycasting.raytracing.Sampler;
 import vsdk.toolkit.scene.RpkBackground;
@@ -133,7 +134,7 @@ public class LightDirSampler extends Sampler {
 
         cosA = -outDir.dotProduct(newNode.normal);
 
-        double pdf = pdfDir * cosA / dist2;
+        double pdf = PathVertex.areaDensity(pdfDir, cosA, dist2);
         if ( probabilityDensityFunction != null && probabilityDensityFunction.length > 0 ) {
             probabilityDensityFunction[0] = pdf;
         }

@@ -17,6 +17,9 @@ public class Patch {
     // order to make a unique Patch id
     private static int nextId = 1;
 
+    // Java adaptation: `*hitStore = RpkRayHit()` of C++, without a new object
+    private static final RpkRayHit emptyHit = new RpkRayHit();
+
     // Geometry of the face: positions, plane, area, parametrization; immutable
     private PlanarFace face;
     private PhongMaterial material;
@@ -134,16 +137,6 @@ public class Patch {
             connectVertex(vertices[i]);
         }
     }
-
-    /**
-    Returns (u, v) coordinates of the point in the triangle.
-    Didier Badouel, Graphics Gems I, p390.
-    */
-    // Scratch storage reused across calls on the hot ray intersection paths
-    // (the C++ port keeps the equivalent variables on the stack) lives in a
-    // PatchIntersectionWorkspace: each thread passes its own, and the single
-    // threaded callers share this one
-    private static final PatchIntersectionWorkspace sharedWorkspace = new PatchIntersectionWorkspace();
 
     /**
     Return true if patch is virtual.
@@ -332,80 +325,45 @@ public class Patch {
         int hitFlags,
         RpkRayHit hitStore,
         RayExclusionSet exclusions) {
-        return intersect(ray, minimumDistance, maximumDistance, hitFlags, hitStore, exclusions, sharedWorkspace);
-    }
-
-    /**
-    Same as the method above, with the scratch of the calling thread. The hit
-    record of the workspace mirrors the local stack variable of the C++ port:
-    results are copied into the caller's hitStore before returning, so it never
-    escapes this method (without hitStore the workspace's record is returned).
-    */
-    public RpkRayHit intersect(
-        Ray ray,
-        double minimumDistance,
-        double[] maximumDistance,
-        int hitFlags,
-        RpkRayHit hitStore,
-        RayExclusionSet exclusions,
-        PatchIntersectionWorkspace workspace) {
-        RpkRayHit hit = workspace.hit;
-        hit.setFlags(0);
-        hit.setPatch(null);
-        hit.setMaterial(null);
-
-        if ( exclusions.excludesPatch(this) || exclusions.excludesFace(faceIndex) ) {
+        if ( exclusions.excludesPatch(this) || exclusions.excludesFace(getFaceIndex()) ) {
             return null;
         }
 
         // Side, plane hit, hit point and (u, v) in one call into the face
-        final PlanarFace.RayHit faceHit = workspace.faceHit;
-        final boolean inside = face.rayHit(
-            ray.getOrigin(),
-            ray.getDirection(),
-            (hitFlags & RayHitFlag.FRONT) != 0,
-            (hitFlags & RayHitFlag.BACK) != 0,
-            minimumDistance,
-            maximumDistance[0],
-            faceHit);
-        if ( inside ) {
-            final double distance = faceHit.distance;
-            Vector3Dd position = new Vector3Dd(faceHit.pointX, faceHit.pointY, faceHit.pointZ);
-            hit.setPoint(position);
-            hit.setUv(faceHit.u, faceHit.v);
-            hit.setFlags(hit.getFlags()
-                | (faceHit.side == PlanarFace.Side.BACK ? RayHitFlag.BACK : RayHitFlag.FRONT)
-                | RayHitFlag.UV);
-            hit.setPatch(this);
-            hit.setMaterial(material);
-            hit.setGeometricNormal(face.getNormal());
-            int newFlags = hit.getFlags()
-                | RayHitFlag.PATCH
-                | RayHitFlag.POINT
-                | RayHitFlag.MATERIAL
-                | RayHitFlag.GEOMETRIC_NORMAL
-                | RayHitFlag.DISTANCE;
-            hit.setFlags(newFlags);
-            if ( (hitFlags & RayHitFlag.UV) != 0 && (hit.getFlags() & RayHitFlag.UV) == 0 ) {
-                position = hit.getPoint();
-                double[] u = workspace.u;
-                double[] v = workspace.v;
-                hit.getPatch().uv(position, u, v);
-                hit.setUv(u[0], v[0]);
-                hit.setPoint(position);
-                newFlags = hit.getFlags() & RayHitFlag.UV;
-                hit.setFlags(newFlags);
-            }
-            maximumDistance[0] = distance;
-
-            if ( hitStore != null ) {
-                hitStore.copyFrom(hit);
-                return hitStore;
-            }
-            return hit;
+        final PlanarFace.RayHit faceHit = new PlanarFace.RayHit();
+        if ( !face.rayHit(
+                ray.getOrigin(),
+                ray.getDirection(),
+                (hitFlags & RayHitFlag.FRONT) != 0,
+                (hitFlags & RayHitFlag.BACK) != 0,
+                minimumDistance,
+                maximumDistance[0],
+                faceHit) ) {
+            return null;
         }
+        recordHit(faceHit, hitStore);
+        maximumDistance[0] = faceHit.distance;
+        return hitStore;
+    }
 
-        return null;
+    /**
+    Fills in the hit record of an accepted hit of the face of this patch
+    */
+    public void recordHit(PlanarFace.RayHit faceHit, RpkRayHit hitStore) {
+        hitStore.copyFrom(emptyHit);
+        hitStore.setPoint(new Vector3Dd(faceHit.pointX, faceHit.pointY, faceHit.pointZ));
+        hitStore.setUv(faceHit.u, faceHit.v);
+        hitStore.setPatch(this);
+        hitStore.setMaterial(material);
+        hitStore.setGeometricNormal(face.getNormal());
+        hitStore.setFlags(
+            (faceHit.side == PlanarFace.Side.BACK ? RayHitFlag.BACK : RayHitFlag.FRONT)
+            | RayHitFlag.UV
+            | RayHitFlag.PATCH
+            | RayHitFlag.POINT
+            | RayHitFlag.MATERIAL
+            | RayHitFlag.GEOMETRIC_NORMAL
+            | RayHitFlag.DISTANCE);
     }
 
     /**

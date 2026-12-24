@@ -7,6 +7,7 @@ package vsdk.toolkit.raycasting.bidirectionalRaytracing;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
+import vsdk.toolkit.render.sampling.MultipleImportanceSampling;
 
 public class BiPath {
     public SimpleRaytracingPathNode eyePath;
@@ -170,7 +171,7 @@ public class BiPath {
             realPdf = pdfAcc;
         }
 
-        weight = SimpleRaytracingPathNode.multipleImportanceSampling(c * realPdf); // Still needs to be divided by the sum
+        weight = MultipleImportanceSampling.power(c * realPdf); // Still needs to be divided by the sum
         pdfSum = weight;
 
         // To the light
@@ -202,7 +203,7 @@ public class BiPath {
                 tmpPdf = newPdf;
             }
 
-            pdfSum += SimpleRaytracingPathNode.multipleImportanceSampling(c * tmpPdf);
+            pdfSum += MultipleImportanceSampling.power(c * tmpPdf);
 
             currentPdf = newPdf;
             nextNode = nextNode.previous();
@@ -242,7 +243,7 @@ public class BiPath {
             }
 
 
-            pdfSum += SimpleRaytracingPathNode.multipleImportanceSampling(c * tmpPdf);
+            pdfSum += MultipleImportanceSampling.power(c * tmpPdf);
 
             currentPdf = newPdf;
             nextNode = nextNode.previous();

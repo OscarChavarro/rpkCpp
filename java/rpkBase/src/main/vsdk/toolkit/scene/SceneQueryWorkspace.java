@@ -1,7 +1,9 @@
 package vsdk.toolkit.scene;
 
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.environment.geometry.element.PlanarFaceTable;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexWorkspace;
+import vsdk.toolkit.environment.scene.PreparedScene;
 
 /**
 Per-query scratch of a SceneQuery: the workspace of its index and optional ray
@@ -19,7 +21,7 @@ public final class SceneQueryWorkspace {
     private RenderRayStatistics rayStatistics; // Optional, owned by the caller
 
     public SceneQueryWorkspace(SceneQuery query) {
-        indexWorkspace = new SpatialIndexWorkspace(query.getIndex().getWorkspaceSize());
+        indexWorkspace = new SpatialIndexWorkspace(query.getPreparedScene().getWorkspaceSize());
         faceRayTest = null;
         rayStatistics = null;
     }
@@ -36,9 +38,9 @@ public final class SceneQueryWorkspace {
         return rayStatistics;
     }
 
-    SceneFaceRayTest getFaceRayTest(Scene scene) {
+    SceneFaceRayTest getFaceRayTest(Scene scene, PreparedScene preparedScene, PlanarFaceTable faces) {
         if (faceRayTest == null) {
-            faceRayTest = new SceneFaceRayTest(scene, null, 0, null, null);
+            faceRayTest = new SceneFaceRayTest(scene, preparedScene, faces, null, 0, null);
         }
         return faceRayTest;
     }

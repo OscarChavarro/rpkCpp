@@ -15,16 +15,16 @@ import vsdk.toolkit.environment.material.ScatteringComponent;
 import vsdk.toolkit.environment.geometry.elements.PatchRadiometry;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
+import vsdk.toolkit.render.sampling.WeightedChoice;
 
 public class LightList {
-    // Lights in insertion order (the order in which they are sampled)
-    private final ArrayList<LightInfo> lights;
+    // Lights in insertion order (the order in which they are sampled). The
+    // virtual ones are there only when they are included.
+    private final ArrayList<Patch> lights;
 
-    // Total flux ( sum(L * A * PI))
-    private double totalFlux;
-    private double totalImp;
+    private final WeightedChoice flux; // By emitted flux (L * A * PI)
+    private final WeightedChoice importance; // By importance at lastPoint
     private boolean includeVirtual;
-    private int lightCount;
 
     // Iteration over lights, not multi-thread!
 
@@ -34,21 +34,16 @@ public class LightList {
     // Non emitting patches (edf == nullptr) are NOT put in the list.
     public LightList(ArrayList<Patch> list, boolean includeVirtualPatches) {
         lights = new ArrayList<>();
-        LightInfo info = new LightInfo();
+        flux = new WeightedChoice();
+        importance = new WeightedChoice();
         ColorRgb lightColor;
 
-        totalFlux = 0.0;
-        lightCount = 0;
         includeVirtual = includeVirtualPatches;
-        totalImp = 0.0;
 
         for ( int i = 0; list != null && i < list.size(); i++ ) {
             Patch light = list.get(i);
             if ( (!light.hasZeroVertices() || includeVirtual)
                 && ( light.getMaterial() != null && light.getMaterial().hasEmission() ) ) {
-                info = new LightInfo();
-                info.light = light;
-
                 // calc emittedFlux
                 if ( light.hasZeroVertices() ) {
                     ColorRgb e;
@@ -57,15 +52,13 @@ public class LightList {
                     } else {
                         e = new ColorRgb(light.getMaterial().emittance(ScatteringComponent.DIFFUSE));
                     }
-                    info.emittedFlux = (double)e.average();
+                    flux.add(e.average());
                 } else {
                     lightColor = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
-                    info.emittedFlux = (double)(lightColor.average() * light.getArea());
+                    flux.add(lightColor.average() * light.getArea());
                 }
 
-                totalFlux += info.emittedFlux;
-                lightCount++;
-                lights.add(info);
+                lights.add(light);
             }
         }
     }
@@ -79,58 +72,23 @@ public class LightList {
     }
 
     public Patch lightAt(long index) {
-        return lights.get((int)index).light;
+        return lights.get((int)index);
     }
 
     /**
-    Index of the first light at or after `from` that the sampling routines
-    consider (virtual lights only when they are included), or size() when none
+    The light that a choice samples; scales x_1 back to a random in 0..1
     */
-    private int nextSampledIndex(int from) {
-        final int count = lights.size();
-        int index = from;
-        while ( index < count && lights.get(index).light.hasZeroVertices() && !includeVirtual ) {
-            index++;
-        }
-        return index;
-    }
-
-    /**
-    Returns sampled patch, scales x_1 back to a random in 0..1
-    */
-    public Patch sample(double[] x1, double[] pdf) {
-        final int count = lights.size();
-        double rnd = x1[0] * totalFlux;
-        double currentSum;
-
-        int index = nextSampledIndex(0);
-        if ( index >= count ) {
+    private Patch sampleFrom(WeightedChoice choice, double[] x1, double[] pdf) {
+        final int index = choice.sample(x1, pdf);
+        if ( index < 0 ) {
             Logger.reportMessage(this, Logger.WARNING, "CLightList::sample", "No lights available");
             return null;
         }
-        LightInfo info = lights.get(index);
+        return lights.get(index);
+    }
 
-        currentSum = info.emittedFlux;
-
-        while ( rnd > currentSum ) {
-            final LightInfo lastInfo = info;
-            index = nextSampledIndex(index + 1);
-
-            if ( index < count ) {
-                info = lights.get(index);
-                currentSum += info.emittedFlux;
-            } else {
-                info = lastInfo;
-                rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
-            }
-        }
-
-        x1[0] = ((x1[0] - ((currentSum - info.emittedFlux) / totalFlux)) /
-            (info.emittedFlux / totalFlux));
-        if ( pdf != null && pdf.length > 0 ) {
-            pdf[0] = info.emittedFlux / totalFlux;
-        }
-        return info.light;
+    public Patch sample(double[] x1, double[] pdf) {
+        return sampleFrom(flux, x1, pdf);
     }
 
     private double evalPdfVirtual(Patch light, Vector3Dd point) {
@@ -146,7 +104,7 @@ public class LightList {
         } else {
             e = new ColorRgb(light.getMaterial().emittance(all));
         }
-        probabilityDensityFunction = e.average() / totalFlux;
+        probabilityDensityFunction = e.average() / flux.getTotal();
 
         return probabilityDensityFunction;
     }
@@ -159,7 +117,7 @@ public class LightList {
         color = PatchRadiometry.averageEmittance(light, ScatteringComponent.DIFFUSE);
 
         // Prob for choosing this light
-        pdf = color.average() * light.getArea() / totalFlux;
+        pdf = color.average() * light.getArea() / flux.getTotal();
 
         return pdf;
     }
@@ -168,7 +126,7 @@ public class LightList {
         // TODO!!!  1) patch should become class
         //          2) virtual patch should become child-class
         //          3) this method should be handled by specialisation
-        if ( totalFlux < epsilon ) {
+        if ( flux.getTotal() < epsilon ) {
             return 0.0;
         }
         if ( light.hasZeroVertices() ) {
@@ -286,57 +244,21 @@ public class LightList {
             return; // Still ok !!
         }
 
-        final int count = lights.size();
-
-        totalImp = 0.0;
-
-        for ( int index = nextSampledIndex(0); index < count; index = nextSampledIndex(index + 1) ) {
-            LightInfo info = lights.get(index);
-            final double imp = computeOneLightImportance(info.light, point, normal, info.emittedFlux);
-            totalImp += imp;
-            info.importance = imp;
+        importance.clear();
+        for ( int i = 0; i < lights.size(); i++ ) {
+            importance.add(computeOneLightImportance(lights.get(i), point, normal, flux.getWeight(i)));
         }
     }
 
     public Patch sampleImportant(Vector3Dd point, Vector3Dd normal, double[] x1, double[] pdf, double epsilon) {
         computeLightImportance(point, normal, epsilon);
 
-        if ( totalImp == 0 ) {
+        if ( importance.getTotal() == 0 ) {
             // No light is important, but we must return one (->optimize ?)
             return sample(x1, pdf);
         }
 
-        final int count = lights.size();
-        double rnd = x1[0] * totalImp;
-
-        int index = nextSampledIndex(0);
-        if ( index >= count ) {
-            Logger.reportMessage(this, Logger.WARNING, "CLightList::sample", "No lights available");
-            return null;
-        }
-        LightInfo info = lights.get(index);
-
-        double currentSum = info.importance;
-
-        while ( rnd > currentSum ) {
-            final LightInfo lastInfo = info;
-            index = nextSampledIndex(index + 1);
-
-            if ( index < count ) {
-                info = lights.get(index);
-                currentSum += info.importance;
-            } else {
-                info = lastInfo;
-                rnd = currentSum - 1.0; // :-(  Damn double inaccuracies
-            }
-        }
-
-        x1[0] = ((x1[0] - ((currentSum - info.importance) / totalImp)) /
-            (info.importance / totalImp));
-        if ( pdf != null && pdf.length > 0 ) {
-            pdf[0] = info.importance / totalImp;
-        }
-        return info.light;
+        return sampleFrom(importance, x1, pdf);
     }
 
     public double
@@ -354,7 +276,7 @@ public class LightList {
         // Search the light in the list :-(
         final int count = lights.size();
         int index = 0;
-        while ( index < count && lights.get(index).light != light ) {
+        while ( index < count && lights.get(index) != light ) {
             index++;
         }
 
@@ -364,10 +286,10 @@ public class LightList {
         }
 
         // Prob for choosing this light
-        if ( totalImp < epsilon ) {
+        if ( importance.getTotal() < epsilon ) {
             pdf = 0.0;
         } else {
-            pdf = lights.get(index).importance / totalImp;
+            pdf = importance.getWeight(index) / importance.getTotal();
         }
 
         return pdf;

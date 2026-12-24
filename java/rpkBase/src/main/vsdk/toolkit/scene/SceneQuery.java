@@ -3,22 +3,20 @@ package vsdk.toolkit.scene;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 
+import vsdk.toolkit.environment.geometry.element.PlanarFaceTable;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahHierarchy;
 import vsdk.toolkit.environment.geometry.elements.Patch;
 import vsdk.toolkit.environment.geometry.elements.RayExclusionSet;
 import vsdk.toolkit.environment.geometry.elements.RpkRayHit;
 import vsdk.toolkit.environment.geometry.elements.RayHitFlag;
-import vsdk.toolkit.environment.geometry.spatialIndex.BinnedSahSpatialIndex;
-import vsdk.toolkit.environment.geometry.spatialIndex.GridSpatialIndex;
-import vsdk.toolkit.environment.geometry.spatialIndex.LinearSpatialIndex;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialGroupTree;
-import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndex;
-import vsdk.toolkit.environment.geometry.spatialIndex.SpatialQueryMode;
+import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexWorkspace;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialQueryResult;
 import vsdk.toolkit.environment.geometry.patchHierarchy.Compound;
 import vsdk.toolkit.environment.geometry.patchHierarchy.RpkGeometry;
+import vsdk.toolkit.environment.scene.PreparedScene;
+import vsdk.toolkit.environment.scene.SceneIndexMethod;
+import vsdk.toolkit.environment.scene.SceneRayQuery;
 
 /**
 The scene's visibility query: the nearest (or, with RayHitFlag.ANY, some)
@@ -32,11 +30,18 @@ answer is the same.
 Shared, read-only after construction: intersect writes only to the hit
 record and the workspace it is given. Built after the face table; a change
 of the scene geometry requires a new query.
+
+This class is the adapter between the RenderPark scene and the geometric
+kernel of VITRAL: it bakes the face table into a PreparedScene and a table of
+their planes and vertices (PlanarFaceTable), and asks its
+questions with SceneRayQuery. Primitive i is face i, and i is also its opaque
+material index: the material is the one of that face.
 */
 public final class SceneQuery {
     private final Scene scene;
     private final SceneAccelerationMethod method;
-    private SpatialIndex index; // Owned
+    private final PreparedScene preparedScene;
+    private final PlanarFaceTable faces;
 
     private static void boxValues(AxisAlignedBoundingBox box, double[] values) {
         values[0] = box.getMin().x();
@@ -72,55 +77,34 @@ public final class SceneQuery {
     public SceneQuery(Scene inScene, SceneAccelerationMethod inMethod) {
         scene = inScene;
         method = inMethod;
-        index = buildIndex(scene, method);
-    }
-
-    public void destroy() {
-        index = null;
+        preparedScene = new PreparedScene();
+        faces = new PlanarFaceTable();
+        prepare();
     }
 
     /**
-    The VITRAL index of a method over the scene's face table, primitive i
-    being face i. The caller owns it.
-    WALD2007 gets the face boxes padded by the face tolerance plus a relative
-    margin, so that each contains every point the face test may accept; the
-    grid gets the unpadded boxes (it pads them as RenderPark's grid did) and
-    the cluster hierarchy as its tree of groups.
+    Bakes the faces and the index of the method. The boxes of the faces are padded
+    by the face tolerance plus a relative margin, so that each contains every point
+    the face test may accept; the grid gets the unpadded boxes (it pads them as
+    RenderPark's grid did) and the cluster hierarchy as its tree of groups.
     */
-    public static SpatialIndex buildIndex(Scene scene, SceneAccelerationMethod method) {
+    private void prepare() {
         FaceBoundsTable faceBounds = scene.getFaceBounds();
         final int numberOfFaces = faceBounds.getNumberOfFaces();
 
-        if (method == SceneAccelerationMethod.BRUTE_FORCE_ACCELERATION) {
-            return new LinearSpatialIndex(numberOfFaces);
-        }
-
-        if (method == SceneAccelerationMethod.WALD2007_ACCELERATION) {
-            ArrayList<Double> boxes = new ArrayList<>(6 * numberOfFaces);
-            double[] low = new double[3];
-            double[] high = new double[3];
-            for (int i = 0; i < numberOfFaces; i++) {
-                AxisAlignedBoundingBox box = faceBounds.get(i);
-                final double extent = box.maxExtent();
-                low[0] = box.getMin().x();
-                low[1] = box.getMin().y();
-                low[2] = box.getMin().z();
-                high[0] = box.getMax().x();
-                high[1] = box.getMax().y();
-                high[2] = box.getMax().z();
-                final double tolerance = scene.getFace(i).getTolerance();
-                for (int axis = 0; axis < 3; axis++) {
-                    final double magnitude = Math.max(Math.abs(low[axis]), Math.abs(high[axis]));
-                    final double padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
-                    boxes.add(low[axis] - padding);
-                }
-                for (int axis = 0; axis < 3; axis++) {
-                    final double magnitude = Math.max(Math.abs(low[axis]), Math.abs(high[axis]));
-                    final double padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
-                    boxes.add(high[axis] + padding);
-                }
+        for (int i = 0; i < numberOfFaces; i++) {
+            AxisAlignedBoundingBox bounds = faceBounds.get(i);
+            final double extent = bounds.maxExtent();
+            final double tolerance = scene.getFace(i).getTolerance();
+            double[] box = new double[6];
+            boxValues(bounds, box);
+            for (int axis = 0; axis < 3; axis++) {
+                final double magnitude = Math.max(Math.abs(box[axis]), Math.abs(box[axis + 3]));
+                final double padding = tolerance + 1e-4 * extent + 1e-5 * magnitude;
+                box[axis] -= padding;
+                box[axis + 3] += padding;
             }
-            return new BinnedSahSpatialIndex(boxes, new ArrayList<>(), BinnedSahHierarchy.DEFAULT_MAXIMUM_LEAF_SIZE);
+            preparedScene.addPrimitive(0, box, i);
         }
 
         if (method == SceneAccelerationMethod.VOXEL_ACCELERATION) {
@@ -137,10 +121,17 @@ public final class SceneQuery {
             boxValues(root.boundingBox, rootBox);
             SpatialGroupTree tree = new SpatialGroupTree(rawBoxes, rootBox);
             addMembers(tree, 0, root);
-            return new GridSpatialIndex(tree);
+            preparedScene.buildGridIndex(tree);
         }
-
-        return null;
+        else {
+            preparedScene.buildIndex(method == SceneAccelerationMethod.WALD2007_ACCELERATION
+                ? SceneIndexMethod.WALD2007_BINNED_SAH : SceneIndexMethod.BRUTE_FORCE);
+        }
+        // In the order of the leaves, so a leaf is a range of the table
+        for (int i = 0; i < numberOfFaces; i++) {
+            faces.addFace(scene.getFace(preparedScene.getPrimitiveAt(i)).getFace());
+        }
+        faces.close();
     }
 
     /** The option name of a method: voxel, wald2007, bruteforce */
@@ -179,8 +170,8 @@ public final class SceneQuery {
         return method;
     }
 
-    public SpatialIndex getIndex() {
-        return index;
+    public PreparedScene getPreparedScene() {
+        return preparedScene;
     }
 
     /**
@@ -197,21 +188,18 @@ public final class SceneQuery {
         RpkRayHit hitStore,
         RayExclusionSet exclusions,
         SceneQueryWorkspace workspace) {
-        SceneFaceRayTest test = workspace.getFaceRayTest(scene);
-        test.set(ray, hitFlags, exclusions, hitStore);
-        final vsdk.toolkit.environment.geometry.element.Ray indexRay =
-            vsdk.toolkit.environment.geometry.element.Ray.fromAffine(
-                new Vector3Dd(ray.getOrigin().x(), ray.getOrigin().y(), ray.getOrigin().z()),
-                new Vector3Dd(ray.getDirection().x(), ray.getDirection().y(), ray.getDirection().z()),
-                0.0);
-        final SpatialQueryMode mode = (hitFlags & RayHitFlag.ANY) != 0
-            ? SpatialQueryMode.ANY_HIT : SpatialQueryMode.CLOSEST_HIT;
-        final SpatialQueryResult result = index.query(
-            indexRay, minimumDistance, maximumDistance[0], mode, test, workspace.getIndexWorkspace());
+        SceneFaceRayTest test = workspace.getFaceRayTest(scene, preparedScene, faces);
+        test.set(ray, hitFlags, exclusions);
+        final Ray indexRay = Ray.fromAffine(ray.getOrigin(), ray.getDirection());
+        SpatialIndexWorkspace indexWorkspace = workspace.getIndexWorkspace();
+        final SpatialQueryResult result = (hitFlags & RayHitFlag.ANY) != 0
+            ? SceneRayQuery.anyHitInRanges(preparedScene, indexRay, minimumDistance, maximumDistance[0], test, indexWorkspace)
+            : SceneRayQuery.closestHitInRanges(preparedScene, indexRay, minimumDistance, maximumDistance[0], test, indexWorkspace);
         if (!result.hasHit()) {
             return null;
         }
-        maximumDistance[0] = (double)result.getParameter();
+        test.storeHit(result.getPrimitive(), hitStore);
+        maximumDistance[0] = result.getParameter();
         return hitStore;
     }
 }

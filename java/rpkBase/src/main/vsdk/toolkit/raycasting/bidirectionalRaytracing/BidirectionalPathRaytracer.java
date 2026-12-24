@@ -16,7 +16,7 @@ import vsdk.toolkit.numericalAnalysis.monteCarlo.StratifiedSampling2D;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.render.ImageOutputTarget;
 import vsdk.toolkit.raycasting.common.BsdfComp;
-import vsdk.toolkit.raycasting.common.PathRayType;
+import vsdk.toolkit.render.sampling.PathRayType;
 import vsdk.toolkit.raycasting.common.RayTools;
 import vsdk.toolkit.raycasting.common.RayTracer;
 import vsdk.toolkit.raycasting.common.SimpleRaytracingPathNode;
